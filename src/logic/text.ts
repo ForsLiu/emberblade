@@ -87,7 +87,7 @@ export const TextSchema = z.object({
     /** 流光连斩 (BACKLOG 96): it walks; 轮斩: each turn a different skill, the weapon in hand kept. */
     flurryWalk: s, wheelEach: s, wheelKeep: s,
     /** 散弹 (BACKLOG 202, docs/STORY.md 技能信息（枪手）): it slides back; × and a 重击 in the enemy's face. */
-    slideBack: s, closeHeavy: s, /** 手雷, 快枪, 滞空射击 (BACKLOG 204) */ lobFuse: s, lobShot: s, shellPush: s, windupRun: s, springTime: s, turretWait: s, turretMany: s, fanLeft: s, fanFull: s, hoverDrift: s, hoverAir: s,
+    slideBack: s, closeHeavy: s, /** 手雷, 快枪, 滞空射击 (BACKLOG 204) */ lobWay: s, lobFuse: s, lobShot: s, shellPush: s, windupRun: s, springTime: s, turretWait: s, turretMany: s, fanLeft: s, fanFull: s, hoverDrift: s, hoverAir: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */

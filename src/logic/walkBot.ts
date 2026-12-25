@@ -28,7 +28,7 @@ import { backPick } from './draw';
 import { coversRoom, lampsLeft } from './tide';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 import { resetWellBot, wellBotStep } from './wellBot';
-import { gunAttack, gunPoke, gunRow, resetGunBot } from './gunBot';
+import { gunAttack, gunLure, gunPoke, gunRow, resetGunBot } from './gunBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -258,7 +258,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     // a boss that throws from afar is often fought from inside its throwing range (BACKLOG 29)
     const inside = throwInside(b); if (inside < Infinity && random() < walkCfg.inside) mem.keep = Math.min(mem.keep, inside);
   }
-  const keep = mem.keep;
+  const keep = Math.min(mem.keep, gunLure(b) ?? Infinity); // 枪手 (BACKLOG 213): in reach of the wind-up that frees somebody
   if (gunPoke(h, b, dir, act)) return; // 枪手 (BACKLOG 202): shoots from there too
   let want = b.x - dir * keep;
   if (want < 30 || want > ROOM.w - 30) want = b.x + dir * keep;

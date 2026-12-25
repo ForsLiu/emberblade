@@ -12,7 +12,7 @@ import { dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
 import { doSlam } from './projectiles';
 import { fireWave } from './blade';
-import { recordJump, recordUse } from './stats';
+import { recordJump, recordUse, trackStill } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 import { chainStays } from './choice';
@@ -51,7 +51,7 @@ import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
-import { attackMove, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, isGunner, magEmpty, reloadStep, startReload, waitsLoad } from './gunner';
+import { attackMove, twoShot, thirdKept, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, isGunner, magEmpty, reloadStep, startReload, waitsLoad } from './gunner';
 import { lobStep } from './grenade';
 import { machineMove, machineTick, rallyMove, windNear } from './machines';
 import { flameTick } from './heavy';
@@ -71,8 +71,8 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); tombCast(key, e.cast); gearMoveStart(e, key); } // 换剑's next move (BACKLOG 137) // 剑冢 3 件's stacks go into a sword skill (BACKLOG 136) // a cast that 收招s (BACKLOG 133)
   if (d.hop) e.vz = d.hop;
 }
-export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); swish('swing'); }
+export function endMove(e: Hero): void { if (e === W.hero) twoShot(e); e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
+function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
 const swish = (n: 'swing' | 'heavy'): void => { if (!isGunner()) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
@@ -112,7 +112,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
-  const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) return false;
+  const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) { if (b && isGunner()) inp.buf = null; return false; } // a press gone stale lets go: kept (快枪 waiting for a 装弹 a roll had done), it held 普攻 back for good (BACKLOG 213)
   if (b === 'atk') { if (magEmpty()) return false; inp.buf = null; startAtk(h); return true; } // 枪手 (BACKLOG 202): once the 弹巢 is full again
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
   if (b === 'back' || b === 'roll') { if (h.backCd > 0) return false; evade(h, b); return true; }
@@ -198,7 +198,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate(); // 碎星 (BACKLOG 153): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); ammoTick(dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

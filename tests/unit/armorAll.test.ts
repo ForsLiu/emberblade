@@ -96,7 +96,7 @@ function samples(k: SkillKey): { t: number; inside: boolean }[] {
   return out;
 }
 
-/** Skills that start a move (换剑 only opens its panel: no move, nothing to time; 格挡 is held, tests/unit/guard.test.ts). */
+/** Skills that start a move (换剑 only opens its panel: no move, nothing to time; 格挡 is held, tests/sim/guard.test.ts). */
 const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 

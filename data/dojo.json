@@ -22,17 +22,26 @@
   "seqDraw": {
     "blood": "draw:2,atk,atk,atk,cleave,draw:2,atk,atk,atk,bloodRush",
     "rune":  "draw:2,atk,atk,atk,iceCircle,draw:2,atk,atk,atk,requiem",
-    "saint": "draw:2,atk,atk,atk,slash,draw:2,atk,atk,atk,flurry"
+    "saint": "draw:2,atk,atk,atk,slash,draw:2,atk,atk,atk,flurry",
+    "cannon": "grenade,atk,atk,atk,bigShot,atk,atk,atk,flamer",
+    "clock": "grenade,atk,atk,atk,windup,atk,atk,atk,turret",
+    "pistol": "grenade,atk,atk,atk,spinKick,atk,atk,atk,fanfire"
   },
   "seqBreak": {
     "blood": "wind,rise,atk,atk,atk,wind,cleave,atk,atk,atk",
     "rune":  "wind,rise,atk,atk,atk,wind,requiem,atk,atk,atk",
-    "saint": "wind,rise,atk,atk,atk,wind,rift,atk,atk,atk"
+    "saint": "wind,rise,atk,atk,atk,wind,rift,atk,atk,atk",
+    "cannon": "wind,kick,atk,atk,atk,wind,bigShot,atk,atk,atk",
+    "clock": "turret,wind,rally,atk,atk,atk,wind,kick,atk,atk,atk",
+    "pistol": "wind,kick,atk,atk,atk,wind,spinKick,atk,atk,atk"
   },
   "seqCrowd": {
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,drain,rise,meteor,spin,arc",
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
-    "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc"
+    "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc",
+    "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,flamer,vent,grenade,atk,atk,atk",
+    "clock": "turret,windup,rally,atk,atk,atk,fanfire,windup,rally,kick,scatter,turret,windup,rally,roll,grenade,atk,atk,atk",
+    "pistol": "ammo:burst,scatter,atk,atk,atk,fanfire,spinKick,hover,ammo:bounce,atk,atk,atk,kick,grenade,atk,atk,atk"
   },
   "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"], "gaps": { "hungryWolf": 20 },
     "boons": { "starTail": { "seq": "seq", "add": "back", "every": 5 }, "chaseLight": { "seq": "seq" }, "burst": { "seq": "seqCrowd", "gap": 20, "hp": 1000 },

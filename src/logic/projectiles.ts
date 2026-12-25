@@ -173,6 +173,11 @@ function waveBurst(p: WaveProj, m: Mon): void {
 }
 /** One of the 枪手's bullets (logic/gunner.ts). */
 export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball';
+/** Whom a bullet meets first (BACKLOG 213): the nearest to where it set out, of two at the same distance the one nearer its row. */
+function nearFirst(p: WaveProj): Mon[] {
+  const o = p.from ?? p.x, d = (m: Mon): number => Math.max(0, (m.x - o) * p.face - m.w / 2);
+  return W.ents.length < 2 ? W.ents : [...W.ents].sort((a, b) => d(a) - d(b) || Math.abs(a.y - p.y) - Math.abs(b.y - p.y));
+}
 /** 天洞's three spots (BACKLOG 166b) in the way of the hero's wave: each once, and once it has counted on its hand it decides nothing more. True: it ends there. */
 function waveSpots(p: WaveProj): boolean {
   const on = (s: Spot): boolean => !p.hit.has(s) && Math.abs(s.x - p.x) < 14 + s.w / 2 && Math.abs(s.y - p.y) < waveDepth(p) && s.z < waveTop(p);
@@ -194,7 +199,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       if (gun && shotAt(p, waveDepth(p), waveTop(p))) { p.dead = true; shellBlow(p); continue; } // it sets off a 手雷 (BACKLOG 204)
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
-      for (const m of W.ents) {
+      for (const m of gun ? nearFirst(p) : W.ents) {
         if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
         const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
         if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {

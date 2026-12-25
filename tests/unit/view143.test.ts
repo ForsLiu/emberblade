@@ -1,6 +1,6 @@
 // SPEC M5.5 1c (BACKLOG 143): the boss's banners a quarter of the way down the scene, a speech bubble moving down off the
 // combo count.
-// 格挡's skill info line about breaking out of it: tests/unit/guard.test.ts.
+// 格挡's skill info line about breaking out of it: tests/sim/guard.test.ts.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VH } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

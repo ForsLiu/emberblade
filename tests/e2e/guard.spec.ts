@@ -5,7 +5,7 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 // hits back (`?dev&dojo`, Lv35, 学会全部技能): once just before the post's arm comes down (a 完美格挡: "格挡！", the
 // slow-down with the edges darkened, guard.perfect), once held from the start of its wind-up (a held block: the arc in
 // front, a short slide, guard.held). The game is frozen and stepped one frame at a time (the N key's stepper), so the
-// timing does not depend on the machine. The rules are in tests/unit/guard.test.ts; the screenshots are for looking at.
+// timing does not depend on the machine. The rules are in tests/sim/guard.test.ts; the screenshots are for looking at.
 
 /** Key code of skill `k`'s slot on the bar. */
 const codeOf = (page: Page, k: string) => page.evaluate((id) => { const G = window.__game, i = G.bar().indexOf(id); return G.D.skillbar.keys[i]?.[0] as string | undefined; }, k);

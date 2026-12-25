@@ -137,7 +137,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   // BACKLOG 87: stored slashes add up; the mean charge is weighted by the draws
   a.stored += b.stored; a.drains += b.drains; // BACKLOG 88
   a.frenzyT += b.frenzyT; a.rageDmg += b.rageDmg; a.linked += b.linked; a.summons += b.summons; // BACKLOG 90, 94, 95
-  for (const k of ['reloads', 'rollLoads', 'butts', 'heatT', 'overheats', 'vents', 'ventHeat', 'winds', 'rallies', 'machineDmg', 'ammoSwaps', 'nearDmg'] as const) a[k] += b[k]; // 枪手 (BACKLOG 202, 207, 208, 209)
+  for (const k of ['reloads', 'rollLoads', 'butts', 'still', 'fightT', 'heatT', 'overheats', 'vents', 'ventHeat', 'winds', 'rallies', 'machineDmg', 'ammoSwaps', 'nearDmg'] as const) a[k] += b[k]; // 枪手 (BACKLOG 202, 207, 208, 209)
   for (const k of Object.keys(a.ammoT) as (keyof BranchStats['ammoT'])[]) a.ammoT[k] += b.ammoT[k];
   { const t = a.machineT + b.machineT; a.machines = t ? (a.machines * a.machineT + b.machines * b.machineT) / t : 0; a.machineT = t; }
    const n = a.draws.n + b.draws.n; a.draws.avg = n ? (a.draws.avg * a.draws.n + b.draws.avg * b.draws.n) / n : 0; a.draws.n = n;
@@ -162,7 +162,7 @@ const expTotal = (): number => { let n = save.exp; for (let l = 1; l < save.lv; 
 export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true, well, react }: PlayOpt = {}): Row {
   const gold0 = save.gold, exp0 = expTotal(), lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
-  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0, reloads: 0, rollLoads: 0, butts: 0, heatT: 0, overheats: 0, vents: 0, ventHeat: 0, machines: 0, machineT: 0, winds: 0, rallies: 0, machineDmg: 0, ammoSwaps: 0, ammoT: { fire: 0, glue: 0, burst: 0, pierce: 0, bounce: 0 }, nearDmg: 0 };
+  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0, reloads: 0, rollLoads: 0, butts: 0, still: 0, fightT: 0, heatT: 0, overheats: 0, vents: 0, ventHeat: 0, machines: 0, machineT: 0, winds: 0, rallies: 0, machineDmg: 0, ammoSwaps: 0, ammoT: { fire: 0, glue: 0, burst: 0, pierce: 0, bounce: 0 }, nearDmg: 0 };
   let frenzy3 = 0, attempts = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
   const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {}, guard = { perfect: 0, held: 0 }, loot = { epics: 0, pity: 0, artifacts: 0 }, fx: Record<string, number> = {};
   while (!last?.ok && attempts < maxAttempts) {
@@ -188,7 +188,7 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = 8, di
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
-const MAX_GRIND = 6;
+export const MAX_GRIND = 6;
 export interface Playthrough {
   rows: Row[]; replays: Row[]; grind: Row[];
   /** With a branch: 黄铜大厅 replayed to reach the 拜师 level, and the level (+ share of the bar) at 拜师 (NaN: never picked). */
@@ -222,7 +222,7 @@ function lvRun(seed: number, at: number, tag: number, out: Playthrough, rogue: b
   return well;
 }
 /** A first clear of `d`: below its entry level, the highest dungeon that can be entered first, until it is (BACKLOG 61). */
-function firstClear(seed: number, d: number, grind: Row[], out?: Playthrough, rogue = false): Row {
+export function firstClear(seed: number, d: number, grind: Row[], out?: Playthrough, rogue = false): Row {
   let n = 0;
   const pre = { lv: lvNow(), time: 0 };
   while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {

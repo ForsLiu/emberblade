@@ -19,8 +19,8 @@ import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import type { Hero } from './types';
 
-/** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹. */
-const S = { left: 0, dry: false };
+/** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹; `two`: the last 连射 that came to its end (its cast, when). */
+const S = { left: 0, dry: false, two: { cast: -1, t: 0 } };
 
 /** The 枪手's moves; null for any other class. */
 const gun = (): GameData['moves']['gunner'] | null => (save.cls === 'gunner' ? W.D.moves.gunner : null);
@@ -32,7 +32,7 @@ export function fillMag(): void { S.left = magSize(); }
 
 /** A new run, a new room, 一键复位: full. */
 export function resetGunner(): void {
-  S.left = magSize(); S.dry = false; hoverFrom.cast = -1; aimLob(null);
+  S.left = magSize(); S.dry = false; S.two.cast = -1; hoverFrom.cast = -1; aimLob(null);
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
 }
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
@@ -73,14 +73,20 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   return S.left > 0 ? ({ ...twinShots(G[key], key), walk: (twinCore()?.moveAtk ?? G.moveAtk) * W.D.hero.walk } as WeaponMove) : null;
 }
 
+/** Q198 (BACKLOG 213): two shots, then wait for the boss's weak spot: for `keep` s after 连射, with nothing done since, the next press is the third. */
+export function twoShot(h: Hero): void { if (gun() && h.mkey === 'atk2') S.two = { cast: h.cast, t: game.atime }; }
+export const thirdKept = (h: Hero): boolean => { const G = gun(); return !!G && S.two.cast === h.cast && game.atime - S.two.t < G.keep; };
+/** 快枪 pressed with the 弹巢 empty waits for the 装弹: its key shows it is kept. */
+export const keptForLoad = (k: string): boolean => inp.buf === k && magNow()?.load != null && waitsLoad(W.D.skills[k]);
+
 /** 双枪 (BACKLOG 209): one bullet from each gun a press, the second `gap` s after the first; anyone else's as it is. */
 function twinShots(d: MoveSpec, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec {
   const C = twinCore(), s = d.shots?.[0]; if (!C || !s) return d;
   return { ...d, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * C.gap, mult: C.mult[key], stop: C.stop })) };
 }
 
-/** The 枪托 stays where it is with something already within its `stopNear` px: its step in would carry the hero past it. */
-export const buttStays = (e: Hero, d: MoveSpec): boolean => e.mkey === 'atk3' && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
+/** The 枪托 and 上踢 (BACKLOG 213) stay where they are with something already within its `stopNear` px: the step in would carry the hero past it. */
+export const buttStays = (e: Hero, d: MoveSpec): boolean => (e.mkey === 'atk3' || e.mkey === 'kick') && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
 
 /** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢 (双枪客's lighter, twice as many); `ring`: the last of them goes out as 灰烬 5 件's ring. Any other skill as it is. */
 export function fanMove<T extends MoveSpec>(d: T, left = S.left, ring = false): T {

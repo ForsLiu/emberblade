@@ -16,7 +16,8 @@ import { ui } from './uiState';
 import { act, skillBtns, syncPlaying, pauseKey, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
 import { knows, learned } from '../logic/absorb';
-import { barNow, keyAction } from '../logic/skillbar';
+import { barNow, barPages, keyAction } from '../logic/skillbar';
+import { keptForLoad } from '../logic/gunner';
 import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
@@ -118,7 +119,7 @@ function installJoystick(): void {
 }
 function installButtons(): void {
   // 翻页 (BACKLOG 84): the other 7 slots of the bar
-  $('bFlip').addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; Sfx.init(); ui.padPage = (ui.padPage + 1) % W.D.skillbar.pages.length; });
+  $('bFlip').addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; Sfx.init(); ui.padPage = (ui.padPage + 1) % barPages().length; });
   for (const b of document.querySelectorAll<HTMLElement>('.b[data-a], .b[data-p]')) {
     // a skill button presses the skill it shows now (the bar decides, BACKLOG 83); the others their fixed action
     let a = b.dataset.a as Action;
@@ -163,7 +164,7 @@ export function updatePad(): void {
   padStepAside();
   // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn
   trialFlip();
-  const B = W.D.skillbar, bar = barNow(), page = B.pages[ui.padPage] ?? B.pages[0];
+  const pages = barPages(), bar = barNow(), page = pages[ui.padPage] ?? pages[0];
   const fl = $('bFlipT'), dots = $('bFlipDots'), dT = '•'.repeat(ui.padPage + 1);
   if (fl.textContent !== TXT.skillsPanel.flip) fl.textContent = TXT.skillsPanel.flip;
   if (dots.textContent !== dT) dots.textContent = dT;
@@ -172,7 +173,7 @@ export function updatePad(): void {
     const k = s?.k ?? '', sk = s ? skillSpec(k) : undefined, off = !sk;
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
-    const lit = !!s && !!heldSlots.now?.includes(slot), dull = !!heldSlots.now && !lit; if (b.classList.contains('lit') !== lit) b.classList.toggle('lit', lit); if (b.classList.contains('dull') !== dull) b.classList.toggle('dull', dull); // (BACKLOG 183b)
+    const lit = !!s && (!!heldSlots.now?.includes(slot) || keptForLoad(k)), dull = !!heldSlots.now && !lit; if (b.classList.contains('lit') !== lit) b.classList.toggle('lit', lit); if (b.classList.contains('dull') !== dull) b.classList.toggle('dull', dull); // (BACKLOG 183b)
     if (off || !sk || !s) return;
     const lab = slotWord(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)

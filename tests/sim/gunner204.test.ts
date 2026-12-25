@@ -50,37 +50,37 @@ afterEach(() => { overrideRandom(null); fixSeed(null); });
 describe('手雷', () => {
   /** Throws one with `x` held from the press on; the grenade as it leaves the hand. */
   const toss = (x = 0): GrenadeProj => { press('grenade'); steps(1); way(x); until(() => !!nade(), 1); way(0); return nade()!; };
-  it('lands 110 px off (170 with the way ahead held, 60 with the way back, the hero not turning), rolls 40 on, goes off 1.1 s after the hand', () => {
-    for (const [x, d] of [[0, 110], [1, 170], [-1, 60]] as const) {
+  it('lands 90 px off (170 with the way ahead held, 30 with the way back, the hero not turning), rolls 30 on, goes off 0.8 s after the hand', () => {
+    for (const [x, d] of [[0, 90], [1, 170], [-1, 30]] as const) {
       again(); const p = toss(x), t0 = game.atime, x0 = h().x; expect(h().face).toBe(1);
       until(() => p.down); expect(p.x - x0, String(x)).toBeGreaterThan(d - 1); expect(p.x - x0, String(x)).toBeLessThan(d + 8);
-      until(() => !!p.dead); expect(p.x - x0).toBeCloseTo(d + 40, 0); expect(game.atime - t0).toBeGreaterThan(1.1 - 2 * STEP); expect(game.atime - t0).toBeLessThan(1.1 + 2 * STEP);
+      until(() => !!p.dead); expect(Math.abs(p.x - x0 - (d + 30))).toBeLessThan(1.5) /* thrown on the walk (213): a step more or less */; expect(game.atime - t0).toBeGreaterThan(0.8 - 2 * STEP); expect(game.atime - t0).toBeLessThan(0.8 + 2 * STEP);
       expect(W.projs.some((q) => q.k === 'grenade')).toBe(false);
     }
   });
   it('down held alone, from standing, is the near throw too; the way back held first turns the hero, as anywhere', () => {
-    inp.pad = { x: 0, y: 1, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeCloseTo(60, 0); inp.pad = null;
+    inp.pad = { x: 0, y: 1, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); expect(Math.abs(nade()!.land - h().x - 30)).toBeLessThan(1.5); inp.pad = null;
     again(); inp.pad = { x: 1, y: 1, run: false }; steps(3); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeGreaterThan(165); inp.pad = null;
     again(); way(-1); steps(6); press('grenade'); until(() => !!nade(), 1); way(0); expect(nade()!.land - h().x).toBeLessThan(-165);
   });
   it('a stick pushed down but not quite straight is still the near throw; mostly ahead, the far one; up, the plain one', () => {
-    for (const [x, y, d] of [[0.1, 0.95, 60], [-0.1, 0.95, 60], [0.3, 0.9, 60], [0.95, 0.3, 170], [0.1, -0.95, 110]] as const) {
+    for (const [x, y, d] of [[0.1, 0.95, 30], [-0.1, 0.95, 30], [0.3, 0.9, 30], [0.95, 0.3, 170], [0.1, -0.95, 90]] as const) {
       again(); inp.pad = { x, y, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); const p = nade()!; expect(Math.abs(p.land - h().x), `${x}, ${y}`).toBeCloseTo(d, -1); inp.pad = null;
     }
   });
   /** What a post `d` px from where it goes off takes (0: nothing), `dy` off the row. */
-  const blast = (d: number, dy = 0, size: 'mob' | 'boss' = 'mob'): number => { again(); post(150 + d, size, dy); const n = dealt(); toss(); until(() => !nade()); steps(2); return dealt() - n; };
+  const blast = (d: number, dy = 0, size: 'mob' | 'boss' = 'mob'): number => { again(); post(120 + d, size, dy); const n = dealt(); toss(); until(() => !nade()); steps(2); return dealt() - n; };
   it('strikes everything within 60 px once, 0.35 of that in depth, a 重击', () => {
     const w = 9; expect(blast(0)).toBeGreaterThan(0); expect(blast(60 + w - 2)).toBe(blast(0)); expect(blast(60 + w + 2)).toBe(0); expect(blast(0, 20)).toBe(blast(0)); expect(blast(0, 22)).toBe(0);
-    again(); const e = post(150, 'boss'); W.D.dojo.hitBack.boss.wind = 9; toss(); steps(30); go(e, 'wind'); e.brkCd = 0; until(() => e.state === 'interrupted', 1);
-    again(); post(140); post(160); const n = runStats().direct.hits; toss(); until(() => !nade()); expect(runStats().direct.hits - n).toBe(2);
+    again(); const e = post(120, 'boss'); W.D.dojo.hitBack.boss.wind = 9; toss(); steps(30); go(e, 'wind'); e.brkCd = 0; until(() => e.state === 'interrupted', 1);
+    again(); post(110); post(130); const n = runStats().direct.hits; toss(); until(() => !nade()); expect(runStats().direct.hits - n).toBe(2);
   });
   it('throws a small enemy up', () => {
-    const m = makeMon('slime', h().x + 150, 222); go(m, 'idle'); m.inv = 0; m.hp = m.maxHp = 1e6; m.cd = 99; W.ents.push(m); const p = toss(); let up = 0;
-    until(() => { m.x = Math.max(m.x, 330); return !!p.dead; }); for (let i = 0; i < 40; i++) { steps(1); up = Math.max(up, m.z); } expect(up).toBeGreaterThan(25);
+    const m = makeMon('slime', h().x + 120, 222); go(m, 'idle'); m.inv = 0; m.hp = m.maxHp = 1e6; m.cd = 99; W.ents.push(m); const p = toss(); let up = 0;
+    until(() => { m.x = Math.max(m.x, 300); return !!p.dead; }); for (let i = 0; i < 40; i++) { steps(1); up = Math.max(up, m.z); } expect(up).toBeGreaterThan(25);
   });
   it('a bullet sets it off at once, × 1.3, and is spent on it; the 枪托 and 散弹 too, the feet do not', () => {
-    const plain = blast(0); again(); const e = post(150), n = dealt(), p = toss(); until(free); const t0 = p.t; inp.held.atk = true; until(() => !!p.dead, 1); inp.held.atk = false; expect(p.t).toBeLessThan(L.fuse - 0.1); expect(p.t).toBeGreaterThan(t0);
+    const plain = blast(0); again(); const e = post(120), n = dealt(), p = toss(); until(free); const t0 = p.t; inp.held.atk = true; until(() => !!p.dead, 1); inp.held.atk = false; expect(p.t).toBeLessThan(L.fuse - 0.1); expect(p.t).toBeGreaterThan(t0);
     expect((dealt() - n) / plain).toBeCloseTo(1.3, 1); expect(e.dead).toBeFalsy();
     for (const [k, off] of [['scatter', true], ['kick', false], ['spinKick', true]] as const) {
       again(); const q = toss(); until(free); q.L = { ...q.L, fuse: 9 }; steps(60); h().x = q.x - 30; press(k); steps(9); expect(!!q.dead, `${k} at once`).toBe(k === 'scatter'); until(free); expect(!!q.dead, k).toBe(off);
@@ -94,7 +94,7 @@ describe('手雷', () => {
   it('gone with a new room; its reach grows with skill range; the info says it all from the data', () => {
     toss(); enterRoom(0); expect(nade()).toBeUndefined();
     setAttrs({ range: 1 }); expect(blast(100)).toBeGreaterThan(0); setAttrs({ range: 0 }); expect(blast(100)).toBe(0);
-    const T = tip('grenade'); expect(T[0]).toBe('通用 · 其他 · 物理'); expect(T).toContain('来源：黑泥洼首领的星核'); expect(T).toContain('1.1 秒以后炸开。'); expect(T).toContain('用枪打它，立刻炸，伤害 ×1.3。'); expect(T.some((l) => l.startsWith('伤害：360%'))).toBe(true);
+    const T = tip('grenade'); expect(T[0]).toBe('通用 · 其他 · 物理'); expect(T).toContain('来源：黑泥洼首领的星核'); expect(T).toContain('0.8 秒以后炸开。'); expect(T).toContain('用枪打它，立刻炸，伤害 ×1.3。'); expect(T.some((l) => l.startsWith('伤害：310%'))).toBe(true);
   });
   it('wrong numbers are told', () => {
     const d = clone(DEFAULT_DATA); d.skills.grenade.lob!.near = 200; expect(dataIssues(d).join()).toMatch(/grenade\.lob/); const e = clone(DEFAULT_DATA); e.skills.grenade.lob!.fuse = 0.5; expect(dataIssues(e).join()).toMatch(/grenade\.lob/);
@@ -121,7 +121,7 @@ describe('快枪', () => {
     again(); press('fanfire'); until(() => left() === 3); Object.assign(h(), { state: 'hurt', move: null, mkey: null, stun: 0.2 }); steps(2); expect(left()).toBe(3);
   });
   it('the info: a full 弹巢, both lines', () => {
-    const T = tip('fanfire'); expect(T.some((l) => l.startsWith('子弹：115% × 6 段'))).toBe(true); for (const l of ['通用 · 枪术 · 物理', '剩几发，打几发。', '打完重新装满。', '整招跟着攻击速度变快。', '霸体：整个动作', '来源：旧矿坑首领的星核']) expect(T).toContain(l);
+    const T = tip('fanfire'); expect(T.some((l) => l.startsWith('子弹：120% × 6 段'))).toBe(true); for (const l of ['通用 · 枪术 · 物理', '剩几发，打几发。', '打完重新装满。', '整招跟着攻击速度变快。', '霸体：整个动作', '来源：旧矿坑首领的星核']) expect(T).toContain(l);
   });
 });
 
@@ -133,7 +133,7 @@ describe('回旋踢射', () => {
     again(); const m = makeMon('slime', 220, 222); go(m, 'idle'); m.inv = 0; m.hp = m.maxHp = 1e6; W.ents.push(m); const k = runStats().direct.hits; press('spinKick'); steps(1); let up = 0; until(() => { up = Math.max(up, m.z); return free(); }); expect(up).toBeGreaterThan(30); expect(runStats().direct.hits - k).toBe(4); // the shots follow it up
   });
   it('双枪客\'s, before the branch is made; its short name; the info', () => {
-    const T = tip('spinKick'); expect(T[0]).toBe('双枪客 · 枪术 · 物理'); expect(T).toContain('来源：升到 Lv 9 学会'); expect(T.some((l) => l.startsWith('踢击：150%'))).toBe(true); expect(T.some((l) => l.startsWith('子弹：50% × 3 段'))).toBe(true); expect(barName('spinKick')).toBe('踢射');
+    const T = tip('spinKick'); expect(T[0]).toBe('双枪客 · 枪术 · 物理'); expect(T).toContain('来源：升到 Lv 9 学会'); expect(T.some((l) => l.startsWith('踢击：170%'))).toBe(true); expect(T.some((l) => l.startsWith('子弹：50% × 3 段'))).toBe(true); expect(barName('spinKick')).toBe('踢射');
   });
 });
 

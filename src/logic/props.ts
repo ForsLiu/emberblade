@@ -5,7 +5,7 @@
 // The blueprint a lit boss leaves on the floor plays its line once the hero walks up to it.
 import { propRoom } from './rooms';
 import { onaHit } from './lake';
-import { shardHit, shardStep } from './boons';
+import { shardMeant, shardHit, shardStep } from './boons';
 import { chestHit } from './abyss';
 import { breakBottle } from './gunYard';
 import { kidStep } from './shadeKid';
@@ -74,7 +74,8 @@ export function strikable(e: Mon): boolean {
   const p = e.prop; if (e.kind !== 'prop') return true;
   if (p?.kind === 'ona') return true;
   if (!p || e.state !== 'idle') return false;
-  if (p.kind === 'boon' || p.kind === 'chest' || p.kind === 'bottle') return true;
+  if (p.kind === 'boon') return shardMeant(e);
+  if (p.kind === 'chest' || p.kind === 'bottle') return true;
   return propRules.count && (p.kind === 'statue' || p.kind === 'pole' || (p.kind === 'lock' && game.doorOpen));
 }
 

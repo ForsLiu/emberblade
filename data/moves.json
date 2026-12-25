@@ -62,17 +62,17 @@
   "roll": { "name": "前滚翻", "ways": [], "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.285, 230], "inv": [0, 0.24] },
   "gunner": {
     "mag": 6,
-    "active": 2, "low": 3, "follow": { "ahead": 34, "gap": 26, "row": 10 }, "moveAtk": 0.5,
+    "active": 2, "low": 3, "follow": { "ahead": 34, "gap": 26, "row": 10 }, "moveAtk": 0.5, "keep": 0.5,
     "near": [0, 44, 16, 0, 42],
-    "bot": { "far": 180, "stand": 84, "boss": 32, "roll": 0.7, "slide": 0.4, "slideAt": 60, "row": 0.6, "line": 9, "wall": 90, "prop": 30, "jump": 0.012 },
+    "bot": { "far": 180, "stand": 36, "off": 70, "lure": 0.8, "boss": 32, "roll": 0.8, "slide": 0.4, "slideAt": 60, "row": 0.6, "line": 9, "wall": 90, "prop": 30, "jump": 0.012 },
     "atk1": { "name": "点射", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.16, "ammo": 1,
-      "shots": [{ "t": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 42, "pierce": false, "mult": 0.85, "knock": 25, "stun": 0.28 }] },
+      "shots": [{ "t": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 42, "pierce": false, "mult": 0.68, "knock": 25, "stun": 0.28 }] },
     "atk2": { "name": "连射", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.16, "ammo": 1,
-      "shots": [{ "t": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 42, "pierce": false, "mult": 0.85, "knock": 25, "stun": 0.28 }] },
+      "shots": [{ "t": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 42, "pierce": false, "mult": 0.68, "knock": 25, "stun": 0.28 }] },
     "atk3": { "name": "重弹", "type": "phys", "ways": ["direct"], "dur": 0.46, "cancel": 0.3, "ammo": 1,
-      "shots": [{ "t": 0.12, "speed": 620, "range": 230, "depth": 12, "top": 42, "pierce": false, "mult": 1.4, "knock": 90, "stun": 0.4 }] },
+      "shots": [{ "t": 0.12, "speed": 620, "range": 230, "depth": 12, "top": 42, "pierce": false, "mult": 1.2, "knock": 90, "stun": 0.4 }] },
     "butt": { "name": "枪托", "type": "phys", "ways": ["direct"], "dur": 0.5, "cancel": 0.34, "lunge": [0.04, 0.14, 90], "stopNear": 10,
-      "hits": [{ "t": 0.16, "box": [0, 42, 16, 0, 42], "mult": 2.1, "knock": 150, "stun": 0.5, "shake": 3, "stop": 0.09, "heavy": true, "gun": true }] },
+      "hits": [{ "t": 0.16, "box": [0, 42, 16, 0, 42], "mult": 2, "knock": 150, "stun": 0.5, "shake": 3, "stop": 0.09, "heavy": true, "gun": true }] },
     "dash": { "name": "滑铲", "type": "phys", "ways": ["direct"], "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250],
       "hits": [{ "t": 0.08, "box": [0, 38, 15, 0, 26], "mult": 1.0, "knock": 60, "lift": 150, "stun": 0.4 }],
       "shots": [{ "t": 0.24, "speed": 620, "range": 210, "depth": 12, "top": 42, "pierce": false, "mult": 1.1, "knock": 25, "stun": 0.28 }] },
@@ -82,6 +82,6 @@
         { "t": 0.14, "box": [-4, 96, 16, -40, 36], "mult": 0.55, "knock": 25, "lift": 60, "stun": 0.3, "gun": true },
         { "t": 0.22, "box": [-4, 96, 16, -40, 36], "mult": 0.55, "knock": 25, "lift": 60, "stun": 0.3, "gun": true }
       ] },
-    "reload": { "name": "装弹", "ways": [], "dur": 0.45, "cancel": 0, "walk": 0.6 }
+    "reload": { "name": "装弹", "ways": [], "dur": 0.65, "cancel": 0, "walk": 0.6 }
   }
 }

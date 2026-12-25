@@ -29,7 +29,7 @@ import { resetBlood } from './blood';
 import { heatNow, setHeat } from './heat';
 import { standTurrets } from './machines';
 import { branchData, setBranch, skillIds, skillSpec } from './branch';
-import { barNow, tidyAfterChange } from './skillbar';
+import { barNow, barPages, tidyAfterChange } from './skillbar';
 import { mastersOf, type ClassMasters } from './classes';
 import { myBranches } from './heroClass';
 import type { BranchId, SkillKey } from './data';
@@ -130,7 +130,7 @@ function enter(r: TrainRun, who: string): void {
   if (m) sayOnce(`${myMasters()!.keys}.${who}`, m);
 }
 /** Beside 奥托 the heat does not fall under `heat` until the first 排热冲击 (locked by 过热 it runs its course). */
-function keepHot(r: TrainRun): void { const H = heatNow(); if (r.hot && H && !H.lock && H.v < trainData().heat) setHeat(trainData().heat); }
+function keepHot(r: TrainRun): void { const H = heatNow(); if (r.hot && H && !H.lock && H.v <= trainData().heat) setHeat(trainData().heat); }
 
 /** One step of the 训练场 (flow.update calls it): masters face the hero, trying follows the hero, the door leads out. */
 export function updateTrain(dt = 0): void {
@@ -228,7 +228,7 @@ export const trialFree = (k: string): boolean => !!game.train?.near && masterKey
  */
 export function trialPage(): number | null {
   if (!game.train?.near) return null;
-  const bar = barNow(), pages = W.D.skillbar.pages;
+  const bar = barNow(), pages = barPages();
   for (const k of masterKeys(save.branch)) {
     const s = bar.indexOf(k), p = s < 0 ? -1 : pages.findIndex((pg) => pg.includes(s));
     if (p >= 0) return p;

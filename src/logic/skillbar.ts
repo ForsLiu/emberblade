@@ -84,6 +84,8 @@ export function barNow(): Bar {
   for (const k of lent) { if (b.includes(k)) continue; const i = b.indexOf(null); b[i < 0 ? BAR_N - 1 : i] = k; }
   return b;
 }
+/** The two pages of touch keys (slot numbers): the class's own, or everyone's. */
+export const barPages = (): number[][] => W.D.skillbar.pagesBy[save.cls] ?? W.D.skillbar.pages;
 /** Skill `k` sits in a slot: only those can be cast, by a key or a bot (SPEC M3.6 1.). */
 export const inBar = (k: SkillKey): boolean => barNow().includes(k);
 /** The skill in slot `i`, or null. */

@@ -18,6 +18,7 @@
     "whole": "playwright test --config playwright.whole.config.ts",
     "balance": "node scripts/balance/balance.mjs",
     "balance:same": "node scripts/balance/same.mjs",
+    "balance:ch1": "node scripts/balance/ch1.mjs",
     "dojo": "node scripts/dojo/dojo.mjs",
     "store": "node scripts/store/store.mjs"
   },
