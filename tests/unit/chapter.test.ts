@@ -81,10 +81,10 @@ describe('entering', () => {
     expect(unlocked(STAIR)).toBe(true);
   });
 
-  it('the lock notes say what is missing and where (BACKLOG 231): the dungeon before it; 先去训练场拜师。; 玛格, Lv 35, the 镜湖 over the level; then 需要 Lv', () => {
+  it('the lock notes say what is missing and where (BACKLOG 231): the dungeon before it; 先去训练场拜师; 玛格, Lv 35, the 镜湖 over the level; then 需要 Lv', () => {
     fresh(ch1End({ branch: null, lv: 12 }));
-    expect(lockNote(KING)).toBe(TXT.select.needBranch); expect(TXT.select.needBranch).toBe('先去训练场拜师。');
-    expect(lockNote(STAIR)).toBe(`先打通${W.D.dungeons[STAIR - 1].name}。`);
+    expect(lockNote(KING)).toBe(TXT.select.needBranch); expect(TXT.select.needBranch).toBe('先去训练场拜师');
+    expect(lockNote(STAIR)).toBe(`先打通${W.D.dungeons[STAIR - 1].name}`);
     fresh(ch1End({ lv: 12 }));
     expect(lockNote(KING)).toBe('需要 Lv 20');
     fresh(ch1End({ cleared: STAIR, lv: 30 }));
@@ -93,8 +93,8 @@ describe('entering', () => {
     expect(lockNote(STAIR)).toBe('需要 Lv 35');
     // the real data: once 星塔 is beaten 玛格 is away, and 星阶 waits for her (not before: she is still in town)
     const real = clone(DEFAULT_DATA), stairs = real.dungeons.findIndex((d) => d.need?.awakened);
-    fresh(ch1End({ cleared: 6, lv: 40 }), real); expect(lockNote(stairs)).toBe('先打通审判庭地牢。'); expect(lockNote(stairs + 1)).toBe('先打通星阶。');
-    save.cleared = 7; expect(lockNote(stairs)).toBe('先救出玛格（审判庭地牢）'); expect(lockNote(stairs + 1)).toBe('先打通星阶。');
+    fresh(ch1End({ cleared: 6, lv: 40 }), real); expect(lockNote(stairs)).toBe('先打通审判庭地牢'); expect(lockNote(stairs + 1)).toBe('先打通星阶');
+    save.cleared = 7; expect(lockNote(stairs)).toBe('先救出玛格（审判庭地牢）'); expect(lockNote(stairs + 1)).toBe('先打通星阶');
     save.cleared = 8; save.flags.rescued.mag = true; expect(lockNote(stairs)).toBe('先去落星镇的「镜湖」'); save.lv = 34; expect(lockNote(stairs)).toBe('Lv35 以后去落星镇的「镜湖」');
     expect(TXT.select.groups).toEqual(['第一章《落星边境》', '第二章《冬至》', '终幕《天洞》']);
   });

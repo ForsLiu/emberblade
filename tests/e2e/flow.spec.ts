@@ -26,7 +26,7 @@ async function expectOpen(page: Page, open: boolean[]): Promise<void> {
   for (let i = 0; i < open.length; i++) {
     const b = page.locator(`#dgList button[data-dg="${i}"]`);
     if (open[i]) { await expect(b).toBeEnabled(); await expect(b).not.toHaveAttribute('data-lock'); }
-    else { await expect(b).toBeDisabled(); await expect(b).toHaveAttribute('data-lock', `先打通${await page.evaluate((k) => window.__game.D.dungeons[k].name, i - 1)}。`); }
+    else { await expect(b).toBeDisabled(); await expect(b).toHaveAttribute('data-lock', `先打通${await page.evaluate((k) => window.__game.D.dungeons[k].name, i - 1)}`); }
   }
 }
 

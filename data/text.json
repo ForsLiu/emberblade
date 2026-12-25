@@ -9,7 +9,6 @@
     "神器",
     "史诗"
   ],
-  "titleMeta": "金币 {gold} · 武器 +{lv} {weapon} · 最佳评价 {best}",
   "resultTime": "用时",
   "resultCombo": "最高连击",
   "resultComboValue": "{n} 连击",
@@ -98,7 +97,6 @@
   "classLocked": "后续版本",
   "classOk": "就选{职业}",
   "townName": "落星镇",
-  "townMeta": "金币 {gold} · 物理攻击 {atk} · 生命上限 {hp} · 暴击率 {crit}% · 背包 {bag} 件",
   "equipTitle": "装备",
   "forgeTitle": "铁匠铺",
   "slots": { "weapon": "武器", "top": "上装", "bottom": "下装", "head": "头盔", "shoes": "鞋子", "gloves": "手套", "bracelet": "手镯", "necklace": "项链", "ring": "戒指" },
@@ -119,7 +117,7 @@
   "mat": "{材料名} ×{数量}",
   "pay": { "gold": "付 {价钱} 金币", "mat": "付 {材料名} ×{数量}", "low": "这一级要{材料名}或更好的料。" },
   "selectTitle": "选地下城",
-  "select": { "groups": ["第一章《落星边境》", "第二章《冬至》", "终幕《天洞》"], "needBranch": "先去训练场拜师。", "needPrev": "先打通{座}。", "needMag": "先救出玛格（审判庭地牢）", "needLakeLv": "Lv{等级} 以后去落星镇的「镜湖」", "needAwake": "先去落星镇的「镜湖」", "diff": "难度", "needDiff": { "adventure": "先用普通打通。", "king": "先用冒险打通。" }, "pity": "史诗保底：还差 {次数} 趟", "pityNext": "史诗保底：下一趟必出" },
+  "select": { "groups": ["第一章《落星边境》", "第二章《冬至》", "终幕《天洞》"], "needBranch": "先去训练场拜师", "needPrev": "先打通{座}", "needMag": "先救出玛格（审判庭地牢）", "needLakeLv": "Lv{等级} 以后去落星镇的「镜湖」", "needAwake": "先去落星镇的「镜湖」", "diff": "难度", "needDiff": { "adventure": "先用普通打通", "king": "先用冒险打通" }, "pity": "史诗保底：还差 {次数} 趟", "pityNext": "史诗保底：下一趟必出" },
   "bookTitle": "皮普的本子",
   "bookLine": "你忘了的，我都替你记着。",
   "bookLit": "点亮的人",
@@ -203,7 +201,7 @@
   "lampCounts": ["零", "一", "两", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"],
   "resultJoin": "、",
   "resultSign": "——皮普 记",
-  "well": { "btn": "百星井", "title": "百星井", "go": "下井", "lockDeep": "冬至夜以后。", "best": "最深：第 {层数} 层",
+  "well": { "btn": "百星井", "title": "百星井", "go": "下井", "lockDeep": "冬至夜以后", "best": "最深：第 {层数} 层",
     "modes": { "rogue": "巡井", "dig": "捞星", "abyss": "探底" },
     "subs": { "rogue": "五层。每层吸一团残光。", "dig": "带回灯下的才算数。", "abyss": "没人摸到过井底。" },
     "banner": "第 {层数} 层", "hud": "{模式} 第 {层数} 层", "down": "向右走，下到第 {层数} 层 →",
@@ -421,7 +419,6 @@
   },
   "ui": {
     "quitGame": "退出游戏",
-    "deskNote": "整个游戏都在这台电脑上运行，不连接任何服务器。",
     "new": "选择角色",
     "help": "操作说明",
     "depart": "出发",
@@ -445,7 +442,7 @@
     "settings": "设置", "helpKeys": "在「设置」里能换键，也能接手柄。"
   },
   "crash": { "title": "出了点错", "text": "游戏停住了。上次存好的进度还在。", "copy": "复制错误", "copied": "复制好了", "reload": "重新打开" },
-  "saveNote": { "bad": "存档读不出来，原样另外留了一份。", "newer": "这份存档是新版本存的，先更新游戏。", "blocked": "这里存不了档，关掉就没了。" },
+  "saveNote": { "bad": "存档读不出来，原来的还留着。导出过存档的话，去「选择角色」里导入。", "newer": "这份存档是新版本存的，先更新游戏。", "blocked": "这里存不了档，关掉就没了。" },
   "saveOther": ["别的页面刚存过档，这一页不再存。", "重新打开页面，接着玩。"],
   "time": { "long": "{小时} 小时 {分} 分", "short": "{分} 分", "book": "你一共走了{时长}。", "bookEnd": "头一回走到头，用了{时长}。", "result": "从出门到走到头，用了{时长}。" }
 }

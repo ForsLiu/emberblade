@@ -21,7 +21,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await store(page);
     // the title: every word and button left of the hero (x 250 of 480), or under the picture; all of it on screen
     await shot('title'); const cv = await box(page, '#cv');
-    for (const sel of ['#tLogo', '#tSub', '#tCont', '#tNew', '#ovTitle [data-act="settings"]', '#ovTitle [data-act="help"]', '#tMeta']) {
+    for (const sel of ['#tLogo', '#tSub', '#tCont', '#tNew', '#ovTitle [data-act="settings"]', '#ovTitle [data-act="help"]']) {
       const b = await box(page, sel); expect(b.y + b.height, sel).toBeLessThanOrEqual(vp.height);
       if (tag === 'p') expect(b.y, sel).toBeGreaterThanOrEqual(cv.y + cv.height); else expect(b.x + b.width, sel).toBeLessThanOrEqual(cv.x + cv.width * 240 / 480);
     }

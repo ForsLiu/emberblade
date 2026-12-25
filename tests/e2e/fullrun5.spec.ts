@@ -7,7 +7,7 @@ import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOT
 // loaded the way a player would (the roster in storage, 继续 on the title); each M5 task adds the next leg with the real
 // buttons. Legs so far:
 // 1. 难度 (BACKLOG 127): 出发 → the select screen shows the 难度 tabs; on 冒险 星阶 can be picked, on 王者 it says
-//    先用冒险打通。 → 冒险 星阶 (the auto-fighter; the HUD says 冒险) → the result's first sentence has （冒险） → back in
+//    先用冒险打通 → 冒险 星阶 (the auto-fighter; the HUD says 冒险) → the result's first sentence has （冒险） → back in
 //    落星镇, 出发 → on 王者 星阶 can be picked now.
 // 2. 史诗保底 (BACKLOG 129): `__game.pity({ king: 3 })` → the line under the tabs says 史诗保底：下一趟必出 → 王者 星阶 (the
 //    auto-fighter, god mode so a fall cannot end the leg early) → the boss's first piece is a 史诗 of this branch,
@@ -63,7 +63,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(s0.beat).toBe(true);
     expect(s0.diffOpen).toEqual([...Array(10).fill('adventure'), 'normal']); // 天洞, open since BACKLOG 167, not cleared yet
 
-    // 1. the select screen: the 难度 row, 普通 picked; 冒险: 星阶 open; 王者: 星阶 says 先用冒险打通。
+    // 1. the select screen: the 难度 row, 普通 picked; 冒险: 星阶 open; 王者: 星阶 says 先用冒险打通
     await press(page, '#ovTown button[data-act="depart"]', mobile);
     await expect(page.locator('#ovSelect')).toHaveClass(/show/);
     await expect(page.locator('#dgDiff')).toBeVisible();
@@ -73,7 +73,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await press(page, '#dgTabs button[data-diff="king"]', mobile);
     await expect(tab(page, 'king')).toHaveClass(/on/);
     await expect(stairs(page)).toBeDisabled();
-    await expect(stairs(page)).toHaveAttribute('data-lock', '先用冒险打通。');
+    await expect(stairs(page)).toHaveAttribute('data-lock', '先用冒险打通');
     await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_locked.png` });
     await press(page, '#dgTabs button[data-diff="adventure"]', mobile);
@@ -108,7 +108,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect(tab(page, 'adventure')).toHaveClass(/on/);
     await press(page, '#dgTabs button[data-diff="king"]', mobile);
     await expect(stairs(page)).toBeEnabled();
-    await expect(page.locator(`#dgList button[data-dg="${STAIRS + 1}"]`)).toHaveAttribute('data-lock', '先用冒险打通。');
+    await expect(page.locator(`#dgList button[data-dg="${STAIRS + 1}"]`)).toHaveAttribute('data-lock', '先用冒险打通');
     expect((await st(page)).diffOpen[STAIRS]).toBe('king');
     await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_open.png` });

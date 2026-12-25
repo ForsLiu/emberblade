@@ -127,7 +127,7 @@ describe('doors not made for the 枪手 yet (SPEC M8 4.\'s table)', () => {
   it('王道关 is open to both (BACKLOG 216), with a master; 玛格 points there; the level counts as ever', () => {
     expect(TXT.classLocked).toBe(later);
     fresh('gunner', { lv: 30, cleared: 5, finished: true }); expect(guideKey(save)).toBe('town.pick'); expect(unlocked(D6())).toBe(false); expect(lockNote(D6())).not.toBe(later); for (const b of ['cannon', 'clock', 'pistol'] as const) { save.branch = b; expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']); }
-    save.lv = 5; expect(unlocked(D6())).toBe(false); expect(lockNote(D6())).not.toBe(later); expect(lockNote(D6() + 1)).toBe('先打通王道关。'); expect(unlocked(4)).toBe(false); save.lv = 30; expect(unlocked(4)).toBe(true);
+    save.lv = 5; expect(unlocked(D6())).toBe(false); expect(lockNote(D6())).not.toBe(later); expect(lockNote(D6() + 1)).toBe('先打通王道关'); expect(unlocked(4)).toBe(false); save.lv = 30; expect(unlocked(4)).toBe(true);
     fresh('swordsman', { lv: 30, cleared: 5, finished: true, branch: 'blood' }); expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']); shutFor(['ch2'], () => expect([unlocked(D6()), lockNote(D6()), guideKey(save)]).toEqual([false, later, 'town.done']));
   });
   /** The 枪手 has no branch before 207: as if the 剑士 were still where it is. */

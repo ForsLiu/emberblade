@@ -13,7 +13,7 @@ import { ui } from './uiState';
 import { showOv, startGame, startWellRun, syncSkillNames } from './overlays';
 import { showWell, wellButton } from './well';
 import { wellShown, wellTest } from '../logic/well';
-import { showBook, showForge, showShop, showStash, statVars } from './town';
+import { showBook, showForge, showShop, showStash } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { shown, unlocked } from '../logic/rooms';
 import { ch2Shown, chapterDungeons, gateWaits } from '../logic/chapter';
@@ -104,7 +104,7 @@ export function toTown(): void {
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
   $('townLv').textContent = fill(TXT.level.lv, { 等级: heroLv() });
   $('townLv').style.setProperty('--exp', `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`);
-  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
+  $('townMeta').textContent = fmt(TXT.hudGold, { gold: save.gold });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   // and 蒂莉的糖摊 once 蒂莉 is (BACKLOG 70)
   const open = forgeOpen(), shop = shopOpen();
@@ -145,7 +145,7 @@ function toSelect(): void {
   // Locked dungeons are disabled and marked (the mark is CSS ::after, so the button text stays the name);
   // the newest open one is highlighted
   // the highlight is on the newest one the hero can enter: below 发条矿场's level that is 灰烬林 again (BACKLOG 61)
-  // on 冒险 and 王者 a dungeon not open on that tab is greyed with 先用普通打通。 / 先用冒险打通。, before any other note (SPEC M5 2.)
+  // on 冒险 and 王者 a dungeon not open on that tab is greyed with 先用普通打通 / 先用冒险打通, before any other note (SPEC M5 2.)
   const can = (i: number): boolean => dungeonNote(i, dd) === null;
   let last = -1; W.D.dungeons.forEach((_, i) => { if (shown(i) && can(i)) last = i; });
   // SPEC M4 2.: two groups under a heading each; the chapter 2 group only after 第一章结尾

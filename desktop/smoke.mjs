@@ -44,8 +44,7 @@ assert.equal(w.title, '坠星'); assert.equal(w.name, '坠星'); assert.equal(pa
 assert.equal(w.menu, null); if (process.platform === 'win32') assert.equal(w.bar, false);
 assert.deepEqual(await page.evaluate(() => [typeof window.require, typeof window.process, typeof window.module]), ['undefined', 'undefined', 'undefined']);
 assert.equal(await page.isVisible('#tCont'), false, 'there are saves already');
-assert.match(await page.innerText('#ovTitle'), /整个游戏都在这台电脑上运行，不连接任何服务器。/);
-assert.doesNotMatch(await page.innerText('#ovTitle'), /浏览器/);
+assert.doesNotMatch(await page.innerText('#ovTitle'), /浏览器|服务器/);
 await page.screenshot({ path: path.join(shots, 'title.png') });
 done(`window, no menu, no Node in the page; saves in ${w.data}`);
 

@@ -9,7 +9,7 @@ import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, testOn, W, save, writeSave } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
-import { curEquip, fixSave, weaponLv } from '../logic/gear';
+import { fixSave } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
 import { beforeSeat, nextWave, resetRun, settleChoice, startGate, startLake, startTrain, startWell, startYard, rating } from '../logic/flow';
@@ -66,7 +66,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld();
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c); syncSaveNote();
   showOv('ovTitle');
 }
@@ -75,7 +75,6 @@ export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard
 function syncSaveNote(): void {
   const n = stored.note, newer = n === 'newer', e = $('tNote'); e.hidden = !n; e.textContent = n === 'other' ? TXT.saveOther.join('') : n ? TXT.saveNote[n] : '';
   if (newer) $('tCont').hidden = false; // both there, both greyed
-  $('tMeta').hidden = newer; // (it would speak of a character that is not theirs)
   for (const id of ['tCont', 'tNew']) $<HTMLButtonElement>(id).disabled = newer;
   if (n === 'bad') stored.note = null; // said once
 }

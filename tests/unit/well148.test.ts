@@ -55,7 +55,7 @@ describe('the 百星井 panel (落星镇)', () => {
     expect(wellShown()).toBe(true);
     expect(wellOpen('rogue')).toBe(true); expect(wellOpen('dig')).toBe(false); expect(wellOpen('abyss')).toBe(false);
     expect(wellRows().map((r) => [r.name, r.sub, r.lock])).toEqual([
-      ['巡井', '五层。每层吸一团残光。', null], ['捞星', '带回灯下的才算数。', '冬至夜以后。'], ['探底', '没人摸到过井底。', '冬至夜以后。'],
+      ['巡井', '五层。每层吸一团残光。', null], ['捞星', '带回灯下的才算数。', '冬至夜以后'], ['探底', '没人摸到过井底。', '冬至夜以后'],
     ]);
     load(CH2);
     expect(wellRows().every((r) => r.lock === null)).toBe(true);

@@ -61,10 +61,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // Forge the new weapon once (first levels always succeed), then switch back: the old sword is still +0
     await page.evaluate(() => { window.__game.save.gold = 5000; window.__game.flags({ rescued: { bruno: true } }); }); // forge open (BACKLOG 26)
+    const s15 = await st(page); // the panel reads the new stats
+    for (const w of [`物理攻击 ${Math.round(s15.atk)}`, `生命上限 ${s15.maxHp}`, `暴击率 ${Math.round(s15.crit * 1000) / 10}%`]) await expect(page.locator('#eqStats')).toContainText(w);
     await press(page, '#ovEquip button[data-act="panelBack"]', tap);
-    // the town line reads the new stats (物理攻击 · 生命上限 · 暴击率)
-    const s15 = await st(page);
-    await expect(page.locator('#townMeta')).toContainText(`物理攻击 ${Math.round(s15.atk)} · 生命上限 ${s15.maxHp} · 暴击率 ${Math.round(s15.crit * 1000) / 10}%`);
+    await expect(page.locator('#townMeta')).toHaveText(/^金币 \d+$/); // the stats are in the equipment panel only (BACKLOG 234)
     await press(page, '#ovTown button[data-act="forgePanel"]', tap);
     await expect(page.locator('#fInfo')).toContainText(`+0 ${D[s0.bag[wi]].name}`);
     await press(page, '#bForge', tap);

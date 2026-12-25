@@ -49,7 +49,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
 
     // unreadable: kept, said once; a new game can start
     const bad = '{"slots":[{"name":"阿'; await put(page, { [ROSTER]: bad }); await openGame(page);
-    await says('存档读不出来，原样另外留了一份。', 'bad'); expect(await get(page, ROSTER + '-bad')).toBe(bad);
+    await says('存档读不出来，原来的还留着。导出过存档的话，去「选择角色」里导入。', 'bad'); expect(await get(page, ROSTER + '-bad')).toBe(bad);
     await expect(cont).toBeHidden(); await expect(make).toBeEnabled();
     await press(page, '#tNew', mobile); await press(page, '#ovRoster button[data-act="title"]', mobile); await expect(line).toBeHidden();
     await openGame(page); await expect(line).toBeHidden(); expect(await get(page, ROSTER + '-bad')).toBe(bad);

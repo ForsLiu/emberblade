@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="claude:search" content="原创像素风横版动作小游戏《坠星》。诺瓦在长夜里对抗夜泥怪、骷髅兵、炸弹小鬼和首领老霍克，可以打连招、用技能取消硬直、把敌人挑飞追打，捡装备并花金币强化武器。自带实时调参面板和判定框显示，可以慢放、逐帧查看攻击判定并现场改数值。手机触屏和电脑键盘都能玩，类似街机清版动作游戏和横版刷图游戏。">
+<meta name="claude:search" content="《坠星》，像素风横版动作游戏。一百颗星星坠落以后，长夜漫到了落星镇口。选剑士或枪手，一路打连招、把敌人挑飞追打，看准首领胸口发白的那一下打断它；捡装备，凑套装，强化武器，把熄灭的人一个个点亮。键盘和手柄都能玩。">
 <style>
 /* VOICE   occasion: a warm, hushed dungeon brawler
    IDEA    a 16-bit arcade stage: one torch-lit dungeon room seen from the side
@@ -38,7 +38,7 @@ body.portrait #stage{top:env(safe-area-inset-top,0px)}
 #tools .off{opacity:.4}
 #tools .on{background:var(--ember);border-color:#ffb98a;color:#1c0c06}
 /* dev tools (tuning button, data editor) and the Shift+T / Shift+H / N keys only with ?dev in the URL; `test`: state.ts testOn; window.__game always works */
-body:not(.desktop) .deskOnly,body.desktop .webOnly,body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev) .devOnly,body:not(.test) #tDojo,body:not(.test) [data-act="change"],body:not(.test) #dojo .tst{display:none}
+body:not(.desktop) .deskOnly,body:not(.touch) .touchOnly,body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev) .devOnly,body:not(.test) #tDojo,body:not(.test) [data-act="change"],body:not(.test) #dojo .tst{display:none}
 /* portrait: the system buttons fold into one 菜单 button; opened, they drop down under it */
 #tools #bMenu{display:none}
 body.portrait #tools{flex-direction:column}
@@ -535,9 +535,9 @@ body.playing #otherPage{top:calc(var(--stageT,0px) + 84px);font-size:13px;opacit
 /* 看过的结局 (BACKLOG 167): no numbers; the shards under them */
 #bkEnds{list-style:none;padding-left:0}#bkEnds li.none{margin-left:0}#bkEnds li.shards{margin-top:6px;color:#c4b5d0;font-size:13px;white-space:nowrap}
 body.portrait .book{gap:4px 8px}.book #bkLit{max-height:42vh}#bkLit canvas{margin-right:4px;vertical-align:top}@media (max-height:460px){#bkLit canvas{width:20px;height:20px}#bkLit li{line-height:20px}}body.portrait #bkLit canvas{width:19px;height:19px}body.portrait #bkLit li{line-height:19px}body.portrait #ovBook .panel>.small{line-height:18px}#bkTime{margin-top:0}body.portrait #ovBook .row{margin-top:4px}body.portrait .book ol,body.portrait .book #bkLit{max-height:30vh;font-size:14px;line-height:1.35}
-/* touch: the help page only explains touch controls */
+/* the help page explains touch controls on touch, the keys without (`.touchOnly`, BACKLOG 234) */
 body.touch .keys{grid-template-columns:minmax(0,1fr)}
-body.touch .keys .kb{display:none}
+body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 /* short landscape screens: a tighter equipment panel so the title and 返回 fit without scrolling */
 @media (max-height:520px) and (min-width:600px){
  #ovEquip .panel{padding:8px 12px}
@@ -600,8 +600,6 @@ body.touch .keys .kb{display:none}
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
  <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="tDojo"></button><button data-act="edit">修改数据</button><button class="deskOnly" data-act="quitGame" data-t="quitGame"></button></div>
- <p class="meta" id="tMeta"></p>
- <p class="note webOnly">整个游戏都在浏览器里运行，不连接任何服务器。</p><p class="note deskOnly" data-t="deskNote"></p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
  <p class="meta" id="tNote" role="status" hidden></p>
 </div></div>
@@ -700,12 +698,11 @@ body.touch .keys .kb{display:none}
   <li><span id="helpSlots"></span> 放技能；按 <kbd data-key="skills"></kbd> 打开技能页换位置</li>
   <li data-t="helpGuard"></li>
   <li data-t="helpAwake"></li>
-  <li class="webOnly">全屏时按到 Ctrl+W 也不会关掉页面。</li>
   <li><kbd data-key="gear"></kbd> 装备，<kbd data-key="skills"></kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
   <li><kbd data-key="pause"></kbd> 暂停，<kbd data-key="mute"></kbd> 静音</li>
   <li class="devOnly"><kbd>Shift</kbd>+<kbd>T</kbd> 实时调参面板，<kbd>Shift</kbd>+<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li>
   <li data-t="helpKeys"></li></ul></div>
- <div><h3>触屏</h3><ul>
+ <div><h3 class="touchOnly">触屏</h3><ul class="touchOnly">
   <li>左半边按住拖动是摇杆，推到底就奔跑</li>
   <li>右下角是攻击（按住连打）、跳跃、后跳、翻滚和学会的技能，转职以后多出分支技能</li>
   <li>技能键上的暗色扇形是冷却，红框表示魔力不够</li>
@@ -713,7 +710,7 @@ body.touch .keys .kb{display:none}
   <li>技能键分两页，点“翻页”换页。</li>
   <li data-t="helpGuard"></li>
   <li data-t="helpAwake"></li></ul>
-  <h3 style="margin-top:12px">技巧</h3><ul>
+  <h3 class="tips">技巧</h3><ul>
   <li>普攻出手后可以马上接技能，取消收招硬直</li>
   <li><span data-skill="rise" data-gunner="kick"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
   <li>炸弹落点会出现红圈；首领狂暴后的震地波可以跳过去</li>

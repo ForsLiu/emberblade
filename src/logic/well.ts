@@ -65,7 +65,7 @@ export function fixWell(s: Save = liveSave): void {
 export const wellShown = (s: Save = liveSave): boolean => s.branch !== null;
 /** Way `m` can be taken: 巡井 with a master (`rogue.need` branch), 捞星 and 探底 once 终幕 is over (`deep.need` open). */
 export const wellOpen = (m: WellMode, s: Save = liveSave): boolean => !isShut(s.cls, 'well') && (m === 'rogue' ? s.branch !== null : s.well.open);
-/** The lock note on a row (docs/STORY.md: 后续版本 for a class it is not made for yet, 巡井 the 拜师 one, 捞星 and 探底 冬至夜以后。); null when open. */
+/** The lock note on a row (docs/STORY.md: 后续版本 for a class it is not made for yet, 巡井 the 拜师 one, 捞星 and 探底 冬至夜以后); null when open. */
 export const wellLock = (m: WellMode, s: Save = liveSave): string | null => (wellOpen(m, s) ? null : isShut(s.cls, 'well') ? TXT.classLocked : m === 'rogue' ? TXT.select.needBranch : TXT.well.lockDeep);
 /** 老霍克's first line: the first that holds of well.best (探底 has been to floor `abyss.start`, 10), well.deep (捞星 and 探底 open), well.first. */
 export function hockKey(s: Save = liveSave): 'well.best' | 'well.deep' | 'well.first' {
