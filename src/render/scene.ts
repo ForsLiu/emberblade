@@ -240,8 +240,9 @@ export function render(): void {
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   const mech = machineRows(); let mi = 0; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); }; // BACKLOG 205: each in its row
-  for (const o of list) { machines(o.y); if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
-  machines(Infinity); drawArcs(cam); drawColossusFist(cam); drawFlame(cam); drawMachineKeys(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
+  let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
+  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
+  machines(Infinity); if (arc) drawArcs(cam); drawColossusFist(cam); drawFlame(cam); drawMachineKeys(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light

@@ -455,7 +455,7 @@
       "small": {"r": 34, "yScale": 0.35, "top": 50, "mult": 0.9, "knock": 40, "stun": 0.3, "stop": 0.02},
       "windups": 2, "row": 16, "bees": 3, "land": {"r": 46, "yScale": 0.35, "top": 60, "mult": 1.2, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.04}, "back": 0.12}},
     "unleash": {"name": "总装巨像", "abbr": "巨像", "dur": 0.8, "armor": [0, 0.8], "inv": null, "colossus": {
-      "join": 0.5, "time": 5, "behind": 34, "every": 0.8, "wind": 0.16, "reach": 150, "depth": 60, "plain": 100, "mult": 2.2, "per": 0.4,
+      "join": 0.5, "time": 5, "behind": 52, "every": 0.8, "wind": 0.16, "reach": 150, "depth": 60, "plain": 100, "mult": 4.5, "per": 0.8,
       "blast": {"r": 70, "yScale": 0.35, "top": 90, "knock": 80, "lift": 160, "stun": 0.6, "stop": 0.07, "heavy": true}}},
     "bot": {"near": 200, "crowd": 3, "up": 4, "left": 7}
   }
