@@ -74,6 +74,9 @@ describe('铁卫', () => {
     const q = iron(), e = foe(q.x + 105, 224, 'golem'), held = (): boolean => has(e, 'bind'); q.next = 0; begin('kick'); let ex = e.x; for (let i = 0; i < 25 && !held(); i++) { ex = e.x; tick(STEP); } run(0.2); expect(e.hp).toBeLessThan(1e9); expect(ex - e.x).toBeCloseTo(G.pull * G.elite, 0);
     fresh(); const p = iron(), b = makeMon('boss', p.x + 90, 224, 'hawk'); go(b, 'act'); Object.assign(b, { inv: 0, hp: 1e6, maxHp: 1e6, cd: 99 }); W.ents.push(b); const bx = b.x; p.next = 0; begin('kick'); run(G.wind + 0.05); const hp = b.hp; expect(hp).toBeLessThan(1e6); expect(has(b, 'bind')).toBe(false); expect(Math.abs(b.x - bx)).toBeLessThan(8);
   });
+  it('a 试招 post is struck and stays where it is; somebody high in the air is out of its arms', () => {
+    const q = iron(), d = makeMon('dummy', 430, 224), up = foe(420); W.ents.push(d); up.z = 150; up.state = 'air'; up.vz = 200; q.next = 0; begin('kick'); run(0.4); expect(d.x).toBe(430); expect(up.hp).toBe(1e9);
+  });
   it('a 火枪劫匪\'s bullet and a 傀儡\'s orb stop at it; without it they reach the hero', () => {
     const shoot = (kind: 'gunner' | 'construct', guard: boolean): { lost: number; left: number } => {
       fresh(); setHeroSw({ inv: false }); if (guard) iron(); const m = foe(500, 224, kind); m.face = -1; m.cdir = -1; const hp = hero().hp; let min = hp;
@@ -84,7 +87,7 @@ describe('铁卫', () => {
   });
   it('what comes down from above and a blow up close go past it; so does a bullet on another row', () => {
     setHeroSw({ inv: false }); const q = iron(), hp = hero().hp, m = foe(420, 224, 'imp'); m.face = -1; throwBomb(m, W.D.monsters.imp.attacks.throw); let min = hp; for (let i = 0; i < 120; i++) { tick(STEP); min = Math.min(min, hero().hp); } expect(min).toBeLessThan(hp);
-    hero().hp = hp; hero().inv = 0; hero().state = 'idle'; expect(hitTarget(m, hero(), { mult: 1 }, m.x)).toBe(true);
+    m.remove = true; q.left = 99; Object.assign(hero(), { hp, inv: 0, state: 'idle' }); const s = foe(318, 224); s.cd = 0; s.face = -1; min = hp; for (let i = 0; i < 180; i++) { tick(STEP); min = Math.min(min, hero().hp); } expect(min).toBeLessThan(hp); s.remove = true; // a real bite, with it standing by
     q.y = 224 - 40; q.rang = -1; const r = foe(500, 224, 'gunner'); r.face = r.cdir = -1; fireShot(r, W.D.monsters.gunner.attacks.shot); q.left = 99; for (let i = 0; i < 3; i++) { q.y = 184; tick(STEP); } expect(q.rang).toBe(-1);
   });
 });

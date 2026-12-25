@@ -62,7 +62,7 @@ export const MachineSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
   z.object({ kind: z.literal('bee'), ...setDown, n: num.int().positive(), r: num.positive(), z: num.positive(), spin: num.positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
   z.object({ kind: z.literal('guard'), ...setDown, speed: num.positive(), half: num.positive(), deep: num.positive(), back: num.min(0),
-    grab: z.object({ every: num.positive(), wind: num.positive(), reach: num.positive(), deep: num.positive(), pull: num.positive(), elite: prob, time: num.positive(), bind: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict()]);
+    grab: z.object({ every: num.positive(), wind: num.positive(), reach: num.positive(), deep: num.positive(), /** how high they reach; how far off its middle they hold whom they have, px */ top: num.positive(), chest: num.positive(), pull: num.positive(), elite: prob, time: num.positive(), bind: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict()]);
 /** 超载 (BACKLOG 215, logic/overload.ts): at `t` s every machine goes off where it is; all but the 发条兵 are whole again `back` s later, their springs as they were. */
 export const OverloadSpec = z.object({ t: num.positive(), back: num.positive(), blast: BlastSpec }).strict();
 /**

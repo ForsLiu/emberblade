@@ -14,8 +14,6 @@ import type { MachineSpec } from './data';
 import type { Hero, Mon } from './types';
 
 type Iron = Extract<MachineSpec, { kind: 'guard' }>;
-/** How far its arms hold them off its middle, px, besides half their width. */
-const CHEST = 16;
 /** As close as this to where it is going it stands. */
 const THERE = 3;
 /** Not the hero's 出手: getting out of the way, filling the 弹巢. */
@@ -24,12 +22,12 @@ const IDLE = ['back', 'roll', 'reload'];
 /** The hero is in the middle of an attack or a skill (not the one that set `q` down). */
 const attacks = (h: Hero, q: Machine): boolean => !h.dead && h.state === 'move' && !!h.mkey && !IDLE.includes(h.mkey) && h.cast !== q.cast;
 /** Whom its arms would close on now. */
-const inArms = (q: Machine, G: Iron['grab']): Mon[] => W.ents.filter((m) => foe(m) && Math.abs(m.y - q.y) <= G.deep * q.big && (m.x - q.x) * q.face + m.w / 2 >= 0 && gap(q, m) <= G.reach * q.big);
+const inArms = (q: Machine, G: Iron['grab']): Mon[] => W.ents.filter((m) => foe(m) && m.z < G.top * q.big && Math.abs(m.y - q.y) <= G.deep * q.big && (m.x - q.x) * q.face + m.w / 2 >= 0 && gap(q, m) <= G.reach * q.big);
 
 /** Each step. `dt`: its own clock, faster just after it was wound; `real`: the game's. */
 export function guardStep(q: Machine, M: Iron, h: Hero, dt: number, real: number): void {
   const G = M.grab; q.next = Math.max(0, q.next - dt);
-  if (q.volley) { charge(q, h, real); return; }
+  if (q.volley) { charge(q, G.chest, h, real); return; }
   if (q.grab) { hold(q, G, h, real); return; }
   if (q.next <= 1e-9 && attacks(h, q)) {
     q.face = h.face; if (inArms(q, G).length) { q.next = G.every; q.grab = { t: 0, got: null }; return; }
@@ -43,11 +41,11 @@ function hold(q: Machine, G: Iron['grab'], h: Hero, dt: number): void {
   const g = q.grab!; g.t += dt; if (g.t < G.wind - 1e-9) return;
   if (!g.got) {
     sfx('clamp'); shake(2); g.got = [];
-    dbgPush(q.face > 0 ? q.x : q.x - G.reach * q.big, q.face > 0 ? q.x + G.reach * q.big : q.x, q.y, G.deep * q.big, 0, 40, 0, 0.25);
+    dbgPush(q.face > 0 ? q.x : q.x - G.reach * q.big, q.face > 0 ? q.x + G.reach * q.big : q.x, q.y, G.deep * q.big, 0, G.top * q.big, 0, 0.25);
     for (const m of inArms(q, G)) {
       if (!striking(() => hitTarget(h, m, G.hit, q.x, q.src, q.cast)) || m.dead) continue;
       afflict(m, 'bind', q.src, G.bind);
-      const T = m.kind === 'post' ? 'boss' : tierOf(m), dx = q.x + q.face * (CHEST + m.w / 2) - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy), far = G.pull * (T === 'boss' ? 0 : T === 'elite' ? G.elite : 1);
+      const T = m.kind === 'post' || m.kind === 'dummy' ? 'boss' /* a post stays put */ : tierOf(m), dx = q.x + q.face * (G.chest + m.w / 2) - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy), far = G.pull * (T === 'boss' ? 0 : T === 'elite' ? G.elite : 1);
       if (d > 0 && far > 0 && dx * q.face < 0) { const k = Math.min(1, far / d); g.got.push({ m, dx: dx * k, dy: dy * k }); } // one already at its chest stays
     }
   }
@@ -56,18 +54,18 @@ function hold(q: Machine, G: Iron['grab'], h: Hero, dt: number): void {
   if (g.t >= G.wind + G.time - 1e-9) q.grab = null;
 }
 /** 齐射: up to the one pointed at (down already: whoever is near), then the fists. */
-function charge(q: Machine, h: Hero, dt: number): void {
+function charge(q: Machine, chest: number, h: Hero, dt: number): void {
   const V = q.volley!, P = V.R.guard; if (h.dead) { q.volley = null; q.fist = null; return; }
   if (q.fist === null) {
     if (!q.target || !foe(q.target) || !W.ents.includes(q.target)) q.target = pick(q, V.R.sight * q.big);
     const tg = q.target; if (!tg) { q.volley = null; return; }
     if (Math.abs(tg.x - q.x) > 1) q.face = Math.sign(tg.x - q.x);
-    const x = clamp(tg.x - q.face * (tg.w / 2 + CHEST), 20, ROOM.w - 20), d = gap(q, tg) <= CHEST && Math.abs(tg.y - q.y) <= THERE ? 0 : Math.hypot(x - q.x, tg.y - q.y), step = P.rush * dt;
+    const x = clamp(tg.x - q.face * (tg.w / 2 + chest), 20, ROOM.w - 20), d = gap(q, tg) <= chest && Math.abs(tg.y - q.y) <= THERE ? 0 : Math.hypot(x - q.x, tg.y - q.y), step = P.rush * dt;
     if (d > step) { q.x += ((x - q.x) / d) * step; q.y += ((tg.y - q.y) / d) * step; q.ran += step; return; }
     if (d) { q.x = x; q.y = tg.y; } q.fist = P.wind; return;
   }
   q.fist -= dt; if (q.fist > 1e-9) return;
-  q.fist = null; q.volley = null; const at = { x: q.x + q.face * CHEST, y: q.y };
+  q.fist = null; q.volley = null; const at = { x: q.x + q.face * chest, y: q.y };
   shake(4); sfx('clamp'); dust(at.x, at.y, 10); W.parts.push({ t: 'ringfx', ...at, z: 0, r: 8, vr: (P.blast.r * q.big - 8) / 0.2, life: 0.2, max: 0.2, col: '#ffb347' });
   if (striking(() => blast(at, firstBlow(V, P.blast), { big: q.big, src: 'rally', cast: V.cast, own: false }))) V.heavy = false;
 }
