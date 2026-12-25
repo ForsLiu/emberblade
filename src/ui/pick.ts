@@ -3,7 +3,7 @@
 // the right; a thin edge in the branch colour) with a 拜{师父名}为师 button each, and 再试试 under them. Picking asks once
 // more (转职以后不能再换。, or in the test stage 测试阶段：随时可以在落星镇的「转职」里换。; 就这样 / 再想想); 就这样 hands over to logic/train.ts pickMaster.
 import { game, testOn, W } from '../logic/state';
-import { fmt, TXT } from '../logic/text';
+import { fill, fmt, TXT } from '../logic/text';
 import type { BranchId } from '../logic/data';
 import { myBranches } from '../logic/heroClass';
 import { PEOPLE } from '../logic/story';
@@ -19,7 +19,7 @@ let chosen: BranchId | null = null;
 
 /** Builds the three cards and shows the panel (hooks.showPick, mode 'pick'). */
 export function showPick(): void {
-  $('pkTitle').textContent = TXT.pickTitle; $('pkBack').textContent = TXT.pickBack;
+  $('pkTitle').textContent = TXT.pickTitle; $('pkBack').textContent = TXT.pickBack; $('pkHover').textContent = TXT.pickHover;
   const box = $('pkCards'); box.textContent = '';
   for (const b of myBranches()) {
     const card = branchCard(b); if (!card) continue;
@@ -43,8 +43,15 @@ export function branchCard(b: BranchId): HTMLElement | null {
   const txt = document.createElement('div'); txt.className = 'ptx';
   const nm = document.createElement('b'); nm.textContent = B.name; nm.style.color = B.col;
   const lines = [fmt(TXT.pickMaster, { name: masterName(b) }), B.line];
-  txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b), passiveLine(b));
+  txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b), passiveLine(b), numberLine(b));
   card.append(cv, txt); return card;
+}
+
+/** What the branch's first passive gives, with its numbers (BACKLOG 235, docs/STORY.md 选项的效果). */
+function numberLine(b: BranchId): HTMLElement {
+  const C = W.D.branches[b].core ?? {}, up = (v = 0): number => Math.round(v * 1000) / 10, line = document.createElement('span'); line.className = 'fxLine';
+  const pct = C.rage ? C.rage.map((r) => up(r.dmg - 1)) : C.inBuff !== undefined ? up(C.inBuff) : C.chain ? up(C.chain.step) : C.heat ? up(C.heat.per * C.heat.max) : C.legion !== undefined ? up(C.legion) : up(C.twin?.up);
+  line.textContent = fill(TXT.pickFx[b] ?? '', { 百分比: pct, 秒: C.heat?.lock ?? 0 }); return line;
 }
 
 /** 学会：{技能名}、{技能名}, each name its own element carrying `data-tip` so the mouse shows its info (BACKLOG 77). */

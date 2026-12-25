@@ -92,6 +92,8 @@ const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => (
  * already holds the skill's own condition (裂骨斩's HP lost, blood.lowHpOf); `up` is the hero's own "deal more" now.
  */
 export const plainDmg = (mult: number, type: 'phys' | 'mag', up: number): number => directDmg(heroBase(mult, type, up));
+/** The same for a physical blow of `mult` that counts as move or gear `key` (BACKLOG 235): with what the hero deals more under it now, and 破绽's share on the attack chain. */
+export const keyDmg = (mult: number, key: string): number => plainDmg(mult * flawAtk(key), 'phys', heroUp(null, key));
 
 /** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!moveOf(a as Mon, (a as Mon).mv)?.mag : false);

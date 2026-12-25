@@ -110,7 +110,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#wlTitle')).toHaveText('百星井');
     await expect(page.locator('#wlLine')).toHaveText(LINES['well.first'][1]);
     await expect(page.locator('.wlRow b')).toHaveText(['巡井', '捞星', '探底']);
-    await expect(page.locator('.wlRow[data-mode="rogue"] .wlText span')).toHaveText('五层。每层吸一团残光。');
+    await expect(page.locator('.wlRow[data-mode="rogue"] .wlText span')).toHaveText('五层，打完一层吸一团残光，出井就散。');
     for (const m of ['dig', 'abyss']) {
       await expect(page.locator(`.wlRow[data-mode="${m}"] .wlText span`)).toHaveText('冬至夜以后');
       await expect(page.locator(`.wlRow[data-mode="${m}"] button`)).toBeDisabled();

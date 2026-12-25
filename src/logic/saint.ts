@@ -69,10 +69,10 @@ export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.at
 /**
  * Move `key` as the hero does it with the weapon in hand (SPEC M3.6 9.): the weapon's own attack-chain move, or the base
  * one changed by `atk` (巨剑: × mult, longer reach, slower, more hit-stop, every hit heavy); 双刀 may walk while it swings.
- * The air slash and every skill stay as they are.
+ * The air slash and every skill stay as they are. `id`: with that weapon instead, whoever asks (the info of a choice, BACKLOG 235).
  */
-export function weaponMove(key: string, d: MoveSpec): WeaponMove {
-  const w = core()?.weapons?.[S.weapon]; if (!w || !(CHAIN as readonly string[]).includes(key)) return d;
+export function weaponMove(key: string, d: MoveSpec, id?: WeaponId): WeaponMove {
+  const w = id ? weaponSpec(id) : core()?.weapons?.[S.weapon]; if (!w || !(CHAIN as readonly string[]).includes(key)) return d;
   const own = w[key as ChainKey], a = w.atk;
   let m: WeaponMove = own ? { ...d, ...own } : d;
   if (!own && a) {

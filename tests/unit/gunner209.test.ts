@@ -149,7 +149,7 @@ describe('its words, the save, the bots', () => {
     setAmmo('glue'); expect(text('scatter')).toContain('现在装的是黏胶弹。'); expect(text('kick').join()).not.toContain('现在装的是'); expect(text('bigShot').join()).not.toContain('现在装的是');
     const say = (n: string): string[] => passiveInfo('pistol', n)!.lines.map((l) => l.text);
     expect(say('双枪')).toEqual(['双枪客 · 被动', '弹巢 12 发，每一下打两发。', '离敌人很近时，子弹伤害 +15%。', '走着打，几乎不减速。', '别派的基础技能不吃这个被动。']);
-    expect(say('五种子弹')).toEqual(['双枪客 · 被动', '燃烧弹：打中就灼烧。', '· 现在 黏胶弹：打中叠减速，叠满 5 层就黏住。', '爆裂弹：打中就炸一小圈。', '穿甲弹：穿过一排，另带现在生命 0.5% 的掉血。', '跳弹：打中以后，弹向旁边的敌人。', '别派的基础技能不吃这个被动。']);
+    expect(say('五种子弹')).toEqual(['双枪客 · 被动', '燃烧弹：灼烧 2.1 秒，每 0.5 秒掉一次，45%。', '· 现在 黏胶弹：每层减速 8.1%，叠满 5 层黏住 2.1 秒。', '爆裂弹：打中就炸，旁边的敌人挨 45%。', '穿甲弹：穿过一排，另带当前生命 0.5% 的掉血。', '跳弹：弹向旁边的敌人，伤害是这一发的 70%。', '别派的基础技能不吃这个被动。']);
     setBranch(null); expect(text('scatter').join()).not.toContain('现在装的是'); expect(say('五种子弹').join()).not.toContain('· 现在');
   });
   it('a save keeps the branch; version 8 to 9 writes only the number', () => {

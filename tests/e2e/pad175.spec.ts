@@ -128,7 +128,8 @@ test('d: the 14 slots, a guard held, 换剑, the skill page, the settings page, 
   await page.evaluate(() => { const G = window.__game; G.swap('great'); G.hero.cds = {}; G.D.skills.swap.panel.open = 30; });
   await tap(page, B, RB); await expect.poll(async () => (await st(page)).swapOpen).toBe(true); await expect.poll(async () => (await words()).pick).toEqual({ great: '↑', tachi: '←', dual: '↓', light: '→' });
   await page.screenshot({ path: `${SHOTS}/d_pad175_swap.png` });
-  await stick(page, -1, 0); await expect.poll(async () => (await st(page)).weapon).toBe('tachi'); await stick(page, 0, 0); await idle(page);
+  await stick(page, -1, 0); await expect(page.locator('#skillTip b')).toHaveText('太刀'); expect((await st(page)).weapon).toBe('great'); // pushed: what it does; back in the middle: picked (BACKLOG 235)
+  await stick(page, 0, 0); await expect.poll(async () => (await st(page)).weapon).toBe('tachi'); await idle(page);
 
   // the skill page: picked up in the list, put into slot 1; from slot 1 to outside: empty; B puts it back
   await tap(page, VIEW); await shown(page, '#ovSkills'); await expect(page.locator('#skLine')).toHaveText('按 A 拿起技能，移到格子上再按 A 放下，格子之间就换位置。'); await expect(page.locator('#skBar [data-slot="0"] small')).toHaveText('RB+X');

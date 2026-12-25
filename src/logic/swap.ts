@@ -2,6 +2,8 @@
 // `panel.slow` (logic/flow.ts); W A S D, the arrow keys or a tap on a cell picks a weapon: it goes in hand, the panel shuts
 // and the cooldown starts; it counts as a different skill for 连斩心得. Pressing 换剑 again, `panel.open` s of real time
 // without a pick, or picking the weapon in hand: the panel shuts, nothing changes, no cooldown.
+// Pointing (BACKLOG 235): with the panel open a direction key held down (a stick pushed) points at its cell and picks it once let go; a
+// mouse over a cell points too, a click picks. The info box tells what the cell pointed at does; meanwhile the panel does not time out.
 // 换弹 (BACKLOG 209, SPEC M8 8.): 双枪客's opens the same panel with five cells, the kinds of bullet; the middle one is picked by
 // pressing 换弹 again. The kind goes in (logic/ammo.ts) and both 弹巢 are full.
 import { game, sfx, W } from './state';
@@ -27,7 +29,7 @@ import type { Hero } from './types';
  * The panel: open, real seconds left before it shuts by itself, a weapon the bot asked for (picked as it opens), the game
  * time of the last pick, and a weapon a select key chose while 换剑 still waited in the input buffer (BACKLOG 101).
  */
-const P = { open: false, left: 0, want: null as PickId | null, at: -Infinity, queued: null as PickId | null };
+const P = { open: false, left: 0, want: null as PickId | null, at: -Infinity, queued: null as PickId | null, point: null as { id: PickId; by: string } | null };
 
 /** What a cell of the panel gives: a weapon of 剑圣's or a kind of bullet of 双枪客's (BACKLOG 209). */
 export type PickId = WeaponId | AmmoId;
@@ -45,7 +47,7 @@ export const pickNow = (): PickId | null => heroWeapon() ?? heroAmmo();
 /** The 换剑 panel is open. */
 export const swapOpen = (): boolean => P.open;
 /** Shuts the panel, nothing picked (pressing 换剑 again, the timeout, the hero hit). */
-const shut = (): void => { P.open = false; P.left = 0; P.want = null; };
+const shut = (): void => { P.open = false; P.left = 0; P.want = null; P.point = null; };
 export { shut as closeSwap };
 /** Game time runs this fast (1 while the panel is shut). */
 export const swapScale = (): number => (P.open ? skillSpec(panelSkill())?.panel?.slow ?? 1 : 1);
@@ -79,6 +81,24 @@ function swapBuffered(): boolean {
  * buffer (BACKLOG 101, SPEC M4 1.). False: no panel and no 换剑 waiting, the key is an ordinary key.
  */
 export function selectKey(code: string): boolean { return select(weaponAt(code)); }
+/** The cell pointed at (its key held, a stick pushed, the mouse over it), or null. */
+export const pointed = (): PickId | null => (P.open ? P.point?.id ?? null : null);
+/** Points at cell `id` for whoever `by` is: a key's code, 'pad', 'mouse'. */
+function point(id: PickId | null, by: string): boolean { if (!id || !P.open) return false; P.point = { id, by }; return true; }
+/** A key went down (ui/controls.ts): the panel open, a select key points at its cell until let go; else as selectKey. */
+export const pointKey = (code: string): boolean => point(weaponAt(code), code) || selectKey(code);
+/** The same for a gamepad's stick or cross. */
+export const pointDir = (d: Dir): boolean => point(pickCells().find((c) => c.dir === d)?.id ?? null, 'pad') || selectDir(d);
+/** The mouse moved over cell `id`, or off them all (null). */
+export function pointMouse(id: PickId | null): void {
+  if (id) { point(id, 'mouse'); return; }
+  if (P.point?.by === 'mouse') P.left = skillSpec(panelSkill())?.panel?.open ?? 0; // on to the next cell: the time to pick starts again
+  unpoint('mouse');
+}
+/** What `by` pointed at is let go of: picked, if it is what is pointed at still. */
+export function letGo(by: string): void { if (P.open && P.point?.by === by) pickWeapon(P.point.id); }
+/** `by` (anyone, if left out) points no more; nothing is picked. */
+export function unpoint(by?: string): void { if (!by || P.point?.by === by) P.point = null; }
 /** The same for a gamepad's stick or cross pushed `d` (BACKLOG 175). */
 export const selectDir = (d: Dir): boolean => select(pickCells().find((c) => c.dir === d)?.id ?? null);
 /** 换弹 pressed again (a touch button, a gamepad's; a key goes through selectKey): the middle cell (BACKLOG 209). False: an ordinary press, 换剑's too. */
@@ -117,9 +137,9 @@ function pickAmmo(id: AmmoId): boolean {
   return true;
 }
 const NOTE = { fire: 'ammoFire', glue: 'ammoGlue', burst: 'ammoBurst', pierce: 'ammoPierce', bounce: 'ammoBounce' } as const;
-/** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked. */
+/** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked or pointed at. */
 export function swapReal(dt: number): void {
-  if (P.open) { if ((P.left -= dt) <= 0) shut(); return; }
+  if (P.open) { if (!P.point && (P.left -= dt) <= 0) shut(); return; }
   P.want = null; // a bot pick not taken goes stale (the bots ask again every step)
   if (!swapBuffered()) P.queued = null; // a kept pick goes with the 换剑 it waited for (stale, replaced or turned down)
 }

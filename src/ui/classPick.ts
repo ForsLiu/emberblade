@@ -1,10 +1,10 @@
 // 选一个职业 (BACKLOG 43): the class panel between naming and the opening lines. Five cards; only open classes can be
 // picked (with ?dev the ones marked `"dev"` too; closed ones are dimmed silhouettes marked 后续版本 and clicking them does nothing). Left / Right move along the
 // cards, Enter presses the button.
-import { dbg, writeSave } from '../logic/state';
+import { dbg, W, writeSave } from '../logic/state';
 import { pickClass } from '../logic/roster';
-import { TXT } from '../logic/text';
-import { canPick, CLASSES } from '../logic/classes';
+import { fill, TXT } from '../logic/text';
+import { canPick, CLASSES, type ClassInfo } from '../logic/classes';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { isKey } from '../logic/keys';
@@ -25,6 +25,12 @@ function sync(): void {
   $<HTMLButtonElement>('clsOk').disabled = !sel;
 }
 
+/** Under an open class (BACKLOG 235): the skills it begins with, the branches it can take. */
+function classFx(c: ClassInfo): string[] {
+  const start = Object.values(W.D.skills).filter((s) => 'start' in s.from && (s.cls === undefined || s.cls === c.id)).map((s) => s.name);
+  return [fill(TXT.classStart, { 技能: start.join('、') }), fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
+}
+
 /** Builds the cards (first time) and shows the panel through `show`; `done` runs once a class is confirmed. */
 export function showClassPick(show: (id: string) => void, done: () => void): void {
   $('clsTitle').textContent = TXT.classTitle;
@@ -37,6 +43,7 @@ export function showClassPick(show: (id: string) => void, done: () => void): voi
     const nm = document.createElement('b'); nm.textContent = c.name;
     const ln = document.createElement('span'); ln.className = 'ln'; ln.textContent = c.line;
     b.append(cv, nm, ln);
+    if (can(c.id)) for (const t of classFx(c)) { const s = document.createElement('span'); s.className = 'ln fx'; s.textContent = t; b.append(s); }
     if (!can(c.id)) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = TXT.classLocked; b.append(lk); }
     box.append(b);
   }

@@ -49,8 +49,8 @@ describe('whose, when, what they say', () => {
     for (const b of ['blood', 'rune', 'saint'] as const) for (let s = 1; s < 30; s++) for (const d of [1, 2, 3, 4]) { const now = drawOffer(s, d, [], b, all); const keep = W.D.well.boons; W.D.well.boons = Object.fromEntries(Object.entries(keep).filter(([id]) => !Object.values(OWN).flat().includes(id))) as typeof keep; expect(drawOffer(s, d, [], b, all)).toEqual(now); W.D.well.boons = keep; }
   });
   it('their words are STORY.md\'s', () => {
-    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], fill: Record<string, string> = { '{秒}': '2', '{次数}': '6', '{个数}': '3' };
-    for (const [b, ids] of Object.entries(OWN)) for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => fill[m])); }
+    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], FILL: Record<string, Record<string, string>> = { embers: { '{秒}': '3', '{倍率}': '45' }, backfire: { '{倍率}': '250' }, spareParts: { '{留}': '8', '{秒}': '2' }, tighten: { '{百分比}': '50' }, topUp: { '{次数}': '6', '{倍率}': '40' }, partingShot: { '{个数}': '3', '{倍率}': '60' } };
+    for (const [b, ids] of Object.entries(OWN)) for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => FILL[id][m])); }
   });
 });
 
