@@ -59,6 +59,7 @@ import { ammoTick } from './ammo';
 import { heatFire, heatLocks, heatTick, ventMove } from './heat';
 import { goesOn, holdStep } from './gatling';
 import { barrageMove } from './barrage';
+import { shellAgain } from './cannonGear';
 import { overloadMove } from './overload';
 import { bothWays, twinTick } from './twin';
 import { armBusy, armFire, armPresses, isArm, suitEvade, suitMove, suitNow, suitReact, suitTick } from './exosuit';
@@ -86,8 +87,8 @@ const swish = (n: 'swing' | 'heavy'): void => { if (!isGunner()) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); } // 星尾 (BACKLOG 152): a star where it set off
-/** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
-const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
+/** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131), 剑术院 5 件's cut back (BACKLOG 137) or 炮匠 2 件's second shell (BACKLOG 221), else null. */
+const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k) ?? shellAgain(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
 function trySkill(h: Hero, k: SkillKey): boolean { const ok = useSkill(h, k); if (ok) kidSees(h, k); return ok; }
 function useSkill(h: Hero, k: SkillKey): boolean {
@@ -98,7 +99,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (heatLocks(k)) { sfx('dry'); return false; } // 过热 (BACKLOG 207): the 重火器 are locked, a click on nothing
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
-  const f = again(h, k); if (f) { startMove(h, f, k, true); sfx('heavy'); return true; }
+  const f = again(h, k); if (f) { if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots) sfx('heavy'); } return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, rainMove(k, m), k); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0 || armBusy(k)) { note(TXT.noteCooldown); return false; }
@@ -133,7 +134,7 @@ function heroCancel(h: Hero): void {
   const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && h.z > 0 && isGunner() && !skillSpec(b)?.hover) return; // 枪手 (BACKLOG 204): off the floor (跃射, 滞空射击) only 滞空射击 starts, the rest waits for the ground
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
+  if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots) sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash

@@ -223,6 +223,10 @@ export function drawMortar(p: MortarProj, cam: number): void {
     for (let i = 4; i >= 0; i--) { const u = clamp((p.t - i * 0.022) / p.T, 0, 1), x = Math.round(p.x0 + (p.x - p.x0) * u - cam), y = Math.round(p.y0 + (p.y - p.y0) * u - (p.z0 ?? 40) * (1 - u) - 14 * u - Math.sin(u * Math.PI) * 16), r = i ? 4 - (i >> 1) : 4; px(x - r, y - r, r * 2, r * 2, i > 2 ? STONE_DK : i ? FIRE : '#1b1b22'); if (!i) { px(x - 3, y - 3, 3, 2, STONE); px(x - 1, y - 1, 3, 3, GOLD); } }
     return;
   }
+  if (p.skip) { // 炮匠 3 件's (BACKLOG 221): off the floor once more in a low arc, turning, fire behind
+    for (let i = 4; i >= 0; i--) { const u = clamp((p.t - i * 0.025) / p.T, 0, 1), x = Math.round(p.x0 + (p.x - p.x0) * u - cam), y = Math.round(p.y - 5 - Math.sin(u * Math.PI) * 26), r = i ? 4 - (i >> 1) : 5; px(x - r, y - r, r * 2, r * 2, i > 2 ? STONE_DK : i ? FIRE : '#1b1b22'); if (!i) { px(x - 4 + (Math.floor(p.t * 30) % 2) * 4, y - 4, 3, 2, STONE); px(x - 2, y - 2, 4, 4, GOLD); } }
+    return;
+  }
   const UP = 0.3, DOWN = 0.22, H = 250, left = p.T - p.t, shell = (x: number, y: number, tail: number): void => {
     const w = Math.floor(p.t * 40) % 2; for (let i = 1; i < 5; i++) px(x - 2 + (i + w) % 2, y + tail * i * 6 - 2, 4 - (i >> 1), 6, i < 2 ? GOLD : i < 4 ? FIRE : STONE_DK);
     px(x - 4, y - 5, 8, 10, '#1b1b22'); px(x - 3, y - 6, 6, 12, '#1b1b22'); px(x - 2, y - 4, 2, 4, STONE); px(x - 1, y - 1, 3, 3, GOLD);
@@ -236,7 +240,7 @@ export function drawMortar(p: MortarProj, cam: number): void {
 }
 /** Where it comes down, on the floor: a faint ring of lamp orange the size of its blast, a second one closing on it. The hero's own: thin, no fill, not an enemy's warning. */
 export function drawMortarSpot(p: MortarProj, cam: number): void {
-  if (p.at || (p.drop && p.T - p.t > 0.3)) return; // (of 地毯轰炸's only the next few)
+  if (p.at || p.skip || (p.drop && p.T - p.t > 0.3)) return; // (of 地毯轰炸's only the next few)
   const r = p.B.r * p.big, k = clamp((p.T - p.t) / (p.drop ? 0.3 : p.T), 0, 1), a = g.globalAlpha; g.strokeStyle = '#ffb347'; g.lineWidth = 1;
   g.globalAlpha = a * 0.4; g.beginPath(); g.ellipse(p.x - cam, p.y, r, r * p.B.yScale, 0, 0, Math.PI * 2); g.stroke();
   g.globalAlpha = a * 0.6 * (1 - k); g.beginPath(); g.ellipse(p.x - cam, p.y, r * k, r * p.B.yScale * k, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a;
@@ -280,9 +284,10 @@ export function drawBullet(p: WaveProj, sx: number): void {
     const c = ammoCol(kind) ?? GOLD, y = Math.round(p.y - p.z), w = p.full ? 16 : 10; px(p.face > 0 ? sx - w : sx, y - 1, w, p.full ? 3 : 2, c); px(p.face > 0 ? sx - 6 : sx, y - 1, 6, p.full ? 3 : 2, '#ffffff'); return;
   }
   if (p.look === 'tracer') { // 加特林's (BACKLOG 214): a bundle of thin star-gold lines, never two the same height
-    const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d);
-    if (p.fat) { px(at(0, 14), y - 1, 14, 2, STAR); px(at(8, 12), y - 3, 12, 1, GOLD); px(at(12, 12), y + 2, 12, 1, GOLD); px(at(14, 8), y - 1, 8, 2, FIRE); return; } // off 天降重装's arm (BACKLOG 218)
-    px(at(0, 9), y, 9, 1, STAR); px(at(5, 8), y - 2, 8, 1, GOLD); px(at(9, 7), y + 2, 7, 1, GOLD); return;
+    const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d), hot = p.h.status === 'burn', C = hot ? FIRE : GOLD; // 攻城营 3 件 (BACKLOG 221): lamp orange, a lick of fire at its tail
+    if (hot) px(at(12, 7), y - 1 + (Math.floor(p.t * 60) % 2), 7, 2, '#c46a2a');
+    if (p.fat) { px(at(0, 14), y - 1, 14, 2, STAR); px(at(8, 12), y - 3, 12, 1, C); px(at(12, 12), y + 2, 12, 1, C); px(at(14, 8), y - 1, 8, 2, FIRE); return; } // off 天降重装's arm (BACKLOG 218)
+    px(at(0, 9), y, 9, 1, STAR); px(at(5, 8), y - 2, 8, 1, C); px(at(9, 7), y + 2, 7, 1, C); return;
   }
   if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(kind) ?? FIRE;

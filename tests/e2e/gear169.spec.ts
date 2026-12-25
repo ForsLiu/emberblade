@@ -52,9 +52,11 @@ test('d: 探底 — your star shade on floor 3 shatters when beaten; floor 10\'s
   await page.evaluate(() => { const G = window.__game; G.well({ mode: 'abyss', seed: 3, start: 10, short: true }); G.game.god = true; });
   const mats = await page.evaluate(() => [...window.__game.save.mats]);
   await startBot(page); // a monster fight, won by the auto-fighter with the monsters at their last breath
-  await expect.poll(() => page.evaluate(() => { const G = window.__game; for (const e of G.ents) if (e.team === 1 && !e.dead && !e.prop) e.hp = Math.min(e.hp, 1); const c = !!G.state().well?.chest; if (c) G.auto(false); return c; }), { timeout: 30_000 }).toBe(true);
+  // looked at every frame: between two looks a second apart the auto-fighter went on to the lamp and ended the floor (221)
+  await page.waitForFunction(() => { const G = window.__game; for (const e of G.ents) if (e.team === 1 && !e.dead && !e.prop) e.hp = Math.min(e.hp, 1); const c = !!G.state().well?.chest; if (c) G.auto(false); return c; }, null, { timeout: 30_000 });
   const chest = await page.evaluate(() => window.__game.state().well.chest as { x: number; y: number });
-  await walkTo(page, chest.x + 24, chest.y, 4); await page.keyboard.press('ArrowLeft');
+  await walkTo(page, chest.x + 24, chest.y, 4);
+  await page.keyboard.down('ArrowLeft'); await page.waitForFunction(() => window.__game.hero.face === -1); await page.keyboard.up('ArrowLeft'); // held till it turns: a tap is over before the game looks, and every blow went the other way (221)
   for (let i = 0; i < 6 && (await page.evaluate(() => window.__game.state().well.chest.state)) !== 'open'; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(450); }
   await expect.poll(() => page.evaluate(() => window.__game.state().well.chest.state)).toBe('open'); await page.screenshot({ path: `${SHOTS}/d_169_chest.png` });
   expect(await page.evaluate((m) => window.__game.save.mats.map((n: number, g: number) => n - m[g]), mats)).toEqual([0, 0, 0, 2, 1]);

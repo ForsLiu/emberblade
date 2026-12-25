@@ -24,7 +24,7 @@ import { wellOpen } from '../../src/logic/well';
 import { pickWeapon } from '../../src/logic/swap';
 import type { Mon } from '../../src/logic/types';
 
-const E = DEFAULT_DATA.equipment as Equip[], GUNS = E.filter((q) => q.cls === 'gunner' && q.tier === 4), PAIR = { 礼花: '流星雨', 惊雷: '雷鸣', 流萤: '回旋', 冷枪: '破绽' } as Record<string, string>;
+const E = DEFAULT_DATA.equipment as Equip[], GUNS = E.filter((q) => q.cls === 'gunner' && q.tier === 4 && !q.branch), PAIR = { 礼花: '流星雨', 惊雷: '雷鸣', 流萤: '回旋', 冷枪: '破绽' } as Record<string, string>;
 const STORY = fs.readFileSync('docs/STORY.md', 'utf8'), h = () => W.hero!;
 function fresh(gun: string | null, cls = 'gunner', branch: 'cannon' | 'clock' | 'pistol' | null = null): void {
   endDojo(); W.D = clone(DEFAULT_DATA); W.D.growth.dodge.min = 1; boons.dojo = [];
@@ -46,7 +46,7 @@ const by = (name: string): number => runStats().moves[name]?.dmg ?? 0;
 
 describe('the four 史诗 guns', () => {
   it('level, affix and words as CLASS.md\'s table; the same effect and level as the 剑士\'s; at the end of the list', () => {
-    expect(E.slice(364)).toEqual(GUNS); expect(GUNS.map((q) => q.name)).toEqual(Object.keys(PAIR));
+    expect(E.slice(364, 368)).toEqual(GUNS); expect(GUNS.map((q) => q.name)).toEqual(Object.keys(PAIR));
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 枪手的通用史诗枪（M8）')[1].split('\n### ')[0];
     for (const q of GUNS) { const row = doc.split('\n').find((l) => l.startsWith(`| ${q.name} |`))!, s = E.find((o) => o.name === PAIR[q.name])!; expect(row).toContain(`| Lv${q.lv} | ${s.name} |`); expect(row).toContain(q.desc); const A = q.affix as Record<string, number>, want: Record<string, string> = { str: `力量 +${A.str}`, agi: `敏捷 +${A.agi}`, crit: `暴击率 +${A.crit * 100}%`, aspd: `攻击速度 +${A.aspd * 100}%`, critDmg: `暴击伤害 +${A.critDmg * 100}%` }; expect(row).toContain(`| ${Object.keys(A).map((k) => want[k]).join('，')} |`); expect([q.fx, q.lv]).toEqual([s.fx, s.lv]); expect(s.cls).toBe('swordsman'); }
   });

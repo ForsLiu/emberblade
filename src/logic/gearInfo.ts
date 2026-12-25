@@ -38,6 +38,8 @@ export function setVars(id: string, c: number): Vars {
     case 'academy.2': return { 百分比: pct(1 - n(b.charge)) };
     case 'whiteCrown.2': return { 百分比: pct(n(b.first)) };
     case 'whiteCrown.3': return { 秒: n(b.keep) };
+    case 'siege.5': return { 秒: n(obj(b.red).time) };
+    case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
 }
@@ -53,6 +55,7 @@ export function epicVars(fx: string): Vars {
     case 'bloodDrinker': return { 次数: n(e.every) };
     case 'hungryWolf': return { 个数: n(e.grab) };
     case 'requiemBlade': return { 秒: n(e.life) };
+    case 'fireTrail': return { 秒: n(e.life) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }

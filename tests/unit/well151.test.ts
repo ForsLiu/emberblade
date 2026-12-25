@@ -14,7 +14,7 @@ import { wellLevel, wellPick } from '../../src/logic/wellGen';
 
 const E = DEFAULT_DATA.equipment, GRADES = ['普通', '高级', '稀有'];
 const RING: Record<string, string> = { 冷却缩减: 'cdr', 技能范围: 'range', 持续伤害强化: 'dotUp' };
-const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
+const NOGUN = E.filter((q, i) => q.cls !== 'gunner' && i < 368); // the 枪手's guns, and what came after them (their branches' own, BACKLOG 221), are counted on their own (BACKLOG 203, gunner203.test.ts)
 const M55 = NOGUN.slice(279);
 
 beforeEach(() => { fixSeed(151); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });

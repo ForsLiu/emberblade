@@ -56,6 +56,7 @@ import { lordTick } from './commander';
 import { fieldTick } from './swordField';
 import { saintGearTick } from './saintGear';
 import { setTick } from './setMoves';
+import { cannonGearTick, outFlames } from './cannonGear';
 import { epicTick, resetEpics } from './epics';
 import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
@@ -128,7 +129,7 @@ export function settleChoice(): void { if (game.choice && W.hero && game.mode !=
  */
 export function enterRoom(n: number): void {
   collectLeftovers(); kidLeft(); resetGunner(); // the 弹巢 is full in every new room (BACKLOG 202)
-  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); outFlames(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
@@ -328,7 +329,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train && !game.yard) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
+  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

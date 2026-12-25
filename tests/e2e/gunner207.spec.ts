@@ -26,7 +26,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     }
     await page.goto('./?dev&dojo'); await page.waitForFunction(() => !!window.__game?.hero);
     await page.evaluate(() => { const G = window.__game; G.cls('gunner'); G.dojo.set({ lv: 20, hero: { learnAll: true, infMp: true, noCd: true } }); G.branch('cannon'); }); if (!tap) await page.click('#dkToggle');
-    await stand(page, 70); expect(await heat(page)).toEqual({ v: 0, max: 100, lock: 0 }); await shot(page, `h.state === 'idle'`, `207_${tag}_cold`);
+    await stand(page, 70); expect(await heat(page)).toEqual({ v: 0, max: 100, lock: 0, red: 0 }); await shot(page, `h.state === 'idle'`, `207_${tag}_cold`);
     await pressSkill(page, 'bigShot', tap); await shot(page, `h.mkey === 'bigShot' && h.mt > 0.225`, `207_${tag}_cannon`); await idle(page); expect((await heat(page)).v).toBeGreaterThan(10);
     for (let n = 0; n < 9 && !(await heat(page)).lock; n++) { await stand(page, 70); await pressSkill(page, n % 2 ? 'bigShot' : 'flamer', tap); if (n === 0) await shot(page, `h.mkey === 'flamer' && h.mt > 0.6`, `207_${tag}_flame`); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('move'); await idle(page); }
     await shot(page, `E.state().heat.lock > 0`, `207_${tag}_locked`); expect(await page.evaluate(() => window.__game.stats().branch.overheats)).toBe(1);
@@ -35,7 +35,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     // (the lock lasts three seconds of play: held, however slow the machine is)
     await page.evaluate(() => { const G = window.__game; G.D.branches.cannon.core.heat.lock = 60; G.heat(99); }); await stand(page, 70);
     for (let n = 0; n < 4 && !(await heat(page)).lock; n++) { await pressSkill(page, 'bigShot', tap); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('move'); await idle(page); }
-    expect((await heat(page)).lock).toBeGreaterThan(0); await stand(page, 30); await pressSkill(page, 'vent', tap); await shot(page, `h.mkey === 'vent' && h.mt > 0.2`, `207_${tag}_ventHalf`); await idle(page); expect(await heat(page)).toEqual({ v: 0, max: 100, lock: 0 });
+    expect((await heat(page)).lock).toBeGreaterThan(0); await stand(page, 30); await pressSkill(page, 'vent', tap); await shot(page, `h.mkey === 'vent' && h.mt > 0.2`, `207_${tag}_ventHalf`); await idle(page); expect(await heat(page)).toEqual({ v: 0, max: 100, lock: 0, red: 0 });
     await page.evaluate(() => { window.__game.heat(96); }); await shot(page, `h.state === 'idle'`, `207_${tag}_hot`); await pressSkill(page, 'vent', tap); await shot(page, `h.mkey === 'vent' && h.mt > 0.22`, `207_${tag}_vent`); await idle(page);
     expect(await page.evaluate(() => window.__game.stats().moves.vent.dmg)).toBeGreaterThan(0); expect(await page.evaluate(() => window.__game.stats().branch.vents)).toBe(2);
     if (!tap) { await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await page.hover('#skList [data-row="vent"] .tipName'); await expect(page.locator('#skillTip')).toContainText('热量越高，圈越大，越疼。'); await page.screenshot({ path: `${SHOTS}/207_${tag}_skills.png` }); }

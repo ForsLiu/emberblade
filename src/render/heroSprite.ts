@@ -23,7 +23,7 @@ import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
 import { drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
-import { breastplate, CANNON_DRESS, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
+import { breastplate, CANNON_DRESS, heatPlate, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
 import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
 import { inSuit, LIFT, suitBack, suitFront, suitGatling, suitGuns, suitJets } from './exosuit';
 import { musterNow } from '../logic/muster';
@@ -85,6 +85,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
   const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L), hy = -37 + by, armX = Math.round(2 + L * 0.6), armY = -26 + by;
+  if (iron) heatPlate(hero && !as);
   const lag = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
   const flow = coatFlow(lag.x, lag.y, p);
   /** Into the sprite's own frame: facing, and the turn of a roll or a fall. */

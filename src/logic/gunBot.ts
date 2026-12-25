@@ -15,7 +15,8 @@ import { aimLob, lobOf, lobSpots } from './grenade';
 import { inert } from './consts';
 import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
-import { heatNow, ventBlow, ventShare } from './heat';
+import { loadNow, shellReady } from './cannonGear';
+import { heatNow, redOf, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
@@ -40,10 +41,10 @@ export function resetGunBot(): void { Object.assign(mem, { empty: false, roll: f
 const cfg = () => (save.cls === 'gunner' ? W.D.moves.gunner.bot : null);
 const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && !armBusy(k) && h.mp >= mpCost(k) && castable(k) && !tooHot(k); };
 /** 重炮手 (BACKLOG 207): firing 重火器 `k` now would fill the heat and lock them all: they let it out or let it cool first. */
-function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : isArm(k) && s.hold ? suitNow()!.hold : 1) * (isArm(k) ? armHeat(1) : 1) >= n.max; }
+function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; if (redOf()) return false; /* 攻城营 5 件 (BACKLOG 221): full is what they are after */ return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : isArm(k) && s.hold ? suitNow()!.hold : 1) * (isArm(k) ? armHeat(1) : 1) >= n.max; }
 /** 排热冲击 is what the heat wants now: hot enough (branches.json `bot.vent`), or locked. How far it reaches, else null. */
 function ventNow(h: Hero): number | null {
-  const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || (suitNow() && !awakeNow()!.released) || !(n.lock > 0 || n.v >= (branchData()?.bot?.vent ?? Infinity)) || !ready(h, 'vent')) return null;
+  const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || (suitNow() && !awakeNow()!.released) || !(n.lock > 0 || (redOf() ? n.red > 0 && n.red <= redOf()!.bot.vent : n.v >= (branchData()?.bot?.vent ?? Infinity))) || !ready(h, 'vent')) return null;
   return ventBlow(R, ventShare(R)).r;
 }
 
@@ -62,6 +63,9 @@ export function gunPick(h: Hero): SkillKey | null {
   if (openPick(h, 'twinChamber') || rainPick(h)) return 'twinChamber';
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
+  // 重炮手's own gear (BACKLOG 221): 炮匠's second shell while it can go; the heat pressed into 闷雷 goes into the biggest gun there is
+  if (shellReady('bigShot') && !tooHot('bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot';
+  if (loadNow() > 0) { if (ready(h, 'starCannon') && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; } if (ready(h, 'bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot'; }
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
   if (ready(h, 'rally') && machinesUp().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
   // 超载 (BACKLOG 215): `up` or more of them out, `near` of those with somebody in their blast
@@ -116,7 +120,7 @@ function heavyPick(h: Hero): SkillKey | null {
   const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, big = (e: Mon): number => (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.mortar.bot!.crowd : 1), M = S.mortar.barrage!, G = S.gatling;
   if (ready(h, 'starCannon') && v >= S.starCannon.bot!.hot && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
   if (ready(h, 'mortar') && ahead(h, 0, M.far, Infinity).reduce((a, e) => a + big(e), 0) >= S.mortar.bot!.crowd) return 'mortar';
-  if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { if (isArm('gatling')) return 'gatling'; /* its arm knows how long */ const secs = Math.min(G.bot!.secs, n ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
+  if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { if (isArm('gatling')) return 'gatling'; /* its arm knows how long */ const secs = Math.min(G.bot!.secs, n && !redOf() ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
   return null;
 }
 
@@ -175,7 +179,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
     if (Math.abs(dx) > B.prop + 10 || Math.abs(dy) > B.line) steer(dx - dir * B.prop, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
   }
-  if (botHolds(h)) { if (dir === h.face) { if (edge > (branchData()?.bot?.stand ?? B.stand)) inp.ax = dir; if (Math.abs(dy) > 3) inp.ay = Math.sign(dy); } return true; } // 加特林 under way (BACKLOG 214)
+  if (botHolds(h)) { if (dir !== h.face && !h.move!.lockFace) inp.ax = dir; /* 攻城营 2 件 (BACKLOG 221) */ if (dir === h.face) { if (edge > (branchData()?.bot?.stand ?? B.stand)) inp.ax = dir; if (Math.abs(dy) > 3) inp.ay = Math.sign(dy); } return true; } // 加特林 under way (BACKLOG 214)
   const low = free || h.state === 'move' ? runDown(h) : null; if (low) { if (low.one) act('roll', Math.sign(low.dx) || h.face); else steer(low.dx, low.dy, true); return true; }
   if (rollLoad(h, dir, Math.abs(dx), act)) return true;
   // 装弹 with something small close by: off it meanwhile, facing it again once loaded (BACKLOG 213)

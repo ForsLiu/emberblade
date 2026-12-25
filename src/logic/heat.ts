@@ -4,24 +4,28 @@
 import { game, W, sfx } from './state';
 import { fxRandom } from './rng';
 import { branchData, skillSpec, takesPassives } from './branch';
-import { branchTally } from './stats';
+import { branchTally, recordSetFx } from './stats';
 import { blast } from './blast';
 import { bigOf } from './pace';
 import { dust, shake } from './fx';
+import { setBonus } from './sets';
+import { pressHeat } from './cannonGear';
 import { armHeat, armStrikes, isArm, suitHop, suitNow } from './exosuit';
 import type { HeatCore, MoveSpec, RingSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
-/** `v`: the heat; `idle`: s since a 重火器 last fired; `lock`: s left locked of `of` (the heat runs down with it); `cast`: the 排热冲击 already let out; `warn`: the whistle has gone. */
-const S = { v: 0, idle: 0, lock: 0, of: 1, cast: -1, warned: false };
+/** `v`: the heat; `idle`: s since a 重火器 last fired; `lock`: s left locked of `of` (the heat runs down with it); `cast`: the 排热冲击 already let out; `warn`: the whistle has gone; `red`: s left glowing (烧红, BACKLOG 221), `ash`: this lock came after it. */
+const S = { v: 0, idle: 0, lock: 0, of: 1, cast: -1, warned: false, red: 0, ash: false };
 /** A new run, 一键复位, another branch: cold. */
-export function resetHeat(): void { Object.assign(S, { v: 0, idle: 0, lock: 0, cast: -1, warned: false }); }
+export function resetHeat(): void { Object.assign(S, { v: 0, idle: 0, lock: 0, cast: -1, warned: false, red: 0, ash: false }); }
 
 /** Only its looks are random: none of the fight's own numbers are drawn. */
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 const core = (): HeatCore | undefined => branchData()?.core?.heat;
-/** The heat now, of how much, and the seconds left locked; null for any other branch. */
-export function heatNow(): { v: number; max: number; lock: number } | null { const H = core(); return H ? { v: S.v, max: H.max, lock: S.lock } : null; }
+/** The heat now, of how much, and the seconds left locked, or glowing before that; null for any other branch. */
+export function heatNow(): { v: number; max: number; lock: number; red: number } | null { const H = core(); return H ? { v: S.v, max: H.max, lock: S.lock, red: S.red } : null; }
+/** 攻城营 5 件 (BACKLOG 221): full, the heat glows `time` s first: the 重火器 fire on, heating nothing, everything as at full heat; then they lock. */
+export const redOf = (): { time: number; bot: { vent: number } } | null => (setBonus('siege').red as { time: number; bot: { vent: number } } | undefined) ?? null;
 /** "Deal more" at heat `v` (the skill info asks for others than now). */
 export const heatUpAt = (v: number): number => (core()?.per ?? 0) * v;
 /** 过热's "deal more" now: none while locked. */
@@ -33,16 +37,22 @@ export const lockSecs = (): number => suitNow()?.lock ?? core()?.lock ?? 0;
 /** Skill `k` is a 重火器 locked by 过热: a press does nothing. In 天降重装 only its arms lock (one firing already goes on to its end, 加特林 too), what the hero does with his own hands goes on. */
 export const heatLocks = (k: SkillKey): boolean => S.lock > 0 && !!core() && (suitNow() ? isArm(k) && !armStrikes() : skillSpec(k)?.cat === 'heavy' && takesPassives(k));
 /** Sets the heat (the tests, the debug interface). */
-export function setHeat(v: number): void { const H = core(); if (H) { S.v = Math.max(0, Math.min(H.max, v)); S.idle = 0; S.lock = 0; S.warned = S.v >= H.warn; } }
+export function setHeat(v: number): void { const H = core(); if (H) { S.v = Math.max(0, Math.min(H.max, v)); S.idle = 0; S.lock = 0; S.red = 0; S.warned = S.v >= H.warn; } }
 
 /** 重火器 `k` fires once (a shell, a lick of fire): hotter by its `heat`; full, it locks. One already going while it locks goes on to its end, without heating. `share`: of its `heat` (加特林's is a second's, BACKLOG 214). */
 export function heatFire(e: Hero, k: string | null, share = 1): void {
-  const H = core(), n = k ? (skillSpec(k)?.heat ?? 0) * share * armHeat() : 0; if (!H || !n || S.lock > 0 || !takesPassives(k)) return;
+  const H = core(), n = k ? (skillSpec(k)?.heat ?? 0) * share * armHeat() : 0; if (!H || !n || S.lock > 0 || S.red > 0 || !takesPassives(k)) return;
   S.v = Math.min(H.max, S.v + n); S.idle = 0;
   if (S.v >= H.max - 1e-9) {
-    S.lock = S.of = lockSecs(); branchTally.overheats++; sfx('steam'); shake(2);
-    for (let i = 0; i < 14; i++) { const u = !!suitNow(); steam(e, u ? -e.face * rnd(14, 30) : rnd(-10, 10), rnd(14, 34) + (u ? 26 : 0), u ? -e.face * rnd(20, 70) : rnd(-50, 50), rnd(30, 80), rnd(4, 7)); } // off the frame's back, not over the hero (BACKLOG 218)
+    const R = redOf(); if (!R) { lockUp(e, false); return; }
+    S.red = R.time; recordSetFx('siege', 5); sfx('whistle'); shake(4); // 烧红: no lock yet
+    for (let i = 0; i < 18; i++) W.parts.push({ t: 'spark', x: e.x + rnd(-8, 8), y: e.y, z: e.z + rnd(12, 36), vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: 2, col: i % 3 ? FIRE : GOLD, g: 300 });
   } else if (S.v >= H.warn && !S.warned) { S.warned = true; sfx('whistle'); }
+}
+/** 过热: full, they lock. `ash`: burnt out after 烧红. */
+function lockUp(e: Hero, ash: boolean): void {
+  S.lock = S.of = lockSecs(); S.ash = ash; branchTally.overheats++; sfx('steam'); shake(2);
+  for (let i = 0; i < 14; i++) { const u = !!suitNow(); steam(e, u ? -e.face * rnd(14, 30) : rnd(-10, 10), rnd(14, 34) + (u ? 26 : 0), u ? -e.face * rnd(20, 70) : rnd(-50, 50), rnd(30, 80), rnd(4, 7)); } // off the frame's back, not over the hero (BACKLOG 218)
 }
 
 /** Each step: locked, the heat runs down evenly to nothing; else `wait` s after the last shot it cools by itself. */
@@ -50,6 +60,7 @@ export function heatTick(h: Hero, dt: number): void {
   const H = core(); if (!H) return;
   if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / S.of; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * (rnd(6, 16) + (suitNow() ? 12 : 0)), rnd(22, 40) + (suitNow() ? 14 : 0), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
   if (S.v >= H.half) branchTally.heatT += dt;
+  if (S.red > 0) { S.red = Math.max(0, S.red - dt); if (!S.red) lockUp(h, true); else if (!h.dead && fxRandom() < 24 * dt) W.parts.push({ t: 'ember', x: h.x + rnd(-10, 10), y: h.y, z: h.z + rnd(10, 40), vx: rnd(-8, 8), vz: rnd(30, 60), life: 0.5, max: 0.5, size: 2, col: fxRandom() < 0.7 ? FIRE : GOLD }); return; }
   S.idle += dt; if (S.idle > H.wait) S.v = Math.max(0, S.v - H.cool * dt);
   if (S.v < H.warn) S.warned = false;
   if (!h.dead && S.v >= H.haze && fxRandom() < 16 * dt) W.parts.push({ t: 'ember', x: h.x + rnd(-10, 10), y: h.y, z: h.z + rnd(16, 38), vx: rnd(-4, 4), vz: rnd(24, 44), life: 0.6, max: 0.6, size: 1, col: fxRandom() < 0.7 ? FIRE : GOLD });
@@ -61,7 +72,7 @@ export const ventShare = (R: RingSpec): number => { const H = core(); return !H 
 export const ventBlow = (R: RingSpec, s: number) => ({ r: (R.r[0] + (R.r[1] - R.r[0]) * s) * (suitNow()?.vent ?? 1), mult: R.mult[0] + (R.mult[1] - R.mult[0]) * s, lift: R.lift * s });
 
 /** All of the heat goes at once and nothing is locked any more; how much there was (排热冲击; 地毯轰炸, BACKLOG 218). */
-export function burnHeat(): number { const v = S.v; S.v = 0; S.lock = 0; S.idle = 0; S.warned = false; return v; }
+export function burnHeat(): number { const v = S.v; S.v = 0; S.lock = 0; S.red = 0; S.idle = 0; S.warned = false; return v; }
 
 /** 排热冲击: at `ring.t` everything round the hero is struck, the hotter the wider and the harder; then the heat is gone and the 重火器 are free. The blow itself still has the heat's bonus. */
 export function ventMove(e: Hero, d: MoveSpec, t: number): void {
@@ -69,7 +80,7 @@ export function ventMove(e: Hero, d: MoveSpec, t: number): void {
   S.cast = e.cast;
   const s = ventShare(R), b = ventBlow(R, s), big = bigOf(e);
   blast(e, { ...b, yScale: R.yScale, top: R.top, knock: R.knock, stun: R.stun, stop: R.stop, heavy: R.heavy }, { big, src: e.mkey ?? 'other', cast: e.cast });
-  branchTally.vents++; branchTally.ventHeat += burnHeat(); suitHop(e);
+  branchTally.vents++; branchTally.ventHeat += burnHeat(); pressHeat(s); suitHop(e);
   ventFx(e, b.r * big, R.yScale, s); shake(3 + 4 * s); sfx('steam'); if (s >= 0.4) sfx('boom');
 }
 
@@ -91,5 +102,5 @@ function ventFx(e: Hero, r: number, yScale: number, s: number): void {
   for (let i = 0; i < Math.round(20 * s); i++) W.parts.push({ t: 'spark', x: e.x, y: e.y, z: 20, vx: rnd(-r * 3, r * 3), vz: rnd(20, 160), life: 0.35, max: 0.35, size: 2, col: i % 3 ? FIRE : GOLD, g: 420 });
   dust(e.x, e.y, 8);
 }
-/** Whether any of it shows: how hot from 0 to 1, and locked (the vents, the bar). */
-export const heatLook = (): { k: number; locked: boolean } => { const n = game.mode === 'title' ? null : heatNow(); return n ? { k: n.v / n.max, locked: n.lock > 0 } : { k: 0, locked: false }; };
+/** Whether any of it shows: how hot from 0 to 1, and locked (the vents, the bar); how much of 烧红 is left, 1 to 0, and the ash after it. */
+export const heatLook = (): { k: number; locked: boolean; red: number; ash: boolean } => { const n = game.mode === 'title' ? null : heatNow(); return n ? { k: n.v / n.max, locked: n.lock > 0, red: n.red / (redOf()?.time ?? (n.red || 1)), ash: n.lock > 0 && S.ash } : { k: 0, locked: false, red: 0, ash: false }; };

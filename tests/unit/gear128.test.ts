@@ -89,7 +89,7 @@ const rowsUnder = (head: string): string[][] => { const at = CLASS.indexOf(head)
 describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
   const NEW = E.slice(226, 279);
   it('M4\'s 226 pieces keep their places (saves hold indices); the 53 come after: 44 神器 and 9 史诗', () => {
-    expect(E.filter((q) => q.cls !== 'gunner')).toEqual(E.slice(0, 333)); expect(E.slice(0, 333)).toHaveLength(333); // + M5.5's 54 Lv45, Lv50 pieces after them (BACKLOG 151, drops.test.ts); the 枪手's guns come after all of these (gunner203.test.ts)
+    expect(E.filter((q, i) => q.cls !== 'gunner' && i < 368)).toEqual(E.slice(0, 333)); expect(E.slice(0, 333)).toHaveLength(333); // + M5.5's 54 Lv45, Lv50 pieces after them (BACKLOG 151, drops.test.ts); the 枪手's guns come after all of these (gunner203.test.ts)
     expect(E[3].name).toBe('流星雨'); expect(E[225].name).toBe('阶晶钢戒指');
     expect(E.slice(0, 226).filter((q) => q.tier > 2).map((q) => q.name)).toEqual(['流星雨']);
     expect(NEW.filter((q) => q.tier === 3)).toHaveLength(44);
@@ -141,8 +141,8 @@ describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
     for (const r of own) expect(E.find((q) => q.name === r[0]), r[0]).toMatchObject({ slot: 'weapon', tier: 4, lv: 40, branch: BR[r[0]], affix: affix(r[1]), desc: r[2] });
     for (const q of E.filter((x) => x.tier === 4)) expect(Object.keys(DEFAULT_DATA.epics), q.name).toContain(q.fx);
   });
-  it('sets.json: ten sets, each with one piece per slot of its kind; every effect id has its words', () => {
-    expect(Object.keys(SETS)).toHaveLength(10);
+  it('sets.json: the ten sets and 攻城营, 炮匠 (BACKLOG 221), each with one piece per slot of its kind; every effect id has its words', () => {
+    expect(Object.keys(SETS)).toHaveLength(12);
     for (const [k, s] of Object.entries(SETS)) {
       expect(E.filter((q) => q.set === k).map((q) => q.slot).sort(), k).toEqual([...SET_SLOTS[s.kind]].sort());
       expect(Object.keys(TXT.gear.sets[k] ?? {}).sort(), k).toEqual(Object.keys(s.bonus).sort());
@@ -151,7 +151,8 @@ describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
   });
   it('the M5 words are docs/STORY.md\'s, word for word (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M5 用的文案'), m5 = story.slice(at, story.indexOf('\n## ', at + 5));
-    const g = TXT.gear, all = [g.setHead, g.setRow, g.fx, g.only, g.cannot, g.off, g.skillSet, g.skillEpic, ...Object.values(g.sets).flatMap((t) => Object.values(t).flat()), ...Object.values(g.epics).flat(), TXT.shop.noEpic, TXT.smash.noEpic, TXT.smash.askSet];
+    const GUNS = ['siege', 'gunsmith', 'fireTrail', 'pentThunder']; // M8's: word for word in gunner221.test.ts
+    const g = TXT.gear, all = [g.setHead, g.setRow, g.fx, g.only, g.cannot, g.off, g.skillSet, g.skillEpic, ...Object.entries(g.sets).filter(([k]) => !GUNS.includes(k)).flatMap(([, t]) => Object.values(t).flat()), ...Object.entries(g.epics).filter(([k]) => !GUNS.includes(k)).flatMap(([, t]) => t), TXT.shop.noEpic, TXT.smash.noEpic, TXT.smash.askSet];
     for (const t of all) for (const f of t.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean)) expect(m5.includes(f), f).toBe(true);
     for (const k of ['shop.set', 'forge.epic']) expect(m5, k).toContain(STORY.lines[k][1]);
     expect(STORY.lines['shop.set'][0]).toBe('tilly'); expect(STORY.lines['forge.epic'][0]).toBe('bruno');

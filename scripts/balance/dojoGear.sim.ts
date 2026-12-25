@@ -69,7 +69,7 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 史诗 on its sequ
   console.log('| 史诗 | 分支 | 序列 | 底子每秒 | 史诗每秒 | 比底子 | 去掉词条只看效果 | 史诗名下的伤害 | 打断 |\n|---|---|---|---|---|---|---|---|---|');
   const bases = new Map<string, Out>();
   for (const [fx, seqKey] of Object.entries(G.epics)) {
-    const i = epicId(fx); if (i < 0 && CLS !== 'swordsman') continue; // a branch of the 剑士's own (the 枪手's: BACKLOG 221–223)
+    const i = epicId(fx); if (i < 0 && EQ.some((q) => q.fx === fx)) continue; // the other class's own
     const q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
     for (const b of withSeq(seqKey as SeqKey).filter((x) => !q.branch || x === q.branch)) {
       const gap = (G.gaps as Record<string, number>)[fx], key = `${b}/${seqKey}/${q.lv}/${gap ?? ''}`; // BACKLOG 158: 饿狼's posts stand close enough for 夺血 to grab more than one

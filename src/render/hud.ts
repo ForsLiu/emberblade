@@ -39,6 +39,7 @@ import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawMagHud } from './gunner';
 import { keptForLoad } from '../logic/gunner';
+import { againShare } from '../logic/cannonGear';
 import { drawHeatHud } from './heat';
 import { ammoName } from '../logic/ammo';
 import { drawMachinesHud } from './machines';
@@ -94,7 +95,7 @@ export function drawHUD(): void {
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
   hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); bx = Math.max(bx, 128 + cx.measureText(hudInfo.ammo).width / S); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
-  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked) T(TXT.hudLocked, 130, 36, 4.5, '#efe6d8', 'center', 800); }
+  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked || hudInfo.heat.red) T(hudInfo.heat.red ? TXT.hudRed : TXT.hudLocked, 130, 36, 4.5, hudInfo.heat.red ? '#fffbe8' : '#efe6d8', 'center', 800); }
   // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
   const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; } }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
@@ -183,15 +184,15 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
-  frame(x, y, w, aw ? aw.col : lit || kept ? IVORY : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
+  frame(x, y, w, aw ? aw.col : lit || kept || ag ? IVORY : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), lit ? IVORY : low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
-  const hp = aw ? 0 : hpCost(hero, k), mpT = aw ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
+  const hp = aw ? 0 : hpCost(hero, k), mpT = aw || ag ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
   if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
@@ -286,7 +287,7 @@ export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
   mag: null as { lit: number; n: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
-  heat: null as { k: number; locked: boolean } | null,
+  heat: null as { k: number; locked: boolean; red: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */
   machines: null as { n: number; shown: number; low: number; end: number } | null,
   /** How much of the gold, weapon and room lines shows (BACKLOG 183b: 天洞's light over them). */
