@@ -8,6 +8,7 @@ import { fixedHit } from './ways';
 import { starStore } from './bloodStar';
 import { burst } from './fx';
 import { branchTally, recordGear } from './stats';
+import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -152,7 +153,7 @@ export function tickAilments(e: Mon, dt: number): void {
  */
 function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
   const got = fixedHit(e, f.hot && f.age <= f.hot.to + EPS ? f.per * f.hot.k : f.per, 'dot', f.src, k);
-  if (isExtra(f.src)) recordGear(f.src, got); // 焚城 (BACKLOG 221): the burn is the gun's
+  if (isExtra(f.src)) { const id = boonByName(f.src); if (id) boonDmg(id, got); else recordGear(f.src, got); } // 焚城 (BACKLOG 221): the burn is the gun's; 余温 (224): the 残光's
   if (k === 'bleed') starStore(got); // 血星 (BACKLOG 114): what the hero's bleeds take goes into the star
   if (k !== 'burn' || e.dead) return;
   e.burns = (e.burns ?? 0) + 1;

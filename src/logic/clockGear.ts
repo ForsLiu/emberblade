@@ -13,6 +13,8 @@ import { clamp } from './util';
 import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { extraBig, extraHit } from './extraHit';
+import { boonHit } from './boonHits';
+import { boonScrap } from './boonGun';
 import { epicName, setBonus } from './sets';
 import { recordSetFx } from './stats';
 import { foe, gap, sendCrumb, striking, type Machine, type Volley } from './machines';
@@ -39,12 +41,13 @@ export function farWound(h: Hero, q: Machine): void {
 let names: { src: object; set: Set<string> } | null = null;
 /** `key` (a hit's) is one of this gear's: a machine's blow, whatever it is counted under. */
 export function clockGearKey(key: string): boolean {
-  if (names?.src !== W.D) names = { src: W.D, set: new Set([W.D.sets.clockwork?.name ?? '', ...W.D.equipment.filter((q) => q.fx === 'queenBee' || q.fx === 'clockHeart').map((q) => q.name)]) };
+  if (names?.src !== W.D) names = { src: W.D, set: new Set([W.D.sets.clockwork?.name ?? '', W.D.well.boons.tighten?.name ?? '', ...W.D.equipment.filter((q) => q.fx === 'queenBee' || q.fx === 'clockHeart').map((q) => q.name)]) };
   return names.set.has(key);
 }
 
 /** Machine `q` went off: a big 发条兵 (not a little one) leaves its own little ones in the smoke, each off to somebody else; whom it ran to comes last. */
 export function spill(q: Machine): void {
+  if (!q.small && q.M.kind === 'windup') boonScrap(q); // 备件 (BACKLOG 224)
   const B = works().crumbs, h = W.hero; if (!B || !h || h.dead || q.small || q.M.kind !== 'windup') return;
   const see = q.M.sight, l = W.ents.filter((m) => foe(m) && gap(q, m) <= see).sort((a, b) => Number(a === q.target) - Number(b === q.target) || Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
   for (let i = 0; i < B.n; i++) { const m = l.length ? l[i % l.length] : null; sendCrumb(h, B, W.D.sets.clockwork.name, q, i % 2 ? -q.face : q.face, m); }
@@ -63,7 +66,7 @@ export const legsOn = (): boolean => !!ring().legs;
 
 const heart = (): ClockHeart | null => (epicName('clockHeart') ? (W.D.epics.clockHeart as ClockHeart) : null);
 /** 齐射 `V` sent machine `q` at `m`: with 发条心 it goes once more, later. A second round brings no third. */
-export function heartNext(q: Machine, m: Mon, V: Volley): void { const H = V.echo ? null : heart(); q.again = H && q.M.kind !== 'windup' ? { m, V, left: H.after } : null; }
+export function heartNext(q: Machine, m: Mon, V: Volley): void { if (V.echo) return; const H = heart(); q.again = H && q.M.kind !== 'windup' ? { m, V, left: H.after } : null; }
 const beat = { at: -Infinity };
 /** s since the heart last beat (the window in the grip). */
 export const heartAge = (): number => game.atime - beat.at;
@@ -76,7 +79,7 @@ export function heartDue(q: Machine, busy: boolean, dt: number): { m: Mon; V: Vo
 }
 /** Blow `h` of a machine in 齐射 `V` on `m` from `x`: 齐射's own, or 发条心's second round. */
 export function volleyHit(V: Volley, m: Mon, h: HitSpec, x: number): boolean {
-  const E = V.echo; if (E) return striking(() => extraHit(m, { ...h, mult: (h.mult ?? 1) * E.mult, stop: 0 }, x, E.name));
+  const E = V.echo; if (E?.boon) return striking(() => boonHit(E.boon!, m, { ...h, mult: (h.mult ?? 1) * E.mult, stop: 0 }, x, V.cast)); if (E) return striking(() => extraHit(m, { ...h, mult: (h.mult ?? 1) * E.mult, stop: 0 }, x, E.name));
   return striking(() => mergedFrom('rally', () => hitTarget(W.hero!, m, h, x, 'rally', V.cast)));
 }
 

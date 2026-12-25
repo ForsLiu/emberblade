@@ -48,6 +48,7 @@ import { wellBossNow, wellMob } from './well';
 import { boonBreak, boonCombo } from './boonMoves';
 import { strikeSpots } from './choice';
 import { strikable } from './props';
+import { boonPair } from './boonGun';
 import { encore, sixthNow, sixthOut } from './pistolGear';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
@@ -217,7 +218,7 @@ export function meleeHits(e: Actor, h: MeleeSpec, multi: boolean, once?: Set<Act
   if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined, own: !setFxOf(hero.move) }); // not 灰烬 5 件's finisher; 天洞's last blow (BACKLOG 166b)
   const R = e === hero && isShot(h, hero.mkey) ? takeRound(hero.mkey) : null, struck: Mon[] = []; // 双枪客's bullets (BACKLOG 209)
   if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && (R ? strikeWith(R.ammo, m, R.k === 1 ? inFace(e, hh, m) : timesK(inFace(e, hh, m), R.k), e.x, undefined, undefined) : hitTarget(e, m, inFace(e, hh, m), e.x))) { any = true; once?.add(m); if (R && strikable(m)) struck.push(m); } }
-    if (R) { volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); if (sixthNow()) sixthOut(hero!); } }
+    if (R) { volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); if (sixthNow()) sixthOut(hero!); boonPair(hero!); } }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;
 }

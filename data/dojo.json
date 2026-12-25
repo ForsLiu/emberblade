@@ -50,7 +50,7 @@
     "boons": { "starTail": { "seq": "seq", "add": "back", "every": 5 }, "chaseLight": { "seq": "seq" }, "burst": { "seq": "seqCrowd", "gap": 20, "hp": 1000 },
                "heavyLand": { "seq": "seq", "add": "air", "every": 5 }, "riposte": { "seq": "seq", "press": "guard" }, "shatter": { "seq": "seqBreak" },
                "dashChain": { "seq": "seq", "add": "dash", "every": 5, "press": "chain" }, "beads": { "seq": "seq" }, "bleedOut": { "seq": "seq" }, "bloodDebt": { "seq": "seq" },
-               "circleBack": { "seq": "seq" }, "circleEye": { "seq": "seq" }, "swordCall": { "seq": "seq" }, "edgeHold": { "seq": "seqDraw", "hold": 2.6 } },
+               "circleBack": { "seq": "seq" }, "circleEye": { "seq": "seq" }, "swordCall": { "seq": "seq" }, "embers": { "seq": "seq" }, "backfire": { "seq": "seq" }, "spareParts": { "seq": "seq" }, "tighten": { "seq": "seq", "add": "roll", "every": 6 }, "topUp": { "seq": "seq" }, "partingShot": { "seq": "seq", "add": "back", "every": 5 }, "edgeHold": { "seq": "seqDraw", "hold": 2.6 } },
     "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
                "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq", "fireTrail": "seq", "pentThunder": "seq", "queenBee": "seq", "clockHeart": "seq", "sixShot": "seq", "comeBack": "seq" } },
   "farm": { "guard": { "chance": 0.5, "bossChance": 0.4 } },

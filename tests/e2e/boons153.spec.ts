@@ -23,7 +23,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop]] as const) { // the 修炼场 
     });
     // the 修炼场 panel's real checkboxes (BACKLOG 159): on, and off again
     const ticked = () => page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('[id^=dkBoon_]')].filter((b) => b.checked).map((b) => b.id.slice(7)));
-    expect(await page.locator('[id^=dkBoon_]').count()).toBe(14);
+    expect(await page.locator('[id^=dkBoon_]').count()).toBe(20); // (the 枪手's six too, BACKLOG 224)
     for (const id of ['riposte', 'shatter', 'dashChain', 'beads', 'burst']) await page.locator(`#dkBoon_${id}`).click();
     await page.locator('#dkBoon_burst').click();
     expect((await ticked()).sort()).toEqual(['beads', 'dashChain', 'riposte', 'shatter']);

@@ -97,7 +97,7 @@ import { dojoBranch, dojoClass, enterDojo, leave as leaveDojo, sync as syncDojo 
 import { barName, fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
-import { boonBr } from './logic/boonBranch';
+import { boonBr } from './logic/boonBranch'; import { boonGn } from './logic/boonGun';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
 import { device } from './logic/padKeys';
 import { swapOpen, type PickId } from './logic/swap';
@@ -180,6 +180,7 @@ function state() {
     mites: mitesNow().length, /* BACKLOG 222: 蜂后's little ones */ machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, gear: !!q.gear, walk: !!q.walk, loose: q.loose, again: q.again?.left ?? null, joined: !!q.joined, arms: !!q.grab })),
     rallyAt: ((k) => (k ? { i: W.ents.indexOf(k.m), left: k.left } : null))(rallyMark()), // BACKLOG 208: whom 齐射 points at
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
+    boonGun: { embers: boonGn.embers.length, cogs: boonGn.cogs.length, at: boonGn.cogs[0]?.x ?? null }, // BACKLOG 224: 余温's floor, 备件's cogs
     circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
