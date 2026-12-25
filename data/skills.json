@@ -458,5 +458,16 @@
       "join": 0.5, "time": 5, "behind": 52, "every": 0.8, "wind": 0.16, "reach": 150, "depth": 60, "plain": 100, "mult": 4.5, "per": 0.8,
       "blast": {"r": 70, "yScale": 0.35, "top": 90, "knock": 80, "lift": 160, "stun": 0.6, "stop": 0.07, "heavy": true}}},
     "bot": {"near": 200, "crowd": 3, "up": 4, "left": 7}
+  },
+  "twinChamber": {
+    "name": "双弹舱", "abbr": "弹舱", "desc": "两把枪的弹舱一起弹开。", "school": "pistol", "cls": "gunner", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "chamber": {
+      "quick": 0.5, "shot": {"speed": 620, "depth": 14, "top": 90, "knock": 15, "stun": 0.25, "stop": 0},
+      "ring": {"n": 6, "mult": 0.5, "range": 130}, "extra": {"n": 2, "mult": 0.8, "range": 320, "wait": 0.1, "gap": 0.08}, "guard": 2,
+      "glue": {"fuse": 0.14, "blast": {"r": 50, "yScale": 0.5, "top": 70, "mult": 3.4, "knock": 40, "lift": 120, "stun": 0.4, "stop": 0.03}}}},
+    "unleash": {"name": "弹雨", "abbr": "弹雨", "dur": 2.16, "armor": [0, 2.16], "inv": [0, 0.2], "rain": {
+      "from": 0.2, "every": 0.12, "rounds": 12, "per": 2, "z": 124, "fall": 0.16, "hit": {"mult": 1.6, "knock": 4, "stun": 0.3, "stop": 0, "flash": 0.04}}},
+    "bot": {"near": 200, "crowd": 3, "kinds": 5, "left": 5}
   }
 }

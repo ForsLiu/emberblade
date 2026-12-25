@@ -4,7 +4,9 @@ import { game } from '../logic/state';
 import { lookBranch } from '../logic/branch';
 import { magNow } from '../logic/gunner';
 import { clamp } from '../logic/util';
-import { ammoCol, heroAmmo } from '../logic/ammo';
+import { ammoCol, kindsNow } from '../logic/ammo';
+import { rainNow } from '../logic/chamber';
+import { drawTwist } from './chamber';
 import { chargeNow } from '../logic/draw';
 import { MOUTH } from '../logic/heavy';
 import { bombing, suitNow } from '../logic/exosuit';
@@ -92,6 +94,7 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void { onePose(h, p
 function duoPose(h: Hero, p: Pose): void {
   const k = h.state === 'move' ? h.mkey : null, s = h.move?.shots, t = h.mt;
   if (h.state === 'guard') { p.noGun = true; return; }
+  if (k === 'twinChamber') { p.farBack = !rainNow(); return; }
   if (k === 'gunDance' || k === 'twinRun') { p.farBack = true; return; } // one gun either way (BACKLOG 216)
   if (k === 'deadeye' || h.state === 'charge') { p.noGun = true; return; } // both hands to the one gun
   if (['down', 'dead', 'getup', 'air', 'hurt'].includes(h.state) || p.ball || p.kneel) return;
@@ -151,6 +154,12 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   }
   else if (k === 'muster') { // 总动员 (BACKLOG 219): bent under the pack as it bursts, then both arms flung up; 总装巨像: a hand up to it, then the arm thrown out ahead
     const n = !!d.armor, f = n ? 0.5 : 0.16, u = clamp(t / f, 0, 1), b = t < f ? 0 : clamp((d.dur - t) / 0.16, 0, 1); p.crouch = t < f ? 5 * u : 1 + b; p.lean = t < f ? (n ? -3 : 6) * u : (n ? 5 : -4) * b; p.arm = t < f ? (n ? -1.4 * u : 0.8 * u) : n ? -0.05 : -1.3 * b; p.far = t < f ? [8, -20] : n ? [-10, -26] : [Math.round(-3 - 4 * b), Math.round(-24 - 14 * b)]; p.legA = 8; p.legB = -8; p.flare = b;
+  }
+  else if (k === 'twinChamber') { // 双弹舱 (BACKLOG 220): both arms flung out, the guns turning once round, and shut; 弹雨: heels over head, both guns straight down, then on one knee
+    const q = rainNow();
+    if (!q) { const u = clamp(t / 0.1, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1), s = clamp((t - 0.08) / 0.34, 0, 1); p.crouch = 2 * u; p.legA = 7 * u; p.legB = -7 * u; p.arm = 0.35 * (1 - u) + (s < 1 ? -Math.PI * 2 * s : 0); p.far = [-13, -26]; p.farTurn = s < 1 ? Math.PI * 2 * s : 0; p.flare = u; }
+    else if (t < q.end + q.R.fall * 0.5) { const u = clamp(t / q.R.from, 0, 1), j = Math.floor(t * 30) % 2; p.rot = Math.PI * u; p.crouch = 0; p.lean = 0; p.legA = 6; p.legB = -3; p.liftA = 9; p.liftB = 2; p.arm = u < 1 ? 0.3 : -1.35 - 0.12 * j; p.far = u < 1 ? [10, -22] : [5, -40 - j]; p.farTurn = -1.5; p.flare = 0.9; }
+    else { p.crouch = 9; p.lean = 4; p.legA = 11; p.legB = -9; p.arm = 0.5; p.far = [-10, -16]; p.farTurn = -0.6; p.flare = 0.6 * clamp(1 - (t - q.end - q.R.fall) / 0.12, 0, 1); }
   }
   else if (k === 'rally') { // the gun hand pointing straight ahead, two fingers at the lips
     const u = clamp(t / 0.08, 0, 1) * clamp((d.dur - t) / 0.1, 0, 1); p.crouch = 0; p.lean = 3 * u; p.arm = -0.12 + 0.5 * (1 - u); p.legA = 7 * u; p.legB = -5 * u; if (u > 0.4) p.far = [9, -31]; p.flare = 0.3 * u;
@@ -261,13 +270,14 @@ export function drawBeam(p: BeamFx, cam: number): void {
 }
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
 export function drawBullet(p: WaveProj, sx: number): void {
+  const kind = p.ammo?.[0]; if (kind && p.ammo!.length > 1 && p.look !== 'ball') { drawTwist(p, sx, Math.round(p.y - p.z)); return; } // two kinds in one (双弹舱, BACKLOG 220)
   if (p.look === 'shell') { // 加农炮's (BACKLOG 205): a black iron ball with a star-gold core, fire and smoke behind
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
   }
   if (p.look === 'snipe') { // 致命一枪's (BACKLOG 216): the bright head of its line (logic/twin.ts leaves the rest)
-    const c = ammoCol(p.ammo) ?? GOLD, y = Math.round(p.y - p.z), w = p.full ? 16 : 10; px(p.face > 0 ? sx - w : sx, y - 1, w, p.full ? 3 : 2, c); px(p.face > 0 ? sx - 6 : sx, y - 1, 6, p.full ? 3 : 2, '#ffffff'); return;
+    const c = ammoCol(kind) ?? GOLD, y = Math.round(p.y - p.z), w = p.full ? 16 : 10; px(p.face > 0 ? sx - w : sx, y - 1, w, p.full ? 3 : 2, c); px(p.face > 0 ? sx - 6 : sx, y - 1, 6, p.full ? 3 : 2, '#ffffff'); return;
   }
   if (p.look === 'tracer') { // 加特林's (BACKLOG 214): a bundle of thin star-gold lines, never two the same height
     const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d);
@@ -275,32 +285,32 @@ export function drawBullet(p: WaveProj, sx: number): void {
     px(at(0, 9), y, 9, 1, STAR); px(at(5, 8), y - 2, 8, 1, GOLD); px(at(9, 7), y + 2, 7, 1, GOLD); return;
   }
   if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail
-    const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(p.ammo) ?? FIRE;
+    const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(kind) ?? FIRE;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.75 - i * 0.16); px(sx - f * (8 + i * 6) - 3, y - 3 + ((i + w) % 2) * 2, 6 - i, 5 - i, i % 2 ? c : BRASS); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, BRASS); px(sx - 6, y - 4, 12, 8, BRASS); px(sx - 4, y - 4, 8, 8, FIRE); px(sx - 2, y - 3, 5, 6, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
   }
-  if (p.ammo && p.ammo !== 'fire' && p.ammo !== 'glue') { // told apart by shape too (playtest 209): 爆裂弹 a fat round ball, 穿甲弹 a long needle, 跳弹 a small disc turning
-    const c = ammoCol(p.ammo)!, f = p.face, y = Math.round(p.y - p.z), k = p.look === 'slug' ? 1 : 0, a = g.globalAlpha;
-    if (p.ammo === 'burst') { g.globalAlpha = a * 0.4; px(f > 0 ? sx - 11 : sx + 5, y - 1, 6, 2, c); g.globalAlpha = a; px(sx - 3 - k, y - 2, 6 + 2 * k, 4, c); px(sx - 2, y - 3 - k, 4, 6 + 2 * k, c); px(sx - 1, y - 1, 2, 2, STAR); }
-    else if (p.ammo === 'pierce') { g.globalAlpha = a * 0.5; px(f > 0 ? sx - 26 : sx + 12, y, 14, 1, c); g.globalAlpha = a; px(f > 0 ? sx - 12 : sx, y, 12, 1 + k, c); }
+  if (kind && kind !== 'fire' && kind !== 'glue') { // told apart by shape too (playtest 209): 爆裂弹 a fat round ball, 穿甲弹 a long needle, 跳弹 a small disc turning
+    const c = ammoCol(kind)!, f = p.face, y = Math.round(p.y - p.z), k = p.look === 'slug' ? 1 : 0, a = g.globalAlpha;
+    if (kind === 'burst') { g.globalAlpha = a * 0.4; px(f > 0 ? sx - 11 : sx + 5, y - 1, 6, 2, c); g.globalAlpha = a; px(sx - 3 - k, y - 2, 6 + 2 * k, 4, c); px(sx - 2, y - 3 - k, 4, 6 + 2 * k, c); px(sx - 1, y - 1, 2, 2, STAR); }
+    else if (kind === 'pierce') { g.globalAlpha = a * 0.5; px(f > 0 ? sx - 26 : sx + 12, y, 14, 1, c); g.globalAlpha = a; px(f > 0 ? sx - 12 : sx, y, 12, 1 + k, c); }
     else { const t = Math.floor(p.t * 40) % 2; px(sx - 2 - t, y - 3 + t, 4 + 2 * t, 6 - 2 * t, c); px(sx - 1, y - 1, 2, 2, STAR); g.globalAlpha = a * 0.4; for (const d of [6, 10]) px(sx - f * d - 1, y, 2, 1, c); g.globalAlpha = a; }
     return;
   }
-  const c = ammoCol(p.ammo) ?? GOLD, big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
+  const c = ammoCol(kind) ?? GOLD, big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
   const x = f > 0 ? sx - w : sx;
-  g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, p.ammo ? 10 : 6, 1, c); g.globalAlpha = a;
+  g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, kind ? 10 : 6, 1, c); g.globalAlpha = a;
   px(x, y - 1, w, hi, c); px(f > 0 ? x + w - 2 : x, y - 1, 2, hi, STAR);
 }
 
-/** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. 双枪客's two (BACKLOG 209): side by side, in the colour of the kind loaded. */
+/** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. 双枪客's two (BACKLOG 209): side by side, in the colour of the kind loaded, in 双弹舱 one of each (BACKLOG 220). */
 export function drawMagHud(x: number, y: number): { lit: number; n: number } | null {
   const m = magNow(); if (!m) return null;
   const lit = m.load === null ? m.left : Math.floor(m.load * (m.n + 0.99));
-  const col = ammoCol(heroAmmo()), rings = col ? 2 : 1, per = m.n / rings;
+  const cols = kindsNow().map((a) => ammoCol(a)!), rings = cols.length ? 2 : 1, per = m.n / rings;
   for (let i = 0; i < m.n; i++) {
     const a = -Math.PI / 2 + (Math.floor(i / rings) / per) * Math.PI * 2, u = (x + (i % rings) * 13 + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
     cx.fillStyle = '#0b0d18'; cx.fillRect(u - 0.4 * S, v - 0.4 * S, 3.8 * S, 3.8 * S);
-    cx.fillStyle = on ? col ?? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
+    const col = cols[i % rings] ?? cols[0]; cx.fillStyle = on ? col ?? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
     if (on) { cx.fillStyle = col ? '#fff6d8' : '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
   }
   return { lit, n: m.n };

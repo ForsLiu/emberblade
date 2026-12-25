@@ -98,6 +98,16 @@ const Muster = z.object({ near: num.positive(), links: num.int().positive(), arc
  * `reach` px in front and `depth` px off the row (nobody: `plain` px in front): × (`mult` + `per` × the machines in it).
  */
 const Colossus = z.object({ join: num.positive(), time: num.positive(), behind: num.min(0), every: num.positive(), wind: num.positive(), reach: num.positive(), depth: num.positive(), plain: num.positive(), mult: num.positive(), per: num.min(0), blast: BlastSpec }).strict().refine((c) => c.wind < c.every, '巨像要 wind < every');
+/**
+ * 双弹舱 (BACKLOG 220, logic/chamber.ts): after a 换弹 the next 枪术 has `quick` × its cooldown. `shot`: how a bullet of the state's own flies. `ring`: 后跳 and 前滚翻 fire `n` all
+ * round, `range` px; `extra`: any other skill of his is followed by `n`, the first `wait` s after, `gap` s apart, at the nearest enemy within `range` px; `guard`: that many at whoever
+ * struck, after a 完美格挡. `glue`: on one stuck fast and burning it goes off `fuse` s later.
+ */
+const Chamber = z.object({ quick: num.positive().max(1), shot: z.object({ speed: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
+  ring: z.object({ n: num.int().positive(), mult: num.positive(), range: num.positive() }).strict(), extra: z.object({ n: num.int().positive(), mult: num.positive(), range: num.positive(), wait: num.min(0), gap: num.min(0) }).strict(),
+  guard: num.int().min(0), glue: z.object({ fuse: num.min(0), blast: BlastSpec }).strict() }).strict();
+/** 弹雨 (BACKLOG 220): up to `z` px by `from` s, then `rounds` + `per` for each kind of bullet used this 觉醒, one every `every` s, `hit` on everyone in the picture; down again in `fall` s. The 解放's `dur` is that of `rounds`; more take longer. */
+const Rain = z.object({ from: num.positive(), every: num.positive(), rounds: num.int().positive(), per: num.int().min(0), z: num.positive(), fall: num.positive(), hit: z.object(hitFields).strict() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -205,9 +215,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

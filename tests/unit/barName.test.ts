@@ -19,8 +19,8 @@ describe('barName', () => {
     expect(barName('spinKick')).toBe('踢射'); // BACKLOG 204
     expect([barName('flamer'), barName('turret')]).toEqual(['喷火', '炮台']); // BACKLOG 205
     expect(barName('gatling')).toBe('机枪'); expect(barName('twinRun')).toBe('连射'); // BACKLOG 214, 216
-    expect(barName('exosuit')).toBe('重装'); expect(barName('muster')).toBe('动员'); // BACKLOG 217, 219
-    for (const k of skillIds()) if (!['slash', 'spinKick', 'bloodRush', 'flamer', 'turret', 'gatling', 'twinRun', 'exosuit', 'muster'].includes(k)) expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
+    expect(barName('exosuit')).toBe('重装'); expect(barName('muster')).toBe('动员'); expect(barName('twinChamber')).toBe('弹舱'); // BACKLOG 217, 219, 220
+    for (const k of skillIds()) if (!['slash', 'spinKick', 'bloodRush', 'flamer', 'turret', 'gatling', 'twinRun', 'exosuit', 'muster', 'twinChamber'].includes(k)) expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
   });
   it('no short name reads “剑气” (the old name of 弧光斩)', () => {
     for (const k of skillIds()) expect(barName(k), k).not.toBe('剑气');

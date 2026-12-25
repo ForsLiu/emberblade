@@ -157,7 +157,7 @@ describe('its words, the save, the bots', () => {
     const r = { v: 8, slots: [{ cls: 'gunner', lv: 30, cleared: 5, bar: [null], fresh: [] }] }; expect(upgrade(r, 8, STEPS.slice(0, 9))).toEqual({ ...r, v: 9 });
   });
   it('the bots: 穿甲弹 for three in a row, 爆裂弹 for a bunch, 跳弹 for some apart, 燃烧弹 and 穿甲弹 by turns for one big one, four seconds between', () => {
-    const pick = (): AmmoId | null => { onBar('ammo'); hero().cds.ammo = 0; if (gunPick(hero()) !== 'ammo') return null; press('ammo' as 'atk'); update(STEP); /* as within a step: the bot asks and presses, the hero acts */ expect(swapOpen()).toBe(false); return heroAmmo(); };
+    const pick = (): AmmoId | null => { onBar('ammo'); hero().cds.ammo = 0; hero().cds.twinChamber = 99; /* BACKLOG 220: his 觉醒技 would come first */ if (gunPick(hero()) !== 'ammo') return null; press('ammo' as 'atk'); update(STEP); /* as within a step: the bot asks and presses, the hero acts */ expect(swapOpen()).toBe(false); return heroAmmo(); };
     foe(340); foe(400); foe(460); expect(pick()).toBe('pierce'); expect(pick()).toBeNull();
     fresh(); foe(400, 205); foe(410, 224); foe(405, 240); expect(pick()).toBe('burst'); fresh(); foe(380, 200); foe(460, 240); expect(pick()).toBe('bounce'); fresh(); foe(400); expect(pick()).toBeNull();
     fresh(); boss(420); expect(pick()).toBe('pierce'); run(4.1); hero().x = 300; hero().face = 1; Object.assign(hero(), { state: 'idle', move: null, mkey: null }); expect(pick()).toBe('fire');

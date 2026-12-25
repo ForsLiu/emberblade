@@ -1,7 +1,7 @@
 // 枪手 (BACKLOG 202, SPEC M8 3., docs/CLASS.md 弹巢): the 弹巢 and what empties and fills it, the bullets, and which move the
 // next press of 普攻 is. The state machine is logic/hero.ts, which asks here; numbers are `moves.gunner`. Any other class: nothing.
 import { W, game, save, sfx } from './state';
-import { random } from './rng';
+import { fxRandom, random } from './rng';
 import { rnd } from './util';
 import { inp, BUF_T } from './input';
 import { arcFx, dust, shake } from './fx';
@@ -13,8 +13,8 @@ import { aimLob, blowAt } from './grenade';
 import { MOUTH, shellOut, starOut } from './heavy';
 import { branchTally } from './stats';
 import { takesPassives } from './branch';
-import { ammoCol, heroAmmo, takeRound, twinCore } from './ammo';
-import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
+import { ammoCol, kindsNow, takeRound, twinCore } from './ammo';
+import type { GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import { danceOut, snipeOut } from './twin';
@@ -120,7 +120,7 @@ export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s0: WaveSpec): void {
   const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
-  const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo === 'pierce' ? { pierce: true } : {}) } : s1;
+  const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo.includes('pierce') ? { pierce: true } : {}) } : s1;
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (e.mkey === 'deadeye') { snipeOut(e, W.projs[W.projs.length - 1] as WaveProj, !!s0.crit); return; } // BACKLOG 216
   if (shell) { shellOut(e); return; }
@@ -142,8 +142,8 @@ export function spinShot(e: Hero, s0: WaveSpec, n: number): void {
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
 /** The end of the barrel as the hero is drawn (render/gunner.ts gunPose), px in front and up: a level shot, 跃射, 回旋踢射's upward shots, 滞空射击. */
 export const BARREL = { level: [24, 26], air: [20, 14], up: [14, 40], hover: [18, 14] } as const;
-/** The colour of the bullets the move under way fires (双枪客's kind, BACKLOG 209); null: the plain star gold. */
-export const tint = (): string | null => (takesPassives(W.hero?.mkey) ? ammoCol(heroAmmo() as AmmoId | null) : null);
+/** The colour of the bullets the move under way fires (双枪客's kind, BACKLOG 209; of two, now one, now the other, BACKLOG 220); null: the plain star gold. */
+export const tint = (): string | null => { const l = takesPassives(W.hero?.mkey) ? kindsNow() : []; return ammoCol(l[l.length > 1 && fxRandom() < 0.5 ? 1 : 0]); };
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
 export function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = BARREL.level): void {
   const x = e.x + e.face * dx, z = e.z + dz;

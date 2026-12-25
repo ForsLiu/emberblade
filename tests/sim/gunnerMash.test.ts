@@ -1,4 +1,4 @@
-// A minute of everything at once, by the 枪手's machines (BACKLOG 215), in 天降重装 (BACKLOG 217) and in 总动员 (BACKLOG 219): nothing breaks. Whole fights, so here and not
+// A minute of everything at once, by the 枪手's machines (BACKLOG 215), in 天降重装 (BACKLOG 217) in 总动员 (BACKLOG 219) and in 双弹舱 (BACKLOG 220): nothing breaks. Whole fights, so here and not
 // in tests/unit (moved in BACKLOG 218: `npm run check` has 30 seconds).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -15,6 +15,8 @@ import { armsNow, suitNow } from '../../src/logic/exosuit';
 import { awakeStats } from '../../src/logic/awake';
 import { machinesOut } from '../../src/logic/machines';
 import { colossusNow } from '../../src/logic/colossus';
+import { bubblesNow, kindsUsed, rainNow } from '../../src/logic/chamber';
+import { setAmmo } from '../../src/logic/ammo';
 import { runStats } from '../../src/logic/stats';
 import type { Mon } from '../../src/logic/types';
 
@@ -60,5 +62,16 @@ describe('总动员', () => {
       if (colossusNow()) built++; else expect(machinesOut().some((m) => m.joined)).toBe(false); for (const m of machinesOut()) expect(Number.isFinite(m.x + m.y + m.z + m.left)).toBe(true); expect(Number.isFinite(hero().x + hero().mt)).toBe(true);
     }
     expect(awakeStats().opens).toBeGreaterThan(1); expect(built).toBeGreaterThan(300); expect(dmg('muster')).toBeGreaterThan(0);
+  });
+});
+describe('双弹舱', () => {
+  beforeEach(() => fresh('pistol', 40));
+  it('a minute of anything at all in it breaks nothing: no bullet, no glue is left hanging, he is on the floor again after each 弹雨', () => {
+    let q = 7, rained = 0, glued = 0; const r = (): number => (q = (q * 16807) % 2147483647) / 2147483647; for (const x of [340, 420, 250]) foe(x); const ks = ['gunDance', 'twinRun', 'spinKick', 'hover', 'kick', 'scatter', 'grenade', 'fanfire', 'ammo', 'atk', 'atk', 'jump', 'back', 'roll', 'twinChamber', 'twinChamber'], A = ['fire', 'glue', 'burst', 'pierce', 'bounce'] as const;
+    for (let i = 0; i < 3600; i++) {
+      if (r() < 0.2) { const k = ks[Math.floor(r() * ks.length)]; if (k in hero().cds) hero().cds[k] = 0; press(k as 'atk'); } if (r() < 0.05) walk([-1, 0, 1][Math.floor(r() * 3)], r() < 0.5); if (r() < 0.02) setAmmo(A[Math.floor(r() * 5)]); if (r() < 0.01) blow(); hero().hp = hero().maxHp; hero().mp = 1e5; tick(STEP);
+      if (rainNow()) rained++; if (bubblesNow().length) glued++; expect(bubblesNow().length).toBeLessThanOrEqual(W.ents.length); expect(W.projs.length).toBeLessThan(120); expect(Number.isFinite(hero().x + hero().z + hero().mt)).toBe(true); expect(hero().z).toBeLessThan(160);
+    }
+    expect(awakeStats().opens).toBeGreaterThan(1); expect(rained).toBeGreaterThan(100); expect(glued).toBeGreaterThan(0); expect(kindsUsed().size).toBeGreaterThan(2); expect(dmg('twinChamber')).toBeGreaterThan(0);
   });
 });

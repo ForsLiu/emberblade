@@ -2,7 +2,7 @@
 // hat pushed off and hanging on the back by its cord, bare star-white hair, leather trousers, spurs with a glint, a revolver in
 // either hand, five coloured rounds in a row on the belt. And the ball of a 前滚翻. The hair, scarf, mark, lantern are 诺瓦's.
 import { AMMO } from '../logic/data';
-import { ammoCol, heroAmmo } from '../logic/ammo';
+import { ammoCol, kindsNow } from '../logic/ammo';
 import { HAIR, LAMP_EDGE, LEATHER, MARK, SCARF, SKIN, TIP, type Dress } from './heroBody';
 import { bitmap, INK_LINE, limb, type Ramp } from './figure';
 import { g, px } from './gfx';
@@ -31,10 +31,10 @@ export function cape(x: number, by: number, sway: number, f: { back: number; up:
 export function capeFront(x: number, by: number): void { bitmap(Math.round(x) - 6, -30 + by, ['.RRRRRRrr..', 'RRrrrrrrrq.', 'Rrrrrrrrrqq', 'rrrrq..qrrq', 'rrqq....qq.', 'rq.........'], PAL); }
 /** Spurs: one bright point behind either heel. */
 export function spurs(p: Pose): void { if (!p.kneel) for (const [f, l] of [[2 + p.legA * 0.9, p.liftA ?? 0], [-3 + p.legB * 0.9, p.liftB ?? 0]]) { const x = Math.round(f) - 4, y = Math.round(-3 - l); px(x, y, 2, 1, LAMP_EDGE); px(x, y - 1, 1, 1, MARK); } }
-/** The five rounds on the belt, up the panel's order; the kind loaded is lit. Drawn over the figure: light, no ink line. */
+/** The five rounds on the belt, up the panel's order; the kind loaded is lit (both, in 双弹舱). Drawn over the figure: light, no ink line. */
 export function beltRounds(x: number, by: number): void {
-  x = Math.round(x); const now = heroAmmo(), a = g.globalAlpha;
-  AMMO.forEach((id, i) => { const on = id === now; g.globalAlpha = a * (on ? 1 : 0.6); px(x - 4 + i * 2, -16 + by, 1, 2, ammoCol(id)!); if (on) { px(x - 4 + i * 2, -17 + by, 1, 1, TIP); } });
+  x = Math.round(x); const now = kindsNow(), a = g.globalAlpha;
+  AMMO.forEach((id, i) => { const on = now.includes(id); g.globalAlpha = a * (on ? 1 : 0.6); px(x - 4 + i * 2, -16 + by, 1, 2, ammoCol(id)!); if (on) { px(x - 4 + i * 2, -17 + by, 1, 1, TIP); } });
   g.globalAlpha = a;
 }
 

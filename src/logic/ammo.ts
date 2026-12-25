@@ -6,20 +6,23 @@ import { game, W, sfx } from './state';
 import { fxRandom } from './rng';
 import { inert } from './consts';
 import { strikable } from './props';
-import { afflict, has, hotBurn, slowLayers } from './afflict';
+import { afflict, delFx, has, hotBurn, slowLayers, tierOf } from './afflict';
 import { blast } from './blast';
 import { hitTarget } from './combat';
 import { bigOf } from './pace';
 import { branchData, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import { statusOf } from './status';
-import type { AmmoCore, AmmoId, HitSpec, TwinCore } from './data';
-import type { Actor, Mon } from './types';
+import { chamberNow, chamberSwap } from './chamber';
+import { AMMO, type AmmoCore, type AmmoId, type HitSpec, type TwinCore } from './data';
+import type { Actor, Mon, WaveProj } from './types';
 
-/** `now`: the kind loaded; `first`: the first bullet since 换弹 is still in; `out`: a bullet's own blow is being dealt (双枪's "near" bonus asks). */
-const S = { now: 'fire' as AmmoId, first: false, out: false };
+/** `now`: the kind loaded; `prev`: the one before it (null: none yet); `first`: the first bullet since 换弹 is still in; `out`: a bullet's own blow is being dealt (双枪's "near" bonus asks). */
+const S = { now: 'fire' as AmmoId, prev: null as AmmoId | null, first: false, out: false };
 /** When each enemy last took a 黏胶弹's layer and a 穿甲弹's share (game time). */
 let glued = new WeakMap<Actor, number>(), pierced = new WeakMap<Actor, number>();
+/** Those that cannot be held fast, slowed as far as it goes (双弹舱's burning glue, BACKLOG 220). */
+let topped = new WeakSet<Actor>();
 
 const core = (): AmmoCore | undefined => branchData()?.core?.ammo;
 export const twinCore = (): TwinCore | undefined => branchData()?.core?.twin;
@@ -27,22 +30,30 @@ export const twinCore = (): TwinCore | undefined => branchData()?.core?.twin;
 export const ammoSpec = (id: AmmoId): AmmoCore[AmmoId] | undefined => W.D.branches.pistol.core?.ammo?.[id];
 /** The kind loaded; null for any other branch. */
 export const heroAmmo = (): AmmoId | null => (core() ? S.now : null);
+/**
+ * The kinds a bullet is now, the one loaded first: that one; in 双弹舱 (BACKLOG 220) the one before it too (nothing changed yet: the next on the panel). None for
+ * any other branch.
+ */
+export function kindsNow(): readonly AmmoId[] {
+  const a = heroAmmo(); if (!a) return []; if (!chamberNow()) return [a];
+  return [a, S.prev && S.prev !== a ? S.prev : AMMO[(AMMO.indexOf(a) + 1) % AMMO.length]];
+}
 /** Its colour, for the fire and the flight of a bullet of kind `a`; null: a plain one's. */
 export const ammoCol = (a: AmmoId | null | undefined): string | null => (a ? ammoSpec(a)?.col ?? null : null);
 
 /** A new run, 一键复位, another branch: 燃烧弹 again. */
-export function resetAmmo(): void { Object.assign(S, { now: W.D.branches.pistol.core?.ammo?.start ?? 'fire', first: false, out: false }); glued = new WeakMap(); pierced = new WeakMap(); }
+export function resetAmmo(): void { Object.assign(S, { now: W.D.branches.pistol.core?.ammo?.start ?? 'fire', prev: null, first: false, out: false }); glued = new WeakMap(); pierced = new WeakMap(); topped = new WeakSet(); }
 /** Kind `id` goes in; the first bullet of it strikes harder (logic/swap.ts, the 弹巢 filled by logic/gunner.ts). */
-export function loadAmmo(id: AmmoId): void { S.now = id; S.first = true; branchTally.ammoSwaps++; }
+export function loadAmmo(id: AmmoId): void { S.prev = S.now; S.now = id; chamberSwap(); S.first = true; branchTally.ammoSwaps++; }
 /** Sets the kind and nothing else (the tests, the debug interface). */
 export function setAmmo(id: AmmoId): void { S.now = id; }
 /** Each step: how long each kind was in. */
 export function ammoTick(dt: number): void { const a = heroAmmo(); if (a) branchTally.ammoT[a] += dt; }
 
-/** What move `key` fires now: the kind and the first one's factor, which is used up; null: a plain bullet. */
-export function takeRound(key: string | null | undefined): { ammo: AmmoId; k: number } | null {
-  const a = heroAmmo(); if (!a || !takesPassives(key)) return null;
-  const k = S.first ? skillSpec('ammo')?.panel?.first ?? 1 : 1; S.first = false; return { ammo: a, k };
+/** What move `key` fires now: the kinds and the first one's factor, which is used up; null: a plain bullet. */
+export function takeRound(key: string | null | undefined): { ammo: readonly AmmoId[]; k: number } | null {
+  if (!heroAmmo() || !takesPassives(key)) return null;
+  const k = S.first ? skillSpec('ammo')?.panel?.first ?? 1 : 1; S.first = false; return { ammo: kindsNow(), k };
 }
 /** A box blow `h` of move `key` that is bullets: every `gun` one but the 枪托. */
 export const isShot = (h: { gun?: true }, key: string | null | undefined): boolean => !!h.gun && key !== 'atk3';
@@ -53,15 +64,15 @@ const isNear = (t: Mon, px: number): boolean => { const h = W.hero; return !!h &
 /** What the hero took off `t`, any way: the part from close by is counted (stats().branch.nearDmg). */
 export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if (C && t.kind !== 'hero' && isNear(t as Mon, C.near)) branchTally.nearDmg += hp; }
 
-/** One bullet's blow on `t` with spec `h`, as kind `a` strikes: 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
-export function strikeWith(a: AmmoId | null, t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
-  const C = core(), hero = W.hero!; if (!a || !C) return hitTarget(hero, t, h, srcX, src, cast);
-  const pct = a === 'pierce' && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
-  const got = dealt(() => hitTarget(hero, t, a === 'fire' ? { ...h, status: 'burn' } : pct ? { ...h, pct: full ? C.pierce.aim.pct : C.pierce.pct } : h, srcX, src, cast));
+/** One bullet's blow on `t` with spec `h`, as the kinds `l` strike, all of them at once (none: a plain one): 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
+export function strikeWith(l: readonly AmmoId[], t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
+  const C = core(), hero = W.hero!, fire = l.includes('fire'); if (!l.length || !C) return hitTarget(hero, t, h, srcX, src, cast);
+  const pct = l.includes('pierce') && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
+  const got = dealt(() => hitTarget(hero, t, { ...h, ...(fire ? { status: 'burn' as const } : {}), ...(pct ? { pct: full ? C.pierce.aim.pct : C.pierce.pct } : {}) }, srcX, src, cast));
   if (!got) return false;
   if (pct) pierced.set(t, game.atime);
-  if (a === 'fire' && full) hotBurn(t, C.fire.aim.tick);
-  if (a === 'glue') (full ? glueFast : glue)(t, src ?? hero.mkey ?? 'other', C.glue);
+  if (fire && full) hotBurn(t, C.fire.aim.tick);
+  if (l.includes('glue')) (full ? glueFast : glue)(t, src ?? hero.mkey ?? 'other', C.glue);
   return true;
 }
 function dealt(f: () => boolean): boolean { const was = S.out; S.out = true; try { return f(); } finally { S.out = was; } }
@@ -71,7 +82,7 @@ function glue(t: Mon, src: string, G: AmmoCore['glue']): void {
   glued.set(t, game.atime);
   if (slowLayers(t) + 1 >= G.full) {
     if (afflict(t, 'bind', src)) { delete t.fx!.slow; pool(t); return; }
-    t.fx!.slow!.layers!.sort((x, y) => x - y).shift();
+    t.fx!.slow!.layers!.sort((x, y) => x - y).shift(); topped.add(t);
   }
   afflict(t, 'slow', src);
 }
@@ -81,24 +92,41 @@ function glueFast(t: Mon, src: string, G: AmmoCore['glue']): void {
   if (t.dead || has(t, 'bind')) return; glued.set(t, game.atime);
   if (afflict(t, 'bind', src)) { delete t.fx!.slow; pool(t); return; }
   if (t.fx?.slow) delete t.fx.slow; // every layer a new one
-  while (slowLayers(t) + 1 < G.full && afflict(t, 'slow', src)) { /* a layer more */ }
+  while (slowLayers(t) + 1 < G.full && afflict(t, 'slow', src)) { /* a layer more */ } topped.add(t);
 }
+/** The glue has all of `t` it can have: held fast, or slowed as far as it goes. */
+export const stuck = (t: Mon): boolean => has(t, 'bind') || (topped.has(t) && noHold(t) && slowLayers(t) + 1 >= (core()?.glue.full ?? Infinity));
+/** It cannot be held fast as it is now (logic/afflict.ts): a boss, one in the air, an elite in its 霸体. One that came down since is glued as any other. */
+const noHold = (t: Mon): boolean => tierOf(t) === 'boss' || t.z > 0 || t.state === 'air' || (tierOf(t) === 'elite' && statusOf(t) === 'armor');
+/** All the glue off `t`: burnt up (logic/chamber.ts). */
+export function unglue(t: Mon): void { delFx(t, 'slow'); delFx(t, 'bind'); topped.delete(t); }
 
-/** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own; `full`: 致命一枪 aimed full, a wide blast, a 跳弹 on from one to the next, a sure crit each. */
-export function volleyOver(a: AmmoId | null, struck: Mon[], mult: number, src: string, cast: number, full = false): void {
-  const C = core(), h = W.hero; if (!a || !C || !h || !struck.length) return;
+/** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own; `full`: 致命一枪 aimed full, a wide blast, a 跳弹 on from one to the next, a sure crit each. Of two kinds (双弹舱, BACKLOG 220), whomever the one brings in takes the other too: a ring all on fire, a blast at every hop. */
+export function volleyOver(l: readonly AmmoId[], struck: Mon[], mult: number, src: string, cast: number, full = false): void {
+  const C = core(), h = W.hero; if (!C || !h || !struck.length) return;
   const m = struck.reduce((p, q) => (Math.abs(q.x - h.x) < Math.abs(p.x - h.x) ? q : p));
-  if (a === 'burst') { dealt(() => blast({ x: m.x, y: m.y }, full ? { ...C.burst.blast, ...C.burst.aim } : C.burst.blast, { big: bigOf(h), src, cast, skip: m, own: false })); popFx(m, full ? C.burst.aim.r : 0); }
-  if (a === 'bounce') {
+  const rest = l.filter((a) => a !== 'burst' && a !== 'bounce'), pop = (at: Mon): void => { dealt(() => blast({ x: at.x, y: at.y }, full ? { ...C.burst.blast, ...C.burst.aim } : C.burst.blast, { big: bigOf(h), src, cast, skip: at, own: false, ...(rest.length ? { by: (t, s, x) => strikeWith(rest, t, s, x, src, cast, full) } : {}) })); popFx(at, full ? C.burst.aim.r : 0); };
+  if (l.includes('burst')) pop(m);
+  if (l.includes('bounce')) {
     const B = C.bounce, hit = new Set(struck); let from = m;
     for (let i = 0; i < (full ? B.aim.n : 1); i++) {
       const d = (e: Mon): number => Math.hypot(e.x - from.x, e.y - from.y), at = from;
       const to = W.ents.filter((e) => e !== at && !hit.has(e) && !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && statusOf(e) !== 'inv' && d(e) <= B.reach).sort((p, q) => d(p) - d(q))[0];
       if (!to) return;
-      hit.add(to); dealt(() => hitTarget(h, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0, ...(full ? { crit: true as const } : {}) }, at.x, src, cast)); hopFx(at, to); from = to;
+      hit.add(to); dealt(() => strikeWith(rest, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0, ...(full ? { crit: true as const } : {}) }, at.x, src, cast, full)); hopFx(at, to); if (l.includes('burst')) pop(to); from = to;
     }
   }
 }
+
+/**
+ * 穿甲弹 and 跳弹 in one (BACKLOG 220): through the whole row it flies, then back: at the end of its flight bullet `p`, if it struck anyone, turns round, each
+ * takes it once more at the 跳弹's share. Once. True: it did.
+ */
+export function turnBack(p: WaveProj): boolean {
+  const C = core(); if (!C || p.back || !p.hit.size || !comesBack(p.ammo)) return false;
+  Object.assign(p, { back: true, vx: -p.vx, face: -p.face, life: p.t * 2, h: { ...p.h, mult: (p.h.mult ?? 1) * C.bounce.mult, stop: 0 }, ...(p.vy ? { vy: -p.vy } : {}) }); p.hit = new Set(); sfx('ting'); return true;
+}
+export const comesBack = (l: readonly AmmoId[] | undefined): boolean => !!l && l.includes('pierce') && l.includes('bounce');
 
 /** Only looks are random here. */
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
@@ -131,5 +159,5 @@ export function swapFx(from: AmmoId): void {
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'shell', face: h.face, x: h.x + (i % 2 ? 14 : -10) * h.face + rnd(-3, 3), y: h.y, z: h.z + 22, vx: rnd(-50, 50), vz: rnd(10, 70), life: 0.75, max: 0.75, size: 4, col: old, g: 420 });
   W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: h.z + 22, r: 22, vr: -90, life: 0.2, max: 0.2, col });
 }
-/** The name of the kind loaded (the HUD); empty for any other branch. */
-export const ammoName = (): string => { const a = heroAmmo(); return a ? ammoSpec(a)?.name ?? '' : ''; };
+/** The name of the kind loaded (the HUD), of both in 双弹舱; empty for any other branch. */
+export const ammoName = (): string => kindsNow().map((a) => ammoSpec(a)?.name ?? '').join('+');
