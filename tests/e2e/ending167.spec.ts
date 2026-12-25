@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 167 (SPEC M6 8., docs/STORY.md 三个结局 / 制作人员名单（M6） / 结算（终幕）): from tests/fixtures/ch3start.json, one ending per
 // screen. Before it 捞星 and 探底 are locked; the real buttons go to 天洞; the last blow (the auto-fighter's); every page of the
@@ -18,7 +18,7 @@ const shot = async (page: Page, name: string) => { await page.waitForTimeout(150
 const inside = async (page: Page, sel: string) => { const b = (await page.locator(sel).boundingBox())!, v = page.viewportSize()!; expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(v.width + 1); expect(b.y + b.height).toBeLessThanOrEqual(v.height + 1); };
 const lines = async (page: Page): Promise<string[]> => (await page.locator('#sLine').textContent())!.split('\n');
 
-for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 'saint', 'cut'], ['l', VIEWPORTS.landscape, true, 'blood', 'star'], ['p', VIEWPORTS.portrait, true, 'rune', 'moon']] as const) {
+for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 'saint', 'cut'], [...SECOND, 'blood', 'star'], [...THIRD, 'rune', 'moon']] as const) {
   test(`${tag}: ${ENDINGS[end].title} from the select screen to the credits, then 捞星 and 探底 (${branch})`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);

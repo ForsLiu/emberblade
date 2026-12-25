@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 164 (SPEC M6 5., docs/ART.md 首领·你的影子): 天洞's boss room (still only with ?dev). 你的影子 comes down, says 不。
 // and the hero answers; the HP bar reads "Lv 42 你的影子"; its three outlines by branch; the hollow in its chest at rest
@@ -22,7 +22,7 @@ const begin = (page: Page, mv: string, dx = 76, phase = 1): Promise<void> => pag
   Object.assign(e, { x: 440 + (d as number), y: 222, kb: 0, vx: 0, vy: 0, face: -1, cdir: -1, state: 'wind', st: 0, mv: m, hitDone: false, jumped: false, mk: [], brkCd: 0, phase: p });
 }, [mv, dx, phase] as const);
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: 你的影子 in the boss room: its outline, the hollow, its two moves, rage and the interrupt (${branch})`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo } from './helpers';
 
 // The M5.5 run (SPEC M5.5 验收 e2e): from the 第一章结尾 save fixture (tests/fixtures/ch1end.json: Lv20, chapter 1 cleared,
 // a master picked; the branch set per screen), loaded the way a player would (the roster in storage, 继续 on the title);
@@ -95,7 +95,7 @@ async function takeBoon(page: Page, tag: string, tap: boolean): Promise<void> {
 }
 
 // SPEC M5.5 验收: desktop 血刃, landscape 灵阵师, portrait 剑圣
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: M5.5 from the 第一章结尾 save — 百星井 panel, 巡井 five floors down and home by the lamp (${branch})`, async ({ browser }) => {
     test.setTimeout(1_500_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
@@ -300,7 +300,7 @@ async function lostHome(page: Page, tap: boolean, d: number, shot: string): Prom
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
 }
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: M5.5 捞星 from the 第二章结尾 save — the bag home by the lamp, lost to the 夜雾${tag === 'd' ? ' and a fall' : ''} (${branch})`, async ({ browser }) => {
     test.setTimeout(1_200_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
@@ -412,7 +412,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
 type Abyss = { d: number; lv: number; start: number; lit: boolean; cage: boolean; best: number; chest: { x: number; y: number; hits: number; state: string; got: number | null } | null };
 const abyss = (page: Page) => page.evaluate(() => window.__game.state().well as Abyss);
 const CHEST = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).abyss.chest as { mats: { grade: number; n: number } };
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: M5.5 探底 from the 第二章结尾 save — three floors and home, 最深, the 旧矿灯 on floor 5 (${branch})`, async ({ browser }) => {
     test.setTimeout(1_200_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
@@ -531,7 +531,7 @@ const watchPool = (page: Page) => page.evaluate(() => {
   look();
 });
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: M6 from a save with 终幕 over — 巡井, 捞星 and 探底 once each, 天洞's rooms, 墨影 and your star shade in them (${branch})`, async ({ browser }) => {
     test.setTimeout(1_500_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

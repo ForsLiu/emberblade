@@ -72,9 +72,10 @@ async function story(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolean
   throw new Error(`no end after 40 trips: ${trips.join(' ')}`);
 }
 
+// the M1 save on the desktop too while the phones are paused (BACKLOG 233; before: VIEWPORTS.landscape, tap true)
 const RUNS = [
   { tag: 'new', from: null, vp: VIEWPORTS.desktop, tap: false, branch: 'saint', cut: true, end: 'cut' },
-  { tag: 'm1', from: 'M1', vp: VIEWPORTS.landscape, tap: true, branch: 'blood', cut: false, end: 'star' },
+  { tag: 'm1', from: 'M1', vp: VIEWPORTS.desktop, tap: false, branch: 'blood', cut: false, end: 'star' },
 ] as const;
 for (const r of RUNS) {
   test(`${r.from ? `the ${r.from} save` : 'a new game'} → ${END_TITLE[r.end].title} (${r.branch})`, async ({ browser }) => {

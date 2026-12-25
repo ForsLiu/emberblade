@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, pressSkill, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, pressSkill, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 import { lakeByHand } from './lakeHand';
 import { choice, handOf, type End } from './shadowHand';
 
@@ -17,7 +17,7 @@ const USES = { cannon: { gatling: 160, vent: 130, flamer: 110, kick: 60 }, clock
 const AWAKE = { cannon: 'exosuit', clock: 'muster', pistol: 'twinChamber' } as const;
 const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
 
-for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cannon', 'star'], ['l', VIEWPORTS.landscape, true, 'clock', 'cut'], ['p', VIEWPORTS.portrait, true, 'pistol', 'moon']] as const) {
+for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cannon', 'star'], [...SECOND, 'clock', 'cut'], [...THIRD, 'pistol', 'moon']] as const) {
   test(`${tag}: the 枪手 (${branch}) from the 镜湖 to ${ENDINGS[end].title}, then 捞星 and 探底`, async ({ browser }) => {
     test.setTimeout(900_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); return { ctx: c, page: await c.newPage() }; })();

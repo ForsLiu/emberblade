@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 182 (docs/ART.md 对话头像): from tests/fixtures/ch3start.json on the three screens: the pictures in 落星镇's bubble, on
 // the shop's, the forge's and the well's titles, in 皮普的本子 (the credits': ending167.spec.ts); in a fight the bubble with one stays on the
@@ -23,7 +23,7 @@ const drawn = (page: Page, key: string, over: 'hero' | 'boss' | 'low', x: number
   return { b: G.state().bubble, arrow, combo: c, bar, words: w && { x: 0, w: innerWidth, y: w.y, h: w.h }, view: { l: v.left, t: v.topPx, r: v.left + v.w * v.css, b: v.topPx + (v.top + 270) * v.css, css: v.css, w: v.w } };
 }, [key, LINES[key][0], LINES[key][1], over, x, z] as const);
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], [...SECOND, 'rune'], [...THIRD, 'blood']] as const) {
   test(`${tag}: 对话头像 in the bubbles, the panels and the book, and the words in a boss's room`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);

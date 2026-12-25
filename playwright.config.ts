@@ -14,6 +14,9 @@ export default defineConfig({
   // CI runners have 4 cores; the three long fullrun screens (BACKLOG 34) run side by side
   workers: 3,
   retries: 0,
+  // The phones are paused (the project's owner, 2026-12-25; BACKLOG 233): the tests of a phone screen say so at the start
+  // of their name. To bring them back take this line out and see SECOND and THIRD in tests/e2e/helpers.ts.
+  grepInvert: /(^|\s)(l|p|p1|n|s|m_land|m_port|land|port|portrait|landscape): /,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4173/',

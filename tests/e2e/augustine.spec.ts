@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 119: 观星台 on a first clear, on the three screens. The boss room: 奥古斯丁 says d10.cut (the fixture cut the
 // invitation) and d10.look; 晨光's three spots; 摘星: the band from the hero to the cage orb and the blast box through
@@ -30,7 +30,7 @@ const bossStatus = (page: Page) => page.evaluate(() => window.__game.state().mon
 /** One real attack press (the key, or the touch button). */
 const attack = async (page: Page, mobile: boolean) => { if (mobile) await page.tap('.b[data-a="atk"]'); else await page.keyboard.press('x'); };
 
-for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, true, true]], ['l', VIEWPORTS.landscape, true, [true, false, true]], ['p', VIEWPORTS.portrait, true, [false, false, false]]] as const) {
+for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, true, true]], [...SECOND, [true, false, true]], [...THIRD, [false, false, false]]] as const) {
   test(`${tag}: 观星台 — 摘星's drag, the three questions (${waits.filter(Boolean).length} heard), the staff, 第二章结尾, 落星镇`, async ({ browser }) => {
     test.setTimeout(180_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

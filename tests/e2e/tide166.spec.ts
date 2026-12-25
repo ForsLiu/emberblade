@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 166 (SPEC M6 7., docs/ART.md 特效·夜潮, 物件·举灯的光, 界面·灯的一排): with all twelve lit, 你的影子's first 夜潮 is
 // stopped by 老霍克's lamp: the light, "老霍克的灯", his line, no HP lost; bent over, the shadow is interrupted by a real 重劈.
@@ -28,7 +28,7 @@ const due = (page: Page, dx: number): Promise<void> => page.evaluate((d) => {
 /** Whether the bubble is all on the screen, and over a touch key. */
 const covered = (page: Page): Promise<{ in: boolean; btns: boolean }> => page.evaluate(() => { const b = window.__game.state().bubble, rs = [...document.querySelectorAll('#btns > *')].map((n) => n.getBoundingClientRect()); return { in: b.x >= 0 && b.x + b.w <= innerWidth && b.y + b.h <= innerHeight, btns: rs.some((r) => r.width > 0 && b.x < r.right && b.x + b.w > r.left && b.y < r.bottom && b.y + b.h > r.top) }; });
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune'], ['l', VIEWPORTS.landscape, true, 'saint'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune'], [...SECOND, 'saint'], [...THIRD, 'blood']] as const) {
   test(`${tag}: 夜潮 stopped by 老霍克's lamp, the shadow interrupted; with no lamp jumped, or taken`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);

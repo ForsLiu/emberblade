@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, wearFromBag } from './helpers';
 
 // BACKLOG 141 (SPEC M5.5 1a, 验收 e2e “战斗里的装备一排”): from the 已通关 save (tests/fixtures/ch2end.json), `__game.give`
 // this branch's 防具套 5 pieces, 首饰套 3 and one own 史诗, worn with the real equipment panel → 普通 星阶: the HUD shows three
@@ -25,7 +25,7 @@ async function fromFixture(page: Page, branch: string, tap: boolean): Promise<vo
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
 }
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], [...SECOND, 'blood'], [...THIRD, 'rune']] as const) {
   test(`${tag}: the gear row in a fight — three cells, a flash and a name tag (${branch})`, async ({ browser }) => {
     test.setTimeout(600_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

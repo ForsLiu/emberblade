@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, departTo, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 37: 镇门「请帖」. The first clear of 黄铜大厅 → 结算 → the real 回落星镇 button leads out of the town gate, not
 // to the menu: no monsters, the townsfolk inside the gate, 雷纳德 and four paladins outside, the banner pole between.
@@ -105,44 +105,32 @@ test('d: eight lit — the town speaks up, three real attacks cut the letter dow
   await ctx.close();
 });
 
-test('m_land: four lit — half turn away, a real jump keeps the letter', async ({ browser }) => {
-  const { ctx, page } = await newMobilePage(browser, VIEWPORTS.landscape);
+test('d: four lit — half turn away, a real jump keeps the letter', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage();
   const errors = collectErrors(page);
   const four = ['hock', 'bruno', 'tilly', 'harold'];
-  await toGate(page, four, true);
+  await toGate(page, four, false);
   const seen: string[] = [];
   await waitLine(page, 'gate.reynard', seen);
   const g0 = (await st(page)).gate, town = g0.folk.filter((f: any) => f.who !== 'reynard' && f.who !== 'paladin');
   expect(town).toHaveLength(6);
   expect(town.filter((f: any) => f.face === -1)).toHaveLength(3);
   expect(town.find((f: any) => f.who === 'pip').face).toBe(1);
-  await page.screenshot({ path: `${SHOTS}/m_land_gate_start.png` });
+  await page.screenshot({ path: `${SHOTS}/d_gate4_start.png` });
   await walkTo(page, g0.letter.x, g0.letter.y, 4);
   await waitLine(page, 'gate.letter', seen);
   await waitLine(page, 'gate.pip', seen);
   expect(seen).toEqual(['gate.reynard', 'gate.letter', 'gate.pip']);
-  await page.screenshot({ path: `${SHOTS}/m_land_gate_pip.png` });
-  // the paladins and 雷纳德 are clear of the touch buttons (BACKLOG 54) once the camera is back on the hero (while a
-  // townsperson speaks it turns to them, playtest 37)
-  await expect.poll(async () => (await st(page)).bubble, { timeout: 15000 }).toBeNull();
-  await expect.poll(async () => { const a = await page.evaluate(() => window.__game.game.camX); await page.waitForTimeout(100); return Math.abs(a - await page.evaluate(() => window.__game.game.camX)); }, { timeout: 5000 }).toBeLessThan(0.5);
-  await page.screenshot({ path: `${SHOTS}/m_land_gate_knights.png` });
-  const hidden = await page.evaluate(() => {
-    const G = window.__game, v = G.view, cam = G.game.camX, btns = [...document.querySelectorAll('.b')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
-    return G.ents.filter((e: any) => e.prop?.who === 'paladin' || e.prop?.who === 'reynard').filter((e: any) => {
-      const l = v.left + (e.x - e.w / 2 - cam - v.x0) * v.css, r = v.left + (e.x + e.w / 2 - cam - v.x0) * v.css, t = v.topPx + (v.top + e.y - e.h) * v.css, b = v.topPx + (v.top + e.y) * v.css;
-      return btns.some((q) => q.left < r && q.right > l && q.top < b && q.bottom > t);
-    }).length;
-  });
-  expect(hidden).toBe(0);
-  // the real jump button, right under the letter
-  await page.tap('.b[data-a="jump"]');
+  await page.screenshot({ path: `${SHOTS}/d_gate4_pip.png` });
+  await expect.poll(async () => (await st(page)).bubble, { timeout: 15000 }).toBeNull(); // (that the knights stand clear of the touch keys, BACKLOG 54, was checked here on a phone till BACKLOG 233)
+  // the real jump key, right under the letter
+  await page.keyboard.press('Space');
   await expect.poll(async () => (await st(page)).gate.choice, { timeout: 3000 }).toBe('kept');
   expect((await st(page)).gate.letter.state).toBe('kept');
   expect((await st(page)).gate.pole.state).toBe('idle');
   await waitLine(page, 'gate.kept', seen);
-  await page.screenshot({ path: `${SHOTS}/m_land_gate_kept.png` });
-  await ending(page, 'm_land', '四', seen, true);
+  await page.screenshot({ path: `${SHOTS}/d_gate4_kept.png` });
+  await ending(page, 'd4', '四', seen, false);
   expect(seen.slice(-2)).toEqual(['gate.kept', 'gate.bye']);
   expect(await page.evaluate(() => window.__game.save.flags.invitation)).toBe('kept');
   // after the chapter end: 落星镇 (BACKLOG 167), 玛格 points to 王道关 (town.ch2: with a master and 王道关 in the data, BACKLOG 107)

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, press, SHOTS, VIEWPORTS, walkTo, wearBest } from './helpers';
+import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo, wearBest } from './helpers';
 
 // BACKLOG 213 — the first gate of M8 (SPEC “M8 验收·自动 · 第一段”, e2e 枪手第一章): one 枪手 per screen from 新游戏 to the end of
 // chapter 1 and once down 巡井, with no ?dev, everything between the fights by the real buttons and keys: 新建角色 → 起名 → the
@@ -15,8 +15,8 @@ const EARLY = ['kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'windup', 'sp
 const OWN = { cannon: 'vent', clock: 'rally', pistol: 'ammo' } as const;
 const RUNS = [
   { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 801, name: '阿星', letter: 'kept', branch: 'cannon' },
-  { tag: 'l', vp: VIEWPORTS.landscape, tap: true, seed: 802, name: '小灯', letter: 'cut', branch: 'clock' },
-  { tag: 'p', vp: VIEWPORTS.portrait, tap: true, seed: 803, name: '星火', letter: 'kept', branch: 'pistol' },
+  { tag: SECOND[0], vp: SECOND[1], tap: SECOND[2], seed: 802, name: '小灯', letter: 'cut', branch: 'clock' },
+  { tag: THIRD[0], vp: THIRD[1], tap: THIRD[2], seed: 803, name: '星火', letter: 'kept', branch: 'pistol' },
 ] as const;
 
 for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {

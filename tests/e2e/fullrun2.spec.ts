@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { lakeByHand } from './lakeHand';
-import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo } from './helpers';
 
 // The chapter 2 run (BACKLOG 107 onward; the chapter 1 run stays in fullrun.spec.ts): from the 第一章结尾 save fixture
 // (tests/fixtures/ch1end.json: five first clears, Lv20, eight lit, Lv20 rares worn, a master), loaded the way a player
@@ -65,10 +65,10 @@ const recordLines = (page: Page) => page.evaluate(() => {
 });
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
-/** Which of 奥古斯丁's three questions each screen waits through (SPEC M4 验收: 电脑三问都等、横屏第二问时打、竖屏一问也不等). */
-const WAITS = { d: [true, true, true], l: [true, false, true], p: [false, false, false] } as const;
+/** Which of 奥古斯丁's three questions each branch waits through (SPEC M4 验收: 电脑三问都等、横屏第二问时打、竖屏一问也不等). */
+const WAITS = { rune: [true, true, true], saint: [true, false, true], blood: [false, false, false] } as const;
 
-for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
+for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], [...SECOND, 'saint', true], [...THIRD, 'blood', false]] as const) {
   test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖, 星阶, 观星台 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
     // BACKLOG 120: chapter 2 is 45–90 min for a player now (SPEC M4 验收·平衡): the auto-fighter needs about 20–25 min of
     // game time for it, played in real time here (was about 13), and each dungeon up to 5 min
@@ -171,7 +171,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(await page.evaluate(() => window.__game.save.lv)).toBeGreaterThanOrEqual(30);
     await departTo(page, 7, mobile);
     expect((await st(page)).dungeon).toBe(7);
-    const lightKing = tag !== 'p', byHand = tag === 'd';
+    const lightKing = branch !== 'blood', byHand = tag === 'd';
     // the auto-fighter clears the two rooms of monsters; it stops at the chapel's door (the desktop and portrait runs walk the chapel themselves)
     await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), lightKing);
     if (byHand || !lightKing) {
@@ -289,7 +289,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       const G = window.__game; G.holdStaff(); G.auto(true, { style: 'fast', story: true, asks: [...w] }); // the game stops the step the staff drops (BACKLOG 140: a hero still sliding took it before the keys did)
       const check = () => { const b = G.game.boss; if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; } requestAnimationFrame(check); };
       check();
-    }, WAITS[tag]);
+    }, WAITS[branch]);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 600_000, intervals: [500] }).toBe('gave');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_obs_staff.png` });
     // real arrow keys onto the staff (standing on it as it drops takes nothing: the hero has to step onto it)
@@ -302,7 +302,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await page.keyboard.up(key);
     const s6 = await page.evaluate(() => window.__game.stats());
     expect(s6.maxLock, `观星台 maxLock ${s6.maxLock}`).toBe(0);
-    const heard = WAITS[tag].filter(Boolean).length;
+    const heard = WAITS[branch].filter(Boolean).length;
     const said6 = await lines(page);
     // the fixture kept the invitation: d10.kept
     for (const k of [`d10.${FIXTURE.flags.invitation}`, 'd10.look', 'd10.q1', 'd10.q2', 'd10.q3', heard === 3 ? 'd10.give3' : heard === 0 ? 'd10.give0' : 'd10.give']) expect(said6, k).toContain(k);
@@ -319,7 +319,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('master.' + save6.branch); // BACKLOG 168: the master's word on this stay, 玛格 sends the hero to 天洞 on the next
     expect(save6.well.open).toBe(false);
     expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
-    expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (portrait: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => tag !== 'p' || k !== 'king'));
+    expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (the 血刃: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => branch !== 'blood' || k !== 'king'));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_done_town.png` });
     // SPEC M4 验收 at the end: the three branch skills, 格挡 and the 觉醒技 learned and on the bar; the legs' levels add
     // up; Lv39–41

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
+import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, wearFromBag } from './helpers';
 
 // The M5 run (SPEC M5 验收 e2e M5 刷图): from the 已通关 save fixture (tests/fixtures/ch2end.json: beat, Lv40, twelve lit,
 // awakened, the Lv40 rares worn, chapter 2's five dungeons cleared on 普通 and none on 冒险; the branch set per screen),
@@ -53,7 +53,7 @@ const stairs = (page: Page) => page.locator(`#dgList button[data-dg="${STAIRS}"]
 const tab = (page: Page, d: string) => page.locator(`#dgTabs button[data-diff="${d}"]`);
 
 // SPEC M5 验收: desktop 剑圣, landscape 血刃, portrait 灵阵师 (the other way round from M4)
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], [...SECOND, 'blood'], [...THIRD, 'rune']] as const) {
   test(`${tag}: M5 from the 已通关 save — 难度 tabs, 冒险 星阶, 王者 opens (${branch})`, async ({ browser }) => {
     test.setTimeout(2_500_000); // three 星阶 runs (冒险, 王者 for the 保底, 王者 in the new gear), each polled up to 780 s
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

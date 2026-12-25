@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 161b (SPEC M6 “2. M5.5 留下的几处”), on the three screens:
 // 1. 捞星: the pickup lines (a piece, a material), the bag shining with a 史诗, 夜雾 and 袋子 one size, the 夜雾 waiting in the
@@ -48,7 +48,7 @@ async function clearFloor(page: Page): Promise<string[]> {
 /** A piece of grade `tier` lying at the hero's feet, landed; the hero picks it up on the next steps. */
 const drop = (page: Page, tier: number) => page.evaluate((t) => { const G = window.__game, h = G.hero; G.items.push({ isItem: true, k: 'eq', v: G.D.equipment.findIndex((q: { tier: number; branch?: string }) => q.tier === t && !q.branch), x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); }, tier);
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) {
   test(`${tag}: 捞星 — the bag's lines, its shine, the 夜雾 waiting at the lamp, the materials in the result`, async ({ browser }) => {
     test.setTimeout(300_000);
     const { ctx, page } = await open(browser, vp, mobile, { ...CH2, branch });

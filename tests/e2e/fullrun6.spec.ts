@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 import { choice, handOf, type End } from './shadowHand';
 
 // The M6 run (SPEC M6 验收·第一段, BACKLOG 171): from the 第二章结尾 save fixture (tests/fixtures/ch3start.json: 观星台 beaten,
@@ -57,7 +57,7 @@ const noMoon = async (page: Page) => {
 };
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { __seen6: Seen }).__seen6);
 
-for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 'saint', 'cut'], ['l', VIEWPORTS.landscape, true, 'blood', 'star'], ['p', VIEWPORTS.portrait, true, 'rune', 'moon']] as const) {
+for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 'saint', 'cut'], [...SECOND, 'blood', 'star'], [...THIRD, 'rune', 'moon']] as const) {
   test(`${tag}: 终幕 from the 第二章结尾 save — 落星镇, 天洞, 你的影子, ${ENDINGS[end].title}, the credits, home again (${branch})`, async ({ browser }) => {
     test.setTimeout(900_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
