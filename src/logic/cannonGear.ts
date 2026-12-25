@@ -17,7 +17,7 @@ import { extraBig } from './extraHit';
 import { recordEpicFx, recordSetFx } from './stats';
 import { skillSpec } from './branch';
 import { heatLocks, heatNow } from './heat';
-import { armBusy } from './exosuit';
+import { armBusy, isArm } from './exosuit';
 import { bigOf } from './pace';
 import type { FireTrail, MeleeHit, MoveSpec, PentThunder, SkillKey, WaveSpec } from './data';
 import type { Hero, WaveProj } from './types';
@@ -36,11 +36,15 @@ const F: Flame[] = [];
 let clock = 0;
 const CELL = 12, ROW = 6;
 /** A new run, 一键复位, another branch: nothing waiting, no fire. */
-export function resetCannonGear(): void { Object.assign(S, { k: '', left: 0, lit: -1, load: 0, loadT: 0 }); F.length = 0; clock = 0; }
+export function resetCannonGear(): void { Object.assign(S, { k: '', left: 0, lit: -1, load: 0, loadT: 0 }); outFlames(); }
+/** 焚城's fire stays behind in the room it was lit in; the heat pressed into 闷雷 goes along. */
+export function outFlames(): void { F.length = 0; clock = 0; }
 
-/** 加特林's bullet `s` as it goes out now: a burning one while it is hot enough. */
+/** 加特林's bullets burn now: it is hot enough (the skill info asks too). */
+export const burns = (k: string): boolean => { const E = setOf(k).ember, n = heatNow(); return !!E && !!n && n.v >= E.from; };
+/** 加特林's bullet `s` as it goes out now. */
 export function emberShot(e: Hero, k: string, s: WaveSpec): WaveSpec {
-  const E = setOf(k).ember, n = heatNow(); if (!E || !n || n.v < E.from) return s;
+  if (!burns(k)) return s;
   if (S.lit !== e.cast) { S.lit = e.cast; recordSetFx('siege', 3); }
   return { ...s, status: 'burn' };
 }
@@ -57,7 +61,7 @@ export const shellReady = (k: string): boolean => S.left > 0 && S.k === k && !!s
 export const againShare = (k: string): number => { const A = S.k === k && !heatLocks(k as SkillKey) ? setOf(k).again : undefined; return A ? S.left / A.within : 0; };
 /** Skill `k` pressed: the second shot's move, or null. */
 export function shellAgain(h: Hero, k: string): MoveSpec | null {
-  const sk = skillSpec(k); if (!sk || h.z > 0 || !shellReady(k)) return null;
+  const sk = skillSpec(k); if (!sk || (h.z > 0 && !isArm(k)) || !shellReady(k)) return null;
   S.left = 0; recordSetFx('gunsmith', 2); return { ...sk, again: true } as MoveSpec;
 }
 /** Shell `p` went off: with 炮匠 3 件 it hops on the way it flew, no farther than the wall. */

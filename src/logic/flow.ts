@@ -56,7 +56,7 @@ import { lordTick } from './commander';
 import { fieldTick } from './swordField';
 import { saintGearTick } from './saintGear';
 import { setTick } from './setMoves';
-import { cannonGearTick } from './cannonGear';
+import { cannonGearTick, outFlames } from './cannonGear';
 import { epicTick, resetEpics } from './epics';
 import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
@@ -129,7 +129,7 @@ export function settleChoice(): void { if (game.choice && W.hero && game.mode !=
  */
 export function enterRoom(n: number): void {
   collectLeftovers(); kidLeft(); resetGunner(); // the 弹巢 is full in every new room (BACKLOG 202)
-  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); outFlames(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();

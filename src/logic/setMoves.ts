@@ -170,13 +170,13 @@ export function stompPick(h: Hero): string | null {
 }
 
 /** The damage parts the sets add to skill `k`'s info now (docs/STORY.md M5 技能信息): each stomp's ring, the finisher's cut, the bursts, the pillar. */
-export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet', number][] {
-  const st = stompOf(k), f = finishOf(k), fan = fanOf(k), pil = pillarOf(k), out: ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet', number][] = [], bo = bombletsOf(k);
+export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again', number][] {
+  const st = stompOf(k), f = finishOf(k), fan = fanOf(k), pil = pillarOf(k), out: ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again', number][] = [], bo = bombletsOf(k);
   if (st) st.rings.slice(0, st.times).forEach((r, i) => out.push([i ? 'ring2' : 'ring1', r.mult]));
   if (f) out.push(['finish', f.mult]);
   if (bo) out.push(['bomblet', bo.mult ?? 1]);
   if (fan) out.push(['blast', fan.burst.mult]); // 黄铜 5 件 (BACKLOG 132): each wave's burst
-  const sk = skipMult(k); if (sk) out.push(['blast', sk]); // 炮匠 3 件 (BACKLOG 221): where the shell hopped to
+  const sk = skipMult(k); if (sk) out.push(['again', sk]); // 炮匠 3 件 (BACKLOG 221): where the shell hopped to
   if (pil) out.push(['pillar', pil.mult]); // 晨曦 5 件: the pillar, in place of the hit (logic/skillInfo.ts drops it)
   return out;
 }

@@ -84,7 +84,7 @@ export function multiFx(h: Hero, r: number): void {
  * enemy (not a prop) stands within `stopNear` px in front, so it cuts what is there instead of walking through it.
  */
 export function walkVx(e: Hero, d: MoveSpec, ax: number): number {
-  const v = ax * (d.move ?? 0); if (!d.lockFace || !ax) return v;
+  const v = ax * (d.move ?? 0); if (!(d.lockFace || d.hold) || !ax) return v; // (加特林 turned by 攻城营 2 件 stops short of them too, BACKLOG 221)
   if (Math.sign(ax) !== e.face) return v * (d.backSpeed ?? 1);
   return d.stopNear !== undefined && blockedAhead(e, d.stopNear, d.multi?.box[2] ?? 16) ? 0 : v;
 }

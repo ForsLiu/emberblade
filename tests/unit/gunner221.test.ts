@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type Equip, type FireTrail, type PentThunder, type SkillKey } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { startDojo, tick } from '../../src/logic/flow';
+import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { go, makeMon } from '../../src/logic/combat';
@@ -83,9 +83,12 @@ describe('攻城营', () => {
       if (n === 2) expect(W.projs.some((p) => p.k === 'wave' && p.vx < 0)).toBe(true);
     }
   });
+  it('2 件: walking on it still stops short of whoever is in front, either way', () => {
+    for (const d of [1, -1]) { fresh({ siege: 2 }); const m = foe(80 * d), x = m.x; aimHold(2.6); press('gatling'); inp.pad = { x: d, y: 0, run: false }; steps(2.4, () => { Object.assign(m, { x, y: 222 }); }); inp.pad = null; expect(h().mkey).toBe('gatling'); expect((x - h().x) * d).toBeGreaterThan(m.w / 2); expect(h().face).toBe(d); }
+  });
   it('3 件: from 80 heat its bullets burn, and one colder does not; with 2 none', () => {
     for (const [n, v, burns] of [[3, 85, true], [3, 40, false], [2, 85, false]] as const) { fresh({ siege: n }); const m = foe(120); setHeat(v); spin(0.7); expect(!!m.fx?.burn, `${n} at ${v}`).toBe(burns); expect(gear('攻城营（3 件）')).toBe(burns ? 1 : 0); }
-    fresh({ siege: 3 }); setHeat(90); const t = (): string => skillInfo('gatling')!.lines.map((l) => l.text).join('\n'), hot = t(); setHeat(0); expect(hot).toContain('灼烧'); expect(t()).not.toContain('灼烧');
+    fresh({ siege: 3 }); setHeat(90); const t = (): string => skillInfo('gatling')!.lines.map((l) => l.text).join('\n'), hot = t(); setHeat(0); expect(hot).toContain('灼烧'); expect(gear('攻城营（3 件）')).toBe(0); /* looking is not firing */ expect(t()).not.toContain('灼烧');
   });
   it('5 件: full, it glows 4 s: the 重火器 fire on without heating, everything as at 100; then the lock, 3 s', () => {
     fresh({ siege: 5 }); setHeat(90); press('bigShot'); steps(0.3); expect(heatNow()).toMatchObject({ v: 100, lock: 0 }); expect(heatNow()!.red).toBeGreaterThan(RED.time - 0.2); expect(gear('攻城营（5 件）')).toBe(1); expect(runStats().branch.overheats).toBe(0);
@@ -119,12 +122,15 @@ describe('炮匠', () => {
   it('2 件 in 天降重装: the arm fires the second too', () => {
     fresh({ gunsmith: 2 }); press('exosuit'); steps(1); press('bigShot'); steps(0.35); expect(againShare('bigShot')).toBeGreaterThan(0); W.projs = []; const st = h().state; press('bigShot'); /* its arm is still at the first: it waits */ steps(0.75); expect(shells().length + hops().length).toBe(1); expect(againShare('bigShot')).toBe(0); expect(h().state).toBe(st); expect(uses('bigShot')).toBe(1);
   });
+  it('2 件 in 天降重装, off the floor: the arm still fires it', () => {
+    fresh({ gunsmith: 2 }); press('exosuit'); steps(1); press('bigShot'); steps(0.8); W.projs = []; press('jump'); steps(0.15); expect(h().z).toBeGreaterThan(0); press('bigShot'); steps(0.3); expect(shells()).toHaveLength(1);
+  });
   it('3 件: the shell hops 45 px on and goes off again, × 0.7 of its blast, under 加农炮; with 2 it does not; no farther than the wall', () => {
     const shot = (n: number): { near: number; far: number } => { fresh({ gunsmith: n }); const a = foe(120), b = foe(120 + SKIP.dist * rangeK('bigShot')); press('bigShot'); steps(1.2); expect(Object.keys(runStats().moves)).toEqual(['bigShot']); return { near: lost(a), far: lost(b) }; };
     const two = shot(2), three = shot(3); expect(two.far).toBe(0); expect(three.far).toBeGreaterThan(0); expect(three.near).toBeGreaterThanOrEqual(two.near); expect(gear('炮匠（3 件）')).toBe(1);
     const boom = S.bigShot.shots![0].boom!.mult!, shell = S.bigShot.shots![0].mult!; fresh({ gunsmith: 3 }); const m = foe(120); press('bigShot'); steps(0.5, () => { if (hops().length) m.x = hops()[0].x; }); const first = lost(m); steps(0.5); expect((lost(m) - first) / first).toBeCloseTo((boom * SKIP.mult) / (shell + boom), 1);
     fresh({ gunsmith: 3 }); h().x = 980; let x = 0; press('bigShot'); steps(1, () => { for (const q of hops()) x = Math.max(x, q.x); }); expect(x).toBeGreaterThan(0); expect(x).toBeLessThanOrEqual(1028);
-    fresh({ gunsmith: 3 }); expect(skillInfo('bigShot')!.parts.map((p) => +p.mult.toFixed(3))).toEqual([shell, boom, +(boom * SKIP.mult).toFixed(3)]); fresh({ gunsmith: 2 }); expect(skillInfo('bigShot')!.parts).toHaveLength(2);
+    fresh({ gunsmith: 3 }); expect(skillInfo('bigShot')!.parts.map((p) => +p.mult.toFixed(3))).toEqual([shell, boom, +(boom * SKIP.mult).toFixed(3)]); expect(skillInfo('bigShot')!.parts[2].part).toBe('再炸'); fresh({ gunsmith: 2 }); expect(skillInfo('bigShot')!.parts).toHaveLength(2);
   });
 });
 
@@ -135,6 +141,10 @@ describe('焚城', () => {
     steps(1, stay); expect(runStats().moves['焚城'].dmg).toBe(lost(on)); expect(runStats().gear['焚城'].dmg).toBe(lost(on)); expect(isExtra('焚城')).toBe(true); expect(runStats().moves.flamer.dmg).toBe(0);
     steps(2.2); expect(flamesNow()).toHaveLength(0); const T = DEFAULT_DATA.status.burn.time; steps(T * 2); expect(on.fx?.burn).toBeUndefined();
     fresh(); press('flamer'); steps(1.35); expect(flamesNow()).toHaveLength(0);
+  });
+  it('it stays behind in the room it was lit in; the heat in 闷雷 goes along', () => {
+    fresh({}, '焚城'); press('flamer'); steps(1.35); expect(flamesNow().length).toBeGreaterThan(0); enterRoom(0); expect(flamesNow()).toHaveLength(0);
+    fresh({}, '闷雷'); setHeat(100); press('vent'); steps(0.6); enterRoom(0); expect(loadNow()).toBe(1);
   });
   it('off the arm of 天降重装 too, the way he faces; one in the air over it is left alone', () => {
     fresh({}, '焚城'); press('exosuit'); steps(1); h().face = -1; press('flamer'); steps(1.4); expect(flamesNow().length).toBeGreaterThan(5); expect(flamesNow().every((f) => f.x < 300)).toBe(true);
