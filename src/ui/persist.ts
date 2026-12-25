@@ -27,9 +27,11 @@ export function loadStoredData(): string[] {
 export const BACKUP_KEY = 'ember-trial-roster-v', BAD_KEY = 'ember-trial-roster-bad';
 /**
  * How the storage stands (BACKLOG 189, SPEC M7 5.). `note`: what the title says (TXT.saveNote); `shut`: nothing may be
- * written over the stored characters: a newer game's, or ones of which no copy could be kept.
+ * written over the stored characters: a newer game's, ones of which no copy could be kept, or ones another page wrote since this
+ * one last looked (`other`, BACKLOG 226: TXT.saveOther, also over the game at once, `onOther`).
  */
-export const stored: { note: 'bad' | 'newer' | 'blocked' | null; shut: boolean } = { note: null, shut: false };
+export const stored: { note: 'bad' | 'newer' | 'blocked' | 'other' | null; shut: boolean } = { note: null, shut: false };
+export const onOther = { tell: (): void => {} };
 
 /** The text under a key, null for none; undefined when the storage would not say (which is not the same as none). */
 const get = (k: string): string | null | undefined => { try { return localStorage.getItem(k); } catch { return undefined; } };
@@ -79,13 +81,19 @@ function setAside(text: string): Roster {
 /** No copy could be kept, or not even read (storage full or blocked): the original stays untouched, this time nothing is stored. */
 function noCopy(): void { Object.assign(stored, { note: 'blocked', shut: true }); }
 
-/** Writes the roster; not over a newer game's (an old page still open beside a new one). */
+/**
+ * Writes the roster; not over a newer game's (an old page still open beside a new one), nor over what another page wrote (BACKLOG
+ * 226): each write counts `rev` up, so another number there than this page's own is another page's. One that changes nothing writes nothing.
+ */
 export function storeRoster(): boolean {
   if (stored.shut) return false;
   const now = get(ROSTER_KEY);
   if (now === undefined) { stored.note = 'blocked'; return false; }
-  if (openRoster(now).is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
-  const ok = put(ROSTER_KEY, JSON.stringify(roster.data));
+  const was = openRoster(now), r = roster.data;
+  if (was.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
+  if (was.is === 'ok' && (was.data.rev ?? 0) !== r.rev) { Object.assign(stored, { note: 'other', shut: true }); onOther.tell(); return false; }
+  const same = now === JSON.stringify(r), ok = same || put(ROSTER_KEY, JSON.stringify({ ...r, rev: r.rev + 1 }));
+  if (ok && !same) r.rev++;
   if (!ok) stored.note = 'blocked'; else if (stored.note === 'blocked') stored.note = null;
   return ok;
 }
@@ -93,6 +101,7 @@ export function storeRoster(): boolean {
  * The page goes away (BACKLOG 190): the time played so far goes into this character's stored slot, and nothing else: not the run
  * going on, and not what this page remembers of the other characters and the settings, which another tab may have changed since.
  * Nothing at all when another tab changed this very character. Works from the 修炼场 too: its copy has the same `time`.
+ * It does not count as a write (`rev`): a page only being left must not stop the one gone to from storing.
  */
 export function writeTimeAway(): void {
   const i = roster.cur, was = i === null ? null : roster.data.slots[i], time = timeNow();
@@ -109,10 +118,11 @@ export function keepStorage(): void {
   asked = true;
   void navigator.storage?.persist?.().catch(() => { /* not allowed: nothing lost */ });
 }
-/** Stores the live save into its slot (with the global settings). */
-export function writeSaveToStorage(): void {
+/** Stores the live save into its slot (with the global settings); false when it could not. */
+export function writeSaveToStorage(): boolean {
   storeCurrent(Date.now());
-  if (storeRoster() && save.started) keepStorage();
+  const ok = storeRoster(); if (ok && save.started) keepStorage();
+  return ok;
 }
 /** Stores the settings and 静音 alone: no character is touched, in the middle of a run or in the 修炼场 (BACKLOG 174). */
 export function writeSettings(): void { roster.data.mute = !!save.mute; storeRoster(); }

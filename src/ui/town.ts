@@ -1,4 +1,4 @@
-// 落星镇 panels (BACKLOG 09): 装备 (ui/equip.ts) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35); 蒂莉的糖摊 and 分解 (ui/shop.ts, BACKLOG 70).
+// 落星镇 panels (BACKLOG 09): 装备 (ui/equip.ts) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35); 蒂莉的糖摊 and 分解 (ui/shop.ts, BACKLOG 70); 公会仓库 (ui/stash.ts, BACKLOG 226).
 import { save } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
@@ -10,8 +10,10 @@ import { faceOn } from '../render/faces';
 import { $ } from './dom';
 import { showOv } from './overlays';
 import { installEquip } from './equip';
+import { installStash } from './stash';
 import { installShop, matIcon, matRow, openForge } from './shop';
 export { showShop } from './shop';
+export { showStash } from './stash';
 export { showEquip, statVars } from './equip';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
@@ -66,4 +68,4 @@ export function showBook(): void {
   showOv('ovBook');
 }
 
-export function installTown(): void { installEquip(); installShop(); }
+export function installTown(): void { installEquip(); installShop(); installStash(); }

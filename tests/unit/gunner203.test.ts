@@ -156,7 +156,7 @@ describe('the save, version 4', () => {
     roster.data = emptyRoster(); roster.cur = null;
   });
   it('3 → 4 writes the number and nothing else; a chain of light steps keeps no copy, one that is not does', () => {
-    const r = { v: 3, slots: [{ gold: 1, bag: [], finished: true, cleared: 2 }, null], at: [1, 0] }; expect(upgrade(r, 3)).toEqual({ ...r, v: SAVE_VERSION });
+    const r = { v: 3, slots: [{ gold: 1, bag: [], finished: true, cleared: 2 }, null], at: [1, 0] }; expect(upgrade(r, 3)).toEqual({ ...r, v: SAVE_VERSION, stash: [], rev: 0 }); // (19 → 20: 公会仓库, BACKLOG 226)
     expect(keepsCopy(3)).toBe(true); expect(keepsCopy(SAVE_VERSION)).toBe(false);
     const light = new Set([4, 5, 7]); expect([keepsCopy(4, 6, light), keepsCopy(5, 6, light), keepsCopy(4, 7, light), keepsCopy(7, 8, light), keepsCopy(3, 6, light)]).toEqual([false, false, true, false, true]);
   });
@@ -164,7 +164,7 @@ describe('the save, version 4', () => {
     const text = (JSON.parse(fs.readFileSync('tests/fixtures/saves/v3.json', 'utf8')) as { storage: Record<string, string> }).storage[ROSTER_KEY], was = JSON.parse(text);
     expect(was.v).toBe(3); store[ROSTER_KEY] = text; loadSave(); expect(stored).toEqual({ note: null, shut: false }); expect(JSON.parse(JSON.stringify(save))).toEqual(was.slots[0]);
     save.gold++; writeSaveToStorage(); expect(store[BACKUP_KEY + '3']).toBe(text); const now = JSON.parse(store[ROSTER_KEY]);
-    expect(now).toEqual({ ...was, v: SAVE_VERSION, at: now.at, slots: [{ ...was.slots[0], gold: was.slots[0].gold + 1 }, ...was.slots.slice(1)] });
+    expect(now).toEqual({ ...was, v: SAVE_VERSION, stash: [], rev: 1, at: now.at, slots: [{ ...was.slots[0], gold: was.slots[0].gold + 1 }, ...was.slots.slice(1)] });
     loadSave(); expect(save.gold).toBe(was.slots[0].gold + 1);
   });
   it('a 枪手 stored, read, exported and imported is the same one; to a program of version 3 it is a newer game\'s', () => {

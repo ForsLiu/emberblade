@@ -138,7 +138,7 @@ describe('in 天洞', () => {
     expect([b.shade, b.phase, lines(), save.flags.seen.filter((k) => k.startsWith('hole.') && k !== 'hole.in')]).toEqual([false, 2, [], []]);
   });
 
-  it('beaten: gold and loot at once; it kneels and stays, the door shut, `over` untouched (the last blow: tests/unit/choice166b.test.ts)', () => {
+  it('beaten: gold and loot at once; it kneels and stays, the door shut, `over` untouched (the last blow: tests/sim/choice166b.test.ts)', () => {
     const b = enter(); game.talk = []; b.hp = 1; strike(b, { mult: 1 });
     expect([b.dead, b.end]).toEqual([true, 'choice']); expect(W.items.length).toBeGreaterThan(0);
     run(15); expect([game.doorOpen, !!b.remove, save.over, save.endings, lines()]).toEqual([false, false, false, [], []]);

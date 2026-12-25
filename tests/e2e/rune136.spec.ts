@@ -5,7 +5,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // buttons on a phone): three circles with 镇魂 — a small ghost out of each; 降灵 with 守墓人 5 件 — every circle runs in at
 // once and the three buffs show together; with 剑冢 3 件 — no buff, soul fire round the sword and "×N" on the HUD; 不眠 —
 // the knight's small 镇魂斩 and the circles' low pillars at a 降灵; 镇魂斩 — 剑冢 2 件's ghost slash after its cut. The numbers
-// are checked in tests/unit/sets136.test.ts; the screenshots are for looking at.
+// are checked in tests/sim/sets136.test.ts; the screenshots are for looking at.
 
 const GRAVE = ['守墓人的长袍', '守墓人的裹腿', '守墓人的兜帽', '守墓人的墓土靴', '守墓人的刻符手套'];
 const TOMB = ['剑冢的断剑环', '剑冢的魂灯坠', '剑冢的锈剑戒'];

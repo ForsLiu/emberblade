@@ -13,6 +13,8 @@ export const TextSchema = z.object({
   crash: z.object({ title: s, text: s, copy: s, copied: s, reload: s }),
   /** The title's last line when the stored characters cannot be read, are a newer game's, or nothing can be stored (BACKLOG 189, M7 用的文案·存档). */
   saveNote: z.object({ bad: s, newer: s, blocked: s }),
+  /** Another page stored since (BACKLOG 226): over the game once, and under the title. */
+  saveOther: z.tuple([s, s]),
   /** 游玩时长 (BACKLOG 190, M7 用的文案·时长): the two ways to write it, 皮普的本子 before and after the first ending, the result of the first ending. */
   time: z.object({ long: s, short: s, book: s, bookEnd: s, result: s }),
   /** Equipment tier names, indexed by `equipment[].tier`. */
@@ -125,6 +127,8 @@ export const TextSchema = z.object({
   mats: z.array(s).length(5), mat: s,
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
   pay: z.object({ gold: s, mat: s, low: s }),
+  /** 公会仓库 (BACKLOG 226) */
+  stash: z.object({ title: s, line: s, put: s, take: s, note: s, other: s }),
   bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
   /**
    * What another class says in place of the 剑士's words (BACKLOG 202, docs/STORY.md 主线里默认主角是剑士的句子): the four

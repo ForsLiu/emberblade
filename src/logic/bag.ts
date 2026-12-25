@@ -1,6 +1,6 @@
 // The bag in the equipment panel (BACKLOG 66, SPEC M3.5 10.): sorting, filtering, the 新 and 能穿 marks, locks, and
 // how a piece compares with the one worn in its slot. Pure save logic; the panel is ui/equip.ts.
-import { W, save, writeSave } from './state';
+import { W, save, writeSave, type BagEntry } from './state';
 import { heroStats, fromSave, gearLv, lvFits, type Stats } from './heroStats';
 import { ownPiece } from './sets';
 import { SLOTS, STAT_KEYS, type Slot, type StatKey } from './data';
@@ -18,29 +18,31 @@ export const isWorn = (i: number): boolean => SLOTS.some((s) => save.worn[s] ===
  * 能穿: the hero's level is high enough, it is not worn, and its slot does not already hold a piece of a higher 档位
  * (the level a piece counts as: a 神器 or 史诗 grows from Lv40, BACKLOG 169).
  */
-export function canWear(i: number, lv?: number): boolean {
-  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || isWorn(i) || !lvFits(q, lv) || !ownPiece(q)) return false; // another branch's own: 穿不上 (SPEC M5 3.)
+export const canWear = (i: number, lv?: number): boolean => !isWorn(i) && fitsNow(save.bag[i], lv);
+/** The same of a piece that is not worn, wherever it lies (公会仓库, BACKLOG 226). */
+export function fitsNow(b: BagEntry | undefined, lv?: number): boolean {
+  const q = b && W.D.equipment[b.id]; if (!q || !lvFits(q, lv) || !ownPiece(q)) return false; // another branch's own: 穿不上 (SPEC M5 3.)
   const w = save.bag[save.worn[q.slot]], wq = w && W.D.equipment[w.id];
   return !wq || wq.slot !== q.slot || gearLv(wq, lv) <= gearLv(q, lv);
 }
 
-/** Whether bag entry `i` passes `f`. */
-export function passes(i: number, f: BagFilter): boolean {
-  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q) return false;
-  return f === 'all' ? true : f === 'fits' ? canWear(i) : q.slot === f;
+/** Whether entry `i` of `list` (the bag, or 公会仓库) passes `f`. */
+export function passes(i: number, f: BagFilter, list: readonly BagEntry[] = save.bag): boolean {
+  const b = list[i], q = b && W.D.equipment[b.id]; if (!q) return false;
+  return f === 'all' ? true : f === 'fits' ? (list === save.bag ? canWear(i) : fitsNow(b)) : q.slot === f;
 }
 
 /**
- * Bag indices in display order. 部位: the nine slots in panel order, then grade, then level; 品级: grade, then level, then
+ * Indices of the bag (or of `list`) in display order. 部位: the nine slots in panel order, then grade, then level; 品级: grade, then level, then
  * slot; 等级: level, then grade, then slot. Higher grade and level first; ties keep bag order.
  */
-export function bagOrder(sort: BagSort, filter: BagFilter = 'all'): number[] {
+export function bagOrder(sort: BagSort, filter: BagFilter = 'all', list: readonly BagEntry[] = save.bag): number[] {
   const E = W.D.equipment, slotIx = (s: Slot): number => SLOTS.indexOf(s);
   const key = (i: number): number[] => {
-    const q = E[save.bag[i].id];
+    const q = E[list[i].id];
     return sort === 'slot' ? [slotIx(q.slot), -q.tier, -q.lv] : sort === 'tier' ? [-q.tier, -q.lv, slotIx(q.slot)] : [-q.lv, -q.tier, slotIx(q.slot)];
   };
-  const ix = save.bag.map((_, i) => i).filter((i) => passes(i, filter));
+  const ix = list.map((_, i) => i).filter((i) => passes(i, filter, list));
   return ix.sort((a, b) => { const ka = key(a), kb = key(b); for (let j = 0; j < ka.length; j++) if (ka[j] !== kb[j]) return ka[j] - kb[j]; return a - b; });
 }
 

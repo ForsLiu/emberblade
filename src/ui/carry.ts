@@ -12,7 +12,7 @@ export function carryNote(text = ''): void { $('rsFull').textContent = text || (
 
 /** Names the buttons; with nobody to take along there is nothing to export. */
 export function syncCarry(): void {
-  const out = $<HTMLButtonElement>('rsOut'); out.textContent = TXT.roster.out; out.disabled = !roster.data.slots.some((s) => s?.started);
+  const out = $<HTMLButtonElement>('rsOut'); out.textContent = TXT.roster.out; out.disabled = !roster.data.slots.some((s) => s?.started) && !roster.data.stash.length;
   $('rsIn').textContent = TXT.roster.in;
 }
 
@@ -23,7 +23,7 @@ async function take(file: File, redraw: () => void): Promise<void> {
   rereadRoster(); const T = TXT.roster, r = importText(text, storeRoster);
   if (r.is === 'ok') keepStorage();
   redraw();
-  carryNote(r.is === 'ok' ? fill(T.took, { 人数: lampCount(r.n) }) : r.is === 'full' ? T.noRoom : r.is === 'bad' ? T.notSave : TXT.saveNote[r.is === 'newer' || stored.note === 'newer' ? 'newer' : 'blocked']);
+  carryNote(r.is === 'ok' ? fill(T.took, { 人数: lampCount(r.n) }) : r.is === 'full' ? T.noRoom : r.is === 'bad' ? T.notSave : r.is !== 'newer' && stored.note === 'other' ? TXT.saveOther.join('') : TXT.saveNote[r.is === 'newer' || stored.note === 'newer' ? 'newer' : 'blocked']);
 }
 
 /** `data-act` of the two buttons; false for others. */
