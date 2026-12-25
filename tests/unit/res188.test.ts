@@ -26,17 +26,33 @@ describe('a picture only after a step', () => {
 
 describe('the canvas gets coarser', () => {
   const FAST = 1 / 60, SLOW = 1 / 30;
+  /** `secs` seconds of frames as long as `lens` says for the step in use. */
+  const steps = (r: Res, secs: number, lens: Record<number, number>): number[] => { const out: number[] = []; for (let t = 0; t < secs;) { const dt = lens[r.cap]; t += dt; if (resFrame(r, dt, true, 3)) out.push(r.cap); } return out; };
   /** `secs` seconds of frames, one in `every` of them slow (0: none); the steps gone down to. */
   const run = (r: Res, secs: number, every: number, dpr = 3, fighting = true): number[] => { const out: number[] = []; for (let t = 0, i = 0; t < secs; i++) { const dt = every && i % every === 0 ? SLOW : FAST; t += dt; if (resFrame(r, dt, fighting, dpr)) out.push(r.cap); } return out; };
   it('a step at a time, two seconds each, down to 1 and no further, when a quarter of the frames is slow', () => {
-    expect(DEFAULT_DATA.view.res).toEqual({ steps: [3, 2, 1.5, 1], secs: 2, slow: 0.022, share: 0.25 });
-    const r = newRes(); expect(run(r, 1.9, 1)).toEqual([]); expect(run(r, 0.2, 1)).toEqual([2]); expect(run(r, 1.7, 1)).toEqual([]); expect(run(r, 10, 1)).toEqual([1.5, 1]); expect(r.cap).toBe(1);
+    expect(DEFAULT_DATA.view.res).toEqual({ steps: [3, 2, 1.5, 1], secs: 2, slow: 0.022, share: 0.25, gain: 0.9 });
+    // a phone that is really slow: each step makes its frames shorter
+    const r = newRes(), lens = { 3: 0.05, 2: 0.04, 1.5: 0.03, 1: 0.025 }; expect(steps(r, 1.9, lens)).toEqual([]); expect(steps(r, 0.2, lens)).toEqual([2]); expect(steps(r, 1.7, lens)).toEqual([]); expect(steps(r, 10, lens)).toEqual([1.5, 1]); expect(r.cap).toBe(1);
     expect(run(newRes(), 2.2, 4)).toEqual([2]);
   });
   it('not for one slow frame in five, not in a menu, and never up again', () => {
     expect(run(newRes(), 30, 5)).toEqual([]);
     const r = newRes(); expect(run(r, 30, 1, 3, false)).toEqual([]); expect(run(r, 1.5, 1)).toEqual([]); run(r, 0.1, 0, 3, false); expect(run(r, 1.5, 1)).toEqual([]); // a pause starts the two seconds over
     run(r, 0.6, 1); expect(r.cap).toBe(2); run(r, 0.1, 0, 3, false); expect(run(r, 60, 0)).toEqual([]); expect(r.cap).toBe(2);
+  });
+  it('30 frames a second whatever the step (a phone saving power, Q190, BACKLOG 227): down once, back, and never again', () => {
+    const r = newRes(); expect(run(r, 2.1, 1)).toEqual([2]); expect(run(r, 1.7, 1)).toEqual([]); expect(run(r, 0.4, 1)).toEqual([3]); expect(run(r, 120, 1)).toEqual([]); run(r, 1, 0, 3, false); expect(run(r, 60, 1)).toEqual([]); expect(r.cap).toBe(3);
+    // the second step is the one that does not help: only that one is taken back
+    const q = newRes(); expect(steps(q, 20, { 3: 0.05, 2: 0.034, 1.5: 0.034, 1: 0.034 })).toEqual([2, 1.5, 2]); expect(q.cap).toBe(2);
+    // few enough slow frames after the step: it helped, even if the average hardly moved
+    const few = newRes(); expect(run(few, 2.2, 3)).toEqual([2]); expect(run(few, 20, 6)).toEqual([]); expect([few.cap, few.done]).toEqual([2, false]);
+    // the slowest machines: 0.2 s a frame, then 0.11 s, and on down
+    expect(steps(newRes(), 30, { 3: 0.2, 2: 0.11, 1.5: 0.08, 1: 0.06 })).toEqual([2, 1.5, 1]);
+    // one hang of half a second while it is tried out: still a help
+    const h = newRes(); expect(steps(h, 2.1, { 3: 1 / 30, 2: 0.025, 1.5: 0.016, 1: 0.016 })).toEqual([2]); resFrame(h, 0.5, true, 3); expect(steps(h, 6, { 3: 1 / 30, 2: 0.025, 1.5: 0.016, 1: 0.016 })).toEqual([1.5]);
+    // a pause before it is known: still being tried out afterwards
+    const p = newRes(); run(p, 2.1, 1); run(p, 1, 0, 3, false); expect(run(p, 1.9, 1)).toEqual([]); expect(run(p, 0.2, 1)).toEqual([3]);
   });
   it('one long hang is one slow frame', () => { const r = newRes(); run(r, 1.5, 0); expect(resFrame(r, 5, true, 3)).toBe(false); expect(run(r, 5, 0)).toEqual([]); });
   it('from what the screen has: 2 goes to 1.5; a screen of 1 has nothing to give', () => {

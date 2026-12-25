@@ -16,13 +16,14 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await page.evaluate(() => window.__game.auto(false));
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
 
-    const s = await page.evaluate(() => { const G = window.__game, st = G.state(); return { bag: st.bag, loot: st.loot, names: G.D.equipment.map((e: any) => e.name), gold: G.game.stats.gold }; });
+    const s = await page.evaluate(() => { const G = window.__game, st = G.state(); return { bag: st.bag, loot: st.loot, names: G.D.equipment.map((e: any) => e.name), tiers: G.D.equipment.map((e: any) => e.tier), gold: G.game.stats.gold }; });
     expect(s.loot.length, 'the boss always drops one').toBeGreaterThanOrEqual(1);
     expect(s.bag).toEqual([...before, ...s.loot]);
     await expect(page.locator('#rLootTitle')).toHaveText('本次获得的装备');
     const items = page.locator('#rLoot li');
     await expect(items).toHaveCount(s.loot.length);
-    for (let i = 0; i < s.loot.length; i++) await expect(items.nth(i)).toContainText(s.names[s.loot[i]]);
+    const best = [...s.loot].sort((a, b) => s.tiers[b] - s.tiers[a]); // the best grade first (BACKLOG 227)
+    for (let i = 0; i < best.length; i++) await expect(items.nth(i)).toContainText(s.names[best[i]]);
     await expect(page.locator('#rStats')).toContainText(`获得金币${s.gold}`);
     await page.screenshot({ path: `${SHOTS}/${tag}_result_loot.png` });
 

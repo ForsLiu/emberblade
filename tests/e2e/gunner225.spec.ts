@@ -30,7 +30,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cann
     await page.evaluate(() => { const w = window as E; w.__said = []; const look = (): void => { const k = window.__game.state().bubble; if (k && w.__said.at(-1) !== k.text) w.__said.push(k.text); requestAnimationFrame(look); }; look(); });
 
     // the 镜湖
-    expect((await st(page)).town.guide.key).toBe('town.d8'); await expect(page.locator('#bLake')).toBeEnabled(); expect(await page.locator('#bLake').getAttribute('data-lock')).toBeNull(); await pic('town');
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.d8'); await expect(page.locator('#bLake')).toBeEnabled(); expect(await page.locator('#bLake').getAttribute('data-lock')).toBeNull(); await pic('town');
     await go('#bLake'); await lakeByHand(page, `${tag}_gun`, tap); expect(await page.evaluate(() => window.__game.save.flags.awakened)).toBe(true);
     expect((await page.evaluate(() => window.__game.bar())).filter((k: string) => k === 'guard' || k === AWAKE[branch]).sort()).toEqual([AWAKE[branch], 'guard'].sort());
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.awake');
@@ -48,7 +48,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cann
     await clear(9, '观星台'); expect(await page.evaluate(() => [window.__game.save.cleared, window.__game.save.beat])).toEqual([10, true]);
     const said = (): Promise<string[]> => page.evaluate(() => (window as E).__said as string[]);
     expect(await said()).toContain(LINES['d10.cutGun'][1]); expect(await said()).not.toContain(LINES['d10.cut'][1]);
-    expect((await st(page)).town.guide.key).toBe('master.' + branch); await pic('master');
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('master.' + branch); await pic('master');
     expect((await page.evaluate(() => Object.keys(window.__game.save.uses))).every((k: string) => FIXTURE.uses[k] === undefined)).toBe(true);
 
     // 天洞: its two rooms skipped, the shadow at full HP for a while, then a blow from its end; what is left of it by hand

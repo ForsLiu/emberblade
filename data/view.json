@@ -11,6 +11,7 @@
   "cardIn": 0.2,
   "mergeGap": 0.25,
   "slowEpic": { "scale": 0.2, "time": 0.3 },
+  "pillarWait": 0.3,
   "epicFlash": 0.033,
   "epicRing": { "r": 30, "time": 0.3 },
   "yield": { "alpha": 0.3, "back": 0.2 },
@@ -22,6 +23,6 @@
   "goldDots": ["ash"],
   "bannerY": 0.25,
   "numUnder": 0.4,
-  "behind": { "alpha": 0.55, "kinds": ["golem", "wraith"] },
-  "res": { "steps": [3, 2, 1.5, 1], "secs": 2, "slow": 0.022, "share": 0.25 }
+  "behind": { "alpha": 0.75, "kinds": ["golem", "wraith"] },
+  "res": { "steps": [3, 2, 1.5, 1], "secs": 2, "slow": 0.022, "share": 0.25, "gain": 0.9 }
 }

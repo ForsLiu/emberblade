@@ -37,16 +37,16 @@ function cog(x: number, y: number, r: number, a: number, col: string): void {
 export function drawSetForms(cam: number): void {
   const p = pillarNow();
   if (p) {
-    // light, not a board (playtest 132): added onto the picture, brightest at the foot and in a narrow core, fading upward;
+    // light, not a board (playtest 132): added onto the picture, brightest at the foot and in a narrow core, fading upward, thin enough for a boss's weak spot to be seen through it (BACKLOG 227);
     // it flares wider for a moment as it strikes, then narrows again
     const t = game.atime - p.at, up = clamp(t / p.rise, 0, 1), lit = p.hitAt > -Infinity ? clamp(1 - (game.atime - p.hitAt) / 0.25, 0, 1) : 0;
     const x = p.x - cam, hgt = Math.max(1, p.top * up), w = p.w * (0.7 + 0.3 * up) + lit * 10, top = p.y - hgt;
     g.save(); g.globalCompositeOperation = 'lighter';
     const outer = g.createLinearGradient(0, p.y, 0, top);
-    outer.addColorStop(0, `rgba(255,233,176,${(0.45 + 0.35 * lit) * p.fade})`); outer.addColorStop(1, 'rgba(255,233,176,0)');
+    outer.addColorStop(0, `rgba(255,233,176,${(0.32 + 0.3 * lit) * p.fade})`); outer.addColorStop(1, 'rgba(255,233,176,0)');
     g.fillStyle = outer; g.fillRect(Math.round(x - w / 2), Math.round(top), Math.round(w), Math.round(hgt));
     const core = g.createLinearGradient(0, p.y, 0, top);
-    core.addColorStop(0, `rgba(255,251,232,${0.8 * p.fade})`); core.addColorStop(1, 'rgba(255,251,232,0.05)');
+    core.addColorStop(0, `rgba(255,251,232,${0.5 * p.fade})`); core.addColorStop(1, 'rgba(255,251,232,0.05)');
     g.fillStyle = core; g.fillRect(Math.round(x - w / 8), Math.round(top), Math.max(2, Math.round(w / 4)), Math.round(hgt));
     g.restore();
   }

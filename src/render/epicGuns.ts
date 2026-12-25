@@ -22,8 +22,8 @@ const LOOKS: Record<string, (t: number) => void> = {
   // 惊雷: stone grey, a zigzag of silver down the barrel, thin arcs crawling round the 弹巢
   thunder: (t) => {
     px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(10, -3, 5, 5, STONE_DK); px(15, -3, 9, 4, STONE); px(15, -3, 9, 1, STONE_LT); px(22, -4, 1, 1, STONE_LT);
-    for (let i = 0; i < 8; i++) px(16 + i, i % 4 < 2 ? -2 + (i % 2) : -1 + (i % 2) * -1, 1, 1, IVORY);
-    px(11, -2, 3, 4, STONE_LT); const f = Math.floor(t * 18); for (let i = 0; i < 3; i++) { const k = (f + i * 5) % 8, a = (k / 8) * Math.PI * 2; px(12 + Math.cos(a) * 4, -1 + Math.sin(a) * 4, k % 2 ? 2 : 1, 1, STAR); }
+    for (let i = 0; i < 9; i++) { const v = -3 + [0, 1, 2, 3, 2, 1, 0, 1, 2][i]; px(15 + i, v, 1, 1, '#ffffff'); if (v < 0) px(15 + i, v + 1, 1, 1, STONE_DK); } // one clean zigzag, breech to muzzle
+    px(11, -2, 3, 4, STONE_LT); const f = Math.floor(t * 18); for (const s of [0, Math.PI]) for (let i = 0; i < 5; i++) { const a = f * 0.5 + s + i * 0.32, r = 5 + ((i + f) % 2); px(12 + Math.cos(a) * r, -1 + Math.sin(a) * r, 1, 1, i === 4 ? '#ffffff' : STAR); } // two broken arcs going round it
   },
   // 流萤: slender ivory, a clear 弹巢 with six points of light going slowly round, one drifting at the muzzle
   orbit: (t) => {
@@ -47,26 +47,27 @@ const LOOKS: Record<string, (t: number) => void> = {
   pentThunder: (t) => {
     const k = loadNow(), w = k > 0 && Math.floor(t * 16) % 2 ? 1 : 0; px(8, 1, 3, 5, WOOD); px(8, 4, 3, 2, WOOD_DK);
     px(10, -4, 11, 8, IRON); px(12, -5 - w, 7, 10 + w * 2, IRON); px(11, -4, 9, 1, IRON_LT); px(20, -6, 4, 12, IRON); px(20, -6, 4, 1, IRON_LT); px(23, -4, 1, 8, k > 0 ? EMBER : INK);
-    px(12, -3, 6, 6, GOLD); px(13, -2, 4, 4, INK); const h = Math.ceil(k * 4); if (h) px(13, 2 - h, 4, h, k >= 0.75 ? EMBER_LT : EMBER); else px(14, 0, 2, 1, IVORY);
+    px(11, -4, 9, 9, GOLD); px(12, -5, 7, 11, GOLD); px(12, -4, 7, 9, INK); px(11, -3, 9, 7, INK); px(12, -3, 7, 7, IVORY); const h = Math.ceil(k * 7); if (h) px(12, 4 - h, 7, h, k >= 0.75 ? EMBER_LT : EMBER); // the dial, as tall as the gun (playtest 221)
+    const q = -Math.PI * 0.85 + k * Math.PI * 0.7; for (let i = 0; i < 4; i++) px(15 + Math.cos(q) * i, 1 + Math.sin(q) * i, 1, 1, INK);
   },
   // 蜂后 (BACKLOG 222): cells of honeycomb all along it, a brass bee for a trigger guard, two or three specks about the muzzle (more while a swarm is out)
   queenBee: (t) => {
     px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -4, 14, 7, GOLD_DK); px(10, -4, 14, 1, HONEY); for (let i = 0; i < 6; i++) { const u = 11 + i * 2, v = i % 2 ? -3 : -1; px(u, v, 2, 2, HONEY); px(u, v + (i % 2 ? 3 : -2), 1, 1, GOLD); } px(23, -3, 2, 5, GOLD); px(24, -2, 1, 3, INK);
-    px(11, 4, 5, 3, GOLD); px(12, 4, 1, 3, INK); px(14, 4, 1, 3, INK); px(11, 3, 2, 1, IVORY); px(14, 3, 2, 1, IVORY);
-    for (let i = 0; i < (mitesNow().length ? 5 : 3); i++) px(27 + Math.round(Math.sin(t * (4 + i) + i * 2) * 4), -2 + Math.round(Math.cos(t * (5 + i * 0.7) + i) * 5), 1 + (i % 2), 1, i % 2 ? STAR_G : HONEY);
+    px(11, 4, 9, 5, INK); px(12, 5, 6, 3, STAR_G); px(13, 5, 1, 3, INK); px(15, 5, 1, 3, INK); px(17, 5, 2, 2, GOLD_DK); px(18, 5, 1, 1, STAR); px(12, 8, 2, 2, IVORY); px(15, 8, 2, 2, IVORY); px(10, 6, 1, 1, STAR); // the bee: striped, its head to the muzzle, wings hanging, a sting (BACKLOG 227)
+    for (let i = 0; i < (mitesNow().length ? 5 : 3); i++) { const u = 28 + Math.round(Math.sin(t * (4 + i) + i * 2) * 5), v = -2 + Math.round(Math.cos(t * (5 + i * 0.7) + i) * 6); px(u, v, 2, 2, i % 2 ? STAR_G : HONEY); px(u - (Math.floor(t * 24 + i) % 2), v - 1, 3, 1, IVORY); }
   },
   // 发条心: a thin barrel; a window in the side of the grip, a heart of gears beating behind it; a small key on its sill. The second round lights the window
   clockHeart: (t) => {
     const lit = heartAge() < 0.25, beat = lit || (t * 1.3) % 1 < 0.18 ? 1 : 0;
-    px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(5, -1, 9, 9, GOLD_DK); px(5, -1, 9, 1, HONEY); px(6, 0, 7, 7, lit ? STAR_G : INK);
-    px(8 - beat, 2 - beat, 3 + beat * 2, 3 + beat * 2, lit ? STAR : STAR_G); px(9, 3, 1, 1, lit ? EMBER : STAR); const k = Math.floor(t * 5) % 2; px(k ? 9 : 7, k ? 1 : 2, 1, 1, STAR_G); px(k ? 9 : 11, k ? 5 : 4, 1, 1, STAR_G);
-    px(3, 5, 2, 1, HONEY); px(2, 4 - (k ? 1 : 0), 1, k ? 5 : 3, HONEY); if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
+    px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(4, -1, 11, 11, GOLD_DK); px(4, -1, 11, 1, HONEY); px(5, 0, 9, 9, lit ? GOLD : INK);
+    const k = Math.floor(t * 5) % 2, hub = lit ? STAR : STAR_G; px(7 - beat, 2 - beat, 5 + beat * 2, 5 + beat * 2, hub); for (const [u, v] of k ? [[9, 0], [9, 8], [5, 4], [13, 4]] : [[6, 1], [12, 1], [6, 7], [12, 7]]) px(u, v, 1, 1, hub); px(8, 3, 3, 3, lit ? EMBER : GOLD_DK); px(9, 4, 1, 1, STAR); // the gear of a heart, its teeth going round (BACKLOG 227)
+    px(1, 4, 3, 1, HONEY); const o = k ? 3 : 2; px(-2, 4 - o, 3, o * 2 + 1, HONEY); px(-1, 4 - o + 1, 1, o * 2 - 1, INK); /* the key on its sill */ if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
   },
   // 六响 (BACKLOG 223): six barrels in a bundle, the sixth longer and star gold; six slots of different lengths cut in the drum. The gold one shines as its turn comes
   sixShot: (t) => {
-    const k = sixthIn(), hot = k === 1; px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -5, 5, 9, STONE_DK); px(10, -5, 5, 1, STONE_LT); for (let i = 0; i < 6; i++) px(11, -4 + i + (i > 2 ? 1 : 0), 1 + (i % 3), 1, i < 6 - k ? STAR_G : INK);
-    for (const [y, c] of [[-5, STONE], [-3, STONE_LT], [1, STONE], [3, STONE_DK]] as const) { px(15, y, 9, 2, c); px(23, y, 1, 1, INK); } px(15, -4, 1, 8, STONE_DK); px(19, -5, 1, 9, STONE_DK);
-    px(15, -1, 14, 2, GOLD); px(15, -1, 14, 1, STAR_G); px(28, -2, 1, 4, hot && Math.floor(t * 14) % 2 ? STAR : STAR_G); if (hot) px(20 + Math.floor((t * 30) % 8), -1, 2, 1, STAR);
+    const k = sixthIn(), hot = k === 1; px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -4, 4, 8, STONE_DK); px(10, -4, 4, 1, STONE_LT); for (let i = 0; i < 6; i++) px(11, -3 + i, 1 + (i % 3), 1, i < 6 - k ? STAR_G : INK);
+    px(14, -5, 9, 11, INK); for (let i = 0; i < 5; i++) { const y = [-5, -3, 1, 3, 5][i]; px(14, y, 9, 1, i < 2 ? STONE_LT : i < 4 ? STONE : STONE_DK); } px(17, -5, 1, 11, STONE_DK); // five thin barrels, ink between them, one band
+    px(14, -1, 17, 1, STAR_G); px(14, 0, 17, 1, GOLD); px(30, -2, 1, 4, hot && Math.floor(t * 14) % 2 ? STAR : STAR_G); if (hot) px(20 + Math.floor((t * 30) % 9), -1, 2, 1, STAR); // the sixth, far out in front
   },
   // 回头客: polished wood, bands of dark gold, the barrel hooked round at its end so that the mouth looks back
   comeBack: (t) => {

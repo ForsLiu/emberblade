@@ -11,6 +11,7 @@ import { limb, tone, type Ramp } from './figure';
 import { g, px, ell } from './gfx';
 import { drawRipplesFar } from './holeInk';
 import { chain, paintPix, poly, toCanvas } from './scenePix';
+import { flush, rect } from './batch';
 import { view } from './screen';
 
 const INK = '#0b0d18', INK_D = '#070812', INK_L = '#141a3a', CYAN = '#5fd0e0', CYAN_D = '#2a5a6c';
@@ -42,7 +43,7 @@ export function drawHole(cam: number): void {
   for (const x0 of [250, 640]) { const x = x0 - par; if (x > -90 && x < VW + 20) g.drawImage(hanging()[3], Math.round(x) - 8, Math.round(58 + Math.sin(t * 0.5 + x0) * 1.5)); }
   // the floor: one flat sheet of ink
   px(0, top, VW, VH - top, INK); px(0, top, VW, 1, CYAN_D);
-  for (let i = 0; i < 5; i++) { g.globalAlpha = 0.1 + i * 0.02; const y = top + 9 + i * 15, off = (cam + i * 41 + t * 3) % 96; for (let x = -off; x < VW; x += 96) { px(x, y, 40 + i * 6, 1, CYAN); px(x + 8, y + 1 + (i >> 1), 18 + i * 4, 1, CYAN); } }
+  for (let i = 0; i < 5; i++) { g.globalAlpha = 0.1 + i * 0.02; const y = top + 9 + i * 15, off = (cam + i * 41 + t * 3) % 96; for (let x = -off; x < VW; x += 96) { rect(CYAN, Math.round(x), y, 40 + i * 6, 1); rect(CYAN, Math.round(x + 8), y + 1 + (i >> 1), 18 + i * 4, 1); } flush(g); }
   g.globalAlpha = 1;
   town(t);
   if (boss) rim();

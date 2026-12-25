@@ -2,7 +2,8 @@
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
-import { drawFlame, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
+import { drawEmbers } from './boonGun';
+import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -42,6 +43,7 @@ import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawBehind, inFront } from './behind';
+import { flush, rect } from './batch';
 import { drawing } from './figure';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
@@ -65,6 +67,7 @@ import { drawSwordField } from './swordField';
 import { drawSuitBox } from './exosuit';
 import { drawArcs, drawColossus, drawColossusFist } from './muster';
 import { drawGlue, drawRain } from './chamber';
+import { drawGunBack, drawGunFire, drawWeakThrough } from './gunFire';
 import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
 import { copyTrail, drawInkThrown, inkThrown } from './shadowMoves';
@@ -100,7 +103,7 @@ function drawEnt(e: Actor, cam: number): void {
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
-  setTint(null); g.globalAlpha = 1;
+  setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
   drawing.now = null;
 }
@@ -161,11 +164,15 @@ function drawFloorFx(cam: number): void {
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
+/** Parts this far off the picture (px) are not drawn: none is wider. */
+const OUT: Partial<Record<Part['t'], number>> = { ember: 9, smoke: 40, dust: 40, shell: 12 };
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
-  if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
+  if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
+  if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
+  if (p.t === 'key') drawKeyLight(sx, sy, k);
   else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
-  else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
+  else if (p.t === 'smoke' || p.t === 'dust') { const q = new Path2D(); q.ellipse(sx, sy, Math.max(0.5, p.size), Math.max(0.5, p.size * 0.7), 0, 0, Math.PI * 2); g.globalAlpha = k * 0.6; g.fillStyle = p.col; g.fill(q); g.globalAlpha = 1; }
   else if (p.t === 'chip') drawChip(p, sx, sy); // 赌徒 3 件 (BACKLOG 223)
   else if (p.t === 'muzzle' || p.t === 'shell') drawGunFx(p, sx, sy);
   else if (p.t === 'streak') drawStreak(p, cam);
@@ -241,13 +248,13 @@ export function render(): void {
   if (game.choice) summons(cam); // while 你的影子 kneels: behind it, its hand and the light (BACKLOG 183)
   drawLampLight(cam); // 举灯的人 (BACKLOG 166)
   drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
-  drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
+  drawGunBack(cam); drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
-  const mech = machineRows(); let mi = 0; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); }; // BACKLOG 205: each in its row
+  const mech = machineRows(); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
-  machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
+  machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
@@ -264,7 +271,7 @@ export function render(): void {
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   const hole = (p: Part): boolean => p.t === 'gash' && !!p.hole; // 冷枪's over the light of the blow (BACKLOG 212)
-  for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam);
+  for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
   drawCore(cam);
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)

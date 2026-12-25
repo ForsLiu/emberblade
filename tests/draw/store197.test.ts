@@ -10,9 +10,9 @@ interface File { file: string; what: string; w: number; h: number; secs?: number
 const read = (f: string): Buffer => fs.readFileSync(`store/${f}`), list = JSON.parse(read('清单.json').toString()) as File[], FILES = R.FILES as File[];
 
 describe('store/', () => {
-  it('the list is what the script makes: 8 screenshots, 3 clips, K1 to K8, no K9, the seven banners; nothing else lies there', () => {
+  it('the list is what the script makes: 10 screenshots, 3 clips, K1 to K8, no K9, the seven banners; nothing else lies there', () => {
     expect(list.map(({ secs: _, ...f }) => f)).toEqual(FILES);
-    expect(list.filter((f) => f.file.startsWith('shots/'))).toHaveLength(8); expect(list.filter((f) => f.file.startsWith('clips/'))).toHaveLength(3);
+    expect(list.filter((f) => f.file.startsWith('shots/'))).toHaveLength(10); expect(list.filter((f) => f.file.startsWith('clips/'))).toHaveLength(3);
     expect(list.filter((f) => f.file.startsWith('art/')).map((f) => f.file)).toEqual(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].map((k) => `art/${k}.png`));
     expect(Object.fromEntries(list.filter((f) => f.file.startsWith('banners/')).map((f) => [f.what, [f.w, f.h]]))).toEqual({ 小横幅: [462, 174], '头图、库头图': [920, 430], 主横幅: [1232, 706], 竖横幅: [748, 896], 库封面: [600, 900], 库背景: [3840, 1240], 库标志: [1280, 720] });
     const there = (fs.readdirSync('store', { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => `${d.parentPath}/${d.name}`.replace(/\\/g, '/').replace(/^store\//, ''));
@@ -26,9 +26,13 @@ describe('store/', () => {
     const png = list[0], clip = list.find((f) => f.file.endsWith('.webm'))!;
     expect(R.flaw({ ...png, w: 1280 }, read(png.file))).toContain('not 1280'); expect(R.flaw({ ...clip, h: 1 }, read(clip.file))).toContain('810, not 1440×1');
   });
-  it('介绍.md is docs/STORY.md’s 商店页 word for word, without 月', () => {
+  it('介绍.md is docs/STORY.md’s 商店页 word for word with v1.1’s changes, without 月', () => {
     const text = read('介绍.md').toString(), story = fs.readFileSync('docs/STORY.md', 'utf8');
-    expect(text).toBe(R.intro(story)); expect(story).toContain(text.replace('# 坠星\n\n', '').trim());
+    expect(text).toBe(R.intro(story));
+    // every line stands in STORY as it is, but for the features, each of which does
+    for (const l of text.split('\n').slice(1)) if (!l.includes('**特点**')) expect(story, l).toContain(l.replace(/^ *- /, '').replace('十六套套装，二十把史诗', '十套套装，十把史诗').trim()); /* (the numbers its v1.1 section changes) */ else for (const p of l.split('）：')[1].split('／')) expect(story, p).toContain(p);
+    for (const now of ['**另一个职业，另一种活法。**', '两个职业，六个分支', '十六套改变技能形态的套装，二十把改变打法的史诗', '十六套套装，二十把史诗。']) expect(text).toContain(now); for (const was of ['三个分支', '，十把改变', '／十套改变']) expect(text).not.toContain(was);
+    expect(() => R.intro(story.replace('“三个分支，各有', '“四个分支，各有'))).toThrow('has no one');
     for (const k of ['一句话', '短介绍', '长介绍', '特点', '要求', '标签']) expect(text).toContain(`**${k}**`);
     expect(text + JSON.stringify(list)).not.toContain('月');
   });

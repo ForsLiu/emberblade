@@ -224,10 +224,10 @@ export function changeBranch(b: BranchId | null): boolean {
 export const trialFree = (k: string): boolean => !!game.train?.near && masterKeys(save.branch).includes(k as SkillKey);
 /**
  * The page of touch skill keys (`skillbar.pages`) holding a skill the master being tried lends, null when no master is
- * being tried or none of their skills is on the bar (M4: on touch the yard turns to that page and back, ui/controls.ts).
+ * being tried nor just picked, or none of their skills is on the bar (M4: on touch the yard turns to that page and back, ui/controls.ts).
  */
 export function trialPage(): number | null {
-  if (!game.train?.near) return null;
+  if (!game.train?.near && !game.train?.real) return null; // (just picked: the page of what 学会 tells to try, BACKLOG 227)
   const bar = barNow(), pages = barPages();
   for (const k of masterKeys(save.branch)) {
     const s = bar.indexOf(k), p = s < 0 ? -1 : pages.findIndex((pg) => pg.includes(s));

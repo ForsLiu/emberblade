@@ -39,6 +39,8 @@
     "class.spec.ts",
     "dojoGear140.spec.ts",
     "draw.spec.ts",
+    "errors186.spec.ts",
+    "faces182.spec.ts",
     "foreman.spec.ts",
     "fullrun.spec.ts",
     "game.spec.ts",
@@ -49,6 +51,7 @@
     "name.spec.ts",
     "panels.spec.ts",
     "playtest160.spec.ts",
+    "polish227.spec.ts",
     "range.spec.ts",
     "roll.spec.ts",
     "runeBranch.spec.ts",
@@ -57,9 +60,7 @@
     "shop.spec.ts",
     "smash.spec.ts",
     "swordField.spec.ts",
-    "well161b.spec.ts",
-    "faces182.spec.ts",
-    "errors186.spec.ts"
+    "well161b.spec.ts"
   ],
   "3": [
     "behindPad.spec.ts",

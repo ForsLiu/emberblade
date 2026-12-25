@@ -10,7 +10,7 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { INK_LINE, limb, tone, type Ramp } from './figure';
 import { g, px } from './gfx';
-import { PLATE } from './cannonOutfit';
+import { mouthCol, PLATE } from './cannonOutfit';
 import { heatCol } from './heat';
 import { LAMP_EDGE } from './heroBody';
 
@@ -26,23 +26,23 @@ function kick(k: string): number {
   if (bombing(h)) return Math.floor(h.mt / 0.045 + [...'gbfm'].indexOf(k[0])) % 2 ? -1 : -4; // 地毯轰炸: all four out ahead, shaken
   const r = armsNow().find((q) => q.k === k); if (!r || armsHeld(h)) return sh;
   const d = r.d, t = r.t;
-  if (d.hold) return t >= d.hold.from ? (Math.floor(t * 28) % 2) * 3 : 0;
+  if (d.hold) return t >= d.hold.from ? (Math.floor(t * 28) % 2) * 4 : 0;
   if (d.multi) return t >= d.multi.from && t <= d.multi.to ? 1 + Math.floor(t * 40) % 2 : 0;
-  const at = d.shots?.[0].t ?? d.barrage?.t ?? 0; return t < at ? 0 : Math.max(sh, Math.round(9 * clamp(1 - (t - at) / 0.3, 0, 1)));
+  const at = d.shots?.[0].t ?? d.barrage?.t ?? 0; return t < at ? 0 : Math.max(sh, Math.round(13 * clamp(1 - (t - at) / 0.34, 0, 1)));
 }
 /** An arm of the frame: from the hub on the back to an elbow, on to the weapon. */
 function arm(x0: number, y0: number, ex: number, ey: number, x1: number, y1: number, c: Ramp): void {
-  limb(x0, y0, ex, ey, 5, 4, c); limb(ex, ey, x1, y1, 4, 4, c); px(ex - 2, ey - 2, 4, 4, LAMP_EDGE);
+  limb(x0, y0, ex, ey, 5, 4, c); limb(ex, ey, x1, y1, 4, 4, c); px(ex - 3, ey - 2, 7, 5, INK_LINE); px(ex - 2, ey - 3, 5, 7, INK_LINE); px(ex - 2, ey - 2, 5, 5, LAMP_EDGE); px(ex - 1, ey - 1, 2, 2, GOLD); px(ex + 1, ey + 1, 1, 1, INK_LINE); px(x1 - 2, y1 - 2, 4, 4, INK_LINE); px(x1 - 1, y1 - 1, 2, 2, LIT); // a round brass joint, a pin at the wrist
 }
 
 /** Behind the body: the open cage he stands in, the hub on his back, the far arms: 加农炮 past the head, 火焰喷射器 low. */
 export function suitBack(x: number, by: number, h: Hero): void {
   x = Math.round(x); const c = kick('bigShot'), f = kick('flamer'), [cx, cz] = ARM_MOUTH.bigShot, [fx, fz] = ARM_MOUTH.flamer, w = bombing(h) ? 0 : 1;
   // the cage: a hoop over the head from the back down before the brow, an iron leg either side of his, a bell of a jet under each
-  px(x - 14, -50 + by, 3, 14, PLATE[1]); px(x - 12, -52 + by, 21, 3, PLATE[1]); px(x - 12, -52 + by, 21, 1, LIT); px(x + 8, -50 + by, 2, 5, PLATE[1]); px(x - 14, -50 + by, 1, 14, LIT); px(x - 13, -51 + by, 2, 2, LAMP_EDGE); px(x + 7, -51 + by, 2, 2, LAMP_EDGE);
+  px(x - 15, -53 + by, 26, 1, INK_LINE); px(x - 14, -50 + by, 3, 14, PLATE[1]); px(x - 12, -52 + by, 21, 3, PLATE[1]); px(x - 12, -52 + by, 21, 1, LIT); px(x + 8, -50 + by, 2, 5, PLATE[1]); px(x - 14, -50 + by, 1, 14, LIT); px(x - 13, -51 + by, 2, 2, LAMP_EDGE); px(x + 7, -51 + by, 2, 2, LAMP_EDGE);
   for (const u of [-13, 9]) { px(x + u, -15 + by, 3, 11, PLATE[1]); px(x + u, -15 + by, 1, 11, LIT); px(x + u - 1, -9, 5, 2, LAMP_EDGE); px(x + u - 2, -5, 7, 4, PLATE[2]); px(x + u - 2, -5, 7, 1, PLATE[0]); }
   arm(x - 9, -33 + by, x - 1, -46 + by, x + 11 - c, -cz + by, DARK);
-  const u = cx - 25 - c, v = -cz - 4 + by; tone(u, v, 20, 8, PLATE); px(u, v, 20, 1, LIT); px(u + 6, v - 1, 3, 10, LAMP_EDGE); px(u + 20, v - 2, 5, 12, PLATE[1]); px(u + 20, v - 2, 5, 1, LIT); px(u + 24, v + 1, 1, 6, INK_LINE);
+  const u = cx - 25 - c, v = -cz - 4 + by; tone(u, v, 20, 8, PLATE); px(u, v, 20, 1, LIT); px(u + 6, v - 1, 3, 10, LAMP_EDGE); px(u + 20, v - 2, 5, 12, PLATE[1]); px(u + 20, v - 2, 5, 1, LIT); px(u + 24, v + 1, 1, 6, mouthCol());
   arm(x - 9, -20 + by, x + 2, -9 + by, fx - 18 - f, -fz - 1, DARK);
   // 火焰喷射器: a fat brass bottle of oil banded in iron, a thin pipe, a wide bell with the pilot light always burning in it
   const p = fx - 24 - f, q = -fz - 3; px(p, q - 3, 11, 11, LAMP_EDGE); px(p + 1, q - 3, 9, 2, GOLD); px(p + 4, q - 3, 2, 11, PLATE[2]); px(p + 2, q - 5, 3, 2, PLATE[1]); px(p + 11, q + 2, 7, 3, PLATE[1]); px(p + 11, q + 2, 7, 1, LIT); px(p + 18, q, 2, 7, PLATE[0]); px(p + 20, q - 2, 4, 11, LAMP_EDGE); px(p + 23, q - 1, 1, 9, INK_LINE); if (w) px(p + 23, q + 2, 2, 3, Math.floor(game.atime * 12) % 2 ? LAMP : FIRE);
@@ -59,7 +59,7 @@ export function suitFront(x: number, by: number, h: Hero): void {
   } else {
     // the mortar: short and fat, aslant up behind the shoulder
     const [mx, mz] = ARM_MOUTH.mortar; arm(x - 10, -36 + by, x - 19, -38 + by, mx + 1, -mz + 16 + by + m, PLATE);
-    limb(mx + 1, -mz + 17 + by + m, mx, -mz + 1 + by + m, 10, 10, PLATE); px(mx - 6, -mz + 9 + by + m, 12, 2, LAMP_EDGE); px(mx - 7, -mz + by + m, 13, 3, PLATE[1]); px(mx - 7, -mz + by + m, 13, 1, LIT); px(mx - 4, -mz + by + m, 7, 1, INK_LINE);
+    limb(mx + 1, -mz + 17 + by + m, mx, -mz + 1 + by + m, 10, 10, PLATE); px(mx - 6, -mz + 9 + by + m, 12, 2, LAMP_EDGE); px(mx - 7, -mz + by + m, 13, 3, PLATE[1]); px(mx - 7, -mz + by + m, 13, 1, LIT); px(mx - 4, -mz + by + m, 7, 1, mouthCol());
   }
   // bars round him, the dial of the heat between them, its hand going round
   px(x - 8, -31 + by, 4, 2, PLATE[0]); px(x - 8, -15 + by, 15, 2, PLATE[1]); px(x - 8, -15 + by, 15, 1, LIT); px(x + 6, -29 + by, 2, 15, PLATE[0]); px(x + 6, -29 + by, 1, 15, LIT);
@@ -90,7 +90,7 @@ export function suitJets(h: Hero, x: number, by: number): void {
   const go = Math.min(1, Math.abs(h.vx) / 180), back = h.vx * h.face < 0 ? -1 : 1, t = game.atime, a = g.globalAlpha; if (armsHeld(h)) return;
   g.globalAlpha = a * 0.3; px(x - 16, LIFT - 1, 32, 2, FIRE); g.globalAlpha = a;
   ([[x - 11, -1], [x + 10, -1], [x - 18, -25 + by], [x - 18, -8 + by]] as const).forEach(([u, v], i) => {
-    const foot = i < 2, n = (foot ? 5 : 7) + Math.round(go * (foot ? 11 : 13) + Math.abs(Math.sin(t * 31 + i * 1.9)) * 3);
+    const foot = i < 2, n = (foot ? 6 : 9) + Math.round(go * (foot ? 18 : 22) + Math.abs(Math.sin(t * 31 + i * 1.9)) * 3);
     for (let j = 0; j < n; j++) { const q = j / n, w = Math.max(1, Math.round(6 * (1 - q))); g.globalAlpha = a * (1 - q * 0.6); px(u - (foot ? go * back * j * 1.5 : (0.4 + 0.9 * go) * j * back) - w / 2, v + (foot ? Math.min(j, LIFT) : j * (1 - go * 0.7)), w, foot && j > LIFT ? 2 : w > 3 ? 2 : 1, q < 0.22 ? '#fff6d8' : q < 0.4 ? GOLD : q < 0.7 ? LAMP : FIRE); }
   });
   g.globalAlpha = a;

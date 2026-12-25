@@ -85,15 +85,16 @@ export function ventMove(e: Hero, d: MoveSpec, t: number): void {
   ventFx(e, b.r * big, R.yScale, s); shake(3 + 4 * s); sfx('steam'); if (s >= 0.4) sfx('boom');
 }
 
-const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', STONE = '#8a8a9c', SMOKE = '#5a5a68';
+const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', STONE = '#8a8a9c', PALE = '#c4c4d0', SMOKE = '#5a5a68';
 /** A puff off the hero, `x` ahead and `z` up. */
 function steam(e: Hero, x: number, z: number, vx: number, vz: number, size: number): void {
   W.parts.push({ t: 'smoke', x: e.x + x, y: e.y, z: e.z + z, vx, vz, life: 0.7, max: 0.7, size, col: fxRandom() < 0.6 ? STONE : SMOKE });
 }
 /** The wave of steam along the floor, its rim at the edge it strikes from the first frame (docs/ART.md 排热冲击): stone grey, hotter lamp orange, hottest a line of star gold in it. */
 function ventFx(e: Hero, r: number, yScale: number, s: number): void {
-  const life = 0.3, cols = s < 0.35 ? [STONE, SMOKE] : s < 0.7 ? [LAMP, STONE] : [FIRE, LAMP];
+  const life = 0.3, cols = s < 0.35 ? [PALE, STONE] : s < 0.7 ? [LAMP, STONE] : [FIRE, LAMP];
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: r * 0.92, vr: (r * 0.08) / life, life, max: life, col: cols[0] }, { t: 'ringfx', x: e.x, y: e.y, z: 3, r: r * 0.5, vr: (r * 0.45) / life, life, max: life, col: cols[1] });
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: r * 0.92 - 3, vr: (r * 0.08) / life, life, max: life, col: s < 0.7 ? FIRE : GOLD }); // fire just inside its rim, however cool: grey alone was dust (BACKLOG 227)
   if (s >= 0.7) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 1, r: r * 0.8, vr: (r * 0.16) / life, life, max: life, col: STAR });
   const n = 14 + Math.round(18 * s);
   for (let i = 0; i < n; i++) {

@@ -455,8 +455,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
       await pickMaster(page, branch, tap, `${tag}_full`, 'town', async () => { legs.push(await leg(page, '训练场（拜师）', PICK_LOCK)); });
       await expect(page.locator('#bTrain')).toBeHidden();
     }
-    expect(lvPick, 'Lv at 拜师').toBeGreaterThanOrEqual(LV_PICK[0]);
-    expect(lvPick, 'Lv at 拜师').toBeLessThanOrEqual(LV_PICK[1]);
+    const way = `Lv at 拜师 (at 黄铜大厅 ${lvAt5}; again for the level ${JSON.stringify(grind)}; ${JSON.stringify(legs.map((l) => [l.where, l.lvUps]))})`; // once 22 on CI, 20 on every run here (BACKLOG 227): how it came to it
+    expect(lvPick, way).toBeGreaterThanOrEqual(LV_PICK[0]);
+    expect(lvPick, way).toBeLessThanOrEqual(LV_PICK[1]);
 
     // after 拜师: one more 黄铜大厅 with the real buttons; the
     // master's skill used at least twice, the other branches' four basic skills not at all (not on the bar after 拜师)

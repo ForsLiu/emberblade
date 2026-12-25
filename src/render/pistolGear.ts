@@ -26,7 +26,7 @@ export function drawHome(p: WaveProj, sx: number): void {
 /** 赌徒 3 件: a chip turning over as it falls: its face, then its edge. */
 export function drawChip(p: GunFx, x: number, y: number): void {
   x = Math.round(x); y = Math.round(y); if (p.life < 0.15 && Math.floor(p.life * 40) % 2) return;
-  const k = Math.abs(Math.cos((p.max - p.life) * 11)), h = Math.max(1, Math.round(k * 6)); px(x - 7, y - h - 1, 14, h * 2 + 2, INK); px(x - 5, y - h - 2, 10, h * 2 + 4, INK);
-  px(x - 6, y - h, 12, h * 2, p.col); px(x - 4, y - h - 1, 8, h * 2 + 2, p.col); if (h < 3) { px(x - 6, y, 12, 1, IVORY); return; }
-  for (const [u, v] of [[-6, 0], [5, 0], [0, -h - 1], [0, h]] as const) px(x + u - (u ? 0 : 1), y + v - (v ? 0 : 1), u ? 1 : 3, v ? 1 : 3, IVORY); px(x - 3, y - h + 2, 6, h * 2 - 4, IVORY); px(x - 1, y - 1, 2, 2, RED);
+  const k = Math.abs(Math.cos((p.max - p.life) * 11)), h = Math.max(1, Math.round(k * 6)); g.save(); g.translate(x, y); g.scale(1.5, 1.5); g.translate(-x, -y); /* a phone has to show it (playtest 223) */ px(x - 7, y - h - 1, 14, h * 2 + 2, INK); px(x - 5, y - h - 2, 10, h * 2 + 4, INK);
+  px(x - 6, y - h, 12, h * 2, p.col); px(x - 4, y - h - 1, 8, h * 2 + 2, p.col); if (h < 3) { px(x - 6, y, 12, 1, IVORY); g.restore(); return; }
+  for (const [u, v] of [[-6, 0], [5, 0], [0, -h - 1], [0, h]] as const) px(x + u - (u ? 0 : 1), y + v - (v ? 0 : 1), u ? 1 : 3, v ? 1 : 3, IVORY); px(x - 3, y - h + 2, 6, h * 2 - 4, IVORY); px(x - 1, y - 1, 2, 2, RED); g.restore();
 }

@@ -194,7 +194,7 @@ export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number;
 
 interface PartBase extends Pos { life: number; max: number; col: string }
 /** `fl` the height it lands and bounces at (玛格's chain on the 刑台's deck, SPEC M5 1d); the floor otherwise. */
-export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number; fl?: number }
+export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke' | /** a little key of light (钥匙串, render/machines.ts) */ 'key'; vx: number; vy?: number; vz: number; size: number; g?: number; fl?: number }
 /** The 枪手's (BACKLOG 206): the fire at a muzzle, `size` px across, gone in two frames; a brass shell turning as it falls. */
 export interface GunFx extends PartBase { t: 'muzzle' | 'shell' | 'chip'; face: number; size: number; vx: number; vy?: number; vz: number; g?: number; fl?: number }
 export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0: number; a1: number; w: number }

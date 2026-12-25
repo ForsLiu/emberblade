@@ -25,9 +25,12 @@ const FIRE = '#ff8a2a', STONE = '#8a8a9c';
 export interface Embers { x: number; y: number; r: number; ry: number; left: number; next: number }
 /** 备件's cog: s since it fell; it is down after a hop. */
 export interface Cog { x: number; y: number; t: number; dir: number }
-export const boonGn = { embers: [] as Embers[], cogs: [] as Cog[], /** 满膛: bullets left that have one with them, and which side the next goes */ pair: 0, side: 1, /** 回马枪: the 后跳 under way, how many have gone */ cast: -1, shot: 0, /** where its muzzle was at each shot, game time (the picture's arc) */ arc: [] as { x: number; y: number; at: number }[] };
+export const boonGn = { embers: [] as Embers[], cogs: [] as Cog[], /** 满膛: bullets left that have one with them, and which side the next goes */ pair: 0, side: 1, /** 备件: when one was last picked up, game time (the machine skills' keys flash) */ cut: -Infinity, /** 回马枪: the 后跳 under way, how many have gone */ cast: -1, shot: 0, /** where its muzzle was at each shot, game time (the picture's arc) */ arc: [] as { x: number; y: number; at: number }[] };
 /** A new run; a new room (`keep`): 满膛's bullets come along, what is on the floor stays behind. */
-export function resetBoonGun(keep = false): void { Object.assign(boonGn, { embers: [], cogs: [], cast: -1, shot: 0, arc: [], ...(keep ? {} : { pair: 0, side: 1 }) }); }
+export function resetBoonGun(keep = false): void { Object.assign(boonGn, { embers: [], cogs: [], cut: -Infinity, cast: -1, shot: 0, arc: [], ...(keep ? {} : { pair: 0, side: 1 }) }); }
+
+/** 备件's two seconds just came off skill `k`: its key lights up, 1 to 0 (the picture; BACKLOG 227). */
+export const cutFlash = (k: string): number => { const u = 1 - (game.atime - boonGn.cut) / 0.6; return u > 0 && u <= 1 && skillSpec(k)?.cat === 'machine' ? u : 0; };
 
 /** 余温: 排热冲击 went off, as far as `r` by `ry` px (logic/heat.ts). */
 export function boonEmbers(h: Hero, r: number, ry: number): void {
@@ -75,7 +78,7 @@ export function boonGunTick(dt: number): void {
     for (const c of boonGn.cogs) {
       c.t += dt; if (c.t < b.hop) { c.x += c.dir * b.out * dt; continue; }
       if (!h || h.dead || h.z > b.near || Math.hypot(c.x - h.x, c.y - h.y) > b.near) continue;
-      c.t = Infinity; boonTally('spareParts'); sfx('ratchet'); burst(h.x, h.y, h.z + 22, 8, '#c9a24a', 80, 0.35, 2);
+      c.t = Infinity; boonGn.cut = game.atime; boonTally('spareParts'); sfx('ratchet'); burst(h.x, h.y, h.z + 22, 8, '#b06e30', 80, 0.35, 2);
       for (const k in h.cds) if (skillSpec(k)?.cat === 'machine') h.cds[k] = Math.max(0, h.cds[k] - b.time);
     }
     boonGn.cogs = boonGn.cogs.filter((c) => c.t < b.life);
