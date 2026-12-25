@@ -107,6 +107,12 @@ describe('two pages', () => {
     expect(stashPut(1, writeSaveToStorage)).toBe(false); expect(save.bag).toHaveLength(2); expect(importText(JSON.stringify({ ...emptyRoster(), slots: [hero('丙')] }), storeRoster)).toEqual({ is: 'unstored' });
     expect(store[ROSTER_KEY]).toBe(theirs); expect(told).toBe(1); loadSave(); expect([stored.shut, stored.note, save.gold]).toEqual([false, null, 9999]); save.gold++; expect(writeSaveToStorage()).toBe(true);
   });
+  it('the other page still runs the program before this one (no `rev`): its writes count, its play time alone does not', () => {
+    const text = (JSON.parse(fs.readFileSync('tests/fixtures/saves/v19.json', 'utf8')) as { storage: Record<string, string> }).storage[ROSTER_KEY];
+    const then = (f: (r: Roster) => void): string => { store = { [ROSTER_KEY]: text }; loadSave(); const r = JSON.parse(text) as Roster; f(r); return store[ROSTER_KEY] = JSON.stringify(r); };
+    const theirs = then((r) => { r.slots[0]!.gold = 424242; r.at[0] += 1000; }); save.gold++; expect(writeSaveToStorage()).toBe(false); expect(store[ROSTER_KEY]).toBe(theirs); expect([told, stored.note]).toEqual([1, 'other']);
+    then((r) => { r.slots[0]!.time = (r.slots[0]!.time ?? 0) + 60; }); save.gold++; expect(writeSaveToStorage()).toBe(true); expect(told).toBe(1); expect(kept().rev).toBe(1);
+  });
   it('静音 on the title of the one left open does not put the old characters back', () => { live(hero('甲')); other(500); save.mute = true; writeSettings(); expect(kept().slots[0]!.gold).toBe(500); expect(told).toBe(1); });
   it('both opened on an empty browser: the first to store wins', () => { save.started = true; store[ROSTER_KEY] = JSON.stringify({ ...emptyRoster(), slots: [hero('先来的')], rev: 1 }); expect(writeSaveToStorage()).toBe(false); expect(kept().slots[0]!.name).toBe('先来的'); });
   it('alone: every write counts up, one that changes nothing is none, never said', () => {

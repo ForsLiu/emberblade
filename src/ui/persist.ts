@@ -49,13 +49,18 @@ export function loadSave(): void {
   roster.data = readStored();
   useSlot(continueSlot());
 }
+/** Who was stored when in what this page read. A version before `rev` tells only by this that its own program, still open on another page, stored since (its play time alone moves neither). */
+let read = '';
+const whenOf = (d: Record<string, unknown>): string => JSON.stringify([d.at, d.last]);
 function readStored(): Roster {
+  read = '';
   const text = get(ROSTER_KEY), old = get(OLD_SAVE_KEY);
   if (text === undefined || old === undefined) { noCopy(); return emptyRoster(); } // there may well be characters: nothing goes over them
   const r = openRoster(text);
   if (r.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return emptyRoster(); }
   if (r.is === 'bad') return setAside(text!);
   if (r.is === 'ok') {
+    read = whenOf(r.data);
     if (keepsCopy(r.from)) { const was = get(BACKUP_KEY + r.from); if (was === undefined || (was === null && !put(BACKUP_KEY + r.from, text!))) noCopy(); }
     return readRoster(upgrade(r.data, r.from));
   }
@@ -91,7 +96,7 @@ export function storeRoster(): boolean {
   if (now === undefined) { stored.note = 'blocked'; return false; }
   const was = openRoster(now), r = roster.data;
   if (was.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
-  if (was.is === 'ok' && (was.data.rev ?? 0) !== r.rev) { Object.assign(stored, { note: 'other', shut: true }); onOther.tell(); return false; }
+  if (was.is === 'ok' && (was.from < SAVE_VERSION ? whenOf(was.data) !== read : (was.data.rev ?? 0) !== r.rev)) { Object.assign(stored, { note: 'other', shut: true }); onOther.tell(); return false; }
   const same = now === JSON.stringify(r), ok = same || put(ROSTER_KEY, JSON.stringify({ ...r, rev: r.rev + 1 }));
   if (ok && !same) r.rev++;
   if (!ok) stored.note = 'blocked'; else if (stored.note === 'blocked') stored.note = null;
