@@ -14,6 +14,9 @@ import { rooms } from '../../src/logic/rooms';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
 import { safeSpan } from '../../src/logic/victor';
+import { bossFell } from '../../src/logic/bossEnd';
+import { lookingFree } from '../../src/logic/camera';
+import { lakeOpen } from '../../src/logic/lake';
 import { statusOf } from '../../src/logic/status';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
@@ -222,12 +225,19 @@ describe('处刑斩 and 玛格 (frees)', () => {
     expect(runStats().bossMoves['victor.execute']?.interrupts).toBe(2);
   });
 
-  it('never interrupted, he can still be beaten; 玛格 stays bound and is there again next time (the star shade still swings 处刑斩)', () => {
-    const b = bossRoom(); W.hero!.x = b.x - 60; fell(b);
-    expect(save.flags.rescued.mag).toBeUndefined();
-    fresh(CRYPT + 1); const s = bossRoom(); expect(s.shade).toBe(true);
-    expect(mag()?.state).toBe('idle');
-    s.cd = 99; s.state = 'idle'; game.god = true; start(s, 'execute'); tick(STEP); expect(s.face).toBe(mag()!.x > s.x ? 1 : -1);
+  it('never interrupted, he can still be beaten: his fall lets 玛格 go (BACKLOG 231), her line first, then his; the 镜湖 is there back in town', () => {
+    for (const cls of ['swordsman', 'gunner'] as const) {
+      fresh(CRYPT, cls === 'gunner' ? 'cannon' : 'blood'); save.cls = cls;
+      const b = bossRoom(); W.hero!.x = b.x - 60; expect(game.talk.some((k) => k.ent === b)).toBe(true); fell(b); // his entrance lines still up: they give way
+      expect(save.flags.rescued.mag).toBe(true); expect(game.talk.map((t) => t.key).slice(0, 2)).toEqual(['d8.mag', 'd8.yield']);
+      const m = mag()!; expect(m.state).toBe('lit'); expect(lookingFree()).toBe(true); run(1.5); expect(m.x).toBeLessThan(820);
+      Object.assign(save, { cleared: CRYPT + 1, lv: 35 }); expect(lakeOpen()).toBe(true); expect(guideKey(save)).toBe('town.d8');
+    }
+  });
+
+  it('put down in the 修炼场, nobody is let go; a star shade with her still bound (a save changed by hand) lets her go too', () => {
+    fresh(); bossRoom(); const p = mag()!; game.dojo = {} as never; try { bossFell(game.boss!); } finally { game.dojo = null; } expect(p.state).toBe('idle'); expect(save.flags.rescued.mag).toBeUndefined();
+    fresh(CRYPT + 1); const s = bossRoom(); expect(s.shade).toBe(true); fell(s); expect(save.flags.rescued.mag).toBe(true);
   });
 });
 
@@ -358,6 +368,5 @@ describe('落星镇 after 审判庭地牢 (SPEC M4 7.)', () => {
     expect(townLayers(save.flags)).toEqual(expect.arrayContaining([10, 11]));
     delete save.flags.rescued.mag;
     expect(townView(save).people.map((p) => p.id)).not.toContain('mag');
-    expect(guideKey(save)).toBe('town.d8NoMag');
   });
 });

@@ -20,6 +20,7 @@ const MASTERS = ['master.blood', 'master.rune', 'master.saint'];
 const who = (o: Partial<Save> = {}, f: Partial<Flags> = {}): void => {
   leaveTown(); Object.assign(save, newSave(), { started: true, finished: true, beat: true, cleared: 10, lv: 41, branch: 'blood' }, o);
   save.flags = { ...newSave().flags, awakened: true, rescued: lit('mag', 'hock', 'king'), cage_broken: false, seen: ['master.blood', 'lake.shadow', 'talk.kingLit'], ...f };
+  Object.assign(save.flags.rescued, lit('bruno', 'tilly', 'lyra', 'amy')); // nobody left behind (their lines have a test of their own, BACKLOG 231)
 };
 /** The town on screen for `s` seconds; the keys that came up. */
 function stand(s: number): string[] {
@@ -66,7 +67,7 @@ it('the first time home after 终幕 皮普 says `town.over` in place of the gui
 describe('落星镇的人记得的事', () => {
   it('the order is the table of docs/STORY.md, and each has its condition', () => {
     const md = fs.readFileSync('docs/STORY.md', 'utf8').split('### 落星镇的人记得的事')[1].split('\n### ')[0];
-    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(8);
+    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(12);
     expect(Object.keys(TALKS).sort()).toEqual([...STORY.talk.order].sort());
     expect([md.includes(`陨落 ${STORY.talk.falls} 次以上`), md.includes(`打断过 ${STORY.talk.breaks} 次以上`)]).toEqual([true, true]);
     const bad = clone(STORY); bad.talk.order.push('talk.nope'); expect(storyIssues(bad, PEOPLE)).toEqual(['story.talk 的 talk.nope 在 lines 里没有']);
@@ -84,10 +85,17 @@ describe('落星镇的人记得的事', () => {
       ['talk.cageLeft', {}, { rescued: { ...K, harold: true } }, {}, {}],
       ['talk.invite', {}, { rescued: { ...K, toby: true }, invitation: 'cut' }, {}, { rescued: { ...K, toby: true }, invitation: 'kept' }],
     ];
-    expect(rows.map((r) => r[0])).toEqual(STORY.talk.order);
+    expect(rows.map((r) => r[0])).toEqual(STORY.talk.order.filter((k) => !k.endsWith('Left') || k === 'talk.cageLeft'));
     for (const [k, o, f, o2, f2] of rows) { who(o, f); expect(talkKey(save), k).toBe(k); who(o2, f2); expect(talkKey(save), `${k}: one short`).toBeNull(); }
     who({ branch: null }, { rescued: { ...K, toby: true }, invitation: 'cut' }); expect(talkKey(save)).toBeNull(); // no master yet
     who({ cleared: 7, beat: false }, { rescued: { hock: true }, seen: ['talk.king'] }); save.forgotLog = falls(10); expect(talkKey(save)).toBeNull(); // 玛格 is away
+  });
+
+  it('someone left behind (BACKLOG 231): once the chapter has moved past them, who, where and how; not before, not once they are home', () => {
+    for (const [k, p, n] of [['talk.brunoLeft', 'bruno', 3], ['talk.tillyLeft', 'tilly', 3], ['talk.lyraLeft', 'lyra', 4], ['talk.amyLeft', 'amy', 7]] as const) {
+      const at = (cleared: number): string | null => { who({ cleared, beat: false }); delete save.flags.rescued[p]; return talkKey(save); };
+      expect(at(n), k).toBe(k); expect(at(n - 1), `${k}: too early`).toBeNull(); who({ cleared: n, beat: false }); expect(talkKey(save), `${k}: home`).toBeNull();
+    }
   });
 
   it('after the guide line, one a visit, each once, from the top of the table down', () => {

@@ -12,7 +12,9 @@ import { fixSeed } from '../../src/logic/rng';
 import { learned } from '../../src/logic/absorb';
 import { fixSave } from '../../src/logic/gear';
 import { changeBranch, resultNext } from '../../src/logic/train';
-import { ch2Shown, chapterDungeons, chapterNow, guide2Key, lastCh1, lockNote, unmetNeed } from '../../src/logic/chapter';
+import { fixFlags } from '../../src/logic/flags';
+import { lakeOpen, lakeShown } from '../../src/logic/lake';
+import { ch2Shown, chapterDungeons, chapterNow, gateWaits, guide2Key, lastCh1, lockNote, unmetNeed } from '../../src/logic/chapter';
 import { guideKey, townView } from '../../src/logic/town';
 import { cardLines } from '../../src/logic/roster';
 import { loadSave, ROSTER_KEY } from '../../src/ui/persist';
@@ -79,16 +81,21 @@ describe('entering', () => {
     expect(unlocked(STAIR)).toBe(true);
   });
 
-  it('the lock notes: 未解锁 before its turn; 先去训练场拜师。 / 先去镜湖。 over the level; then 需要 Lv', () => {
+  it('the lock notes say what is missing and where (BACKLOG 231): the dungeon before it; 先去训练场拜师。; 玛格, Lv 35, the 镜湖 over the level; then 需要 Lv', () => {
     fresh(ch1End({ branch: null, lv: 12 }));
     expect(lockNote(KING)).toBe(TXT.select.needBranch); expect(TXT.select.needBranch).toBe('先去训练场拜师。');
-    expect(lockNote(STAIR)).toBe(TXT.ui.locked);
+    expect(lockNote(STAIR)).toBe(`先打通${W.D.dungeons[STAIR - 1].name}。`);
     fresh(ch1End({ lv: 12 }));
     expect(lockNote(KING)).toBe('需要 Lv 20');
     fresh(ch1End({ cleared: STAIR, lv: 30 }));
-    expect(lockNote(STAIR)).toBe(TXT.select.needAwake); expect(TXT.select.needAwake).toBe('先去镜湖。');
+    expect(lockNote(STAIR)).toBe('Lv35 以后去落星镇的「镜湖」'); save.lv = 35; expect(lockNote(STAIR)).toBe('先去落星镇的「镜湖」');
     fresh(ch1End({ cleared: STAIR, lv: 30, flags: flags({ awakened: true }) }));
     expect(lockNote(STAIR)).toBe('需要 Lv 35');
+    // the real data: once 星塔 is beaten 玛格 is away, and 星阶 waits for her (not before: she is still in town)
+    const real = clone(DEFAULT_DATA), stairs = real.dungeons.findIndex((d) => d.need?.awakened);
+    fresh(ch1End({ cleared: 6, lv: 40 }), real); expect(lockNote(stairs)).toBe('先打通审判庭地牢。'); expect(lockNote(stairs + 1)).toBe('先打通星阶。');
+    save.cleared = 7; expect(lockNote(stairs)).toBe('先救出玛格（审判庭地牢）'); expect(lockNote(stairs + 1)).toBe('先打通星阶。');
+    save.cleared = 8; save.flags.rescued.mag = true; expect(lockNote(stairs)).toBe('先去落星镇的「镜湖」'); save.lv = 34; expect(lockNote(stairs)).toBe('Lv35 以后去落星镇的「镜湖」');
     expect(TXT.select.groups).toEqual(['第一章《落星边境》', '第二章《冬至》', '终幕《天洞》']);
   });
 
@@ -164,7 +171,6 @@ describe('落星镇指路（第二章）', () => {
     expect(at(5)).toBe('town.ch2');
     expect(at(6)).toBe('town.d6');
     expect(at(7)).toBe('town.d7');
-    expect(at(8)).toBe('town.d8NoMag');
     expect(at(8, { lv: 34, flags: flags({ rescued: { mag: true } }) })).toBe('town.d8Lv');
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true } }) })).toBe('town.d8');
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.awake');
@@ -175,9 +181,9 @@ describe('落星镇指路（第二章）', () => {
     expect(guide2Key(save)).toBeNull();
   });
 
-  it('who says it: 皮普 for d6, d7, d8NoMag, d8; 玛格 for the rest', () => {
+  it('who says it: 皮普 for d6, d7, d8; 玛格 for the rest', () => {
     const who = (cleared: number, o: Partial<Save> = {}): string => { at(cleared, o); return townView(save).guide.who; };
-    expect(who(5)).toBe('mag'); expect(who(6)).toBe('pip'); expect(who(7)).toBe('pip'); expect(who(8)).toBe('pip');
+    expect(who(5)).toBe('mag'); expect(who(6)).toBe('pip'); expect(who(7)).toBe('pip');
     expect(who(8, { lv: 34, flags: flags({ rescued: { mag: true } }) })).toBe('mag');
     expect(who(8, { lv: 35, flags: flags({ rescued: { mag: true } }) })).toBe('pip');
     expect(townView(save).guide.text).toBe('冬至之前，你得先知道自己有多亮。去镜湖找奥娜。');
@@ -186,9 +192,23 @@ describe('落星镇指路（第二章）', () => {
   it('玛格 is not in town from 星塔\'s clear until she is rescued', () => {
     const magIn = (cleared: number, o: Partial<Save> = {}): boolean => { at(cleared, o); return townView(save).people.some((p) => p.id === 'mag'); };
     expect(magIn(5)).toBe(true); expect(magIn(6)).toBe(true);
-    expect(magIn(7)).toBe(false); expect(magIn(8)).toBe(false);
+    expect(magIn(7)).toBe(false);
     expect(magIn(8, { flags: flags({ rescued: { mag: true } }) })).toBe(true);
     expect(townView(save).people.some((p) => p.id === 'pip')).toBe(true);
+  });
+});
+
+describe('主线不会卡住 (BACKLOG 231)', () => {
+  it('黄铜大厅 beaten and the gate never finished: 玛格 points at the gate before anything else, with a master or without; after it, on to 拜师 or 王道关', () => {
+    for (const o of [{ branch: null, lv: 19 }, { branch: null, lv: 20 }, { lv: 20 }] as Partial<Save>[]) {
+      fresh(ch1End({ finished: false, ...o }), clone(DEFAULT_DATA)); expect([gateWaits(), guideKey(save)]).toEqual([true, 'town.gate']);
+      save.finished = true; expect(gateWaits()).toBe(false); expect(guideKey(save)).not.toBe('town.gate');
+    }
+    fresh({ cleared: 4, lv: 19 }, clone(DEFAULT_DATA)); expect(gateWaits()).toBe(false);
+  });
+  it('a save past 审判庭地牢 with 玛格 still bound reads with her free; one before it does not; 芬恩, 莉拉 stay for the next visit', () => {
+    fresh(ch1End({ cleared: 8, lv: 36 }), clone(DEFAULT_DATA)); fixFlags(); expect(Object.keys(save.flags.rescued)).toEqual(['mag']); expect(lakeOpen()).toBe(true); expect(guideKey(save)).toBe('town.d8');
+    fresh(ch1End({ cleared: 7, lv: 36 }), clone(DEFAULT_DATA)); fixFlags(); expect(save.flags.rescued).toEqual({}); expect(lakeShown()).toBe(false);
   });
 });
 

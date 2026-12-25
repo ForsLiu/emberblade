@@ -51,6 +51,14 @@ describe('grey statues', () => {
     fresh(1, 1); skipToRoom(0); expect(statue()).toBeUndefined();
   });
 
+  it('statue.knock (BACKLOG 231): the first grey statue the hero comes near once the room is clear, once; not in a fight, not by the king on his throne', () => {
+    const said = (): boolean => save.flags.seen.includes('statue.knock');
+    atStatue(); game.god = true; clearAround(); run(0.5); expect(game.doorOpen).toBe(false); expect(said()).toBe(false);
+    game.doorOpen = true; W.hero!.x = 200; run(0.2); expect(said()).toBe(false); atStatue(); game.doorOpen = true; clearAround(); game.talk = []; run(0.1); expect(said()).toBe(true); expect(curBubble()?.key).toBe('statue.knock');
+    game.talk = []; run(1); expect(game.talk).toEqual([]);
+    fresh(7, 7); skipToRoom(2); const k = statue()!; expect(k.prop!.who).toBe('king'); Object.assign(W.hero!, { x: k.x - 24, y: k.y }); run(2); expect(game.doorOpen).toBe(true); expect(said()).toBe(false);
+  });
+
   it('two hits do not light it, the third does', () => {
     const s = atStatue();
     expect(knock(s, 101)).toBe(true); expect(knock(s, 102)).toBe(true);

@@ -150,6 +150,20 @@ describe('镜湖 (BACKLOG 113)', () => {
     expect(game.lake!.phase).toBe('fight'); expect(h.dead).toBeFalsy();
   });
 
+  it('nobody is stuck here (BACKLOG 231): `give` held blocks teach the 觉醒技 too, and it wakes the hero as ever', () => {
+    fresh('blood'); startLake(); const h = hero();
+    const block = (): void => { expect(strike()).toBe(1); stand(100); expect(orbAt(90)).toBe(true); inp.held.guard = true; press('guard'); const n = runStats().guard.held; run(2, () => runStats().guard.held > n); inp.held.guard = false; run(1.2); };
+    for (let i = 1; i < L.give; i++) { block(); expect(game.lake!.phase, `${i} blocks`).toBe('fight'); }
+    block(); expect(game.lake!.phase).toBe('taught'); expect(runStats().guard.perfect).toBe(0); expect(knows('bloodStar')).toBe(true); expect(game.card?.key).toBe('bloodStar');
+    run(6); expect(game.lake!.phase).toBe('taught'); h.state = 'idle'; press('bloodStar'); tick(STEP); expect(game.lake!.phase).toBe('show'); expect(save.flags.awakened).toBe(true);
+  });
+  it('lake.hit (BACKLOG 231): 8 s without a blow on her she says to strike, then every 10 s; never after the first blow', () => {
+    startLake(); stand(120); const at: number[] = []; let t = 0, on = false;
+    const wait = (sec: number): void => run(sec, () => { t += STEP; const now = game.talk.some((b) => b.key === 'lake.hit'); if (now && !on) at.push(Math.round(t)); on = now; return false; });
+    expect(L.nag).toEqual([8, 10]); wait(30); expect(at).toEqual([8, 18, 28]);
+    wait(4); expect(strike()).toBe(1); stand(300); at.length = 0; wait(25); expect(at).toEqual([]);
+  });
+
   it('before the awakening the way out is shut; the 觉醒技 learned is not `awakened`', () => {
     startLake(); const h = hero(); h.x = L.exit - 20; keys.ArrowRight = true; run(2); keys.ArrowRight = false;
     expect(left).toBe(0); expect(h.x).toBeLessThan(L.exit);

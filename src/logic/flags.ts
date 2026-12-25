@@ -1,6 +1,7 @@
 // Story flags in the save (BACKLOG 25, docs/STORY.md 旗标一览): who has been lit or freed, the cage, the seat, the
 // invitation, and the one-time lines already played.
 import { newSave, save, W, type Flags } from './state';
+import { bossCleared } from './chapter';
 import { PEOPLE } from './story';
 
 /** M1 saves have no flags: the people lit by clearing the first n dungeons (SPEC M2 剧情事件). */
@@ -23,6 +24,8 @@ export function fixFlags(): void {
     if (typeof o.breaks === 'number' && Number.isFinite(o.breaks)) f.breaks = Math.max(0, Math.floor(o.breaks));
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
+  // BACKLOG 231: he fell with her still bound (before his fall let her go): free all the same, so the story goes on
+  for (const [id, B] of Object.entries(W.D.bosses)) if (B.freeOnFall && bossCleared(id, save)) for (const who of B.captives ?? []) f.rescued[who] = true;
   save.flags = f;
 }
 

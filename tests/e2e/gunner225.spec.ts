@@ -73,7 +73,8 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cann
     for (const mode of ['dig', 'abyss']) {
       await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1); await fastFights(page);
       await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); }); await expect.poll(async () => { const w = (await st(page)).well; return !!w && (w.lit || w.cage); }, { timeout: 120_000, intervals: [200] }).toBe(true);
-      await page.evaluate(() => { window.__game.auto(false); }); await page.keyboard.down('ArrowRight'); await expect.poll(async () => (await st(page)).well?.d, { timeout: 30_000 }).toBe(2); await page.keyboard.up('ArrowRight'); await pic(mode); await page.evaluate(() => window.__game.goto('town')); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      // toward the 井口: the last enemy may have fallen to its right (CI, PR 253)
+      const key = await page.evaluate(() => { const G = window.__game; G.auto(false); return G.hero.x > G.D.well.gear.shaftX ? 'ArrowLeft' : 'ArrowRight'; }); await page.keyboard.down(key); await expect.poll(async () => (await st(page)).well?.d, { timeout: 30_000 }).toBe(2); await page.keyboard.up(key); await pic(mode); await page.evaluate(() => window.__game.goto('town')); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     }
     expect(errors).toEqual([]); await ctx.close();
   });

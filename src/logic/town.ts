@@ -6,7 +6,7 @@ import { bubbleTime, PEOPLE, STORY, storyLine } from './story';
 import { ENDINGS } from './endings';
 import { needsTraining, pickWaits, trainData } from './train';
 import { mastersOf } from './classes';
-import { awayFromTown, bossCleared, guide2Key } from './chapter';
+import { awayFromTown, bossCleared, gateWaits, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -28,6 +28,7 @@ const trained = (s: Save): boolean => { const M = mastersOf(s.cls); return !!M &
 
 /** docs/STORY.md 落星镇指路: the newest step reached. */
 export function guideKey(s: Save): string {
+  if (gateWaits(s)) return 'town.gate'; // BACKLOG 231: 出发 leads to the gate
   // SPEC M3.6 5.: after 黄铜大厅 with no master yet, 拜师 is next (before town.done); the masters' call only until the first visit
   if (pickWaits(s)) return s.lv >= trainData().pick.lv ? 'town.pick' : 'town.lv';
   if (needsTraining(s) && !trained(s)) return 'town.masters';
@@ -61,6 +62,11 @@ export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, t
 /** When each of `talk.order` (story.json) holds. */
 export const TALKS: Record<string, (s: Save) => boolean> = {
   'talk.moreEnd': (s) => s.over && s.flags.shards.length < ENDINGS.choice.hand.shards,
+  // someone left behind (BACKLOG 231): who, where, and how
+  'talk.brunoLeft': (s) => bossCleared('harold', s) && !s.flags.rescued.bruno,
+  'talk.tillyLeft': (s) => bossCleared('harold', s) && !s.flags.rescued.tilly,
+  'talk.lyraLeft': (s) => bossCleared('foreman', s) && !s.flags.rescued.lyra,
+  'talk.amyLeft': (s) => bossCleared('cyrus', s) && !s.flags.rescued.amy,
   'talk.king': (s) => bossCleared('victor', s) && !s.flags.rescued.king,
   'talk.kingLit': (s) => !!s.flags.rescued.king,
   'talk.falls': (s) => s.forgotLog.length >= STORY.talk.falls,

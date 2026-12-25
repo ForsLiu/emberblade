@@ -63,8 +63,7 @@ async function story(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolean
     }
     // the next one if it is open, else the highlighted one again
     await press(page, '#ovTown button[data-act="depart"]', tap); await expect(page.locator('#ovSelect')).toHaveClass(/show/);
-    // 玛格 still on the scaffold (维克多 fell with no 处刑斩 broken): back for her first, as 皮普 says (town.d8NoMag)
-    const to = s.cleared === 8 && !s.flags.rescued.mag ? 7 : Math.min(s.cleared, LAST);
+    const to = Math.min(s.cleared, LAST);
     const next = page.locator(`#dgList button[data-dg="${to}"]`), open = (await next.count()) > 0 && await next.isEnabled();
     const at = open ? to : Number(await page.locator('#dgList button.pri').getAttribute('data-dg'));
     await press(page, `#dgList button[data-dg="${at}"]`, tap); await expect.poll(async () => (await st(page)).mode).toBe('play');

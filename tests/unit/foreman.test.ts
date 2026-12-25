@@ -159,7 +159,7 @@ describe('打断救人', () => {
     const keys = (): string[] => game.talk.map((t) => t.key), meet = (cleared: number, seen: string[], cls = 'gunner', free: string[] = []): string[] => { fresh(cleared); save.cls = cls as 'gunner'; save.flags.seen = [...seen]; for (const w of free) save.flags.rescued[w as 'lyra'] = true; resetRun(); bossRoom(); return keys(); };
     expect(meet(3, [])).toEqual(['d4.help']); expect(save.flags.seen).not.toContain('d4.gun');
     expect(meet(3, ['d4.help'])).toEqual(['d4.gun']); expect(meet(4, ['d4.help'])).toEqual(['d4.gun']); expect(game.talk[0].who).toBe('lyra'); expect(meet(4, ['d4.help'], 'gunner', ['finn'])).toEqual(['d4.gun']);
-    expect(meet(4, ['d4.help', 'd4.gun'])).toEqual([]); expect(meet(4, ['d4.help'], 'gunner', ['finn', 'lyra'])).toEqual([]); expect(meet(4, ['d4.help'], 'swordsman')).toEqual([]);
+    expect(meet(4, ['d4.help', 'd4.gun'])).toEqual(['d4.help']); expect(meet(4, ['d4.help'], 'gunner', ['finn', 'lyra'])).toEqual([]); expect(meet(4, ['d4.help'], 'swordsman')).toEqual(['d4.help']); expect(meet(3, ['d4.help'], 'swordsman')).toEqual(['d4.help']); expect(meet(4, ['d4.help'], 'swordsman', ['finn', 'lyra'])).toEqual([]); // how to free her, as long as she is bound (BACKLOG 231)
   });
 
   it('beaten without freeing them: 格林 is lit and climbs out (d4.grin), the machine stays; next time (a star shade) they are still there and can be freed', () => {

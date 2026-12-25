@@ -46,7 +46,7 @@ describe('the way there', () => {
   it('open for the 枪手: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so', () => {
     game.first = true; game.dungeon = 2; expect([needsTraining(), resultNext(), guideKey(save)]).toEqual([true, 'train', 'town.masters']);
     startTrain(); expect(guideKey(save)).toBe('town.d3'); game.train = null;
-    for (const [lv, next, key] of [[19, 'gate', 'town.lv'], [20, 'trainGate', 'town.pick']] as const) { fresh('gunner', { lv, cleared: 5 }); game.first = true; game.dungeon = 4; expect([resultNext(), guideKey(save)]).toEqual([next, key]); }
+    for (const [lv, next, key] of [[19, 'gate', 'town.lv'], [20, 'trainGate', 'town.pick']] as const) { fresh('gunner', { lv, cleared: 5 }); game.first = true; game.dungeon = 4; expect([resultNext(), guideKey(save)]).toEqual([next, 'town.gate']); save.finished = true; expect(guideKey(save)).toBe(key); }
   });
   it('奥托 left, 吉莉 in the middle, 杰西 right, where the 剑士\'s three stand; coming in, 吉莉 says to wait, 奥托 that it is time, each once', () => {
     yard(); expect(Object.keys(myMasters()!.at)).toEqual(['otto', 'gilly', 'jesse']); expect(Object.values(myMasters()!.at)).toEqual(Object.values(CLASSES[0].masters!.at));
