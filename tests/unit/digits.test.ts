@@ -47,7 +47,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 169: every real 史诗 +12 with every 防具 and 首饰 set (they count as Lv50 on a Lv50 hero), the Lv50 稀有 in the slots left
     const id = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), rare50 = real(50);
-    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon'); // (重炮手's own: below, BACKLOG 221)
+    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock'); // (the 枪手's own: below, BACKLOG 221, 222)
     const grown = Object.keys(D.epics).filter((fx) => D.equipment.some((e) => e.fx === fx && e.cls === 'swordsman')).flatMap((fx) => his.filter(([, s]) => s.kind === 'armor').flatMap(([a]) => his.filter(([, s]) => s.kind === 'acc').map(([c]) => SLOTS.map((slot, i) => {
       const own = slot === 'weapon' ? id((e) => e.fx === fx) : id((e) => e.slot === slot && (e.set === a || e.set === c)); return own >= 0 ? { id: own, lv: slot === 'weapon' ? ENH : 0 } : rare50[i]; }))));
     expect(grown).toHaveLength(10 * 7 * 3); expect(new Set(grown.flat().map((g) => D.equipment[g.id].set).filter(Boolean)).size).toBe(10);
@@ -124,18 +124,18 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     expect(worstBleed, `biggest hero hit with 放血 ${worstBleed}`).toBeLessThan(CAP);
   });
 
-  it('a 枪手 too (BACKLOG 211, 212, 221): Lv50, each 史诗 gun +12 with each 防具套 grown to 50, 重炮手 in 炮匠 too, the most of everything a branch of theirs has', () => {
+  it('a 枪手 too (BACKLOG 211, 212, 221, 222): Lv50, each 史诗 gun +12 with each 防具套 grown to 50, 重炮手 in 炮匠 and 发条师 in 钥匙串 too, the most of everything a branch of theirs has', () => {
     const D = W.D, C = D.branches as unknown as Record<string, { core: { heat?: { max: number; per: number }; legion?: number; twin?: { up: number } } }>;
     const at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), guns = D.equipment.flatMap((e, i) => (e.cls === 'gunner' && e.tier === EPIC ? [i] : []));
-    const kits = guns.flatMap((w) => Object.entries(D.sets).filter(([, s]) => s.byCls?.gunner || s.branch === 'cannon' && s.kind === 'armor').map(([k, S]) => SLOTS.map((slot) => ({ id: slot === 'weapon' ? w : [at((e) => (e.set === k || !!S.branch && e.set === 'gunsmith') && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 }))));
-    expect(kits).toHaveLength(6 * 5); expect(kits.flat().every((g) => g.id >= 0)).toBe(true);
+    const kits = guns.flatMap((w) => Object.entries(D.sets).filter(([, s]) => s.byCls?.gunner || (s.branch === 'cannon' || s.branch === 'clock') && s.kind === 'armor').map(([k, S]) => SLOTS.map((slot) => ({ id: slot === 'weapon' ? w : [at((e) => (e.set === k || !!S.branch && e.set === ({ cannon: 'gunsmith', clock: 'keyring' } as Record<string, string>)[S.branch]) && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 }))));
+    expect(kits).toHaveLength(8 * 6); expect(kits.flat().every((g) => g.id >= 0)).toBe(true);
     // a 手雷 set off by a bullet, 换弹's first bullet: on top of the biggest multiplier of all, whichever it is
     const own = Object.values(D.skills).filter((s) => s.cls === 'gunner'), top = Math.max(...mults(own), ...mults(D.moves.gunner), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls ?? {})), ...mults(D.well.boons)) * D.skills.grenade.lob!.shot * D.skills.ammo.panel!.first!;
     // 闷雷 with all the heat in it (BACKLOG 221): the fullest 星光炮, on the heat built up again meanwhile
     const P = D.epics.pentThunder as { mult: number }, beam = Math.max(...D.skills.starCannon.charge!.mult) * (1 + P.mult); expect(beam).toBeGreaterThan(20);
     let worst = 0;
     for (const g of kits) for (const [branch, up] of [['cannon', C.cannon.core.heat!.max * C.cannon.core.heat!.per], ['clock', C.clock.core.legion! * 10], ['pistol', C.pistol.core.twin!.up], [null, 0]] as const) {
-      const s = heroStats({ lv: LV, cls: 'gunner', branch, gear: g }); if (branch !== 'cannon' && g.some((x) => D.equipment[x.id].branch)) continue; worst = Math.max(worst, directDmg({ mult: branch === 'cannon' ? Math.max(top, beam) : top, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: up + (D.status.poison.vuln ?? 0) * faithPower(s.fai), def: 0, lv: LV }));
+      const s = heroStats({ lv: LV, cls: 'gunner', branch, gear: g }); if (g.some((x) => (D.equipment[x.id].branch ?? branch) !== branch)) continue; worst = Math.max(worst, directDmg({ mult: branch === 'cannon' ? Math.max(top, beam) : top, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: up + (D.status.poison.vuln ?? 0) * faithPower(s.fai), def: 0, lv: LV }));
     }
     console.log(`biggest 枪手 hit: ${worst}`); expect(worst).toBeGreaterThan(10000); expect(worst, `biggest 枪手 hit ${worst}`).toBeLessThan(CAP);
   });

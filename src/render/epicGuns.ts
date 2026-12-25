@@ -3,10 +3,11 @@
 import { W, game, save } from '../logic/state';
 import { epicHeld } from '../logic/sets';
 import { loadNow } from '../logic/cannonGear';
+import { heartAge, mitesNow } from '../logic/clockGear';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { g, px } from './gfx';
 
-const RED = '#e8551f', GOLD = '#c9a24a', GOLD_DK = '#7a5c34', IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', STAR = '#fff6d8', STAR_G = '#ffd36b', NIGHT = '#1c2034', DULL = '#4a5068', WINE = '#6e1a2a', CLOTH = '#a03048', WOOD = '#6b4a2f', WOOD_DK = '#4a3020', INK = '#10142a', CHAR = '#4a2e20', CHAR_LT = '#7a5034', EMBER = '#ff8a2a', EMBER_LT = '#ffc858', IRON = '#2c3152', IRON_LT = '#4a5078';
+const RED = '#e8551f', GOLD = '#c9a24a', GOLD_DK = '#7a5c34', IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', STAR = '#fff6d8', STAR_G = '#ffd36b', NIGHT = '#1c2034', DULL = '#4a5068', WINE = '#6e1a2a', CLOTH = '#a03048', WOOD = '#6b4a2f', WOOD_DK = '#4a3020', INK = '#10142a', CHAR = '#4a2e20', CHAR_LT = '#7a5034', EMBER = '#ff8a2a', EMBER_LT = '#ffc858', IRON = '#2c3152', IRON_LT = '#4a5078', HONEY = '#e8c872';
 /** How long 冷枪 flares when an interrupt lands (s). */
 const FLARE = 0.15;
 
@@ -47,6 +48,19 @@ const LOOKS: Record<string, (t: number) => void> = {
     px(10, -4, 11, 8, IRON); px(12, -5 - w, 7, 10 + w * 2, IRON); px(11, -4, 9, 1, IRON_LT); px(20, -6, 4, 12, IRON); px(20, -6, 4, 1, IRON_LT); px(23, -4, 1, 8, k > 0 ? EMBER : INK);
     px(12, -3, 6, 6, GOLD); px(13, -2, 4, 4, INK); const h = Math.ceil(k * 4); if (h) px(13, 2 - h, 4, h, k >= 0.75 ? EMBER_LT : EMBER); else px(14, 0, 2, 1, IVORY);
   },
+  // 蜂后 (BACKLOG 222): cells of honeycomb all along it, a brass bee for a trigger guard, two or three specks about the muzzle (more while a swarm is out)
+  queenBee: (t) => {
+    px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -4, 14, 7, GOLD_DK); px(10, -4, 14, 1, HONEY); for (let i = 0; i < 6; i++) { const u = 11 + i * 2, v = i % 2 ? -3 : -1; px(u, v, 2, 2, HONEY); px(u, v + (i % 2 ? 3 : -2), 1, 1, GOLD); } px(23, -3, 2, 5, GOLD); px(24, -2, 1, 3, INK);
+    px(11, 4, 5, 3, GOLD); px(12, 4, 1, 3, INK); px(14, 4, 1, 3, INK); px(11, 3, 2, 1, IVORY); px(14, 3, 2, 1, IVORY);
+    for (let i = 0; i < (mitesNow().length ? 5 : 3); i++) px(27 + Math.round(Math.sin(t * (4 + i) + i * 2) * 4), -2 + Math.round(Math.cos(t * (5 + i * 0.7) + i) * 5), 1 + (i % 2), 1, i % 2 ? STAR_G : HONEY);
+  },
+  // 发条心: a thin barrel; a window in the side of the grip, a heart of gears beating behind it; a small key on its sill. The second round lights the window
+  clockHeart: (t) => {
+    const lit = heartAge() < 0.25, beat = lit || (t * 1.3) % 1 < 0.18 ? 1 : 0;
+    px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(5, -1, 9, 9, GOLD_DK); px(5, -1, 9, 1, HONEY); px(6, 0, 7, 7, lit ? STAR_G : INK);
+    px(8 - beat, 2 - beat, 3 + beat * 2, 3 + beat * 2, lit ? STAR : STAR_G); px(9, 3, 1, 1, lit ? EMBER : STAR); const k = Math.floor(t * 5) % 2; px(k ? 9 : 7, k ? 1 : 2, 1, 1, STAR_G); px(k ? 9 : 11, k ? 5 : 4, 1, 1, STAR_G);
+    px(3, 5, 2, 1, HONEY); px(2, 4 - (k ? 1 : 0), 1, k ? 5 : 3, HONEY); if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
+  },
 };
 const worn = (): ((t: number) => void) | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'gunner' ? LOOKS[epicHeld() ?? ''] : undefined; };
 export const epicGunHeld = (): boolean => !!worn();
@@ -59,5 +73,6 @@ export function drawEpicGun(): boolean {
 export const GUN_LOOK: Record<string, { S: string; L: string; G: string; H: string; W: string; D: string }> = {
   meteorRain: { S: RED, L: IVORY, G: GOLD, H: RED, W: WOOD, D: GOLD }, thunder: { S: STONE_DK, L: IVORY, G: STONE, H: STAR, W: WOOD, D: WOOD_DK },
   orbit: { S: IVORY_DK, L: '#ffffff', G: STAR_G, H: STAR, W: IVORY, D: IVORY_DK },
+  queenBee: { S: GOLD_DK, L: HONEY, G: GOLD, H: HONEY, W: WOOD, D: GOLD }, clockHeart: { S: GOLD_DK, L: HONEY, G: STAR_G, H: STAR, W: GOLD_DK, D: STAR_G },
   fireTrail: { S: STONE_DK, L: EMBER, G: STONE, H: EMBER_LT, W: CHAR, D: CHAR_LT }, pentThunder: { S: IRON, L: IRON_LT, G: GOLD, H: IRON_LT, W: WOOD, D: WOOD_DK }, flaw: { S: NIGHT, L: DULL, G: '#2a3050', H: DULL, W: WINE, D: CLOTH },
 };

@@ -45,14 +45,15 @@ const noFormatNames = {
   },
 };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [noJsonSchema, noStringKinds, noFormatNames],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)
-  build: { modulePreload: { polyfill: false } }, json: { stringify: false },
+  build: { modulePreload: { polyfill: false }, rolldownOptions: { treeshake: { manualPureFunctions: ['z', 'num'] } } }, json: { stringify: false },
+  // (making a schema changes nothing else, so one that no check asks for is left out; BACKLOG 222)
   // Written next to every error kept in the browser (src/ui/errors.ts)
-  define: { __VERSION__: JSON.stringify(`${pkg.version}+${commit()}`) },
+  define: { __VERSION__: JSON.stringify(`${pkg.version}+${commit()}`), __CHECK_WORDS__: String(command === 'serve') },
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/draw/**/*.test.ts', 'tests/sim/**/*.test.ts'],
     // Threads kept from file to file (BACKLOG 187); tests/setup.ts gives each file its own copy of the game
@@ -60,4 +61,4 @@ export default defineConfig({
     isolate: false,
     setupFiles: ['tests/setup.ts'],
   },
-});
+}));

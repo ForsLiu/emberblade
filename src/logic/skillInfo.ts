@@ -39,6 +39,7 @@ import { colossusNow, punchMult } from './colossus';
 import { rainRounds } from './chamber';
 import { machinesOut } from './machines';
 import { burns } from './cannonGear';
+import { springK } from './clockGear';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -257,10 +258,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (R) { push(T.ventHot); push(T.ventZero); push(T.ventLocked); }
   if (s.lob) { push(T.lobWay); push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
-  if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台
+  if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life * (mine ? springK() : 1)) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台
   if (s.machine?.kind === 'bee') push(T.beeFollow); // 旋翼蜂, 铁卫, 超载 (BACKLOG 215)
   if (s.machine?.kind === 'guard') { push(T.guardGrab); push(T.guardStops); }
-  if (s.machine?.kind === 'bee' || s.machine?.kind === 'guard') push(fill(T.springTime, { 秒: num(s.machine.life) }));
+  if (s.machine?.kind === 'bee' || s.machine?.kind === 'guard') push(fill(T.springTime, { 秒: num(s.machine.life * (mine ? springK() : 1)) }));
   if (s.overload) { push(fill(T.overloadBack, { 秒: num(s.overload.back) })); push(T.rallyNone); }
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪

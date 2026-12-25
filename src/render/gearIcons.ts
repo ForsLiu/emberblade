@@ -109,7 +109,7 @@ const GUN = [
   'WWD.........',
 ];
 /** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
-export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; dot?: string; fx?: string; /** a 枪手's weapon (BACKLOG 203) */ gun?: boolean }
+export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; /** a point in the middle of a solid mark (发条工坊, BACKLOG 222) */ pip?: string; dot?: string; fx?: string; /** a 枪手's weapon (BACKLOG 203) */ gun?: boolean }
 export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: IconOpts = {}): void {
   ctx.clearRect(0, 0, ICON, ICON);
   drawTo(ctx, () => {
@@ -121,7 +121,7 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
     // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)
-    if (opts.mark) { px(1, 10, 3, 3, opts.mark); if (opts.hollow) px(2, 11, 1, 1, '#1a1422'); else if (opts.mark.toLowerCase() === STONE) px(2, 11, 1, 1, IVORY); }
+    if (opts.mark) { px(1, 10, 3, 3, opts.mark); if (opts.hollow) px(2, 11, 1, 1, '#1a1422'); else if (opts.pip) px(2, 11, 1, 1, opts.pip); else if (opts.mark.toLowerCase() === STONE) px(2, 11, 1, 1, IVORY); }
     if (opts.dot) px(11, 1, 2, 2, opts.dot);
   });
 }

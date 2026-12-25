@@ -21,8 +21,8 @@ function star(x: number, y: number, r: number, col: string): void {
   cx.closePath(); cx.fillStyle = col; cx.fill();
 }
 /** A set's 7×7 mark at (x, y) top-left: filled, or a hollow ring for an accessory set. */
-function mark(x: number, y: number, col: string, ring?: boolean): void {
-  if (!ring) { R(x - 0.5, y - 0.5, 8, 8, '#0b0810'); R(x, y, 7, 7, col); return; }
+function mark(x: number, y: number, col: string, ring?: boolean, pip?: string): void {
+  if (!ring) { R(x - 0.5, y - 0.5, 8, 8, '#0b0810'); R(x, y, 7, 7, col); if (pip) R(x + 2, y + 2, 3, 3, pip); return; }
   cx.beginPath(); cx.arc((x + 3.5) * S, (y + 3.5) * S, 2.6 * S, 0, Math.PI * 2); cx.lineWidth = 1.6 * S; cx.strokeStyle = col; cx.stroke();
 }
 /**
@@ -51,7 +51,7 @@ function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
   cx.globalAlpha = c.dim ? 0.42 : 1;
   if (c.kind === 'epic') star(x + 3.5, y + H / 2, 2.6, EPIC_GOLD);
   else {
-    mark(x + 1, y + 1, c.mark ?? IVORY, c.ring);
+    mark(x + 1, y + 1, c.mark ?? IVORY, c.ring, W.D.sets[c.id]?.pip);
     const gold = W.D.view.goldDots.includes(c.id);
     c.tiers.forEach((t, i) => dot(x + 2.5 + i * 3.6 + (c.ring ? 0.5 : 0), y + 9.6, c.mark ?? IVORY, c.lit.includes(t), gold));
   }
@@ -76,7 +76,7 @@ export function drawGearTags(): void {
     cx.globalAlpha = a;
     T(g.text, x, y, view.w < W.D.view.narrow ? 6 : 5, IVORY, 'right', 800);
     const w = cx.measureText(g.text).width / S;
-    if (g.star) star(x - w - 4, y, 2.4, EPIC_GOLD); else if (g.mark) mark(x - w - 8, y - 3.5, g.mark, g.ring);
+    if (g.star) star(x - w - 4, y, 2.4, EPIC_GOLD); else if (g.mark) mark(x - w - 8, y - 3.5, g.mark, g.ring, g.pip);
   });
   cx.globalAlpha = 1;
 }

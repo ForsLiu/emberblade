@@ -39,6 +39,7 @@ export function setVars(id: string, c: number): Vars {
     case 'whiteCrown.2': return { 百分比: pct(n(b.first)) };
     case 'whiteCrown.3': return { 秒: n(b.keep) };
     case 'siege.5': return { 秒: n(obj(b.red).time) };
+    case 'clockwork.3': return { 百分比: pct(n(b.spring) - 1) };
     case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -55,7 +56,7 @@ export function epicVars(fx: string): Vars {
     case 'bloodDrinker': return { 次数: n(e.every) };
     case 'hungryWolf': return { 个数: n(e.grab) };
     case 'requiemBlade': return { 秒: n(e.life) };
-    case 'fireTrail': return { 秒: n(e.life) };
+    case 'queenBee': case 'fireTrail': return { 秒: n(e.life) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }
@@ -70,7 +71,7 @@ function offBar(q: Equip): SkillKey | null {
 }
 
 /** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start (`ring`: an accessory set's hollow mark). */
-export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; star?: boolean; /** something to put right: the skill it works through is off the bar (BACKLOG 183b) */ miss?: boolean }
+export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; /** a point in its middle (BACKLOG 222) */ pip?: string; star?: boolean; /** something to put right: the skill it works through is off the bar (BACKLOG 183b) */ miss?: boolean }
 /** What the equipment info shows for piece `q` besides its stats (docs/ART.md 装备信息（M5 起）). */
 export interface GearInfo { only: { text: string; col: string } | null; off: string | null; lines: GearLine[] }
 
@@ -84,8 +85,8 @@ export function gearInfo(q: Equip): GearInfo {
   if (q.set) {
     const s = W.D.sets[q.set], c = setCounts()[q.set] ?? 0, on = mine ? tierOf(q.set, c) : 0;
     if (s) {
-      lines.push({ text: fill(T.setHead, { 套装名: s.name, 件数: c, 总件数: SET_TIERS[s.kind].at(-1) ?? 0 }), on: mine, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}) });
-      for (const k of SET_TIERS[s.kind]) lines.push({ text: fill(T.setRow, { 件数: k, 效果: setEffect(q.set, k) }), on: k <= on, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}) });
+      lines.push({ text: fill(T.setHead, { 套装名: s.name, 件数: c, 总件数: SET_TIERS[s.kind].at(-1) ?? 0 }), on: mine, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}), ...(s.pip ? { pip: s.pip } : {}) });
+      for (const k of SET_TIERS[s.kind]) lines.push({ text: fill(T.setRow, { 件数: k, 效果: setEffect(q.set, k) }), on: k <= on, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}), ...(s.pip ? { pip: s.pip } : {}) });
     }
   }
   if (q.fx) lines.push({ text: fill(T.fx, { 效果: epicEffect(q.fx) }), on: mine, star: true });

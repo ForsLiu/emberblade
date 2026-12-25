@@ -52,7 +52,7 @@
                "dashChain": { "seq": "seq", "add": "dash", "every": 5, "press": "chain" }, "beads": { "seq": "seq" }, "bleedOut": { "seq": "seq" }, "bloodDebt": { "seq": "seq" },
                "circleBack": { "seq": "seq" }, "circleEye": { "seq": "seq" }, "swordCall": { "seq": "seq" }, "edgeHold": { "seq": "seqDraw", "hold": 2.6 } },
     "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
-               "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq", "fireTrail": "seq", "pentThunder": "seq" } },
+               "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq", "fireTrail": "seq", "pentThunder": "seq", "queenBee": "seq", "clockHeart": "seq" } },
   "farm": { "guard": { "chance": 0.5, "bossChance": 0.4 } },
   "hitBack": { "every": 2.5, "near": 60, "atk": 10,
     "mob":   { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 40, 14, 0, 40], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } },

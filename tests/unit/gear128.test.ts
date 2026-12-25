@@ -141,8 +141,8 @@ describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
     for (const r of own) expect(E.find((q) => q.name === r[0]), r[0]).toMatchObject({ slot: 'weapon', tier: 4, lv: 40, branch: BR[r[0]], affix: affix(r[1]), desc: r[2] });
     for (const q of E.filter((x) => x.tier === 4)) expect(Object.keys(DEFAULT_DATA.epics), q.name).toContain(q.fx);
   });
-  it('sets.json: the ten sets and 攻城营, 炮匠 (BACKLOG 221), each with one piece per slot of its kind; every effect id has its words', () => {
-    expect(Object.keys(SETS)).toHaveLength(12);
+  it('sets.json: the ten sets and the 枪手\'s own (BACKLOG 221, 222), each with one piece per slot of its kind; every effect id has its words', () => {
+    expect(Object.keys(SETS)).toHaveLength(14);
     for (const [k, s] of Object.entries(SETS)) {
       expect(E.filter((q) => q.set === k).map((q) => q.slot).sort(), k).toEqual([...SET_SLOTS[s.kind]].sort());
       expect(Object.keys(TXT.gear.sets[k] ?? {}).sort(), k).toEqual(Object.keys(s.bonus).sort());
@@ -151,7 +151,7 @@ describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
   });
   it('the M5 words are docs/STORY.md\'s, word for word (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M5 用的文案'), m5 = story.slice(at, story.indexOf('\n## ', at + 5));
-    const GUNS = ['siege', 'gunsmith', 'fireTrail', 'pentThunder']; // M8's: word for word in gunner221.test.ts
+    const GUNS = ['siege', 'gunsmith', 'fireTrail', 'pentThunder', 'clockwork', 'keyring', 'queenBee', 'clockHeart']; // M8's: word for word in gunner221.test.ts, gunner222.test.ts
     const g = TXT.gear, all = [g.setHead, g.setRow, g.fx, g.only, g.cannot, g.off, g.skillSet, g.skillEpic, ...Object.entries(g.sets).filter(([k]) => !GUNS.includes(k)).flatMap(([, t]) => Object.values(t).flat()), ...Object.entries(g.epics).filter(([k]) => !GUNS.includes(k)).flatMap(([, t]) => t), TXT.shop.noEpic, TXT.smash.noEpic, TXT.smash.askSet];
     for (const t of all) for (const f of t.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean)) expect(m5.includes(f), f).toBe(true);
     for (const k of ['shop.set', 'forge.epic']) expect(m5, k).toContain(STORY.lines[k][1]);

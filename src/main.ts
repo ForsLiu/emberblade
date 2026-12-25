@@ -108,8 +108,10 @@ function boot(): void {
   if (win.claude?.hot?.ready) win.claude.hot.ready(startFn); else startFn(win.claude?.hot?.data ?? {});
 }
 
+declare const __CHECK_WORDS__: boolean;
 installErrorLog();
 // Broken bundled data (data/*.json) must not crash the page: list the problems instead of starting the game
-const defaultIssues = [...dataIssues(DEFAULT_DATA), ...textIssues(TXT), ...storyIssues(STORY, PEOPLE), ...endingsIssues(ENDINGS, STORY.lines), ...classIssues(CLASSES)];
+// The words and the classes nobody can change in the page: a built one was checked by `npm run check` and leaves their shapes out (vite.config.ts, BACKLOG 222)
+const defaultIssues = [...dataIssues(DEFAULT_DATA), ...(__CHECK_WORDS__ ? [...textIssues(TXT), ...storyIssues(STORY, PEOPLE), ...endingsIssues(ENDINGS, STORY.lines), ...classIssues(CLASSES)] : [])];
 if (defaultIssues.length) showDataError('游戏自带的数据（data/*.json）有错，没法开始：', defaultIssues, true);
 else boot();
