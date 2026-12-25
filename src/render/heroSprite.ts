@@ -25,7 +25,7 @@ import { drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
 import { breastplate, CANNON_DRESS, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
 import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
-import { inSuit, LIFT, suitBack, suitFront, suitGuns, suitJets } from './exosuit';
+import { inSuit, LIFT, suitBack, suitFront, suitGatling, suitGuns, suitJets } from './exosuit';
 import { beltRounds, cape, capeFront, pistolBall, PISTOL_DRESS, spurs } from './pistolOutfit';
 import { EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
@@ -129,6 +129,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     pix.cloth = false;
     if (iron) cannonHead(hx, hy, EYE); else if (kit) clockHead(hx, hy, EYE); else if (duo) head(hx, hy, EYE); else if (gun) gunHead(hx, hy, EYE); else head(hx, hy, red ? BLOOD : EYE);
     scarfKnot(hx, hy, !!p.kneel); if (gun && p.far && p.far[1] < -30) farHand(p, Math.round(x), by); // up at the hat
+    if (suited) suitGatling(x, by);
     arm(sw, () => {
       weapon(blade, epic, swing, as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5);
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);

@@ -67,7 +67,7 @@ export function suitAttack(d: MoveSpec, G: GameData['moves']['gunner']): MoveSpe
   const U = suitNow(); if (!U) return d;
   if (d === G.butt) return { ...d, name: U.fist.name, hits: d.hits!.map((h) => ({ ...h, mult: U.fist.mult })) };
   const s = d.shots?.[0]; if (!s) return d;
-  return { ...d, ammo: undefined, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * U.guns.gap, mult: U.guns.mult, range: U.guns.range })), walk: U.guns.walk * W.D.hero.walk } as WeaponMove;
+  return { ...d, ammo: undefined, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * U.guns.gap, mult: U.guns.mult, range: U.guns.range, stop: U.guns.stop })), walk: U.guns.walk * W.D.hero.walk } as WeaponMove;
 }
 
 /** Where the hero may be told to fire an arm: whatever his own hands are at, but not knocked about. */
@@ -136,7 +136,7 @@ const FIRE = '#ff8a2a', STONE = '#8a8a9c', IRON = '#565668', BRASS = '#b08d57', 
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
 /** Where each arm holds its weapon's mouth, px in front of the hero and up (render/exosuit.ts draws them there; the fire at the mouth shows there). */
-export const ARM_MOUTH: Record<string, readonly [number, number]> = { bigShot: [36, 42], gatling: [42, 17], flamer: [34, 7], mortar: [-17, 60] };
+export const ARM_MOUTH: Record<string, readonly [number, number]> = { bigShot: [36, 42], gatling: [42, 15], flamer: [34, 7], mortar: [-17, 60] };
 /** A mouth at (`x`, `z`) in the hero's own hands: where it is now, an arm's while an arm strikes. */
 export const mouthAt = (at: { x: number; z: number }): { x: number; z: number } => { const m = S.arm && ARM_MOUTH[S.arm.k]; return m ? { x: m[0], z: m[1] } : at; };
 /** For the picture and state(): is the box still falling (0 to 1 of the way), how long the frame has been on (s), what the arms are at. */

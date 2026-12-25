@@ -14,6 +14,8 @@ import { barName, setBranch } from '../../src/logic/branch';
 import { heatLocks, heatNow, lockSecs, setHeat } from '../../src/logic/heat';
 import { chargeNow } from '../../src/logic/draw';
 import { statusOf } from '../../src/logic/status';
+import { HERO_STOP } from '../../src/logic/saint';
+import { heroSpeeds } from '../../src/logic/pace';
 import { armsNow, isArm, newestCast, suitNow } from '../../src/logic/exosuit';
 import { awakeKey, awakeNow, awakeStats, awakeTime } from '../../src/logic/awake';
 import { epicsNow } from '../../src/logic/epics';
@@ -149,6 +151,12 @@ describe('普攻', () => {
     walk(1, true); run(0.1); press('atk'); tick(STEP); expect(hero().mkey, 'on the run, no 滑铲').toBe('atk1'); walk(0); run(0.8);
     hero().x = 300; hero().face = 1; const w = makeMon('boss', 340, 224, 'hawk'); W.ents.push(w); go(w, 'idle'); Object.assign(w, { inv: 0, hp: 1e9, maxHp: 1e9, cd: 99, pdef: 0, mdef: 0 }); let name = '', broke = false; press('atk'); run(0.2); press('atk'); run(0.2); go(w, 'wind'); w.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; w.x = 340; const h0 = lost(w); press('atk'); for (let i = 0; i < 40; i++) { tick(STEP); name = hero().move?.name ?? name; broke ||= w.state === 'interrupted'; } expect(name).toBe('铁拳'); expect(broke).toBe(true); expect(lost(w)).toBeGreaterThan(h0);
   });
+  it('all of it firing, the cannons add little hit-stop: far less of the time stands still than with an ordinary shot\'s', () => {
+    const still = (stop: number): number => { fresh(); W.D.skills.exosuit.awaken!.suit!.guns.stop = stop; suit(); foe(360); awakeNow()!.left = 1e4; let n = 0; for (let i = 0; i < 600; i++) { const k = ARMS[i % 4]; if (hero().cds[k] <= 0) press(k); if (hero().state === 'idle' || hero().mt > 0.16) press('atk'); setHeat(0); const t = game.atime; tick(STEP); if (game.atime === t) n++; } return n / 600; };
+    expect(U.guns.stop).toBeLessThanOrEqual(0.01); expect(still(U.guns.stop)).toBeLessThan(still(HERO_STOP) * 0.7);
+  });
+  it('another branch taken in the middle of it: the frame is gone with it', () => { suit(); setBranch('pistol'); expect(awakeNow()).toBeNull(); tick(STEP); expect(suitNow()).toBeNull(); expect(heroSpeeds().ms).toBe(0); });
+  it('an arm firing gives him no 霸体, and the skill info says none then', () => { expect(skillInfo('flamer')!.armor).not.toBeNull(); suit(); expect(skillInfo('flamer')!.armor).toBeNull(); expect(skillInfo('flamer')!.lines.map((l) => l.text).join()).not.toContain('霸体'); tap('flamer'); run(0.2); expect(armsNow()).toHaveLength(1); expect(statusOf(hero())).toBeNull(); expect(skillInfo('starCannon')!.armor).not.toBeNull(); });
   it('an empty 弹巢 loads by itself no more, and is full once the frame is gone', () => { for (let i = 0; i < 40 && magNow()!.left; i++) { press('atk'); tick(STEP); } run(0.1); suit(); awakeNow()!.left = 0.05; run(0.2); expect(suitNow()).toBeNull(); expect(magNow()!.left).toBe(MV.gunner.mag); });
 });
 

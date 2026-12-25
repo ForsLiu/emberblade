@@ -28,7 +28,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
   for (const k of ARMS) { await page.evaluate(() => { window.__game.heat(0); }); await pressSkill(page, k, tap); } // (cold each time: slow machines press slowly, and it would lock)
   await expect.poll(() => arms(page)).toEqual(expect.arrayContaining(tap ? ['gatling'] : ['gatling', 'flamer', 'bigShot']));
   if (!tap) {
-    await shot(page, `E.state().suit.arms.length >= 3`, `217_${tag}_four`); await page.keyboard.down('KeyX'); await shot(page, `h.mkey === 'atk1' && h.mt > 0.08`, `217_${tag}_guns`); await page.keyboard.up('KeyX');
+    await shot(page, `E.state().suit.arms.length === 4 && E.state().suit.arms.find((a) => a.k === 'bigShot').t > 0.22`, `217_${tag}_four`); await page.keyboard.down('KeyX'); await shot(page, `h.mkey === 'atk1' && h.mt > 0.08`, `217_${tag}_guns`); await page.keyboard.up('KeyX');
     const x = await page.evaluate(() => window.__game.hero.x); await page.keyboard.down('ArrowLeft'); await shot(page, `h.state === 'walk' && h.x < ${x} - 20`, `217_${tag}_glide`); await page.keyboard.up('ArrowLeft');
   } else await shot(page, `E.state().suit.arms.length >= 2`, `217_${tag}_arms`);
   await expect.poll(() => page.evaluate((ks) => { const m = window.__game.stats().moves; return ks.every((k) => (m[k]?.dmg ?? 0) > 0); }, ARMS), { timeout: 8000 }).toBe(true);

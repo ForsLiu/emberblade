@@ -34,6 +34,7 @@ import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
+import { isArm } from './exosuit';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -351,7 +352,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     const w = moveSpan(a, dur), m = { ...s, cut: rel?.cut } as Spec; return w && mine ? [realTime(k, m, w[0], sp), realTime(k, m, w[1], sp)] : w;
   };
   // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
-  const gd = data.guard, armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
+  const gd = data.guard, byArm = mine && isArm(k), armor = byArm ? null : rel ? relSpan(rel.armor) : spanNow(s.armor), /* 天降重装's arm fires it, the hero is not in the move: no 霸体 (BACKLOG 217) */ inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
   if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
     push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));

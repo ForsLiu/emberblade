@@ -75,10 +75,10 @@ const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).
  * 天降重装 (BACKLOG 217, SPEC M8 13., logic/exosuit.ts): the box is down `land.t` s in and strikes all round (`land.blast`). On him: movement speed
  * +`ms`, 后跳 and 前滚翻 × `evade` as far; the 重火器 of `arms` go to its arms: cooldown × `cd`, 加特林 `hold` s a press, each one more
  * firing at once heats × `heat`, 过热 locks them for `lock` s; 普攻 is its two cannons (`guns`: a shell of `mult` from each, `gap` s apart, `range` px,
- * at `walk` × walking speed meanwhile), the 枪托 its `fist`.
+ * at `walk` × walking speed meanwhile; `stop`: each one's hit-stop, short, or with the arms firing too the game would stand still a third of the time), the 枪托 its `fist`.
  */
 const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), lock: num.positive(),
-  guns: z.object({ mult: num.positive(), range: num.positive(), gap: num.positive(), walk: num.positive() }).strict(), fist: z.object({ name: z.string().min(1), mult: num.positive() }).strict() }).strict();
+  guns: z.object({ mult: num.positive(), range: num.positive(), gap: num.positive(), walk: num.positive(), stop: num.min(0) }).strict(), fist: z.object({ name: z.string().min(1), mult: num.positive() }).strict() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),

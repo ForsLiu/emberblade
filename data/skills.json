@@ -438,7 +438,7 @@
     "awaken": {"time": 25, "suit": {
       "land": {"t": 0.3, "blast": {"r": 110, "yScale": 0.35, "top": 60, "mult": 3, "knock": 160, "lift": 220, "stun": 0.6, "stop": 0.1}},
       "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "cd": 0.6, "hold": 2.5, "heat": 1.25, "lock": 1.5,
-      "guns": {"mult": 0.8, "range": 260, "gap": 0.05, "walk": 1}, "fist": {"name": "铁拳", "mult": 2.4}}},
+      "guns": {"mult": 0.8, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 2.4}}},
     "bot": {"near": 200, "crowd": 3}
   }
 }

@@ -44,15 +44,19 @@ export function suitBack(x: number, by: number): void {
   tone(x - 14, -40 + by, 6, 28, PLATE); px(x - 14, -40 + by, 6, 1, LIT); for (const y of [-37, -27, -17]) { px(x - 16, y + by, 10, 3, PLATE[1]); px(x - 16, y + by, 10, 1, LIT); px(x - 15, y + 1 + by, 1, 1, LAMP_EDGE); }
   for (const y of [-31, -14]) { px(x - 20, y + by, 6, 6, PLATE[2]); px(x - 21, y + 1 + by, 2, 5, INK_LINE); } // two of the four jets
 }
-/** Before the body: ribs round the chest and the hips with the mark left free, the dial, the near arms: 加特林 low in front, 迫击炮 up over the back; the boots' plates. */
+/** Before the body: ribs round the chest and the hips with the mark left free, the dial, the near arm with 迫击炮 up over the back. */
 export function suitFront(x: number, by: number): void {
-  x = Math.round(x); const n = kick('gatling'), m = kick('mortar'), [gx, gz] = ARM_MOUTH.gatling, [mx, mz] = ARM_MOUTH.mortar, on = armsNow().some((r) => r.k === 'gatling'), spin = on ? Math.floor(game.atime * 40) % 3 : 0;
+  x = Math.round(x); const m = kick('mortar'), [mx, mz] = ARM_MOUTH.mortar;
   // the mortar: short and fat, aslant up behind the shoulder
   arm(x - 10, -36 + by, x - 19, -38 + by, mx + 1, -mz + 16 + by + m, PLATE);
   limb(mx + 1, -mz + 17 + by + m, mx, -mz + 1 + by + m, 10, 10, PLATE); px(mx - 6, -mz + 9 + by + m, 12, 2, LAMP_EDGE); px(mx - 7, -mz + by + m, 13, 3, PLATE[1]); px(mx - 7, -mz + by + m, 13, 1, LIT); px(mx - 4, -mz + by + m, 7, 1, INK_LINE);
   // bars round him, the dial of the heat between them, its hand going round
   px(x - 8, -31 + by, 4, 2, PLATE[0]); px(x - 8, -15 + by, 15, 2, PLATE[1]); px(x - 8, -15 + by, 15, 1, LIT); px(x + 6, -29 + by, 2, 15, PLATE[0]); px(x + 6, -29 + by, 1, 15, LIT);
   dial(x + 3, -18 + by);
+}
+/** 加特林's arm, low in front: under the hands, or it would hide the two cannons and the fist (playtest 217). */
+export function suitGatling(x: number, by: number): void {
+  x = Math.round(x); const n = kick('gatling'), [gx, gz] = ARM_MOUTH.gatling, on = armsNow().some((r) => r.k === 'gatling'), spin = on ? Math.floor(game.atime * 40) % 3 : 0;
   // 加特林: six barrels in a bundle, turning as it fires
   const u = gx - 31 - n, v = -gz - 4; arm(x - 8, -24 + by, x - 1, -13 + by, u + 3, v + 3, PLATE);
   tone(u, v - 1, 10, 10, PLATE); px(u + 2, v + 8, 7, 5, LAMP_EDGE); px(u + 10, v, 19, 8, INK_LINE); for (let i = 0; i < 3; i++) px(u + 10, v + i * 3, 19, 2, [LIT, PLATE[0], PLATE[1]][(i + spin) % 3]); px(u + 14, v, 2, 8, LAMP_EDGE); px(u + 25, v, 3, 8, LAMP_EDGE); if (on) px(u + 29, v + 1, 2, 6, FIRE);
