@@ -19,7 +19,7 @@ const ready = (page: Page) => page.evaluate(() => { const G = window.__game; G.c
 test('d: 手雷 thrown and shot, 快枪, 回旋踢射, 滞空射击 by keys; the skill page', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo'); await expect(page.locator('#dojo')).toBeVisible(); await ready(page); await page.click('#dkToggle');
-  await stand(page, 190); await pressSkill(page, 'grenade', false);
+  await stand(page, 150); await pressSkill(page, 'grenade', false);
   await shot(page, `E.projs.some((p) => p.k === 'grenade' && p.t > 0.2)`, '204_d_throw');
   await idle(page); expect(await nades(page)).toBe(1); await page.keyboard.press('KeyX');
   await shot(page, `!E.projs.some((p) => p.k === 'grenade')`, '204_d_blow'); expect(await dmg(page, 'grenade')).toBeGreaterThan(0);

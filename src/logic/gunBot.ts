@@ -18,6 +18,7 @@ import { multiHits } from './skillInfo';
 import { machinesOut, runsLow, woundTo } from './machines';
 import { heroAmmo, ammoSpec } from './ammo';
 import { aimSwap, sinceSwap } from './swap';
+import { captiveWaits } from './props';
 import type { AmmoId, SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
@@ -140,9 +141,17 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
   return true;
 }
 
+/**
+ * Someone still bound whom only a wind-up made up close lets go (大工头's 冲压): from afar he never makes it, and falls first. How
+ * far off to stand to draw it, px; null: nobody bound, no such move, or another class (BACKLOG 213).
+ */
+export function gunLure(b: Mon): number | null {
+  if (!cfg() || !captiveWaits()) return null;
+  const A = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((x) => x.frees && x.reach && !x.safeBack); return A ? A.reach! * 0.8 : null;
+}
 /** Off a boss that is not open: in its row and in reach it shoots from where it stands. True: it did (and stands or walks no farther). */
 export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: number) => void): boolean {
-  const B = cfg(); if (!B) return false;
+  const B = cfg(); if (!B || gunLure(b) !== null) return false;
   const adx = Math.abs(b.x - h.x), edge = adx - b.w / 2;
   const wr = windRoll(h); if (wr) { act('roll', wr); return true; }
   if (rollLoad(h, dir, adx, act)) return true;

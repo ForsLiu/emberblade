@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { collectErrors, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 43: after naming, 选一个职业 — five cards, only 剑士 can be picked; a 后续版本 card does nothing; the save keeps cls.
+// BACKLOG 43: after naming, 选一个职业 — five cards, 剑士 and (BACKLOG 213) 枪手 can be picked; a 后续版本 card does nothing; the save keeps cls.
 const CASES = [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const;
 
 for (const [tag, vp, tap] of CASES) {
@@ -19,7 +19,7 @@ for (const [tag, vp, tap] of CASES) {
     const cards = page.locator('#clsCards [data-cls]');
     await expect(cards).toHaveCount(5);
     await expect(cards.locator('b')).toHaveText(['剑士', '枪手', '魔法师', '刺客', '骑士']);
-    await expect(page.locator('#clsCards .shut .lk')).toHaveText(['后续版本', '后续版本', '后续版本', '后续版本']);
+    await expect(page.locator('#clsCards .shut .lk')).toHaveText(['后续版本', '后续版本', '后续版本']);
     await expect(page.locator('#clsCards [data-cls="swordsman"] .lk')).toHaveCount(0);
     await expect(page.locator('#clsOk')).toHaveText('就选剑士');
     await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'swordsman');
@@ -43,7 +43,7 @@ for (const [tag, vp, tap] of CASES) {
 
     // a 后续版本 card: nothing changes and it cannot be confirmed (the card is aria-disabled, so Playwright needs force to
     // click it at all; the click is still a real one on the card)
-    for (const id of ['gunner', 'mage', 'assassin', 'knight']) {
+    for (const id of ['mage', 'assassin', 'knight']) {
       const card = page.locator(`#clsCards [data-cls="${id}"]`);
       await expect(card).toHaveAttribute('aria-disabled', 'true');
       if (tap) await card.tap({ force: true }); else await card.click({ force: true });
@@ -51,12 +51,16 @@ for (const [tag, vp, tap] of CASES) {
       await expect(page.locator('#clsOk')).toHaveText('就选剑士');
       await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'swordsman');
     }
+    // 枪手, open to all since BACKLOG 213
+    await press('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手'); await press('#clsCards [data-cls="swordsman"]'); await expect(page.locator('#clsOk')).toHaveText('就选剑士');
     if (!tap) {
-      // the keyboard: Right moves the highlight onto 枪手, the pick stays 剑士; Enter confirms 剑士
+      // the keyboard: Right goes to 枪手 and picks it, once more onto 魔法师 (shut): the pick stays; back at 剑士 Enter confirms
       await page.keyboard.press('ArrowRight');
-      await expect(page.locator('#clsCards .focus')).toHaveAttribute('data-cls', 'gunner');
-      await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'swordsman');
-      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'gunner');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('#clsCards .focus')).toHaveAttribute('data-cls', 'mage');
+      await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'gunner');
+      await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
       await expect(page.locator('#clsCards .focus')).toHaveAttribute('data-cls', 'swordsman');
       await page.keyboard.press('Enter');
     } else {

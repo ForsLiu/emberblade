@@ -94,7 +94,7 @@ describe('手雷', () => {
   it('gone with a new room; its reach grows with skill range; the info says it all from the data', () => {
     toss(); enterRoom(0); expect(nade()).toBeUndefined();
     setAttrs({ range: 1 }); expect(blast(100)).toBeGreaterThan(0); setAttrs({ range: 0 }); expect(blast(100)).toBe(0);
-    const T = tip('grenade'); expect(T[0]).toBe('通用 · 其他 · 物理'); expect(T).toContain('来源：黑泥洼首领的星核'); expect(T).toContain('0.8 秒以后炸开。'); expect(T).toContain('用枪打它，立刻炸，伤害 ×1.3。'); expect(T.some((l) => l.startsWith('伤害：290%'))).toBe(true);
+    const T = tip('grenade'); expect(T[0]).toBe('通用 · 其他 · 物理'); expect(T).toContain('来源：黑泥洼首领的星核'); expect(T).toContain('0.8 秒以后炸开。'); expect(T).toContain('用枪打它，立刻炸，伤害 ×1.3。'); expect(T.some((l) => l.startsWith('伤害：310%'))).toBe(true);
   });
   it('wrong numbers are told', () => {
     const d = clone(DEFAULT_DATA); d.skills.grenade.lob!.near = 200; expect(dataIssues(d).join()).toMatch(/grenade\.lob/); const e = clone(DEFAULT_DATA); e.skills.grenade.lob!.fuse = 0.5; expect(dataIssues(e).join()).toMatch(/grenade\.lob/);

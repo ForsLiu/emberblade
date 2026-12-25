@@ -6,12 +6,13 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, save, newSave, W } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
-import { startDojo, tick, update } from '../../src/logic/flow';
+import { enterRoom, resetRun, startDojo, startWell, tick, update } from '../../src/logic/flow';
 import { addPost, clearPosts, endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { go, makeMon } from '../../src/logic/combat';
 import { fillMag, keptForLoad, magNow, thirdKept } from '../../src/logic/gunner';
 import { barPages, tidyLayout } from '../../src/logic/skillbar';
-import { gunPick, resetGunBot } from '../../src/logic/gunBot';
+import { gunLure, gunPick, gunPoke, resetGunBot } from '../../src/logic/gunBot';
+import { offerBoons, shards } from '../../src/logic/boons';
 import { setBot } from '../../src/logic/bot';
 import { setBranch } from '../../src/logic/branch';
 import { heroAmmo, setAmmo } from '../../src/logic/ammo';
@@ -101,6 +102,18 @@ describe('the keys', () => {
 
 it('双枪客\'s bot goes to 黏胶弹 when hurt with several coming', () => {
   setBranch('pistol'); setAmmo('fire'); foe(360); foe(420, 210); run(4); h().hp = h().maxHp * 0.3; for (const k in W.D.skills) if (k !== 'ammo') h().cds[k] = 99; expect(gunPick(h())).toBe('ammo'); h().hp = h().maxHp * 0.3; expect(gunPick(h())).toBe('ammo'); press('ammo'); update(STEP); /* within one step, as the bot does */ expect(heroAmmo()).toBe('glue');
+});
+
+it('a 残光 is taken only from beside it, its card up: a shot from across the room flies past', () => {
+  endDojo(); Object.assign(save, { cls: 'gunner', cleared: 5, finished: true, branch: 'pistol' }); startWell('rogue', 5); W.ents.length = 0; W.projs.length = 0;
+  offerBoons(game.well!, (x, y) => Object.assign(makeMon('skeleton', x, y), { kind: 'prop', hp: 1 }) as Mon); const [e] = shards(), near = W.D.well.gear.boonNear; Object.assign(h(), { x: e.x - near - 60, y: e.y, face: 1, state: 'idle', move: null });
+  for (let i = 0; i < 3; i++) { press('atk'); run(0.5); } expect(game.well!.boons).toEqual([]); expect(shards()).toHaveLength(3);
+  W.ents = shards(); h().x = e.x - near + 6; fillMag(); press('atk'); run(0.4); expect(game.well!.boons).toEqual([e.prop!.who]);
+});
+it('the walking bot stands within reach of 大工头\'s 冲压 while 芬恩 or 莉拉 is bound, and only then', () => {
+  endDojo(); Object.assign(save, { cls: 'gunner', cleared: 3, branch: null }); resetRun(); Object.assign(game, { dungeon: 3 }); enterRoom(W.D.dungeons[3].rooms.length - 1); const b = W.ents.find((e) => e.kind === 'boss') ?? foe(500, 222, 'boss'); b.bid = 'foreman';
+  const bound = W.ents.filter((e) => e.prop?.kind === 'captive'); expect(bound).toHaveLength(2); const lure = gunLure(b)!; expect(lure).toBeLessThan(W.D.bosses.foreman.attacks.stamp.reach!); expect(gunPoke(h(), b, 1, () => {})).toBe(false);
+  for (const c of bound) c.state = 'lit'; expect(gunLure(b)).toBeNull(); for (const c of bound) c.state = 'idle'; save.cls = 'swordsman'; expect(gunLure(b)).toBeNull();
 });
 
 it('stats().branch.still counts the seconds stood on one spot with an enemy up, of `fightT`', () => {

@@ -84,18 +84,16 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     // 王道关: 后续版本, and a click does nothing
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done'); await go('#ovTown button[data-act="depart"]');
     const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await d6.click({ force: true }); await expect(page.locator('#ovSelect')).toHaveClass(/show/);
-    await page.keyboard.press('Escape'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await expect(page.locator('#bLake')).toBeHidden();
+    await go('#ovSelect button[data-act="town"]'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await expect(page.locator('#bLake')).toBeHidden();
 
     // 巡井: the real buttons; floor 1's 残光 by a real shot, the rest by the auto-fighter; home by the lamp
     await go('#ovTown button[data-act="well"]'); await go('.wlRow[data-mode="rogue"] button'); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1);
     await page.evaluate(() => { const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' }); const look = (): void => { if (G.ents.some((e: E) => e.prop?.kind === 'boon')) { G.auto(false); G.speed(1); for (const k in G.inp.held) G.inp.held[k] = false; } else requestAnimationFrame(look); }; look(); });
     await expect.poll(() => page.evaluate(() => window.__game.ents.filter((e: E) => e.prop?.kind === 'boon').length), { timeout: 240_000 }).toBe(3);
     await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state); }), { timeout: 10_000 }).toBe(true);
-    if (!(await st(page)).well.boons.length) {
-      const s = await page.evaluate(() => { const l = window.__game.ents.filter((e: E) => e.prop?.kind === 'boon'); return { x: l[1].x, y: l[1].y }; });
+    { const s = await page.evaluate(() => { const l = window.__game.ents.filter((e: E) => e.prop?.kind === 'boon'); return { x: l[1].x, y: l[1].y }; });
       await walkTo(page, s.x - 34, s.y); await page.evaluate(() => { window.__game.hero.face = 1; }); await pic('shard');
-      if (tap) await page.locator('.b[data-a="atk"]').tap(); else await page.keyboard.press('KeyX', { delay: 60 });
-    }
+      if (tap) await page.locator('.b[data-a="atk"]').tap(); else await page.keyboard.press('KeyX', { delay: 60 }); }
     await expect.poll(async () => (await st(page)).well.boons.length).toBe(1); await pic('well');
     await fastFights(page); await page.evaluate(() => window.__game.auto(true, { style: 'walk' }));
     await expect.poll(async () => (await st(page)).mode, { timeout: 480_000, intervals: [500] }).toBe('result'); await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });

@@ -215,7 +215,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await press('#ovName button[data-act="nameOk"]');
     // 选职业: a 后续版本 card does nothing (aria-disabled, so the real click needs force); 剑士 stays picked and is confirmed
     await expect(page.locator('#ovClass')).toHaveClass(/show/);
-    const shut = page.locator('#clsCards [data-cls="gunner"]');
+    const shut = page.locator('#clsCards [data-cls="mage"]');
     await expect(shut).toHaveAttribute('aria-disabled', 'true');
     if (tap) await shut.tap({ force: true }); else await shut.click({ force: true });
     await expect(page.locator('#ovClass')).toHaveClass(/show/);
