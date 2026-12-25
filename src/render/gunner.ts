@@ -311,7 +311,7 @@ export function drawBullet(p: WaveProj, sx: number): void {
 }
 
 /** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. 双枪客's two (BACKLOG 209): side by side, in the colour of the kind loaded, in 双弹舱 one of each (BACKLOG 220). */
-export function drawMagHud(x: number, y: number): { lit: number; n: number; ace: boolean } | null {
+export function drawMagHud(x: number, y: number): { lit: number; n: number } | null {
   const m = magNow(); if (!m) return null;
   const lit = m.load === null ? m.left : Math.floor(m.load * (m.n + 0.99));
   const ace = aceIn() && m.load === null; // 赌徒 2 件 (BACKLOG 223): the first of them star gold, a glint going round it
@@ -323,5 +323,5 @@ export function drawMagHud(x: number, y: number): { lit: number; n: number; ace:
     if (ace && i === m.n - lit) { const t = 0.5 + 0.5 * Math.sin(game.atime * 9); cx.fillStyle = '#ffd36b'; cx.fillRect(u - 0.8 * S, v - 0.8 * S, 4.6 * S, 4.6 * S); cx.fillStyle = '#fff6d8'; cx.fillRect(u + (0.9 - t * 0.6) * S, v + (0.9 - t * 0.6) * S, (1.2 + t * 1.2) * S, (1.2 + t * 1.2) * S); continue; }
     if (on) { cx.fillStyle = col ? '#fff6d8' : '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
   }
-  return { lit, n: m.n, ace };
+  return { lit, n: m.n };
 }
