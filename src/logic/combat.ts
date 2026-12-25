@@ -36,6 +36,7 @@ import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { suitGuard } from './exosuit';
 import { musterGuard } from './muster';
+import { punchBy } from './colossus';
 import { crackCrystal } from './beetle';
 import { pickCopies } from './shadowCopy';
 import { bentLeft, lampOnBreak, newTide } from './tide';
@@ -152,7 +153,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero && !machineAlone(key)) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero && !machineAlone(key)) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back

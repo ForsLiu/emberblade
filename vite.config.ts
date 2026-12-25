@@ -21,7 +21,7 @@ const noJsonSchema = {
   },
 };
 
-/** The same for z.string()'s own kinds (email, jwt, ip addresses, dates…; BACKLOG 219): each method names its class, so all of them stayed in. The game's strings are plain; without the methods their classes go too. */
+/** The same for z.string()'s own kinds (email, jwt, ip addresses, dates…; BACKLOG 219): each method names its class, so all of them stayed in. The game's strings are plain; without the methods their classes go too (so z.string().email() and the like type-check, but are not there in the built game: do not use them). */
 const noStringKinds = {
   name: 'no-string-kinds', apply: 'build' as const,
   transform(code: string, id: string): { code: string; map: null } | undefined {

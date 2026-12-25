@@ -30,7 +30,7 @@ export function drawArcs(cam: number): void {
 const HOME = 0.3;
 /** Where machine `q` is drawn, px off where it is: on its way into the colossus, or home; null: it is part of it, not drawn at all. */
 export function flight(q: Machine): { dx: number; dy: number } | null {
-  const w = q.way; if (!w) return { dx: 0, dy: 0 }; const age = game.atime - w.at, C = colossusNow();
+  const w = q.way; if (!w) return q.joined ? null : { dx: 0, dy: 0 }; const age = game.atime - w.at, C = colossusNow();
   if (q.joined) { if (!C || age >= C.C.join) return null; const u = (age / C.C.join) ** 2; return { dx: (C.x - q.x) * u, dy: (C.y - 50 - q.y) * u - Math.sin(u * Math.PI) * 30 }; }
   const u = clamp(1 - age / HOME, 0, 1); return { dx: (w.x - q.x) * u, dy: (w.y - 50 - q.y) * u };
 }

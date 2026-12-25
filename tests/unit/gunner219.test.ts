@@ -16,8 +16,8 @@ import { statusOf } from '../../src/logic/status';
 import { castable } from '../../src/logic/possess';
 import { legionNow, machinesOut, machinesUp, runsLow, type Machine } from '../../src/logic/machines';
 import { arcAge, arcs, musterNow } from '../../src/logic/muster';
-import { colossusNow, punchMult } from '../../src/logic/colossus';
-import { awakeNow, awakeStats } from '../../src/logic/awake';
+import { colossusNow, punchBy, punchMult } from '../../src/logic/colossus';
+import { awakeNow, awakeOpen, awakeStats } from '../../src/logic/awake';
 import { gunPick } from '../../src/logic/gunBot';
 import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -116,7 +116,17 @@ describe('总装巨像', () => {
   it('the state over first: it stands its 5 s out; a new room, it comes along; the hero down, it comes apart; another branch, gone', () => {
     let l = build(); awakeNow()!.left = 0.9; run(3); expect(musterNow()).toBeNull(); expect(colossusNow()).not.toBeNull(); run(3); expect(colossusNow()).toBeNull(); expect(l.every((q) => q.left > q.life - 1 && !q.joined)).toBe(true);
     fresh(); l = build(); run(1); hero().hp = 0; hero().dead = true; tick(STEP); expect(colossusNow()).toBeNull(); expect(l.every((q) => !q.joined)).toBe(true); hero().dead = false; fresh(); build(); setBranch('cannon'); run(0.1); expect(colossusNow()).toBeNull();
-    fresh(); endDojo(); Object.assign(save, newSave('gunner'), { started: true, lv: 40, cleared: 5, branch: 'clock' }); game.dungeon = 0; resetRun(); W.ents.length = 0; Object.assign(save, { skills: undefined }); expect(colossusNow()).toBeNull(); expect(() => enterRoom(1)).not.toThrow();
+    fresh(); endDojo(); Object.assign(save, newSave('gunner'), { started: true, lv: 40, cleared: 5, branch: 'clock' }); game.dungeon = 0; resetRun(); W.ents.length = 0; Object.assign(save, { skills: undefined }); W.hero!.maxMp = 1e5; W.hero!.mp = 1e5; for (const k of ['turret', 'muster']) save.bar[k === 'turret' ? 12 : 13] = k; save.flags.awakened = true;
+    cast('turret'); awakeOpen('muster'); W.D.moves.gunner.active = 0; tap('muster'); tick(STEP); expect(colossusNow()).not.toBeNull(); run(1); const [t] = of('turret'); colossusNow()!.fist = { t: 0, by: 1, m: null, x: 999, y: 224 }; W.hero!.x = 700; enterRoom(1);
+    const c = colossusNow()!; expect(c).not.toBeNull(); expect(Math.abs(c.x - W.hero!.x)).toBeLessThanOrEqual(C.behind); expect([c.fist, c.want]).toEqual([null, true]); expect(t.joined).toBe(true); W.ents.length = 0; hero().inv = 99; run(5); expect(colossusNow()).toBeNull(); expect(machinesUp()).toContain(t); expect(t.left).toBeGreaterThan(t.life - 1);
+  });
+});
+
+describe('a boss that stops to talk', () => {
+  it('a punch counts as the move that called it: one owed from before does not, one called since does', () => {
+    /** Whether the punch of a 上踢 (well short of him) before or after he stopped is an answer to him. */
+    const at = (after: boolean): boolean => { fresh(); cast('turret'); muster(); W.D.moves.gunner.active = 0; tap('muster'); run(1.5); const b = boss(440); if (!after) tap('kick'); b.pc = hero().cast; if (after) tap('kick'); let hit = false; for (let i = 0; i < 40; i++) { for (const q of small()) q.left = 0; Object.assign(b, { state: 'pause', st: 1, x: 440 }); tick(STEP); hit ||= lost(b) > 0; } expect(hit).toBe(true); return !!b.struck; };
+    expect(at(false)).toBe(false); expect(at(true)).toBe(true); expect(punchBy()).toBeNull();
   });
 });
 

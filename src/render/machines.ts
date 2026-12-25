@@ -4,6 +4,7 @@
 import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
 import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
 import { flight } from './muster';
+import { musterNow } from '../logic/muster';
 import { ARM_MOUTH, armsHeld, armsNow } from '../logic/exosuit';
 import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
@@ -109,10 +110,10 @@ export function drawMachinesHud(x: number, y: number): { n: number; shown: numbe
   const n = legionAll(), all = machinesOut().slice(0, SHOWN); if (!n) return null;
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
-    const u = x + i * 8.5, low = runsLow(q); cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
+    const u = x + i * 8.5, low = runsLow(q), full = !!q.joined || !!musterNow(); /* 总动员: none runs down */ cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
     R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
     ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') R(u + c, y + j, 1.02, 1.02, low && (q.t * 1.6) % 1 < 0.5 ? FIRE : j < 2 ? '#f0d38a' : '#c9a24a'); });
-    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : '#c9a24a'); cx.globalAlpha = 1;
+    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, full ? 7 : 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : full ? GOLD : '#c9a24a'); cx.globalAlpha = 1;
   });
   return { n, shown: all.length, low: all.filter((q) => q.off === null && runsLow(q)).length, end: x + all.length * 8.5 };
 }

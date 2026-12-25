@@ -79,7 +79,7 @@ export function striking<T>(f: () => T): T { S.mine = true; try { return f(); } 
 export function machineMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.machine; if (!M || t < M.t || S.cast === h.cast) return;
   S.cast = h.cast;
-  for (let i = 0, n = howMany(M); i < n; i++) musterLands(setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), M.kind === 'windup' && n > 1 ? clamp(h.y + (i - (n - 1) / 2) * 16, ROOM.top, ROOM.bot) : h.y, undefined, i)); sfx('windkey');
+  for (let i = 0, n = howMany(M); i < n; i++) musterLands(setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), M.kind === 'windup' && n > 1 ? clamp(h.y + (i - (n - 1) / 2) * (musterNow()?.row ?? 0), ROOM.top, ROOM.bot) : h.y, undefined, i)); sfx('windkey');
 }
 function setDown(h: Hero, M: MachineSpec, src: string, x: number, y: number, stay?: true, i = 0): Machine {
   const q: Machine = { M, src, cast: h.cast, x, y, face: stay ? 1 : h.face, ...(stay ? { stay } : {}), left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, wound: -Infinity, by: -1, quick: 0, volley: null, burst: null, z: M.kind === 'bee' ? 12 : 0, i, off: null, dive: null, grab: null, fist: null, rang: -Infinity, shot: null };
@@ -105,7 +105,7 @@ export function standTurrets(h: Hero, at: [number, number][]): void {
 
 /** Each step (game time): springs run down, a 发条兵 runs, a 炮台 turns and fires. One whose spring is out falls apart. */
 export function machineTick(h: Hero, dt: number): void {
-  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + machinesUp().length * dt) / t; b.machineT = t; }
+  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + legionNow() * dt) / t; b.machineT = t; }
   const hit = S.hit; S.hit = null; if (!S.all.length) return;
   for (const q of [...S.all]) {
     q.t += dt; if (q.joined) continue; if (q.off !== null) { q.off -= dt; if (q.off <= 0) { q.off = null; sfx('windkey'); } continue; } // 超载: its spring rests with it

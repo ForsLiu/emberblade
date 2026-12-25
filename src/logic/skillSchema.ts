@@ -89,10 +89,10 @@ const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).
 const Carpet = z.object({ base: num.int().min(2), per: num.positive(), t: num.positive(), every: num.positive(), near: num.min(0), far: num.positive(), blast: BlastSpec, last: BlastSpec }).strict().refine((c) => c.near < c.far, '地毯轰炸要 near < far');
 /**
  * 总动员 (BACKLOG 219, logic/muster.ts): an arc joins each machine to the `links` nearest to it, no more than `near` px off; at each skill it strikes (`arc.hit`) whoever is within `half` px of it
- * on the floor and under `top` px, and is bright for `show` s; `small`: the little 发条兵's blow. One use sets down `windups` 发条兵, `bees` 旋翼蜂; `land`: a 炮台's coming down;
+ * on the floor and under `top` px, and is bright for `show` s; `small`: the little 发条兵's blow. One use sets down `windups` 发条兵, `row` px apart, `bees` 旋翼蜂; `land`: a 炮台's coming down;
  * `back`: 超载's are whole again after that many s.
  */
-const Muster = z.object({ near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
+const Muster = z.object({ near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), row: num.min(0), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
 /**
  * 总装巨像 (BACKLOG 219, logic/colossus.ts): put together in `join` s, it stands `behind` px behind the hero for `time` s; a punch every `every` s at most, down `wind` s after it is called, on the nearest enemy up to
  * `reach` px in front and `depth` px off the row (nobody: `plain` px in front): × (`mult` + `per` × the machines in it).
