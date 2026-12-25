@@ -8,8 +8,8 @@ import { wideK1, WIDE } from './wide';
 interface Cut { w: number; h: number; n?: number; x?: number; y?: number; tn?: number; tx?: number; ty?: number; shade?: 'left' | 'foot' }
 const CUTS: Record<string, Cut> = {
   small: { w: 462, h: 174, n: 3, x: 196, y: 111, tn: 4, tx: -5, ty: -10, shade: 'left' },
-  header: { w: 920, h: 430, n: 3, x: 128, y: 77, tn: 6, tx: 4, ty: 70, shade: 'left' },
-  main: { w: 1232, h: 706, n: 3, x: 40, y: 0, tn: 8, tx: 20, ty: 30, shade: 'left' },
+  header: { w: 920, h: 430, n: 3, x: 158, y: 77, tn: 5, tx: 0, ty: 84, shade: 'left' },
+  main: { w: 1232, h: 706, n: 3, x: 54, y: 0, tn: 8, tx: 20, ty: 30, shade: 'left' },
   tall: { w: 748, h: 896, n: 3, x: 206, y: 2, tn: 7, tx: 104, ty: 579, shade: 'foot' },
   cover: { w: 600, h: 900, n: 3, x: 230, y: 2, tn: 7, tx: 30, ty: 583, shade: 'foot' },
   hero: { w: 3840, h: 1240, n: 5, x: -WIDE.side, y: 6 },

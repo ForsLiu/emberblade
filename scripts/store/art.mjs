@@ -7,11 +7,13 @@ export const KEYS = {
   async K5(s) {
     await s.open(upTo(2, 13)); await s.enter(2, 2);
     await s.run(() => { const G = window.__game; for (const e of G.ents) if (e.kind !== 'prop') e.remove = true; G.game.wave = 99; }); // 哈罗德 is not there yet
-    await s.run(() => { Object.assign(window.__game.hero, { x: 690, y: 230, face: 1 }); window.__game.game.camX = 480; });
+    await s.run(() => { Object.assign(window.__game.hero, { x: 690, y: 236, face: 1 }); window.__game.game.camX = 480; });
+    await s.run(() => { delete window.__game.D.dungeons[2].cage; }); await s.bring({ behind: s.cage }); // the cage lying there, painted for this picture (paint/cage.ts)
   },
   async K6(s) {
-    const save = upTo(8, 35, 'saint'); await s.open({ ...save, flags: { ...save.flags, awakened: false } });
+    const save = upTo(8, 35, 'rune'); await s.open({ ...save, flags: { ...save.flags, awakened: false } });
     await s.run(() => { const G = window.__game; G.lake(); G.auto(true); }); await s.when((G) => G.state().lake?.show >= 2.72); await s.hold(); await s.quiet();
+    await s.bring({ share: 0.8, light: () => { window.__game.game.lake.phase = 'done'; } }); // the light stands behind him: his face and the mark are seen
   },
   async K7(s) {
     await s.open({ ...upTo(5, 20, 'blood'), finished: false }); await s.run(() => window.__game.gate()); await s.when((G) => !!G.state().gate && G.game.time > 0.3); await s.hold();

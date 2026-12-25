@@ -47,7 +47,7 @@ function paintDeck(): void {
   dither(0, 252, VW, 18, '#0b0d18', 0.45); dither(0, 262, VW, 8, '#0b0d18', 0.7);
 }
 
-/** The far bars of the cage, and its near ones in front of the star's light: dark gold ribs, a floor, a pointed crown; the door swung open to the upper right. */
+/** The far bars of the cage, and its near ones in front of the star's light: dark gold ribs, a floor, a pointed crown; the door swung open to the right. */
 function cage(near: boolean): void {
   const { x, y, w, h } = CAGE, top = y - h, foot = y + h, c: Ramp = near ? GOLD : ['#8a7048', '#6e5836', '#453723'];
   const bow = (k: number): void => { let last: [number, number] | null = null; for (let i = 0; i <= 16; i++) { const u = i / 16, q = Math.min(1, Math.sin(Math.min(1, u * 1.7) * Math.PI / 2)), p: [number, number] = [x + k * w * q, top + 8 + u * (h * 2 - 14)]; if (last) limb(...last, ...p, near ? 2 : 1, near ? 2 : 1, c); last = p; } };
@@ -56,9 +56,10 @@ function cage(near: boolean): void {
   if (!near) { ell(x, foot - 5, w - 1, 5, '#3a2f22'); return; }
   px(x - w, foot - 6, w * 2, 2, GOLD[1]); for (let i = -2; i <= 2; i++) poly([[x + i * 11 - 3, foot - 2], [x + i * 11 + 3, foot - 2], [x + i * 11, foot + 6]], GOLD[2]);
   poly([[x - 8, top + 10], [x, top - 4], [x + 8, top + 10]], GOLD[1]); poly([[x, top - 4], [x + 8, top + 10], [x + 2, top + 10]], GOLD[2]); ell(x, top - 5, 3, 3, GOLD[0]);
-  // the door: hinged at the top right, thrown up out of the star's way
-  const d: [number, number][] = [[x + 7, top + 9], [x + 18, top - 22], [x + 39, top - 14], [x + 28, top + 14]]; d.forEach((p, i) => limb(...p, ...d[(i + 1) % 4], 2, 2, GOLD)); for (const k of [0.33, 0.67]) limb(d[0][0] + (d[1][0] - d[0][0]) * k, d[0][1] + (d[1][1] - d[0][1]) * k, d[3][0] + (d[2][0] - d[3][0]) * k, d[3][1] + (d[2][1] - d[3][1]) * k, 1, 1, GOLD);
-  for (const [a, b, c1, d1] of [[2, 1, 11, -1], [5, 8, 10, 9]]) limb(x + a, top + b, x + c1, top + d1, 4, 4, GOLD); // its two hinges, on the crown
+  // the door, as high as the walls: it hangs by three hinges on the cage's right post and stands wide open, seen half from its side
+  const post = (v: number): [number, number] => { const u = 0.3 + v * 0.62; return [x + w * Math.min(1, Math.sin(Math.min(1, u * 1.7) * Math.PI / 2)), top + 8 + u * (h * 2 - 14)]; }, out = (v: number, k: number): [number, number] => { const [a, b] = post(v); return [a + 2 + k * 23, b + k * 6 - Math.sin(k * Math.PI) * 2]; };
+  for (const k of [0, 0.33, 0.67, 1]) limb(...out(0, k), ...out(1, k), k % 1 ? 1 : 2, k % 1 ? 1 : 2, GOLD); for (const v of [0, 0.5, 1]) for (let i = 0; i < 6; i++) limb(...out(v, i / 6), ...out(v, (i + 1) / 6), 2, 2, GOLD);
+  for (const v of [0.08, 0.5, 0.92]) { const [a, b] = post(v); px(a - 2, b - 2, 6, 4, GOLD[0]); px(a - 2, b + 1, 6, 1, GOLD[2]); }
 }
 /** The four chains the cage hangs by, out of the top of the picture. */
 function chains(): void { for (const [a, b] of [[-44, -7], [-16, -3], [16, 3], [44, 7]]) for (let i = 0; i <= 60; i += 3) { const u = i / 60; if (i % 2) px(CAGE.x + a + (b - a) * u, u * (CAGE.y - CAGE.h), 1, 3, GOLD[1]); else px(CAGE.x + a + (b - a) * u - 1, u * (CAGE.y - CAGE.h), 3, 2, GOLD[2]); } }
