@@ -104,8 +104,13 @@ describe('the three it takes', () => {
 });
 
 describe('the data against SPEC\'s table', () => {
-  const spec = fs.readFileSync('SPEC.md', 'utf8'), from = spec.indexOf('**影子放出来的招**');
-  const rows = Object.fromEntries(spec.slice(from, spec.indexOf('\n\n- ', from)).split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1)).map((c) => [c[0], c]));
+  const spec = fs.readFileSync('SPEC.md', 'utf8'), table = (title: string, end: string): string => { const from = spec.indexOf(title); return spec.slice(from, spec.indexOf(end, from)); };
+  // the 剑士's 19 (M6) and the 枪手's 18 (M8, BACKLOG 225), the same columns
+  const rows = Object.fromEntries([table('**影子放出来的招**', '\n\n- '), table('**影子放枪手的招**', '\n\n`copyDefault`')].flatMap((t) => t.split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1))).map((c) => [c[0], c]));
+  it('a row for every one of them, its wind-up (in rage), its multiplier; each three is a branch\'s own', () => {
+    expect(Object.keys(rows).sort()).toEqual(ALL.map((k) => DEFAULT_DATA.skills[k].name).sort());
+    for (const k of ALL) { const A = C[k], r = rows[DEFAULT_DATA.skills[k].name]; expect([r[2], +r[4].split('（')[0], +(/（([\d.]+)/.exec(r[4])?.[1] ?? r[4]), +/×([\d.]+)/.exec(r[7])![1], r[5]], k).toEqual([A.part, A.wind, A.rageWind, A.hit.mult, A.delay ? expect.stringMatching(new RegExp(`^${A.delay}`)) : r[5]]); expect(r[3]).toContain(A.do); }
+  });
   for (const k of ALL) it(`${DEFAULT_DATA.skills[k].name}: its reach`, () => {
     const A = C[k], range = rows[DEFAULT_DATA.skills[k].name][6], n = (re: RegExp): number => +(re.exec(range)?.[1] ?? NaN);
     if (A.do === 'box') {
@@ -124,7 +129,8 @@ describe('the data against SPEC\'s table', () => {
     const at = (k: string) => [C[k].from, C[k].marks!.map((m) => m[0]), C[k].stagger ?? 0];
     expect(at('meteor')).toEqual(['hero', [0, -70, 70], 0.15]); expect(at('guillotine')).toEqual(['hero', [0], 0]); expect(at('iceCircle')).toEqual(['hero', [0], 0]);
     expect(at('fireCircle')).toEqual(['self', [80, 170, 260], 0.25]); expect(at('plagueCircle')).toEqual(['hero', [-60, 60], 0]); expect(at('requiem')).toEqual(['hero', [0, -110, 110], 0]);
-    expect([C.meteor.land, C.guillotine.land].every((v) => !!v)).toBe(true);
+    expect(at('grenade')).toEqual(['hero', [0, -70, 70], 0.15]); expect(at('mortar')).toEqual(['hero', [0, -84, 84, -168, 168], 0.15]); expect(at('turret')).toEqual(['self', [80, 170, 260], 0.25]); expect(at('overload')).toEqual(['hero', [0, -110, 110], 0]); expect(at('hover')).toEqual(['hero', [0, -70, 70], 0.15]);
+    expect([C.meteor.land, C.hover.land, C.guillotine.land].every((v) => !!v)).toBe(true);
   });
   it('wrong data is told: `land` with the first spot elsewhere, `hold` on no swing, a copy named as an own move', () => {
     const bad = (f: (b: typeof S) => void): string => { const D = clone(DEFAULT_DATA); f(D.bosses.shadow); return dataIssues(D).join(); };
@@ -142,7 +148,7 @@ function tryAt(mv: string, dx: number, dy: number, rage = false): { hit: boolean
   expect(t, mv).toBeLessThan(8); return { hit: h.hp < hp };
 }
 
-describe('the 19 copied moves: what is warned of (or drawn) is what hits', () => {
+describe('the 37 copied moves: what is warned of (or drawn) is what hits', () => {
   for (const mv of ALL) {
     const A = C[mv], name = DEFAULT_DATA.skills[mv].name, w = 16 / 2;
     it(`${name}: just inside its reach (0.97) hits, just outside (1.03) does not`, () => {
@@ -177,7 +183,7 @@ describe('the 19 copied moves: what is warned of (or drawn) is what hits', () =>
     expect(tryAt('fireCircle', 125, 0).hit).toBe(false); expect(tryAt('fireCircle', 170, 0).hit).toBe(true); expect(tryAt('plagueCircle', 0, 0).hit).toBe(false);
   });
   it('坠星斩 and 断头台: it comes down on the first circle as that goes off, and stays there', () => {
-    for (const mv of ['meteor', 'guillotine']) {
+    for (const mv of ['meteor', 'guillotine', 'hover']) {
       const b = duel(mv, { at: 200 }); tick(STEP); let top = 0, down = false;
       run(4, () => { pin(60); top = Math.max(top, b.z); if (b.mk[0].done && !down) { down = true; expect([b.x, b.y, b.z]).toEqual([320, 222, 0]); } return b.state === 'recover'; });
       expect(top).toBeGreaterThan(80); expect(down).toBe(true); expect(b.x).toBeCloseTo(320, 0);

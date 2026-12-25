@@ -76,6 +76,9 @@ describe('attack data (BACKLOG 19)', () => {
       'shadow+rise:sweep', 'shadow+meteor:area', 'shadow+spin:sweep', 'shadow+arc:projectile', 'shadow+cleave:sweep', 'shadow+drain:line', 'shadow+frenzy:screen',
       'shadow+bloodRush:line', 'shadow+guillotine:area', 'shadow+iceCircle:area', 'shadow+fireCircle:area', 'shadow+plagueCircle:area', 'shadow+requiem:area',
       'shadow+deathKnight:line', 'shadow+draw:line', 'shadow+slash:line', 'shadow+rift:line', 'shadow+flurry:sweep', 'shadow+wheel:sweep',
+      // the 枪手's 18 (BACKLOG 225)
+      'shadow+kick:sweep', 'shadow+scatter:sweep', 'shadow+grenade:area', 'shadow+fanfire:line', 'shadow+bigShot:projectile', 'shadow+flamer:sweep', 'shadow+vent:sweep', 'shadow+gatling:line', 'shadow+mortar:area',
+      'shadow+starCannon:line', 'shadow+windup:line', 'shadow+turret:area', 'shadow+overload:area', 'shadow+spinKick:sweep', 'shadow+hover:area', 'shadow+gunDance:sweep', 'shadow+twinRun:line', 'shadow+deadeye:line',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });

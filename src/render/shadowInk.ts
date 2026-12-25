@@ -11,6 +11,7 @@ import type { Mark, Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawTo, ell, g, px, setShades, setTint, tintColor } from './gfx';
 import { saintSword } from './saint';
+import { GUN_BURST, gunFalls, gunLine, runTrail } from './shadowGuns';
 
 export const INK = '#0b0d18', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
 
@@ -69,7 +70,8 @@ export function wheelSweep(k: number, box: readonly number[]): void {
 /** Behind a charge, facing right, `gone` px run: 拔刀术 a dead straight thin line all the way back, 饮血突进 ink scattered in drops. */
 export function dashTrail(mv: string, gone: number, fade: number): void {
   g.save(); const a = g.globalAlpha * fade;
-  if (mv === 'draw') {
+  if (mv === 'twinRun') { g.globalAlpha = a; runTrail(gone); }
+  else if (mv === 'draw') {
     const x0 = -gone, x1 = 40;
     g.globalAlpha = a * 0.55; g.fillStyle = SMOKE; g.beginPath(); g.moveTo(x0, -58); g.lineTo(x1, -65); g.lineTo(x1, -51); g.closePath(); g.fill();
     g.globalAlpha = a; px(x0, -60, x1 - x0, 5, INK); px(x0, -59, x1 - x0, 3, CYAN); px(x0 + gone * 0.4, -58, x1 - x0 - gone * 0.4, 1, CYAN_L);
@@ -84,7 +86,7 @@ export function dashTrail(mv: string, gone: number, fade: number): void {
 /** Behind everyone. 轮斩's sweeps; 裂空波: over the strip that hits (drawn as before), a crescent as tall as the shadow standing on it, from the sword to the wall. */
 export function drawRifts(cam: number): void {
   for (const e of W.ents) if (e.kind === 'boss' && e.copies && !e.dead) {
-    for (const b of e.echo?.on ? [e, e.echo.g] : [e]) { const h = STANDS[b.mv], A = h && b.state === 'act' ? moveOf(b, b.mv) : undefined; if (A) moon(b, A, cam, h); else sweep(b, cam); }
+    for (const b of e.echo?.on ? [e, e.echo.g] : [e]) { const h = STANDS[b.mv], A = h && b.state === 'act' ? moveOf(b, b.mv) : undefined; if (A) moon(b, A, cam, h); else { sweep(b, cam); gunLine(b, cam); } }
   }
 }
 /** 轮斩's ink on the floor layer while its blow is out, and thinning just after. */
@@ -116,21 +118,21 @@ let seen: { m: Mark; k: string; r: number }[] = [];
 const out: { m: Mark; k: string; r: number; at: number }[] = [];
 /** How long a burst stands (s). */
 const STAND = 0.5;
-const CIRCLES = new Set(['iceCircle', 'fireCircle', 'plagueCircle', 'requiem']);
 /** The bursts standing now (tests). */
 export const burstsOut = (): readonly { k: string; at: number }[] => out;
-/** On the floor, behind the actors: what each of 灵阵师's circles sends up where it goes off. */
+/** On the floor, behind the actors: what each of 灵阵师's circles (and the 枪手's, BACKLOG 225) sends up where it goes off, and what comes down on it before. */
 export function drawInkBursts(cam: number): void {
   const now: typeof seen = [], t = game.atime;
-  for (const e of W.ents) if (e.kind === 'boss' && e.copies) for (const b of e.echo ? [e, e.echo.g] : [e]) if (CIRCLES.has(b.mv) && (b.state === 'wind' || b.state === 'act')) for (const m of b.mk) if (!m.done) now.push({ m, k: b.mv, r: moveOf(b, b.mv)?.radius ?? 0 });
+  for (const e of W.ents) if (e.kind === 'boss' && e.copies) for (const b of e.echo ? [e, e.echo.g] : [e]) if (burstOf(b.mv) && (b.state === 'wind' || b.state === 'act')) { gunFalls(b, cam); for (const m of b.mk) if (!m.done) now.push({ m, k: b.mv, r: moveOf(b, b.mv)?.radius ?? 0 }); }
   for (const s of seen) if (s.m.done) out.push({ ...s, at: t });
   seen = now;
   for (let i = out.length - 1; i >= 0; i--) { const age = t - out[i].at; if (age > STAND || age < 0) out.splice(i, 1); }
-  for (const q of out) { g.save(); g.translate(Math.round(q.m.x - cam), Math.round(q.m.y)); BURST[q.k](q.r, (t - q.at) / STAND); g.restore(); }
+  for (const q of out) { g.save(); g.translate(Math.round(q.m.x - cam), Math.round(q.m.y)); burstOf(q.k)!(q.r, (t - q.at) / STAND); g.restore(); }
 }
 /** Ink filled, the cold edge round it. */
-function inked(path: () => void, fill = INK): void { g.lineJoin = 'round'; g.beginPath(); path(); g.closePath(); g.strokeStyle = CYAN; g.lineWidth = 2.5; g.stroke(); g.fillStyle = fill; g.fill(); }
+export function inked(path: () => void, fill = INK): void { g.lineJoin = 'round'; g.beginPath(); path(); g.closePath(); g.strokeStyle = CYAN; g.lineWidth = 2.5; g.stroke(); g.fillStyle = fill; g.fill(); }
 const up = (u: number): number => Math.min(1, u * 5) * (1 - Math.max(0, u - 0.6) / 0.4);
+const burstOf = (k: string): ((r: number, u: number) => void) | undefined => BURST[k] ?? GUN_BURST[k];
 /** By skill: `r` the circle's radius, `u` 0 to 1 of its time. */
 const BURST: Record<string, (r: number, u: number) => void> = {
   // 冰: spikes standing up out of the floor, the tallest in the middle, each with a lit side

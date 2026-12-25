@@ -8,17 +8,24 @@ import { collectErrors, openGame, press, SHOTS, VIEWPORTS } from './helpers';
 // against three up close, by the walking bot, no console error.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const HOLE = 10;
+const GUN = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'gunner').weapon as number;
+/** The same save as a 枪手's: their first gun in hand. */
+const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
 const SKILLS = {
   blood: ['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', 'bloodRush', 'guillotine'],
   rune: ['iceCircle', 'fireCircle', 'plagueCircle', 'requiem', 'deathKnight'],
   saint: ['draw', 'slash', 'rift', 'flurry', 'wheel'],
+  // the 枪手's 18 (BACKLOG 225)
+  cannon: ['bigShot', 'flamer', 'vent', 'gatling', 'mortar', 'starCannon', 'kick', 'scatter'],
+  clock: ['windup', 'turret', 'overload', 'grenade', 'fanfire'],
+  pistol: ['spinKick', 'hover', 'gunDance', 'twinRun', 'deadeye'],
 } as const;
-const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'] } as const;
+const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], cannon: ['bigShot', 'mortar', 'gatling'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'] } as const;
 
 /** Into 天洞's boss room by the real buttons, the save having cast `uses` (one of version 2: from an older one the other branches' casts are dropped, BACKLOG 190); the shadow down and its lines over. */
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
   await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch, uses });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(['cannon', 'clock', 'pistol'].includes(branch) ? GUNNER : {}), branch, uses });
   await openGame(page);
   await press(page, '#tCont', false); await press(page, '#ovTown button[data-act="depart"]', false);
   await page.locator(`#dgList button[data-dg="${HOLE}"]`).scrollIntoViewIfNeeded(); await press(page, `#dgList button[data-dg="${HOLE}"]`, false);
@@ -44,7 +51,7 @@ const stepUntil = (page: Page, cond: string): Promise<void> => page.evaluate((c)
 }), cond);
 const shot = async (page: Page, name: string): Promise<void> => { await page.waitForTimeout(60); await page.locator('#cv').screenshot({ path: `${SHOTS}/165_${name}.png` }); };
 
-for (const branch of ['blood', 'rune', 'saint'] as const) {
+for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const) {
   test(`${branch}: 你的影子 takes the three cast most; each copied skill's wind-up, stroke and 慢半拍; a fight`, async ({ browser }) => {
     test.setTimeout(180_000);
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, `${branch} `);
@@ -53,7 +60,7 @@ for (const branch of ['blood', 'rune', 'saint'] as const) {
     expect((await page.evaluate(() => window.__game.state())).shadow).toMatchObject({ copies: [...three], echo: null });
 
     for (const mv of SKILLS[branch]) {
-      const A = await page.evaluate((m) => window.__game.D.bosses.shadow.copies[m], mv), dx = Math.max(84, (A.minReach ?? 0) + 40);
+      const A = await page.evaluate((m) => window.__game.D.bosses.shadow.copies[m], mv), dx = Math.max(Math.min(84, (A.reach ?? 99) - 8), (A.minReach ?? 0) + 40);
       await play(page, mv, dx, 1);
       if (mv === three[0]) { await stepUntil(page, `e.mv === '${mv}' && e.st > 0.2`); expect(await page.evaluate(() => window.__game.nums.filter((n: { kind: string }) => n.kind === 'copy').map((n: { v: string }) => n.v))).toEqual([await page.evaluate((m) => window.__game.D.skills[m].name, mv)]); await shot(page, `${mv}_name`); }
       await stepUntil(page, `e.mv === '${mv}' && e.state === 'wind' && e.st > ${A.wind * 0.75}`); await shot(page, `${mv}_wind`);
