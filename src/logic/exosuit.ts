@@ -86,12 +86,12 @@ export function armPresses(h: Hero): SkillKey[] {
   if (!S.want.length) return []; S.want = S.want.filter((q) => game.atime - q.at < BUF_T && isArm(q.k));
   if (!FREE.has(h.state)) return []; const l = S.want.map((q) => q.k); S.want = []; return l;
 }
-/** Skill `k`, paid for (logic/hero.ts useSkill), goes to its arm. False: no arm's now, the hero does it himself. */
-export function armFire(h: Hero, k: SkillKey): boolean {
+/** Skill `k`, paid for (logic/hero.ts useSkill), goes to its arm; `follow`: a set's second one (炮匠 2 件, BACKLOG 221), not another use. False: no arm's now, the hero does it himself. */
+export function armFire(h: Hero, k: SkillKey, follow = false): boolean {
   const U = suitNow(), sk = skillSpec(k); if (!U || !sk || !isArm(k)) return false;
   S.last = newestCast(h) + 1e-4; // later than the hero's last move, earlier than the next: a number of its own
-  S.runs.push({ k, d: bigMove(setMove(k, sk), rangeK(k)), cast: S.last, t: 0, hitDone: new Set(), multiT: 0, ticks: 0 });
-  recordUse(k); hooks.moveStarted(k); recordReact(k); return true;
+  S.runs.push({ k, d: bigMove(setMove(k, follow ? { ...sk, again: true } as MoveSpec : sk), rangeK(k)), cast: S.last, t: 0, hitDone: new Set(), multiT: 0, ticks: 0 });
+  if (!follow) { recordUse(k); hooks.moveStarted(k); recordReact(k); } return true;
 }
 
 /** Runs `f` with the hero's move being arm `r`'s: every blow in it is that skill's. */

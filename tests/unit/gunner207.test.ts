@@ -61,7 +61,7 @@ describe('过热', () => {
     for (const k of ['bigShot', 'flamer']) { expect(heatLocks(k)).toBe(true); expect(castable(k)).toBe(false); hero().cds[k] = 0; const mp = hero().mp; press(k as 'atk'); tick(STEP); expect(hero().mkey).toBeNull(); expect(hero().cds[k]).toBe(0); expect(hero().mp).toBeGreaterThanOrEqual(mp); }
     expect(castable('kick')).toBe(true); expect(castable('vent')).toBe(true); expect(heatLocks('turret')).toBe(false);
     const a = heat(), l = heatNow()!.lock; expect(a).toBeCloseTo(100 * l / H.lock, 5); run(1); expect(heat()).toBeCloseTo(a - 100 / H.lock, 0);
-    run(2.2); expect(heatNow()).toEqual({ v: 0, max: 100, lock: 0 }); cast('bigShot'); expect(heat()).toBeCloseTo(38, 5);
+    run(2.2); expect(heatNow()).toEqual({ v: 0, max: 100, lock: 0, red: 0 }); cast('bigShot'); expect(heat()).toBeCloseTo(38, 5);
   });
   it('the fire that fills it burns on to its end, without heating', () => {
     const m = foe(350); setHeat(90); press('flamer' as 'atk'); let ticks = 0, hp = m.hp; for (let i = 0; i < 100; i++) { tick(STEP); m.x = 350; if (m.hp < hp - 1) ticks++; hp = m.hp; }
@@ -92,7 +92,7 @@ describe('排热冲击', () => {
   });
   it('locked, it counts as half the heat with no bonus, and frees the 重火器 at once', () => {
     fresh(); const m = foe(340); setHeat(99.9); cast('bigShot'); m.x = 340; m.y = 224; m.z = 0; expect(heatNow()!.lock).toBeGreaterThan(0); const hp = m.hp; cast('vent'); const half = hp - m.hp;
-    expect(half / vented(0)).toBeCloseTo(3.25, 0); fresh(); setHeat(99.9); cast('bigShot'); cast('vent'); expect(heatNow()).toEqual({ v: 0, max: 100, lock: 0 }); expect(castable('flamer')).toBe(true);
+    expect(half / vented(0)).toBeCloseTo(3.25, 0); fresh(); setHeat(99.9); cast('bigShot'); cast('vent'); expect(heatNow()).toEqual({ v: 0, max: 100, lock: 0, red: 0 }); expect(castable('flamer')).toBe(true);
   });
   it('is only 重炮手\'s', () => { setBranch(null); press('vent' as 'atk'); tick(STEP); expect(hero().mkey).toBeNull(); });
 });

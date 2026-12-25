@@ -8,6 +8,7 @@ import { mpCost } from './blood';
 import { skillCd } from './sets';
 import { heatFire, heatLocks } from './heat';
 import { spinShot } from './gunner';
+import { emberShot } from './cannonGear';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
@@ -29,7 +30,7 @@ export function holdStep(e: Hero, d: MoveSpec, t: number, mdt: number): void {
   if (S.cast !== e.cast) { Object.assign(S, { cast: e.cast, n: 0, goal: wish && game.atime - wish.at < 0.5 ? wish.secs : null }); wish = null; }
   e.cds[k] = skillCd(k, W.D.skills[k].cd);
   if (t > 1) e.mp = Math.max(0, e.mp - mpCost(k) * mdt); // the first second was paid as it began
-  while (t >= H.from + S.n * H.every - 1e-9 && !heatLocks(k)) { S.n++; spinShot(e, H.shot, S.n); heatFire(e, k, H.every); }
+  while (t >= H.from + S.n * H.every - 1e-9 && !heatLocks(k)) { S.n++; spinShot(e, emberShot(e, k, H.shot), S.n); heatFire(e, k, H.every); }
 }
 /** Past its shortest, it still goes on: the key is down (a bot: its time is not over), there is mana, the 重火器 are not locked. */
 export function goesOn(e: Hero, d: MoveSpec): boolean {

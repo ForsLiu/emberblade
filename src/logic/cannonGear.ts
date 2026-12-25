@@ -1,0 +1,103 @@
+// 重炮手's own gear (BACKLOG 221, SPEC M8 枪手的套装和史诗, docs/CLASS.md 重炮手 专属装备):
+// - 攻城营 (加特林): 2 件 it turns with the arrows and walks × `pace` (logic/setMoves.ts setMove); 3 件 with the heat at `ember.from` or
+//   more its bullets burn; 5 件 full, the heat glows (烧红) for `red.time` s before it locks (logic/heat.ts).
+// - 炮匠 (加农炮): 2 件 within `again.within` s of the shot the key fires once more: no mana, the cooldown stays the first one's;
+//   3 件 the shell hops on `skip.dist` px from where it went off and goes off again, × `skip.mult`.
+// - 焚城 (火焰喷射器): the floor it licks burns on for `life` s; whoever stands on it has the burn put on again every `every` s. That is
+//   跟出来的伤害: counted under the gun's name.
+// - 闷雷 (排热冲击): the heat let go is pressed into the barrel: for `hold` s the next 加农炮 or 星光炮 × (1 + `mult` h), its blast or its
+//   depth × (1 + `size` h); h as 排热冲击 went by it (half while locked, all of it glowing).
+// All but 焚城's are the skill itself. Numbers: data/sets.json, data/epics.json.
+import { W, sfx } from './state';
+import { clamp } from './util';
+import { inert, ROOM } from './consts';
+import { afflict } from './afflict';
+import { epicName, epicNow, skillBonus } from './sets';
+import { extraBig } from './extraHit';
+import { recordEpicFx, recordSetFx } from './stats';
+import { skillSpec } from './branch';
+import { heatLocks, heatNow } from './heat';
+import { armBusy } from './exosuit';
+import { bigOf } from './pace';
+import type { FireTrail, MeleeHit, MoveSpec, PentThunder, SkillKey, WaveSpec } from './data';
+import type { Hero, WaveProj } from './types';
+
+const setOf = (k: string): { ember?: { from: number }; again?: { within: number }; skip?: { dist: number; time: number; mult: number } } => skillBonus(k);
+const pent = (): PentThunder | null => (epicNow() === 'pentThunder' ? (W.D.epics.pentThunder as PentThunder) : null);
+const trail = (): FireTrail | null => (epicNow() === 'fireTrail' ? (W.D.epics.fireTrail as FireTrail) : null);
+
+/** 炮匠 2 件: the skill whose key fires once more, s left; 攻城营 3 件: the last cast that burnt; 闷雷: how much is pressed in (0 to 1), s left. */
+const S = { k: '', left: 0, lit: -1, load: 0, loadT: 0 };
+/** One stretch of 焚城's fire, `CELL` px long, on row `y`: s left. */
+interface Flame { x: number; y: number; left: number }
+const F: Flame[] = [];
+let clock = 0;
+const CELL = 12, ROW = 6;
+/** A new run, 一键复位, another branch: nothing waiting, no fire. */
+export function resetCannonGear(): void { Object.assign(S, { k: '', left: 0, lit: -1, load: 0, loadT: 0 }); F.length = 0; clock = 0; }
+
+/** 加特林's bullet `s` as it goes out now: a burning one while it is hot enough. */
+export function emberShot(e: Hero, k: string, s: WaveSpec): WaveSpec {
+  const E = setOf(k).ember, n = heatNow(); if (!E || !n || n.v < E.from) return s;
+  if (S.lit !== e.cast) { S.lit = e.cast; recordSetFx('siege', 3); }
+  return { ...s, status: 'burn' };
+}
+
+/** 加农炮 goes off (logic/gunner.ts): the shell it sends, with what 闷雷 has pressed in; and the first of two opens the time for the other. */
+export function shellShot(e: Hero, s: WaveSpec): WaveSpec {
+  const k = e.mkey ?? '', A = setOf(k).again; if (A && !isAgain(e.move)) Object.assign(S, { k, left: A.within });
+  const L = fireLoad(); return L ? { ...s, mult: (s.mult ?? 1) * L.mult, boom: s.boom && { ...s.boom, mult: (s.boom.mult ?? 1) * L.mult, r: s.boom.r * L.size } } : s;
+}
+const isAgain = (d: MoveSpec | null): boolean => !!(d as { again?: true } | null)?.again;
+/** Skill `k` would fire once more if pressed now. */
+export const shellReady = (k: string): boolean => S.left > 0 && S.k === k && !!setOf(k).again && !heatLocks(k as SkillKey) && !armBusy(k);
+/** Skill `k` pressed: the second shot's move, or null. */
+export function shellAgain(h: Hero, k: string): MoveSpec | null {
+  const sk = skillSpec(k); if (!sk || h.z > 0 || !shellReady(k)) return null;
+  S.left = 0; recordSetFx('gunsmith', 2); return { ...sk, again: true } as MoveSpec;
+}
+/** Shell `p` went off: with 炮匠 3 件 it hops on the way it flew, no farther than the wall. */
+export function shellSkip(p: WaveProj): void {
+  const K = setOf(p.src).skip, B = p.h.boom, big = p.big ?? 1; if (!K || !B) return;
+  recordSetFx('gunsmith', 3);
+  W.projs.push({ isProj: true, k: 'mortar', x: clamp(p.x + p.face * K.dist * big, 12, ROOM.w - 12), y: p.y, x0: p.x, y0: p.y, face: p.face, i: 0, t: 0, T: K.time, B: { ...B, mult: (B.mult ?? 1) * K.mult }, cast: p.cast, src: p.src, big, skip: true });
+}
+/** What the second blast of skill `k`'s shell is multiplied by (the skill info); 0: there is none. */
+export const skipMult = (k: string): number => (setOf(k).skip?.mult ?? 0) * (skillSpec(k)?.shots?.[0].boom?.mult ?? 0);
+
+/** 排热冲击 let `h` (0 to 1) of the heat go: into the barrel with it. A weaker one does not take a stronger one's place. */
+export function pressHeat(h: number): void { const P = pent(); if (P && h > 0 && !(S.loadT > 0 && S.load > h)) Object.assign(S, { load: h, loadT: P.hold }); }
+/** How much is pressed in now, 0 to 1 (the gun's dial, the bots). */
+export const loadNow = (): number => (S.loadT > 0 && pent() ? S.load : 0);
+function fireLoad(): { mult: number; size: number } | null {
+  const P = pent(), h = loadNow(); if (!P || !h) return null;
+  S.loadT = 0; recordEpicFx(epicName('pentThunder')!); sfx('boom'); return { mult: 1 + P.mult * h, size: 1 + P.size * h };
+}
+/** 星光炮's light as it is let go (logic/draw.ts), with what is pressed in. */
+export function beamLoad<T extends MeleeHit>(b: T): T { const L = fireLoad(); return L ? { ...b, mult: (b.mult ?? 1) * L.mult, box: [b.box[0], b.box[1], b.box[2] * L.size, b.box[3], b.box[4]] } : b; }
+
+/** 火焰喷射器 licks the floor in front (logic/heavy.ts, each tick): it burns on there. */
+export function lickFloor(e: Hero): void {
+  const T = trail(); if (!T || !e.mkey || !T.skills.includes(e.mkey)) return;
+  const big = bigOf(e), a = e.x + e.face * T.from, b = e.x + e.face * T.to * big, i1 = Math.floor(Math.min(ROOM.w - 1, Math.max(a, b)) / CELL);
+  for (let i = Math.floor(Math.max(0, Math.min(a, b)) / CELL); i <= i1; i++) {
+    const x = (i + 0.5) * CELL, f = F.find((q) => q.x === x && Math.abs(q.y - e.y) <= ROW);
+    if (f) f.left = T.life; else F.push({ x, y: e.y, left: T.life });
+  }
+}
+/** The fire on the floor, and how long each stretch burns in all (the picture, the tests). */
+export const flamesNow = (): readonly Flame[] => F;
+export const flameLife = (): number => (W.D.epics.fireTrail as FireTrail).life;
+
+/** Each step: the times run (闷雷's waits while 星光炮 charges); the fire burns down, and whoever stands on it burns. */
+export function cannonGearTick(dt: number): void {
+  const h = W.hero; if (S.left > 0) S.left = Math.max(0, S.left - dt);
+  if (S.loadT > 0 && h?.state !== 'charge') S.loadT = Math.max(0, S.loadT - dt);
+  if (!F.length) { clock = 0; return; }
+  const T = trail(), name = epicName('fireTrail'); if (!T || !name) { F.length = 0; return; }
+  for (const f of F) f.left -= dt;
+  for (let i = F.length - 1; i >= 0; i--) if (F[i].left <= 1e-9) F.splice(i, 1);
+  clock += dt; if (clock < T.every - 1e-9) return; clock -= T.every;
+  const deep = T.depth * extraBig();
+  for (const m of W.ents) if (!m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && m.z < T.top && F.some((f) => Math.abs(f.y - m.y) <= deep && Math.abs(f.x - m.x) <= (CELL + m.w) / 2)) afflict(m, 'burn', name);
+}

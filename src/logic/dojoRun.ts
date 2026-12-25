@@ -4,6 +4,7 @@
 // is skipped (counted); with the hero free and more than `near` px from the nearest post, walk up first; then press.
 // A press the hero cannot take yet (say a back-step during a skill that does not allow it) is pressed again until it is
 // taken. The numbers are the 修炼场 damage stats, with the timer started at once for the run's length.
+import { shellReady } from './cannonGear';
 import { game, W } from './state';
 import { mpCost } from './blood';
 import { inp, press, type Action } from './input';
@@ -129,7 +130,7 @@ export function runStep(dt: number): void {
     case 'ready': break;
   }
   // the sets' follow-ups (SPEC M5 11., their `bot.presses`): 巡夜者 5 件's stomps after the landing, 剑术院 5 件's cut back
-  const sp = stompPick(h) ?? backPick(h); if (sp) { press(sp as Action); return; }
+  const sp = stompPick(h) ?? backPick(h) ?? (shellReady('bigShot') && h.z <= 0 && (h.state !== 'move' || h.mt >= h.move!.cancel) ? 'bigShot' : null); if (sp) { press(sp as Action); return; }
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }

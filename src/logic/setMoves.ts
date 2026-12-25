@@ -21,6 +21,7 @@ import { heroSpeeds, rangeK } from './pace';
 import { ringLoad } from './gunner';
 import { statusOf } from './status';
 import { skillBonus } from './sets';
+import { skipMult } from './cannonGear';
 import { formMove, formsTick, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
 import type { Bomblets, Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
@@ -67,6 +68,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   if (bx && d.multi) { const m = d.multi.box; d = { ...d, multi: { ...d.multi, box: [m[0] * bx, m[1] * bx, m[2] * bx, m[3], m[4]] as Box } }; }
   const bl = b.blast as number | undefined; if (bl && d.lob) d = { ...d, lob: { ...d.lob, r: d.lob.r * bl } }; // 巡夜者 3 件 on a 枪手 (BACKLOG 211)
   if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms) };
+  if (b.turn && d.hold) d = { ...d, lockFace: false, move: (d.move ?? 0) * ((b.pace as number | undefined) ?? 1) }; // 攻城营 2 件 (BACKLOG 221)
   return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
 
@@ -174,6 +176,7 @@ export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | '
   if (f) out.push(['finish', f.mult]);
   if (bo) out.push(['bomblet', bo.mult ?? 1]);
   if (fan) out.push(['blast', fan.burst.mult]); // 黄铜 5 件 (BACKLOG 132): each wave's burst
+  const sk = skipMult(k); if (sk) out.push(['blast', sk]); // 炮匠 3 件 (BACKLOG 221): where the shell hopped to
   if (pil) out.push(['pillar', pil.mult]); // 晨曦 5 件: the pillar, in place of the hit (logic/skillInfo.ts drops it)
   return out;
 }

@@ -30,7 +30,9 @@ const noStringKinds = {
       // nor its checks no schema here uses, nor what keeps a parse from going round for ever in data that holds itself: JSON cannot (BACKLOG 220)
       .replace(/^    (?:includes|startsWith|endsWith|lowercase|uppercase|trim|normalize|toLowerCase|toUpperCase|slugify)\([^)]*\) \{\n        return this\.check\(checks\.\w+\([^)]*\)\);\n    \},\n/gm, '').replace(/^    _ensureDefaultMemoizer\(\);\n/gm, '')
       // nor the other ways to run one: only parse and safeParse are called
-      .replace(/^    (?:async )?(?:validate|encode|decode|safeEncode|safeDecode|safeParse)(?:Async)?(?:: (?:async )?function \w+)?\((?:data), params\) \{\n        return (?:await )?parse\.(?!safeParse\()\w+\(.*\);\n    \},\n/gm, '').replace(/^    (?:prefault|nonoptional|exactOptional|readonly|catch)\(\w*\) \{\n        return \w+\(.*\);\n    \},\n/gm, '').replace(/^    inst\._zod\.processJSONSchema = .*;\n/gm, ''), map: null };
+      .replace(/^    (?:async )?(?:validate|encode|decode|safeEncode|safeDecode|safeParse)(?:Async)?(?:: (?:async )?function \w+)?\((?:data), params\) \{\n        return (?:await )?parse\.(?!safeParse\()\w+\(.*\);\n    \},\n/gm, '').replace(/^    (?:prefault|nonoptional|exactOptional|readonly|catch)\(\w*\) \{\n        return \w+\(.*\);\n    \},\n/gm, '').replace(/^    inst\._zod\.processJSONSchema = .*;\n/gm, '')
+      // nor the ways to make one schema out of others that no schema here uses; and an object is read key by key, as zod itself does where a page may not write code as it runs (BACKLOG 221)
+      .replace(/^    (?:with|overwrite|nullish|or|and|transform|pipe|describe|meta|apply|isOptional|isNullable|register|brand|keyof|passthrough|loose|strip|safeExtend|merge|pick|omit|exactPartial|required)\([^)]*\) \{\n(?:        .*\n)+?    \},\n/gm, '').replace('core.$ZodObjectJIT.init(', 'core.$ZodObject.init('), map: null };
   },
 };
 

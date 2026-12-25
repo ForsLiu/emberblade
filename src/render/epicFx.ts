@@ -3,10 +3,12 @@
 // come from logic/epics.ts) with a small ring flashing on the floor. 回旋's blade is a short white-gold arc of light with blunt
 // ends going round the hero on the floor ellipse; after its last lap it scatters into motes (logic). Drawn from
 // logic/epics.ts epicsNow() (the same numbers the hits use).
-import { W } from '../logic/state';
+import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { epicsNow } from '../logic/epics';
 import { isGunner } from '../logic/gunner';
+import { flameLife, flamesNow } from '../logic/cannonGear';
+import { VW } from '../logic/consts';
 import { g, px } from './gfx';
 import { drawThunderFx } from './thunderFx';
 
@@ -19,7 +21,7 @@ const STICK = 0.08, FLASH = 0.25;
 
 /** On the floor: each landed sword's small ring of light (as wide and as deep as it strikes: a round on the floor). */
 export function drawEpicFloor(cam: number): void {
-  if (isGunner()) return; // 礼花 go off in the air
+  if (isGunner()) { flames(cam); return; } // 礼花 go off in the air
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
     const r = Math.max(1, s.r * (0.5 + 0.5 * k));
@@ -30,6 +32,15 @@ export function drawEpicFloor(cam: number): void {
   g.globalAlpha = 1;
 }
 
+/** 焚城 (BACKLOG 221): the line of fire on the floor, tongues about 6 px high, lower and lower as it burns down. */
+function flames(cam: number): void {
+  const L = flameLife(), t = Math.floor(game.atime * 12);
+  for (const f of flamesNow()) {
+    const x = Math.round(f.x - cam), y = Math.round(f.y); if (x < -8 || x > VW + 8) continue;
+    const k = clamp((f.left / L) * 1.25, 0.15, 1); g.globalAlpha = 0.5 * k; px(x - 6, y - 1, 12, 3, '#6b2a14'); g.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) { const q = (t + i * 5 + f.x * 7) % 4, h = Math.max(1, Math.round((5 + (q > 2 ? 1 : q)) * k)); px(x - 6 + i * 4, y - h, 3, h, '#ff8a2a'); if (h > 2) px(x - 5 + i * 4, y - (h >> 1), 1, h >> 1, '#ffc858'); }
+  }
+}
 /** A thin sword pointing along (dx, dy) with its tip at (x, y): blade, a small guard, the grip; `tail` its streak behind. */
 function sword(x: number, y: number, dx: number, dy: number, tail: number, a: number): void {
   const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, L = 16;

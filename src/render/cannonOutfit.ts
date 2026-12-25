@@ -5,11 +5,14 @@ import { HAIR, LAMP_EDGE, LEATHER, MARK, SCARF, SKIN, TIP, type Dress } from './
 import { bitmap, INK_LINE, limb, tone, type Ramp } from './figure';
 import { px } from './gfx';
 import { ventCol } from './heat';
+import { heatLook } from '../logic/heat';
 
 /** Stone grey and deep indigo iron, the gun's own greys (24 colours a sprite). */
-export const PLATE: Ramp = ['#8a8a9c', '#565668', '#363644'];
-const LIT = '#b4b4c4', MOUTH = '#10142a';
-export const CANNON_DRESS: Dress = { coat: PLATE, sleeve: [PLATE[1], '#232a4a', INK_LINE], legs: [PLATE[1], PLATE[2], INK_LINE], trim: LAMP_EDGE };
+export const PLATE: [string, string, string] = ['#8a8a9c', '#565668', '#363644'];
+let LIT = '#b4b4c4';
+const MOUTH = '#10142a';
+const ARM: [string, string, string] = [PLATE[1], '#232a4a', INK_LINE], LEG: [string, string, string] = [PLATE[1], PLATE[2], INK_LINE];
+export const CANNON_DRESS: Dress = { coat: PLATE, sleeve: ARM, legs: LEG, trim: LAMP_EDGE };
 
 const PAL = { a: PLATE[0], b: PLATE[1], c: PLATE[2], G: LIT, B: LAMP_EDGE, W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], S: SKIN[0], s: SKIN[1], d: SKIN[2], i: INK_LINE };
 /** 诺瓦's messy head with the guard pushed up over the brow: two slits, rivets, a strap behind. From 6 px left of the head's corner and 6 px up. */
@@ -29,6 +32,15 @@ const HEAD: readonly string[] = [
   '...L.....dss......',
 ];
 export function cannonHead(hx: number, hy: number, eye: string): void { bitmap(hx - 6, hy - 6, HEAD, { ...PAL, e: eye }); }
+
+/** The iron as it is, as it glows (烧红, BACKLOG 221: bright at first, duller and duller, in four steps), and under the ash after it. */
+const COLD = [PLATE[0], PLATE[1], PLATE[2], LIT], ASH = ['#7d7a78', '#5c5957', '#3e3b3c', '#a29e98'];
+const GLOW = [['#94492e', '#64301f', '#3c1f1a', '#c46a2a'], ['#bd5c2a', '#823a1c', '#4a2318', '#ff8a2a'], ['#e07430', '#a04a1e', '#5c2a18', '#ffb347'], ['#ff8a2a', '#c05a20', '#74341a', '#ffc858']];
+/** Puts the iron of 重炮手's in the colours it has now; `own` false (anybody else's picture): cold. */
+export function heatPlate(own: boolean): void {
+  const L = own ? heatLook() : null, c = L && L.red > 0 ? GLOW[Math.min(3, Math.floor(L.red * 4))] : L?.ash ? ASH : COLD; if (PLATE[0] === c[0]) return;
+  for (const i of [0, 1, 2]) PLATE[i] = c[i]; LIT = c[3]; ARM[0] = LEG[0] = c[1]; LEG[1] = c[2]; Object.assign(PAL, { a: c[0], b: c[1], c: c[2], G: c[3] });
+}
 
 /** The rack on the back with what hangs on it. `out`: the cannon is on the shoulder, only the thin barrels are left; `spun` (加特林, BACKLOG 214): the thin ones are at the hip. */
 export function rack(x: number, by: number, sway: number, out: boolean, spun = false): void {

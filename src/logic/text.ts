@@ -25,7 +25,7 @@ export const TextSchema = z.object({
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
-  hudGold: s, hudRoom: s, hudDiff: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, /** On 重炮手's heat bar while it is locked (BACKLOG 207) */ hudLocked: s, /** 举灯的人 (BACKLOG 166) */ hudLamp: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
+  hudGold: s, hudRoom: s, hudDiff: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, /** On 重炮手's heat bar while it is locked (BACKLOG 207) */ hudLocked: s, /** and while it glows before that (BACKLOG 221) */ hudRed: s, /** 举灯的人 (BACKLOG 166) */ hudLamp: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, /** 格挡 (BACKLOG 112): over the hero on a 完美格挡. */ guardPerfect: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,

@@ -9,6 +9,7 @@ import { blast } from './blast';
 import { fireFx } from './machines';
 import { bigOf } from './pace';
 import { heatFire } from './heat';
+import { lickFloor, shellSkip } from './cannonGear';
 import { armStrikes, mouthAt, suitNow } from './exosuit';
 import type { MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon, WaveProj } from './types';
@@ -28,13 +29,13 @@ export function shellOut(e: Hero): void {
 export function shellBlow(p: WaveProj, m?: Mon): void {
   const L = p.h.boom; if (!L) return;
   const big = p.big ?? 1; shake(4); sfx('boom'); fireFx(p.x, p.y, L.r * big);
-  blast(p, L, { big, src: p.src, cast: p.cast, ...(m ? { on: m, from: p.x - p.face * 40, knock: p.h.knock } : {}) });
+  blast(p, L, { big, src: p.src, cast: p.cast, ...(m ? { on: m, from: p.x - p.face * 40, knock: p.h.knock } : {}) }); shellSkip(p);
 }
 
 /** One tick of 火焰喷射器: sparks and smoke off the tongue (render/gunner.ts draws it), a breath of wind. False: another move. */
 export function flameTick(e: Hero, d: MoveSpec): boolean {
   if (d.multi?.status !== 'burn') return false;
-  heatFire(e, e.mkey);
+  heatFire(e, e.mkey); lickFloor(e);
   const at = mouthAt(NOZZLE), dz = at.z - NOZZLE.z, far = d.multi.box[1] - at.x, x = (): number => e.x + e.face * (at.x + random() * far);
   for (let i = 0; i < 4; i++) W.parts.push({ t: 'ember', x: x(), y: e.y + rnd(-6, 6), z: Math.max(1, e.z + dz + rnd(8, 34)), vx: e.face * rnd(20, 80), vz: rnd(15, 50), life: 0.35, max: 0.35, size: 2, col: i % 2 ? FIRE : GOLD });
   for (let i = 0; i < 2; i++) W.parts.push({ t: 'smoke', x: x(), y: e.y, z: e.z + dz + rnd(26, 40), vx: e.face * rnd(5, 30), vz: rnd(14, 34), life: 0.6, max: 0.6, size: rnd(3, 6) * Math.min(2, bigOf(e)), col: SMOKE });

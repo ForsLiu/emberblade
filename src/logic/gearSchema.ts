@@ -80,7 +80,13 @@ const RuneBonus = { pop: z.object({ mult: pos, knock: num, lift: num.min(0), stu
  */
 export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, inv: span, bot: z.object({ presses: z.number().int().min(0), at: num.min(0) }) }).refine((b) => b.cancel <= b.dur, { message: 'cancel 不超过 dur' });
 const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).optional(), back: Back.optional(), first: num.min(0).optional(), keep: pos.optional(), dual: z.object({ delay: pos, mult: pos }).optional() };
-const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 重炮手's (BACKLOG 221, logic/cannonGear.ts, heat.ts): `turn`, `pace` (加特林 turns, walks × it), `ember` (its bullets burn from that heat on), `red` (攻城营 2, 3, 5 件:
+ * full, `time` s before the lock; the bots let it out with `bot.vent` s left); `again`, `skip` (炮匠 2, 3 件: a second 加农炮 within that long; the shell's hop).
+ */
+const CannonBonus = { turn: z.literal(true).optional(), pace: pos.optional(), ember: z.object({ from: pos }).strict().optional(), red: z.object({ time: pos, bot: z.object({ vent: pos }).strict() }).strict().optional(),
+  again: z.object({ within: pos }).strict().optional(), skip: z.object({ dist: pos, time: pos, mult: pos }).strict().optional() };
+const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -123,6 +129,10 @@ export const Requiem = EpicData.extend({ on: z.literal('circle'), life: pos, eve
 export const Thousand = EpicData.extend({ skills: z.array(z.string()).min(1), split: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'split 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos });
 /** 剑匣 (BACKLOG 137): the first hit of the first move after 换剑 brings `n` flying swords (`awake` in 剑域). */
 export const SwordCase = EpicData.extend({ on: z.literal('swap'), n: z.number().int().min(1), awake: z.number().int().min(1) });
+/** 焚城 (BACKLOG 221): the floor `from` to `to` px in front of one of `skills` burns `life` s; who stands on it (±`depth` of the row, under `top` px) is set burning every `every` s. */
+export const FireTrail = EpicData.extend({ skills: z.array(z.string()).min(1), from: num.min(0), to: pos, depth: pos, top: pos, life: pos, every: pos });
+/** 闷雷 (BACKLOG 221): for `hold` s after a 排热冲击 of share h, the next of `skills` × (1 + `mult` h), its blast or depth × (1 + `size` h). */
+export const PentThunder = EpicData.extend({ skills: z.array(z.string()).min(1), hold: pos, mult: pos, size: pos });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -156,6 +166,8 @@ export type Requiem = z.infer<typeof Requiem>;
 export type Sleepless = z.infer<typeof Sleepless>;
 export type Thousand = z.infer<typeof Thousand>;
 export type SwordCase = z.infer<typeof SwordCase>;
+export type FireTrail = z.infer<typeof FireTrail>;
+export type PentThunder = z.infer<typeof PentThunder>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 
