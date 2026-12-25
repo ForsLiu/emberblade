@@ -49,6 +49,8 @@ describe('the canvas gets coarser', () => {
     const few = newRes(); expect(run(few, 2.2, 3)).toEqual([2]); expect(run(few, 20, 6)).toEqual([]); expect([few.cap, few.done]).toEqual([2, false]);
     // the slowest machines: 0.2 s a frame, then 0.11 s, and on down
     expect(steps(newRes(), 30, { 3: 0.2, 2: 0.11, 1.5: 0.08, 1: 0.06 })).toEqual([2, 1.5, 1]);
+    // one hang of half a second while it is tried out: still a help
+    const h = newRes(); expect(steps(h, 2.1, { 3: 1 / 30, 2: 0.025, 1.5: 0.016, 1: 0.016 })).toEqual([2]); resFrame(h, 0.5, true, 3); expect(steps(h, 6, { 3: 1 / 30, 2: 0.025, 1.5: 0.016, 1: 0.016 })).toEqual([1.5]);
     // a pause before it is known: still being tried out afterwards
     const p = newRes(); run(p, 2.1, 1); run(p, 1, 0, 3, false); expect(run(p, 1.9, 1)).toEqual([]); expect(run(p, 0.2, 1)).toEqual([3]);
   });
