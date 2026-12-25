@@ -17,7 +17,7 @@ import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
-import { machinesOut, runsLow, woundTo } from './machines';
+import { machinesUp, runsLow, woundTo } from './machines';
 import { heroAmmo, ammoSpec } from './ammo';
 import { aimSwap, sinceSwap } from './swap';
 import { captiveWaits } from './props';
@@ -57,8 +57,12 @@ export function gunPick(h: Hero): SkillKey | null {
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
-  if (ready(h, 'rally') && machinesOut().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
+  if (ready(h, 'rally') && machinesUp().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
+  // 超载 (BACKLOG 215): `up` or more of them out, `near` of those with somebody in their blast
+  if (ready(h, 'overload') && overloadPays()) return 'overload';
   // the machines first: they work while the rest goes on (BACKLOG 205)
+  if (ready(h, 'bees') && ahead(h, 0, S.bees.bot!.to, 60).length) return 'bees';
+  if (ready(h, 'ironGuard') && ahead(h, 0, S.ironGuard.bot!.to, 60).length) return 'ironGuard';
   if (ready(h, 'turret') && ahead(h, 0, S.turret.bot!.to, 60).length) return 'turret';
   if (ready(h, 'windup') && ahead(h, 0, S.windup.bot!.to, 60).length) return 'windup';
   if (L && ready(h, 'grenade')) {
@@ -75,6 +79,11 @@ export function gunPick(h: Hero): SkillKey | null {
   return null;
 }
 
+/** 超载 now: `up` machines or more are out, `near` of them have somebody within their blast. */
+function overloadPays(): boolean {
+  const k = W.D.skills.overload, L = k.overload!.blast, up = machinesUp(); if (up.length < k.bot!.up) return false;
+  return up.filter((q) => W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - q.x) - e.w / 2 <= L.r && Math.abs(e.y - q.y) <= L.r * L.yScale)).length >= k.bot!.near;
+}
 /** 重炮手's three of chapter two (BACKLOG 214): 星光炮 charged full down the row once it is hot enough to fill fast; 迫击炮 on `crowd` some way off, a boss or an elite; 加特林 down the row for as long as the heat leaves room. */
 function heavyPick(h: Hero): SkillKey | null {
   const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, big = (e: Mon): number => (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.mortar.bot!.crowd : 1), M = S.mortar.barrage!, G = S.gatling;
@@ -113,7 +122,7 @@ function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: numbe
 /** 上发条 (BACKLOG 208): the nearest 炮台 about to run down within branches.json `bot.wind` px that a roll would take out of its last seconds (a spring gone too loose is let run out), as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
 function runDown(h: Hero): { dx: number; dy: number; one: boolean } | null {
   const C = branchData()?.core?.wind, far = branchData()?.bot?.wind; if (!C || !far || h.backCd > 0 || h.z > 0) return null;
-  const q = machinesOut().filter((m) => m.M.kind === 'turret' && runsLow(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
+  const q = machinesUp().filter((m) => m.M.kind === 'turret' && runsLow(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
   const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y;
   return { dx, dy, one: Math.abs(dy) <= C.reach * 0.7 && Math.abs(dx) <= (b - a) * v + C.reach * 0.6 };
 }

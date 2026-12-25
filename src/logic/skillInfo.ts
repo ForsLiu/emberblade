@@ -88,10 +88,12 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const mixed = !!s.hits?.some((h) => h.gun) && s.hits.some((h) => !h.gun); // 回旋踢射 (BACKLOG 204): the kick, then the shots
   for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
   if (!s.fan) for (const q of s.shots ?? []) { add(q.boom ? 'shell' : 'bullet', q.mult); add('blast', q.boom?.mult); } // 加农炮 (BACKLOG 205)
-  if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else add('turret', s.machine.mult); }
+  if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else if (s.machine.kind === 'guard') add('ironGuard', s.machine.grab.hit.mult); else add(s.machine.kind, s.machine.mult); }
   if (s.hold) add('bullet', s.hold.shot.mult); // 加特林: each shot (BACKLOG 214)
   if (s.barrage) add('shell', s.barrage.mult, s.barrage.at.length);
   if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
+  if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
+  if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -177,7 +179,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? 0 }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.machine?.kind === 'bee' ? s.machine.n : 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -242,6 +244,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.lob) { push(T.lobWay); push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
   if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台
+  if (s.machine?.kind === 'bee') push(T.beeFollow); // 旋翼蜂, 铁卫, 超载 (BACKLOG 215)
+  if (s.machine?.kind === 'guard') { push(T.guardGrab); push(T.guardStops); }
+  if (s.machine?.kind === 'bee' || s.machine?.kind === 'guard') push(fill(T.springTime, { 秒: num(s.machine.life) }));
+  if (s.overload) { push(fill(T.overloadBack, { 秒: num(s.overload.back) })); push(T.rallyNone); }
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击

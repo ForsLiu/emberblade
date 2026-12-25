@@ -89,7 +89,7 @@ function duoPose(h: Hero, p: Pose): void {
   if (h.state === 'guard') { p.noGun = true; return; }
   if (['down', 'dead', 'getup', 'air', 'hurt'].includes(h.state) || p.ball || p.kneel) return;
   if (h.state === 'idle') { p.crouch += 1; p.legA = 5; p.legB = -5; p.far = [11, -18]; p.farTurn = 0.35; return; }
-  if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bigShot', 'flamer', 'gatling', 'mortar', 'starCannon'].includes(k)) { p.noGun = true; return; }
+  if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'bigShot', 'flamer', 'gatling', 'mortar', 'starCannon'].includes(k)) { p.noGun = true; return; }
   if (k && (k === 'atk1' || k === 'atk2' || (k === 'atk3' && s))) {
     const at = s![1]?.t ?? 0, b = t >= at + 0.034 ? clamp(1 - (t - at - 0.034) / 0.12, 0, 1) : 0; p.far = [14 - Math.round(3 * b), -25 - Math.round(3 * b)]; p.farTurn = -0.4 * b; return;
   }
@@ -135,6 +135,13 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   }
   else if (k === 'rally') { // the gun hand pointing straight ahead, two fingers at the lips
     const u = clamp(t / 0.08, 0, 1) * clamp((d.dur - t) / 0.1, 0, 1); p.crouch = 0; p.lean = 3 * u; p.arm = -0.12 + 0.5 * (1 - u); p.legA = 7 * u; p.legB = -5 * u; if (u > 0.4) p.far = [9, -31]; p.flare = 0.3 * u;
+  }
+  else if (k === 'bees') { // off the open hand, up it goes
+    const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.lean = -2 * u; p.legA = 5; p.legB = -5; p.arm = 0.5; p.far = [Math.round(6 + 4 * u), Math.round(-20 - 14 * u)]; p.flare = 0.4 * u;
+  } else if (k === 'ironGuard') { // both hands to the key: a heave, and it stands
+    const u = clamp(t / 0.2, 0, 1) * clamp((d.dur - t) / 0.16, 0, 1); p.crouch = 6 * u; p.lean = 6 * u; p.legA = 8; p.legB = -8; p.arm = 0.5 * u; p.far = [12, -18];
+  } else if (k === 'overload') { // hunched over the switch, then arms flung wide
+    const f = d.overload!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 2 * b; p.lean = t < f ? 5 * u : -3 * b; p.arm = t < f ? 0.7 : -0.5 * b + 0.5 * (1 - b); p.legA = 7; p.legB = -7; p.far = t < f ? [8, -20] : [Math.round(4 - 14 * b), Math.round(-22 - 8 * b)]; p.flare = b;
   }
   else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;

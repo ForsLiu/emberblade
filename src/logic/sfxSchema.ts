@@ -20,7 +20,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 209: 换弹, a note for each kind of bullet; a 跳弹 off somebody, a 爆裂弹 going off
   'ammoFire', 'ammoGlue', 'ammoBurst', 'ammoPierce', 'ammoBounce', 'ting', 'pop',
   // BACKLOG 214: 加特林 going on and on, 星光炮's light
-  'gatling', 'starBeam'] as const;
+  'gatling', 'starBeam',
+  // BACKLOG 215: a 旋翼蜂's shot, a 铁卫's arms closing (and its fists)
+  'bee', 'clamp'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

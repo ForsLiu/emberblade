@@ -365,7 +365,8 @@
   "rally": {
     "name": "齐射", "desc": "指住一个敌人，机械一起打。", "school": "clock", "cls": "gunner", "cat": "other", "from": {"master": "gilly"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 15, "cd": 4, "dur": 0.36, "cancel": 0.24,
-    "rally": {"t": 0.12, "sight": 260, "mark": 5, "turret": {"n": 4, "every": 0.08, "mult": 0.35, "knock": 10, "stun": 0.2, "stop": 0}, "run": 2, "first": {"knock": 90, "stun": 0.5, "stop": 0.07, "shake": 3}},
+    "rally": {"t": 0.12, "sight": 260, "mark": 5, "turret": {"n": 4, "every": 0.08, "mult": 0.35, "knock": 10, "stun": 0.2, "stop": 0}, "run": 2,
+      "bee": {"after": 0.18, "mult": 0.3, "knock": 10, "stun": 0.2, "stop": 0}, "guard": {"rush": 520, "wind": 0.12, "blast": {"r": 60, "yScale": 0.35, "top": 60, "mult": 1.6, "knock": 60, "stun": 0.4, "stop": 0.04}}, "first": {"knock": 90, "stun": 0.5, "stop": 0.07, "shake": 3}},
     "bot": {"to": 240}
   },
   "ammo": {
@@ -391,5 +392,24 @@
     "charge": {"full": 1.4, "over": 0.8, "mult": [5.5, 13], "hot": true},
     "release": {"armor": true, "inv": null, "beam": {"t": 0.06, "box": [0, 1040, 14, 0, 60], "gun": true, "knock": 160, "stun": 0.6, "stop": 0.12, "shake": 4, "heavy": true}}, "heat": 30,
     "bot": {"to": 330, "hot": 40}
+  },
+  "bees": {
+    "name": "旋翼蜂", "desc": "放出 {个数} 架小飞机绕着你转。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 40, "cd": 9, "dur": 0.4, "cancel": 0.3, "move": 70, "lockFace": true,
+    "machine": {"kind": "bee", "t": 0.14, "ahead": 14, "life": 12, "n": 2, "r": 34, "z": 34, "spin": 3.2, "every": 0.3, "mult": 0.14, "knock": 8, "stun": 0.1, "stop": 0},
+    "bot": {"to": 240}
+  },
+  "ironGuard": {
+    "name": "铁卫", "desc": "一个大块头走在你前面。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 60, "cd": 18, "dur": 0.6, "cancel": 0.5,
+    "machine": {"kind": "guard", "t": 0.24, "ahead": 46, "life": 15, "speed": 200, "half": 12, "deep": 10,
+      "grab": {"every": 2, "wind": 0.12, "reach": 110, "deep": 30, "pull": 50, "elite": 0.5, "time": 0.14, "bind": 0.8, "hit": {"mult": 2.6, "knock": 1, "stun": 0.4, "stop": 0.03}}},
+    "bot": {"to": 200}
+  },
+  "overload": {
+    "name": "超载", "desc": "场上所有机械就地炸开。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
+    "overload": {"t": 0.2, "back": 3, "blast": {"r": 58, "yScale": 0.35, "top": 60, "mult": 2.6, "knock": 60, "lift": 200, "stun": 0.6, "stop": 0.05, "heavy": true}},
+    "bot": {"up": 3, "near": 2}
   }
 }

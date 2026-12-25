@@ -3,7 +3,8 @@
 // (发条军团), a 后跳 or 前滚翻 past one winds it (上发条), 齐射 sends them all at one enemy at once. They act on the hero's word: a 哨戒炮台 fires only within
 // `moves.gunner.active` s of the hero's own last hit, at the enemy the hero is fighting, else at the nearest it reaches; the
 // 发条兵 is sent by the press itself. No actors: they take no hits, block nobody and have no outline. What they strike is the
-// skill's (damage module, stats). Numbers: data/skills.json `machine`. 亡灵骑士's table (knight.ts) is its own.
+// skill's (damage module, stats). Numbers: data/skills.json `machine`. 亡灵骑士's table (knight.ts) is its own. 旋翼蜂 (logic/bees.ts), 铁卫
+// (logic/ironGuard.ts) and 超载 (logic/overload.ts) of BACKLOG 215 are in the same table.
 import { game, W, sfx } from './state';
 import { ROOM } from './consts';
 import { clamp, rnd } from './util';
@@ -13,6 +14,8 @@ import { mergedFrom } from './numMerge';
 import { bigOf } from './pace';
 import { isElite, statusOf } from './status';
 import { blast } from './blast';
+import { beeStep, dive } from './bees';
+import { guardStep } from './ironGuard';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import type { BlastSpec, HitSpec, MachineSpec, MoveSpec, RallySpec } from './data';
@@ -21,17 +24,21 @@ import type { Hero, Mon } from './types';
 type Runner = Extract<MachineSpec, { kind: 'windup' }>;
 type Gun = Extract<MachineSpec, { kind: 'turret' }>;
 /** One 齐射: whose blows these are, and whether its first (a 重击) is still to come. */
-interface Volley { R: RallySpec; cast: number; heavy: boolean }
+export interface Volley { R: RallySpec; cast: number; heavy: boolean }
 /** `left` of `life`: spring left, s; `loose`: how many times it was wound again; `big`: its range factor; `ran`: px a 发条兵 has run; `next`: s to a 炮台's next shot; `shot`: its last one, for the picture. */
-export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; shot: { at: number; x: number; y: number; z: number } | null }
+export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; /** px up (a 旋翼蜂) */ z: number; /** which of those set down with it */ i: number; /** 超载 blew it apart: s until it is whole again */ off: number | null; /** a 旋翼蜂 on its way down on somebody in 齐射: s since it set off */ dive: number | null; /** a 铁卫's arms closing: s into it, whom it has caught and how far each has to come (px); its fists: s until they come down */ grab: { t: number; got: { m: Mon; dx: number; dy: number }[] | null } | null; fist: number | null; /** when it last stopped a bullet */ rang: number; shot: { at: number; x: number; y: number; z: number } | null }
 
-const S = { all: [] as Machine[], /** 齐射's target, until when */ mark: null as { m: Mon; until: number } | null, /** the 齐射 already called */ rally: -1, /** the enemy the hero struck last, and when */ foe: null as Mon | null, at: -Infinity, /** a machine is striking now */ mine: false, /** the cast that set the last one down */ cast: -1 };
+const S = { all: [] as Machine[], /** 齐射's target, until when */ mark: null as { m: Mon; until: number } | null, /** the 齐射 already called */ rally: -1, /** the enemy the hero struck last, and when */ foe: null as Mon | null, at: -Infinity, /** the hero's own hit the 旋翼蜂 have yet to follow */ hit: null as Mon | null, /** a machine is striking now */ mine: false, /** the cast that set the last one down */ cast: -1 };
 /** A new run, 一键复位, another branch or class: none. */
-export function resetMachines(): void { Object.assign(S, { all: [], mark: null, rally: -1, foe: null, at: -Infinity, mine: false, cast: -1 }); }
+export function resetMachines(): void { Object.assign(S, { all: [], mark: null, rally: -1, foe: null, at: -Infinity, hit: null, mine: false, cast: -1 }); }
 /** Every machine out, oldest first (the picture, state(), the tests). */
 export const machinesOut = (): readonly Machine[] => S.all;
+/** Those that are whole: one 超载 blew apart does nothing and counts for nothing until it is back. */
+export const machinesUp = (): Machine[] => S.all.filter((q) => q.off === null);
 /** 发条军团: how many are out (none but 发条师's count), and "deal more" of skill `key`: only what machines strike with takes it. */
-export const legionNow = (): number => (branchData()?.core?.legion === undefined ? 0 : S.all.length);
+export const legionNow = (): number => (branchData()?.core?.legion === undefined ? 0 : machinesUp().length);
+/** With those 超载 blew apart (the HUD). */
+export const legionAll = (): number => (branchData()?.core?.legion === undefined ? 0 : S.all.length);
 export const byMachine = (key: string | null | undefined): boolean => { const s = key ? skillSpec(key) : undefined; return !!s && (s.cat === 'machine' || !!s.rally); };
 export const legionUp = (key: string | null | undefined): number => { const n = legionNow(); return n && byMachine(key) ? n * branchData()!.core!.legion! : 0; };
 /** Its spring is nearly out: it shows (the picture, the HUD), and the bots go and wind it. */
@@ -46,15 +53,15 @@ const rank = (m: Mon): number => (m.kind === 'boss' ? 0 : isElite(m) ? 1e4 : 2e4
 export function foeStruck(m: Mon, extra: boolean): boolean { if (S.mine) return false; if (extra) return true;
   // one blow on several: the boss or the elite among them, else the nearest to the hero, is the one being fought
   if (S.all.length && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
-  S.foe = m; S.at = game.atime; return true; }
+  S.foe = m; S.hit = m; S.at = game.atime; return true; }
 /** The hero has struck an enemy within the last `active` s. */
 export const machinesActive = (): boolean => game.atime - S.at <= W.D.moves.gunner.active;
 
 /** Something a machine may strike: a living enemy that has come in and can be hurt; no story prop. */
-const foe = (m: Mon): boolean => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && statusOf(m) !== 'inv';
-const gap = (q: { x: number }, m: Mon): number => Math.max(0, Math.abs(m.x - q.x) - m.w / 2);
+export const foe = (m: Mon): boolean => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && statusOf(m) !== 'inv';
+export const gap = (q: { x: number }, m: Mon): number => Math.max(0, Math.abs(m.x - q.x) - m.w / 2);
 /** The one it goes for within `reach` px: whom 齐射 points at, then whom the hero is fighting, else the nearest (`ahead`: only on the side it faces). */
-function pick(q: Machine, reach: number, ahead = false): Mon | null {
+export function pick(q: Machine, reach: number, ahead = false): Mon | null {
   const ok = (m: Mon): boolean => foe(m) && gap(q, m) <= reach, k = rallyMark(); if (k && ok(k.m)) return k.m;
   if (S.foe && machinesActive() && W.ents.includes(S.foe) && ok(S.foe)) return S.foe;
   return nearest(q, reach, ahead);
@@ -63,16 +70,16 @@ function nearest(q: { x: number; y: number; face: number }, reach: number, ahead
   return W.ents.filter((m) => foe(m) && only(m) && gap(q, m) <= reach && (!ahead || (m.x - q.x) * q.face + m.w / 2 >= 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0] ?? null;
 }
 /** What a machine strikes counts as its own, not as the hero's hand. */
-function striking<T>(f: () => T): T { S.mine = true; try { return f(); } finally { S.mine = false; } }
+export function striking<T>(f: () => T): T { S.mine = true; try { return f(); } finally { S.mine = false; } }
 
 /** Each step of a move that sets one down: at `machine.t`, `ahead` px in front. */
 export function machineMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.machine; if (!M || t < M.t || S.cast === h.cast) return;
   S.cast = h.cast;
-  setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), h.y); sfx('windkey');
+  for (let i = 0; i < (M.kind === 'bee' ? M.n : 1); i++) setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), h.y, undefined, i); sfx('windkey');
 }
-function setDown(h: Hero, M: MachineSpec, src: string, x: number, y: number, stay?: true): void {
-  S.all.push({ M, src, cast: h.cast, x, y, face: stay ? 1 : h.face, ...(stay ? { stay } : {}), left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, wound: -Infinity, by: -1, quick: 0, volley: null, burst: null, shot: null });
+function setDown(h: Hero, M: MachineSpec, src: string, x: number, y: number, stay?: true, i = 0): void {
+  S.all.push({ M, src, cast: h.cast, x, y, face: stay ? 1 : h.face, ...(stay ? { stay } : {}), left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, wound: -Infinity, by: -1, quick: 0, volley: null, burst: null, z: M.kind === 'bee' ? 12 : 0, i, off: null, dive: null, grab: null, fist: null, rang: -Infinity, shot: null });
   dust(x, y, 5);
 }
 /** 吉莉's 哨戒炮台 (BACKLOG 210): one stands at each of `at` while the hero tries her, facing the post. */
@@ -82,22 +89,23 @@ export function standTurrets(h: Hero, at: [number, number][]): void {
 
 /** Each step (game time): springs run down, a 发条兵 runs, a 炮台 turns and fires. One whose spring is out falls apart. */
 export function machineTick(h: Hero, dt: number): void {
-  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + S.all.length * dt) / t; b.machineT = t; }
-  if (!S.all.length) return;
+  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + machinesUp().length * dt) / t; b.machineT = t; }
+  const hit = S.hit; S.hit = null; if (!S.all.length) return;
   for (const q of [...S.all]) {
-    q.t += dt; if (!q.stay) q.left -= dt;
+    q.t += dt; if (q.off !== null) { q.off -= dt; if (q.off <= 0) { q.off = null; sfx('windkey'); } continue; } // 超载: its spring rests with it
+    if (!q.stay) q.left -= dt;
     if (q.left <= 0) { drop(q); scrap(q); continue; }
     const fast = q.quick > 0 ? branchData()?.core?.wind?.rate ?? 1 : 1; q.quick = Math.max(0, q.quick - dt);
-    if (q.M.kind === 'windup') run(q, q.M, dt * fast, dt); else guard(q, q.M, h, dt * fast, dt);
+    if (q.M.kind === 'windup') run(q, q.M, dt * fast, dt); else if (q.M.kind === 'turret') guard(q, q.M, h, dt * fast, dt); else if (q.M.kind === 'bee') beeStep(q, q.M, h, hit, dt * fast, dt); else guardStep(q, q.M, h, dt * fast, dt);
   }
 }
 
 /** 上发条: each step of a 后跳 or 前滚翻 every machine it passes close by is wound full again, its spring a little looser each time. One still fuller than that is left alone: rolling past never costs it anything. */
 export function windNear(h: Hero): void {
   const C = h.mkey === 'back' || h.mkey === 'roll' ? branchData()?.core?.wind : undefined; if (!C) return;
-  for (const q of S.all) if (q.hop === null && q.by !== h.cast && Math.hypot(q.x - h.x, q.y - h.y) <= C.reach && windable(q)) {
+  for (const q of S.all) if (q.hop === null && q.off === null && q.by !== h.cast && (q.M.kind === 'bee' /* always about the hero */ || Math.hypot(q.x - h.x, q.y - h.y) <= C.reach) && windable(q)) {
     if (!q.stay) { q.life *= C.loose; q.left = q.life; q.loose++; } q.quick = C.time; q.wound = game.atime; q.by = h.cast; branchTally.winds++; sfx('ratchet');
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: q.x - q.face * 7 + Math.cos(a) * 3, y: q.y + 0.5, z: 13 + Math.sin(a) * 3, vx: Math.cos(a) * 80, vz: 110 + Math.sin(a) * 60, life: 0.45, max: 0.45, size: i % 3 ? 3 : 4, col: i % 2 ? '#e0c088' : BRASS, g: 240 }); }
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: q.x - q.face * 7 + Math.cos(a) * 3, y: q.y + 0.5, z: (q.z || 13) + Math.sin(a) * 3, vx: Math.cos(a) * 80, vz: 110 + Math.sin(a) * 60, life: 0.45, max: 0.45, size: i % 3 ? 3 : 4, col: i % 2 ? '#e0c088' : BRASS, g: 240 }); }
   }
 }
 /** How full winding it now would leave it, s; and whether that is fuller than it is. */
@@ -111,11 +119,11 @@ export function rallyMove(h: Hero, d: MoveSpec, t: number): void {
   const m = nearest(h, R.sight * bigOf(h), true, breakable) ?? nearest(h, R.sight * bigOf(h), true); if (!m) return;
   S.mark = { m, until: game.atime + R.mark };
   const V: Volley = { R, cast: h.cast, heavy: true };
-  for (const q of S.all) { q.volley = V; q.target = m; if (q.M.kind === 'turret') q.burst = { left: R.turret.n, next: 0 }; }
+  for (const q of machinesUp()) { q.volley = V; q.target = m; if (q.M.kind === 'turret') q.burst = { left: R.turret.n, next: 0 }; else if (q.M.kind === 'bee') dive(q); else if (q.M.kind === 'guard') { q.grab = null; q.fist = null; } }
 }
 /** Blow `h` of a machine in 齐射 `V`: the first of them all is the 重击. */
-const firstBlow = <T extends HitSpec>(V: Volley | null, h: T): T => (V?.heavy ? { ...h, ...V.R.first, heavy: true } : h);
-const drop = (q: Machine): void => { S.all = S.all.filter((o) => o !== q); };
+export const firstBlow = <T extends HitSpec>(V: Volley | null, h: T): T => (V?.heavy ? { ...h, ...V.R.first, heavy: true } : h);
+export const drop = (q: Machine): void => { S.all = S.all.filter((o) => o !== q); };
 
 /** `dt`: its own clock, faster just after it was wound; `real`: the game's. */
 function run(q: Machine, M: Runner, dt: number, real: number): void {
@@ -166,11 +174,11 @@ function shoot(q: Machine, tg: Mon, h: Hero, { mult, knock, stun, stop }: Pick<G
   if (striking(() => mergedFrom(src, () => hitTarget(h, tg, firstBlow(V, { mult, knock, stun, stop }), q.x, src, V?.cast ?? q.cast))) && V) V.heavy = false;
 }
 
-/** A new room (logic/flow.ts): the 炮台 whose spring still runs come along, set up in front of the hero; a 发条兵 stays behind. */
+/** A new room (logic/flow.ts): all but the 发条兵 whose spring still runs come along, set up in front of the hero; a 发条兵 stays behind. */
 export function machinesFollow(h: Hero): void {
-  const F = W.D.moves.gunner.follow; S.foe = null; S.at = -Infinity; S.mark = null;
+  const F = W.D.moves.gunner.follow; S.foe = null; S.hit = null; S.at = -Infinity; S.mark = null;
   S.all = S.all.filter((q) => q.M.kind !== 'windup');
-  S.all.forEach((q, i) => Object.assign(q, { x: clamp(h.x + h.face * (F.ahead + i * F.gap), 20, ROOM.w - 20), y: clamp(h.y + (i % 2 ? F.row : -F.row), ROOM.top, ROOM.bot), face: h.face, target: null, volley: null, burst: null, shot: null }));
+  S.all.forEach((q, i) => Object.assign(q, { x: clamp(h.x + h.face * (F.ahead + i * F.gap), 20, ROOM.w - 20), y: clamp(h.y + (i % 2 ? F.row : -F.row), ROOM.top, ROOM.bot), face: h.face, target: null, volley: null, burst: null, dive: null, grab: null, fist: null, shot: null }));
 }
 
 const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', IRON = '#565668', BRASS = '#b08d57', SMOKE = '#5a5a68';
@@ -187,6 +195,6 @@ export function fireFx(x: number, y: number, r: number): void {
 }
 /** Its spring is out: the parts clatter to the floor and are gone 0.6 s later. */
 function scrap(q: Machine): void {
-  for (let i = 0; i < 12; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-5, 5), y: q.y, z: rnd(4, 18), vx: rnd(-45, 45), vz: rnd(10, 80), life: 0.6, max: 0.6, size: rnd(2, 4), col: i % 3 ? BRASS : IRON, g: 420 });
+  for (let i = 0; i < 12; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-5, 5), y: q.y, z: q.z + rnd(4, q.M.kind === 'guard' ? 40 : q.M.kind === 'bee' ? 8 : 18), vx: rnd(-45, 45), vz: rnd(10, 80), life: 0.6, max: 0.6, size: rnd(2, 4), col: i % 3 ? BRASS : IRON, g: 420 });
   dust(q.x, q.y, 3); sfx('scrap');
 }

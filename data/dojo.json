@@ -9,7 +9,7 @@
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
     "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc",
     "cannon": "mortar,flamer,starCannon:2,vent,kick,scatter,atk,atk,atk,bigShot,gatling:2,vent,fanfire,atk,atk,atk,flamer,grenade,bigShot",
-    "clock": "turret,windup,rally,atk,atk,atk,fanfire,turret,windup,rally,atk,atk,atk,kick,scatter,turret,windup,rally,roll,grenade,atk,atk,atk",
+    "clock": "bees,ironGuard,turret,windup,rally,atk,atk,atk,fanfire,overload,turret,windup,rally,atk,atk,atk,kick,scatter,bees,turret,windup,rally,roll,grenade,atk,atk,atk",
     "pistol": "ammo:fire,scatter,atk,atk,atk,fanfire,spinKick,hover,ammo:pierce,atk,atk,atk,kick,grenade,atk,atk,atk"
   },
   "seqLv": 30,

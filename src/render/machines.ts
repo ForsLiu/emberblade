@@ -1,7 +1,8 @@
 // 发条师's machines (BACKLOG 205, docs/ART.md 机械): brass and brown wood, a wind-up key turning on the back, a point of star
 // gold on the chest. They take no hits, so no outline; over the hero at most four tenths solid, as any summon (render/summons.ts).
 // 发条师 (BACKLOG 208): 上发条, a loosened spring, its last seconds, 齐射's target over a head, the little row on the HUD. 火焰喷射器's tongue of fire is here too: over the crowd.
-import { BARREL, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
+import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
+import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
 import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
@@ -53,10 +54,13 @@ function drawTurret(q: Machine): void {
 /** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
 export function drawMachine(q: Machine, cam: number): void {
   const x = Math.round(q.x - cam); if (x < -40 || x > VW + 40) return;
-  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * (h && q.y > h.y ? solidity(q.x, q.y, 8) : 1); // (only one in front of the hero could hide them)
+  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * (h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1); // (only one in front of the hero could hide them)
+  const hot = q.off === null ? overheated() : 0;
   if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
-  g.save(); g.translate(x, Math.round(q.y)); g.scale(q.face, 1); if (q.M.kind === 'windup') drawRunner(q); else drawTurret(q); g.restore(); setTint(tint);
-  const s = q.shot; if (s && game.atime - s.at < 0.07) { g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * 14, q.y - BARREL); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
+  g.save(); g.translate(x + (hot ? Math.round(Math.sin(q.t * 90) * 1.5) : 0), Math.round(q.y)); g.scale(q.face, 1); g.save();
+  if (q.off !== null) drawApart(q); else if (q.M.kind === 'windup') drawRunner(q); else if (q.M.kind === 'turret') drawTurret(q); else if (q.M.kind === 'bee') drawBee(q, runsLow(q)); else drawGuard(q, runsLow(q), (u, v) => key(u, v, q));
+  g.restore(); if (hot) drawSeams(q, hot); g.restore(); setTint(tint);
+  const s = q.shot, bee = q.M.kind === 'bee'; if (s && game.atime - s.at < 0.07) { g.strokeStyle = bee ? BRASS_LT : GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * (bee ? 8 : 14), q.y - (bee ? q.z - 1 : BARREL)); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
   g.globalAlpha = a;
 }
 
@@ -74,7 +78,8 @@ export function drawRallyMark(cam: number): void {
 export function drawMachineKeys(cam: number): void {
   if (!legionNow()) return;
   for (const q of machinesOut()) {
-    const x = Math.round(q.x - cam), top = Math.round(q.y) - (q.M.kind === 'turret' ? 24 : 21), age = game.atime - q.wound; if (x < -20 || x > VW + 20) continue;
+    if (q.off !== null) continue;
+    const x = Math.round(q.x - cam), top = Math.round(q.y) - (SIZE[q.M.kind][1] + (q.M.kind === 'windup' ? 5 : 2) + Math.round(q.z)), age = game.atime - q.wound; if (x < -20 || x > VW + 20) continue;
     if (age < WOUND) {
       const w = Math.max(1, Math.round(Math.abs(Math.cos((age / WOUND) * Math.PI * 3)) * 5)), y = top - 26 - Math.round(Math.sin((age / WOUND) * Math.PI) * 3);
       px(x - w - 1, y - 1, w * 2 + 3, 9, DARK); px(x - 1, y + 6, 4, 9, DARK); px(x - w, y, w * 2 + 1, 7, BRASS_LT); px(x - w, y, w * 2 + 1, 1, STAR); if (w > 2) { px(x - w + 1, y + 2, w - 1, 3, DARK); px(x + 1, y + 2, w - 1, 3, DARK); } px(x, y + 7, 2, 7, '#c9a24a'); px(x + 2, y + 11, 2, 2, '#c9a24a');
@@ -85,23 +90,26 @@ export function drawMachineKeys(cam: number): void {
   }
 }
 
-/** 7 × 7 each: a 发条兵 (its fuse, two legs), a 炮台 (its eye, its barrel, a tripod). */
+/** 7 × 7 each: a 发条兵 (its fuse, two legs), a 炮台 (its eye, its barrel, a tripod), a 旋翼蜂 (its blades, its tail), a 铁卫 (long arms, the furnace). */
 const ICON: Record<Machine['M']['kind'], readonly string[]> = {
   windup: ['...#...', '..###..', '.#####.', '#######', '.#####.', '..#.#..', '.##.##.'],
   turret: ['..##...', '.#####.', '.######', '.#####.', '...#...', '..###..', '.#.#.#.'],
+  bee: ['.......', '###.###', '...#...', '.#####.', '.######', '..###..', '......#'],
+  guard: ['..###..', '#######', '##...##', '##.#.##', '##...##', '#.###.#', '..#.#..'],
 };
 /** How many of them the HUD draws one by one. */
 const SHOWN = 6;
 /** 发条师's machines on the HUD (docs/ART.md 机械的小图标), the oldest first from (x, y), a line under each for its spring: brass, lamp orange as it runs low. What it drew and where it ends; null for others. */
 export function drawMachinesHud(x: number, y: number): { n: number; shown: number; low: number; end: number } | null {
-  const n = legionNow(), all = machinesOut().slice(0, SHOWN); if (!n) return null;
+  const n = legionAll(), all = machinesOut().slice(0, SHOWN); if (!n) return null;
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
-    const u = x + i * 8.5, low = runsLow(q); R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
+    const u = x + i * 8.5, low = runsLow(q); cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
+    R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
     ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') R(u + c, y + j, 1.02, 1.02, low && (q.t * 1.6) % 1 < 0.5 ? FIRE : j < 2 ? '#f0d38a' : '#c9a24a'); });
-    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : '#c9a24a');
+    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : '#c9a24a'); cx.globalAlpha = 1;
   });
-  return { n, shown: all.length, low: all.filter(runsLow).length, end: x + all.length * 8.5 };
+  return { n, shown: all.length, low: all.filter((q) => q.off === null && runsLow(q)).length, end: x + all.length * 8.5 };
 }
 
 /** Where on the screen the weak spots low enough for the fire to lie over them are. */

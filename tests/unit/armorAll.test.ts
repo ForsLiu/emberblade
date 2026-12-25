@@ -59,14 +59,14 @@ function want(k: SkillKey, t: number): Status {
 }
 
 /**
- * Sets skill `k` up from a standing start in its own branch (降灵 with an 冰魂阵 down first; 齐射 with a 炮台; 夺血 with a slime in its grip;
+ * Sets skill `k` up from a standing start in its own branch (降灵 with an 冰魂阵 down first; 齐射 and 超载 with a 炮台; 夺血 with a slime in its grip;
  * 拔刀术 tapped, so it lets go at once) and plays until `t` s into its move (or until it is over, `t` = Infinity).
  */
 function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
   fresh(schoolOf(k), attrs); if (skillSpec(k)!.cls === 'gunner') { setClass('gunner'); if (schoolOf(k)) setBranch(schoolOf(k)); } // BACKLOG 202, 207
   const h = hero();
   if (k === 'possess') { press('iceCircle'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); }
-  if (k === 'rally') { press('turret'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 齐射 (BACKLOG 208) needs a machine out
+  if (k === 'rally' || k === 'overload') { press('turret'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 齐射 (BACKLOG 208) and 超载 (BACKLOG 215) need a machine out
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
   h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.inv = 0;
   press(k); tick(STEP);
@@ -101,12 +101,12 @@ const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
-  it('all 26 of the 剑士\'s, and the 枪手\'s 16, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
-    expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret', 'vent', 'rally', 'ammo', 'gatling', 'mortar', 'starCannon']); // BACKLOG 214; BACKLOG 207, 208, 209; BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
+  it('all 26 of the 剑士\'s, and the 枪手\'s 19, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
+    expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret', 'vent', 'rally', 'ammo', 'gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload']); // BACKLOG 214, 215; BACKLOG 207, 208, 209; BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'fanfire', 'flamer', 'frenzy', 'gatling', 'guillotine', 'hover', 'meteor', 'requiem', 'rift', 'spin', 'starCannon', 'swordField', 'vent', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['bigShot', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'fanfire', 'flamer', 'frenzy', 'gatling', 'guillotine', 'hover', 'ironGuard', 'meteor', 'overload', 'requiem', 'rift', 'spin', 'starCannon', 'swordField', 'vent', 'wheel']);
   });
 });
 
@@ -133,7 +133,7 @@ describe('+50 %: a 霸体 window ends when the skill info says, in real seconds 
   /** The skills whose 霸体 is a [start, end] window (a whole-move one ends with the move). */
   const BRACKETED = WINDOWED.filter((k) => Array.isArray(DEFAULT_DATA.skills[k].armor));
   it('statusOf follows the data frame by frame, and 霸体 lasts realTime(end) real seconds', () => {
-    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'cleave', 'guillotine', 'requiem', 'rift', 'wheel']);
+    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'cleave', 'guillotine', 'overload', 'requiem', 'rift', 'wheel']);
     for (const attrs of [{}, { aspd: 0.5, cspd: 0.5 }]) for (const k of BRACKETED) {
       castTo(k, 0, attrs); const h = hero(), d = h.move!, sp = heroSpeeds(k);
       let t = STEP, last = 0;
