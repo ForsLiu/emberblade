@@ -51,7 +51,7 @@ test('d: two saves come home, the town remembers each its own way', async ({ bro
 
   // one who left the king dark and the cage standing
   await open(page, { ...FIXTURE, branch: 'saint', forgotLog: [], flags: { ...FIXTURE.flags, rescued: { ...FEW, harold: true } } });
-  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', breaks: 3, seen: ['lake.shadow'] }));
+  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', breaks: 3, seen: ['lake.shadow', 'talk.cart'] }));
   await press(page, '#tCont', false);
   const poor = []; for (let i = 0; i < 2; i++) { if (i) await away(page); poor.push(await stay(page, 'poor')); }
   expect(poor).toEqual([{ guide: 'master.saint', talk: 'talk.king' }, { guide: 'town.hole', talk: 'talk.cageLeft' }]);
@@ -61,7 +61,7 @@ test('d: two saves come home, the town remembers each its own way', async ({ bro
 test('d: a save that did nothing on the side ends with 《斩影》, and its words are its own', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   await open(page, { ...FIXTURE, branch: 'saint', forgotLog: [], flags: { ...FIXTURE.flags, rescued: FEW, shards: [] } });
-  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', augustine_heard: 0, reynard_waited: false, breaks: 0, seen: ['lake.shadow', 'master.saint', 'talk.king'] }));
+  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', augustine_heard: 0, reynard_waited: false, breaks: 0, seen: ['lake.shadow', 'master.saint', 'talk.king', 'talk.cart'] }));
   await press(page, '#tCont', false); await departTo(page, 10);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(2); G.auto(true, { ending: 'cut' }); });

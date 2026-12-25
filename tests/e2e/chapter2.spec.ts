@@ -45,7 +45,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeEnabled();
     await expect(page.locator('#dgList button[data-dg="5"]')).toHaveClass(/pri/);
     await press(page, '#ovSelect button[data-act="town"]', mobile);
-    await select(page, { cleared: STAIRS, lv: 25 }, mobile);
+    await page.evaluate(() => window.__game.flags({ rescued: { mag: true } })); await select(page, { cleared: STAIRS, lv: 25 }, mobile);
     expect(await lockOf(page, STAIRS)).toBe('Lv35 以后去落星镇的「镜湖」');
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_lake.png` });
     // the taller list (two headings) stays clear of the corner buttons (pause, sound, full screen)

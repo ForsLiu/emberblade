@@ -23,9 +23,10 @@ for (const [cls, branch] of [['swordsman', 'blood'], ['gunner', 'cannon']] as co
   const run = async (i: number): Promise<void> => {
     await fastFights(page); await departTo(page, i); await page.evaluate(() => {
       const G = window.__game, w = window as E; G.game.god = true; G.auto(true, { style: 'fast' }); w.__kill = true;
-      const f = (): void => { if (!w.__kill) return; for (const e of [...G.ents]) if (!e.dead && e.kind !== 'prop' && !['spawn'].includes(e.state) && G.game.mode === 'play') G.hitTarget(G.hero, e, { mult: 9999 }, G.hero.x); requestAnimationFrame(f); }; f();
+      const f = (): void => { if (!w.__kill) return; if (G.game.talk.some((t: E) => t.key === 'd8.magLate')) w.__late = true; // (in the queue: killed on its first step, his entrance lines are still being said)
+        for (const e of [...G.ents]) if (!e.dead && !['prop', 'dummy', 'post'].includes(e.kind) && e.state !== 'spawn' && G.game.mode === 'play') G.hitTarget(G.hero, e, { mult: 9999 }, G.hero.x); requestAnimationFrame(f); }; f();
     });
-    if (i === 7) { await expect.poll(async () => (await st(page)).flags?.rescued?.mag ?? (await page.evaluate(() => window.__game.save.flags.rescued.mag)), { timeout: 120_000, intervals: [50] }).toBe(true); await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key ?? ''), { timeout: 30_000, intervals: [30] }).toBe('d8.magLate'); await pic('mag'); }
+    if (i === 7) { await expect.poll(async () => (await st(page)).flags?.rescued?.mag ?? (await page.evaluate(() => window.__game.save.flags.rescued.mag)), { timeout: 120_000, intervals: [50] }).toBe(true); await expect.poll(() => page.evaluate(() => (window as E).__late === true)).toBe(true); await pic('mag'); }
     await expect.poll(async () => { const s = await st(page); return s.mode === 'result' || s.scene === 'ovStory'; }, { timeout: 180_000, intervals: [200] }).toBe(true);
     expect((await page.evaluate(() => Object.values(window.__game.stats().bossMoves as Record<string, { interrupts: number }>).reduce((n, m) => n + m.interrupts, 0)))).toBe(0);
     await page.evaluate(() => { (window as E).__kill = false; window.__game.auto(false); window.__game.speed(1); window.__game.game.god = false; window.__game.goto('town'); }); await expect(page.locator('#ovTown')).toHaveClass(/show/);

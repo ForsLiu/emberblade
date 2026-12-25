@@ -22,7 +22,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     for (const w of ['调参', '判定框', '逐帧']) expect(help).not.toContain(w);
     await press(page, '#ovHelp button[data-act="back"]', mobile);
 
-    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, lv: 20, started: true, name: '阿星', gold: 50 }); G.addGold(1); G.goto('town'); });
+    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, lv: 20, started: true, finished: true, name: '阿星', gold: 50 }); G.addGold(1); G.goto('town'); });
     await expect(page.locator('#bDojo')).toBeVisible(); await expect(page.locator('#bChange')).toBeHidden();
 
     // 拜师 by the real buttons: once and for all (pickMaster reads the confirm)
