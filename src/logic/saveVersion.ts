@@ -48,10 +48,11 @@ export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 9 → 10: only the number: 礼花, 惊雷, 流萤, 冷枪 (BACKLOG 212)
   (r) => r, // 10 → 11: only the number: 加特林, 迫击炮, 星光炮 (BACKLOG 214; chapter two is still shut for the 枪手)
   (r) => r, // 11 → 12: only the number: 旋翼蜂, 铁卫, 超载 (BACKLOG 215)
+  (r) => r, // 12 → 13: only the number: 枪舞, 双枪连射, 致命一枪 (BACKLOG 216); chapter two opens for the 枪手, whom no core of it has taught before
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept. */
-const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

@@ -197,6 +197,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (ch && rel?.beam) { // 星光炮 (BACKLOG 214)
     const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); parts.push({ part: T.parts.pillar, mult: ch.mult[0], n: 1, dmg: dm[0] }, { part: T.parts.pillar, mult: ch.mult[1], n: 1, dmg: dm[1] });
     push(fill(T.ranged, { 部分: T.parts.pillar, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
+  } else if (ch && rel?.shot) { // 致命一枪 (BACKLOG 216)
+    const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); ch.mult.forEach((m, i) => parts.push({ part: T.parts.bullet, mult: m, n: 1, dmg: dm[i] }));
+    push(fill(T.ranged, { 部分: T.parts.bullet, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
   } else if (ch && rel) {
     // 千刃 (BACKLOG 137): 光剑's beam goes out as `split`, each × `mult` (saintGear.thousandSplit, as fireWave sends it)
     const th = mine && drawArt(k)?.beam ? thousandOf(k) : null;
@@ -264,10 +267,13 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
-  if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
+  if (s.runs) push(fillWords(T.runTurn)); // 双枪连射 (BACKLOG 216)
+  else if (s.move && s.multi?.gun && !s.hover) { push(T.danceWalk); push(T.danceEnd); } // 枪舞
+  else if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
+  if (rel?.shot) { push(T.aimCrit); push(T.aimMore); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
-  if (ch && rel?.beam) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
+  if (ch && (rel?.beam || rel?.shot)) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
   // 兵器精通 (BACKLOG 93): 剑圣's own 拔刀术 and 剑气斩 go by the weapon in hand; 光剑 gives every 剑光 百分比掉血

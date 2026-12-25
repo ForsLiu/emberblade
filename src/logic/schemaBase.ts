@@ -13,7 +13,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
 export const HitSpec = z.object(hitFields);
 /** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
@@ -21,7 +21,7 @@ export const Close = z.object({ within: num.positive(), mult: num.positive(), he
 const gun = z.literal(true).optional();
 export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), gun, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
-export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), gun, ...hitFields });
+export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), gun, /** 双枪连射 (BACKLOG 216): another bullet the other way, on the same box behind; nobody takes both. */ back: z.literal(true).optional(), ...hitFields });
 /** Something of the hero's that goes off on the floor (logic/blast.ts): radius `r`, its depth × `yScale`, `top` px high. */
 const blastFields = { r: num.positive(), yScale: num.positive(), top: num.positive(), ...hitFields };
 export const BlastSpec = z.object(blastFields).strict();
@@ -109,7 +109,7 @@ export const moveFields = {
   hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
   /** A move that walks (`move`, 流光连斩, BACKLOG 103): `lockFace` keeps the facing it was cast with, holding the other way walks back at
    * `backSpeed` × `move` without turning, and walking forward stops while an enemy is within `stopNear` px in front. */
-  lockFace: z.boolean().optional(), backSpeed: opt, stopNear: opt,
+  lockFace: z.boolean().optional(), backSpeed: opt, stopNear: opt, /** 双枪连射 (BACKLOG 216): it runs at `move` the way it faces, whatever is held; the other way held turns it round. */ runs: z.literal(true).optional(),
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
   /** 枪手 (BACKLOG 202, logic/gunner.ts): the bullets it fires, each at its own `t`; `ammo`: how many each takes out of the 弹巢 (none: none). */
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),

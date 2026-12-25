@@ -42,10 +42,10 @@
     "core": {
       "twin": { "mag": 12, "moveAtk": 0.85, "gap": 0.05, "mult": { "atk1": 0.4, "atk2": 0.4, "atk3": 0.67 }, "stop": 0.02, "fan": 0.56, "near": 90, "up": 0.15 },
       "ammo": { "start": "fire",
-        "fire":   { "name": "燃烧弹", "dir": "up", "key": "KeyW", "col": "#ff8a2a" },
+        "fire":   { "name": "燃烧弹", "dir": "up", "key": "KeyW", "col": "#ff8a2a", "aim": { "tick": 2 } },
         "glue":   { "name": "黏胶弹", "dir": "left", "key": "KeyA", "col": "#bcd7ff", "every": 0.2, "full": 5 },
-        "burst":  { "name": "爆裂弹", "dir": "down", "key": "KeyS", "col": "#e8551f", "blast": { "r": 36, "yScale": 0.5, "top": 60, "mult": 0.45, "knock": 30, "stun": 0.25, "stop": 0 } },
-        "pierce": { "name": "穿甲弹", "dir": "right", "key": "KeyD", "col": "#fff6d8", "pct": 0.005, "every": 0.2 },
-        "bounce": { "name": "跳弹", "dir": "mid", "col": "#c9a24a", "reach": 120, "mult": 0.7, "knock": 15, "stun": 0.25 } } },
+        "burst":  { "name": "爆裂弹", "dir": "down", "key": "KeyS", "col": "#e8551f", "blast": { "r": 36, "yScale": 0.5, "top": 60, "mult": 0.45, "knock": 30, "stun": 0.25, "stop": 0 }, "aim": { "r": 80, "mult": 1.2 } },
+        "pierce": { "name": "穿甲弹", "dir": "right", "key": "KeyD", "col": "#fff6d8", "pct": 0.005, "every": 0.2, "aim": { "pct": 0.025 } },
+        "bounce": { "name": "跳弹", "dir": "mid", "col": "#c9a24a", "reach": 120, "mult": 0.7, "knock": 15, "stun": 0.25, "aim": { "n": 5 } } } },
     "bot": { "stand": 60, "ammo": { "every": 3.5, "far": 200, "row": 12, "crowd": 3, "hurt": 0.5 } } }
 }

@@ -70,7 +70,7 @@ export function gunPick(h: Hero): SkillKey | null {
     for (const [w, at] of lobSpots(L)) { const n = ahead(h, at - L.r * 0.7, at + L.r * 0.7, L.r * L.yScale * 0.8).reduce((a, e) => a + (e.kind === 'boss' || isElite(e) ? S.grenade.bot!.crowd : 1), 0); if (n > best) { best = n; way = w; } }
     if (best >= S.grenade.bot!.crowd) { aimLob(way); return 'grenade'; }
   }
-  const hv = heavyPick(h); if (hv) return hv;
+  const hv = heavyPick(h) ?? twinPick(h); if (hv) return hv;
   if (ready(h, 'spinKick') && ahead(h, -S.spinKick.bot!.reach, S.spinKick.bot!.reach, 16).length) return 'spinKick'; // at the feet first: the others reach there too
   if (ready(h, 'flamer') && ahead(h, 0, S.flamer.bot!.to, 16).length) return 'flamer';
   if (ready(h, 'bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot';
@@ -90,6 +90,15 @@ function heavyPick(h: Hero): SkillKey | null {
   if (ready(h, 'starCannon') && v >= S.starCannon.bot!.hot && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
   if (ready(h, 'mortar') && ahead(h, 0, M.far, Infinity).reduce((a, e) => a + big(e), 0) >= S.mortar.bot!.crowd) return 'mortar';
   if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { const secs = Math.min(G.bot!.secs, n ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
+  return null;
+}
+
+/** 双枪客's three of chapter two (BACKLOG 216): 枪舞 in the middle of `crowd` or by a boss or an elite; 致命一枪 aimed full down the row at one of those or `crowd`, with nobody at his elbow (it can be broken); 双枪连射 with anyone either side. */
+function twinPick(h: Hero): SkillKey | null {
+  const S = W.D.skills, sum = (l: Mon[], crowd: number): number => l.reduce((a, e) => a + (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? crowd : 1), 0), D = S.gunDance.bot!, E = S.deadeye.bot!, R = S.twinRun.bot!;
+  if (ready(h, 'gunDance') && sum(ahead(h, -D.to, D.to, 22), D.crowd) >= D.crowd) return 'gunDance';
+  if (ready(h, 'deadeye') && !ahead(h, -E.clear, E.clear, 30).length && sum(ahead(h, 0, E.to, 10), E.crowd) >= E.crowd) { aimCharge(1); return 'deadeye'; }
+  if (ready(h, 'twinRun') && ahead(h, -R.to, R.to, 14).length) return 'twinRun';
   return null;
 }
 

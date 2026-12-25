@@ -124,11 +124,11 @@ describe('「玛格教开枪」', () => {
 
 describe('doors not made for the 枪手 yet (SPEC M8 4.\'s table)', () => {
   const D6 = (): number => chapterDungeons(2)[0], later = '后续版本';
-  it('王道关 says 后续版本, with a branch or none, at any level; 玛格 says town.done; the 剑士 goes in', () => {
+  it('王道关 is open to both (BACKLOG 216), with a master; 玛格 points there; the level counts as ever', () => {
     expect(TXT.classLocked).toBe(later);
-    fresh('gunner', { lv: 30, cleared: 5, finished: true }); expect(guideKey(save)).toBe('town.pick'); expect([unlocked(D6()), lockNote(D6())]).toEqual([false, later]); save.branch = 'cannon'; expect([unlocked(D6()), lockNote(D6()), guideKey(save)]).toEqual([false, later, 'town.done']);
-    save.lv = 5; expect(lockNote(D6())).toBe(later); expect(lockNote(D6() + 1)).toBe(TXT.ui.locked); expect(unlocked(4)).toBe(false); save.lv = 30; expect(unlocked(4)).toBe(true);
-    fresh('swordsman', { lv: 30, cleared: 5, finished: true, branch: 'blood' }); expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']);
+    fresh('gunner', { lv: 30, cleared: 5, finished: true }); expect(guideKey(save)).toBe('town.pick'); expect(unlocked(D6())).toBe(false); expect(lockNote(D6())).not.toBe(later); for (const b of ['cannon', 'clock', 'pistol'] as const) { save.branch = b; expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']); }
+    save.lv = 5; expect(unlocked(D6())).toBe(false); expect(lockNote(D6())).not.toBe(later); expect(lockNote(D6() + 1)).toBe(TXT.ui.locked); expect(unlocked(4)).toBe(false); save.lv = 30; expect(unlocked(4)).toBe(true);
+    fresh('swordsman', { lv: 30, cleared: 5, finished: true, branch: 'blood' }); expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']); shutFor(['ch2'], () => expect([unlocked(D6()), lockNote(D6()), guideKey(save)]).toEqual([false, later, 'town.done']));
   });
   /** The 枪手 has no branch before 207: as if the 剑士 were still where it is. */
   function shutFor(what: ('train' | 'well' | 'ch2' | 'lake')[], f: () => void): void { const S = CLASSES[0]; S.shut = what; try { f(); } finally { delete S.shut; } }
@@ -141,7 +141,7 @@ describe('doors not made for the 枪手 yet (SPEC M8 4.\'s table)', () => {
       fresh('swordsman', { lv, cleared: 8, finished: true, branch: 'blood' }); if (mag) save.flags.rescued.mag = true;
       expect(guideKey(save)).toMatch(/^town\.d8/); shutFor(['lake'], () => { expect(guideKey(save)).toBe('town.done'); expect([lakeShown(), lakeOpen()]).toEqual([mag, false]); });
     }
-    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES[1].shut).toEqual(['ch2', 'lake']);
+    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES[1].shut).toEqual(['lake']);
   });
   it('镇门: the letter can be shot down', () => {
     fresh('gunner', { lv: 20, cleared: 5 }); startGate(); inp.held.atk = true; Object.assign(h(), { x: 290, y: 216, face: 1 });

@@ -68,7 +68,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
     expect(Object.entries(B.attacks).map(([k, a]) => [k, a.do, a.part, a.wind, a.rageWind, !!a.rage, !!a.sig])).toEqual([
       ['shove', 'box', '塔盾', 0.5, 0.45, false, false], ['charge', 'dash', '塔盾', 0.9, 0.85, false, false],
       ['lamp', 'beam', '圣灯', 1.1, 1.0, false, true], ['wall', 'dash', '塔盾', 0.9, 0.9, true, false]]);
-    expect(B.skill).toEqual({ blood: 'bloodRush', rune: 'requiem', saint: 'rift', cannon: 'gatling', clock: 'bees' }); // BACKLOG 214, 215
+    expect(B.skill).toEqual({ blood: 'bloodRush', rune: 'requiem', saint: 'rift', cannon: 'gatling', clock: 'bees', pistol: 'gunDance' }); // BACKLOG 214–216
     expect([B.enter, B.endLines, B.passLines, B.pauses]).toEqual([['d6.block', 'd6.reply'], ['d6.lose'], { waited: 'd6.waited', struck: 'd6.struck' }, [{ at: 0.5, time: 3, grace: 0.5, after: 0.6, line: 'd6.hand', pose: 'hand', flag: 'reynard_waited' }]]);
   });
 

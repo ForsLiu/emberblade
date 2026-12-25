@@ -46,7 +46,7 @@ import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
-import { foeStruck } from './machines';
+import { foeStruck, machineAlone } from './machines';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -111,7 +111,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (mark) h = { ...h, ...mark };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
@@ -150,7 +150,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero && !machineAlone(key)) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back

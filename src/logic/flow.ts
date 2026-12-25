@@ -94,7 +94,8 @@ function spawnMon(type: string): void {
 }
 /** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107; 奥古斯丁's by the invitation, BACKLOG 119). */
 function bossEnters(e: Mon): void {
-  const en = W.D.bosses[e.bid]?.enter;
+  const en = W.D.bosses[e.bid]?.enter, ag = W.D.bosses[e.bid]?.again;
+  if (ag && save.cls === ag.for && save.flags.seen.includes(ag.after)) { const s = speakerOf(ag.line, e); if (s) sayOnce(ag.line, s); } // 莉拉 to a 枪手 who stood too far off last time (BACKLOG 216)
   // 你的影子 (BACKLOG 164) speaks until 终幕 is over
   if (!en || e.shade || (W.D.bosses[e.bid].end === 'choice' ? save.over : game.dungeon < save.cleared)) return;
   // 奥古斯丁 (BACKLOG 119): by the invitation cut or kept at the gate

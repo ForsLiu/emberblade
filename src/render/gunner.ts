@@ -7,6 +7,8 @@ import { clamp } from '../logic/util';
 import { ammoCol, heroAmmo } from '../logic/ammo';
 import { chargeNow } from '../logic/draw';
 import { MOUTH } from '../logic/heavy';
+import { BARREL } from '../logic/gunner';
+import { SPINS } from '../logic/twin';
 import { VW } from '../logic/consts';
 import { footRing } from './draw';
 import type { BeamFx, GrenadeProj, GunFx, Hero, MortarProj, WaveProj } from '../logic/types';
@@ -17,6 +19,8 @@ import { cx, S } from './screen';
 
 const STONE = '#8a8a9c', STONE_DK = '#565668', STONE_LT = '#b4b4c4', BRASS = '#b08d57', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', STAR = '#fff6d8', GOLD = '#ffd36b', FIRE = '#ff8a2a';
 
+/** The skill being held to charge, if any. */
+const aiming = (): string | undefined => chargeNow()?.k;
 /** How long the gun takes to turn round in the hand before the 枪托 lands (s). */
 const BUTT_TURN = 0.1;
 /** The hero swings the 枪托: a third blow with a box and no bullet. */
@@ -38,7 +42,7 @@ export function drawGun(h: Hero | null): void {
   }
   if (k === 'gatling') { gatling(h!); return; }
   if (k === 'mortar') { mortarTube(h!); return; }
-  if (k === 'starCannon' || h?.state === 'charge') { starGun(); return; }
+  if (k === 'starCannon' || (h?.state === 'charge' && aiming() !== 'deadeye')) { starGun(); return; }
   if (h?.state === 'guard' && lookBranch() === 'cannon') { // 重炮手: the cannon's barrel itself across the front
     g.save(); acrossGun(); px(-14, -4, 26, 8, STONE_DK); px(-14, -4, 26, 2, STONE_LT); px(-14, -2, 26, 3, STONE); px(-6, -5, 3, 10, BRASS); px(4, -5, 3, 10, BRASS); px(12, -6, 4, 12, STONE_DK); px(12, -6, 4, 2, STONE); px(15, -3, 1, 6, '#10142a'); g.restore(); return;
   }
@@ -67,7 +71,7 @@ function starGun(): void {
 }
 /** 双枪客's other revolver, in the far hand (`p.far`); not while that hand is at something else. */
 export function farGun(p: Pose, x: number, by: number): void {
-  if (p.noGun) return; const [u, v] = p.far!; g.save(); g.translate(x + u, v + by); g.rotate(p.farTurn ?? 0); g.translate(-9, -2); revolver(false); g.restore();
+  if (p.noGun) return; const [u, v] = p.far!; g.save(); g.translate(x + u, v + by); if (p.farBack) g.scale(-1, 1); g.rotate(p.farTurn ?? 0); g.translate(-9, -2); revolver(false); g.restore();
 }
 /** From the shoulder's frame into a gun's held across the front, its middle in the hand (格挡). */
 export const acrossGun = (): void => { g.translate(11, 0); g.rotate(-0.6); };
@@ -87,6 +91,8 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void { onePose(h, p
 function duoPose(h: Hero, p: Pose): void {
   const k = h.state === 'move' ? h.mkey : null, s = h.move?.shots, t = h.mt;
   if (h.state === 'guard') { p.noGun = true; return; }
+  if (k === 'gunDance' || k === 'twinRun') { p.farBack = true; return; } // one gun either way (BACKLOG 216)
+  if (k === 'deadeye' || h.state === 'charge') { p.noGun = true; return; } // both hands to the one gun
   if (['down', 'dead', 'getup', 'air', 'hurt'].includes(h.state) || p.ball || p.kneel) return;
   if (h.state === 'idle') { p.crouch += 1; p.legA = 5; p.legB = -5; p.far = [11, -18]; p.farTurn = 0.35; return; }
   if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'bigShot', 'flamer', 'gatling', 'mortar', 'starCannon'].includes(k)) { p.noGun = true; return; }
@@ -99,9 +105,12 @@ function duoPose(h: Hero, p: Pose): void {
   if (k === 'air') { p.far = [12, -22]; p.farTurn = 0.55; return; }
   p.far = [12, -21]; p.farTurn = 0.15;
 }
+/** 致命一枪: down low on a long stance, both hands to the gun, the eye along the barrel. */
+function aimPose(p: Pose, sway: number): void { p.crouch = 8; p.lean = 3; p.arm = -0.02 + sway; p.far = [15, -24]; p.legA = 11; p.legB = -10; }
 function onePose(h: Hero, p: Pose, walk: () => void): void {
   if (h.state === 'run') p.arm = 0.6;
   if (h.state === 'guard') { p.arm = -0.1; p.far = [9, -21]; }
+  if (h.state === 'charge' && aiming() === 'deadeye') { const c = chargeNow()!, b = c.full ? 0 : Math.sin(h.st * 9) * 0.02 * (1 - c.p); aimPose(p, b); return; } // 致命一枪 (BACKLOG 216): the gun settles as it is aimed
   if (h.state === 'charge') { const c = Math.sin(h.st * 50) * 0.012; p.crouch = 4; p.lean = 2; p.arm = -0.03 + c; p.far = [14, -23]; p.legA = 9; p.legB = -9; return; } // 星光炮 (BACKLOG 214): braced on a wide stance, trembling
   if (h.state !== 'move' || !h.move) return;
   const k = h.mkey, t = h.mt, d = h.move;
@@ -147,7 +156,13 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
     p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05); if (d.move) still(); // 灰烬 5 件 walks as it shoots (BACKLOG 211)
-  } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
+  } else if (k === 'gunDance') { // both arms out level, round and round, the cape a ring about him; at the end the guns are knocked out to the sides
+    const end = d.hits![0].t, on = t < end, u = (t * SPINS) % 1; p.flip = on && u >= 0.5; p.crouch = on ? 3 : 1; p.lean = on ? Math.round(2 * Math.sin(u * Math.PI * 2)) : -2; p.arm = on ? 0.04 : kick(end, 0.35); p.far = [-15, on ? -25 : -25 - Math.round(4 * clamp(1 - (t - end) / 0.1, 0, 1))];
+    p.legA = Math.round(7 * Math.cos(u * Math.PI * 2)); p.legB = -p.legA; p.liftA = on && u < 0.5 ? 4 : 0; p.liftB = on && u >= 0.5 ? 4 : 0; p.flare = 1.4;
+  } else if (k === 'twinRun') { // side on, running, a gun straight ahead and one straight behind
+    walk(); p.legA = Math.round(p.legA * 1.8); p.legB = Math.round(p.legB * 1.8); p.crouch = 3; p.lean = 4; p.arm = 0.02 - 0.14 * (Math.floor(t / 0.083) % 2); p.far = [-15, -25 - (Math.floor(t / 0.083) % 2)]; p.flare = 0.6;
+  } else if (k === 'deadeye') { const b = kick(d.shots![0].t, 1); aimPose(p, -0.8 * b); p.lean = 3 - 7 * b; p.flare = b; }
+  else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
     if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.flare = 0.6; p.arm = 1.5; }
     else { p.crouch = 2; p.lean = -5; p.legA = 5; p.legB = -5; p.arm = d.hits!.slice(1).reduce((a, x) => a + kick(x.t, 0.25), -0.85); }
   } else if (k === 'hover') { p.lean = -4; p.flare = 1.4; p.legA = 5; p.legB = -5; p.liftA = 6; p.liftB = 3; p.arm = 0.75 - 0.25 * Math.abs(Math.sin(t * 31)); }
@@ -209,6 +224,15 @@ export function drawStarCharge(by: number): void {
   g.globalAlpha = a; ball(Math.max(2, Math.round(r * 0.7)), GOLD); ball(Math.max(1, Math.round(r * 0.4)), STAR);
   footRing(c.p, c.flash, a); g.globalAlpha = a;
 }
+/** 致命一枪 aimed (BACKLOG 216), in the hero's own space: a thin star-white line either side of where it goes, closing on it; full, one line and a point of light at its end. */
+export function drawAim(by: number): void {
+  const c = chargeNow(); if (!c) return;
+  const x = BARREL.level[0] + 2, y = 1 - BARREL.level[1] + by, L = 210, a = g.globalAlpha, off = Math.round((1 - c.p) * 26);
+  g.globalAlpha = a * (c.full ? 0.9 : 0.35 + 0.35 * c.p);
+  if (off < 1) { px(x, y, L, 1, STAR); const r = c.flash ? 5 : 2; px(x + L - r, y, r * 2 + 1, 1, '#ffffff'); px(x + L, y - r, 1, r * 2 + 1, '#ffffff'); if (c.flash) { px(x + L - 2, y - 2, 5, 5, STAR); px(x, y - 1, L, 3, STAR); } }
+  else for (let i = 0; i < 30; i++) { const d = Math.round((i / 30) * L), v = Math.round((i / 30) * off); px(x + d, y - v, 4, 1, STAR); px(x + d, y + v, 4, 1, STAR); }
+  g.globalAlpha = a; footRing(c.p, c.flash, a); g.globalAlpha = a;
+}
 /** 星光炮's light: across the picture, widest at once, thinning out; a strip of it along the floor as deep as it strikes. */
 export function drawBeam(p: BeamFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, to = p.face > 0 ? VW : 0, x0 = Math.min(x, to), w = Math.abs(to - x); if (p.face > 0 ? x >= VW : x <= 0) return;
@@ -222,6 +246,9 @@ export function drawBullet(p: WaveProj, sx: number): void {
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
+  }
+  if (p.look === 'snipe') { // 致命一枪's (BACKLOG 216): the bright head of its line (logic/twin.ts leaves the rest)
+    const c = ammoCol(p.ammo) ?? GOLD, y = Math.round(p.y - p.z), w = p.full ? 16 : 10; px(p.face > 0 ? sx - w : sx, y - 1, w, p.full ? 3 : 2, c); px(p.face > 0 ? sx - 6 : sx, y - 1, 6, p.full ? 3 : 2, '#ffffff'); return;
   }
   if (p.look === 'tracer') { // 加特林's (BACKLOG 214): a bundle of thin star-gold lines, never two the same height
     const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d);

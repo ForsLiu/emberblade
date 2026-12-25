@@ -140,6 +140,7 @@ function store(h: Hero, k: SkillKey): void {
 function release(h: Hero, sk: SkillSpec, C: Charge): MoveSpec {
   const R = sk.release!, f = D.p, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
   if (R.beam) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, hits: [{ ...R.beam, mult }] } as MoveSpec; } // 星光炮 (BACKLOG 214): one blow of light, the hero stays
+  if (R.shot) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, shots: [{ ...R.shot, mult, ...(f >= 1 ? { crit: true as const } : {}) }] } as MoveSpec; } // 致命一枪 (BACKLOG 216): one bullet, a sure crit once aimed full
   const L = R.lunge!;
   // 光剑 (BACKLOG 93): the hero stays and shoots a beam; every other weapon dashes and cuts as it makes the cut
   const mv: DrawMove = { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, lunge: beam ? undefined : [L[0], L[1], dashAt(C, f) / (L[1] - L[0] + GLIDE)],

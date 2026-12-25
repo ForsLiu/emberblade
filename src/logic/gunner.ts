@@ -17,7 +17,8 @@ import { ammoCol, heroAmmo, takeRound, twinCore } from './ammo';
 import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
-import type { Hero } from './types';
+import { danceOut, snipeOut } from './twin';
+import type { Hero, WaveProj } from './types';
 
 /** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹; `two`: the last 连射 that came to its end (its cast, when). */
 const S = { left: 0, dry: false, two: { cast: -1, t: 0 } };
@@ -118,6 +119,7 @@ function shoot(e: Hero, s0: WaveSpec): void {
   const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
   const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo === 'pierce' ? { pierce: true } : {}) } : s1;
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
+  if (e.mkey === 'deadeye') { snipeOut(e, W.projs[W.projs.length - 1] as WaveProj, !!s0.crit); return; } // BACKLOG 216
   if (shell) { shellOut(e); return; }
   if (ball) { if (!ball.vy) { flash(e, 11); dust(e.x, e.y, 5); shake(3); sfx('gunHeavy'); } return; }
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
@@ -138,15 +140,15 @@ const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', 
 /** The end of the barrel as the hero is drawn (render/gunner.ts gunPose), px in front and up: a level shot, 跃射, 回旋踢射's upward shots, 滞空射击. */
 export const BARREL = { level: [24, 26], air: [20, 14], up: [14, 40], hover: [18, 14] } as const;
 /** The colour of the bullets the move under way fires (双枪客's kind, BACKLOG 209); null: the plain star gold. */
-const tint = (): string | null => (takesPassives(W.hero?.mkey) ? ammoCol(heroAmmo() as AmmoId | null) : null);
+export const tint = (): string | null => (takesPassives(W.hero?.mkey) ? ammoCol(heroAmmo() as AmmoId | null) : null);
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
-function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = BARREL.level): void {
+export function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = BARREL.level): void {
   const x = e.x + e.face * dx, z = e.z + dz;
   W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: tint() ?? FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
 }
 /** A spent shell: down to the floor, a hop, and gone. */
-const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 } as const;
+export const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 } as const;
 /** Six brass shells fall out of the open 弹巢, clear of the body in front; `flung` out behind by a roll or a 后跳. */
 function shells(flung = false): void {
   const h = W.hero; if (!h) return;
@@ -169,6 +171,7 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
     }
   }
   else if (key === 'starCannon') starOut(e, h);
+  else if (key === 'gunDance') danceOut(e, h);
   else if (key === 'dash') dust(e.x + e.face * 8, e.y, 5);
   else if (key === 'air') { // down and ahead: three short lines in a row
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? tint() ?? GOLD : '#fff6d8', g: 0 });

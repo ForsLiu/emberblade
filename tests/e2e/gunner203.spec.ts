@@ -42,7 +42,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
   });
 }
 
-test('d: straight to the door without a shot; 落星镇 from the pause menu; what is not made says 后续版本', async ({ page }) => {
+test('d: straight to the door without a shot; 落星镇 from the pause menu; 王道关 asks for a master first', async ({ page }) => {
   const errors = collectErrors(page), make = async (): Promise<void> => {
     await openGame(page, '?dev'); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]');
     await page.keyboard.press('ArrowRight'); await expect(page.locator('#clsOk')).toHaveText('就选枪手'); await page.keyboard.press('Enter'); for (let n = 0; n < 3; n++) await page.click('#ovStory');
@@ -54,7 +54,7 @@ test('d: straight to the door without a shot; 落星镇 from the pause menu; wha
   await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); });
   await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick');
   await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4); await expect(page.locator('#chCards .pcard').nth(1)).toHaveAttribute('data-branch', 'cannon'); /* 重炮手 (BACKLOG 207), 发条师 (208), 双枪客 (209) */ await expect(page.locator('#chCards')).toContainText('不拜师，只用枪手自己的技能。'); await expect(page.locator('#chCards')).not.toContainText('剑士');
-  await page.click('#ovChange button[data-act="town"]'); await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本');
+  await page.click('#ovChange button[data-act="town"]'); await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '先去训练场拜师。'); // open to the 枪手 too since BACKLOG 216
   await d6.click({ force: true }); await expect(page.locator('#ovSelect')).toHaveClass(/show/); await shot(page, '203_d_later');
   expect(errors).toEqual([]);
 });

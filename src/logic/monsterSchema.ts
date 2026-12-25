@@ -141,6 +141,7 @@ export const BossData = z.object({
    * Bubble line(s) (data/story.json keys) said once, in order, when the boss arrives on a first clear (BACKLOG 25; 雷纳德
    * says two, BACKLOG 107); or by the invitation cut or kept at the gate (奥古斯丁, BACKLOG 119).
    */
+  /** Met again with `after` said and its speaker still bound: `line`, once, first clear or not, to class `for` (BACKLOG 216). */ again: z.object({ after: z.string(), for: z.string(), line: z.string() }).strict().optional(),
   enter: z.union([z.string(), z.array(z.string()).min(1), z.object({ cut: z.array(z.string()).min(1), kept: z.array(z.string()).min(1) }).strict()]).optional(),
   /**
    * Stops (BACKLOG 107, SPEC M4 5.): the first time its HP drops under `at` of the most it stands still `time` s (no

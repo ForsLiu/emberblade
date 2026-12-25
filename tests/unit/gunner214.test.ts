@@ -112,7 +112,7 @@ describe('星光炮', () => {
 describe('whose they are, their words, the save, the bots', () => {
   it('the cores of 王道关, 星塔, 审判庭地牢 teach them to 重炮手, and nobody else; locked by 过热 like the other 重火器', () => {
     const ks = ['gatling', 'mortar', 'starCannon'] as const;
-    (['reynard', 'cyrus', 'victor'] as const).forEach((b, i) => { expect(coreSkill(W.D.bosses[b], 'cannon', 'gunner')).toBe(ks[i]); expect(coreSkill(W.D.bosses[b], 'pistol', 'gunner')).toBeNull(); expect(coreSkill(W.D.bosses[b], 'blood', 'swordsman')).toBe(DEFAULT_DATA.bosses[b].skill![('blood') as never]); });
+    (['reynard', 'cyrus', 'victor'] as const).forEach((b, i) => { expect(coreSkill(W.D.bosses[b], 'cannon', 'gunner')).toBe(ks[i]); expect(ks).not.toContain(coreSkill(W.D.bosses[b], 'pistol', 'gunner')); expect(coreSkill(W.D.bosses[b], 'blood', 'swordsman')).toBe(DEFAULT_DATA.bosses[b].skill![('blood') as never]); });
     setHeat(90); down('bigShot'); up('bigShot'); run(0.7); expect(heatNow()!.lock).toBeGreaterThan(0); for (const k of ks) { down(k); up(k); expect(hero().state, k).toBe('idle'); expect(hero().cds[k]).toBe(0); }
     setBranch('clock'); for (const k of ks) { down(k); up(k); expect(hero().state, k).toBe('idle'); }
   });

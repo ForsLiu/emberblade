@@ -155,6 +155,13 @@ describe('打断救人', () => {
     expect(game.talk.length).toBe(0);
   });
 
+  it('莉拉 tells a 枪手 to come closer, the second time they meet him and she is still bound: won or fallen, once; never the 剑士', () => {
+    const keys = (): string[] => game.talk.map((t) => t.key), meet = (cleared: number, seen: string[], cls = 'gunner', free: string[] = []): string[] => { fresh(cleared); save.cls = cls as 'gunner'; save.flags.seen = [...seen]; for (const w of free) save.flags.rescued[w as 'lyra'] = true; resetRun(); bossRoom(); return keys(); };
+    expect(meet(3, [])).toEqual(['d4.help']); expect(save.flags.seen).not.toContain('d4.gun');
+    expect(meet(3, ['d4.help'])).toEqual(['d4.gun']); expect(meet(4, ['d4.help'])).toEqual(['d4.gun']); expect(game.talk[0].who).toBe('lyra'); expect(meet(4, ['d4.help'], 'gunner', ['finn'])).toEqual(['d4.gun']);
+    expect(meet(4, ['d4.help', 'd4.gun'])).toEqual([]); expect(meet(4, ['d4.help'], 'gunner', ['finn', 'lyra'])).toEqual([]); expect(meet(4, ['d4.help'], 'swordsman')).toEqual([]);
+  });
+
   it('beaten without freeing them: 格林 is lit and climbs out (d4.grin), the machine stays; next time (a star shade) they are still there and can be freed', () => {
     fresh(3);
     const b = bossRoom(), h = W.hero!;

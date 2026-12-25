@@ -22,6 +22,7 @@ import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
 import { shotAt, updateGrenade } from './grenade';
 import { shellBlow } from './heavy';
+import { snipeTrail } from './twin';
 import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { strikeWith, volleyOver } from './ammo';
@@ -175,7 +176,7 @@ function waveBurst(p: WaveProj, m: Mon): void {
   }
 }
 /** One of the 枪手's bullets (logic/gunner.ts). */
-export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball' || p.look === 'tracer';
+export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball' || p.look === 'tracer' || p.look === 'snipe';
 /** Whom a bullet meets first (BACKLOG 213): the nearest to where it set out, of two at the same distance the one nearer its row. */
 function nearFirst(p: WaveProj): Mon[] {
   const o = p.from ?? p.x, d = (m: Mon): number => Math.max(0, (m.x - o) * p.face - m.w / 2);
@@ -200,6 +201,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'wave' && !gun && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
+      if (p.k === 'wave' && p.look === 'snipe') snipeTrail(p, p.vx * dt);
       if (gun && shotAt(p, waveDepth(p), waveTop(p))) { p.dead = true; shellBlow(p); continue; } // it sets off a 手雷 (BACKLOG 204)
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of gun ? nearFirst(p) : W.ents) {
@@ -208,10 +210,10 @@ export function updateProjs(dt: number): void {
         if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
           const C = p.close, hs = C && Math.abs(m.x - C.at) - m.w / 2 <= C.within * (p.big ?? 1) ? { ...p.h, mult: (p.h.mult ?? 1) * C.mult, heavy: C.heavy } : p.h; // 散弹's rule in its face, for its balls too (BACKLOG 211)
-          const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...hs, stop: 0 } : hs /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, hs, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
+          const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...hs, stop: 0 } : hs /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast, p.full) : hitTarget(W.hero!, m, hs, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
           const got = p.merge ? mergedFrom(p.merge, hit) : hit(); if (got && p.carried) p.carried.add(m);
           if (got && gun && p.src === 'atk3') boonHeavy(W.hero!, p.cast, p.face); // 追光 on a 枪手's third (BACKLOG 212)
-          if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast); // 爆裂弹, 跳弹 (BACKLOG 209)
+          if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast, p.full); // 爆裂弹, 跳弹 (BACKLOG 209)
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
           if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, gun ? 3 : 10, STAR, 90, gun ? 0.2 : 0.35, 2); shellBlow(p, m); break; }
