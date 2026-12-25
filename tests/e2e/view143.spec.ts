@@ -7,7 +7,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // be off it), about 0.9 s later the hero and 维克多 are back on screen; portrait and desktop. 赛琳娜 going into rage on
 // the same hit that interrupts her: "狂暴了！" (a quarter of the way down) and "打断！" (over her) do not overlap.
 // Screenshots `{tag}_143_*`; the coordinates are printed for the PR.
-/** A fixed seed (CLAUDE.md): with it the walking bot fights 维克多 away from the 刑台 on both screens. */
+/** A fixed seed (CLAUDE.md): with it the walking bot mostly fights 维克多 away from the 刑台. */
 const SEED = 143;
 const BASE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 
@@ -61,10 +61,14 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     const { ctx, page } = await open(browser, vp, mobile, { ...BASE, cleared: 7, lv: 30, exp: 0 });
     const errors = collectErrors(page, `${tag} `);
     await departTo(page, 7, mobile);
-    await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(3); G.auto(true, { style: 'walk' }); });
-    const at3 = freezeAfterRelease(page, 0.3);
-    await at3;
-    const a = await shown(page);
+    // the seed alone does not fix this fight (the page runs a few frames before the bot starts): now and then 处刑斩 is
+    // interrupted right by the 刑台, which is not the case looked at here, so the fight starts over
+    let a!: Awaited<ReturnType<typeof shown>>;
+    for (let i = 0; i < 5; i++) {
+      await page.evaluate(() => { const G = window.__game; G.game.frozen = false; delete G.save.flags.rescued.mag; G.goto('play', 7); G.game.god = true; G.room(3); G.auto(true, { style: 'walk' }); });
+      await freezeAfterRelease(page, 0.3); a = await shown(page);
+      if (a.post - a.hero > a.w / 2) break;
+    }
     console.log(`[143] ${tag} 0.3 s: view ${a.l}–${a.l + a.w}, 玛格 ${a.mag?.toFixed(0)}, post ${a.post}, hero ${a.hero.toFixed(0)}, 维克多 ${a.boss.toFixed(0)}`);
     expect(a.post - a.hero, '维克多 fought away from the 刑台').toBeGreaterThan(a.w / 2);
     expect(Math.min(a.mag!, a.post) - a.pad, '玛格 and the post on screen (left)').toBeGreaterThanOrEqual(a.l - 1);
