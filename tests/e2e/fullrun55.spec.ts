@@ -6,7 +6,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo
 // a master picked; the branch set per screen), loaded the way a player would (the roster in storage, 继续 on the title);
 // each M5.5 task adds the next leg with the real buttons. Legs so far:
 // 1. 百星井 (BACKLOG 148): the real 百星井 button → the panel: 老霍克's first line is well.first, 捞星 and 探底 locked with
-//    冬至夜以后。, the 史诗保底 line → 巡井 (`short`: each floor only its third room) → each floor cleared by the
+//    先打完终幕《天洞》, the 史诗保底 line → 巡井 (`short`: each floor only its third room) → each floor cleared by the
 //    auto-fighter, then real arrow keys walk into the 井口 four times (banners 第 2 层 … 第 5 层) → on floor 5 the hero
 //    walks into the lit 井灯's light → the result panel → back to 落星镇. Shots of the panel, the HUD, the floor's end
 //    (lamp, 井口 and its cage) and the lit lamp.
@@ -102,7 +102,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
 
-    // 1. the panel: 老霍克's well.first, 巡井 open, 捞星 and 探底 冬至夜以后。, the 史诗保底 line
+    // 1. the panel: 老霍克's well.first, 巡井 open, 捞星 and 探底 先打完终幕《天洞》, the 史诗保底 line
     await expect(page.locator('#bWell')).toBeVisible();
     await expect(page.locator('#bWell')).toHaveText('百星井');
     await press(page, '#bWell', mobile);
@@ -112,7 +112,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('.wlRow b')).toHaveText(['巡井', '捞星', '探底']);
     await expect(page.locator('.wlRow[data-mode="rogue"] .wlText span')).toHaveText('五层。每层吸一团残光。');
     for (const m of ['dig', 'abyss']) {
-      await expect(page.locator(`.wlRow[data-mode="${m}"] .wlText span`)).toHaveText('冬至夜以后。');
+      await expect(page.locator(`.wlRow[data-mode="${m}"] .wlText span`)).toHaveText('先打完终幕《天洞》');
       await expect(page.locator(`.wlRow[data-mode="${m}"] button`)).toBeDisabled();
     }
     await expect(page.locator('#wlPity')).toHaveText('史诗保底：还差 4 趟');

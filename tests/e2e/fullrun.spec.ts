@@ -256,7 +256,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
 
     // the forge is not open yet: 布鲁诺 is still a grey statue in 旧矿坑 (BACKLOG 26)
     await expect(page.locator('#bForgePanel')).toBeDisabled();
-    await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张。');
+    await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张，布鲁诺还在旧矿坑。');
 
     // 2) 旧矿坑 opened by the first clear (and the level, BACKLOG 61); the auto-fighter lights 布鲁诺 in room 2
     const grind: string[] = [];

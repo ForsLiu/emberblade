@@ -16,7 +16,7 @@ import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, showStash, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { shown, unlocked } from '../logic/rooms';
-import { ch2Shown, chapterDungeons } from '../logic/chapter';
+import { ch2Shown, chapterDungeons, gateWaits } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
@@ -200,7 +200,7 @@ export function sceneAct(a: string): boolean {
     case 'cont': playSlot(continueSlot()); return true;
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
-    case 'depart': toSelect(); return true;
+    case 'depart': if (gateWaits()) toGate(); else toSelect(); return true;
     case 'equip': openPanelHere('equip'); return true; // 落星镇 and the pause menu (BACKLOG 82)
     case 'skills': openPanelHere('skills'); return true;
     case 'panelBack': closePanel(toTown); return true;

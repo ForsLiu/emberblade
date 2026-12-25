@@ -46,7 +46,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await shot(page, `${tag}_167_town_before`); await noMoon();
     await press(page, '#bWell', mobile);
     await expect(page.locator('#wlRows button[data-well="rogue"]')).toBeEnabled();
-    for (const m of ['dig', 'abyss']) { await expect(page.locator(`#wlRows button[data-well="${m}"]`)).toBeDisabled(); await expect(page.locator(`#wlRows [data-mode="${m}"]`)).toContainText('冬至夜以后。'); }
+    for (const m of ['dig', 'abyss']) { await expect(page.locator(`#wlRows button[data-well="${m}"]`)).toBeDisabled(); await expect(page.locator(`#wlRows [data-mode="${m}"]`)).toContainText('先打完终幕《天洞》'); }
     await press(page, '#ovWell button[data-act="town"]', mobile);
     await go();
 

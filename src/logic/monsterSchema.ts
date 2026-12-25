@@ -134,7 +134,7 @@ export const BossData = z.object({
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
   end: z.enum(['light', 'yield', 'staff', 'choice']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), CoreSkill]).nullable(),
-  captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  captives: z.array(z.string()).optional(), /** BACKLOG 231: whoever of them is still bound as it falls is let go there and then (the main story needs them), with this line. */ letGo: z.string().optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
   /**

@@ -23,6 +23,8 @@ export function fixFlags(): void {
     if (typeof o.breaks === 'number' && Number.isFinite(o.breaks)) f.breaks = Math.max(0, Math.floor(o.breaks));
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
+  // whoever a beaten boss lets go as it falls (BACKLOG 231): saves from before that may have left them bound, and the main story shut
+  for (const d of W.D.dungeons.slice(0, save.cleared)) { const B = W.D.bosses[d.boss]; if (B?.letGo) for (const id of B.captives ?? []) f.rescued[id] = true; }
   save.flags = f;
 }
 

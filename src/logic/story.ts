@@ -68,7 +68,7 @@ export const LakeSchema = z.object({
   light: z.object({ wind: pos, speed: pos, dmg: z.number().gt(0).max(1), knock: z.number().min(0), stun: z.number().min(0), every: pos, from: z.number().min(0), half: z.number().min(0), depth: pos, top: pos }).strict(),
   /** The bots (SPEC M4 17.): 格挡 when her light is within `near` px; stand `off` px off her while she winds up; strike her from `strike` px. */
   bot: z.object({ near: pos, off: pos, strike: pos }).strict(),
-  show: z.number().positive().max(8), holdSlow: pos, early: z.number().int().positive(), post: pos, exit: pos, lv: z.number().int().positive(),
+  show: z.number().positive().max(8), holdSlow: pos, early: z.number().int().positive(), /** BACKLOG 231: this many held blocks count as caught; hit this often without one, 格挡's card comes again; so does the 觉醒技's, this many s unpressed. */ mercy: z.number().int().positive(), missed: z.number().int().positive(), again: pos, post: pos, exit: pos, lv: z.number().int().positive(),
 }).strict();
 /**
  * 「玛格教开枪」 (BACKLOG 203, docs/STORY.md 开场): where the hero starts and 玛格 stands; the plank `up` px off the ground and

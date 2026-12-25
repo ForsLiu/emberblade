@@ -17,7 +17,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // closed until 蒂莉 is lit
     await expect(page.locator('#bShop')).toBeDisabled();
-    await expect(page.locator('#shopNote')).toHaveText('糖摊还没开张。');
+    await expect(page.locator('#shopNote')).toHaveText('糖摊还没开张，蒂莉还在灰烬林。');
 
     const ix = await page.evaluate(() => {
       const G = window.__game; G.flags({ rescued: { tilly: true, bruno: true } }); G.level(20);

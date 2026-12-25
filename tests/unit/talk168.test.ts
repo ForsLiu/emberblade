@@ -14,7 +14,7 @@ import { newInSlot, roster } from '../../src/logic/roster';
 import { fixSeed } from '../../src/logic/rng';
 
 const HOLE = DEFAULT_DATA.dungeons.length - 1, VICTOR = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === 'victor');
-const lit = (...ids: string[]): Record<string, true> => Object.fromEntries(ids.map((k) => [k, true as const]));
+const lit = (...ids: string[]): Record<string, true> => Object.fromEntries([...ids, 'finn', 'lyra'].map((k) => [k, true as const])); // 芬恩 and 莉拉 out of their carts, or 皮普 speaks of them (BACKLOG 231)
 const MASTERS = ['master.blood', 'master.rune', 'master.saint'];
 /** A hero past 第二章结尾 who has heard the messages and has nothing to be remembered for. */
 const who = (o: Partial<Save> = {}, f: Partial<Flags> = {}): void => {
@@ -66,7 +66,7 @@ it('the first time home after 终幕 皮普 says `town.over` in place of the gui
 describe('落星镇的人记得的事', () => {
   it('the order is the table of docs/STORY.md, and each has its condition', () => {
     const md = fs.readFileSync('docs/STORY.md', 'utf8').split('### 落星镇的人记得的事')[1].split('\n### ')[0];
-    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(8);
+    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(9);
     expect(Object.keys(TALKS).sort()).toEqual([...STORY.talk.order].sort());
     expect([md.includes(`陨落 ${STORY.talk.falls} 次以上`), md.includes(`打断过 ${STORY.talk.breaks} 次以上`)]).toEqual([true, true]);
     const bad = clone(STORY); bad.talk.order.push('talk.nope'); expect(storyIssues(bad, PEOPLE)).toEqual(['story.talk 的 talk.nope 在 lines 里没有']);
@@ -76,6 +76,7 @@ describe('落星镇的人记得的事', () => {
     const shards = ['buck', 'harold', 'foreman', 'baul'], K = lit('mag', 'hock', 'king'), noKing = lit('mag', 'hock'), falls = (n: number): number[] => Array(n).fill(1) as number[];
     const rows: [string, Partial<Save>, Partial<Flags>, Partial<Save>, Partial<Flags>][] = [
       ['talk.moreEnd', { over: true, cleared: 11 }, { shards, seen: ['talk.kingLit'] }, { over: true, cleared: 11 }, { shards: [...shards, 'cyrus'], seen: ['talk.kingLit'] }],
+      ['talk.cart', {}, { rescued: { ...K, lyra: false as unknown as true } }, { cleared: 3, beat: false }, { rescued: { mag: true, hock: true } }],
       ['talk.king', {}, { rescued: noKing }, { cleared: VICTOR, beat: false }, { rescued: noKing }],
       ['talk.kingLit', {}, { rescued: K, seen: [] }, {}, { rescued: noKing, seen: ['talk.king'] }],
       ['talk.falls', { forgotLog: falls(10) }, {}, { forgotLog: falls(9) }, {}],
@@ -87,7 +88,7 @@ describe('落星镇的人记得的事', () => {
     expect(rows.map((r) => r[0])).toEqual(STORY.talk.order);
     for (const [k, o, f, o2, f2] of rows) { who(o, f); expect(talkKey(save), k).toBe(k); who(o2, f2); expect(talkKey(save), `${k}: one short`).toBeNull(); }
     who({ branch: null }, { rescued: { ...K, toby: true }, invitation: 'cut' }); expect(talkKey(save)).toBeNull(); // no master yet
-    who({ cleared: 7, beat: false }, { rescued: { hock: true }, seen: ['talk.king'] }); save.forgotLog = falls(10); expect(talkKey(save)).toBeNull(); // 玛格 is away
+    who({ cleared: 7, beat: false }, { rescued: lit('hock'), seen: ['talk.king'] }); save.forgotLog = falls(10); expect(talkKey(save)).toBeNull(); // 玛格 is away
   });
 
   it('after the guide line, one a visit, each once, from the top of the table down', () => {

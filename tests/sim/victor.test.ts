@@ -21,6 +21,8 @@ import { learned } from '../../src/logic/absorb';
 import { setBot, bot } from '../../src/logic/bot';
 import { walkCfg } from '../../src/logic/walkBot';
 import { propsInRoom } from '../../src/logic/props';
+import { fixFlags } from '../../src/logic/flags';
+import { lakeOpen, lakeShown } from '../../src/logic/lake';
 import { townView, guideKey } from '../../src/logic/town';
 import { townLayers } from '../../src/logic/townSound';
 import { shotLane } from '../../src/logic/zones';
@@ -222,12 +224,22 @@ describe('处刑斩 and 玛格 (frees)', () => {
     expect(runStats().bossMoves['victor.execute']?.interrupts).toBe(2);
   });
 
-  it('never interrupted, he can still be beaten; 玛格 stays bound and is there again next time (the star shade still swings 处刑斩)', () => {
-    const b = bossRoom(); W.hero!.x = b.x - 60; fell(b);
-    expect(save.flags.rescued.mag).toBeUndefined();
-    fresh(CRYPT + 1); const s = bossRoom(); expect(s.shade).toBe(true);
-    expect(mag()?.state).toBe('idle');
+  it('never interrupted, 玛格 is let go as he falls (BACKLOG 231: beating him fast must not shut the main story), after his own line', () => {
+    const b = bossRoom(); W.hero!.x = b.x - 60; expect(save.flags.rescued.mag).toBeUndefined(); fell(b);
+    expect(save.flags.rescued.mag).toBe(true); expect(mag()!.state).toBe('lit'); expect(keyed('d8.mag')).toBe(false);
+    const said = game.talk.map((t) => t.key); expect(said).toContain('d8.magLate'); expect(said.indexOf('d8.magLate')).toBeGreaterThan(said.indexOf('d8.yield'));
+    save.lv = 35; save.cleared = CRYPT + 1; expect(lakeShown()).toBe(true); expect(lakeOpen()).toBe(true);
+    // a save from before: met as a star shade with her still bound, he lets her go all the same
+    fresh(CRYPT + 1); const s = bossRoom(); expect(s.shade).toBe(true); expect(mag()?.state).toBe('idle');
     s.cd = 99; s.state = 'idle'; game.god = true; start(s, 'execute'); tick(STEP); expect(s.face).toBe(mag()!.x > s.x ? 1 : -1);
+    fell(s); expect(save.flags.rescued.mag).toBe(true);
+  });
+  it('a save with 维克多 beaten and 玛格 still bound: she is back once it is read; one that has not got to him is left alone', () => {
+    fresh(CRYPT + 1); save.lv = 36; fixFlags(); expect(save.flags.rescued.mag).toBe(true); expect(lakeOpen()).toBe(true);
+    fresh(CRYPT); fixFlags(); expect(save.flags.rescued.mag).toBeUndefined();
+  });
+  it('let go before, she says nothing more as he falls', () => {
+    const b = bossRoom(); game.god = true; b.brkCd = 0; b.state = 'idle'; start(b, 'execute'); tick(STEP); heavy(b); expect(save.flags.rescued.mag).toBe(true); fell(b); expect(keyed('d8.magLate')).toBe(false);
   });
 });
 

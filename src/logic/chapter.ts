@@ -38,18 +38,20 @@ export function unmetNeed(i: number, s: Save = liveSave): 'later' | 'ch1End' | '
   return null;
 }
 
+/** 黄铜大厅 is beaten and the 请帖 (the gate scene) not walked through: the page was closed in between. 出发 leads there first (BACKLOG 231), or chapter 2 never comes. */
+export const gateWaits = (s: Save = liveSave): boolean => !s.finished && s.cleared > lastCh1();
+
 /**
- * Why dungeon `i` is locked (docs/STORY.md 选地下城（第二章）): not its turn yet 未解锁; a master or 觉醒 missing (that note
- * only, even when the level is short too); else the level.
+ * Why dungeon `i` is locked: what is still missing and where to do it (docs/STORY.md 主线不卡关, BACKLOG 231), one line, the first that holds.
  */
 export function lockNote(i: number, s: Save = liveSave): string {
-  if (i > s.cleared) return TXT.ui.locked;
-  const n = unmetNeed(i, s);
+  const T = TXT.select, n = unmetNeed(i, s), at = STORY.lake.lv, lv = W.D.dungeons[i]?.lv ?? 1;
+  if (n === 'awakened' && bossCleared('cyrus', s) && !s.flags.rescued.mag) return T.needMag;
+  if (i > s.cleared) return fill(T.needPrev, { 地下城名: W.D.dungeons[i - 1]?.name ?? '' });
   if (n === 'later') return TXT.classLocked;
-  if (n === 'branch') return TXT.select.needBranch;
-  if (n === 'awakened') return TXT.select.needAwake;
+  if (n === 'branch') return s.lv < lv ? fill(T.needTrain, { 等级: lv }) : T.needBranch;
+  if (n === 'awakened') return s.lv < at ? fill(T.needLake, { 等级: at }) : T.needAwake;
   if (n) return TXT.ui.locked;
-  const lv = W.D.dungeons[i]?.lv ?? 1;
   return s.lv < lv ? fill(TXT.level.need, { 等级: lv }) : TXT.ui.locked;
 }
 

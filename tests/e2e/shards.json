@@ -141,8 +141,11 @@
     "view143.spec.ts"
   ],
   "5": [
-    "fullrun6.spec.ts",
     "class201.spec.ts",
+    "dojo.spec.ts",
+    "ending167.spec.ts",
+    "fullrun6.spec.ts",
+    "fullrun8.spec.ts",
     "gunner202.spec.ts",
     "gunner203.spec.ts",
     "gunner204.spec.ts",
@@ -166,9 +169,7 @@
     "gunner223.spec.ts",
     "gunner224.spec.ts",
     "gunner225.spec.ts",
-    "fullrun8.spec.ts",
-    "dojo.spec.ts",
-    "ending167.spec.ts",
-    "pad175.spec.ts"
+    "pad175.spec.ts",
+    "stuck231.spec.ts"
   ]
 }

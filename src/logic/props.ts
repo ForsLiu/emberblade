@@ -126,12 +126,12 @@ function flakes(e: Mon, n: number): void {
  * A captive is let go (BACKLOG 33, 发条矿场): rescued and saved at once; the clamp springs open, it hops out of its cart
  * saying its line, then runs out of the room to the left (gone once off screen and done talking).
  */
-export function freeCaptive(e: Mon): boolean {
+export function freeCaptive(e: Mon, late?: string): boolean {
   const p = e.prop; if (!p || p.kind !== 'captive' || e.state !== 'idle') return false;
   save.flags.rescued[p.who] = true; recordLit(p.who); writeSave();
   e.state = 'lit'; e.st = 0; e.face = -1; dust(e.x, e.y, 6); sfx('brk');
   if (p.scaffold) unchain(e); // 玛格 let go on the 刑台 (SPEC M5 1d)
-  if (p.line) say(p.line, e);
+  if (late ?? p.line) say(late ?? p.line, e);
   return true;
 }
 
@@ -146,10 +146,10 @@ function unchain(e: Mon): void {
   lookAtFree(e.x, e);
 }
 
-/** Frees the next captive still in its cart, in the boss's `captives` order (芬恩 before 莉拉); false when none is left. */
-export function freeNext(order: string[]): boolean {
+/** Frees the next captive still in its cart, in the boss's `captives` order (芬恩 before 莉拉; `late`: what they say instead, the boss down already, BACKLOG 231); false when none is left. */
+export function freeNext(order: string[], late?: string): boolean {
   const left = propsInRoom().filter((e) => e.prop!.kind === 'captive' && e.state === 'idle');
-  for (const who of order) { const e = left.find((c) => c.prop!.who === who); if (e) return freeCaptive(e); }
+  for (const who of order) { const e = left.find((c) => c.prop!.who === who); if (e) return freeCaptive(e, late); }
   return false;
 }
 

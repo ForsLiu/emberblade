@@ -6,7 +6,7 @@ import { bubbleTime, PEOPLE, STORY, storyLine } from './story';
 import { ENDINGS } from './endings';
 import { needsTraining, pickWaits, trainData } from './train';
 import { mastersOf } from './classes';
-import { awayFromTown, bossCleared, guide2Key } from './chapter';
+import { awayFromTown, bossCleared, gateWaits, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -30,6 +30,7 @@ const trained = (s: Save): boolean => { const M = mastersOf(s.cls); return !!M &
 export function guideKey(s: Save): string {
   // SPEC M3.6 5.: after 黄铜大厅 with no master yet, 拜师 is next (before town.done); the masters' call only until the first visit
   if (pickWaits(s)) return s.lv >= trainData().pick.lv ? 'town.pick' : 'town.lv';
+  if (gateWaits(s)) return 'town.gate';
   if (needsTraining(s) && !trained(s)) return 'town.masters';
   const g2 = guide2Key(s); if (g2) return g2; // SPEC M4 2.: after 第一章结尾 with a master picked
   if (s.finished) return 'town.done';
@@ -61,6 +62,7 @@ export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, t
 /** When each of `talk.order` (story.json) holds. */
 export const TALKS: Record<string, (s: Save) => boolean> = {
   'talk.moreEnd': (s) => s.over && s.flags.shards.length < ENDINGS.choice.hand.shards,
+  'talk.cart': (s) => bossCleared('foreman', s) && (W.D.bosses.foreman.captives ?? []).some((k) => !s.flags.rescued[k]),
   'talk.king': (s) => bossCleared('victor', s) && !s.flags.rescued.king,
   'talk.kingLit': (s) => !!s.flags.rescued.king,
   'talk.falls': (s) => s.forgotLog.length >= STORY.talk.falls,

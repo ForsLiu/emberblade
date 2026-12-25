@@ -42,6 +42,8 @@ export interface LakeRun {
   show: number; key: SkillKey | null; out: boolean;
   /** Held blocks (not 完美格挡) of her light before the 觉醒技 is learned: at `lake.early` she says `lake.early` (SPEC M5 1a). */
   blocks: number;
+  /** Times her light landed with no block yet; s since the 觉醒技 was taught (BACKLOG 231). */
+  missed: number; idle: number;
 }
 
 export const lakeData = (): Lake => STORY.lake;
@@ -64,7 +66,7 @@ export function setupLake(make: (kind: 'prop' | 'post', x: number, y: number) =>
   Object.assign(o, { w, h, face: -1, state: 'idle', inv: Infinity });
   o.prop = { kind: 'ona', who: 'ona', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
   W.ents.push(o);
-  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false, blocks: 0 };
+  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false, blocks: 0, missed: 0, idle: 0 };
   game.lake = run;
   banner(TXT.bannerLake);
   newSkill('guard', 'lake');
@@ -90,6 +92,7 @@ export function updateLake(dt: number, make: (kind: 'post', x: number, y: number
   o.face = h.x >= o.x ? 1 : -1;
   r.since += dt;
   if (r.phase === 'taught' && awakeNow()?.key === r.key) startShow(r, h);
+  if (r.phase === 'taught' && r.key && r.idle < L.again && (r.idle += dt) >= L.again) newSkill(r.key, 'lake'); // the card once more
   if (r.phase === 'show') { showStep(r, dt, make); return; }
   // her wind-up: holding light, nothing of hers out, not too soon after the last one
   if (r.wind < 0 && r.light > 0 && !r.orb && r.since >= L.light.every) { r.wind = 0; o.state = 'wind'; o.st = 0; }
@@ -124,9 +127,16 @@ function orbStep(r: LakeRun, o: Mon, h: Hero, dt: number): void {
   const block = guardBlocks(h, b.x - dir * 40), full = h.maxHp * L.dmg;
   heroFixed(h, block ? guardTake(full) : full); h.flash = 0.1; r.orb = null; shake(2); sfx('hurt');
   burst(h.x, h.y, h.h * 0.5, 8, STAR, 100, 0.3, 2);
-  if (block) { guardHit(h, { knock: L.knock } as HitSpec, dir); if (r.phase === 'fight' && ++r.blocks === lakeData().early) sayOnce('lake.early', o); }
-  else { Object.assign(h, { state: 'hurt', stun: L.stun, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); }
+  if (block) { guardHit(h, { knock: L.knock } as HitSpec, dir); if (r.phase === 'fight') blocked(r, o); }
+  else { Object.assign(h, { state: 'hurt', stun: L.stun, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); if (r.phase === 'fight' && !r.blocks && ++r.missed === lakeData().missed) newSkill('guard', 'lake'); } // how to, once more
   sayOnce('lake.back', o);
+}
+
+/** Held against it, not in time: a word at `early`; at `mercy` it counts as caught, or whoever cannot time it never gets on (BACKLOG 231). */
+function blocked(r: LakeRun, o: Mon): void {
+  const L = lakeData(); r.blocks++;
+  if (r.blocks === L.early) sayOnce('lake.early', o);
+  if (r.blocks === L.mercy) { sayOnce('lake.mercy', o); teach(r); }
 }
 
 /** The first 完美格挡 of her light: this branch's 觉醒技 is learned (card, first empty slot); the slow-down waits for it. */

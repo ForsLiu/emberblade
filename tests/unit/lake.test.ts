@@ -166,3 +166,21 @@ describe('镜湖 (BACKLOG 113)', () => {
     });
   }
 });
+
+describe('nobody is stuck here (BACKLOG 231)', () => {
+  /** Her light on its way to a hero who holds 格挡 since long before, or not at all. */
+  const thrown = (held: boolean): void => {
+    const h = hero(), r = game.lake!, o = ona()!; Object.assign(h, { x: o.x - 90, y: o.y, z: 0, vx: 0, vy: 0, face: 1, state: 'idle', st: 0, inv: 0, hp: h.maxHp }); h.cds.guard = 0; r.light = 1; r.since = 99; inp.held.guard = held;
+    if (held) press('guard'); let out = false; for (let i = 0; i < 600; i++) { tick(STEP); if (r.orb) out = true; else if (out) break; } inp.held.guard = false; for (let i = 0; i < 60; i++) tick(STEP);
+  };
+  it('the fifth held block counts as caught: the 觉醒技 is taught; its card comes once more when it is not pressed', () => {
+    fresh(); startLake(); for (let i = 0; i < 90; i++) tick(STEP);
+    for (let n = 1; n < L.mercy; n++) { thrown(true); expect(game.lake!.blocks).toBe(n); expect(game.lake!.phase).toBe('fight'); }
+    thrown(true); expect(game.lake!.phase).toBe('taught'); expect(save.flags.seen).toContain('lake.mercy'); expect(game.lake!.key).toBe(awakeKey());
+    game.card = null; let shown = 0; for (let i = 0; i < (L.again + 8) * 60; i++) { const was = game.card; tick(STEP); if (game.card && game.card !== was) shown++; } expect(shown).toBe(1);
+  });
+  it('hit three times without a block: 格挡\'s card once more', () => {
+    fresh(); startLake(); for (let i = 0; i < 90; i++) tick(STEP); game.card = null; thrown(false); thrown(false); expect(game.card).toBeNull(); expect(game.lake!.missed).toBe(2);
+    let card: unknown = null; const r = game.lake!; Object.assign(hero(), { x: ona()!.x - 90, y: ona()!.y, face: 1 }); r.light = 1; r.since = 99; for (let i = 0; i < 400 && !card; i++) { tick(STEP); card = game.card; } expect(card).toMatchObject({ key: 'guard' });
+  });
+});

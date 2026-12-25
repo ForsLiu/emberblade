@@ -90,7 +90,7 @@ describe('the words of the endings (docs/STORY.md 三个结局)', () => {
 
 describe('after the last blow', () => {
   it('counted at once: first clear, its EXP, `over`, the ending, 捞星 and 探底 open; then the words, not the plain result', () => {
-    save.well.open = false; expect([wellOpen('dig'), wellOpen('abyss'), hockKey(), guideKey(save)]).toEqual([false, false, 'well.first', 'town.hole']); expect(wellLock('dig')).toBe('冬至夜以后。');
+    save.well.open = false; expect([wellOpen('dig'), wellOpen('abyss'), hockKey(), guideKey(save)]).toEqual([false, false, 'well.first', 'town.hole']); expect(wellLock('dig')).toBe('先打完终幕《天洞》');
     strike('cut'); run(0.2, () => game.choice!.counted);
     expect([save.cleared, game.first, save.over, save.endings, save.well.open, game.choice!.fresh]).toEqual([11, true, true, ['cut'], true, true]);
     expect(runStats().expGain.first).toBe(DEFAULT_DATA.dungeons[HOLE].firstExp);

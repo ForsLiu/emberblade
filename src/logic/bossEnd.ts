@@ -17,7 +17,7 @@ import { say, sayMore, speakerOf } from './bubbles';
 import { moreLines } from './story';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
-import { STATUE_GREY, dropPlan, spawnPerson } from './props';
+import { STATUE_GREY, dropPlan, freeNext, spawnPerson } from './props';
 import { seatData } from './seat';
 import { endPause, stayStep } from './bossPause';
 import { giveStaff, giveStep, staffScene } from './staff';
@@ -53,6 +53,7 @@ export function bossFell(e: Mon): void {
   else if (B.sit) { e.end = 'sit'; e.st = 0; dust(e.x - e.face * 20, e.y, 10); sayAll(e, B.endLines); }
   else if (B.stay) { e.end = 'bow'; e.st = 0; dust(e.x + e.face * 20, e.y, 8); sayAll(e, B.endLines); }
   else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); if (B.rescues) rescue(B.rescues); }
+  if (B.letGo) while (freeNext(B.captives ?? [], B.letGo)); // beaten before its `frees` move was interrupted: never stuck (BACKLOG 231)
 }
 
 /** Someone a yielding boss leaves behind (托比, BACKLOG 34) is rescued the moment it gives up, so leaving the room early loses nothing. */

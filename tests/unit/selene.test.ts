@@ -78,7 +78,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
     const M = DEFAULT_DATA.monsters.beetle;
     expect([M.name, M.hp, M.atk, M.crystal]).toEqual(['晶甲虫', 950, 16, { stun: 1.5 }]);
   });
-  it('without 觉醒 星阶 stays shut (先去镜湖), whatever the level', () => {
+  it('without 觉醒 星阶 stays shut, whatever the level', () => {
     fresh(STAIRS); save.flags.awakened = false; save.lv = 40;
     expect(unmetNeed(STAIRS, save)).toBe('awakened');
     save.flags.awakened = true; expect(unmetNeed(STAIRS, save)).toBe(null);

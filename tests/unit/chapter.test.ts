@@ -79,14 +79,15 @@ describe('entering', () => {
     expect(unlocked(STAIR)).toBe(true);
   });
 
-  it('the lock notes: 未解锁 before its turn; 先去训练场拜师。 / 先去镜湖。 over the level; then 需要 Lv', () => {
+  it('the lock notes (BACKLOG 231): the dungeon before it; a master; what 觉醒 still needs and where, over the level; then 需要 Lv', () => {
     fresh(ch1End({ branch: null, lv: 12 }));
-    expect(lockNote(KING)).toBe(TXT.select.needBranch); expect(TXT.select.needBranch).toBe('先去训练场拜师。');
-    expect(lockNote(STAIR)).toBe(TXT.ui.locked);
+    expect(lockNote(KING)).toBe('Lv20 以后去落星镇的「训练场」拜师');
+    expect(lockNote(STAIR)).toBe('先打通王道关');
+    fresh(ch1End({ branch: null, lv: 20 })); expect(lockNote(KING)).toBe('先去训练场拜师。');
     fresh(ch1End({ lv: 12 }));
     expect(lockNote(KING)).toBe('需要 Lv 20');
-    fresh(ch1End({ cleared: STAIR, lv: 30 }));
-    expect(lockNote(STAIR)).toBe(TXT.select.needAwake); expect(TXT.select.needAwake).toBe('先去镜湖。');
+    fresh(ch1End({ cleared: STAIR, lv: 34, flags: flags({ rescued: { mag: true } }) })); expect(lockNote(STAIR)).toBe('Lv35 以后去落星镇的「镜湖」');
+    fresh(ch1End({ cleared: STAIR, lv: 35, flags: flags({ rescued: { mag: true } }) })); expect(lockNote(STAIR)).toBe('先去落星镇的「镜湖」');
     fresh(ch1End({ cleared: STAIR, lv: 30, flags: flags({ awakened: true }) }));
     expect(lockNote(STAIR)).toBe('需要 Lv 35');
     expect(TXT.select.groups).toEqual(['第一章《落星边境》', '第二章《冬至》', '终幕《天洞》']);
@@ -163,8 +164,9 @@ describe('落星镇指路（第二章）', () => {
     expect(at(5, { branch: null, lv: 19 })).toBe('town.lv');
     expect(at(5)).toBe('town.ch2');
     expect(at(6)).toBe('town.d6');
-    expect(at(7)).toBe('town.d7');
-    expect(at(8)).toBe('town.d8NoMag');
+    expect(at(7)).toBe('town.d7'); expect(at(7, { flags: flags({ rescued: { mag: true } }) })).toBe('town.d7Back'); // let go, then 陨落 (BACKLOG 231)
+    expect(at(7, { flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.d7Back');
+    expect(at(8, { lv: 35 })).toBe('town.d8'); // 玛格 is back however 维克多 fell
     expect(at(8, { lv: 34, flags: flags({ rescued: { mag: true } }) })).toBe('town.d8Lv');
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true } }) })).toBe('town.d8');
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.awake');
@@ -175,9 +177,9 @@ describe('落星镇指路（第二章）', () => {
     expect(guide2Key(save)).toBeNull();
   });
 
-  it('who says it: 皮普 for d6, d7, d8NoMag, d8; 玛格 for the rest', () => {
+  it('who says it: 皮普 for d6, d7, d8; 玛格 for the rest', () => {
     const who = (cleared: number, o: Partial<Save> = {}): string => { at(cleared, o); return townView(save).guide.who; };
-    expect(who(5)).toBe('mag'); expect(who(6)).toBe('pip'); expect(who(7)).toBe('pip'); expect(who(8)).toBe('pip');
+    expect(who(5)).toBe('mag'); expect(who(6)).toBe('pip'); expect(who(7)).toBe('pip');
     expect(who(8, { lv: 34, flags: flags({ rescued: { mag: true } }) })).toBe('mag');
     expect(who(8, { lv: 35, flags: flags({ rescued: { mag: true } }) })).toBe('pip');
     expect(townView(save).guide.text).toBe('冬至之前，你得先知道自己有多亮。去镜湖找奥娜。');
@@ -186,7 +188,7 @@ describe('落星镇指路（第二章）', () => {
   it('玛格 is not in town from 星塔\'s clear until she is rescued', () => {
     const magIn = (cleared: number, o: Partial<Save> = {}): boolean => { at(cleared, o); return townView(save).people.some((p) => p.id === 'mag'); };
     expect(magIn(5)).toBe(true); expect(magIn(6)).toBe(true);
-    expect(magIn(7)).toBe(false); expect(magIn(8)).toBe(false);
+    expect(magIn(7)).toBe(false); expect(magIn(8)).toBe(true); // 维克多 beaten: she is back
     expect(magIn(8, { flags: flags({ rescued: { mag: true } }) })).toBe(true);
     expect(townView(save).people.some((p) => p.id === 'pip')).toBe(true);
   });

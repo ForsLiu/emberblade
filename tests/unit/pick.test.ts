@@ -135,7 +135,7 @@ describe('picking a master', () => {
     walkIntoDoor();
     expect(done).toBe(1); expect(picks).toBe(1);
     expect(save.flags.seen).toContain('m3.reply'); expect(game.train).toBeNull(); expect(save.branch).toBe('saint');
-    expect(guideKey(save)).toBe('town.d4'); // 玛格: the next step, no more 拜师 lines
+    expect(guideKey(save)).toBe('town.gate'); // the 请帖 is next (BACKLOG 231), no more 拜师 lines
   });
 
   it('walking straight into the door after picking waits there until 乌尔夫 and the hero have both spoken', () => {

@@ -21,12 +21,12 @@ async function clearRoom(page: Page): Promise<void> {
   await page.evaluate(() => { const G = window.__game, D = G.D.dungeons, lv = D[Math.min(G.save.cleared, D.length - 1)].lv; if (G.save.lv < lv) G.level(lv); });
 }
 
-/** Which dungeon buttons can be pressed; locked ones are disabled and marked 未解锁 (CSS ::after). */
+/** Which dungeon buttons can be pressed; locked ones are disabled and marked with what is missing (CSS ::after). */
 async function expectOpen(page: Page, open: boolean[]): Promise<void> {
   for (let i = 0; i < open.length; i++) {
     const b = page.locator(`#dgList button[data-dg="${i}"]`);
     if (open[i]) { await expect(b).toBeEnabled(); await expect(b).not.toHaveAttribute('data-lock'); }
-    else { await expect(b).toBeDisabled(); await expect(b).toHaveAttribute('data-lock', '未解锁'); }
+    else { await expect(b).toBeDisabled(); await expect(b).toHaveAttribute('data-lock', /^先打通/); }
   }
 }
 

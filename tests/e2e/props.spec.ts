@@ -17,7 +17,7 @@ async function toMine(page: Page, tap: boolean, story: boolean): Promise<void> {
   for (let n = 0; n < 3; n++) await press('#ovStory');
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   await expect(page.locator('#bForgePanel')).toBeDisabled();
-  await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张。');
+  await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张，布鲁诺还在旧矿坑。');
   await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.save.lv = 5; });
   await departTo(page, 1, tap);
   await page.evaluate((s) => window.__game.auto(true, { story: s }), story);
@@ -80,7 +80,7 @@ test('d: walking past 布鲁诺 (story off) still clears 旧矿坑, and the forg
   await finish(page, false);
   expect(await page.evaluate(() => window.__game.stats().lit)).toBe(0);
   await expect(page.locator('#bForgePanel')).toBeDisabled();
-  await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张。');
+  await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张，布鲁诺还在旧矿坑。');
   await page.screenshot({ path: `${SHOTS}/d_props_forge_shut.png` });
   // next visit: the statue is still there
   await departTo(page, 1);
