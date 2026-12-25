@@ -23,6 +23,7 @@ import { castable } from './possess';
 import { aimSwap, pickNow, type PickId } from './swap';
 import { AMMO, WEAPONS } from './data';
 import { aimLob, lobOf } from './grenade';
+import { aimHold, botHolds, isHold } from './gatling';
 import { awakeNow, awakeOn } from './awake';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
@@ -40,12 +41,12 @@ type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
 interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
-/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`), or 换剑 to a weapon (`swap:tachi`). */
+/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`) or 加特林 (`gatling:2`, BACKLOG 214), or 换剑 to a weapon (`swap:tachi`). */
 export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
   const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
-  if (c && isCharge(c[1])) return `${c[1]}:${Number(c[2])}`;
+  if (c && (isCharge(c[1]) || isHold(c[1]))) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
   if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
@@ -72,7 +73,7 @@ const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a
 // sped up (BACKLOG 67): a whole cancel window can pass inside one frame, so press when the next frame reaches it
 const ready = (h: Hero): boolean => {
   if (FREE.includes(h.state)) return true;
-  if (h.state !== 'move' || !h.move || h.z > 0 || endsInFinish(h)) return false;
+  if (h.state !== 'move' || !h.move || botHolds(h) || h.z > 0 || endsInFinish(h)) return false;
   const r = topRate(h.mkey, h.move, heroSpeeds(h.mkey));
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };
@@ -147,6 +148,7 @@ export function runStep(dt: number): void {
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
   if (r.want) aimSwap(r.want);
+  if (isHold(s)) { aimHold(hold); hold = 0; } // 加特林 (BACKLOG 214): it is told how long, no key held
   if (lobOf(s)) aimLob(-1); // 手雷 (BACKLOG 204): the near throw, at a post this close
   pressNow(r, h, s as Action, s === 'back' ? 0 : dir, hold);
 }

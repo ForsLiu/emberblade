@@ -1,7 +1,7 @@
 // Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, Box, SkillSpec } from './schemaBase';
+import { num, prob, hitFields, Box, MeleeHit, SkillSpec } from './schemaBase';
 import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
@@ -111,15 +111,17 @@ export const Skill = SkillSpec.extend({
    * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
    * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the
    * charge. While charging, skill `store` is pressed into the sheath; they fly out `storeGap` s apart after the cut's `t`.
+   * 星光炮 (BACKLOG 214): no dash, no sheath; `hot`: it fills 1 + the share of the heat times as fast. The skill's own `armor` is the charge's.
    */
-  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]), store: z.string().min(1).optional(), storeGap: num.positive() }).optional(),
+  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]).optional(), store: z.string().min(1).optional(), storeGap: num.positive().optional(), hot: z.literal(true).optional() }).optional(),
   /**
    * What the drawn sword does when let go: its own 霸体 and 无敌 windows (seconds from the release), the lunge's [start,
    * end] (the speed follows the charge), and `cut`, which hits, `t` s in, every enemy the lunge passed through within
-   * `depth` px of the row (the multiplier follows the charge).
+   * `depth` px of the row (the multiplier follows the charge). 星光炮 (BACKLOG 214): `beam` instead of both, one blow of its box.
    */
-  release: z.object({ armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(), lunge: z.tuple([num, num]),
-    cut: z.object({ t: num, depth: num.positive(), ...hitFields }) }).optional(),
+  release: z.object({ armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(), lunge: z.tuple([num, num]).optional(),
+    cut: z.object({ t: num, depth: num.positive(), ...hitFields }).optional(), beam: MeleeHit.optional() })
+    .refine((r) => (r.beam ? !r.lunge && !r.cut : !!r.lunge && !!r.cut), '写 lunge 和 cut（拔刀术），或者写 beam（星光炮），二选一').optional(),
   /**
    * 夺血 (BACKLOG 88, SPEC M3.6 4.): at `t` s it grabs the nearest enemy in `box`; caught, it is lifted `lift` px (not a boss
    * or an armored elite), struck at each of `ticks` for `mult` (each heals `heal` of max HP), the hero is invincible over `inv`
@@ -210,7 +212,7 @@ export function skillChecks(d: { skills: Record<string, { cls?: string; school: 
     for (const s of ks) if (!Object.hasOwn(d.skills, s)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(s)} 不存在（看 skills 里的编号）` });
     for (const s of Object.keys(b.copies ?? {})) if (!Object.hasOwn(d.skills, s)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'copies', s], message: '不是 skills 里的技能' }); // 你的影子 (BACKLOG 164)
     // by class (BACKLOG 201) or by branch (SPEC M4 2.): each entry is that one's skill, and a class with one of its branches in the table has all of them
-    if (b.skill && typeof b.skill === 'object') for (const c of CLASSES) { const no = c.branches.filter((x) => !(b.skill as Record<string, string>)[x]); if (no.length && no.length < c.branches.length) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `少了分支 ${no.join('、')}` }); }
+    if (b.skill && typeof b.skill === 'object') for (const c of CLASSES) { if (c.shut?.includes('ch2')) continue; /* not all made yet (BACKLOG 214–216) */ const no = c.branches.filter((x) => !(b.skill as Record<string, string>)[x]); if (no.length && no.length < c.branches.length) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `少了分支 ${no.join('、')}` }); }
     if (b.skill && typeof b.skill === 'object') for (const [w, s] of Object.entries(b.skill)) {
       const cls = CLASSES.some((c) => c.id === w), at = ['bosses', k, 'skill', w];
       if (!cls && !(BRANCH_IDS as readonly string[]).includes(w)) ctx.addIssue({ code: 'custom', path: at, message: '不是职业，也不是分支' });

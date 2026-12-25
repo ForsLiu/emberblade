@@ -120,7 +120,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
   const hp0 = t.hp; lastHit.dmg = lost;
-  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = h.flash ?? 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;

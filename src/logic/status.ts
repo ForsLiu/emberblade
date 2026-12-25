@@ -4,6 +4,7 @@ import { game, W } from './state';
 import { inert, noData } from './consts';
 import type { Actor } from './types';
 import { bossOf } from './rooms';
+import { chargeArmor } from './draw';
 
 export type Status = 'inv' | 'armor' | null;
 
@@ -15,7 +16,7 @@ export type Status = 'inv' | 'armor' | null;
 export function statusOf(e: Actor): Status {
   if (e.dead || (e.kind === 'boss' && e.ghost)) return null; // 慢半拍's pale shadow (BACKLOG 165) is not there to be hit
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
-  if (e.kind === 'hero') return game.dojo?.hero.inv || guardInv(e) ? 'inv' : e.state === 'move' && moveArmor(e.move?.armor, e.mt) ? 'armor' : null;
+  if (e.kind === 'hero') return game.dojo?.hero.inv || guardInv(e) ? 'inv' : (e.state === 'move' && moveArmor(e.move?.armor, e.mt)) || (e.state === 'charge' && chargeArmor()) ? 'armor' : null;
   if (inert(e.kind)) return null;
   if (e.kind === 'post') return e.post?.armor ? 'armor' : null; // a 修炼场 post: its 霸体 switch, the whole time (BACKLOG 41)
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;

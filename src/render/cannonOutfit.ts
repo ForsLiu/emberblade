@@ -30,12 +30,12 @@ const HEAD: readonly string[] = [
 ];
 export function cannonHead(hx: number, hy: number, eye: string): void { bitmap(hx - 6, hy - 6, HEAD, { ...PAL, e: eye }); }
 
-/** The rack on the back with what hangs on it. `out`: the cannon is on the shoulder, only the thin barrels are left. */
-export function rack(x: number, by: number, sway: number, out: boolean): void {
+/** The rack on the back with what hangs on it. `out`: the cannon is on the shoulder, only the thin barrels are left; `spun` (加特林, BACKLOG 214): the thin ones are at the hip. */
+export function rack(x: number, by: number, sway: number, out: boolean, spun = false): void {
   x = Math.round(x); const s = Math.round(Math.max(-1, Math.min(1, sway * 0.4)));
   px(x - 10, -31 + by, 2, 16, PLATE[2]); px(x - 12, -30 + by, 8, 2, PLATE[1]); px(x - 12, -18 + by, 8, 2, PLATE[1]); // the frame
   // six thin barrels in a bundle, low across the back and out behind: three rows of them, light, ink between, two brass bands, bright mouths
-  for (let i = 0; i < 16; i++) { const u = x - 6 - i, v = Math.round(-20 + i * 0.45) + by + (i > 9 ? s : 0); px(u, v, 1, 8, INK_LINE); for (const [k, c] of [[0, LIT], [3, PLATE[0]], [6, PLATE[0]]] as const) px(u, v + k, 1, 2, i === 6 || i === 12 ? LAMP_EDGE : c); if (i === 15) for (const k of [0, 3, 6]) px(u, v + k, 1, 2, MOUTH); }
+  if (!spun) for (let i = 0; i < 16; i++) { const u = x - 6 - i, v = Math.round(-20 + i * 0.45) + by + (i > 9 ? s : 0); px(u, v, 1, 8, INK_LINE); for (const [k, c] of [[0, LIT], [3, PLATE[0]], [6, PLATE[0]]] as const) px(u, v + k, 1, 2, i === 6 || i === 12 ? LAMP_EDGE : c); if (i === 15) for (const k of [0, 3, 6]) px(u, v + k, 1, 2, MOUTH); }
   if (out) return;
   // the thick barrel aslant across the back, its mouth over the head
   limb(x - 7, -17 + by, x - 13, -40 + by, 6, 7, PLATE); px(x - 13, -28 + by, 7, 2, LAMP_EDGE);

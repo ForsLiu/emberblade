@@ -12,6 +12,7 @@ import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 import { staffOnFloor, staffSpeaking } from './staff';
 import { windRoll } from './gunBot';
+import { botHolds } from './gatling';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
 import { kidBot } from './shadeKid';
@@ -60,6 +61,7 @@ export function botStep(): void {
     else walkStep(h, true, bot.react);
     return;
   }
+  if (bot.style === 'fast' && botHolds(h)) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; return; } // 加特林 (BACKLOG 214)
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
   if (bot.shade && kidBot(h, bot.style === 'fast')) return;

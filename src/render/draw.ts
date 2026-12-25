@@ -25,7 +25,7 @@ export function drawCharge(L: number, by: number): void {
 
 /** Ring at the feet (docs/ART.md 拔刀术, M4): RX × RY; the gap, centred in front, shrinks from GAP0 of the circle to none at full. */
 const RX = 15, RY = 4.5, GAP0 = 0.75;
-function footRing(p: number, flash: boolean, a: number): void {
+export function footRing(p: number, flash: boolean, a: number): void {
   const gap = Math.PI * 2 * GAP0 * (1 - Math.min(1, p)), lw = g.lineWidth;
   g.strokeStyle = STAR; g.lineWidth = flash ? 1.6 : 0.8; g.globalAlpha = a * (flash ? 1 : 0.45 + 0.45 * p);
   g.beginPath(); g.ellipse(0, 0, RX, RY, 0, gap / 2, Math.PI * 2 - gap / 2); g.stroke();

@@ -54,7 +54,7 @@ export const TextSchema = z.object({
     /** The head line (docs/STORY.md M3.6 技能信息): school · category · type; a skill that hurts nobody has no type. */
     head: s, headNoType: s, cats: z.object({ sword: s, circle: s, gun: s, heavy: s, machine: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, fromLake: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
-    /** 重炮手 (BACKLOG 207, docs/STORY.md 技能信息（枪手）) */ heatShot: s, heatDone: s, ventHot: s, ventZero: s, ventLocked: s,
+    /** 重炮手 (BACKLOG 207, docs/STORY.md 技能信息（枪手）) */ heatShot: s, heatDone: s, /** 加特林, 迫击炮, 星光炮 (BACKLOG 214) */ heatSec: s, heatEach: s, holdOn: s, holdStop: s, holdMp: s, mortarNear: s, chargeFire: s, chargeHot: s, ventHot: s, ventZero: s, ventLocked: s,
     parts: z.object({ vent: s, hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s, knight: s, finish: s, great: s, tachi: s, dual: s, light: s,
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,

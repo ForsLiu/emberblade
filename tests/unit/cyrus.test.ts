@@ -76,7 +76,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
       ['orb', 'projectile', 'orb', '手', 0.6, 0.5, false, false], ['hands', 'area', 'marks', '天文钟', 0.6, 0.5, false, false],
       ['rewind', 'self', 'rewind', '沙漏引擎', 1.2, 1.2, false, true], ['ring', 'screen', 'ring', '沙漏引擎', 1.3, 1.3, true, false]]);
     expect(B.attacks.rewind.back).toBe(6);
-    expect(B.skill).toEqual({ blood: 'bloodLink', rune: 'deathKnight', saint: 'flurry' });
+    expect(B.skill).toEqual({ blood: 'bloodLink', rune: 'deathKnight', saint: 'flurry', cannon: 'mortar' }); // BACKLOG 214
     expect([B.enter, B.endLines, B.rewindLine]).toEqual(['d7.engine', ['d7.yield', 'd7.reply'], 'd7.rewind']);
   });
 

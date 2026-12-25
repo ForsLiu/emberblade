@@ -13,7 +13,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
 export const HitSpec = z.object(hitFields);
 /** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
@@ -38,6 +38,14 @@ export const LobSpec = z.object({ t: num, dist: num.positive(), far: num.positiv
   .refine((l) => l.near < l.dist && l.dist < l.far && l.air + l.rollTime <= l.fuse, '手雷要 near < dist < far，滚完（air + rollTime）才炸（fuse）');
 /** 快枪 (BACKLOG 204, logic/gunner.ts fanMove): every shot left in the 弹巢, one each `every` s from `t`; it ends `after` s past the last one's turn and can be cancelled `cancel` s after the last shot. */
 export const FanSpec = z.object({ t: num, every: num.positive(), after: num.min(0), cancel: num.min(0), shot: WaveSpec }).strict();
+/** 加特林 (BACKLOG 214, logic/gatling.ts): a shot every `every` s from `from` for as long as the key is held; `dur` is the shortest it goes. `mp` is paid a second (the first one up front), `heat` is a second's, the cooldown starts once it is over. */
+export const HoldSpec = z.object({ from: num.positive(), every: num.positive(), shot: WaveSpec }).strict();
+/**
+ * 迫击炮 (BACKLOG 214, logic/barrage.ts): fired at `t` s, a shell for each of `at` (px along the way faced) round the nearest enemy `near` to `far` px in front (none: one closer;
+ * nobody: `plain` px in front); the first comes down `land` s into the move, the others `every` s apart. Each: radius `r`, its depth × `yScale`, `top` px high.
+ */
+export const BarrageSpec = z.object({ t: num.positive(), near: num.min(0), far: num.positive(), plain: num.positive(), at: z.array(num).min(1), land: num.positive(), every: num.min(0), ...blastFields }).strict()
+  .refine((b) => b.near < b.far && b.t < b.land, '迫击炮要 near < far，先开炮（t）再落地（land）');
 /** 滞空射击 (BACKLOG 204): up to `z` px within `rise` s, held there until `to` s, then falling. A move with it can start in the air. */
 export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to: num.positive() }).strict();
 /**
@@ -96,8 +104,8 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(),
-  /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire). */ heat: num.positive().optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(),
+  /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
 };

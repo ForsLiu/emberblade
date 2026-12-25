@@ -121,7 +121,7 @@ describe('data/branches.json', () => {
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
       if ('lake' in f) { expect(lv, `${k}: 镜湖 is Lv 35 (SPEC M4 8.)`).toBe(35); seen.lake++; }
     }
-    expect(gun).toEqual({ level: 3, core: 5, master: 3, lake: 0 }); // the 枪手's (BACKLOG 204, 205); 排热冲击 (207), 齐射 (208), 换弹 (209)
+    expect(gun).toEqual({ level: 3, core: 8, master: 3, lake: 0 }); // the 枪手's (BACKLOG 204, 205; 重炮手's three of chapter two, 214); 排热冲击 (207), 齐射 (208), 换弹 (209)
     expect(sword).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
   });
 

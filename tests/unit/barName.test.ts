@@ -18,7 +18,8 @@ describe('barName', () => {
     expect(barName('bloodRush')).toBe('突进');
     expect(barName('spinKick')).toBe('踢射'); // BACKLOG 204
     expect([barName('flamer'), barName('turret')]).toEqual(['喷火', '炮台']); // BACKLOG 205
-    for (const k of skillIds()) if (!['slash', 'spinKick', 'bloodRush', 'flamer', 'turret'].includes(k)) expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
+    expect(barName('gatling')).toBe('机枪'); // BACKLOG 214
+    for (const k of skillIds()) if (!['slash', 'spinKick', 'bloodRush', 'flamer', 'turret', 'gatling'].includes(k)) expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
   });
   it('no short name reads “剑气” (the old name of 弧光斩)', () => {
     for (const k of skillIds()) expect(barName(k), k).not.toBe('剑气');

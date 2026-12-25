@@ -19,6 +19,7 @@ import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
+import { heatShare } from './heat';
 import { cdOf, heroSpeeds } from './pace';
 import { setCd, skillBonus } from './sets';
 import { boonEdge, edgeLights, overOf } from './boonBranch';
@@ -78,20 +79,25 @@ export function chargeNow(): { k: SkillKey; p: number; t: number; stored: number
   const C = D.on ? chargeOf(D.k) : undefined; if (!C) return null;
   return { k: D.k, p: D.p, t: D.p * fullTime(C) + D.over, stored: D.stored, full: D.p >= 1, flash: game.atime < D.flash, edge: D.p >= 1 ? edgeLights(D.over) : 0 };
 }
-/** Seconds to fill the charge at the hero's cast speed: `full` ÷ (1 + 施放速度). */
-export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds('draw').cspd); // C from chargeOf: 太刀 fills faster (BACKLOG 93)
+/** 霸体 while charging: the skill's own `armor` (星光炮, BACKLOG 214; 拔刀术 has none). */
+export const chargeArmor = (): boolean => D.on && skillSpec(D.k)?.armor === true;
+/** Seconds to fill the charge at the hero's cast speed: `full` ÷ (1 + 施放速度); `hot` (星光炮): ÷ (1 + how full 重炮手's heat is) too, now. */
+export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds(C.hot ? 'starCannon' : 'draw').cspd) / (C.hot ? 1 + heatShare() : 1); // C from chargeOf: 太刀 fills faster (BACKLOG 93)
 /** The longest it can be held before it lets go by itself. */
 export const holdMax = (C: Charge): number => fullTime(C) + overOf(C.over); // 蓄锋 (BACKLOG 154) holds longer
 /** After a lunge the hero glides on, slowing ×0.75 a frame (logic/hero.ts): about three more frames of lunge speed. */
 const GLIDE = 3 * STEP;
 /** The dash length at charge `f` (the bot aims with it). */
-export const dashAt = (C: Charge, f: number): number => lerp(C.dist, f);
+export const dashAt = (C: Charge, f: number): number => lerp(C.dist!, f);
 
 /** A bot asks the next charge to let go when the dash reaches `dist` px (`want`); the charge it needs, 0–1. */
 export function aimDraw(k: SkillKey, want: number, hold = 0): void {
   const C = chargeOf(k); if (!C) return;
-  wish = { hold, f: hold > 0 ? 1 : Math.max(0, Math.min(1, (want - C.dist[0]) / (C.dist[1] - C.dist[0]))), at: game.atime };
+  wish = { hold, f: hold > 0 ? 1 : Math.max(0, Math.min(1, (want - C.dist![0]) / (C.dist![1] - C.dist![0]))), at: game.atime };
 }
+
+/** A bot will let the next charge go once it is `f` full (星光炮, BACKLOG 214). */
+export function aimCharge(f: number): void { wish = { hold: 0, f, at: game.atime }; }
 
 /** trySkill paid for charge skill `k`: the hero crouches and starts charging (the cooldown waits until it is let go or broken). */
 export function startCharge(h: Hero, k: SkillKey): void {
@@ -105,7 +111,7 @@ export function startCharge(h: Hero, k: SkillKey): void {
  * the charge. Returns the move to start when it is let go (the key is up, a bot's goal is reached, or held `over` s past
  * full), else null.
  */
-export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey } | null {
+export function chargeStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } | null {
   const sk = skillSpec(D.k), C = chargeOf(D.k); if (!sk || !C) { D.on = false; h.state = 'idle'; return null; }
   h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
   h.cds[D.k] = D.cd;
@@ -131,11 +137,13 @@ function store(h: Hero, k: SkillKey): void {
 }
 
 /** Let go: the charge sets the cut's multiplier and the lunge's speed (the length over the lunge window); the cooldown starts. */
-function release(h: Hero, sk: SkillSpec, C: Charge): DrawMove {
-  const R = sk.release!, f = D.p, L = R.lunge, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
+function release(h: Hero, sk: SkillSpec, C: Charge): MoveSpec {
+  const R = sk.release!, f = D.p, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
+  if (R.beam) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, hits: [{ ...R.beam, mult }] } as MoveSpec; } // 星光炮 (BACKLOG 214): one blow of light, the hero stays
+  const L = R.lunge!;
   // 光剑 (BACKLOG 93): the hero stays and shoots a beam; every other weapon dashes and cuts as it makes the cut
   const mv: DrawMove = { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, lunge: beam ? undefined : [L[0], L[1], dashAt(C, f) / (L[1] - L[0] + GLIDE)],
-    cut: cutOf(D.k, R.cut, mult), ...(beam ? { beam } : {}) } as DrawMove;
+    cut: cutOf(D.k, R.cut!, mult), ...(beam ? { beam } : {}) } as DrawMove;
   const n = branchTally.draws.n; branchTally.draws.avg = (branchTally.draws.avg * n + f * fullTime(C) + D.over) / (n + 1); branchTally.draws.n = n + 1;
   D.on = false; D.from = h.x; D.fly = 0; D.src = (C.store ?? '') as SkillKey; D.edge = f >= 1 ? edgeLights(D.over) : 0; // 蓄锋 (BACKLOG 154)
   D.flyQueued = D.stored; D.stored = 0;
@@ -171,7 +179,7 @@ export function drawMove(h: Hero, t: number): void {
   const d = h.move as DrawMove | null, k = h.mkey; if (!d?.cut || !k) return;
   const L = d.lunge, c = d.cut, R = skillSpec(k)?.release;
   if (L && t >= L[0] && t <= L[1] + 0.02) W.parts.push({ t: 'streak', x: D.from, y: h.y, z: h.z + 22, x1: h.x, life: 0.18, max: 0.18, col: STAR });
-  if (d.beam && R && !h.hitDone.has(BEAM) && t >= R.lunge[0]) {
+  if (d.beam && R && !h.hitDone.has(BEAM) && t >= R.lunge![0]) {
     h.hitDone.add(BEAM); const b = d.beam;
     const bw = { t: 0, mult: b.mult, speed: b.speed, range: b.range, depth: b.depth, knock: c.knock, stun: c.stun, pierce: true };
     fireWave(h, k, bw, 'beam'); echoWave(h, k, bw, 'beam'); // 统领降临 (BACKLOG 115): his beam too

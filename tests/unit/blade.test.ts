@@ -88,7 +88,7 @@ describe('拔刀术 with each weapon', () => {
     expect(chargeNow()!.full).toBe(false); tick(STEP); tick(STEP);
     expect(chargeNow()!.full).toBe(true);
     const x0 = hero().x; inp.held.draw = false; for (let i = 0; i < 60; i++) tick(STEP);
-    expect(Math.abs(hero().x - x0 - C().dist[1] * 1.3)).toBeLessThanOrEqual(6);
+    expect(Math.abs(hero().x - x0 - C().dist![1] * 1.3)).toBeLessThanOrEqual(6);
   });
 
   it('双刀: 4 cuts on the way, 0.05 s apart, each 0.3 of the charged multiplier', () => {
@@ -116,7 +116,7 @@ describe('拔刀术 with each weapon', () => {
     expect(chargeOf('draw')).toEqual(C());
     fresh(null); setWeapon('tachi'); const m = mon(150), x0 = hero().x; hold(0);
     expect(lost(m)).toBe(Math.round(am() * C().mult[0]));
-    expect(Math.abs(hero().x - x0 - C().dist[0])).toBeLessThanOrEqual(5);
+    expect(Math.abs(hero().x - x0 - C().dist![0])).toBeLessThanOrEqual(5);
   });
 });
 

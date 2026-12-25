@@ -372,5 +372,24 @@
     "name": "换弹", "desc": "弹出面板，选一种子弹。", "school": "pistol", "cls": "gunner", "cat": "other", "from": {"master": "jesse"}, "lv": 20, "ways": [],
     "mp": 0, "cd": 1, "dur": 0, "cancel": 0, "armor": false, "inv": null,
     "panel": {"slow": 0.25, "open": 1.2, "first": 2}
+  },
+  "gatling": {
+    "name": "加特林", "abbr": "机枪", "desc": "扛起来扫射，能慢慢往前压。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 20, "cd": 7, "dur": 0.35, "cancel": 0.35, "move": 36, "lockFace": true, "stopNear": 10,
+    "hold": {"from": 0.2, "every": 0.07, "shot": {"t": 0, "speed": 620, "range": 250, "depth": 14, "top": 44, "pierce": false, "mult": 0.55, "knock": 6, "stun": 0.2, "stop": 0.01, "flash": 0.03}}, "heat": 14,
+    "bot": {"to": 230, "secs": 2.2}
+  },
+  "mortar": {
+    "name": "迫击炮", "desc": "往前方远处砸 {个数} 发炮弹。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 55, "cd": 12, "dur": 0.7, "cancel": 0.5,
+    "barrage": {"t": 0.3, "near": 60, "far": 320, "plain": 170, "at": [-60, -25, 0, 30, 65], "land": 1, "every": 0.14, "r": 38, "yScale": 0.35, "top": 60, "mult": 2.3, "knock": 40, "lift": 150, "stun": 0.5, "stop": 0.04}, "heat": 24,
+    "bot": {"crowd": 2}
+  },
+  "starCannon": {
+    "name": "星光炮", "desc": "射出一道贯穿全屏的光柱。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 60, "cd": 14, "dur": 0.6, "cancel": 0.46,
+    "charge": {"full": 1.4, "over": 0.8, "mult": [5.5, 13], "hot": true},
+    "release": {"armor": true, "inv": null, "beam": {"t": 0.06, "box": [0, 1040, 14, 0, 60], "gun": true, "knock": 160, "stun": 0.6, "stop": 0.12, "shake": 4, "heavy": true}}, "heat": 30,
+    "bot": {"to": 330, "hot": 40}
   }
 }

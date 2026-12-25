@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AmmoId, AttackData, BarrageSpec, BlastSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -168,8 +168,8 @@ export interface Attacker { team: number; atk?: number; tag?: string; lv?: numbe
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; /** 散弹's balls (BACKLOG 211): harder on whoever is this near where the hero fired (`at`: the kick slides them back meanwhile) */ close?: { within: number; mult: number; heavy: boolean; at: number }; /** 双枪客's kind of bullet (BACKLOG 209) */ ammo?: AmmoId; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean; boom?: BlastSpec }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon>; /** 合并的数字 (BACKLOG 126): the source its hits merge under (the 统领's waves) */ merge?: string; /** 黄铜 5 件 (BACKLOG 132): bursts at the first enemy and ends */ burst?: Burst; /** 枪手 (BACKLOG 202): where the shooter stood; the bullet's first step also strikes from there to the muzzle */ from?: number; /** 剑鸣 (BACKLOG 154): the 残光 its damage counts under */ boon?: string; /** one a set or a 史诗 added beside the skill's own (黄铜 5 件's fan, 千刃): never 天洞's last blow (BACKLOG 166b) */ extra?: true }
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 /** `ball` (BACKLOG 211): one of 散弹's three with 黄铜 5 件. */
-/** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's. */
-export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball';
+/** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's; `tracer` (BACKLOG 214): 加特林's. */
+export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean; /** 夜魇's ink pool (BACKLOG 110): drawn as ink welling up, splashes ink, not fire */ pool?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
@@ -186,7 +186,9 @@ export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; f
 export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; y: number; z: number; vx: number; lane: Lane; owner: Mon; atk: number; lv: number; t: number; A: AttackData & { pullTo?: number }; hitHero: boolean; drag: number; dead?: boolean; /** a boss's chain (维克多, BACKLOG 111): its move, for stats().bossMoves */ tag?: string }
 /** The hero's 手雷 (BACKLOG 204, logic/grenade.ts): thrown from (x0, z0) to `land`; `big` its range factor; `down`: it has landed. */
 export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number; z: number; x0: number; z0: number; land: number; face: number; t: number; L: LobSpec; cast: number; src: string; big: number; down: boolean; dead?: boolean; /** 巡夜者 5 件's (BACKLOG 211): no more out of it, no bullet sets it off */ small?: true }
-export type Proj = GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** One of 迫击炮's shells (BACKLOG 214, logic/barrage.ts), the `i`th: out of the tube at (x0, y0), down on (x, y) after `T` s. */
+export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BarrageSpec; cast: number; src: string; big: number; dead?: boolean }
+export type Proj = MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 
@@ -205,7 +207,9 @@ export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height 
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
 export interface StreakFx extends PartBase { t: 'streak'; x1: number }
 export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number; /** 冷枪's (BACKLOG 212): a shot gone right through */ hole?: true }
-export type Part = Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
+/** 星光炮's column of light (BACKLOG 214): from `x` on past the edge of the picture, `h` px high round its middle, `w` px deep on the floor (at `y`). */
+export interface BeamFx extends PartBase { t: 'beam'; face: number; h: number; w: number }
+export type Part = BeamFx | Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */

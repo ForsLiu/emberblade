@@ -68,7 +68,7 @@ describe('拔刀术: the charge', () => {
     const none = shot(0), half = shot(30), full = shot(60);
     expect(none.mult).toBeCloseTo(C().mult[0], 1); expect(half.mult).toBeCloseTo((C().mult[0] + C().mult[1]) / 2, 1); expect(full.mult).toBeCloseTo(C().mult[1], 1);
     // the lunge and the glide after it cover the data's length within 5 px (whole frames)
-    for (const [s, k] of [[none, 0], [half, 0.5], [full, 1]] as const) expect(Math.abs(s.dist - (C().dist[0] + (C().dist[1] - C().dist[0]) * k)), `charge ${k}`).toBeLessThanOrEqual(5);
+    for (const [s, k] of [[none, 0], [half, 0.5], [full, 1]] as const) expect(Math.abs(s.dist - (C().dist![0] + (C().dist![1] - C().dist![0]) * k)), `charge ${k}`).toBeLessThanOrEqual(5);
     expect(half.dist - none.dist).toBeCloseTo((full.dist - none.dist) / 2, -0.5);
     expect(runStats().branch.draws.n).toBe(1);
   });
@@ -178,7 +178,7 @@ describe('skill info and the bots', () => {
     press('draw'); tick(STEP); expect(h.state).toBe('charge');
     let n = 0; while (h.state === 'charge' && n < 200) { tick(STEP); n++; }
     // 150 + 20 px of dash: (170 − 90) / 110 of the charge
-    expect(n * STEP).toBeCloseTo(((150 + 20 - C().dist[0]) / (C().dist[1] - C().dist[0])) * C().full, 1);
+    expect(n * STEP).toBeCloseTo(((150 + 20 - C().dist![0]) / (C().dist![1] - C().dist![0])) * C().full, 1);
     for (let i = 0; i < 40; i++) tick(STEP);
     expect(h.x - 100).toBeGreaterThan(150);
     fresh(); const h2 = hero(); h2.face = 1; h2.cds.draw = 9; mon(100 + 300);
