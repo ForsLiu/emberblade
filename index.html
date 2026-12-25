@@ -521,6 +521,7 @@ body.portrait .trade .bag{max-height:none}
 .stCols .bag button{white-space:nowrap}
 /* another page stored (BACKLOG 226): over everything, in nobody's way */
 #otherPage{position:fixed;z-index:60;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 14px;border:1px solid var(--gold);border-radius:8px;background:#141a2e;color:#f3ead6;font-size:14px;line-height:1.5;text-align:center;pointer-events:none}
+body.playing #otherPage{top:calc(var(--stageT,0px) + 84px);font-size:13px;opacity:.92} /* in a fight: under the bars */
 #otherPage[hidden]{display:none}#otherPage span{display:block}
 /* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
 .book{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}

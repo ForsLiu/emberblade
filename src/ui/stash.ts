@@ -50,7 +50,7 @@ function render(): void {
   const f = $<HTMLSelectElement>('stashFilter');
   if (!f.options.length) for (const k of FILTERS) f.append(new Option(k === 'all' ? TXT.bag.all : k === 'fits' ? TXT.bag.fits : TXT.slots[k], k));
   f.value = view.filter; $('stashFilterL').textContent = TXT.bag.filter;
-  $('stashNote').textContent = !view.failed ? T.note : stored.note === 'other' ? TXT.saveOther.join('') : TXT.saveNote[stored.note === 'newer' ? 'newer' : 'blocked'];
+  $('stashNote').textContent = !view.failed ? T.note : stored.note === 'other' ? TXT.saveOther[0] : TXT.saveNote[stored.note === 'newer' ? 'newer' : 'blocked'];
   lists();
 }
 

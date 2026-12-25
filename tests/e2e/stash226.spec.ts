@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 226 (SPEC M8 验收·公会仓库): 公会仓库 on the three screens and by gamepad, from a real save with a second character of the other
 // class: put in, still there after a reload, taken out by the other one; and two pages of one browser.
@@ -58,6 +58,17 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     expect(await a.evaluate((k) => localStorage.getItem(k), KEY)).toBe(theirs);
     await openGame(a); await expect(a.locator('#tNote')).toBeHidden(); await press(a, '#tCont', tap); await press(a, '#bStash', tap); await press(a, `[data-put="${gunAt}"]`, tap); expect((await stored(a)).stash).toHaveLength(2); await expect(a.locator('#otherPage')).toBeHidden();
     expect(errors).toEqual([]); await ctx.close();
+  });
+}
+
+for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
+  test(`${tag}: said in a fight it stands under the bars, and goes by itself`, async ({ browser }) => {
+    const { ctx, page } = tap ? await newMobilePage(browser, vp) : await browser.newContext({ viewport: vp }).then(async (c) => ({ ctx: c, page: await c.newPage() }));
+    await start(page); await press(page, '#tCont', tap); await departTo(page, 0, tap); await page.evaluate(() => { window.__game.game.god = true; window.__game.room(2); }); await page.waitForTimeout(600);
+    await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)!); r.rev++; localStorage.setItem(k, JSON.stringify(r)); window.__game.addGold(1); }, KEY); // (another page stored)
+    await expect(page.locator('#otherPage')).toBeVisible(); await page.screenshot({ path: `${SHOTS}/226_${tag}_fight.png` });
+    const r = (await page.locator('#otherPage').boundingBox())!; expect(r.y).toBeGreaterThanOrEqual(80); expect(r.y + r.height).toBeLessThan(vp.height * 0.4);
+    await expect(page.locator('#otherPage')).toBeHidden({ timeout: 14_000 }); await ctx.close();
   });
 }
 
