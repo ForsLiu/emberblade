@@ -15,6 +15,8 @@ const wear = (page: Page, gun: string): Promise<void> => page.evaluate((name) =>
   const G = window.__game as E, Q = G.D.equipment as E[], gear: Record<string, number> = { weapon: Q.findIndex((q) => q.name === name) }; Q.forEach((q, i) => { if (q.set === 'clockwork' || q.set === 'keyring') gear[q.slot] = i; });
   G.dojo.set({ gear }); const p = G.ents.find((e: E) => e.kind === 'post'), h = G.hero; h.x = p.x - p.w / 2 - 110; h.y = p.y; h.face = 1; for (const k in h.cds) h.cds[k] = 0;
 }, gun);
+/** Presses `k` and waits until it has gone off: straight after the press the hero still stands idle. */
+const cast = async (page: Page, k: string, tap: boolean): Promise<void> => { await pressSkill(page, k, tap); await page.waitForFunction((key) => (window.__game.hero.cds[key] ?? 0) > 0, k); };
 const ready = (page: Page): Promise<void> => page.evaluate(() => { const h = window.__game.hero; for (const k in h.cds) h.cds[k] = 0; h.backCd = 0; h.mp = 1e4; });
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) test(`${tag}: 发条工坊, 钥匙串, 蜂后, 发条心`, async ({ browser }) => {
@@ -29,9 +31,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
   await wear(page, '蜂后'); expect((await st(page)).sets).toMatchObject({ clockwork: { on: 5 }, keyring: { on: 3 } });
   await page.evaluate(() => { (window as E).__n.frames = []; });
   // 蜂后: a 炮台 set down, two little ones out of the muzzle; they shoot after the hero's own hit
-  await pressSkill(page, 'turret', tap); await idle(page); expect((await st(page)).mites).toBe(2); await shot(page, `h.state === 'idle' && s.mites === 2`, `222_${tag}_mites`);
+  await cast(page, 'turret', tap); await idle(page); expect((await st(page)).mites).toBe(2); await shot(page, `h.state === 'idle' && s.mites === 2`, `222_${tag}_mites`);
   // 发条工坊: the big one goes off, two little ones head over heels out of it, then off they run
-  await ready(page); await pressSkill(page, 'windup', tap); await shot(page, `s.machines.filter((q) => q.gear).length === 2`, `222_${tag}_spill`); await page.waitForTimeout(150); await page.screenshot({ path: `${SHOTS}/222_${tag}_tumble.png` });
+  await ready(page); await cast(page, 'windup', tap); await shot(page, `s.machines.filter((q) => q.gear).length === 2`, `222_${tag}_spill`); await page.waitForTimeout(150); await page.screenshot({ path: `${SHOTS}/222_${tag}_tumble.png` });
   await expect.poll(async () => (await st(page)).machines.filter((q: E) => q.gear).length).toBe(0); expect(await page.evaluate(() => (window.__game.stats() as E).gear['发条工坊']?.n)).toBeGreaterThanOrEqual(2); await idle(page);
   // 钥匙串: the hero goes off, the 炮台 gets up and follows; run down, a roll 60 px away winds it
   await page.evaluate(() => { window.__game.hero.x -= 160; }); await shot(page, `s.machines.some((q) => q.kind === 'turret' && q.walk)`, `222_${tag}_walk`); await page.waitForTimeout(400); await page.screenshot({ path: `${SHOTS}/222_${tag}_walk2.png` });
@@ -39,8 +41,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
   await page.evaluate(() => { const G = window.__game as E, q = G.state().machines.find((m: E) => m.kind === 'turret'); G.hero.x = q.x - 55; G.hero.y = q.y; G.hero.face = -1; }); await (tap ? page.locator('.b[data-a="roll"]').tap() : page.keyboard.press('KeyC'));
   await shot(page, `s.machines.some((q) => q.kind === 'turret' && q.loose === 1)`, `222_${tag}_wound`); expect(await page.evaluate(() => (window.__game.stats() as E).gear['钥匙串（2 件）']?.n)).toBeGreaterThanOrEqual(1); await idle(page);
   // 发条心: 齐射, then the window lights and everyone goes once more
-  await wear(page, '发条心'); await idle(page); for (const k of ['bees', 'ironGuard', 'turret'] as const) { await ready(page); await pressSkill(page, k, tap); await idle(page); }
-  await ready(page); await pressSkill(page, 'rally', tap); await shot(page, `s.machines.some((q) => q.again !== null && q.again < 0.3)`, `222_${tag}_beat`); await shot(page, `(E.stats().gear['发条心']?.n ?? 0) > 0`, `222_${tag}_again`); await page.waitForTimeout(700); expect(await page.evaluate(() => (window.__game.stats() as E).gear['发条心'].n)).toBeGreaterThanOrEqual(5);
+  await wear(page, '发条心'); await idle(page); for (const k of ['bees', 'ironGuard', 'turret'] as const) { await ready(page); await cast(page, k, tap); await idle(page); }
+  await ready(page); expect(await page.evaluate(() => { const h = window.__game.hero; return h.face; })).toBe(1); await cast(page, 'rally', tap); await shot(page, `s.machines.some((q) => q.again !== null && q.again < 0.3)`, `222_${tag}_beat`); await shot(page, `(E.stats().gear['发条心']?.n ?? 0) > 1`, `222_${tag}_again`); await page.waitForTimeout(700); expect(await page.evaluate(() => (window.__game.stats() as E).gear['发条心'].n)).toBeGreaterThanOrEqual(5);
   const p95 = await page.evaluate(() => { const f = [...(window as E).__n.frames].sort((a: number, b: number) => a - b); return f[Math.floor(f.length * 0.95)] as number; }); console.log(`[222] ${tag}: ${p95} canvas calls`); expect(p95).toBeLessThanOrEqual(1500);
   await idle(page); if (!tap) { await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await page.hover('#skList [data-row="windup"] .tipName'); await expect(page.locator('#skillTip')).toContainText('「发条工坊」5 件：发条兵炸开后，掉下两个小的。'); await expect(page.locator('#skillTip')).toContainText('小发条兵'); await page.screenshot({ path: `${SHOTS}/222_d_skills.png` }); }
   expect(errors).toEqual([]); await ctx.close();

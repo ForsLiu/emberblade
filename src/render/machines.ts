@@ -39,7 +39,7 @@ function drawRunner(q: Machine): void {
   g.save(); g.rotate(a * 0.045); key(-9, -9 - up, q);
   px(-4, -12 - up, 8, 9, WOOD); px(-5, -10 - up, 10, 5, WOOD); px(-4, -12 - up, 3, 9, '#8a6440'); px(-5, -11 - up, 10, 1, BRASS); px(-5, -5 - up, 10, 1, BRASS); // the barrel and its hoops
   px(0, -9 - up, 3, 3, GOLD); px(1, -8 - up, 1, 1, STAR); // its heart
-  px(5, -9 - up, 4, 2, BRASS); px(8, -10 - up, 2, 3, BRASS_LT); // hands
+  if (!q.small) { px(5, -9 - up, 4, 2, BRASS); px(8, -10 - up, 2, 3, BRASS_LT); } // hands (a little one has none: docs/ART.md)
   px(-2, -14 - up, 5, 2, BRASS_DK); px(1, -13 - up, 1, 1, STAR); // the lid, an eye under it
   px(0, -16 - up, 1, 2, WOOD_DK); const f = Math.floor(q.t * 30) % 3; px(-1 + f % 2, -18 - up, 2, 2, f ? GOLD : FIRE); px(f - 1, -19 - up, 1, 1, STAR); g.restore();
 }
@@ -102,7 +102,7 @@ export function drawMachineKeys(cam: number): void {
   }
 }
 
-/** 蜂后's little ones (BACKLOG 222): half a 旋翼蜂, a blur of blades and a body with one bright point; `front`: those before the hero's row, else those behind. Going out in their last half second. */
+/** 蜂后's little ones (BACKLOG 222): smaller than a 旋翼蜂 and striped; `front`: those before the hero's row, else those behind. Going out in their last half second. */
 export function drawMites(cam: number, front: boolean): void {
   const h = W.hero; if (!h) return; const a = g.globalAlpha;
   for (const q of mitesNow()) if (q.y > h.y === front) mite(q, cam, a);
@@ -110,9 +110,21 @@ export function drawMites(cam: number, front: boolean): void {
 }
 function mite(q: Mite, cam: number, a: number): void {
   const x = Math.round(q.x - cam), y = Math.round(q.y - q.z), f = q.face, k = q.left < 0.5 && Math.floor(q.left * 16) % 2 ? 0.35 : 1, s = q.shot, age = s ? game.atime - s.at : 9; if (x < -10 || x > VW + 10) return;
-  g.globalAlpha = a * 0.6 * k; px(x - 4 + (Math.floor(q.t * 40) % 2), y - 3, 7, 1, STAR); g.globalAlpha = a * k;
-  px(x - 3, y - 2, 6, 3, DARK); px(x - 2, y - 2, 4, 2, BRASS); px(x - 2, y - 2, 4, 1, GOLD); px(f > 0 ? x + 2 : x - 3, y - 1, 1, 1, LAMP);
+  // the blades stand clear over the body, wide and narrow by turns; the body in black and yellow stripes, a sting behind
+  const w = [6, 4, 2, 4][Math.floor(q.t * 26) % 4], L = (u: number, n: number): number => (f > 0 ? x + u : x - u - n);
+  g.globalAlpha = a * 0.85 * k; px(x - w, y - 6, w * 2, 1, STAR); g.globalAlpha = a * k; px(x, y - 5, 1, 2, IRON);
+  px(x - 5, y - 4, 10, 6, DARK); px(x - 4, y - 3, 8, 4, GOLD); px(L(-3, 1), y - 3, 1, 4, DARK); px(L(-1, 1), y - 3, 1, 4, DARK); px(L(1, 3), y - 3, 3, 3, BRASS); px(L(2, 1), y - 2, 1, 1, STAR); px(L(-7, 2), y - 1, 2, 1, STAR);
   if (s && age < 0.06) { g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + f * 3, y); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 2, 2, STAR); }
+}
+
+/** 发条心 (BACKLOG 222): as a machine goes once more a little heart of gears jumps up over it, bright, and is gone. */
+const BEAT = 0.45, HEART = ['.#.#.#.', '#######', '##ooo##', '.#o*o#.', '##ooo##', '#######', '.#.#.#.'];
+export function drawBeats(cam: number): void {
+  for (const q of machinesOut()) {
+    const u = q.beat === undefined ? 1 : (game.atime - q.beat) / BEAT; if (u >= 1) continue;
+    const big = u < 0.25 ? 2 : 1, x = Math.round(q.x - cam) - (7 * big) / 2, y = Math.round(q.y - q.z) - SIZE[q.M.kind][1] - 12 - Math.round(Math.sin(Math.min(1, u * 2) * Math.PI * 0.5) * 8) - (7 * big) / 2, a = g.globalAlpha; g.globalAlpha = a * Math.min(1, (1 - u) * 3);
+    px(x - 1, y - 1, 7 * big + 2, 7 * big + 2, DARK); HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] !== '.') px(x + i * big, y + j * big, big, big, r[i] === '#' ? BRASS_LT : r[i] === 'o' ? GOLD : STAR); }); g.globalAlpha = a;
+  }
 }
 
 /** 7 × 7 each: a 发条兵 (its fuse, two legs), a 炮台 (its eye, its barrel, a tripod), a 旋翼蜂 (its blades, its tail), a 铁卫 (long arms, the furnace). */
