@@ -53,8 +53,8 @@ describe('地毯轰炸', () => {
     }
   });
   it('each strikes for what the skill page says; the last hardest, throwing them up; near and far are struck twice at least, behind him and off the row not', () => {
-    suit(); W.D.branches.cannon.core!.heat!.per = 0; setHeat(0); const [bomb, last] = skillInfo('exosuit')!.parts.slice(-2); expect([bomb.part, bomb.n, last.part]).toEqual(['轰炸', 9, '最后一下']);
-    const a = foe(500), end = foe(345, 224, { lm: 1 }), back = foe(180), row = foe(500, 264); tap('exosuit'); let z = 0; for (let i = 0; i < 150; i++) { tick(STEP); z = Math.max(z, end.z); }
+    suit(); hero().y = 200; W.D.branches.cannon.core!.heat!.per = 0; setHeat(0); const [bomb, last] = skillInfo('exosuit')!.parts.slice(-2); expect([bomb.part, bomb.n, last.part]).toEqual(['轰炸', 9, '最后一下']);
+    const a = foe(500, 200), end = Object.assign(makeMon('skeleton', 345, 200), { inv: 0, cd: 99, hp: 1e9, maxHp: 1e9, pdef: 0, mdef: 0, km: 0, speed: 0 }) as Mon, back = foe(180, 200), row = foe(500, 240); W.ents.push(end); go(end, 'idle'); tap('exosuit'); let z = 0; for (let i = 0; i < 150; i++) { tick(STEP); z = Math.max(z, end.z); }
     expect(lost(a) % bomb.dmg).toBe(0); expect(lost(a)).toBeGreaterThanOrEqual(2 * bomb.dmg); expect((lost(end) - last.dmg) % bomb.dmg).toBe(0); expect(lost(end)).toBeGreaterThan(last.dmg); expect(z).toBeGreaterThan(20); expect([lost(back), lost(row)]).toEqual([0, 0]);
     expect(runStats().moves['exosuit.unleash']?.uses).toBe(1);
   });
