@@ -1,13 +1,12 @@
 // BACKLOG 218 (SPEC M8 三个觉醒的数, docs/CLASS.md 重炮手的觉醒技): 天降重装, the second half. 地毯轰炸 (how many by the heat, near to far and
 // back, the heat gone, the state going on, 霸体 all along); every line of the reaction table; how hot a salvo of the four gets; the arms of a
-// frame thrown over; the 修炼场's rows; the bots.
+// frame thrown over; the bots. (The 修炼场's sequence: tests/sim/gunner218.test.ts.)
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
-import { startRun } from '../../src/logic/dojoRun';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { inp, press } from '../../src/logic/input';
@@ -17,9 +16,8 @@ import { statusOf } from '../../src/logic/status';
 import { armsNow, bombsAt, isArm, sinceShoulder, suitNow } from '../../src/logic/exosuit';
 import { awakeNow, awakeStats } from '../../src/logic/awake';
 import { gunPick } from '../../src/logic/gunBot';
-import { moveName, runStats } from '../../src/logic/stats';
+import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
-import type { DojoStats } from '../../src/logic/dojoStats';
 import type { Mon, MortarProj } from '../../src/logic/types';
 
 const S = DEFAULT_DATA.skills, X = S.exosuit, U = X.awaken!.suit!, C = X.unleash!.carpet!, ARMS = ['bigShot', 'flamer', 'gatling', 'mortar'] as const;
@@ -117,11 +115,7 @@ describe('thrown over', () => {
   });
 });
 
-describe('the 修炼场 and the bots', () => {
-  it('seqAwake: every step of it is played, the arms\' too; the state and the 解放 have a damage row each', () => {
-    setHeroSw({ learnAll: true, noCd: false, infMp: true }); const seq = DEFAULT_DATA.dojo.seqAwake.cannon.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 30, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 30 * 600 && !out; i++) tick(STEP);
-    const M = out!.moves; for (const k of new Set(seq.map((x) => x.split(':')[0]).filter((k) => k !== 'atk'))) expect(M[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(M['exosuit.unleash'].dmg).toBeGreaterThan(0); expect(moveName('exosuit.unleash')).toBe('地毯轰炸'); expect(runStats().moves.exosuit.dmg).toBe(M.exosuit.dmg + M['exosuit.unleash'].dmg);
-  });
+describe('the bots', () => {
   it('the bots keep the heat for it: at 70, locked, or with 3 s left, somebody ahead on the row; then they let the heat out as before', () => {
     suit(); const m = foe(420); for (const k of Object.keys(S)) hero().cds[k] = 99; hero().cds.vent = 0; setHeat(60); expect(gunPick(hero())).toBeNull(); setHeat(72); expect(gunPick(hero())).toBe('exosuit'); m.y = 270; expect(gunPick(hero())).toBeNull(); m.y = 224; m.x = 200; expect(gunPick(hero())).toBeNull(); m.x = 360; setHeat(0); awakeNow()!.left = 2.5; expect(gunPick(hero())).toBe('exosuit'); awakeNow()!.left = 20; awakeNow()!.released = true; setHeat(72); expect(gunPick(hero())).toBe('vent');
   });

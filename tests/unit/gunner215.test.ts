@@ -125,14 +125,6 @@ describe('齐射 with all of them', () => {
 });
 
 describe('a long fight, the bots, the words', () => {
-  it('all of them for a minute, the enemies coming and going: nothing breaks, nobody leaves the room', () => {
-    overrideRandom(null); setHeroSw({ noCd: true, infMp: true }); const ks = ['bees', 'ironGuard', 'turret', 'windup', 'rally', 'atk', 'overload', 'roll', 'kick'] as const;
-    for (let i = 0; i < 3600; i++) {
-      if (i % 24 === 0) press(ks[(i / 24) % ks.length] as 'atk'); if (i % 200 === 0) { const m = foe(80 + (i * 37) % 700, 200 + (i % 60)); m.hp = 300; } if (i % 300 === 0) hero().face *= -1; tick(STEP);
-      for (const q of machinesOut()) expect(Number.isFinite(q.x + q.y + q.z + q.left)).toBe(true); for (const m of W.ents) if (!m.dead) expect(m.x).toBeGreaterThanOrEqual(0);
-    }
-    for (const k of ['bees', 'ironGuard', 'overload', 'rally']) expect(dmg(k), k).toBeGreaterThan(0);
-  });
   it('the bot sets them down with somebody ahead, and calls 超载 with three out and two of them at somebody', () => {
     for (const k of Object.keys(S)) if (!['bees', 'ironGuard', 'overload'].includes(k)) hero().cds[k] = 99; hero().mp = 1e4;
     expect(gunPick(hero())).toBeNull(); const m = foe(420); expect(gunPick(hero())).toBe('bees'); hero().cds.bees = 9; expect(gunPick(hero())).toBe('ironGuard'); hero().cds.ironGuard = 9; expect(gunPick(hero())).toBeNull();

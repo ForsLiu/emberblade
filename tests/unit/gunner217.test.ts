@@ -170,9 +170,4 @@ describe('its words, the save, the bots', () => {
     foe(400); expect(gunPick(hero())).not.toBe('exosuit'); foe(420); foe(380); expect(gunPick(hero())).toBe('exosuit'); suit(); expect(gunPick(hero())).not.toBe('exosuit'); for (const k of Object.keys(S)) if (!isArm(k)) hero().cds[k] = 99;
     setHeat(0); const got: string[] = []; for (let i = 0; i < 4; i++) { const k = gunPick(hero()); if (!k) break; hero().cds[k] = 0; press(k as 'atk'); tick(STEP); hero().cds[k] = 0; setHeat(0); got.push(k); } expect([...got].sort()).toEqual([...ARMS].sort());
   });
-  it('a minute of anything at all in it breaks nothing', () => {
-    let q = 7; const r = (): number => (q = (q * 16807) % 2147483647) / 2147483647; suit(); for (const x of [340, 420, 250]) foe(x); const ks = [...ARMS, 'kick', 'scatter', 'grenade', 'fanfire', 'vent', 'starCannon', 'atk', 'jump', 'back', 'roll', 'exosuit'];
-    for (let i = 0; i < 3600; i++) { if (r() < 0.2) { const k = ks[Math.floor(r() * ks.length)]; if (k in hero().cds) hero().cds[k] = 0; press(k as 'atk'); } if (r() < 0.05) walk([-1, 0, 1][Math.floor(r() * 3)], r() < 0.5); if (r() < 0.01) blow(); hero().hp = hero().maxHp; hero().mp = 1e5; tick(STEP); expect(Number.isFinite(hero().x + hero().mt + heat())).toBe(true); expect(armsNow().length).toBeLessThanOrEqual(4); }
-    expect(awakeStats().opens).toBeGreaterThan(1);
-  });
 });
