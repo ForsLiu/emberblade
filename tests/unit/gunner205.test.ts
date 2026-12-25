@@ -114,7 +114,7 @@ describe('哨戒炮台', () => {
     const m = post(-60); cast('turret'); strike(m); steps(12); expect(machinesOut()[0].face).toBe(-1); expect(hits('turret')).toBe(1); expect(W.ents).not.toContain(machinesOut()[0]);
   });
   it('several at once, no limit; each falls apart when its spring is out; rolling past does not wind it before 转职', () => {
-    for (let i = 0; i < 10; i++) cast('turret'); expect(machinesOut()).toHaveLength(10); // 10 × 0.45 s < 12 s
+    for (let i = 0; i < 10; i++) cast('turret'); expect(machinesOut()).toHaveLength(10); // 10 × 0.45 s < 14 s
     again(); expect(machinesOut()).toHaveLength(0); cast('turret'); const q = machinesOut()[0]; secs(2); const left = q.left; press('roll'); secs(1); expect(q.left).toBeCloseTo(left - 1, 1); expect(q.loose).toBe(0);
     secs(q.left - 0.1); expect(machinesOut()).toHaveLength(1); secs(0.3); expect(machinesOut()).toHaveLength(0);
   });

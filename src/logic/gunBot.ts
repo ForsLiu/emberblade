@@ -147,7 +147,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
  */
 export function gunLure(b: Mon): number | null {
   if (!cfg() || !captiveWaits()) return null;
-  const A = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((x) => x.frees && x.reach && !x.safeBack); return A ? A.reach! * 0.8 : null;
+  const A = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((x) => x.frees && x.reach && !x.safeBack); return A ? A.reach! * cfg()!.lure : null;
 }
 /** Off a boss that is not open: in its row and in reach it shoots from where it stands. True: it did (and stands or walks no farther). */
 export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: number) => void): boolean {

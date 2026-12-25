@@ -54,12 +54,12 @@ describe('手雷', () => {
     for (const [x, d] of [[0, 90], [1, 170], [-1, 30]] as const) {
       again(); const p = toss(x), t0 = game.atime, x0 = h().x; expect(h().face).toBe(1);
       until(() => p.down); expect(p.x - x0, String(x)).toBeGreaterThan(d - 1); expect(p.x - x0, String(x)).toBeLessThan(d + 8);
-      until(() => !!p.dead); expect(p.x - x0).toBeCloseTo(d + 30, -1); expect(game.atime - t0).toBeGreaterThan(0.8 - 2 * STEP); expect(game.atime - t0).toBeLessThan(0.8 + 2 * STEP);
+      until(() => !!p.dead); expect(Math.abs(p.x - x0 - (d + 30))).toBeLessThan(1.5) /* thrown on the walk (213): a step more or less */; expect(game.atime - t0).toBeGreaterThan(0.8 - 2 * STEP); expect(game.atime - t0).toBeLessThan(0.8 + 2 * STEP);
       expect(W.projs.some((q) => q.k === 'grenade')).toBe(false);
     }
   });
   it('down held alone, from standing, is the near throw too; the way back held first turns the hero, as anywhere', () => {
-    inp.pad = { x: 0, y: 1, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeCloseTo(30, -1); inp.pad = null;
+    inp.pad = { x: 0, y: 1, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); expect(Math.abs(nade()!.land - h().x - 30)).toBeLessThan(1.5); inp.pad = null;
     again(); inp.pad = { x: 1, y: 1, run: false }; steps(3); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeGreaterThan(165); inp.pad = null;
     again(); way(-1); steps(6); press('grenade'); until(() => !!nade(), 1); way(0); expect(nade()!.land - h().x).toBeLessThan(-165);
   });
