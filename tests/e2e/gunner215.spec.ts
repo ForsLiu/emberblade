@@ -25,7 +25,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
   if (!tap) await page.click('#dkToggle');
   for (const k of ['turret', 'bees', 'ironGuard']) { await pressSkill(page, k, tap); await expect.poll(async () => (await kinds(page)).length).toBeGreaterThan(k === 'turret' ? 0 : k === 'bees' ? 2 : 3); if (k === 'ironGuard') await shot(page, `h.mkey === 'ironGuard' && h.mt > 0.4`, `215_${tag}_setdown`); await idle(page); }
   expect(await kinds(page)).toEqual(['bee', 'bee', 'guard', 'turret']); await page.screenshot({ path: `${SHOTS}/215_${tag}_troop.png` });
-  await pressSkill(page, 'kick', tap); await shot(page, `M.some((m) => m.kind === 'guard' && m.arms)`, `215_${tag}_arms`); await expect.poll(() => dmg(page, 'ironGuard')).toBeGreaterThan(0); await idle(page);
+  await pressSkill(page, 'kick', tap); await shot(page, `M.some((m) => m.kind === 'guard' && m.arms)`, `215_${tag}_arms`); await shot(page, `M.every((m) => m.kind !== 'guard' || !m.arms)`, `215_${tag}_shut`); await expect.poll(() => dmg(page, 'ironGuard')).toBeGreaterThan(0); await idle(page);
   await pressSkill(page, 'rally', tap); await shot(page, `h.mkey === 'rally' && h.mt > 0.24`, `215_${tag}_rally`); await expect.poll(() => dmg(page, 'rally')).toBeGreaterThan(0); await idle(page);
   const p95 = await page.evaluate(async () => { const C = (window as E).__n; C.frames = []; await new Promise((d) => setTimeout(d, 1200)); const f = [...C.frames].sort((a: number, b: number) => a - b); return f[Math.floor(f.length * 0.95)] as number; });
   console.log(`[215] ${tag} a troop: ${p95} canvas calls`); expect(p95).toBeLessThanOrEqual(1500);

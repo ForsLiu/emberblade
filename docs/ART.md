@@ -711,7 +711,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 小发条兵 | 9 | 发条兵的一半大，没有手，腿倒得飞快 | `tiny brass wind-up bomb with quick little legs` |
 | 哨戒炮台 | 22 | 三脚架；一根短炮管，炮口冒烟；顶上一只会转的小眼睛。钥匙串 3 件：三脚架换成三条走路的腿 | `small brass sentry turret on a tripod with a swiveling lens eye` |
 | 旋翼蜂 | 8 | 扁身子、一对快得看不清的旋翼；尾巴上一根细枪管；飞起来上下点头 | `tiny brass rotor bee with blurred blades and a thin gun barrel for a tail` |
-| 铁卫 | 44 | 比主角高一头、宽一倍；两条垂到膝盖的长臂；肚子是一只炉子，栅栏里透出灯火橙 | `hulking brass clockwork guard with arms down to its knees and a glowing furnace belly` |
+| 铁卫 | 47 | 比主角高一头、宽一倍；两条垂到膝盖的长臂；肚子是一只炉子，栅栏里透出灯火橙 | `hulking brass clockwork guard with arms down to its knees and a glowing furnace belly` |
 | 总装巨像 | 96 | 看得出是拼起来的：炮台当左拳，铁卫当身子，旋翼蜂围成一圈当眼睛；背后一把一人高的发条钥匙；一只巨大的右拳 | `giant colossus assembled from smaller brass machines, turrets for a fist, a ring of drones for eyes, a man-sized wind-up key on its back` |
 
 **你的影子学枪手的招**（M8）：影子照旧是主角的剪影放大（这一次是枪手的：宽檐帽、长风衣、这一派的背架、背包或者披风），手里是一杆夜墨的长枪，约 120 像素，枪托包着冷青边。横扫是倒握着枪管抡枪托，影围巾照旧。子弹、炮弹、机械都是夜墨身、冷青边，不用灯火橙和星光白金。

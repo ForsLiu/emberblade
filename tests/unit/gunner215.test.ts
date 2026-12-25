@@ -75,7 +75,7 @@ describe('铁卫', () => {
     fresh(); const p = iron(), b = makeMon('boss', p.x + 90, 224, 'hawk'); go(b, 'act'); Object.assign(b, { inv: 0, hp: 1e6, maxHp: 1e6, cd: 99 }); W.ents.push(b); const bx = b.x; p.next = 0; begin('kick'); run(G.wind + 0.05); const hp = b.hp; expect(hp).toBeLessThan(1e6); expect(has(b, 'bind')).toBe(false); expect(Math.abs(b.x - bx)).toBeLessThan(8);
   });
   it('a 试招 post is struck and stays where it is; somebody high in the air is out of its arms', () => {
-    const q = iron(), d = makeMon('dummy', 430, 224), up = foe(420); W.ents.push(d); up.z = 150; up.state = 'air'; up.vz = 200; q.next = 0; begin('kick'); run(0.4); expect(d.x).toBe(430); expect(up.hp).toBe(1e9);
+    const q = iron(), d = makeMon('dummy', 430, 224), up = foe(420); W.ents.push(d); up.z = 150; up.state = 'air'; up.vz = 200; q.next = 0; begin('kick'); let hit = false; for (let i = 0; i < 24; i++) { tick(STEP); hit ||= d.flash > 0; } expect(hit).toBe(true); expect(d.x).toBe(430); expect(up.hp).toBe(1e9);
   });
   it('a 火枪劫匪\'s bullet and a 傀儡\'s orb stop at it; without it they reach the hero', () => {
     const shoot = (kind: 'gunner' | 'construct', guard: boolean): { lost: number; left: number } => {

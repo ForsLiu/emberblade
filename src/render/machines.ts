@@ -8,7 +8,8 @@ import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { bossOf } from '../logic/rooms';
 import { g, px, setTint, tintColor } from './gfx';
-import { solidity } from './summons';
+import { FAINT, solidity } from './summons';
+import { isElite } from '../logic/status';
 import { cx, S } from './screen';
 
 const BRASS = '#b08d57', BRASS_DK = '#7a5c34', BRASS_LT = '#e0c088', WOOD = '#6b4a2f', WOOD_DK = '#46301f', IRON = '#565668', DARK = '#241d1a', GOLD = '#ffd36b', STAR = '#fff6d8', FIRE = '#ff8a2a', LAMP = '#ffb347', SMOKE = '#5a5a68';
@@ -51,10 +52,12 @@ function drawTurret(q: Machine): void {
   px(-2, -20, 4, 3, BRASS_DK); px(-3, -22, 6, 3, BRASS); const look = q.target ? 2 : Math.round(Math.sin(ticks(q) * 1.7) * 2); px(-1 + look, -22, 2, 2, tired ? BRASS_DK : q.target ? LAMP : STAR); // the eye
   if (age > 0.12 && age < 0.7) { const s = Math.round(age * 12); px(12, -BARREL - 4 - s, 2, 2, SMOKE); }
 }
+/** A 铁卫 in front of a boss or an elite is seen through: its wind-up and its weak spot must show (playtest 215). */
+const hides = (q: Machine): number => (q.M.kind === 'guard' && W.ents.some((m) => (m.kind === 'boss' || (m.kind === 'post' && m.post?.size !== 'mob') || isElite(m)) && !m.dead && m.y < q.y && Math.abs(m.x - q.x) < m.w / 2 + SIZE.guard[0] / 2 + 12) ? FAINT : 1);
 /** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
 export function drawMachine(q: Machine, cam: number): void {
   const x = Math.round(q.x - cam); if (x < -40 || x > VW + 40) return;
-  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * (h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1); // (only one in front of the hero could hide them)
+  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q)); // (only one in front of the hero could hide them)
   const hot = q.off === null ? overheated() : 0;
   if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
   g.save(); g.translate(x + (hot ? Math.round(Math.sin(q.t * 90) * 1.5) : 0), Math.round(q.y)); g.scale(q.face, 1); g.save();
