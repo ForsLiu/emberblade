@@ -49,19 +49,19 @@ test('d: two saves come home, the town remembers each its own way', async ({ bro
   expect(rich).toEqual([['master.rune', 'talk.kingLit'], ['town.shadow', 'talk.falls'], ['town.hole', 'talk.breaks'], ['town.hole', 'talk.cage'], ['town.hole', 'talk.invite']].map(([guide, talk]) => ({ guide, talk })));
   await away(page); expect(await stay(page, 'rich', 4500)).toEqual({ guide: 'town.hole', talk: null });
 
-  // one who left the king dark and the cage standing
+  // one who left four people behind (BACKLOG 231), the king dark and the cage standing
   await open(page, { ...FIXTURE, branch: 'saint', forgotLog: [], flags: { ...FIXTURE.flags, rescued: { ...FEW, harold: true } } });
   await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', breaks: 3, seen: ['lake.shadow'] }));
   await press(page, '#tCont', false);
-  const poor = []; for (let i = 0; i < 2; i++) { if (i) await away(page); poor.push(await stay(page, 'poor')); }
-  expect(poor).toEqual([{ guide: 'master.saint', talk: 'talk.king' }, { guide: 'town.hole', talk: 'talk.cageLeft' }]);
+  const poor = []; for (let i = 0; i < 6; i++) { if (i) await away(page); poor.push(await stay(page, 'poor')); }
+  expect(poor).toEqual(['brunoLeft', 'tillyLeft', 'lyraLeft', 'amyLeft', 'king', 'cageLeft'].map((k, i) => ({ guide: i ? 'town.hole' : 'master.saint', talk: `talk.${k}` })));
   expect(errors).toEqual([]); await ctx.close();
 });
 
 test('d: a save that did nothing on the side ends with 《斩影》, and its words are its own', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   await open(page, { ...FIXTURE, branch: 'saint', forgotLog: [], flags: { ...FIXTURE.flags, rescued: FEW, shards: [] } });
-  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', augustine_heard: 0, reynard_waited: false, breaks: 0, seen: ['lake.shadow', 'master.saint', 'talk.king'] }));
+  await page.evaluate(() => window.__game.flags({ cage_broken: false, invitation: 'kept', augustine_heard: 0, reynard_waited: false, breaks: 0, seen: ['lake.shadow', 'master.saint', 'talk.king', 'talk.brunoLeft', 'talk.tillyLeft', 'talk.lyraLeft', 'talk.amyLeft'] }));
   await press(page, '#tCont', false); await departTo(page, 10);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(2); G.auto(true, { ending: 'cut' }); });
