@@ -53,7 +53,7 @@ export const TrainSchema = z.object({
  * clear until the person is rescued they are not in town (玛格 after 星塔).
  */
 export const Guide2Schema = z.object({
-  steps: z.array(z.object({ key: s, after: s.optional(), awakened: z.literal(true).optional(), missing: s.optional(), below: z.number().int().positive().optional() }).strict()).min(1),
+  steps: z.array(z.object({ key: s, after: s.optional(), awakened: z.literal(true).optional(), below: z.number().int().positive().optional() }).strict()).min(1),
   away: z.record(s, s),
 });
 /**
@@ -68,7 +68,7 @@ export const LakeSchema = z.object({
   light: z.object({ wind: pos, speed: pos, dmg: z.number().gt(0).max(1), knock: z.number().min(0), stun: z.number().min(0), every: pos, from: z.number().min(0), half: z.number().min(0), depth: pos, top: pos }).strict(),
   /** The bots (SPEC M4 17.): 格挡 when her light is within `near` px; stand `off` px off her while she winds up; strike her from `strike` px. */
   bot: z.object({ near: pos, off: pos, strike: pos }).strict(),
-  show: z.number().positive().max(8), holdSlow: pos, early: z.number().int().positive(), post: pos, exit: pos, lv: z.number().int().positive(),
+  show: z.number().positive().max(8), holdSlow: pos, early: z.number().int().positive(), /** Held blocks after which the 觉醒技 is learned all the same; s without a blow on her before `lake.hit`, and between two (BACKLOG 231). */ give: z.number().int().positive(), nag: z.tuple([pos, pos]), post: pos, exit: pos, lv: z.number().int().positive(),
 }).strict();
 /**
  * 「玛格教开枪」 (BACKLOG 203, docs/STORY.md 开场): where the hero starts and 玛格 stands; the plank `up` px off the ground and
@@ -118,7 +118,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
   if (q.success) for (const k of [...Object.values(q.data.byCls).flatMap((m) => Object.entries(m).flat()), ...q.data.more.flatMap((m) => [...m.after, ...m.lines])]) if (!q.data.lines[k]) out.push(`story 的 ${k} 在 lines 里没有`);
   if (q.success) for (const k of q.data.talk.order) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
-  if (p.success && q.success) for (const who of [...Object.keys(q.data.guide2.away), ...q.data.guide2.steps.flatMap((st) => (st.missing ? [st.missing] : []))]) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
+  if (p.success && q.success) for (const who of Object.keys(q.data.guide2.away)) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
   return out;
 }
 

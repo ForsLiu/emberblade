@@ -134,7 +134,8 @@ export const BossData = z.object({
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
   end: z.enum(['light', 'yield', 'staff', 'choice']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), CoreSkill]).nullable(),
-  captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  /** `freeOnFall`: whoever of its `captives` is still bound when it falls goes free then, and a save past its dungeon has them free (玛格: the story needs her, BACKLOG 231). */
+  captives: z.array(z.string()).optional(), freeOnFall: z.literal(true).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
   /**

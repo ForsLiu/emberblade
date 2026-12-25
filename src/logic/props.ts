@@ -191,6 +191,8 @@ export function updateProp(e: Mon, dt: number): void {
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
     return;
   }
+  // the first grey statue a hero comes near once the room is clear: what to do with it (BACKLOG 231); the king on his throne keeps his silence
+  if (p.kind === 'statue' && !p.throne && e.state === 'idle' && propRules.count && game.doorOpen && h && !h.dead && Math.abs(h.x - e.x) < P.sayNear && !game.talk.length) sayOnce('statue.knock', h);
   // lines waiting for the hero to be near (托比 stepping out from behind the table, BACKLOG 34)
   if (p.queue?.length && h && Math.abs(h.x - e.x) < P.sayNear) { for (const k of p.queue) { const s = speakerOf(k, e); if (s) say(k, s); } p.queue = []; }
   // a freed captive hops out of its cart (its line was said when it was freed); a pilot climbs down from the cockpit

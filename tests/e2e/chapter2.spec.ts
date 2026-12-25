@@ -23,30 +23,35 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3]); // 观星台 (BACKLOG 119); 天洞 (BACKLOG 162), not listed below before 观星台 is beaten
 
     // before 第一章结尾 there is one list, no headings, no chapter 2
-    await select(page, { finished: false }, mobile);
+    await select(page, { cleared: 4, finished: false }, mobile); // (all five beaten without it, 出发 is the gate: BACKLOG 231)
     await expect(page.locator('#dgList .dgGroup')).toHaveCount(0);
     await expect(page.locator('#dgList button')).toHaveCount(5);
     await press(page, '#ovSelect button[data-act="town"]', mobile);
 
-    // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师。 (not the level), 星阶 未解锁
+    // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师。 (not the level), 星阶 先打通审判庭地牢。 (BACKLOG 231)
     await select(page, { branch: null }, mobile);
     await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》']);
     await expect(page.locator('#dgList button')).toHaveCount(10);
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeDisabled();
     expect(await lockOf(page, 5)).toBe('先去训练场拜师。');
-    expect(await lockOf(page, STAIRS)).toBe('未解锁');
-    expect(await lockOf(page, STAIRS + 1)).toBe('未解锁'); // 观星台 (BACKLOG 119)
+    expect(await lockOf(page, STAIRS)).toBe('先打通审判庭地牢。');
+    expect(await lockOf(page, STAIRS + 1)).toBe('先打通星阶。'); // 观星台 (BACKLOG 119)
     expect(await page.evaluate(() => window.__game.state().chapter)).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_nomaster.png` });
     await press(page, '#ovSelect button[data-act="town"]', mobile);
 
-    // with a master: 王道关 opens and is highlighted; after it, 星阶 says 先去镜湖。 even below its level
+    // with a master: 王道关 opens and is highlighted; after it, 星阶 says how to get to the 镜湖 even below its level
     await select(page, {}, mobile);
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeEnabled();
     await expect(page.locator('#dgList button[data-dg="5"]')).toHaveClass(/pri/);
     await press(page, '#ovSelect button[data-act="town"]', mobile);
+    // 星塔 beaten, 玛格 away: her first; she is back: the level, then the 镜湖 (BACKLOG 231)
+    for (const [tagged, o, note] of [['mag', { cleared: STAIRS - 1, lv: 30 }, '先救出玛格（审判庭地牢）'], ['lv', { cleared: STAIRS, lv: 34 }, 'Lv35 以后去落星镇的「镜湖」'], ['now', { cleared: STAIRS, lv: 35 }, '先去落星镇的「镜湖」']] as const) {
+      await page.evaluate((m) => { window.__game.save.flags.rescued = (m ? { mag: true } : {}) as Record<string, true>; }, tagged !== 'mag'); await select(page, o, mobile);
+      expect(await lockOf(page, STAIRS)).toBe(note); await page.screenshot({ path: `${SHOTS}/${tag}_231_lock_${tagged}.png` }); await press(page, '#ovSelect button[data-act="town"]', mobile);
+    }
     await select(page, { cleared: STAIRS, lv: 25 }, mobile);
-    expect(await lockOf(page, STAIRS)).toBe('先去镜湖。');
+    expect(await lockOf(page, STAIRS)).toBe('Lv35 以后去落星镇的「镜湖」');
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_lake.png` });
     // the taller list (two headings) stays clear of the corner buttons (pause, sound, full screen)
     const panel = (await page.locator('#ovSelect .panel').boundingBox())!;

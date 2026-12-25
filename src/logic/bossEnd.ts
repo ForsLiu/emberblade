@@ -17,7 +17,7 @@ import { say, sayMore, speakerOf } from './bubbles';
 import { moreLines } from './story';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
-import { STATUE_GREY, dropPlan, spawnPerson } from './props';
+import { STATUE_GREY, dropPlan, freeNext, spawnPerson } from './props';
 import { seatData } from './seat';
 import { endPause, stayStep } from './bossPause';
 import { giveStaff, giveStep, staffScene } from './staff';
@@ -42,6 +42,7 @@ export function bossFell(e: Mon): void {
   if (e.pz) { e.struck = true; endPause(e); } // fell during its pause: the last hit was a strike (BACKLOG 107)
   fizzle(e);
   if (game.dojo) { e.end = 'shatter'; shatter(e); return; } // put down in the 修炼场 (BACKLOG 55): no story, it breaks like a star shade
+  if (B.freeOnFall) while (freeNext(B.captives ?? [])); // 玛格 (BACKLOG 231): never interrupted, his fall lets her go; her line first, then his
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (B.end === 'choice') startChoice(e); // 你的影子 (BACKLOG 166b): kneels; the hero's last blow is still to come (logic/choice.ts)

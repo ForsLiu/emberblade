@@ -17,6 +17,8 @@ export const chapterDungeons = (c: number): number[] => W.D.dungeons.flatMap((d,
 export const lastCh1 = (): number => { const c = chapterDungeons(1); return c.length ? c[c.length - 1] : W.D.dungeons.length - 1; };
 /** The chapter 2 group is shown: 第一章结尾 seen and the data has chapter 2 dungeons. */
 export const ch2Shown = (s: Save = liveSave): boolean => s.finished && chapterDungeons(2).length > 0;
+/** 黄铜大厅 is beaten and the gate scene 「请帖」 has not been played to its end (the game was shut before or in it): 出发 leads there, chapter two waits behind it (BACKLOG 231). */
+export const gateWaits = (s: Save = liveSave): boolean => s.cleared > lastCh1() && !s.finished;
 /** The chapter the save is in (`state().chapter`): 3 (终幕) once 观星台 is beaten, 2 once the chapter 2 group is shown, else 1. */
 export const chapterNow = (s: Save = liveSave): number => (s.beat ? 3 : ch2Shown(s) ? 2 : 1);
 
@@ -39,15 +41,17 @@ export function unmetNeed(i: number, s: Save = liveSave): 'later' | 'ch1End' | '
 }
 
 /**
- * Why dungeon `i` is locked (docs/STORY.md 选地下城（第二章）): not its turn yet 未解锁; a master or 觉醒 missing (that note
- * only, even when the level is short too); else the level.
+ * Why dungeon `i` is locked (docs/STORY.md 选地下城（第二章）), saying what is still to do and where (BACKLOG 231): not its
+ * turn yet: the one before it (星阶, once 玛格 is away: her); a master or 觉醒 missing (that note only, even when the level
+ * is short too; 觉醒: 玛格 first, then Lv 35, then the 镜湖); else the level.
  */
 export function lockNote(i: number, s: Save = liveSave): string {
-  if (i > s.cleared) return TXT.ui.locked;
+  const dgs = W.D.dungeons, magGone = !!dgs[i]?.need?.awakened && awayFromTown('mag', s);
+  if (i > s.cleared) return magGone ? TXT.select.needMag : fill(TXT.select.needPrev, { 座: dgs[i - 1]?.name ?? '' });
   const n = unmetNeed(i, s);
   if (n === 'later') return TXT.classLocked;
   if (n === 'branch') return TXT.select.needBranch;
-  if (n === 'awakened') return TXT.select.needAwake;
+  if (n === 'awakened') return magGone ? TXT.select.needMag : s.lv < STORY.lake.lv ? fill(TXT.select.needLakeLv, { 等级: STORY.lake.lv }) : TXT.select.needAwake;
   if (n) return TXT.ui.locked;
   const lv = W.D.dungeons[i]?.lv ?? 1;
   return s.lv < lv ? fill(TXT.level.need, { 等级: lv }) : TXT.ui.locked;
@@ -62,7 +66,6 @@ export function guide2Key(s: Save): string | null {
   for (const st of STORY.guide2.steps) {
     if (st.after && !bossCleared(st.after, s)) continue;
     if (st.awakened && !s.flags.awakened) continue;
-    if (st.missing && s.flags.rescued[st.missing]) continue;
     if (st.below !== undefined && s.lv >= st.below) continue;
     return isShut(s.cls, 'lake') && st.key.startsWith('town.d8') ? null : st.key; // the 镜湖 is not made for this class yet (SPEC M8 4.)
   }

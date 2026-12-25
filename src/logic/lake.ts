@@ -12,7 +12,7 @@ import { isShut } from './classes';
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave, hooks } from './state';
 import { STORY, type Lake } from './story';
-import { sayOnce } from './bubbles';
+import { say, sayOnce } from './bubbles';
 import { banner, burst, dust, shake } from './fx';
 import { heroFixed } from './ways';
 import { TXT } from './text';
@@ -42,6 +42,8 @@ export interface LakeRun {
   show: number; key: SkillKey | null; out: boolean;
   /** Held blocks (not 完美格挡) of her light before the 觉醒技 is learned: at `lake.early` she says `lake.early` (SPEC M5 1a). */
   blocks: number;
+  /** Seconds until she says to strike her (`lake.nag`, BACKLOG 231); stops at the first blow. */
+  nag: number;
 }
 
 export const lakeData = (): Lake => STORY.lake;
@@ -64,7 +66,7 @@ export function setupLake(make: (kind: 'prop' | 'post', x: number, y: number) =>
   Object.assign(o, { w, h, face: -1, state: 'idle', inv: Infinity });
   o.prop = { kind: 'ona', who: 'ona', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
   W.ents.push(o);
-  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false, blocks: 0 };
+  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false, blocks: 0, nag: L.nag[0] };
   game.lake = run;
   banner(TXT.bannerLake);
   newSkill('guard', 'lake');
@@ -89,6 +91,7 @@ export function updateLake(dt: number, make: (kind: 'post', x: number, y: number
   const L = lakeData();
   o.face = h.x >= o.x ? 1 : -1;
   r.since += dt;
+  if (r.phase === 'fight' && !o.prop!.hits && (r.nag -= dt) <= 0) { r.nag = L.nag[1]; if (!game.talk.length) say('lake.hit', o); }
   if (r.phase === 'taught' && awakeNow()?.key === r.key) startShow(r, h);
   if (r.phase === 'show') { showStep(r, dt, make); return; }
   // her wind-up: holding light, nothing of hers out, not too soon after the last one
@@ -124,12 +127,12 @@ function orbStep(r: LakeRun, o: Mon, h: Hero, dt: number): void {
   const block = guardBlocks(h, b.x - dir * 40), full = h.maxHp * L.dmg;
   heroFixed(h, block ? guardTake(full) : full); h.flash = 0.1; r.orb = null; shake(2); sfx('hurt');
   burst(h.x, h.y, h.h * 0.5, 8, STAR, 100, 0.3, 2);
-  if (block) { guardHit(h, { knock: L.knock } as HitSpec, dir); if (r.phase === 'fight' && ++r.blocks === lakeData().early) sayOnce('lake.early', o); }
+  if (block) { guardHit(h, { knock: L.knock } as HitSpec, dir); if (r.phase === 'fight') { r.blocks++; if (r.blocks === lakeData().early) sayOnce('lake.early', o); if (r.blocks >= lakeData().give) teach(r); } }
   else { Object.assign(h, { state: 'hurt', stun: L.stun, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); }
   sayOnce('lake.back', o);
 }
 
-/** The first 完美格挡 of her light: this branch's 觉醒技 is learned (card, first empty slot); the slow-down waits for it. */
+/** The first 完美格挡 of her light, or `give` held blocks (the story never waits on a 0.2 s window, BACKLOG 231): this branch's 觉醒技 is learned (card, first empty slot); the slow-down waits for it. */
 function teach(r: LakeRun): void {
   const k = awakeKey(); if (!k) return;
   r.phase = 'taught'; r.key = k;
