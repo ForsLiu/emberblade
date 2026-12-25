@@ -23,7 +23,7 @@ const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n'
   + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|end\.(?:star|cut|moon)|lamp\.[a-z]+|lake\.shadow|town\.shadow|town\.hole|town\.holeLv|town\.over|master\.[a-z]+|talk\.[A-Za-z]+) \|/.test(l)).join('\n')
   + '\n' + sub(section('M8 用的文案'), '开场「玛格教开枪」') // BACKLOG 203
   + '\n' + sub(section('M8 用的文案'), '转职「三位师父」（枪手）') + '\n' + sub(section('M8 用的文案'), '首领对枪手的专属台词') // BACKLOG 210
-  + '\n' + section('M8 用的文案').replace(/^\|.*`(talk\.inviteGun)`（(\w+)）(.+) \|$/m, '\n| $1 | | $2 | $3 |\n').split('\n').filter((l) => l.startsWith('| talk.')).join('\n'); // (its table has the 剑士's and the 枪手's side by side)
+  + '\n' + section('M8 用的文案').replace(/^\|.*`((?:talk|d10)\.\w+Gun)`（(\w+)）(.+) \|$/gm, '\n| $1 | | $2 | $3 |\n').split('\n').filter((l) => /^\| (?:talk\.|d10\.cutGun |master\.)/.test(l)).join('\n'); // master.*, d10.cutGun: BACKLOG 225 // (its table has the 剑士's and the 枪手's side by side)
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {

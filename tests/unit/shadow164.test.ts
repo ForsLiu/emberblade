@@ -47,7 +47,7 @@ describe('the data', () => {
 
   it('`copies` is SPEC\'s table 影子放出来的招: the same 19 skills, parts, wind-ups, delays, damage', () => {
     const spec = fs.readFileSync('SPEC.md', 'utf8'), from = spec.indexOf('**影子放出来的招**'), rows = spec.slice(from, spec.indexOf('\n\n- ', from)).split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1));
-    expect(rows).toHaveLength(19); expect(Object.keys(S.copies!)).toHaveLength(19);
+    expect(rows).toHaveLength(19); expect(Object.keys(S.copies!).filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(19); // the 枪手's 18: echo165.test.ts, gunner225.test.ts
     const id = Object.fromEntries(Object.entries(DEFAULT_DATA.skills).map(([k, s]) => [s.name, k]));
     for (const [name, , part, how, wind, delay, range, dmg] of rows) {
       const A = S.copies![id[name]]; expect(A, name).toBeTruthy();

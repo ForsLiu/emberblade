@@ -69,6 +69,7 @@ import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
 import { copyTrail, drawInkThrown, inkThrown } from './shadowMoves';
 import { drawInkBursts, drawRifts } from './shadowInk';
+import { gunHover } from './shadowGuns';
 import { drawPaleRims } from './monsterSprites';
 import { drawLampLight, drawLampName, drawTideFloor } from './tide';
 import { choiceHides, drawChoiceFloor, drawShadowHand, drawStarlight } from './choice';
@@ -248,6 +249,7 @@ export function render(): void {
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
+  gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)

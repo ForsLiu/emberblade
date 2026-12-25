@@ -1,6 +1,7 @@
 // The skills 你的影子 takes from the hero (BACKLOG 165, SPEC M6 6.): the save counts every skill cast in a dungeon or down
 // 百星井 (`save.uses`); when the shadow comes into its room it takes the three used most among those it can do
-// (bosses.json `copies`), the later learned first when tied; too few counted, the branch's own fill up (`copyDefault`).
+// (bosses.json `copies`), the later learned first when tied; too few counted, the branch's own fill up (`copyDefault`). Of a
+// 枪手's three at least two are the branch's own (`copyOwn`, BACKLOG 225).
 import { game, save, W } from './state';
 import { skillIds, skillSpec } from './branch';
 import { classSkill, myBranches } from './heroClass';
@@ -28,7 +29,10 @@ function later(a: string, b: string): number {
 /** The three skills boss `B` takes from this save now ([] for a boss that copies nothing); fewer when too few were counted and it has no `copyDefault` for the branch: it fights with its own moves. */
 export function pickCopies(B: BossData): string[] {
   const C = B.copies, D = B.copyDefault; if (!C || !D) return [];
-  const used = Object.keys(C).filter((k) => classSkill(k) && (save.uses[k] ?? 0) > 0).sort((a, b) => save.uses[b] - save.uses[a] || later(a, b)).slice(0, 3);
+  const all = Object.keys(C).filter((k) => classSkill(k) && (save.uses[k] ?? 0) > 0).sort((a, b) => save.uses[b] - save.uses[a] || later(a, b)), used = all.slice(0, 3);
+  // the least used that is not the branch's own makes room for the next of its own (none left that was used: the branch's own by `copyDefault`)
+  const own = (k: string): boolean => skillSpec(k)?.school === save.branch, want = B.copyOwn?.[save.cls] ?? 0;
+  for (const k of [...all.slice(3), ...((want && save.branch && D[save.branch]) || [])].filter((q) => own(q) && !used.includes(q))) { const at = used.lastIndexOf(used.filter((u) => !own(u)).at(-1) ?? ''); if (used.length > 2 && used.filter(own).length < want && at >= 0) { used.splice(at, 1); used.push(k); } }
   const br = save.branch ?? myBranches()[0]; // no master yet: the class's first branch's
   for (const k of (br && D[br]) || []) if (used.length < 3 && !used.includes(k)) used.push(k);
   return used;

@@ -17,13 +17,18 @@ import { runStats, type RunStats } from '../../src/logic/stats';
 export const HOLE = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === 'shadow');
 export type SetKind = 'usual' | 'far' | 'near';
 export const SET_NAME: Record<SetKind, string> = { usual: '默认', far: '远程和落点', near: '贴身' };
-/** Per branch: its own usual three (`copyDefault`), three from afar or on the floor, three up close; together all 19 the shadow can do. */
+/** Per branch: its own usual three (`copyDefault`), three from afar or on the floor, three up close; together every one the shadow can do of that class. */
 export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   blood: { usual: ['cleave', 'drain', 'rise'], far: ['meteor', 'guillotine', 'bloodRush'], near: ['cleave', 'spin', 'frenzy'] },
   rune: { usual: ['iceCircle', 'fireCircle', 'requiem'], far: ['plagueCircle', 'deathKnight', 'arc'], near: ['cleave', 'spin', 'rise'] },
   saint: { usual: ['draw', 'slash', 'flurry'], far: ['rift', 'slash', 'arc'], near: ['flurry', 'wheel', 'spin'] },
-  cannon: { usual: [], far: [], near: [] }, clock: { usual: [], far: [], near: [] }, pistol: { usual: [], far: [], near: [] }, // the shadow learns the 枪手's with BACKLOG 225
+// the 枪手's 18 (BACKLOG 225)
+  cannon: { usual: ['bigShot', 'flamer', 'kick'], far: ['gatling', 'mortar', 'starCannon'], near: ['vent', 'scatter', 'flamer'] },
+  clock: { usual: ['windup', 'turret', 'kick'], far: ['overload', 'grenade', 'fanfire'], near: ['scatter', 'kick', 'windup'] },
+  pistol: { usual: ['spinKick', 'hover', 'scatter'], far: ['twinRun', 'deadeye', 'fanfire'], near: ['gunDance', 'spinKick', 'kick'] },
 };
+/** `--hp 2.8`: its HP times this, for a fight as long as the 剑士's while a class is still too strong (the 枪手 until BACKLOG 228). */
+const HP = Number(process.env.HP || 1);
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 
 export interface ShadowTrip { won: boolean; falls: number; stuck: number; time: number; clear: number; hurt: number; tides: number; broke: number; tideHits: number; lamps: number; breaks: number; moves: RunStats['shadow'] }
@@ -40,7 +45,7 @@ export function shadowTrip(b: BranchId, skills: string[], lamps: number, seed: n
   bot.guard = false; bot.react = react; bot.ending = 'cut';
   const out: ShadowTrip = { won: false, falls: 0, stuck: 0, time: 0, clear: NaN, hurt: 0, tides: 0, broke: 0, tideHits: 0, lamps: 0, breaks: 0, moves: {} };
   for (let n = 1; n <= MAX_TRIES && !out.won; n++) {
-    fixSeed(seed * 1000 + n); resetRun(); game.dungeon = HOLE; skipToRoom(W.D.dungeons[HOLE].rooms.length - 1); setBot(true, 'walk');
+    fixSeed(seed * 1000 + n); resetRun(); game.dungeon = HOLE; W.D.bosses.shadow.hp = DEFAULT_DATA.bosses.shadow.hp * HP; skipToRoom(W.D.dungeons[HOLE].rooms.length - 1); setBot(true, 'walk');
     let i = 0; for (; i < MAX_TICKS && game.mode === 'play' && !game.choice; i++) tick(STEP); // (the ending itself is not the fight)
     const s = runStats(), fell = !!W.hero!.dead; setBot(false, 'fast');
     out.time += i * STEP; out.hurt += s.dmgTaken / W.hero!.maxHp; out.breaks += s.bossInterrupts;

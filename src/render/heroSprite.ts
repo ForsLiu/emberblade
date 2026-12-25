@@ -21,6 +21,7 @@ import { epicHeld } from '../logic/sets';
 import { figure, follow } from './figure';
 import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
+import { inkRifle } from './shadowGuns';
 import { drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
 import { breastplate, CANNON_DRESS, heatPlate, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
@@ -40,8 +41,11 @@ type Blade = 'jagged' | 'rune' | 'saint' | null;
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
+/** 你的影子's long gun this time (HeroLook `rifle`). */
+let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
+  if (rifle) { inkRifle(rifle < 0); return; }
   if (save.cls === 'gunner') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -72,6 +76,7 @@ function oneAura(aura: CircleKind): void {
 /** How a likeness is drawn from this sprite (你的影子, BACKLOG 164; the endings' pictures): its own pose, one weapon in hand for 剑圣, no soul fires or chain. */
 export interface HeroLook {
   pose: Pose; hand: WeaponId;
+  /** 你的影子 of a 枪手 (BACKLOG 225): its long gun in hand; -1 held by the barrel. */ rifle?: 1 | -1;
   /** With the scarf after all (the hero in an ending's picture, BACKLOG 166b); 你的影子's is smoke, drawn apart. */ scarf?: true;
   /** The mark gone out: a plain scar (《斩影》). */ scar?: boolean;
   /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;
@@ -80,6 +85,7 @@ export interface HeroLook {
 export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook, bare = false): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
+  rifle = as?.rifle ?? 0;
   const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = save.cls === 'gunner', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
@@ -103,7 +109,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
-  if (p.spin && !bare) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
+  if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
   g.restore();
 
   figure(own, (pix: Pix) => {

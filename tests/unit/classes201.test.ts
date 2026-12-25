@@ -48,7 +48,7 @@ describe('the data says whose it is', () => {
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) { expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy(); expect(Object.keys(DEFAULT_DATA.growth.cls[c.id].branch), c.id).toEqual(c.branches); } // (a branch without growth would quietly get none)
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
-    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES[0].branches); // the 枪手's branches: BACKLOG 225
+    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual([...CLASSES[0].branches, ...CLASSES[1].branches]); // the 枪手's three: BACKLOG 225
     const G = DEFAULT_DATA.growth.cls.gunner;
     expect([G.base, G.perLv]).toEqual([{ str: 14, int: 10, agi: 20, fai: 8 }, { str: 2, int: 1, agi: 4, fai: 1 }]); // SPEC M8 数据改动
   });
@@ -96,7 +96,7 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
     expect(save.bar.every((k) => k === null)).toBe(true); expect(save.fresh).toEqual([]);
     for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual({ 3: ['bigShot'], 6: ['windup'], 9: ['spinKick'] }[l] ?? []);
     for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBe({ hawk: 'grenade', buck: 'fanfire', harold: 'flamer', foreman: 'turret', baul: 'hover' }[k] ?? null);
-    expect(pickCopies(W.D.bosses.shadow)).toEqual([]); save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual([]);
+    save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual(['bigShot', 'flamer', 'kick']); // BACKLOG 225: their own, none of the 剑士's
     expect([myBranches(), needsTraining(), pickWaits()]).toEqual([['cannon', 'clock', 'pistol'], true, true]); // BACKLOG 207–209: three branches; 210: their masters
     expect(guideKey(save)).toBe('town.pick');
     save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', ...GUN]); // everyone's

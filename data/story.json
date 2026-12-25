@@ -84,6 +84,7 @@
     "well.boon": ["hero", "还温着。"],
     "forge.epic": ["bruno", "史诗啊。这一锤我得先洗个手。"],
     "d10.cut": ["augustine", "请帖砍了，你还是来了。"],
+    "d10.cutGun": ["augustine", "请帖打下来了，你还是来了。"],
     "d10.kept": ["augustine", "你把请帖收着。我很高兴。"],
     "d10.look": ["augustine", "我不逼你。我只请你看。"],
     "d10.q1": ["augustine", "你恨我吗？"],
@@ -162,6 +163,9 @@
     "master.blood": ["pip", "乌尔夫托我带话：血别省着用，命得带回来。"],
     "master.rune": ["pip", "莫甘托我带话：冢里的人都醒着，替你守一夜。"],
     "master.saint": ["pip", "凯瑟琳托我带话：四把剑，一把不少带回来。"],
+    "master.cannon": ["pip", "奥托托我带话：炮口朝上打，别怕响。"],
+    "master.clock": ["pip", "吉莉托我带话：发条上满了再出门。"],
+    "master.pistol": ["pip", "杰西托我带话：这一把，全押你。"],
     "talk.moreEnd": ["pip", "角落里那个小影子，你见过吗？"],
     "talk.king": ["pip", "礼拜堂里那一位，我没记。你没点亮，我就不写。"],
     "talk.kingLit": ["mag", "塔下多了个老头守夜。不会点灯，倒肯学。"],
@@ -186,7 +190,7 @@
       "harold": [168, 192], "finn": [22, 208], "lyra": [50, 210], "grin": [80, 206], "toby": [108, 210]
     }
   },
-  "byCls": { "gunner": { "talk.invite": "talk.inviteGun" } },
+  "byCls": { "gunner": { "d10.cut": "d10.cutGun", "talk.invite": "talk.inviteGun" } },
   "more": [
     { "after": ["d5.fight", "d5.again"], "for": "gunner", "lines": ["d5.gun", "d5.gunReply"] },
     { "after": ["d6.reply"], "for": "gunner", "lines": ["d6.gun"] },

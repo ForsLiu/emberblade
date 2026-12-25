@@ -6,6 +6,9 @@ import { collectErrors, newMobilePage, openGame, VIEWPORTS } from './helpers';
 // of the auto-fighter in the six heaviest places for each branch, then the title and 落星镇 with everybody lit: 95 frames of
 // 100 take at most 1500 calls, and no canvas is made or read back once a fight is a second old. The loading words are gone.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8')), MOST = 1500, SECS = 3;
+const GUNS = ['cannon', 'clock', 'pistol'], GUN = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'gunner').weapon as number;
+/** The same save as a 枪手's (BACKLOG 225). */
+const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
 const PLACES = { '黑泥洼第 1 间': [0, 0], '发条矿场首领': [3, 2], '星塔第 1 间': [6, 0], '探底第 6 层': 'dig', '天洞第 1 间': [10, 0], '影子': [10, 2] } as const;
 interface Count { n: number; frames: number[]; made: number; read: number }
 declare global { interface Window { __calls: Count } }
@@ -22,7 +25,7 @@ function counting(): void {
 }
 async function load(page: Page, branch: string): Promise<void> {
   await page.addInitScript(counting); await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch, well: { runs: 3, best: 6, dig: 6, open: true } });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(GUNS.includes(branch) ? GUNNER : {}), branch, well: { runs: 3, best: 6, dig: 6, open: true } });
   await openGame(page, '?seed=188'); await expect(page.locator('#loading')).toHaveCount(0);
 }
 /** The next SECS seconds from what is on screen now; `fight`: a canvas made or read back counts as wrong. */
@@ -61,20 +64,21 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
 
 // The outline and the cold rim of 你的影子, and the hero's, are laid down from one silhouette cut to a box round them: in every move of the
 // shadow, sword raised or swung out, and each of the hero's 7 basic moves they are the same as painted over the whole picture (the soft edge of its smoke rounds a shade apart).
-for (const branch of ['blood', 'rune', 'saint'] as const) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
+for (const branch of ['blood', 'rune', 'saint', ...GUNS]) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   await page.evaluate(() => { const G = window.__game; G.goto('play', 10); G.room(2); G.game.god = true; });
   await page.waitForFunction(() => { const b = window.__game.game.boss; return b && b.bid === 'shadow' && b.state !== 'spawn'; }, undefined, { timeout: 10_000 });
   const r = await page.evaluate(async () => {
     const G = window.__game, e = G.game.boss, h = G.hero, cv = document.getElementById('cv') as HTMLCanvasElement, cut: string[] = [], c = cv.getContext('2d')!, shot = () => c.getImageData(0, 0, cv.width, cv.height).data; let n = 0, most = 0;
+    const cls = G.save.cls as string, own = Object.keys(G.D.bosses.shadow.copies).filter((k) => (G.D.skills[k].cls ?? 'swordsman') === cls); // this class's own (BACKLOG 225)
     G.game.talk = []; G.game.frozen = true; const frame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     const both = async (name: string) => { G.dbg.wholeRing = false; await frame(); const p = shot(); G.dbg.wholeRing = true; await frame(); const q = shot(); G.dbg.wholeRing = false; n++;
       let far = 0; for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 40) far++; most = Math.max(most, far); if (far > 7) cut.push(`${name}: ${far}`); }; // 7: one pixel of the picture on this canvas
     Object.assign(e, { x: 520, y: 250, z: 0, vx: 0, vy: 0, face: 1, flash: 0 }); Object.assign(h, { x: 380, y: 250, z: 0, state: 'idle', flash: 0 }); G.game.shake = 0;
-    for (const mv of Object.keys({ ...G.D.bosses.shadow.attacks, ...G.D.bosses.shadow.copies })) for (const [state, times] of [['wind', [0.15, 0.4, 0.8]], ['act', [0.03, 0.12]], ['recover', [0.05]]] as const) for (const st of times) { Object.assign(e, { mv, state, st }); await both(`${mv} ${state} ${st}`); }
+    for (const mv of Object.keys({ ...G.D.bosses.shadow.attacks, ...Object.fromEntries(own.map((k) => [k, 1])) })) for (const [state, times] of [['wind', [0.15, 0.4, 0.8]], ['act', [0.03, 0.12]], ['recover', [0.05]]] as const) for (const st of times) { Object.assign(e, { mv, state, st }); await both(`${mv} ${state} ${st}`); }
     Object.assign(e, { state: 'idle', mv: '', st: 0, x: 900 });
-    for (const mkey of Object.keys(G.D.moves)) for (const k of [0.2, 0.5, 0.8]) { const move = G.D.moves[mkey]; if (!(move.dur > 0)) continue; Object.assign(h, { inv: 1, state: 'move', mkey, move, mt: move.dur * k }); await both(`hero ${mkey} ${k}`); }
-    return { n, most, moves: Object.keys(G.D.bosses.shadow.copies).length, cut };
+    if (cls === 'swordsman') for (const mkey of Object.keys(G.D.moves)) for (const k of [0.2, 0.5, 0.8]) { const move = G.D.moves[mkey]; if (!(move.dur > 0)) continue; Object.assign(h, { inv: 1, state: 'move', mkey, move, mt: move.dur * k }); await both(`hero ${mkey} ${k}`); }
+    return { n, most, moves: own.length, cut };
   });
-  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(19); expect(r.n).toBeGreaterThan(130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
+  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(GUNS.includes(branch) ? 18 : 19); expect(r.n).toBeGreaterThan(GUNS.includes(branch) ? 120 : 130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
 });

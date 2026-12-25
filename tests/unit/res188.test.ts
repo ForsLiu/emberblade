@@ -50,10 +50,10 @@ it('data/*.json as the built page has it (scripts/build/packData.mjs, BACKLOG 22
   expect((0, eval)(packData('equipment', '[{"a":1,"b":0},{"a":null,"c":[1,{"d-e":"`${x}"}]},{"a":""}]'))).toStrictEqual([{ a: 1, b: 0 }, { a: null, c: [1, { 'd-e': '`${x}' }] }, { a: '' }]);
 });
 
-it('the built page: at most 480 KB zipped, nothing from another site, “正在点灯……” before the script runs', async () => {
+it('the built page: at most 560 KB zipped (480 until BACKLOG 225, QUESTIONS Q199), nothing from another site, “正在点灯……” before the script runs', async () => {
   const out = await build({ logLevel: 'silent', build: { write: false } }) as { output: { fileName: string; type: string; code?: string; source?: string | Uint8Array }[] };
   const text = out.output.map((f) => [f.fileName, f.type === 'chunk' ? f.code! : typeof f.source === 'string' ? f.source : Buffer.from(f.source!).toString('latin1')] as const);
-  const size = text.reduce((n, [, t]) => n + gzipSync(t).length, 0); expect(size).toBeGreaterThan(200_000); expect(size).toBeLessThanOrEqual(480 * 1024);
+  const size = text.reduce((n, [, t]) => n + gzipSync(t).length, 0); expect(size).toBeGreaterThan(200_000); expect(size).toBeLessThanOrEqual(560 * 1024);
   const html = text.find(([n]) => n === 'index.html')![1];
   expect(html).toMatch(/<div id="loading"[^>]*>正在点灯……<\/div>/); expect(fs.readFileSync('docs/STORY.md', 'utf8').split('## M7 用的文案')[1]).toContain('正在点灯……');
   // an address in an SVG's xmlns or a library's comment is a name, not a request
