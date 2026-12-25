@@ -228,7 +228,7 @@ describe('处刑斩 and 玛格 (frees)', () => {
   it('never interrupted, he can still be beaten: his fall lets 玛格 go (BACKLOG 231), her line first, then his; the 镜湖 is there back in town', () => {
     for (const cls of ['swordsman', 'gunner'] as const) {
       fresh(CRYPT, cls === 'gunner' ? 'cannon' : 'blood'); save.cls = cls;
-      const b = bossRoom(); W.hero!.x = b.x - 60; game.talk = []; fell(b);
+      const b = bossRoom(); W.hero!.x = b.x - 60; expect(game.talk.some((k) => k.ent === b)).toBe(true); fell(b); // his entrance lines still up: they give way
       expect(save.flags.rescued.mag).toBe(true); expect(game.talk.map((t) => t.key).slice(0, 2)).toEqual(['d8.mag', 'd8.yield']);
       const m = mag()!; expect(m.state).toBe('lit'); expect(lookingFree()).toBe(true); run(1.5); expect(m.x).toBeLessThan(820);
       Object.assign(save, { cleared: CRYPT + 1, lv: 35 }); expect(lakeOpen()).toBe(true); expect(guideKey(save)).toBe('town.d8');

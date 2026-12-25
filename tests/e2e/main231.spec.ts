@@ -38,8 +38,11 @@ for (const [cls, branch] of [['swordsman', 'blood'], ['gunner', 'cannon']] as co
       await page.evaluate(() => new Promise<void>((done) => { const G = window.__game, w = (): void => { if (G.game.boss?.dead) { G.game.frozen = true; done(); } else requestAnimationFrame(w); }; w(); }));
       expect(await page.evaluate(() => { const G = window.__game; return [!!G.save.flags.rescued.mag, Object.entries(G.stats().bossMoves as Record<string, { interrupts: number }>).filter(([k]) => k.startsWith('victor.')).reduce((n, [, m]) => n + m.interrupts, 0)]; })).toEqual([true, 0]);
       // at the usual speed until her line is up and the camera has gone over to her
-      await page.evaluate(() => { const G = window.__game; G.auto(false); G.speed(1); G.game.frozen = false; });
-      await expect.poll(async () => (await st(page)).bubble?.key, { timeout: 5000 }).toBe('d8.mag'); await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/231_${cls}_free.png` });
+      const both = page.evaluate(() => new Promise<string>((done, fail) => { const G = window.__game, t0 = performance.now(), w = (): void => {
+        const m = (G.ents as E[]).find((e) => e.prop?.who === 'mag'), key = G.state().bubble?.key;
+        if (key === 'd8.mag' && m && m.x - 12 >= G.game.camX && m.x + 12 <= G.game.camX + 480) { G.game.frozen = true; done(key); } else if (performance.now() - t0 > 8000) fail(new Error(`玛格 never in view as she speaks: ${key}, x ${m?.x}, camera ${G.game.camX}`)); else requestAnimationFrame(w); };
+        G.auto(false); G.speed(1); G.game.frozen = false; w(); }));
+      expect(await both).toBe('d8.mag'); await page.screenshot({ path: `${SHOTS}/231_${cls}_free.png` }); await page.evaluate(() => { window.__game.game.frozen = false; });
       await expect.poll(async () => (await st(page)).bubble?.key, { timeout: 8000 }).toBe('d8.yield'); await page.screenshot({ path: `${SHOTS}/231_${cls}_yield.png` });
       await page.evaluate(() => window.__game.auto(true, { style: 'fast' })); await fastFights(page);
     });
