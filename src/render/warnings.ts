@@ -4,6 +4,7 @@ import { game, W } from '../logic/state';
 import { ROOM, ROOM_EDGE, VH, VW, WARN_RED as RED } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
+import { guardLine } from '../logic/ironGuard';
 import { g } from './gfx';
 import { drawBeam } from './harold';
 import { bossMove, type PullWarning } from '../logic/boss';
@@ -18,8 +19,10 @@ function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1)
   g.globalAlpha = fill; g.fillStyle = RED; g.fill(); g.globalAlpha = line; g.strokeStyle = RED; g.lineWidth = width; g.stroke(); g.globalAlpha = 1;
 }
 
-/** A 火枪劫匪 aim line: the exact strip the bullet hits, with a brighter centre line, `k` 0 → 1 brighter as it comes. */
-function aimLine(L: Lane, cam: number, k: number): void {
+/** A 火枪劫匪 aim line: the exact strip the bullet hits, with a brighter centre line, `k` 0 → 1 brighter as it comes. `from`: a bullet's, the way it comes from; past a 铁卫 in its way only a trace is left (BACKLOG 227). */
+function aimLine(L: Lane, cam: number, k: number, from?: number): void {
+  const cut = from === undefined ? null : guardLine(L, from);
+  if (cut !== null) { const near = from! > cut; g.globalAlpha = 0.05 + 0.05 * k; g.fillStyle = RED; g.fillRect((near ? L.x0 : cut) - cam, L.y - L.depth, near ? cut - L.x0 : L.x1 - cut, L.depth * 2); L = near ? { ...L, x0: cut } : { ...L, x1: cut }; }
   g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
   g.globalAlpha = 0.5 + 0.5 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); g.globalAlpha = 1;
 }
@@ -57,12 +60,12 @@ function pullWarning(w: PullWarning, cam: number, ink: boolean): void {
 export function drawWarnings(cam: number): void {
   for (const p of W.projs) if (p.k === 'bomb' && p.pool) drawInk(p, cam); // 夜魇's ink pool (BACKLOG 110) wells up under its marked circle
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
-  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart' || p.k === 'chain' && !p.hitHero) aimLine(p.lane, cam, 1);
+  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart' || p.k === 'chain' && !p.hitHero) aimLine(p.lane, cam, 1, p.k === 'shot' ? p.x : undefined);
   // 时之残影's 倒放 (BACKLOG 108): the first strike's box stays on the floor until the same spot is struck again
   for (const p of W.projs) if (p.k === 'rewind') { aimLine(p.lane, cam, clamp(p.t / p.T, 0, 1)); g.globalAlpha = 0.8; g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(p.lane.x0 - cam + 0.5, p.lane.y - p.lane.depth + 0.5, p.lane.x1 - p.lane.x0 - 1, p.lane.depth * 2 - 1); g.globalAlpha = 1; }
   for (const e of W.ents) {
     // a 火枪劫匪's aim line from the moment it raises the gun (the direction is locked then) until it fires
-    if (e.kind === 'gunner' && e.state === 'aim' && !e.hitDone && !e.dead) { const A = W.D.monsters.gunner.attacks.shot; aimLine(shotLane(e, A), cam, clamp(e.st / A.wind, 0, 1)); }
+    if (e.kind === 'gunner' && e.state === 'aim' && !e.hitDone && !e.dead) { const A = W.D.monsters.gunner.attacks.shot; aimLine(shotLane(e, A), cam, clamp(e.st / A.wind, 0, 1), e.x); }
     // an imp's slam shows its blast circle from the moment it raises the bomb (wind-up + fuse ≥ 0.9 s, PILLARS 远程落点)
     if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone && !e.dead) { const A = W.D.monsters.imp.attacks.smash; ellipse(blastZone(smashX(e, A), e.y, A), cam, 0.3, 0.7); }
     if (e.kind === 'golem') drawSlamCrack(e, cam);

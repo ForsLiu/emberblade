@@ -72,10 +72,13 @@ function charge(q: Machine, chest: number, h: Hero, dt: number): void {
   if (striking(() => blast(at, firstBlow(V, P.blast), { big: q.big, src: 'rally', cast: V.cast, own: false, ...(V.echo ? { by: (m, s, x) => volleyHit(V, m, s, x) } : {}) }))) V.heavy = false;
 }
 
+const inWay = (lo: number, hi: number, y: number, depth: number): Machine | undefined => machinesUp().find((o) => o.M.kind === 'guard' && Math.abs(o.y - y) < depth + o.M.deep && o.x + o.M.half >= lo && o.x - o.M.half <= hi);
+/** Where on the strip `L` a shot from its `from` end would stop at a 铁卫 as it stands now, or null (the aim line: render/warnings.ts). */
+export const guardLine = (L: { x0: number; x1: number; y: number; depth: number }, from: number): number | null => { const q = inWay(L.x0, L.x1, L.y, L.depth); return q ? Math.min(L.x1, Math.max(L.x0, q.x + Math.sign(from - q.x) * 10)) : null; };
 /** A bullet or an orb went from `x0` to `x1` along row `y` (`depth` px either side of it, `r` px round, `z` up): a 铁卫 stood there, and it is gone. */
 export function guardStops(x0: number, x1: number, y: number, depth: number, z: number, r = 0): boolean {
   const lo = Math.min(x0, x1) - r, hi = Math.max(x0, x1) + r;
-  const q = machinesUp().find((o) => o.M.kind === 'guard' && Math.abs(o.y - y) < depth + o.M.deep && o.x + o.M.half >= lo && o.x - o.M.half <= hi); if (!q) return false;
+  const q = inWay(lo, hi, y, depth); if (!q) return false;
   const x = q.x + Math.sign(x0 - q.x) * 10; q.rang = game.atime; sfx('ting'); burst(x, q.y, z, 6, '#ffd36b', 80, 0.22, 2);
   for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x, y: q.y, z, vx: Math.sign(x0 - q.x) * rnd(30, 90), vz: rnd(20, 90), life: 0.3, max: 0.3, size: 2, col: '#b08d57', g: 300 });
   return true;

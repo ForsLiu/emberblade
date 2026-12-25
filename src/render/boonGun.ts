@@ -1,24 +1,32 @@
-// The 枪手's 残光, as they look (BACKLOG 224, docs/ART.md 残光的特效): 余温's ring of low fire, 备件's cog. The rest is sparks, rings and bullets.
+// The 枪手's 残光, as they look (BACKLOG 224, docs/ART.md 残光的特效): 余温's ring of low fire (in rows among the actors), 备件's cog. The rest is sparks, rings and bullets.
 import { game, W } from '../logic/state';
 import { boonGn } from '../logic/boonGun';
 import { g, px } from './gfx';
 
-const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', BRASS = '#c9a24a', INK = '#141a2e';
-/** A brass cog, turning. */
+const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', INK = '#141a2e';
+/** 备件's own metal (docs/ART.md: a deep copper, not the shells' brass), light to dark. */
+const COPPER_LT = '#e8a468', COPPER = '#b06e30', COPPER_DK = '#6a3c18';
+/** A copper cog, 9 px, turning: teeth straight, then slanting; a hole through it. */
 function cog(x: number, y: number, turn: boolean): void {
-  px(x - 3, y - 3, 7, 7, INK); px(x - 2, y - 2, 5, 5, BRASS);
-  if (turn) for (const u of [-3, 2]) for (const v of [-3, 2]) px(x + u, y + v, 2, 2, BRASS); else { px(x, y - 4, 1, 9, BRASS); px(x - 4, y, 9, 1, BRASS); }
-  px(x - 1, y - 1, 3, 3, '#7a5c34'); px(x, y, 1, 1, GOLD);
+  const teeth = turn ? [[-5, -5], [3, -5], [-5, 3], [3, 3]] : [[-1, -5], [-1, 3], [-5, -1], [3, -1]];
+  for (const [u, v] of teeth) px(x + u - 1, y + v - 1, 5, 5, INK); px(x - 4, y - 4, 9, 9, INK);
+  for (const [u, v] of teeth) px(x + u, y + v, 3, 3, COPPER); px(x - 3, y - 3, 7, 7, COPPER); px(x - 3, y - 3, 7, 1, COPPER_LT); px(x - 3, y - 3, 1, 7, COPPER_LT); px(x + 3, y - 2, 1, 6, COPPER_DK); px(x - 1, y - 1, 3, 3, INK);
 }
-export function drawGunBoons(cam: number): void {
-  const a = g.globalAlpha, S = W.D.well.boons as unknown as Record<string, { life: number; hop: number }>;
-  for (const q of boonGn.embers) { // a ring of small flames, sinking as it dies; a few more within
-    const k = Math.min(1, q.left / S.embers.life + 0.25), n = Math.max(16, Math.round(q.r / 2.4)); g.globalAlpha = a * Math.min(1, q.left * 2);
+/** 余温's ring of small flames, sinking as it dies, a few more within: those whose foot is from row `y0` down to before `y1`, so that whoever stands in it is in front of the back half (BACKLOG 227). */
+export function drawEmbers(cam: number, y0: number, y1: number): void {
+  if (!boonGn.embers.length) return; const a = g.globalAlpha, life = (W.D.well.boons.embers as unknown as { life: number }).life;
+  for (const q of boonGn.embers) {
+    const k = Math.min(1, q.left / life + 0.25), n = Math.max(16, Math.round(q.r / 2.4)); g.globalAlpha = a * Math.min(1, q.left * 2);
     for (let i = 0; i < n; i++) {
-      const u = (i / n) * Math.PI * 2, d = i % 4 === 3 ? 0.55 : 0.94, x = Math.round(q.x - cam + Math.cos(u) * q.r * d), y = Math.round(q.y + Math.sin(u) * q.ry * d), h = Math.round((6 + ((i * 5 + Math.floor(game.atime * 14)) % 4)) * k);
+      const u = (i / n) * Math.PI * 2, d = i % 4 === 3 ? 0.55 : 0.94, foot = q.y + Math.sin(u) * q.ry * d; if (foot < y0 || foot >= y1) continue;
+      const x = Math.round(q.x - cam + Math.cos(u) * q.r * d), y = Math.round(foot), h = Math.round((6 + ((i * 5 + Math.floor(game.atime * 14)) % 4)) * k);
       px(x - 2, y - (h >> 1), 5, h >> 1, FIRE); px(x - 1, y - h + 2, 3, h, FIRE); px(x + (i % 2), y - h - 1, 1, 3, LAMP); px(x - 1, y - (h >> 1) + 1, 3, (h >> 1) - 1, i % 3 ? LAMP : GOLD);
     }
   }
+  g.globalAlpha = a;
+}
+export function drawGunBoons(cam: number): void {
+  const a = g.globalAlpha, S = W.D.well.boons as unknown as Record<string, { life: number; hop: number }>;
   // 回马枪: the fire of the three shots drawn out into one arc, scarf red with a gold heart, the later shots' end the brighter
   const l = boonGn.arc.filter((p) => game.atime - p.at < 0.28);
   if (l.length > 1) for (const [w, col] of [[7, '#c8455a'], [3, GOLD]] as const) for (let i = 1; i < l.length; i++) {

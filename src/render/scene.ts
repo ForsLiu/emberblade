@@ -2,7 +2,8 @@
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
-import { drawFlame, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
+import { drawEmbers } from './boonGun';
+import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -163,7 +164,8 @@ function drawFloorFx(cam: number): void {
 }
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
-  if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
+  if (p.t === 'key') drawKeyLight(sx, sy, k);
+  else if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
   else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
   else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
   else if (p.t === 'chip') drawChip(p, sx, sy); // 赌徒 3 件 (BACKLOG 223)
@@ -244,7 +246,7 @@ export function render(): void {
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
-  const mech = machineRows(); let mi = 0; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); }; // BACKLOG 205: each in its row
+  const mech = machineRows(); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);

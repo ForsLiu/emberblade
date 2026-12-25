@@ -5,7 +5,8 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g, px } from './gfx';
 
-const BRASS = '#b08d57', BRASS_DK = '#7a5c34', BRASS_LT = '#e0c088', WOOD = '#6b4a2f', WOOD_DK = '#46301f', IRON = '#565668', IRON_DK = '#363644', DARK = '#241d1a', GOLD = '#ffd36b', STAR = '#fff6d8', FIRE = '#ff8a2a', LAMP = '#ffb347';
+/** 铁卫's plates: darker than the little ones that stand at its feet. */
+const HULL = '#8f6d40', BRASS = '#b08d57', BRASS_DK = '#7a5c34', BRASS_LT = '#e0c088', WOOD = '#6b4a2f', WOOD_DK = '#46301f', IRON = '#565668', IRON_DK = '#363644', DARK = '#241d1a', GOLD = '#ffd36b', STAR = '#fff6d8', FIRE = '#ff8a2a', LAMP = '#ffb347';
 
 /** 旋翼蜂, 8 px: a flat body, rotors too fast to see, a thin gun barrel for a tail that it turns on whom it shoots; it nods as it flies. */
 export function drawBee(q: Machine, tired: boolean): void {
@@ -37,7 +38,7 @@ export function drawGuard(q: Machine, tired: boolean, key: (x: number, y: number
   px(-8 - a, -9, 6, 9 - (up ? 1 : 0), IRON_DK); px(-9 - a, -2, 8, 2, DARK); px(2 + a, -9, 6, 9, IRON); px(2 + a, -9, 6, 1, '#8a8a9c'); px(1 + a, -2, 9, 2, DARK); // short legs
   g.translate(lean, -up); key(-23, -27);
   arm(14, -30, far, long, true);
-  px(-12, -36, 24, 27, DARK); px(-11, -35, 22, 25, BRASS); px(-11, -35, 22, 3, BRASS_LT); px(-11, -35, 4, 25, '#c9a06a'); px(7, -32, 4, 22, BRASS_DK); px(-11, -12, 22, 2, BRASS_DK); // a barrel of a body
+  px(-12, -36, 24, 27, DARK); px(-11, -35, 22, 25, HULL); px(-11, -35, 22, 3, BRASS); px(-11, -35, 4, 25, BRASS); px(7, -32, 4, 22, BRASS_DK); px(-11, -12, 22, 2, BRASS_DK); // a barrel of a body
   px(-11, -27, 22, 1, WOOD_DK); for (const u of [-9, -4, 1, 6]) px(u, -29, 1, 1, STAR); // a seam and its rivets
   const hot = 0.7 + 0.3 * Math.sin(q.t * 9), al = g.globalAlpha; px(-5, -25, 13, 12, DARK); g.globalAlpha = al * (tired ? hot * 0.5 : 1); px(-4, -24, 11, 10, FIRE); px(-3, -20 - Math.round(hot * 2), 9, 6 + Math.round(hot * 2), LAMP); px(0, -18, 4, 4, GOLD); g.globalAlpha = al; for (const u of [-2, 1, 4]) px(u, -25, 1, 12, DARK); // the furnace and its bars
   px(-1, -32, 4, 3, GOLD); px(0, -31, 2, 1, STAR); // its heart
@@ -50,7 +51,7 @@ export function drawGuard(q: Machine, tired: boolean, key: (x: number, y: number
 export function overheated(): number { const h = W.hero, O = h?.state === 'move' ? h.move?.overload : undefined; return O && h!.mt < O.t ? h!.mt / O.t : 0; }
 export function drawSeams(q: Machine, k: number): void {
   const [w, h] = SIZE[q.M.kind], y = -Math.round(q.z), a = g.globalAlpha; g.globalAlpha = a * k;
-  for (let i = 0; i < 5; i++) px(Math.round(-w / 2 + ((i * 7) % w)), y - 2 - Math.round((i / 5) * (h - 4)), i % 2 ? 4 : 2, i % 2 ? 1 : 3, i % 2 ? FIRE : LAMP); g.globalAlpha = a;
+  for (let i = 0; i < 8; i++) px(Math.round(-w / 2 + ((i * 7) % w)), y - 3 - Math.round((i / 8) * (h - 5)), i % 2 ? 6 : 2, i % 2 ? 2 : 5, i % 2 ? FIRE : LAMP); g.globalAlpha = a;
 }
 /** How wide and how tall each kind is, px. */
 export const SIZE: Record<Machine['M']['kind'], readonly [number, number]> = { windup: [10, 16], turret: [16, 22], bee: [12, 8], guard: [38, 47] };

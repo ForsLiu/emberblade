@@ -34,8 +34,8 @@ export const crumbsOf = (k: string | null | undefined): Crumbs | null => (k === 
 export const windFar = (reach: number): number => Math.max(reach, ring().windReach ?? 0);
 /** 钥匙串 2 件 wound `q`, too far off for anybody else: keys of light from the hero's back to it (looks only). */
 export function farWound(h: Hero, q: Machine): void {
-  recordSetFx('keyring', 2); const n = 9;
-  for (let i = 1; i < n; i++) { const u = i / n; W.parts.push({ t: 'spark', x: h.x + (q.x - h.x) * u, y: Math.max(h.y, q.y) + 0.5, z: 14 + Math.sin(u * Math.PI) * 26, vx: 0, vz: -14, life: 0.18 + u * 0.22, max: 0.4, size: i % 2 ? 3 : 2, col: i % 3 ? '#e0c088' : '#fff6d8' }); }
+  recordSetFx('keyring', 2); const n = 7;
+  for (let i = 1; i < n; i++) { const u = i / n; W.parts.push({ t: 'key', x: h.x + (q.x - h.x) * u, y: Math.max(h.y, q.y) + 0.5, z: 14 + Math.sin(u * Math.PI) * 26, vx: 0, vz: -14, life: 0.24 + u * 0.22, max: 0.46, size: 3, col: '#efe3c8' }); }
 }
 
 let names: { src: object; set: Set<string> } | null = null;

@@ -52,15 +52,15 @@ const LOOKS: Record<string, (t: number) => void> = {
   // 蜂后 (BACKLOG 222): cells of honeycomb all along it, a brass bee for a trigger guard, two or three specks about the muzzle (more while a swarm is out)
   queenBee: (t) => {
     px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -4, 14, 7, GOLD_DK); px(10, -4, 14, 1, HONEY); for (let i = 0; i < 6; i++) { const u = 11 + i * 2, v = i % 2 ? -3 : -1; px(u, v, 2, 2, HONEY); px(u, v + (i % 2 ? 3 : -2), 1, 1, GOLD); } px(23, -3, 2, 5, GOLD); px(24, -2, 1, 3, INK);
-    px(11, 4, 5, 3, GOLD); px(12, 4, 1, 3, INK); px(14, 4, 1, 3, INK); px(11, 3, 2, 1, IVORY); px(14, 3, 2, 1, IVORY);
-    for (let i = 0; i < (mitesNow().length ? 5 : 3); i++) px(27 + Math.round(Math.sin(t * (4 + i) + i * 2) * 4), -2 + Math.round(Math.cos(t * (5 + i * 0.7) + i) * 5), 1 + (i % 2), 1, i % 2 ? STAR_G : HONEY);
+    px(11, 4, 9, 5, INK); px(12, 5, 6, 3, STAR_G); px(13, 5, 1, 3, INK); px(15, 5, 1, 3, INK); px(17, 5, 2, 2, GOLD_DK); px(18, 5, 1, 1, STAR); px(12, 8, 2, 2, IVORY); px(15, 8, 2, 2, IVORY); px(10, 6, 1, 1, STAR); // the bee: striped, its head to the muzzle, wings hanging, a sting (BACKLOG 227)
+    for (let i = 0; i < (mitesNow().length ? 5 : 3); i++) { const u = 28 + Math.round(Math.sin(t * (4 + i) + i * 2) * 5), v = -2 + Math.round(Math.cos(t * (5 + i * 0.7) + i) * 6); px(u, v, 2, 2, i % 2 ? STAR_G : HONEY); px(u - (Math.floor(t * 24 + i) % 2), v - 1, 3, 1, IVORY); }
   },
   // 发条心: a thin barrel; a window in the side of the grip, a heart of gears beating behind it; a small key on its sill. The second round lights the window
   clockHeart: (t) => {
     const lit = heartAge() < 0.25, beat = lit || (t * 1.3) % 1 < 0.18 ? 1 : 0;
-    px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(5, -1, 9, 9, GOLD_DK); px(5, -1, 9, 1, HONEY); px(6, 0, 7, 7, lit ? STAR_G : INK);
-    px(8 - beat, 2 - beat, 3 + beat * 2, 3 + beat * 2, lit ? STAR : STAR_G); px(9, 3, 1, 1, lit ? EMBER : STAR); const k = Math.floor(t * 5) % 2; px(k ? 9 : 7, k ? 1 : 2, 1, 1, STAR_G); px(k ? 9 : 11, k ? 5 : 4, 1, 1, STAR_G);
-    px(3, 5, 2, 1, HONEY); px(2, 4 - (k ? 1 : 0), 1, k ? 5 : 3, HONEY); if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
+    px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(4, -1, 11, 11, GOLD_DK); px(4, -1, 11, 1, HONEY); px(5, 0, 9, 9, lit ? GOLD : INK);
+    const k = Math.floor(t * 5) % 2, hub = lit ? STAR : STAR_G; px(7 - beat, 2 - beat, 5 + beat * 2, 5 + beat * 2, hub); for (const [u, v] of k ? [[9, 0], [9, 8], [5, 4], [13, 4]] : [[6, 1], [12, 1], [6, 7], [12, 7]]) px(u, v, 1, 1, hub); px(8, 3, 3, 3, lit ? EMBER : GOLD_DK); px(9, 4, 1, 1, STAR); // the gear of a heart, its teeth going round (BACKLOG 227)
+    px(1, 4, 3, 1, HONEY); const o = k ? 3 : 2; px(-2, 4 - o, 3, o * 2 + 1, HONEY); px(-1, 4 - o + 1, 1, o * 2 - 1, INK); // the key on its sill if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
   },
   // 六响 (BACKLOG 223): six barrels in a bundle, the sixth longer and star gold; six slots of different lengths cut in the drum. The gold one shines as its turn comes
   sixShot: (t) => {

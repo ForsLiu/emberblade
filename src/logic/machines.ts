@@ -235,14 +235,15 @@ export function machinesFollow(h: Hero): void {
 
 const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', IRON = '#565668', BRASS = '#b08d57', SMOKE = '#5a5a68';
 /** A shell or a 发条兵 going off (docs/ART.md: a ball of lamp orange, bits of iron and brass). */
-export function fireFx(x: number, y: number, r: number): void {
+/** `k`: how big its ball of fire is (超载's, right by the hero, is small and low: BACKLOG 227); the ring is as wide as it strikes all the same. */
+export function fireFx(x: number, y: number, r: number, k = 1): void {
   const at = { x, y };
   // the smoke first, so under the fire
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-14, 14), y, z: rnd(18, 34), vx: rnd(-20, 20), vz: rnd(16, 34), life: 0.6, max: 0.6, size: rnd(4, 7), col: SMOKE });
   W.parts.push({ t: 'ringfx', ...at, z: 0, r: 6, vr: (r - 6) / 0.2, life: 0.2, max: 0.2, col: LAMP });
   // the ball of fire: solid lumps, the outer ones first, gone in a tenth of a second or two
   for (const [n, col, size, out, life] of [[13, FIRE, 7, 0.4, 0.18], [8, FIRE, 9, 0.22, 0.18], [9, LAMP, 6, 0.24, 0.14], [5, GOLD, 5, 0.1, 0.1]] as const)
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * r * out, y, z: 14 + Math.sin(a) * r * out * 0.6, vx: Math.cos(a) * 30, vz: 20, life, max: life, size, col }); }
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * r * out * k, y, z: 14 * k + Math.sin(a) * r * out * 0.6 * k, vx: Math.cos(a) * 30, vz: 20, life, max: life, size: size * k, col }); }
   for (let i = 0; i < 18; i++) W.parts.push({ t: 'spark', ...at, z: 6, vx: rnd(-r * 2, r * 2), vz: rnd(40, 180), life: 0.38, max: 0.38, size: rnd(2, 4), col: [BRASS, LAMP, FIRE, IRON][i % 4], g: 460 });
 }
 /** Its spring is out: the parts clatter to the floor and are gone 0.6 s later. */
