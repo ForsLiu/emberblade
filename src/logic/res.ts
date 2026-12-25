@@ -23,7 +23,7 @@ export function resFrame(r: Res, dt: number, fighting: boolean, dpr: number): bo
   r.frames.push(Math.min(dt, HANG)); r.sum += Math.min(dt, LONG);
   if (r.sum < C.secs) return false;
   const over = (cap: number): true => { r.cap = cap; r.frames.length = 0; r.sum = 0; return true; };
-  const avg = r.frames.reduce((n, f) => n + f, 0) / r.frames.length, many = r.frames.filter((f) => f > C.slow).length >= r.frames.length * C.share;
+  const avg = (r.frames.reduce((n, f) => n + f, 0) - Math.max(...r.frames)) / Math.max(1, r.frames.length - 1), /* (but for the longest: one hang while trying says nothing) */ many = r.frames.filter((f) => f > C.slow).length >= r.frames.length * C.share;
   if (r.trial) { const was = r.trial; r.trial = null; if (many && avg > was.avg * C.gain) { r.done = true; return over(was.cap); } }
   const now = Math.min(r.cap, dpr), next = C.steps.find((s) => s < now);
   if (next !== undefined && many) { r.trial = { cap: r.cap, avg }; return over(next); }
