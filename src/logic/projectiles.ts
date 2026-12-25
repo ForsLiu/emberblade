@@ -23,6 +23,7 @@ import { inkSplash, updateChain } from './mobs6';
 import { shotAt, updateGrenade } from './grenade';
 import { shellBlow } from './heavy';
 import { updateMortar } from './barrage';
+import { guardStops } from './ironGuard';
 import { strikeWith, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
 import { isElite, statusOf } from './status';
@@ -106,6 +107,7 @@ export function fireShot(e: Mon, A: AttackData): void {
 function updateShot(p: ShotProj, dt: number): void {
   const hero = W.hero, L = p.lane, x0 = p.x;
   p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
+  if (guardStops(x0, p.x, L.y, L.depth, 21)) { p.dead = true; return; } // 铁卫 (BACKLOG 215)
   if (!p.hitHero && hero && !hero.dead && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
     p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }

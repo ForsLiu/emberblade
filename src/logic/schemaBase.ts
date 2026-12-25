@@ -52,18 +52,29 @@ export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to:
  * A machine (BACKLOG 205, logic/machines.ts), set down at `t` s, `ahead` px in front; its spring runs `life` s, then it falls
  * apart. `windup` (发条兵): at `speed` px/s to an enemy within `sight` px, none: `run` px on; `touch` px off it hops for `hop` s and goes off.
  * `turret` (哨戒炮台): a shot every `every` s at an enemy within `range` px, while the hero is fighting.
+ * `bee` (旋翼蜂, BACKLOG 215, logic/bees.ts): `n` of them, each a machine, round the hero at `r` px, `z` px up, `spin` rad/s; a shot at whomever the hero's own hits strike, `every` s apart at most.
+ * `guard` (铁卫, BACKLOG 215, logic/ironGuard.ts): walks `ahead` px in front, `back` px behind the hero's row, at `speed`; its body, `half` px either side and `deep` px off its row, stops bullets and orbs. As the hero
+ * attacks, `every` s apart at most, its arms close after `wind` s on those within `reach` px in front, `grab.deep` px off the row: struck, dragged up to `pull` px (an elite × `elite`, a boss not) in `time` s, bound for `bind` s.
  */
 const setDown = { t: num, ahead: num.min(0), life: num.positive() };
 export const MachineSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
-  z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict()]);
+  z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
+  z.object({ kind: z.literal('bee'), ...setDown, n: num.int().positive(), r: num.positive(), z: num.positive(), spin: num.positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
+  z.object({ kind: z.literal('guard'), ...setDown, speed: num.positive(), half: num.positive(), deep: num.positive(), back: num.min(0),
+    grab: z.object({ every: num.positive(), wind: num.positive(), reach: num.positive(), deep: num.positive(), /** how high they reach; how far off its middle they hold whom they have, px */ top: num.positive(), chest: num.positive(), pull: num.positive(), elite: prob, time: num.positive(), bind: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict()]);
+/** 超载 (BACKLOG 215, logic/overload.ts): at `t` s every machine goes off where it is; all but the 发条兵 are whole again `back` s later, their springs as they were. */
+export const OverloadSpec = z.object({ t: num.positive(), back: num.positive(), blast: BlastSpec }).strict();
 /**
  * 齐射 (BACKLOG 208, logic/machines.ts): at `t` s the nearest enemy within `sight` px in front is pointed out for `mark` s: every
- * machine goes for it first, and at once: a 炮台 fires `turret.n` more shots, a 发条兵 runs at it × `run` as fast. The first of
+ * machine goes for it first, and at once: a 炮台 fires `turret.n` more shots, a 发条兵 runs at it × `run` as fast, a 旋翼蜂 dives on it (there after
+ * `bee.after` s), a 铁卫 rushes up at `guard.rush` px/s and, `guard.wind` s later, brings its fists down (BACKLOG 215). The first of
  * all these blows is a 重击, with `first`'s knock, stun and hit-stop.
  */
 export const RallySpec = z.object({ t: num, sight: num.positive(), mark: num.positive(), run: num.min(1), first: z.object(hitFields).strict(),
-  turret: z.object({ n: num.int().positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict() }).strict();
+  turret: z.object({ n: num.int().positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
+  bee: z.object({ after: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
+  guard: z.object({ rush: num.positive(), wind: num.positive(), blast: BlastSpec }).strict() }).strict();
 /**
  * 排热冲击 (BACKLOG 207, logic/heat.ts): at `t` s everything within `r` px (its depth × `yScale`, `top` px high) is struck; `r` and
  * `mult` go from the first to the second number, `lift` from 0, with the heat; while 过热 it counts as `locked` of the full heat.
@@ -104,7 +115,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),

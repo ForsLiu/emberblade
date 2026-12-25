@@ -22,7 +22,7 @@ const skill = (k: string, mt: number): Partial<Hero> => ({ state: 'move', mkey: 
 const poses = (): [string, Partial<Hero>][] => [
   ['idle', {}], ['walk', { state: 'walk', vx: 92, anim: 0.2 }], ['run', { state: 'run', vx: 172, anim: 0.2 }], ['run left', { state: 'run', vx: -172, face: -1, anim: 0.2 }], ['jump', { state: 'jump', vz: 200 }], ['fall', { state: 'jump', vz: -220 }],
   ['roll', { state: 'move', mkey: 'roll', mt: 0.13, vx: 200, move: { dur: 0.4 } as Hero['move'] }], ['guard', { state: 'guard' }], ['hurt', { state: 'hurt' }], ['down', { state: 'down' }], ['dead', { state: 'dead' }], ['getup', { state: 'getup' }],
-  ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret', 'rally'].flatMap((k): [string, Partial<Hero>][] => [[k, skill(k, 0.1)], [`${k} later`, skill(k, 0.2)]]),
+  ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret', 'rally', 'bees', 'ironGuard', 'overload'].flatMap((k): [string, Partial<Hero>][] => [[k, skill(k, 0.1)], [`${k} later`, skill(k, 0.2)]]),
 ];
 const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
 
