@@ -205,7 +205,7 @@ export interface CrackFx extends PartBase { t: 'crack'; face: number; seam?: boo
 /** A pillar of light shooting up from a circle 镇魂斩 blows up (BACKLOG 47); `w` its width at the start. */
 export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height × this (守墓人 2 件's is half, BACKLOG 136) */ tall?: number }
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
-export interface StreakFx extends PartBase { t: 'streak'; x1: number }
+export interface StreakFx extends PartBase { t: 'streak'; x1: number; /** the glow about it, not star white-gold (致命一枪's kinds of bullet, BACKLOG 216) */ halo?: string }
 export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number; /** 冷枪's (BACKLOG 212): a shot gone right through */ hole?: true }
 /** 星光炮's column of light (BACKLOG 214): from `x` on past the edge of the picture, `h` px high round its middle, `w` px deep on the floor (at `y`). */
 export interface BeamFx extends PartBase { t: 'beam'; face: number; h: number; w: number }

@@ -59,5 +59,5 @@ export function snipeOut(e: Hero, p: WaveProj, full: boolean): void {
 /** Its thin straight line, left behind it a step at a time. */
 export function snipeTrail(p: WaveProj, dx: number): void {
   const life = p.full ? 0.26 : 0.16, col = tint() ?? STAR, y = p.y;
-  W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z, x1: p.x, life, max: life, col }); if (p.full) W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z + 1, x1: p.x, life: life * 0.6, max: life * 0.6, col: STAR });
+  W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z, x1: p.x, life, max: life, col, halo: col }); if (p.full) W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z + 1, x1: p.x, life: life * 0.6, max: life * 0.6, col: STAR });
 }

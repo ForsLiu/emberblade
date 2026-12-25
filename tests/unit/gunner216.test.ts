@@ -100,6 +100,7 @@ describe('致命一枪', () => {
   });
   it('黏胶弹: held at once; a boss is slowed as far as it goes', () => {
     expect(has(with_('glue', true)[0], 'bind')).toBe(true); expect(slowLayers(with_('glue', false)[0])).toBe(1); fresh('pistol', 'glue'); const b = boss(420); snipe(FULL); expect(has(b, 'bind')).toBe(false); expect(slowLayers(b)).toBe(A.glue.full - 1);
+    run(0.3); b.fx!.slow!.layers = b.fx!.slow!.layers!.map(() => b.fx!.slow!.age + 1.4); snipe(FULL); const f = b.fx!.slow!; expect(f.layers).toHaveLength(A.glue.full - 1); expect(Math.min(...f.layers!) - f.age, 'as slow as it gets, each layer a new one').toBeGreaterThan(2);
   });
   it('爆裂弹: 80 px instead of 36, and harder', () => { const [, n, f] = with_('burst', true, [490, 224], [440, 224]); expect(lost(n)).toBeGreaterThan(0); expect(lost(f)).toBe(lost(n)); const [, n2, f2] = with_('burst', false, [490, 224], [440, 224]); expect(lost(n2)).toBe(0); expect(lost(f) / lost(f2)).toBeCloseTo(A.burst.aim.mult / A.burst.blast.mult!, 0); });
   it('穿甲弹: through the row, five times the share of what each has left', () => {
@@ -143,13 +144,13 @@ describe('a boss that has stopped to talk (雷纳德\'s hand, 奥古斯丁\'s qu
   /** On a first clear, standing with his hand out; a machine set down only now (or none). */
   function pausing(kind: string, k: string | null): Mon {
     fresh('clock'); const at = W.D.dungeons.findIndex((d) => d.boss === kind); game.dojo = null; Object.assign(save, { cleared: at }); game.dungeon = at; const b = boss(380, kind); b.hp = b.maxHp * 0.4; game.boss = b; run(0.1); expect(b.state).toBe('pause');
-    b.struck = false; run(0.55); if (k) { save.bar[13] = k; setHeroLearn(k); Object.assign(hero(), { state: 'idle', move: null, mkey: null }); hero().cds[k] = 0; press(k as 'atk'); run(0.5); expect(machinesOut().length, k).toBeGreaterThan(0); } return b;
+    b.struck = false; run(0.55); if (k) { save.bar[13] = k; setHeroLearn(k); Object.assign(hero(), { state: 'idle', move: null, mkey: null }); hero().cds[k] = 0; press(k as 'atk'); run(0.45); expect(machinesOut().length, k).toBeGreaterThan(0); } return b;
   }
   /** Outside the 修炼场 a skill has to be learned. */
   function setHeroLearn(k: string): void { W.D.skills[k].from = { start: true }; W.D.skills[k].lv = 1; }
   it('a machine set down in it that strikes him by itself does not count as the hero striking; the hero\'s own blow does', () => {
-    for (const kind of ['reynard', 'augustine']) for (const k of ['turret', 'windup']) {
-      const b = pausing(kind, k), hp = b.hp; hitTarget(hero(), b, { mult: 0.01, knock: 0, stun: 0, stop: 0 }, 300, 'atk1', 0); expect(b.struck, 'a hand that set out before he stopped').toBe(false); for (let i = 0; i < 80 && b.state === 'pause'; i++) tick(STEP);
+    for (const kind of ['reynard', 'augustine']) for (const k of ['turret', 'bees', 'ironGuard']) {
+      const b = pausing(kind, k), hp = b.hp; hitTarget(hero(), b, { mult: 0.01, knock: 0, stun: 0, stop: 0 }, 300, 'atk1', 0); expect(b.struck, 'a hand that set out before he stopped').toBe(false); if (k === 'ironGuard') { setHeroLearn('kick'); W.D.skills.kick.hits![0].box = [0, 1, 1, 0, 1]; press('kick'); } /* it closes its arms as he strikes, here at nothing */ for (let i = 0; i < 80 && b.state === 'pause'; i++) tick(STEP);
       expect(runStats().moves[k]?.dmg ?? 0, `${kind} ${k}`).toBeGreaterThan(0); expect(b.hp).toBeLessThan(hp); expect(b.struck, `${kind} ${k}`).toBe(false);
       const c = pausing(kind, null); hitTarget(hero(), c, { mult: 0.01, knock: 0, stun: 0, stop: 0 }, 300, 'atk1', 99); expect(c.struck).toBe(true);
     }

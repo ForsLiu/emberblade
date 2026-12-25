@@ -116,7 +116,7 @@ export function saintCoat(x: number, by: number, sway: number, back: boolean): v
 /** 拔刀术: the thin white-gold line the hero turns into, fading out. */
 export function drawStreak(p: StreakFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), y = Math.round(p.y - p.z), lo = Math.min(p.x, p.x1) - cam, w = Math.abs(p.x1 - p.x);
-  g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, p.col); g.globalAlpha = k; px(lo, y - 0.5, w, 1, STAR); g.globalAlpha = 1;
+  g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, p.halo ?? STAR); g.globalAlpha = k; px(lo, y - 0.5, w, 1, STAR); g.globalAlpha = 1;
 }
 /** 拔刀术's cut: a white-gold gash opening across the enemy. */
 export function drawGash(p: GashFx, cam: number): void {

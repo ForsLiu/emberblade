@@ -80,6 +80,7 @@ function glue(t: Mon, src: string, G: AmmoCore['glue']): void {
 function glueFast(t: Mon, src: string, G: AmmoCore['glue']): void {
   if (t.dead || has(t, 'bind')) return; glued.set(t, game.atime);
   if (afflict(t, 'bind', src)) { delete t.fx!.slow; pool(t); return; }
+  if (t.fx?.slow) delete t.fx.slow; // every layer a new one
   while (slowLayers(t) + 1 < G.full && afflict(t, 'slow', src)) { /* a layer more */ }
 }
 
