@@ -44,6 +44,15 @@ describe('statusOf', () => {
     expect(h.inv).toBeCloseTo(W.D.hero.getupInv, 9);
   });
 
+  it('every monster getting up: outlined and not hit for 0.2 s, hit after it, before it is even on its feet (BACKLOG 232); a boss never outlined', () => {
+    for (const k of Object.keys(W.D.monsters) as MobKind[]) {
+      expect(W.D.monsters[k].getupInv, k).toBe(0.2);
+      const hitAt = (t: number): boolean => { const m = mon(k, 'down'); m.st = 0.8; updateMon(m, STEP); expect(m.state, k).toBe('getup'); m.hp = m.maxHp = 1e6; for (let i = 0; i < Math.round(t / STEP); i++) updateMon(m, STEP); expect(m.state, k).toBe('getup'); const s = statusOf(m), hit = hitTarget(hero(), m, { mult: 1 }, hero().x); expect(s === 'inv', k).toBe(!hit); W.ents = W.ents.filter((e) => e !== m); return hit; };
+      expect([hitAt(0.18), hitAt(0.22)], k).toEqual([false, true]);
+    }
+    const b = mon('boss', 'down'); b.st = 0.8; updateMon(b, STEP); expect([b.state, statusOf(b)]).toEqual(['getup', null]);
+  });
+
   it('坠星斩 and 旋刃 have super armor; 挑天斩 does not', () => {
     const h = hero();
     for (const k of ['meteor', 'spin'] as const) { startMove(h, W.D.skills[k], k); expect(statusOf(h), k).toBe('armor'); }

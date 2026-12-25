@@ -1,10 +1,10 @@
-// BACKLOG 200 (SPEC M8 “1.”): `npm run balance:same` compares the tables of the swordsman with the ones v1.0.0 printed.
+// BACKLOG 200 (SPEC M8 “1.”): `npm run balance:same` compares the tables of the swordsman with the saved ones (v1.0.0's until 232).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, no types
 import { firstDiffs, tables } from '../../scripts/balance/sameRules.mjs';
 
-const DIR = 'tests/fixtures/base-v1.0.0', FILES = ['dojo', 'dojoBoons', 'dojoGear', 'playthrough'];
+const DIR = 'tests/fixtures/base-swordsman', FILES = ['dojo', 'dojoBoons', 'dojoGear', 'playthrough'];
 
 describe('npm run balance:same', () => {
   it('takes the tables, not what vitest writes around them', () => {
@@ -25,7 +25,7 @@ describe('npm run balance:same', () => {
     expect(firstDiffs(['| 你的影子 | 203 | NaN / NaN% |'], ['| 你的影子 | 204 | 1200 / 16.9% |'])).toHaveLength(1);
   });
 
-  it('has the tables of v1.0.0: all three schools, NaN in one line only', () => {
+  it('has the saved tables: all three schools, NaN in one line only', () => {
     expect(fs.readdirSync(DIR).sort()).toEqual(FILES.map((f) => `${f}.txt`));
     const text = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(`${DIR}/${f}.txt`, 'utf8')]));
     for (const f of FILES) for (const b of ['血刃', '灵阵师', '剑圣']) expect(text[f], `${f} ${b}`).toContain(b);
