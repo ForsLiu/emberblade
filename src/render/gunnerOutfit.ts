@@ -74,14 +74,16 @@ export function farHand(p: Pose, x: number, by: number): void { const [u, v] = p
 /** 前滚翻, about the middle of the ball: the hat held on, the back round in brown leather, one long corner of the coat flung out. */
 export function gunBall(eye: string): void {
   bitmap(-21, -9, [
-    '...........aabb.......',
-    '.......aaaabbbbb......',
-    '...aaaabbbbbbbbbb.....',
-    'aaabbbbbbbbbbbbbb.....',
+    '............abb.......',
+    '..aa.....aabbbbb......',
+    'aabbbaaabbbbbbbbb.....',
     '.cbbbbbbbbbbbbbbb.....',
-    '...ccbbbbbbbbbbbb.....',
-    '.....cccbbbbbbbbb.....',
-    '........cccbbbbbb.....',
+    '...cccbbbbbbbbbbb.....',
+    '......ccbbbbbbbbb.....',
+    '...aaabbbbbbbbbbb.....',
+    '.aabbbbbccbbbbbbb.....',
+    '..ccbbcc...cbbbbb.....',
+    '....cc.......cbbb.....',
   ], PAL);
   bitmap(-9, -10, [
     '....aaaaaa.........',

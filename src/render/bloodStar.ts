@@ -123,7 +123,7 @@ export function drawBloodStar(cam: number): void {
 export function drawAwakeFlash(cam: number): void {
   const h = W.hero, k0 = h?.mkey; if (!h || !k0 || !isAwake(k0) || game.lake?.phase === 'show') return;
   const s = skillSpec(k0); if (!s || h.move?.name !== s.name || h.mt > 0.6) return;
-  const k = clamp(h.mt / 0.6, 0, 1), x = Math.round(h.x - cam), y = Math.round(h.y - h.z - h.h * 0.6), r = 18 + 40 * k, a = 1 - k * k;
+  const k = clamp(h.mt / 0.6, 0, 1), x = Math.round(h.x - cam), y = Math.round(h.y - h.z - h.h * 0.6), r = 18 + 40 * k, a = (1 - k * k) * (k0 === 'twinChamber' ? 0.35 : 1); // 双弹舱's guns turning are what to see (playtest 220)
   g.globalCompositeOperation = 'lighter'; g.fillStyle = STAR;
   g.globalAlpha = 0.25 * a; g.beginPath(); g.ellipse(x, y, r * 0.45, r * 0.45, 0, 0, Math.PI * 2); g.fill(); // the glow round its heart
   g.globalAlpha = 0.9 * a; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.22, y - r * 0.22); g.lineTo(x + r, y); g.lineTo(x + r * 0.22, y + r * 0.22);

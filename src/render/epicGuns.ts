@@ -22,8 +22,8 @@ const LOOKS: Record<string, (t: number) => void> = {
   // 惊雷: stone grey, a zigzag of silver down the barrel, thin arcs crawling round the 弹巢
   thunder: (t) => {
     px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(10, -3, 5, 5, STONE_DK); px(15, -3, 9, 4, STONE); px(15, -3, 9, 1, STONE_LT); px(22, -4, 1, 1, STONE_LT);
-    for (let i = 0; i < 8; i++) px(16 + i, i % 4 < 2 ? -2 + (i % 2) : -1 + (i % 2) * -1, 1, 1, IVORY);
-    px(11, -2, 3, 4, STONE_LT); const f = Math.floor(t * 18); for (let i = 0; i < 3; i++) { const k = (f + i * 5) % 8, a = (k / 8) * Math.PI * 2; px(12 + Math.cos(a) * 4, -1 + Math.sin(a) * 4, k % 2 ? 2 : 1, 1, STAR); }
+    for (let i = 0; i < 9; i++) { const v = -3 + [0, 1, 2, 3, 2, 1, 0, 1, 2][i]; px(15 + i, v, 1, 1, '#ffffff'); if (v < 0) px(15 + i, v + 1, 1, 1, STONE_DK); } // one clean zigzag, breech to muzzle
+    px(11, -2, 3, 4, STONE_LT); const f = Math.floor(t * 18); for (const s of [0, Math.PI]) for (let i = 0; i < 5; i++) { const a = f * 0.5 + s + i * 0.32, r = 5 + ((i + f) % 2); px(12 + Math.cos(a) * r, -1 + Math.sin(a) * r, 1, 1, i === 4 ? '#ffffff' : STAR); } // two broken arcs going round it
   },
   // 流萤: slender ivory, a clear 弹巢 with six points of light going slowly round, one drifting at the muzzle
   orbit: (t) => {
@@ -47,7 +47,8 @@ const LOOKS: Record<string, (t: number) => void> = {
   pentThunder: (t) => {
     const k = loadNow(), w = k > 0 && Math.floor(t * 16) % 2 ? 1 : 0; px(8, 1, 3, 5, WOOD); px(8, 4, 3, 2, WOOD_DK);
     px(10, -4, 11, 8, IRON); px(12, -5 - w, 7, 10 + w * 2, IRON); px(11, -4, 9, 1, IRON_LT); px(20, -6, 4, 12, IRON); px(20, -6, 4, 1, IRON_LT); px(23, -4, 1, 8, k > 0 ? EMBER : INK);
-    px(12, -3, 6, 6, GOLD); px(13, -2, 4, 4, INK); const h = Math.ceil(k * 4); if (h) px(13, 2 - h, 4, h, k >= 0.75 ? EMBER_LT : EMBER); else px(14, 0, 2, 1, IVORY);
+    px(11, -4, 9, 9, GOLD); px(12, -5, 7, 11, GOLD); px(12, -4, 7, 9, INK); px(11, -3, 9, 7, INK); px(12, -3, 7, 7, IVORY); const h = Math.ceil(k * 7); if (h) px(12, 4 - h, 7, h, k >= 0.75 ? EMBER_LT : EMBER); // the dial, as tall as the gun (playtest 221)
+    const q = -Math.PI * 0.85 + k * Math.PI * 0.7; for (let i = 0; i < 4; i++) px(15 + Math.cos(q) * i, 1 + Math.sin(q) * i, 1, 1, INK);
   },
   // 蜂后 (BACKLOG 222): cells of honeycomb all along it, a brass bee for a trigger guard, two or three specks about the muzzle (more while a swarm is out)
   queenBee: (t) => {
@@ -64,9 +65,9 @@ const LOOKS: Record<string, (t: number) => void> = {
   },
   // 六响 (BACKLOG 223): six barrels in a bundle, the sixth longer and star gold; six slots of different lengths cut in the drum. The gold one shines as its turn comes
   sixShot: (t) => {
-    const k = sixthIn(), hot = k === 1; px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -5, 5, 9, STONE_DK); px(10, -5, 5, 1, STONE_LT); for (let i = 0; i < 6; i++) px(11, -4 + i + (i > 2 ? 1 : 0), 1 + (i % 3), 1, i < 6 - k ? STAR_G : INK);
-    for (const [y, c] of [[-5, STONE], [-3, STONE_LT], [1, STONE], [3, STONE_DK]] as const) { px(15, y, 9, 2, c); px(23, y, 1, 1, INK); } px(15, -4, 1, 8, STONE_DK); px(19, -5, 1, 9, STONE_DK);
-    px(15, -1, 14, 2, GOLD); px(15, -1, 14, 1, STAR_G); px(28, -2, 1, 4, hot && Math.floor(t * 14) % 2 ? STAR : STAR_G); if (hot) px(20 + Math.floor((t * 30) % 8), -1, 2, 1, STAR);
+    const k = sixthIn(), hot = k === 1; px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -4, 4, 8, STONE_DK); px(10, -4, 4, 1, STONE_LT); for (let i = 0; i < 6; i++) px(11, -3 + i, 1 + (i % 3), 1, i < 6 - k ? STAR_G : INK);
+    px(14, -5, 9, 11, INK); for (let i = 0; i < 5; i++) { const y = [-5, -3, 1, 3, 5][i]; px(14, y, 9, 1, i < 2 ? STONE_LT : i < 4 ? STONE : STONE_DK); } px(17, -5, 1, 11, STONE_DK); // five thin barrels, ink between them, one band
+    px(14, -1, 17, 1, STAR_G); px(14, 0, 17, 1, GOLD); px(30, -2, 1, 4, hot && Math.floor(t * 14) % 2 ? STAR : STAR_G); if (hot) px(20 + Math.floor((t * 30) % 9), -1, 2, 1, STAR); // the sixth, far out in front
   },
   // 回头客: polished wood, bands of dark gold, the barrel hooked round at its end so that the mouth looks back
   comeBack: (t) => {

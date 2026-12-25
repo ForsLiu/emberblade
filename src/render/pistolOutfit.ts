@@ -16,7 +16,9 @@ const PAL = { a: LAMP_EDGE, b: HIDE[1], c: HIDE[2], R: CAPE[0], r: CAPE[1], q: C
 
 /** The hat on the back, seen half from the side, under the cape's edge. */
 function hatBack(x: number, by: number, s: number): void {
-  bitmap(x - 13 - s, -31 + by, ['..aa...', '.aabb..', '.abbbb.', 'aabbbb.', 'abBbbbb', 'abBbbbb', 'abBbbbb', 'aabbbb.', '.abbbc.', '.bbcc..', '..cc...'], PAL);
+  bitmap(x - 15 - s, -34 + by, [
+    '.......aa..', '......abb..', '.......abb.', '.......abb.', '..aaa..abb.', '.abbbaiabb.', 'aabbbbiabb.', 'abbbbbiabb.', '.cbbbbiabb.', 'aabbbbiabb.', 'abbbbbiabb.', '.bbbbciabb.',
+    '..ccc..abb.', '.......abb.', '......abbc.', '.....abbc..', '......cc...'], PAL); // a hat hung by its cord: the brim edge on, both ends curled, the crown out behind with its dent and a dark band (a disc read as a shield, playtest 209)
 }
 /** The cape behind: from the shoulders to the waist, in three folds, each a little later than the last; `f`: how it flies. */
 export function cape(x: number, by: number, sway: number, f: { back: number; up: number }): void {

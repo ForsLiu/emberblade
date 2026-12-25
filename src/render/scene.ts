@@ -65,6 +65,7 @@ import { drawSwordField } from './swordField';
 import { drawSuitBox } from './exosuit';
 import { drawArcs, drawColossus, drawColossusFist } from './muster';
 import { drawGlue, drawRain } from './chamber';
+import { drawGunBack, drawGunFire, drawWeakThrough } from './gunFire';
 import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
 import { copyTrail, drawInkThrown, inkThrown } from './shadowMoves';
@@ -100,7 +101,7 @@ function drawEnt(e: Actor, cam: number): void {
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
-  setTint(null); g.globalAlpha = 1;
+  setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
   drawing.now = null;
 }
@@ -241,13 +242,13 @@ export function render(): void {
   if (game.choice) summons(cam); // while 你的影子 kneels: behind it, its hand and the light (BACKLOG 183)
   drawLampLight(cam); // 举灯的人 (BACKLOG 166)
   drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
-  drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
+  drawGunBack(cam); drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
   const mech = machineRows(); let mi = 0; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
-  machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
+  machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
