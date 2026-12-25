@@ -41,5 +41,8 @@ test('p: 手雷 and 滞空射击 by touch', async ({ browser }) => {
   await pressSkill(page, 'grenade', true); await expect.poll(() => nades(page)).toBe(1); await idle(page); await tap('#btns [data-a="atk"]');
   await shot(page, `!E.projs.some((p) => p.k === 'grenade')`, '204_p_blow'); expect(await dmg(page, 'grenade')).toBeGreaterThan(0);
   await idle(page); await stand(page, 50); await pressSkill(page, 'hover', true); await shot(page, `h.mkey === 'hover' && h.mt > 0.5`, '204_p_hover'); await idle(page); expect(await dmg(page, 'hover')).toBeGreaterThan(0);
+  // 快枪 pressed with nothing in the 弹巢: its key lights up until the 装弹 is over (BACKLOG 213)
+  await page.evaluate(() => { const G = window.__game; G.D.moves.gunner.reload.dur = 3; G.inp.held.atk = true; }); await expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBe('reload'); await page.evaluate(() => { window.__game.inp.held.atk = false; });
+  await tap('.b[data-k="fanfire"]'); const key = page.locator('.b[data-k="fanfire"]'); await expect(key).toHaveClass(/lit/); expect(await key.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(43, 50, 88)'); await page.screenshot({ path: `${SHOTS}/213_p_kept.png` });
   expect(errors).toEqual([]); await ctx.close();
 });
