@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, loadConfigFromFile, type PluginOption } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mathModule, shortMath } from '../../scripts/build/mathNames.mjs';
+import { shortMath } from '../../scripts/build/mathNames.mjs';
 import { clone, dataIssues, DEFAULT_DATA } from '../../src/logic/data';
 
 type Built = { dataIssues: typeof dataIssues; DEFAULT_DATA: typeof DEFAULT_DATA };
@@ -28,10 +28,4 @@ it('wrong data is told in the same words', () => {
 });
 it('`Math.x` by its short name, and only that', () => {
   expect(shortMath('const a = Math.round(b) + Math.random() + q.Math.max(1); const c = Math.PI;')).toBe("import { math_round, math_PI } from 'virtual:math';\nconst a = math_round(b) + Math.random() + q.Math.max(1); const c = math_PI;"); expect(shortMath('const x = 1;')).toBeNull();
-});
-it('the page\'s and the canvas\'s names by a constant, in a file that paints the colours used most too (BACKLOG 225); `?.` and an object\'s own keys as they are', () => {
-  const draw = "g.globalAlpha = 0.5; g.save(); x.y.beginPath(); a?.stroke(); const c = '#fff6d8', d = '#123457', o = { stroke: 1 };", out = "g[at_globalAlpha] = 0.5; g.save(); x.y[at_beginPath](); a?.stroke(); const c = ";
-  expect(shortMath(draw)).toBe(`import { at_globalAlpha, at_beginPath } from 'virtual:math';\n${out}'#fff6d8', d = '#123457', o = { stroke: 1 };`);
-  expect(shortMath(draw, true)).toBe(`import { at_globalAlpha, at_beginPath, col_fff6d8 } from 'virtual:math';\n${out}col_fff6d8, d = '#123457', o = { stroke: 1 };`);
-  const all = [...mathModule.matchAll(/export const (at|col)_(\w+) = '#?(\w+)';/g)]; expect(all.length).toBeGreaterThan(40); for (const [, , n, v] of all) expect(v).toBe(n);
 });

@@ -3,7 +3,9 @@
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
+import { bot, setBot } from '../../src/logic/bot';
 import { CLASSES } from '../../src/logic/classes';
+import { hitTarget } from '../../src/logic/combat';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { ENDINGS, endingPages } from '../../src/logic/endings';
 import { skipToRoom, resetRun, tick } from '../../src/logic/flow';
@@ -32,6 +34,12 @@ describe('你的影子 of a 枪手', () => {
       expect(want[b].filter((k) => DEFAULT_DATA.skills[k].school === b).length).toBeGreaterThanOrEqual(2);
     }
     who('gunner', null); expect(pickCopies(S)).toEqual(want.cannon);
+  });
+  it('at least two of them are the branch\'s own once two of its own were used, the least used common ones giving way; the 剑士\'s are the plain top three', () => {
+    const top = (cls: 'gunner' | 'swordsman', b: BranchId, uses: Record<string, number>): string[] => { who(cls, b, { uses }); return pickCopies(S); };
+    expect(top('gunner', 'pistol', { kick: 90, scatter: 80, fanfire: 70, hover: 20, deadeye: 10, gunDance: 30 })).toEqual(['kick', 'gunDance', 'hover']);
+    expect(top('gunner', 'clock', { kick: 90, windup: 80, scatter: 70, turret: 5 })).toEqual(['kick', 'windup', 'turret']); expect(top('gunner', 'cannon', { bigShot: 9, flamer: 8, kick: 7, vent: 6 })).toEqual(['bigShot', 'flamer', 'kick']);
+    expect(top('gunner', 'cannon', { kick: 90, scatter: 80, fanfire: 70, vent: 1 })).toEqual(['kick', 'scatter', 'vent']); expect(top('swordsman', 'saint', { rise: 90, arc: 80, spin: 70, draw: 60, slash: 50 })).toEqual(['rise', 'arc', 'spin']);
   });
   it('the six branches and the two classes with no master go into its room and fight it a while: nothing thrown', () => {
     for (const [cls, b] of [...SWORD.map((x) => ['swordsman', x] as const), ...GUN.map((x) => ['gunner', x] as const), ['swordsman', null] as const, ['gunner', null] as const]) {
@@ -63,6 +71,28 @@ describe('what is said to the 枪手', () => {
   it('the invitation: shot down for a 枪手, cut for a 剑士, from 奥古斯丁 and from 托比', () => {
     who('gunner', 'pistol'); expect([storyLine('d10.cut'), storyLine('talk.invite')]).toEqual([{ who: 'augustine', text: '请帖打下来了，你还是来了。' }, { who: 'toby', text: '请帖你给打了？上头写了管饭没有？' }]); expect(part).toContain('请帖打下来了，你还是来了。');
     who('swordsman', 'saint'); expect(storyLine('d10.cut')!.text).toBe('请帖砍了，你还是来了。'); expect(TALKS['talk.invite'](save)).toBe(false);
+  });
+});
+
+describe('the last blow by a 枪手\'s own hands: every ending can be had', () => {
+  /** It kneels at x 400 and the three have lit up; the hero 30 px in front of the hollow, facing it. */
+  const kneels = (b: BranchId | null, dx = 30): void => {
+    who('gunner', b); save.flags.seen = Object.keys(STORY.lines); save.flags.shards = ['buck', 'harold', 'foreman', 'baul', 'reynard']; resetRun(); game.dungeon = HOLE; skipToRoom(2); const e = game.boss!, h = W.hero!; for (let i = 0; i < 300 && e.state === 'spawn'; i++) tick(STEP);
+    Object.assign(e, { x: 400, y: 222, z: 0, hp: 1, cd: 99, state: 'idle' }); Object.assign(h, { x: 366, y: 222, z: 0, state: 'idle', move: null }); hitTarget(h, e, { mult: 1 }, h.x);
+    for (let i = 0; i < 300 && game.choice?.phase !== 'lit'; i++) tick(STEP); for (let i = 0; i < 40; i++) tick(STEP); expect(game.choice!.phase).toBe('lit');
+    const f = game.choice!.e.face; Object.assign(h, { x: 400 + f * dx, y: 222, z: 0, vx: 0, face: -f, state: 'idle', move: null, mkey: null });
+  };
+  afterEach(() => { game.choice = null; });
+  it('《斩影》: 普攻 held in front of the hollow, its third the 枪托 though nothing there is a foe; shots from afar never do it', () => {
+    for (const b of [...GUN, null]) {
+      kneels(b); inp.held.atk = true; for (let i = 0; i < 180 && !game.choice!.end; i++) tick(STEP); inp.held.atk = false; expect(game.choice!.end, String(b)).toBe('cut');
+      kneels(b, 110); inp.held.atk = true; for (let i = 0; i < 180; i++) { W.hero!.x = 400 + game.choice!.e.face * 110; tick(STEP); } inp.held.atk = false; expect(game.choice!.end, `${b}, afar`).toBeNull();
+    }
+  });
+  it('《归天》 and 《新月》 by the walking auto-fighter\'s real inputs', () => {
+    for (const b of GUN) for (const end of ['star', 'moon', 'cut'] as const) {
+      kneels(b); bot.ending = end; setBot(true, 'walk'); for (let i = 0; i < 1200 && !game.choice!.end; i++) tick(STEP); setBot(false); bot.ending = null; expect(game.choice!.end, `${b} ${end}`).toBe(end);
+    }
   });
 });
 

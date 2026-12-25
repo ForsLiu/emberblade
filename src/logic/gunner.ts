@@ -7,6 +7,7 @@ import { inp, BUF_T } from './input';
 import { arcFx, dust, shake } from './fx';
 import { boxHit } from './combat';
 import { strikable } from './props';
+import { choiceLit, spotOf } from './choice';
 import { heroMoves } from './heroClass';
 import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
@@ -74,7 +75,8 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   const G = gun(); if (!G) return heroMoves()[key];
   if (key === 'atk3') {
     const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
-    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m))) { branchTally.butts++; return suitAttack(G.butt, G); }
+    // (你的影子 on its knees is no longer a foe, but the hollow in its chest only gives to a heavy blow, BACKLOG 225)
+    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m)) || (choiceLit() && boxHit(at, G.near, spotOf(game.choice!, 'hollow')))) { branchTally.butts++; return suitAttack(G.butt, G); }
   }
   if (suitNow()) return suitAttack(G[key], G);
   return S.left > 0 ? ({ ...twinShots(G[key], key), walk: (twinCore()?.moveAtk ?? G.moveAtk) * W.D.hero.walk } as WeaponMove) : null;

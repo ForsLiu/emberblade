@@ -198,6 +198,8 @@ export const BossData = z.object({
   well: z.object({ hp: num.positive(), atk: num.positive() }).strict().optional(),
   tide: z.object({ first: num.positive(), every: z.tuple([num, num]), open: num.positive(), lampOpen: num.min(0), guard: num.positive() }).strict().optional(),
   copyDefault: z.partialRecord(z.enum(BRANCH_IDS), Three).optional(),
+  /** BACKLOG 225: for these classes at least this many of the three are the branch's own, as long as that many were used (their short-cooldown common skills would push them out). */
+  copyOwn: z.record(z.string(), z.number().int().min(1).max(3)).optional(),
   copies: z.record(z.string(), BossAttack).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 }).superRefine((b, ctx) => {
