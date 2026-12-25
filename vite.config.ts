@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { execSync } from 'node:child_process';
+import { packData } from './scripts/build/packData.mjs';
 import pkg from './package.json' with { type: 'json' };
 
 /** The commit being built ('dev' outside a git checkout). */
@@ -45,8 +46,27 @@ const noFormatNames = {
   },
 };
 
+/** No check of the game's waits for anything, coerces, runs backward or stops at the first issue: those ways through zod are left out, with the Standard Schema door and the helpers of an error nobody calls (BACKLOG 223). What it finds and says is the same. */
+const noAsyncChecks = {
+  name: 'no-async-checks', apply: 'build' as const,
+  transform(code: string, id: string): { code: string; map: null } | undefined {
+    const at = /zod\/v4\/(core|classic)\/(schemas|checks|parse|errors)\.js$/.exec(id.split('?')[0]); if (!at) return undefined;
+    if (at[2] === 'errors') return at[1] === 'classic' ? { code: code.replace(/^    const proto = Object\.getPrototypeOf\(inst\);\n[\s\S]*?^\};\n/m, '};\n'), map: null } : undefined;
+    return { code: code.replace(/\b\w+ instanceof Promise\b/g, 'false').replace(/\bdef\.coerce\b/g, 'false').replace(/\b_?ctx\??\.direction === "backward"/g, 'false').replace(/\b_?ctx\??\.direction !== "backward"/g, 'true').replace(/\b_?ctx\??\.(?:skipChecks|abortEarly)\b/g, 'false')
+      .replace(/^    [gs]et "~standard"\(\w*\) \{\n[\s\S]*?\n    \},\n/gm, '').replace(/^    parseAsync: [\s\S]*?\n    \},\n/gm, '').replace(/^    [gs]et spa\([\s\S]*?\n    \},\n/gm, '').replace(/^    toJSONSchema\(params\) \{\n[\s\S]*?\n    \},\n/gm, ''), map: null };
+  },
+};
+
+/** data/*.json as scripts/build/packData.mjs writes it. */
+const dataPacked = {
+  name: 'data-packed', apply: 'build' as const, enforce: 'pre' as const,
+  transform(code: string, id: string): { code: string; moduleType: 'js'; map: null } | undefined {
+    const name = /\/data\/(\w+)\.json$/.exec(id)?.[1]; return name ? { code: `export default ${packData(name, code)}`, moduleType: 'js', map: null } : undefined;
+  },
+};
+
 export default defineConfig(({ command }) => ({
-  plugins: [noJsonSchema, noStringKinds, noFormatNames],
+  plugins: [noJsonSchema, noStringKinds, noFormatNames, noAsyncChecks, dataPacked],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)

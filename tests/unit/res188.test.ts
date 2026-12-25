@@ -1,5 +1,6 @@
 // BACKLOG 188 (SPEC M7 验收·没走步不重画、自动降清晰度; 加载): how often a picture is needed, when the canvas gets coarser, and what
 // the built page weighs and shows before its script runs.
+import { packData } from '../../scripts/build/packData.mjs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -42,6 +43,11 @@ describe('the canvas gets coarser', () => {
     expect(run(newRes(), 2.1, 1, 2)).toEqual([1.5]); expect(run(newRes(), 2.1, 1, 2.6)).toEqual([2]); expect(run(newRes(), 30, 1, 1)).toEqual([]);
   });
   it('steps out of order are told', () => { const d = clone(DEFAULT_DATA); d.view.res.steps = [2, 3]; expect(dataIssues(d).join()).toContain('从大到小'); });
+});
+
+it('data/*.json as the built page has it (scripts/build/packData.mjs, BACKLOG 223): the same, field for field', () => {
+  for (const f of fs.readdirSync('data')) { const t = fs.readFileSync(`data/${f}`, 'utf8'); expect((0, eval)(`(${packData(f.replace('.json', ''), t)})`), f).toStrictEqual(JSON.parse(t)); }
+  expect((0, eval)(packData('equipment', '[{"a":1,"b":0},{"a":null,"c":[1,{"d-e":"`${x}"}]},{"a":""}]'))).toStrictEqual([{ a: 1, b: 0 }, { a: null, c: [1, { 'd-e': '`${x}' }] }, { a: '' }]);
 });
 
 it('the built page: at most 480 KB zipped, nothing from another site, “正在点灯……” before the script runs', async () => {

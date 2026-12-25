@@ -93,8 +93,8 @@ describe('{技能名}：不在技能栏', () => {
     const i = save.bar.findIndex((k) => !k); if (i < 0) save.bar[save.bar.length - 1] = 'draw'; else placeNew('draw');
     expect(save.bar).toContain('draw'); expect(line(q)).toEqual([]);
   });
-  it('all fourteen 史诗, nothing on the bar: the ten that hang on a skill say so, the others do not; any one of its skills is enough', () => {
-    const want: Record<string, string[]> = { thunder: ['draw'], hungryWolf: ['drain'], requiemBlade: ['iceCircle', 'fireCircle', 'plagueCircle'], sleepless: ['deathKnight', 'possess'], thousand: ['arc', 'slash', 'rift', 'draw'], swordCase: ['swap'], meteorRain: [], orbit: [], flaw: [], bloodDrinker: [], fireTrail: ['flamer'], pentThunder: ['bigShot', 'starCannon'], queenBee: ['windup', 'turret', 'bees', 'ironGuard'], clockHeart: ['rally'] };
+  it('all sixteen 史诗, nothing on the bar: the ten that hang on a skill say so, the others do not; any one of its skills is enough', () => {
+    const want: Record<string, string[]> = { thunder: ['draw'], hungryWolf: ['drain'], requiemBlade: ['iceCircle', 'fireCircle', 'plagueCircle'], sleepless: ['deathKnight', 'possess'], thousand: ['arc', 'slash', 'rift', 'draw'], swordCase: ['swap'], meteorRain: [], orbit: [], flaw: [], bloodDrinker: [], fireTrail: ['flamer'], pentThunder: ['bigShot', 'starCannon'], queenBee: ['windup', 'turret', 'bees', 'ironGuard'], clockHeart: ['rally'], sixShot: [], comeBack: [] };
     expect(Object.keys(want).sort()).toEqual(Object.keys(D.epics).sort());
     for (const [fx, ks] of Object.entries(want)) {
       const q = E.find((x) => x.fx === fx)!; save.cls = q.cls!; setBranch(q.branch ?? 'blood'); const bar = (k?: string): void => { save.bar = Array.from({ length: 14 }, (_, i) => (i ? null : k ?? null)) as typeof save.bar; };

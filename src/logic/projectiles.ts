@@ -22,6 +22,7 @@ import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
 import { shotAt, updateGrenade } from './grenade';
 import { shellBlow } from './heavy';
+import { homeStep, turnHome } from './pistolGear';
 import { snipeTrail } from './twin';
 import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
@@ -176,7 +177,7 @@ function waveBurst(p: WaveProj, m: Mon): void {
   }
 }
 /** One of the 枪手's bullets (logic/gunner.ts). */
-export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball' || p.look === 'tracer' || p.look === 'snipe';
+export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball' || p.look === 'tracer' || p.look === 'snipe' || p.look === 'six' || p.look === 'home';
 /** Whom a bullet meets first (BACKLOG 213): the nearest to where it set out, of two at the same distance the one nearer its row. */
 function nearFirst(p: WaveProj): Mon[] {
   const o = p.from ?? p.x, d = (m: Mon): number => Math.max(0, (m.x - o) * p.face - m.w / 2);
@@ -194,6 +195,7 @@ export function updateProjs(dt: number): void {
   for (const p of W.projs) {
     p.t += dt;
     if (p.k === 'wave' || p.k === 'gwave') {
+      if (p.k === 'wave' && p.look === 'home' && !homeStep(p)) continue; // 回头客 (BACKLOG 223)
       p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
       if (p.k === 'wave' && p.carried) carry(p, p.vx * dt);
       // the 剑圣 weapons' white-gold waves (BACKLOG 93) shed star white-gold motes, not lamp-orange embers (docs/ART.md colours)
@@ -202,7 +204,7 @@ export function updateProjs(dt: number): void {
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       if (p.k === 'wave' && p.look === 'snipe') snipeTrail(p, p.vx * dt);
-      if (gun && !(p.extra && p.look === 'bullet') /* 双弹舱's own shots leave it be, BACKLOG 220 */ && shotAt(p, waveDepth(p), waveTop(p))) { p.dead = true; shellBlow(p); continue; } // it sets off a 手雷 (BACKLOG 204)
+      if (gun && !(p.extra && p.look !== 'ball') /* 双弹舱's own shots leave it be (BACKLOG 220), and what his gear fires (223) */ && shotAt(p, waveDepth(p), waveTop(p))) { p.dead = true; shellBlow(p); continue; } // it sets off a 手雷 (BACKLOG 204)
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of gun ? nearFirst(p) : W.ents) {
         if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
@@ -216,14 +218,14 @@ export function updateProjs(dt: number): void {
           if (got && p.k === 'wave' && p.ammo) volleyOver(comesBack(p.ammo) ? p.ammo.filter((a) => a !== 'bounce') : p.ammo, [m], p.h.mult ?? 1, p.src, p.cast, p.full); // 爆裂弹, 跳弹 (BACKLOG 209)
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
-          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, gun ? 3 : 10, STAR, 90, gun ? 0.2 : 0.35, 2); shellBlow(p, m); break; }
+          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, gun ? 3 : 10, STAR, 90, gun ? 0.2 : 0.35, 2); shellBlow(p, m); if (gun) turnHome(p, m); break; }
           // 黄铜 5 件 (BACKLOG 132): it bursts around where it struck and ends there
           if (p.burst) { p.dead = true; waveBurst(p, m); break; }
         }
       }
       if (gun) p.from = undefined;
       if (p.k === 'wave' && p.ammo && !p.dead && (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) && turnBack(p)) { p.x = clamp(p.x, 4, ROOM.w - 4); continue; }
-      if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) { if (gun && !p.dead) shellBlow(p); p.dead = true; }
+      if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) { if (gun && !p.dead) { shellBlow(p); turnHome(p); } p.dead = true; }
     } else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {

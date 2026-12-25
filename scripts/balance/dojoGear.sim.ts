@@ -100,7 +100,7 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCr
       const per = (r: Out): number => ((r.moves[skill]?.dmg ?? 0) + (r.moves[s.name]?.dmg ?? 0)) / Math.max(1, r.uses[skill] ?? 0);
       const p3 = per(r3), p5 = per(r5), deals = p3 > 0 && !G.buffSets.includes(id);
       console.log(`| ${s.name} | ${BR[b]} | ${skill}（${r3.uses[skill] ?? 0} / ${r5.uses[skill] ?? 0} 次） | ${p3.toFixed(0)} | ${p5.toFixed(0)} | ${deals ? (p5 / p3).toFixed(3) : '—'} | ${none.dps.toFixed(1)} | ${r5.dps.toFixed(1)} | ${(r5.dps / none.dps).toFixed(3)} |`);
-      // a set whose 5 件 changes what the skill does to the others, not its own hits (`buffSets`: 血誓部), the sequence check only
+      // a set whose 5 件 changes what the skill does to the others, not its own hits (`buffSets`: 血誓部, 荒野), the sequence check only
       if (deals) expect.soft(p5 / p3, `${s.name} (${b}): ${skill} per cast, 5 件 / 3 件`).toBeGreaterThanOrEqual(1.3);
       expect.soft(r5.dps / none.dps, `${s.name} (${b}): seqCrowd, 5 件 / none`).toBeLessThanOrEqual(1.6);
     }

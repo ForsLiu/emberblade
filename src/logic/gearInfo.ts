@@ -40,6 +40,7 @@ export function setVars(id: string, c: number): Vars {
     case 'whiteCrown.3': return { 秒: n(b.keep) };
     case 'siege.5': return { 秒: n(obj(b.red).time) };
     case 'clockwork.3': return { 百分比: pct(n(b.spring) - 1) };
+    case 'frontier.3': return { 秒: n(obj(b.volley).every) };
     case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }

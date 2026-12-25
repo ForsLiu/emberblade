@@ -14,6 +14,8 @@ import { branchData, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import { statusOf } from './status';
 import { chamberNow, chamberSwap } from './chamber';
+import { isExtra } from './sets';
+import { extraHit } from './extraHit';
 import { AMMO, type AmmoCore, type AmmoId, type HitSpec, type TwinCore } from './data';
 import type { Actor, Mon, WaveProj } from './types';
 
@@ -66,9 +68,9 @@ export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if 
 
 /** One bullet's blow on `t` with spec `h`, as the kinds `l` strike, all of them at once (none: a plain one): 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
 export function strikeWith(l: readonly AmmoId[], t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
-  const C = core(), hero = W.hero!, fire = l.includes('fire'); if (!l.length || !C) return hitTarget(hero, t, h, srcX, src, cast);
+  const C = core(), hero = W.hero!, fire = l.includes('fire'), hit = (s: HitSpec): boolean => (src && isExtra(src) ? extraHit(t, s, srcX, src, cast) : hitTarget(hero, t, s, srcX, src, cast)); if (!l.length || !C) return hit(h); // (跟出来的: 双枪客's own gear, BACKLOG 223)
   const pct = l.includes('pierce') && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
-  const got = dealt(() => hitTarget(hero, t, { ...h, ...(fire ? { status: 'burn' as const } : {}), ...(pct ? { pct: full ? C.pierce.aim.pct : C.pierce.pct } : {}) }, srcX, src, cast));
+  const got = dealt(() => hit({ ...h, ...(fire ? { status: 'burn' as const } : {}), ...(pct ? { pct: full ? C.pierce.aim.pct : C.pierce.pct } : {}) }));
   if (!got) return false;
   if (pct) pierced.set(t, game.atime);
   if (fire && full) hotBurn(t, C.fire.aim.tick);
@@ -105,7 +107,7 @@ export function unglue(t: Mon): void { delFx(t, 'slow'); delFx(t, 'bind'); toppe
 export function volleyOver(l: readonly AmmoId[], struck: Mon[], mult: number, src: string, cast: number, full = false): void {
   const C = core(), h = W.hero; if (!C || !h || !struck.length) return;
   const m = struck.reduce((p, q) => (Math.abs(q.x - h.x) < Math.abs(p.x - h.x) ? q : p));
-  const rest = l.filter((a) => a !== 'burst' && a !== 'bounce'), pop = (at: Mon): void => { dealt(() => blast({ x: at.x, y: at.y }, full ? { ...C.burst.blast, ...C.burst.aim } : C.burst.blast, { big: bigOf(h), src, cast, skip: at, own: false, ...(rest.length ? { by: (t, s, x) => strikeWith(rest, t, s, x, src, cast, full) } : {}) })); popFx(at, full ? C.burst.aim.r : 0); };
+  const rest = l.filter((a) => a !== 'burst' && a !== 'bounce'), pop = (at: Mon): void => { dealt(() => blast({ x: at.x, y: at.y }, full ? { ...C.burst.blast, ...C.burst.aim } : C.burst.blast, { big: bigOf(h), src, cast, skip: at, own: false, ...(rest.length || isExtra(src) ? { by: (t, s, x) => strikeWith(rest, t, s, x, src, cast, full) } : {}) })); popFx(at, full ? C.burst.aim.r : 0); };
   if (l.includes('burst')) pop(m);
   if (l.includes('bounce')) {
     const B = C.bounce, hit = new Set(struck); let from = m;
@@ -113,7 +115,7 @@ export function volleyOver(l: readonly AmmoId[], struck: Mon[], mult: number, sr
       const d = (e: Mon): number => Math.hypot(e.x - from.x, e.y - from.y), at = from;
       const to = W.ents.filter((e) => e !== at && !hit.has(e) && !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && statusOf(e) !== 'inv' && d(e) <= B.reach).sort((p, q) => d(p) - d(q))[0];
       if (!to) return;
-      hit.add(to); dealt(() => strikeWith(rest, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0, ...(full ? { crit: true as const } : {}) }, at.x, src, cast, full)); hopFx(at, to); if (l.includes('burst')) pop(to); from = to;
+      hit.add(to); dealt(() => strikeWith(rest, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0, ...(full && !isExtra(src) ? { crit: true as const } : {}) }, at.x, src, cast, full)); hopFx(at, to); if (l.includes('burst')) pop(to); from = to;
     }
   }
 }
