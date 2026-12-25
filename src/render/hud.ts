@@ -122,7 +122,8 @@ export function drawHUD(): void {
   const wn = cx.measureText(named).width / S; let rn = 0;
   if (!game.gate && !game.dojo && !game.train && !game.yard && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
   cx.globalAlpha = 1;
-  drawBoonRow(drawGearRow(gearRowX(wn, rn), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
+  const row = (hudInfo.mag?.n ?? 0) > 6 ? 41 : 39; // clear of 双枪客's second 弹巢 (BACKLOG 224)
+  drawBoonRow(drawGearRow(gearRowX(wn, rn), row) + 2, row - 1); // 残光's marks right of it (BACKLOG 152)
   hudInfo.wellLine = game.well ? drawWellLine(7, 58) : []; // 捞星: 夜雾 {秒} and the bag (BACKLOG 155); 探底: 最深 {层数} (156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave' || f.end === 'choice')) f = null; // (你的影子 kneeling: nothing left to count, BACKLOG 166b)
   hudInfo.bossBar = null;

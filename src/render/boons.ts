@@ -23,12 +23,12 @@ import { hudInfo, R, T } from './hud';
 
 const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
 /** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
-const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE, cannon: '#ff8a2a', clock: '#c9a24a', pistol: '#c8455a' };
+const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE, cannon: '#ff8a2a', clock: '#b06e30', pistol: '#c8455a' };
 /** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效. */
 const GLYPHS: Record<string, string> = {
   tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#/.#./#.#',
   dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
-  flames: '#.#/###/.#.', dial: '###/#../#.#', cog: '.#./#.#/.#.', key: '##./##./.##', six: '#.#/#.#/#.#', backArrow: '.#./##./.#.',
+  flames: '#.#/###/.#.', dial: '###/#../#.#', cog: '.#./#.#/.#.', key: '##./##./.##', six: '.##/#.#/##.', backArrow: '.#./##./.#.',
 };
 /** The colour of boon `id`'s light and mark. */
 export const boonCol = (id: string): string => { const b = W.D.well.boons[id]; return (b?.branch && BRANCH_COL[b.branch]) || GOLD; };

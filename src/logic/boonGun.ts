@@ -4,7 +4,7 @@
 // `near` px in `life` s, every machine skill's cooldown is `time` s less) and 拧紧 (a machine wound by a 后跳 or 前滚翻 fires one round as in 齐射,
 // × `mult`, no 重击). 双枪客: 满膛 (each of the `every` bullets after a 换弹 has a small one with it, a plain one) and 回马枪 (a 后跳 fires
 // `n` ahead, of the kind loaded). Their hits are 跟出来的, counted under the boon (logic/boonHits.ts boonHit).
-import { W, sfx } from './state';
+import { game, W, sfx } from './state';
 import { ROOM } from './consts';
 import { afflict } from './afflict';
 import { boonOn, boonTally } from './boons';
@@ -25,9 +25,9 @@ const FIRE = '#ff8a2a', STONE = '#8a8a9c';
 export interface Embers { x: number; y: number; r: number; ry: number; left: number; next: number }
 /** 备件's cog: s since it fell; it is down after a hop. */
 export interface Cog { x: number; y: number; t: number; dir: number }
-export const boonGn = { embers: [] as Embers[], cogs: [] as Cog[], /** 满膛: bullets left that have one with them, and which side the next goes */ pair: 0, side: 1, /** 回马枪: the 后跳 under way, how many have gone */ cast: -1, shot: 0 };
+export const boonGn = { embers: [] as Embers[], cogs: [] as Cog[], /** 满膛: bullets left that have one with them, and which side the next goes */ pair: 0, side: 1, /** 回马枪: the 后跳 under way, how many have gone */ cast: -1, shot: 0, /** where its muzzle was at each shot, game time (the picture's arc) */ arc: [] as { x: number; y: number; at: number }[] };
 /** A new run; a new room (`keep`): 满膛's bullets come along, what is on the floor stays behind. */
-export function resetBoonGun(keep = false): void { Object.assign(boonGn, { embers: [], cogs: [], cast: -1, shot: 0, ...(keep ? {} : { pair: 0, side: 1 }) }); }
+export function resetBoonGun(keep = false): void { Object.assign(boonGn, { embers: [], cogs: [], cast: -1, shot: 0, arc: [], ...(keep ? {} : { pair: 0, side: 1 }) }); }
 
 /** 余温: 排热冲击 went off, as far as `r` by `ry` px (logic/heat.ts). */
 export function boonEmbers(h: Hero, r: number, ry: number): void {
@@ -81,10 +81,10 @@ export function boonGunTick(dt: number): void {
     boonGn.cogs = boonGn.cogs.filter((c) => c.t < b.life);
   }
   if (h && !h.dead && h.state === 'move' && h.mkey === 'back' && boonOn('partingShot') && branchData()?.core?.ammo) {
-    const b = B('partingShot'); if (boonGn.cast !== h.cast) { boonGn.cast = h.cast; boonGn.shot = 0; }
+    const b = B('partingShot'); if (boonGn.cast !== h.cast) { boonGn.cast = h.cast; boonGn.shot = 0; boonGn.arc = []; }
     while (boonGn.shot < b.n && h.mt >= b.at + boonGn.shot * b.gap - 1e-9) {
       if (!boonGn.shot++) boonTally('partingShot'); // (getting out of the way is not striking: no move number, as 双弹舱's ring)
-      fire(h, 'partingShot', b, 0, heroAmmo(), -1); flash(h, 8, [22, 24 - boonGn.shot * 3]); sfx('gun');
+      fire(h, 'partingShot', b, 0, heroAmmo(), -1); boonGn.arc.push({ x: h.x + h.face * 24, y: h.y - h.z - 25, at: game.atime }); flash(h, 8, [22, 24 - boonGn.shot * 3]); sfx('gun');
     }
   }
 }
