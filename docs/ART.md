@@ -160,6 +160,7 @@
 **重火器外骨骼**（重炮手的觉醒「天降重装」，穿在主角身上，整个约 58 高、46 宽，只在变身的 25 秒里）
 - 三点：一副敞着的铁架子从背后抱住主角，主角的头发、红围巾和胸口的印记都露在外面；左右各两条粗机械臂，举着加农炮、六管加特林、喷火器和迫击炮；脚底和背后四个喷口，往下喷灯火橙的火，人离地 4 像素。
 - 其余：来的时候是一只铆着铁条的大箱子，从画面顶上砸下来（0.3 秒），箱板往四面倒，架子自己合上；箱板上漆着奥托的烟斗标记。走的时候关节一节节松开，掉在地上，0.5 秒散掉。四条臂各指各的，开火的那一条往后坐。胸前一只大表盘就是热量，指针跟着走。它是主角的一部分，照主角的霸体、无敌画描边。
+- 落地（217）：加农炮从头后面伸出去，迫击炮竖在背后朝天，加特林和火焰喷射器低低地伸在身前，手里是两根短炮管；开火的火光从各自的炮口出。HUD 的图标是一块橙色铁甲伸出四条臂。
 - 配色：石墙灰、深靛的铁，黄铜铆钉，灯火橙的喷口和热量；主角印记的星光金映在胸架内侧。
 - EN：`open-frame heavy weapon exoskeleton worn by a young adventurer, four mechanical arms holding a cannon, a gatling gun, a flamethrower and a mortar, four rocket nozzles blasting downward, riveted iron and brass, a big pressure dial on the chest, the wearer's white hair and red scarf visible`
 
