@@ -516,7 +516,7 @@ body.portrait .trade .bag{max-height:none}
 .stCols>div{min-height:0;display:flex;flex-direction:column}.stCols h3{margin:2px 0 0}
 #ovStash .bag{flex:1 1 auto;min-height:0;max-height:none;margin-top:4px}
 #ovStash .bagTools{justify-content:center}
-#ovStash .tabs{display:none}
+#ovStash .tabs{display:none}#stashSort{display:inline-flex;align-items:center;gap:6px}
 #ovStash .tr.not .gi,#ovStash .tr.not .nm{opacity:.55}
 .stCols .bag button{white-space:nowrap}
 /* another page stored (BACKLOG 226): over everything, in nobody's way */
@@ -575,7 +575,7 @@ body.touch .keys .kb{display:none}
 /* short landscape screens: the shop and the forge take the full height under the system buttons, the list takes what is left */
 @media (max-height:500px) and (orientation:landscape){
  body[data-bg=town] :is(#ovShop,#ovForge,#ovStash){align-items:stretch;padding-top:max(56px,env(safe-area-inset-top));padding-bottom:6px}
- body[data-bg=town] :is(#ovShop,#ovForge,#ovStash) .panel{max-height:100%}#ovStash .panel{padding:8px 14px}#ovStash :is(.tHead,.say){display:inline-flex}
+ body[data-bg=town] :is(#ovShop,#ovForge,#ovStash) .panel{max-height:100%}#ovStash .panel{padding:8px 14px}#ovStash .panel{display:grid;grid-template:"head say" auto "tools tools" auto "cols cols" minmax(0,1fr) "note back" auto/1fr 1fr;column-gap:12px;align-items:center}#ovStash .tHead{grid-area:head;justify-content:flex-end}#ovStash .say{grid-area:say;text-align:left}#ovStash .bagTools{grid-area:tools}#ovStash .stCols{grid-area:cols;align-self:stretch}#ovStash #stashNote{grid-area:note;margin:0}#ovStash .panel>.row{grid-area:back;justify-content:flex-start;margin:4px 0 0}
  .trade .tPane{flex:1 1 auto}
  .trade .bag{flex:1 1 auto;min-height:0;max-height:none}
  .trade .say{margin:2px 0;font-size:13px}
