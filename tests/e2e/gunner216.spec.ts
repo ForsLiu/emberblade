@@ -36,7 +36,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
   await stand(page, 100); await pressSkill(page, 'twinRun', tap); await shot(page, `h.mkey === 'twinRun' && h.mt > 0.3`, `216_${tag}_run`); await idle(page); expect(await dmg(page, 'twinRun')).toBeGreaterThan(0);
   for (const a of ['fire', 'glue', 'burst', 'pierce', 'bounce']) {
     await page.evaluate((x) => window.__game.ammo(x), a); await stand(page, 170); const n = await dmg(page, 'deadeye'), up = await hold('deadeye'); if (a === 'fire') await shot(page, `h.state === 'charge' && E.state().charge?.p > 0.5`, `216_${tag}_aim`);
-    await shot(page, `h.state === 'charge' && E.state().charge?.full`, `216_${tag}_full`); await up(); await shot(page, `h.mkey === 'deadeye' && E.projs.every((p) => p.look !== 'snipe') && h.mt > 0.1`, `216_${tag}_${a}`); await expect.poll(() => dmg(page, 'deadeye')).toBeGreaterThan(n); await idle(page);
+    await shot(page, `h.state === 'charge' && E.state().charge?.p >= 1`, `216_${tag}_full`); await up(); await shot(page, `h.mkey === 'deadeye' && E.projs.every((p) => p.look !== 'snipe') && h.mt > 0.1`, `216_${tag}_${a}`); await expect.poll(() => dmg(page, 'deadeye')).toBeGreaterThan(n); await idle(page);
   }
   if (!tap) { await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await page.hover('#skList [data-row="deadeye"] .tipName'); await expect(page.locator('#skillTip')).toContainText('瞄满时，子弹的效果放大。'); await page.screenshot({ path: `${SHOTS}/216_${tag}_skills.png` }); }
   expect(errors).toEqual([]); await ctx.close();

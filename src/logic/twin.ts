@@ -49,13 +49,15 @@ export function danceOut(e: Hero, h: MeleeHit): void {
   dust(e.x, e.y, 10); sfx('gunHeavy');
 }
 
+/** How high he holds it, down on his knee, px: where the line he aims along runs too (render/gunner.ts drawAim). */
+const LOW = 17;
 /** 致命一枪 (BACKLOG 216) leaves the gun as bullet `p`; `full`: aimed full. */
 export function snipeOut(e: Hero, p: WaveProj, full: boolean): void {
-  p.look = 'snipe'; if (full) p.full = true;
-  flash(e, full ? 13 : 9); dust(e.x - e.face * 8, e.y, full ? 8 : 4); shake(full ? 5 : 3); sfx('snipe');
+  p.look = 'snipe'; p.z = LOW; if (full) p.full = true;
+  flash(e, full ? 13 : 9, [24, LOW]); dust(e.x - e.face * 8, e.y, full ? 8 : 4); shake(full ? 5 : 3); sfx('snipe');
 }
 /** Its thin straight line, left behind it a step at a time. */
 export function snipeTrail(p: WaveProj, dx: number): void {
   const life = p.full ? 0.26 : 0.16, col = tint() ?? STAR, y = p.y;
-  W.parts.push({ t: 'streak', x: p.x - dx, y, z: p.z, x1: p.x, life, max: life, col }); if (p.full) W.parts.push({ t: 'streak', x: p.x - dx, y, z: p.z + 1, x1: p.x, life: life * 0.6, max: life * 0.6, col: STAR });
+  W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z, x1: p.x, life, max: life, col }); if (p.full) W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z + 1, x1: p.x, life: life * 0.6, max: life * 0.6, col: STAR });
 }
