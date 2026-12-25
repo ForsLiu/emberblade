@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 162 (SPEC M6 3.): 天洞, open to players since BACKLOG 167: from a save of before (观星台 beaten, no `well.open`) 捞星 and 探底
 // stay open and the third group's real button walks in.
@@ -29,7 +29,7 @@ const only = (page: Page, dx: number): Promise<void> => page.evaluate((d) => {
   Object.assign(m, { x: 400 + d, y: 222, state: 'idle', st: 0, inv: 0, cd: 0, hp: m.maxHp });
 }, dx);
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], [...SECOND, 'blood'], [...THIRD, 'rune']] as const) {
   test(`${tag}: 天洞 on the select screen of an old save; its two rooms, 墨影 and the scenery (${branch})`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);

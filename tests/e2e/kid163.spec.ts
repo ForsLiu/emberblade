@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, departTo, newMobilePage, openGame, press, pressSkill, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, pressSkill, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 163 (SPEC M6 4.): 影子碎片. 旧矿坑's first room is fought clear, the 影子孩子 comes out of the corner by the way in,
 // the hero shows it three different skills with real keys (real touch buttons on the phones) and it runs into their
@@ -30,7 +30,7 @@ async function clearRoom(page: Page): Promise<void> {
 }
 
 for (const [tag, vp, mobile, branch, skills] of [
-  ['d', VIEWPORTS.desktop, false, 'saint', ['rise', 'rift', 'arc']], ['l', VIEWPORTS.landscape, true, 'blood', ['rise', 'cleave', 'arc']], ['p', VIEWPORTS.portrait, true, 'rune', ['rise', 'iceCircle', 'arc']],
+  ['d', VIEWPORTS.desktop, false, 'saint', ['rise', 'rift', 'arc']], [...SECOND, 'blood', ['rise', 'cleave', 'arc']], [...THIRD, 'rune', ['rise', 'iceCircle', 'arc']],
 ] as const) {
   test(`${tag}: 旧矿坑's 影子孩子 learns three skills shown with real presses (${branch})`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

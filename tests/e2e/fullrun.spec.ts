@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearBest, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SECOND, SHOTS, THIRD, tryMasters, VIEWPORTS, walkTo, wearBest, wearFromBag } from './helpers';
 
 // BACKLOG 100 — the M3.6 gate (SPEC “M3.6 验收·自动”, first item): in 黄铜大厅, once 剑气斩's star core is absorbed, the
 // real key (touch button) of its slot casts it at the training post; before 拜师 all six basic skills (裂骨斩, 冰魂阵,
@@ -191,8 +191,8 @@ async function levelFor(page: Page, i: number, tap: boolean, legs: Leg[], shot: 
 
 const RUNS = [
   { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 101, name: '阿星', sit: true, letter: 'cut', branch: 'blood' },
-  { tag: 'm_land', vp: VIEWPORTS.landscape, tap: true, seed: 202, name: '小灯', sit: false, letter: 'kept', branch: 'rune' },
-  { tag: 'm_port', vp: VIEWPORTS.portrait, tap: true, seed: 303, name: '星火', sit: false, letter: 'cut', branch: 'saint' },
+  { tag: SECOND[0], vp: SECOND[1], tap: SECOND[2], seed: 202, name: '小灯', sit: false, letter: 'kept', branch: 'rune' },
+  { tag: THIRD[0], vp: THIRD[1], tap: THIRD[2], seed: 303, name: '星火', sit: false, letter: 'cut', branch: 'saint' },
 ] as const;
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {

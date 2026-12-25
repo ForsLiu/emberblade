@@ -18,6 +18,14 @@ export const VIEWPORTS = {
   portrait: { width: 390, height: 844 },
 } as const;
 
+/**
+ * The second and third run of a test that plays another branch, ending or choice each time: tag, screen, touch. On the
+ * desktop too while the phones are paused (the project's owner, 2026-12-25; BACKLOG 233). The phones back: here
+ * ['l', VIEWPORTS.landscape, true] and ['p', VIEWPORTS.portrait, true], and out with `grepInvert` in playwright.config.ts.
+ */
+type Screen = readonly [tag: string, vp: { readonly width: number; readonly height: number }, touch: boolean];
+export const SECOND: Screen = ['d2', VIEWPORTS.desktop, false], THIRD: Screen = ['d3', VIEWPORTS.desktop, false];
+
 /** Collects console errors and page errors; tests assert the list stays empty. */
 export function collectErrors(page: Page, tag = ''): string[] {
   const errors: string[] = [];

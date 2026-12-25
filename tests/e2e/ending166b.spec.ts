@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 import { choice, handOf } from './shadowHand';
 
 // BACKLOG 166b (SPEC M6 8., docs/ART.md 你的影子 倒下以后, 《归天》《斩影》《新月》): 你的影子 falls to a real blow; three seconds of
@@ -16,7 +16,7 @@ const freezeWhen = (page: Page, cond: string): Promise<void> => page.evaluate((q
 }), cond);
 const thaw = (page: Page): Promise<void> => page.evaluate(() => { window.__game.game.frozen = false; });
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) for (const end of ['cut', 'star', 'moon'] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], [...SECOND, 'blood'], [...THIRD, 'rune']] as const) for (const end of ['cut', 'star', 'moon'] as const) {
   test(`${tag}: the last blow on 你的影子 (${branch}): mashing decides nothing, then ${end} by real keys`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `), { atk, strike } = await handOf(ctx, page, mobile);

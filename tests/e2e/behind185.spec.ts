@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 
 // BACKLOG 185 (SPEC M7 验收“遮挡”): the hero 10 px behind somebody big and at most 12 px to either side. The game is frozen and the
 // canvas read with and without the hero (`dbg.noHero`, render only): of the hero's own silhouette (read the same way with the
@@ -74,7 +74,7 @@ for (const part of [0, 1, 2]) test(`d: behind every boss, 夜罚者, 星骸魔�
   expect(errors).toEqual([]);
 });
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) test(`${tag}: behind 你的影子, and as it kneels with the three spots lit (${branch})`, async ({ browser }) => {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], [...SECOND, 'rune'], [...THIRD, 'saint']] as const) test(`${tag}: behind 你的影子, and as it kneels with the three spots lit (${branch})`, async ({ browser }) => {
   const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
   const errors = collectErrors(page, `${tag} `); await load(page, mobile, branch);
   await toBoss(page, 10); await pose(page); await check(page, `${tag} shadow`); await page.screenshot({ path: `${SHOTS}/${tag}_185_shadow.png` });

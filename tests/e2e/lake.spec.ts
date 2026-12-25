@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS } from './helpers';
 import { lakeByHand } from './lakeHand';
 
 // BACKLOG 113 (SPEC M4 9., 验收 “镜湖”): from a save just back from 审判庭地牢 (the 第一章结尾 fixture moved on: eight
@@ -11,7 +11,7 @@ import { lakeByHand } from './lakeHand';
 // the 完美格挡, the awakening scene, the HUD's 觉醒 icon. The rules are in tests/unit/lake.test.ts and awake.test.ts.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune'], ['l', VIEWPORTS.landscape, true, 'saint'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune'], [...SECOND, 'saint'], [...THIRD, 'blood']] as const) {
   test(`${tag}: 镜湖 — the button, 奥娜, a 完美格挡, the awakening (${branch})`, async ({ browser }) => {
     test.setTimeout(240_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
