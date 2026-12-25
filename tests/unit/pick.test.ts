@@ -196,11 +196,11 @@ describe('黄铜大厅\'s first clear: where the result leads (SPEC M3.6 5., BAC
 
   it('the first clear\'s EXP reaching Lv 20: 训练场 then 镇门 (trainGate); staying at Lv 19: straight to 镇门', () => {
     expect(DEFAULT_DATA.dungeons[4].boss).toBe(trainData().pick.after);
-    expect(need(19)).toBeGreaterThan(F()); // Lv 19 with no EXP stays at 19
-    clearBrass(19, need(19) - F());
+    expect([need(18) <= F(), need(18) + need(19) > F()]).toEqual([true, true]); // Lv 18 with no EXP comes to 19 and stays there (BACKLOG 232: the first clear is worth a little more than Lv 19 needs)
+    clearBrass(19, Math.max(0, need(19) - F()));
     expect([save.lv, game.first, save.cleared]).toEqual([20, true, 5]);
     expect(canPick()).toBe(true); expect(resultNext()).toBe('trainGate');
-    clearBrass(19, 0);
+    clearBrass(18, 0);
     expect([save.lv, game.first, save.cleared]).toEqual([19, true, 5]);
     expect(canPick()).toBe(false); expect(resultNext()).toBe('gate');
   });
