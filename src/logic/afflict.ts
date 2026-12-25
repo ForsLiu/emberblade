@@ -82,6 +82,8 @@ export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) 
 /** How many slow layers `e` has (0 when not slowed). */
 export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 
+/** Takes ailment `k` off `e` (双弹舱's glue burnt up, BACKLOG 220). */
+export function delFx(e: Mon, k: Ailment): void { if (e.fx) delete e.fx[k]; }
 export const has = (e: Mon, k: Ailment): boolean => !!e.fx?.[k];
 /** Freeze or bind: the monster does not walk or act and its clock stops. */
 export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind');

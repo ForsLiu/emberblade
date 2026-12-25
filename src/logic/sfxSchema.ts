@@ -28,7 +28,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 217: 天降重装's box whistling down, and landing
   'suitFall', 'suitLand',
   // BACKLOG 219: 总动员's pack bursting open, its arcs, 总装巨像's fist
-  'muster', 'arc', 'fist'] as const;
+  'muster', 'arc', 'fist',
+  // BACKLOG 220: 双弹舱's two guns flung open, its glue going off, the shells of 弹雨 coming down
+  'chamber', 'gluePop', 'shells'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

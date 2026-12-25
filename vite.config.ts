@@ -26,7 +26,11 @@ const noStringKinds = {
   name: 'no-string-kinds', apply: 'build' as const,
   transform(code: string, id: string): { code: string; map: null } | undefined {
     if (!/zod\/v4\/classic\/schemas\.js$/.test(id.split('?')[0])) return undefined;
-    return { code: code.replace(/^    \w+\(params\) \{\n        return this\.check\((?:core\._\w+\(Zod\w+, params\)|iso\.\w+\(params\))\);\n    \},\n/gm, ''), map: null };
+    return { code: code.replace(/^    \w+\(params\) \{\n        return this\.check\((?:core\._\w+\(Zod\w+, params\)|iso\.\w+\(params\))\);\n    \},\n/gm, '')
+      // nor its checks no schema here uses, nor what keeps a parse from going round for ever in data that holds itself: JSON cannot (BACKLOG 220)
+      .replace(/^    (?:includes|startsWith|endsWith|lowercase|uppercase|trim|normalize|toLowerCase|toUpperCase|slugify)\([^)]*\) \{\n        return this\.check\(checks\.\w+\([^)]*\)\);\n    \},\n/gm, '').replace(/^    _ensureDefaultMemoizer\(\);\n/gm, '')
+      // nor the other ways to run one: only parse and safeParse are called
+      .replace(/^    (?:async )?(?:validate|encode|decode|safeEncode|safeDecode|safeParse)(?:Async)?(?:: (?:async )?function \w+)?\((?:data), params\) \{\n        return (?:await )?parse\.(?!safeParse\()\w+\(.*\);\n    \},\n/gm, '').replace(/^    (?:prefault|nonoptional|exactOptional|readonly|catch)\(\w*\) \{\n        return \w+\(.*\);\n    \},\n/gm, '').replace(/^    inst\._zod\.processJSONSchema = .*;\n/gm, ''), map: null };
   },
 };
 
@@ -34,6 +38,8 @@ export default defineConfig({
   plugins: [noJsonSchema, noStringKinds],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
+  // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)
+  build: { modulePreload: { polyfill: false } }, json: { stringify: false },
   // Written next to every error kept in the browser (src/ui/errors.ts)
   define: { __VERSION__: JSON.stringify(`${pkg.version}+${commit()}`) },
   test: {

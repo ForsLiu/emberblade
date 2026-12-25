@@ -1,10 +1,11 @@
 // 觉醒 on the HUD (BACKLOG 113, docs/ART.md 主角身上的增益, 技能栏): the leftmost icon of the hero's buff row, a size
 // bigger (9×9), with the whole seconds left after it — 血星 a small blood-red star, 统领降临 a ghost blue-white helmet with
-// a plume, 剑域 a ring of small white-gold swords, 天降重装 an iron frame with four arms, 总动员 a key in a cog; while the 解放 is still to come, dots of the branch colour blink round
+// a plume, 剑域 a ring of small white-gold swords, 天降重装 an iron frame with four arms, 总动员 a key in a cog, 双弹舱 two 弹巢; while the 解放 is still to come, dots of the branch colour blink round
 // it. The skill bar cell of the 觉醒技 takes the branch colour for its frame in the state and dims once released.
 import { game, W } from '../logic/state';
 import { awakeNow } from '../logic/awake';
 import { skillSpec } from '../logic/branch';
+import { ammoCol, kindsNow } from '../logic/ammo';
 import type { BranchId } from '../logic/data';
 import { cx, S } from './screen';
 
@@ -38,6 +39,9 @@ export function drawAwakeHud(x0: number, y0: number): number | null {
     for (let i = 0; i < 8; i++) { const t = (i * Math.PI) / 4; cx.fillStyle = INK; cx.fillRect(x + Math.cos(t) * 4.4 * u - u, y + Math.sin(t) * 4.4 * u - u, 2 * u, 2 * u); cx.fillStyle = col; cx.fillRect(x + Math.cos(t) * 4.2 * u - 0.6 * u, y + Math.sin(t) * 4.2 * u - 0.6 * u, 1.2 * u, 1.2 * u); }
     cx.strokeStyle = col; cx.lineWidth = 1.5 * u; cx.beginPath(); cx.arc(x, y, 3.4 * u, 0, Math.PI * 2); cx.stroke();
     cx.fillStyle = col; cx.fillRect(x - 2 * u, y - 2.2 * u, 4 * u, 2 * u); cx.fillRect(x - 0.5 * u, y - 0.4 * u, u, 2.8 * u); cx.fillStyle = INK; cx.fillRect(x - 1.2 * u, y - 1.6 * u, 0.8 * u, 0.8 * u); cx.fillRect(x + 0.4 * u, y - 1.6 * u, 0.8 * u, 0.8 * u);
+  } else if (school === 'pistol') {
+    // two 弹巢 side by side, the holes in each in the colour of what is in it (BACKLOG 220)
+    kindsNow().forEach((id, i) => { const u0 = x + (i ? 2.7 : -2.7) * u; cx.fillStyle = INK; cx.beginPath(); cx.arc(u0, y, 3.5 * u, 0, Math.PI * 2); cx.fill(); cx.fillStyle = col; cx.beginPath(); cx.arc(u0, y, 2.7 * u, 0, Math.PI * 2); cx.fill(); cx.fillStyle = INK; cx.fillRect(u0 - 1.7 * u, y - 1.7 * u, 3.4 * u, 3.4 * u); cx.fillStyle = ammoCol(id)!; for (const [a, b] of [[-1.3, -1.3], [0.2, -1.3], [-1.3, 0.2], [0.2, 0.2]]) cx.fillRect(u0 + a * u, y + b * u, 1.1 * u, 1.1 * u); });
   } else {
     // eight small swords pointing out round a ring
     for (let i = 0; i < 8; i++) {

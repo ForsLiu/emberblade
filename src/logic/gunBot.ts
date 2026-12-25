@@ -20,10 +20,11 @@ import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
 import { machinesOut, machinesUp, runsLow, woundTo } from './machines';
-import { heroAmmo, ammoSpec } from './ammo';
+import { heroAmmo, ammoSpec, kindsNow } from './ammo';
+import { chamberNow, kindsUsed } from './chamber';
 import { aimSwap, sinceSwap } from './swap';
 import { captiveWaits } from './props';
-import type { AmmoId, SkillKey } from './data';
+import { AMMO, type AmmoId, type SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
 
@@ -58,6 +59,7 @@ export function gunPick(h: Hero): SkillKey | null {
   const S = W.D.skills, L = lobOf('grenade');
   if (openPick(h, 'exosuit') || carpetPick(h)) return 'exosuit';
   if (openPick(h, 'muster') || colossusPick(h)) return 'muster';
+  if (openPick(h, 'twinChamber') || rainPick(h)) return 'twinChamber';
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
@@ -83,7 +85,7 @@ export function gunPick(h: Hero): SkillKey | null {
   return null;
 }
 
-/** 天降重装 (BACKLOG 217), 总动员 (BACKLOG 219): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
+/** 天降重装 (BACKLOG 217), 总动员 (BACKLOG 219), 双弹舱 (BACKLOG 220): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
 function openPick(h: Hero, k: SkillKey): boolean {
   if (awakeNow() || !ready(h, k)) return false;
   const B = W.D.skills[k].bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
@@ -98,6 +100,11 @@ function carpetPick(h: Hero): boolean {
 function colossusPick(h: Hero): boolean {
   const a = awakeNow(), s = W.D.skills.muster, C = s.unleash!.colossus!; if (a?.key !== 'muster' || a.released || !inBar('muster')) return false;
   return (machinesOut().filter((q) => q.M.kind !== 'windup').length >= s.bot!.up || a.left < s.bot!.left) && ahead(h, 0, C.reach, C.depth).length > 0;
+}
+/** 弹雨 (BACKLOG 220): once `kinds` kinds of bullet have been used, or under `left` s of the state are left, with somebody about. */
+function rainPick(h: Hero): boolean {
+  const a = awakeNow(), B = W.D.skills.twinChamber.bot!; if (!chamberNow() || a!.released || !inBar('twinChamber')) return false;
+  return (kindsUsed().size >= B.kinds || a!.left < B.left) && ahead(h, -B.near, B.near, Infinity).length > 0;
 }
 /** 超载 now: `up` machines or more are out, `near` of them have somebody within their blast. */
 function overloadPays(): boolean {
@@ -135,6 +142,8 @@ function ammoPick(h: Hero): boolean {
   else if (all.some((e) => all.filter((o) => near(e, o, C.burst.blast.r + o.w / 2)).length >= B.crowd - 1)) to = 'burst';
   else if (all.some((e) => all.some((o) => near(e, o, C.bounce.reach)))) to = 'bounce';
   else if (all.length === 1 && (all[0].kind === 'boss' || all[0].kind === 'post' || isElite(all[0]))) to = now === 'fire' ? 'pierce' : 'fire';
+  // 双弹舱 (BACKLOG 220): two at once, so what would suit is likely in already: then one not used yet this 觉醒
+  if (chamberNow() && all.length && !awakeNow()!.released && (!to || kindsNow().includes(to))) to = AMMO.find((a) => !kindsUsed().has(a)) ?? to;
   if (!to || to === now || !ammoSpec(to)) return false;
   aimSwap(to); return true;
 }

@@ -16,7 +16,7 @@ test('the nine milestones\' saves: 继续 leads to 落星镇, the original text 
     await expect(page.locator('#tNote'), f).toBeHidden();
     await page.click('#tCont'); await expect(page.locator('#ovTown'), f).toHaveClass(/show/);
     await page.evaluate(() => window.__game.addGold(1)); // something to store
-    expect(JSON.parse((await get(page, ROSTER))!).v, f).toBe(15);
+    expect(JSON.parse((await get(page, ROSTER))!).v, f).toBe(16);
     if (f === 'v4') expect(await get(page, `${ROSTER}-v4`), f).toBeNull(); // a light step keeps no copy (SPEC M8 5.)
     else if (storage[ROSTER]) expect(await get(page, `${ROSTER}-v${JSON.parse(storage[ROSTER]).v ?? 0}`), f).toBe(storage[ROSTER]); else expect(await get(page, 'ember-trial-save'), f).toBe(storage['ember-trial-save']);
   }

@@ -100,7 +100,8 @@ import { boonBr } from './logic/boonBranch';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
 import { device } from './logic/padKeys';
 import { swapOpen, type PickId } from './logic/swap';
-import { heroAmmo, setAmmo } from './logic/ammo';
+import { heroAmmo, kindsNow, setAmmo } from './logic/ammo';
+import { bubblesNow, kindsUsed, rainNow } from './logic/chamber';
 import { AMMO, DIFF_IDS, WEAPONS, type AmmoId, type DiffId, type WeaponId } from './logic/data';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
@@ -161,7 +162,7 @@ function state() {
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
-    awake: awakeInfo(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
+    awake: awakeInfo(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, kinds: kindsNow(), used: [...kindsUsed()], glue: bubblesNow().length, rain: rainNow() && { n: rainNow()!.n, i: rainNow()!.i } /* 双弹舱 (BACKLOG 220) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
     choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen
     shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
