@@ -1,7 +1,7 @@
 // Character slots (BACKLOG 60): every character keeps its own save (name, class, branch, progress and flags, bag, gold,
 // falls); settings such as mute are global. The live `save` is the current character's; `storeCurrent` copies it back
 // into its slot. Storage itself (localStorage) is ui/persist.ts, so this runs in Node.
-import { newSave, save, W, type Save } from './state';
+import { newSave, save, W, type BagEntry, type Save } from './state';
 import { savedLv } from './level';
 import { fixSave } from './gear';
 import { fixBranch } from './branch';
@@ -16,21 +16,30 @@ import type { OwnKeys } from './keys';
 import type { Volumes } from './data';
 
 /** What is stored: one save per slot (null = empty), when each was last played (ms), the last one played, global mute. */
-export interface Roster { /** The version of what is stored (BACKLOG 189, logic/saveVersion.ts). */ v: number; slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean; settings: Settings }
+export interface Roster { /** The version of what is stored (BACKLOG 189, logic/saveVersion.ts). */ v: number; slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean; settings: Settings;
+  /** 公会仓库 (BACKLOG 226, logic/stash.ts): pieces no character has, for any of them. */ stash: BagEntry[];
+  /** How often it was written: a page finding another number stored than its own knows another page wrote since (ui/persist.ts). */ rev: number }
 /** The settings page's (BACKLOG 174), for the whole machine: the volumes set, the keys changed (logic/keys.ts); what is missing is the default. */
 export interface Settings { vol: Partial<Volumes>; keys: OwnKeys }
 
 /** The stored roster, and the slot the live save belongs to (null: none picked yet, e.g. on a fresh title screen). */
 /** `data` starts empty (no slots) until ui/persist.ts loads the stored roster, sized by data/hero.json `slots`. */
-export const roster: { data: Roster; cur: number | null } = { data: { v: SAVE_VERSION, slots: [], at: [], last: null, mute: false, settings: { vol: {}, keys: {} } }, cur: null };
+export const roster: { data: Roster; cur: number | null } = { data: { v: SAVE_VERSION, slots: [], at: [], last: null, mute: false, settings: { vol: {}, keys: {} }, stash: [], rev: 0 }, cur: null };
 
 export const slotCount = (): number => W.D.hero.slots;
-export function emptyRoster(n = slotCount()): Roster { return { v: SAVE_VERSION, slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false, settings: { vol: {}, keys: {} } }; }
+export function emptyRoster(n = slotCount()): Roster { return { v: SAVE_VERSION, slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false, settings: { vol: {}, keys: {} }, stash: [], rev: 0 }; }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** A slot holds a character once its game has been started (reached 落星镇); a slot left mid-naming counts as empty. */
 export const filled = (r: Roster, i: number): boolean => !!r.slots[i]?.started;
+
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+/** The pieces of a stored 公会仓库: as fixSave does with a bag, one the game does not know is left out. */
+export function readStash(v: unknown): BagEntry[] {
+  return (Array.isArray(v) ? v as unknown[] : []).flatMap((o) => (isObj(o) && Number.isInteger(o.id) && W.D.equipment[o.id as number]
+    ? [{ id: o.id as number, lv: Math.min(W.D.enhance.max, count(o.lv)), fails: count(o.fails), new: o.new === true, lock: false }] : []));
+}
 
 /** Reads stored roster data (already of this version, logic/saveVersion.ts), tolerating anything: slots padded or cut to the slot count, bad entries dropped. */
 export function readRoster(v: unknown): Roster {
@@ -44,6 +53,7 @@ export function readRoster(v: unknown): Roster {
   if (typeof v.last === 'number' && Number.isInteger(v.last) && v.last >= 0 && v.last < r.slots.length) r.last = v.last;
   r.mute = v.mute === true;
   if (isObj(v.settings)) r.settings = { vol: isObj(v.settings.vol) ? { ...v.settings.vol } : {}, keys: isObj(v.settings.keys) ? { ...v.settings.keys } as OwnKeys : {} }; // (each value is checked when put to use: withVolumes, useKeys)
+  r.stash = readStash(v.stash); r.rev = count(v.rev);
   return r;
 }
 

@@ -13,13 +13,14 @@ import { ui } from './uiState';
 import { showOv, startGame, startWellRun, syncSkillNames } from './overlays';
 import { showWell, wellButton } from './well';
 import { wellShown, wellTest } from '../logic/well';
-import { showBook, showForge, showShop, statVars } from './town';
+import { showBook, showForge, showShop, showStash, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { shown, unlocked } from '../logic/rooms';
 import { ch2Shown, chapterDungeons } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
+import { stashShown } from '../logic/stash';
 import { cleanName, PEOPLE, STORY } from '../logic/story';
 import { settleChoice, startGate, startLake, startTrain, startYard } from '../logic/flow';
 import { arriveTown, leaveTown } from '../logic/town';
@@ -109,6 +110,7 @@ export function toTown(): void {
   const open = forgeOpen(), shop = shopOpen();
   $<HTMLButtonElement>('bForgePanel').disabled = !open; $<HTMLButtonElement>('bShop').disabled = !shop;
   $('townNote').textContent = open ? '' : TXT.forgeClosed; $('shopNote').textContent = shop ? '' : TXT.shop.closed;
+  $('bStash').hidden = !stashShown(); // 公会仓库 (BACKLOG 226)
   $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
   // 镜湖 (BACKLOG 113): 玛格 back and not awake yet; greyed below Lv 35 with the level it needs
   const lake = $<HTMLButtonElement>('bLake'); lake.hidden = !lakeShown(); lake.disabled = !lakeOpen();
@@ -205,6 +207,7 @@ export function sceneAct(a: string): boolean {
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'shopPanel': if (shopOpen()) showShop(); return true;
+    case 'stash': showStash(); return true;
     case 'credits': toCredits(); return true; // 继续 on the result of an ending seen for the first time (BACKLOG 167)
     case 'creditsFast': for (const m of $('ovCredits').getAnimations({ subtree: true })) m.playbackRate = 6; return true;
     case 'gate': toGate(); return true;

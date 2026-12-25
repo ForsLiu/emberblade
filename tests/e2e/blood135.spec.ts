@@ -4,7 +4,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // BACKLOG 135 (SPEC M5 8., docs/ART.md 套装和史诗的特效): 血刃 in the 修炼场 in 血誓部 and 狼牙, by the real keys (the touch
 // buttons on a phone): 暴走 three times — three layers, "×3" right of the maw; 鲜血链接 — three blood lines, a sip running
 // back along each; 夺血 with 饿狼 — three hands; 夺血 with 饮血者 — the ring of blood. The numbers are checked in
-// tests/unit/sets135.test.ts; the screenshots are for looking at.
+// tests/sim/sets135.test.ts; the screenshots are for looking at.
 
 const OATH = ['血誓部的熊皮甲', '血誓部的毛皮裤', '血誓部的骨盔', '血誓部的雪地靴', '血誓部的缠血绷带'];
 const FANG = ['狼牙手串', '头狼的牙坠', '狼牙骨戒'];

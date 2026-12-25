@@ -27,7 +27,7 @@ import { monName } from '../logic/rooms';
 import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { DATA_KEY, stored, writeSettings } from './persist';
+import { DATA_KEY, onOther, stored, writeSettings } from './persist';
 import { renderSettings, syncKeyWords, syncSound } from './settings';
 import { fillWords } from '../logic/padKeys';
 import { dataReplaced, toggleTune } from './tune';
@@ -73,12 +73,22 @@ export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard
 
 /** The title's last line: what is wrong with the storage (BACKLOG 189). Characters of a newer game cannot be played, nor new ones made beside them. */
 function syncSaveNote(): void {
-  const n = stored.note, newer = n === 'newer', e = $('tNote'); e.hidden = !n; e.textContent = n ? TXT.saveNote[n] : '';
+  const n = stored.note, newer = n === 'newer', e = $('tNote'); e.hidden = !n; e.textContent = n === 'other' ? TXT.saveOther.join('') : n ? TXT.saveNote[n] : '';
   if (newer) $('tCont').hidden = false; // both there, both greyed
   $('tMeta').hidden = newer; // (it would speak of a character that is not theirs)
   for (const id of ['tCont', 'tNew']) $<HTMLButtonElement>(id).disabled = newer;
   if (n === 'bad') stored.note = null; // said once
 }
+
+/** Another page stored since (BACKLOG 226, docs/STORY.md 两个标签页): said over whatever is on, once, for a while; the title goes on saying it. */
+export function installOtherPage(): void {
+  onOther.tell = () => {
+    const e = $('otherPage'); e.replaceChildren(...TXT.saveOther.map((t) => { const s = document.createElement('span'); s.textContent = t; return s; }));
+    e.hidden = false; setTimeout(() => { e.hidden = true; }, OTHER_MS);
+  };
+}
+/** How long it stands (ms). */
+const OTHER_MS = 12_000;
 
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {

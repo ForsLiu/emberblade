@@ -13,7 +13,7 @@ import { stopWaiting } from './settings';
 /** What can have the focus. (The skill page's slots and learned skills are not buttons: they are picked up and put down.) */
 const CAN = 'button,select,input[type=range],[role=button],#skBar [data-slot],#skList [data-drag]';
 /** Where the focus starts on a panel, when not on its highlighted button. */
-const START: Record<string, string> = { ovEquip: '#eqBag button', ovSkills: '#skList [data-drag]', ovSettings: '#stTabs .on', ovForge: '#fTabForge', ovShop: '#shTabSell', ovWell: '#wlRows button:not(:disabled)' };
+const START: Record<string, string> = { ovEquip: '#eqBag button', ovSkills: '#skList [data-drag]', ovSettings: '#stTabs .on', ovForge: '#fTabForge', ovShop: '#shTabSell', ovStash: '#ovStash .bag button:not(:disabled)', ovWell: '#wlRows button:not(:disabled)' };
 /** B presses the first of these that shows. */
 const BACK = ['#smNo', '#cfNo', '#wqStay', '#pkNo', '#pkBack', '[data-act="resume"]', '[data-act="panelBack"]', '[data-act="back"]', '[data-t="back"]'];
 /** Sells or breaks everything shown: the focus is only ever moved there by hand. */
@@ -93,7 +93,7 @@ export function moveFocus(d: Dir): void {
   const mine = at ? scrollers(at, p) : [], all = choices(p).filter((e) => e !== at && scrollers(e, p).every((s) => mine.includes(s) || meets(boxOf(s), boxOf(e))));
   // up and down go through the list it is in to its end before anything beside or below the list
   const inner = mine.length && (d === 'up' || d === 'down') ? all.filter((e) => mine[0].contains(e)) : [];
-  for (const l of [inner, all]) { const i = at ? nextBox(navBox(at), l.map(navBox), d, p.id === 'ovEquip') : l.length ? 0 : -1; if (i >= 0) { mark(l[i]); see(l[i]); return; } }
+  for (const l of [inner, all]) { const i = at ? nextBox(navBox(at), l.map(navBox), d, p.id === 'ovEquip' || p.id === 'ovStash') : l.length ? 0 : -1; if (i >= 0) { mark(l[i]); see(l[i]); return; } }
   if (d === 'left' || d === 'right') return;
   // nothing further that way: what is long is read by scrolling
   for (const s of [...mine, p.querySelector<HTMLElement>('.panel'), ...p.querySelectorAll<HTMLElement>('.panel *')]) {

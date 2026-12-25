@@ -17,7 +17,7 @@ import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
 import { timed } from './render/perf';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
-import { setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
+import { installOtherPage, setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { readPad } from './ui/pad';
@@ -50,7 +50,7 @@ function boot(): void {
   document.body.classList.toggle('desktop', params.has('desktop')); // the Windows build's window (desktop/main.js, BACKLOG 193): 退出游戏, its own line on the title
   const storedIssues = loadStoredData();
   if (storedIssues.length) showDataError('保存在这个浏览器里的修改数据有错，已改用默认数据（在“修改数据”里点“恢复默认”可以清掉它）：', storedIssues, false);
-  loadSave(); applySettings();
+  installOtherPage(); loadSave(); applySettings();
   hooks.sfx = (n, o) => Sfx.play(n, o);
   hooks.writeSave = writeSaveToStorage;
   hooks.moveStarted = followMove;

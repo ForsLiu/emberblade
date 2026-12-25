@@ -161,7 +161,7 @@ describe('learning them', () => {
   it('补学, from version 5 and all the way from the 枪手 of version 4; once', () => {
     const bar = ['kick', 'scatter', ...Array(12).fill(null)], g = { cls: 'gunner', lv: 2, cleared: 0, bar, fresh: [] }; expect(one(g)).toEqual(g);
     expect(one({ ...g, lv: 14, cleared: 4 })).toEqual({ ...g, lv: 14, cleared: 4, bar: ['kick', 'scatter', ...NEW, ...Array(8).fill(null)], fresh: NEW });
-    const sw = { cls: 'swordsman', lv: 30, cleared: 7, bar, fresh: [] }; expect(one(sw)).toEqual(sw); expect(keepsCopy(4)).toBe(false); expect(keepsCopy(5)).toBe(false); expect(keepsCopy(3)).toBe(true);
+    const sw = { cls: 'swordsman', lv: 30, cleared: 7, bar, fresh: [] }; expect(one(sw)).toEqual(sw); expect(keepsCopy(4, 19)).toBe(false); expect(keepsCopy(5, 19)).toBe(false); /* (19 → 20 keeps one, BACKLOG 226) */ expect(keepsCopy(3)).toBe(true);
     const r = JSON.parse((JSON.parse(fs.readFileSync('tests/fixtures/saves/v4.json', 'utf8')) as { storage: Record<string, string> }).storage['ember-trial-roster']), now = upgrade(r, 4), s = (now.slots as { bar: string[]; fresh: string[] }[])[0];
     expect(now.v).toBe(SAVE_VERSION); expect(s.fresh).toEqual(['grenade', 'fanfire', 'spinKick', 'bigShot', 'windup']); expect(upgrade(now, SAVE_VERSION)).toEqual(now);
     game.dojo = null; Object.assign(save, JSON.parse(JSON.stringify(s))); fixSave(); expect(save.bar).toEqual(s.bar); expect(save.fresh).toEqual(s.fresh);

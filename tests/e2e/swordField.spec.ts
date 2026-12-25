@@ -6,7 +6,7 @@ import { collectErrors, press, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // 剑域 opens (a ring of small white-gold swords); a 横斩 with 巨剑 sends a 巨剑 sword; 换剑 to 太刀, 双刀 and 光剑 each sends
 // four of the new weapon's; the 解放 万剑齐发 sends what the state sent, from a row of sword shadows at the top; a second
 // state with a huge store shows the bundles. The game is frozen and stepped one frame at a time so each screenshot
-// catches its moment. The rules are in tests/unit/swordField.test.ts; the screenshots are for looking at.
+// catches its moment. The rules are in tests/sim/swordField.test.ts; the screenshots are for looking at.
 
 const step = async (page: Page, n = 1): Promise<void> => {
   for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }

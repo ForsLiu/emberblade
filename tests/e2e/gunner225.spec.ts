@@ -55,8 +55,10 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cann
     await page.evaluate((u) => { window.__game.uses(u); if (window.__game.state().lv < 42) window.__game.level(42); }, USES[branch] as Record<string, number>);
     await departTo(page, 10, tap); await expect.poll(async () => (await st(page)).mode).toBe('play'); await fastFights(page); await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(2); G.auto(true, { style: 'fast' }); });
     await expect.poll(async () => (await st(page)).shadow?.copies ?? null, { timeout: 20_000 }).toEqual(Object.keys(USES[branch]).slice(0, 3));
-    await expect.poll(() => page.evaluate(() => { const s = window.__game.stats().shadow as E, b = window.__game.game.boss; if (b.hp < b.maxHp * 0.3) b.hp = b.maxHp * 0.4; return Object.values(s as Record<string, { starts: number }>).reduce((n, m) => n + m.starts, 0); }), { timeout: 60_000 }).toBeGreaterThan(5); await pic('shadow');
-    await page.evaluate(() => { const b = window.__game.game.boss; b.hp = Math.min(b.hp, 1); });
+    // its HP held up every frame: looked after only when polled, a 发条师 beat it between two looks, before its sixth move (CI, PR 251)
+    await page.evaluate(() => { const w = window as E; w.__hold = true; const f = (): void => { if (!w.__hold) return; const b = window.__game.game.boss; if (b && b.hp < b.maxHp * 0.5) b.hp = b.maxHp * 0.6; requestAnimationFrame(f); }; f(); });
+    await expect.poll(() => page.evaluate(() => { const s = window.__game.stats().shadow as E; return Object.values(s as Record<string, { starts: number }>).reduce((n, m) => n + m.starts, 0); }), { timeout: 60_000 }).toBeGreaterThan(5); await pic('shadow');
+    await page.evaluate(() => { (window as E).__hold = false; const b = window.__game.game.boss; b.hp = Math.min(b.hp, 1); });
     await expect.poll(async () => !!(await choice(page)), { timeout: 60_000, intervals: [50] }).toBe(true); await page.evaluate(() => window.__game.auto(false));
     await expect.poll(async () => { const c = await choice(page); return c.phase === 'lit' && c.t > 0.7; }, { timeout: 30_000 }).toBe(true); await pic('lit');
     await (await handOf(ctx, page, tap)).strike(end); await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 20_000 });

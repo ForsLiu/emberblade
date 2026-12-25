@@ -36,7 +36,7 @@ export function itemName(q: Equip, lv: number): string {
   return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fill(TXT.level.card, { 等级: q.lv });
 }
 /** The same in the bag and the slots' detail: a 神器 or 史诗 counted higher adds "（照 Lv 45 算）" (BACKLOG 169). */
-const ownName = (q: Equip, lv: number): string => { const at = gearLv(q); return itemName(q, lv) + (at > q.lv ? fill(TXT.gear.grown, { 等级: at }) : ''); };
+export const ownName = (q: Equip, lv: number): string => { const at = gearLv(q); return itemName(q, lv) + (at > q.lv ? fill(TXT.gear.grown, { 等级: at }) : ''); };
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
 }
