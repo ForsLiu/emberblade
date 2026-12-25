@@ -100,7 +100,7 @@ function show(t: Target | null): void {
   const info = t.opt ? panelInfo(t.opt) : t.pas ? passiveInfo(t.pas.b, t.pas.name) : skillInfo(t.k, t.b === undefined ? undefined : t.b);
   if (!info) { show(null); return; }
   const html = render(info);
-  el.classList.toggle('wide', 'blocks' in info && !!info.blocks);
+  const n = (info as Pick<SkillInfo, 'blocks'>).blocks?.length ?? 0; el.classList.toggle('wide', n > 0); el.classList.toggle('three', n > 4);
   if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; }
   el.hidden = false;
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);

@@ -69,8 +69,8 @@ export function drawSwapPanel(cam: number): void {
     cx.fillStyle = INDIGO; cx.fill(); cx.lineWidth = Math.max(1, 0.8 * S); cx.strokeStyle = lit ? STAR : DARK_GOLD; if (lit) cx.lineWidth = 1.5 * S; cx.stroke();
     if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
     if (mine && !ammo) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
-    T(c.name, c.x, c.y + r + 3.5, 4.5, mine && !ammo ? '#8a8496' : '#efe6d8', 'center', 800);
-    T(TXT.pick.short[c.id] ?? '', c.x, c.y + r + 8.5, 4.5, mine && !ammo ? '#7a7488' : '#cbbfd6', 'center', 600);
+    T(c.name, c.x, c.y + r + 3.5, 4.5, mine && !ammo ? '#a8a2b4' : '#efe6d8', 'center', 800);
+    T(TXT.pick.short[c.id] ?? '', c.x, c.y + r + 8.5, 4.5, mine && !ammo ? '#9a94a8' : '#cbbfd6', 'center', 600);
     // the key in the cell's corner, keyboard only (the touch layout taps the cell)
     if (!ui.touchMode) { const k = pickKey(c.id), kw = Math.max(5, textWidth(k, 4, 800) + 2); hudInfo.pickKeys[c.id] = k; R(c.x + r - 0.5 - kw / 2, c.y - r - 1, kw, 5.5, '#0b0810'); T(k, c.x + r - 0.5, c.y - r + 1.8, 4, DARK_GOLD, 'center', 800); }
   }

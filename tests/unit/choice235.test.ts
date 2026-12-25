@@ -100,6 +100,7 @@ describe('where it shows', () => {
     swapReal(30); expect(swapOpen()).toBe(true); pointKey('KeyD'); letGo('KeyA'); expect([pointed(), swapOpen()]).toEqual(['light', true]); letGo('KeyD'); expect([pickNow(), swapOpen(), pointed()]).toEqual(['light', false, null]);
     open('swap'); swapReal(30); expect(swapOpen()).toBe(false); open('swap'); pointKey('KeyW'); unpoint(); letGo('KeyW'); expect(pickNow()).toBe('light'); swapReal(30); expect(swapOpen()).toBe(false); // the window lost the keys
     open('swap'); pointMouse('dual'); swapReal(30); expect([pointed(), swapOpen()]).toEqual(['dual', true]); pointMouse(null); expect(pointed()).toBeNull(); pickWeapon('dual'); expect(pickNow()).toBe('dual');
+    open('swap'); pointKey('KeyD'); W.hero!.state = 'hurt'; tick(STEP); expect(swapOpen(), 'struck').toBe(false); letGo('KeyD'); expect(pickNow()).toBe('dual'); W.hero!.state = 'idle';
     open('swap'); swapReal(1); pointMouse('tachi'); pointMouse(null); swapReal(0.5); expect(swapOpen(), 'between two cells').toBe(true); pointMouse('light'); pointMouse(null); swapReal(1.3); expect(swapOpen()).toBe(false);
     open('swap'); pointDir('up'); expect(pointed()).toBe('great'); letGo('pad'); expect(pickNow()).toBe('great'); expect(pointKey('KeyA')).toBe(false); // shut: an ordinary key
   });

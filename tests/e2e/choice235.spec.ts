@@ -33,6 +33,7 @@ for (const [branch, cls, skill, cells] of [
     for (const [id, key, name, words] of cells) {
       const now = (): Promise<string> => page.evaluate(() => { const s = window.__game.state(); return s.weapon ?? s.ammo; }), was = await now();
       const code = key || await page.evaluate((k) => { const G = window.__game; return G.D.skillbar.keys[G.bar().indexOf(k)][0] as string; }, skill);
+      await page.waitForFunction((k) => { const h = window.__game.hero; return !h.move && (h.cds[k] ?? 0) === 0; }, skill); // the last pick's cooldown is off (the 修炼场 clears it on the next step)
       await pressSkill(page, skill, false); await expect.poll(() => isOpen(page)).toBe(true);
       await page.keyboard.down(code); await expect(tip(page).locator('b')).toContainText(name); await expect(tip(page)).toContainText(words); expect(await now()).toBe(was);
       await page.keyboard.up(code); await expect.poll(now).toBe(id); expect(await isOpen(page)).toBe(false);
@@ -40,6 +41,15 @@ for (const [branch, cls, skill, cells] of [
     await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await page.hover(`#skList [data-row="${skill}"] .tipName`);
     await expect(tip(page).locator('.opts > div')).toHaveCount(cells.length); await page.screenshot({ path: `${SHOTS}/235-${skill}-skill.png` });
     const t = (await tip(page).boundingBox())!; expect(t.y).toBeGreaterThanOrEqual(0); expect(t.y + t.height, 'all of it on the screen').toBeLessThanOrEqual(720);
+    if (skill === 'ammo') { // every piece, 残光 and the 觉醒 that says something under a kind, all at once: still all of it on the screen
+      await page.keyboard.press('KeyK'); await page.evaluate(() => {
+        const G = window.__game, S = G.save, wear = (want: (q: { set?: string; fx?: string }) => boolean): void => { (G.D.equipment as { set?: string; fx?: string; slot: string }[]).forEach((q, id) => { if (want(q)) { S.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); S.worn[q.slot] = S.bag.length - 1; } }); };
+        wear((q) => q.set === 'frontier'); wear((q) => q.set === 'gambler'); wear((q) => q.fx === 'comeBack'); G.dojo.set({ hero: { infMp: true, noCd: true } });
+      });
+      await pressSkill(page, 'twinChamber', false); await expect.poll(() => page.evaluate(() => !!window.__game.state().awake)).toBe(true); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
+      await page.keyboard.press('KeyK'); await page.hover('#skList [data-row="ammo"] .tipName'); for (const w of ['荒野：', '赌徒：', '回头客：', '双弹舱：']) await expect(tip(page)).toContainText(w);
+      const f = (await tip(page).boundingBox())!; await page.screenshot({ path: `${SHOTS}/235-ammo-full.png` }); expect(f.y + f.height).toBeLessThanOrEqual(690); // (满膛 adds a line more, down the well)
+    }
     expect(errors).toEqual([]);
   });
 }
