@@ -10,7 +10,7 @@ import { fireFx } from './machines';
 import { bigOf } from './pace';
 import { heatFire } from './heat';
 import { lickFloor, shellSkip } from './cannonGear';
-import { armStrikes, mouthAt, suitNow } from './exosuit';
+import { armStrikes, mouthAt } from './exosuit';
 import type { MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon, WaveProj } from './types';
 
@@ -44,7 +44,7 @@ export function flameTick(e: Hero, d: MoveSpec): boolean {
 
 /** 星光炮 lets go (BACKLOG 214): a column of starlight out past the edge of the picture, stardust along it, the kick back in the dust. */
 export function starOut(e: Hero, h: MeleeHit): void {
-  const x = e.x + e.face * MOUTH.x, z = e.z + MOUTH.z, k = bigOf(e) * (suitNow()?.beam ?? 1), STAR = '#fff6d8';
+  const x = e.x + e.face * MOUTH.x, z = e.z + MOUTH.z, k = h.box[2] / W.D.skills.starCannon.release!.beam!.box[2], /* as deep, so tall: 天降重装's, 闷雷's (BACKLOG 221) */ STAR = '#fff6d8';
   W.parts.push({ t: 'beam', x, y: e.y, z, face: e.face, h: 30 * k, w: h.box[2] * 2, life: 0.34, max: 0.34, col: STAR });
   for (let i = 0; i < 30; i++) W.parts.push({ t: 'ember', x: x + e.face * rnd(0, 440), y: e.y, z: z + rnd(-20, 20) * k, vx: e.face * rnd(30, 120), vz: rnd(-14, 26), life: rnd(0.3, 0.7), max: 0.7, size: i % 4 ? 1 : 2, col: i % 3 ? STAR : GOLD });
   dust(e.x - e.face * 10, e.y, 10); shake(7); sfx('starBeam');

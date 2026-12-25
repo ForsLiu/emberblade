@@ -30,11 +30,11 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
   // 焚城: the fire stays on the floor after the flame is out
   await pressSkill(page, 'flamer', tap); await shot(page, `h.mkey === 'flamer' && h.mt > 0.8`, `221_${tag}_flamer`); await idle(page); expect((await st(page)).cannon.fire).toBeGreaterThan(5); await shot(page, `h.state === 'idle'`, `221_${tag}_fire`);
   // 炮匠: a shell, the hop, a second one
-  await page.evaluate(() => { window.__game.heat(0); }); await pressSkill(page, 'bigShot', tap); await shot(page, `E.projs.some((p) => p.skip && p.t > 0.12)`, `221_${tag}_hop`); await pressSkill(page, 'bigShot', tap); await expect.poll(async () => (await st(page)).heat.v).toBeGreaterThan(60); await idle(page);
+  await page.evaluate(() => { window.__game.heat(0); }); await pressSkill(page, 'bigShot', tap); await shot(page, `E.projs.some((p) => p.skip && p.t > 0.12)`, `221_${tag}_hop`); await shot(page, `h.state === 'idle'`, `221_${tag}_again`); await pressSkill(page, 'bigShot', tap); await expect.poll(async () => (await st(page)).heat.v).toBeGreaterThan(60); await idle(page);
   // 攻城营: hot, 加特林's bullets burn; full, all of him glows; then the ash
   await page.evaluate(() => { const G = window.__game; G.heat(86); G.hero.cds.gatling = 0; });
   await pressSkill(page, 'gatling', tap); await shot(page, `E.projs.some((p) => p.look === 'tracer' && p.h.status === 'burn')`, `221_${tag}_ember`); await idle(page);
-  await page.evaluate(() => { const G = window.__game; G.heat(99); G.hero.cds.bigShot = 0; G.hero.mp = 1e4; }); await pressSkill(page, 'bigShot', tap); await shot(page, `h.state === 'idle' && s.heat.red > 0`, `221_${tag}_red`); await shot(page, `s.heat.red > 0 && s.heat.red < 0.9`, `221_${tag}_dull`); await shot(page, `s.heat.lock > 0 && s.heat.lock < 2.7`, `221_${tag}_ash`);
+  await page.evaluate(() => { const G = window.__game; G.heat(99); G.hero.cds.bigShot = 0; G.hero.mp = 1e4; }); await pressSkill(page, 'bigShot', tap); await shot(page, `h.state === 'idle' && s.heat.red > 0`, `221_${tag}_red`); await shot(page, `s.heat.red > 0 && s.heat.red < 1.4`, `221_${tag}_dull`); await shot(page, `s.heat.lock > 0 && s.heat.lock < 2.7`, `221_${tag}_ash`);
   await expect.poll(async () => (await st(page)).heat.lock, { timeout: 8000 }).toBe(0);
   // 闷雷: glowing, all of it goes into the barrel; the shot it makes
   await wear(page, '闷雷'); await page.evaluate(() => { const G = window.__game; G.heat(100); G.hero.cds.vent = 0; }); await pressSkill(page, 'vent', tap); await expect.poll(async () => (await st(page)).cannon.load).toBe(1); await idle(page); await shot(page, `h.state === 'idle'`, `221_${tag}_loaded`);

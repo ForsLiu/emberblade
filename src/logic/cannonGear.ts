@@ -26,6 +26,8 @@ const setOf = (k: string): { ember?: { from: number }; again?: { within: number 
 const pent = (): PentThunder | null => (epicNow() === 'pentThunder' ? (W.D.epics.pentThunder as PentThunder) : null);
 const trail = (): FireTrail | null => (epicNow() === 'fireTrail' ? (W.D.epics.fireTrail as FireTrail) : null);
 
+/** Turned round with 加特林 going (攻城营 2 件): a ring of sparks ground out from under the feet (looks only). */
+export function turnSparks(e: Hero): void { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; W.parts.push({ t: 'spark', x: e.x + Math.cos(a) * 12, y: e.y + Math.sin(a) * 4, z: 1, vx: Math.cos(a) * 90, vy: Math.sin(a) * 30, vz: 50, life: 0.3, max: 0.3, size: 2, col: i % 3 ? '#ff8a2a' : '#ffd36b', g: 300 }); } }
 /** 炮匠 2 件: the skill whose key fires once more, s left; 攻城营 3 件: the last cast that burnt; 闷雷: how much is pressed in (0 to 1), s left. */
 const S = { k: '', left: 0, lit: -1, load: 0, loadT: 0 };
 /** One stretch of 焚城's fire, `CELL` px long, on row `y`: s left. */
@@ -51,6 +53,8 @@ export function shellShot(e: Hero, s: WaveSpec): WaveSpec {
 const isAgain = (d: MoveSpec | null): boolean => !!(d as { again?: true } | null)?.again;
 /** Skill `k` would fire once more if pressed now. */
 export const shellReady = (k: string): boolean => S.left > 0 && S.k === k && !!setOf(k).again && !heatLocks(k as SkillKey) && !armBusy(k);
+/** How much of the time for it is left, 1 to 0 (its key lights and says so); 0: no second to be had. */
+export const againShare = (k: string): number => { const A = S.k === k && !heatLocks(k as SkillKey) ? setOf(k).again : undefined; return A ? S.left / A.within : 0; };
 /** Skill `k` pressed: the second shot's move, or null. */
 export function shellAgain(h: Hero, k: string): MoveSpec | null {
   const sk = skillSpec(k); if (!sk || h.z > 0 || !shellReady(k)) return null;
@@ -67,10 +71,13 @@ export const skipMult = (k: string): number => (setOf(k).skip?.mult ?? 0) * (ski
 
 /** 排热冲击 let `h` (0 to 1) of the heat go: into the barrel with it. A weaker one does not take a stronger one's place. */
 export function pressHeat(h: number): void { const P = pent(); if (P && h > 0 && !(S.loadT > 0 && S.load > h)) Object.assign(S, { load: h, loadT: P.hold }); }
+/** How much of its time is left, 1 to 0 (the HUD). */
+export const loadLeft = (): number => (loadNow() ? S.loadT / pent()!.hold : 0);
 /** How much is pressed in now, 0 to 1 (the gun's dial, the bots). */
 export const loadNow = (): number => (S.loadT > 0 && pent() ? S.load : 0);
 function fireLoad(): { mult: number; size: number } | null {
   const P = pent(), h = loadNow(); if (!P || !h) return null;
+  const e = W.hero!; for (let i = 0; i < 9; i++) W.parts.push({ t: 'smoke', x: e.x + e.face * (36 + i * 3), y: e.y, z: e.z + 30 + (i % 3) * 5 - 5, vx: e.face * (90 + i * 14), vz: (i % 3) * 12, life: 0.35, max: 0.35, size: 9, col: '#2c2838' }); // a dull dark puff first
   S.loadT = 0; recordEpicFx(epicName('pentThunder')!); sfx('boom'); return { mult: 1 + P.mult * h, size: 1 + P.size * h };
 }
 /** 星光炮's light as it is let go (logic/draw.ts), with what is pressed in. */

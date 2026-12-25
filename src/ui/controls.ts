@@ -18,6 +18,7 @@ import { stepFrame, toggleTune } from './tune';
 import { knows, learned } from '../logic/absorb';
 import { barNow, barPages, keyAction } from '../logic/skillbar';
 import { keptForLoad } from '../logic/gunner';
+import { againShare } from '../logic/cannonGear';
 import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
@@ -173,7 +174,7 @@ export function updatePad(): void {
     const k = s?.k ?? '', sk = s ? skillSpec(k) : undefined, off = !sk;
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
-    const lit = !!s && (!!heldSlots.now?.includes(slot) || keptForLoad(k)), dull = !!heldSlots.now && !lit; if (b.classList.contains('lit') !== lit) b.classList.toggle('lit', lit); if (b.classList.contains('dull') !== dull) b.classList.toggle('dull', dull); // (BACKLOG 183b)
+    const lit = !!s && (!!heldSlots.now?.includes(slot) || keptForLoad(k) || againShare(k) > 0), dull = !!heldSlots.now && !lit; if (b.classList.contains('lit') !== lit) b.classList.toggle('lit', lit); if (b.classList.contains('dull') !== dull) b.classList.toggle('dull', dull); // (BACKLOG 183b)
     if (off || !sk || !s) return;
     const lab = slotWord(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
@@ -182,7 +183,7 @@ export function updatePad(): void {
     // the name follows the skill on the button (the 训练场 lends a branch while walking from master to master, BACKLOG 49)
     const nm = barName(k), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const aw = awakeCell(k), unl = !!aw && !aw.dim; // 觉醒技 in its state, not released: the press is the 解放 (no cost, no cooldown shown)
-    const cd = aw ? 0 : hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
+    const ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0, v = (ag ? 1 - ag : sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2); // 炮匠's second shell (BACKLOG 221): lit, the time for it running out round the key
     const cdT = aw ? aw.left : cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     const sh = cd > 0 && boonMv.shatter > 0; if (b.classList.contains('shat') !== sh) b.classList.toggle('shat', sh); // 碎星 (BACKLOG 153): glints flow down the cooldown
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar

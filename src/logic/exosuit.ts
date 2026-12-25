@@ -32,6 +32,7 @@ import { fillMag, gunShots } from './gunner';
 import { flameTick } from './heavy';
 import { aimHold, goesOn, holdStep } from './gatling';
 import { barrageMove } from './barrage';
+import { againShare } from './cannonGear';
 import type { GameData, MeleeHit, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { Attacker, Hero, Mon } from './types';
@@ -83,8 +84,8 @@ const FREE = new Set(['idle', 'walk', 'run', 'jump', 'move', 'charge', 'guard'])
 export function armPress(k: string): boolean { if (!isArm(k)) return false; S.want = [...S.want.filter((q) => q.k !== k), { k, at: game.atime }]; return true; }
 /** The arms called for that may go now, in the order pressed; a press goes stale as any other does. */
 export function armPresses(h: Hero): SkillKey[] {
-  if (!S.want.length) return []; S.want = S.want.filter((q) => game.atime - q.at < BUF_T && isArm(q.k));
-  if (!FREE.has(h.state)) return []; const l = S.want.map((q) => q.k); S.want = []; return l;
+  if (!S.want.length) return []; S.want = S.want.filter((q) => { if (armBusy(q.k) && againShare(q.k)) q.at = game.atime; return game.atime - q.at < BUF_T && isArm(q.k); }); // 炮匠's second waits for its arm (BACKLOG 221)
+  if (!FREE.has(h.state)) return []; const wait = (k: string): boolean => armBusy(k) && againShare(k) > 0, l = S.want.map((q) => q.k).filter((k) => !wait(k)); S.want = S.want.filter((q) => wait(q.k)); return l;
 }
 /** Skill `k`, paid for (logic/hero.ts useSkill), goes to its arm; `follow`: a set's second one (炮匠 2 件, BACKLOG 221), not another use. False: no arm's now, the hero does it himself. */
 export function armFire(h: Hero, k: SkillKey, follow = false): boolean {

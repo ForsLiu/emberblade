@@ -15,7 +15,7 @@ import { setBranch } from '../../src/logic/branch';
 import { heatLocks, heatLook, heatNow, heatUp, setHeat } from '../../src/logic/heat';
 import { awakeNow } from '../../src/logic/awake';
 import { suitNow } from '../../src/logic/exosuit';
-import { flamesNow, loadNow, shellReady } from '../../src/logic/cannonGear';
+import { againShare, flamesNow, loadNow, shellReady } from '../../src/logic/cannonGear';
 import { aimHold } from '../../src/logic/gatling';
 import { aimCharge } from '../../src/logic/draw';
 import { gunPick } from '../../src/logic/gunBot';
@@ -117,9 +117,9 @@ describe('炮匠', () => {
     fresh({ gunsmith: 1 }); press('bigShot'); steps(0.7); W.projs = []; press('bigShot'); steps(0.4); expect(shells()).toHaveLength(0);
   });
   it('2 件 in 天降重装: the arm fires the second too', () => {
-    fresh({ gunsmith: 2 }); press('exosuit'); steps(1); press('bigShot'); steps(0.7); W.projs = []; const st = h().state; press('bigShot'); steps(0.3); expect(shells()).toHaveLength(1); expect(h().state).toBe(st); expect(uses('bigShot')).toBe(1);
+    fresh({ gunsmith: 2 }); press('exosuit'); steps(1); press('bigShot'); steps(0.35); expect(againShare('bigShot')).toBeGreaterThan(0); W.projs = []; const st = h().state; press('bigShot'); /* its arm is still at the first: it waits */ steps(0.75); expect(shells().length + hops().length).toBe(1); expect(againShare('bigShot')).toBe(0); expect(h().state).toBe(st); expect(uses('bigShot')).toBe(1);
   });
-  it('3 件: the shell hops 90 px on and goes off again, × 0.7 of its blast, under 加农炮; with 2 it does not; no farther than the wall', () => {
+  it('3 件: the shell hops 45 px on and goes off again, × 0.7 of its blast, under 加农炮; with 2 it does not; no farther than the wall', () => {
     const shot = (n: number): { near: number; far: number } => { fresh({ gunsmith: n }); const a = foe(120), b = foe(120 + SKIP.dist * rangeK('bigShot')); press('bigShot'); steps(1.2); expect(Object.keys(runStats().moves)).toEqual(['bigShot']); return { near: lost(a), far: lost(b) }; };
     const two = shot(2), three = shot(3); expect(two.far).toBe(0); expect(three.far).toBeGreaterThan(0); expect(three.near).toBeGreaterThanOrEqual(two.near); expect(gear('炮匠（3 件）')).toBe(1);
     const boom = S.bigShot.shots![0].boom!.mult!, shell = S.bigShot.shots![0].mult!; fresh({ gunsmith: 3 }); const m = foe(120); press('bigShot'); steps(0.5, () => { if (hops().length) m.x = hops()[0].x; }); const first = lost(m); steps(0.5); expect((lost(m) - first) / first).toBeCloseTo((boom * SKIP.mult) / (shell + boom), 1);

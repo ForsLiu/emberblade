@@ -36,8 +36,17 @@ const noStringKinds = {
   },
 };
 
+/** Its English messages name some thirty kinds of string; the game's own checks know only a pattern (BACKLOG 221). */
+const noFormatNames = {
+  name: 'no-format-names', apply: 'build' as const,
+  transform(code: string, id: string): { code: string; map: null } | undefined {
+    if (!/zod\/v4\/locales\/en\.js$/.test(id.split('?')[0])) return undefined;
+    return { code: code.replace(/const FormatDictionary = \{[^}]*\};/, 'const FormatDictionary = { regex: "input" };'), map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [noJsonSchema, noStringKinds],
+  plugins: [noJsonSchema, noStringKinds, noFormatNames],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)
