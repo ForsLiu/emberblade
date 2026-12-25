@@ -246,7 +246,7 @@ export function drawMortar(p: MortarProj, cam: number): void {
     if (left >= DOWN) return; const x = Math.round(p.x - cam), y = Math.round(p.y - 6 - H * (left / DOWN)); if (p.drop === 'small') { shell(x, y, -1); return; }
     g.save(); g.translate(x, y - 6); g.scale(2, 2); shell(0, 0, -1); px(-2, -2, 4, 5, STAR); g.restore(); return;
   }
-  const u = (p.t - p.i * 0.04) / UP; if (u > 0 && u < 1) shell(Math.round(p.x0 - cam + p.face * (10 + (p.i * 26 - 34) * u)), Math.round(p.y0 - 30 - (H - Math.abs(p.i - 2) * 12) * u), 1); // fanned out as they go (playtest 214)
+  const u = (p.t - p.i * 0.04) / UP; if (u > 0 && u < 1) shell(Math.round(p.x0 - cam + p.face * (10 + (p.i * 26 - 34) * Math.min(1, u * 5))), Math.round(p.y0 - 30 - (H - Math.abs(p.i - 2) * 12) * u), 1); // fanned out from the mouth on: a step later each, they would go up in a line (playtest 227)
   if (left < DOWN) shell(Math.round(p.x - cam), Math.round(p.y - 6 - H * (left / DOWN)), -1);
 }
 /** Where it comes down, on the floor: a faint ring of lamp orange the size of its blast, a second one closing on it. The hero's own: thin, no fill, not an enemy's warning. */
