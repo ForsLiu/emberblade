@@ -189,7 +189,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // on a 枪手 (BACKLOG 211): 散弹 as 黄铜 5 件's balls, 快枪 with 灰烬 5 件's ring for its last shot
   const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
   const own = (balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
-  const parts: InfoPart[] = [...own, ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
+  const parts: InfoPart[] = [...own, ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, mine && (p === 'bomb' || p === 'lastBomb') ? up - heatUp() : up) })); // 地毯轰炸 burns the heat first: none of its bonus (BACKLOG 218)
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
     push(fill(p.n > 1 ? T.many : T.one, v));

@@ -13,7 +13,7 @@ import { inp, press } from '../../src/logic/input';
 import { setBranch } from '../../src/logic/branch';
 import { heatNow, setHeat } from '../../src/logic/heat';
 import { statusOf } from '../../src/logic/status';
-import { armsNow, bombsAt, isArm, sinceShoulder, suitNow } from '../../src/logic/exosuit';
+import { armsNow, bombsAt, isArm, newestCast, sinceShoulder, suitNow } from '../../src/logic/exosuit';
 import { awakeNow, awakeStats } from '../../src/logic/awake';
 import { gunPick } from '../../src/logic/gunBot';
 import { runStats } from '../../src/logic/stats';
@@ -58,6 +58,11 @@ describe('地毯轰炸', () => {
     expect(lost(a) % bomb.dmg).toBe(0); expect(lost(a)).toBeGreaterThanOrEqual(2 * bomb.dmg); expect((lost(end) - last.dmg) % bomb.dmg).toBe(0); expect(lost(end)).toBeGreaterThan(last.dmg); expect(z).toBeGreaterThan(20); expect([lost(back), lost(row)]).toEqual([0, 0]);
     expect(runStats().moves['exosuit.unleash']?.uses).toBe(1);
   });
+  it('hot, the skill page still writes what each strikes for: the heat is gone before they fall', () => {
+    suit(); const m = foe(520); setHeat(90); const p = skillInfo('exosuit')!.parts.find((q) => q.part === '轰炸')!; expect(p.n).toBe(18); bomb(); run(3); expect(lost(m)).toBeGreaterThan(0); expect(lost(m) % p.dmg).toBe(0);
+  });
+  it('another branch taken in the middle of it: no second load of bombs', () => { for (const b of ['clock', 'cannon'] as const) { fresh(); suit(); setHeat(80); bomb(); run(0.6); const n = bombs().length; expect(n).toBeGreaterThan(5); setBranch(b); run(0.1); expect(bombs().length).toBeLessThanOrEqual(n); } });
+  it('by a wall: out to it and back, not a heap at its foot', () => { suit(); hero().x = 900; setHeat(100); bomb(); expect(new Set(bombs().map((p) => Math.round(p.x))).size).toBeGreaterThan(9); });
   it('hotter, it does more', () => { const at = (v: number): number => { fresh(); suit(); W.D.branches.cannon.core!.heat!.per = 0; const l = [360, 440, 520, 600].map((x) => foe(x)); setHeat(v); tap('exosuit'); run(3); return l.reduce((s, m) => s + lost(m), 0); }; expect(at(100)).toBeGreaterThan(at(0) * 1.25); });
   it('霸体 from its first moment to its last, as statusOf has it: a hit lands and does not stop it, nothing after; walls keep the bombs in', () => {
     suit(); hero().x = 960; setHeat(60); bomb(); let n = 0; for (const p of bombs()) expect(p.x).toBeLessThanOrEqual(1040);
@@ -89,6 +94,7 @@ describe('the reaction table, line by line', () => {
       expect(n, k).toBe(1); expect(runStats().moves.exosuit.dmg - 0, k).toBe(dmg); expect(lost(m), k).toBeGreaterThanOrEqual(dmg); expect(lost(far), k).toBeLessThan(dmg * 5); expect(heat(), k).toBe(0); expect(awakeStats().reacts[k], k).toBe(1);
     }
   });
+  it('its number is of the moment the skill was used: a boss that stops to talk before the shell goes does not count it', () => { suit(); foe(400); tap('kick'); const c = newestCast(hero()); run(0.15); expect(shells()).toHaveLength(1); expect(shells()[0].cast).toBe(c); expect(newestCast(hero())).toBe(c); });
   it('nobody within reach: none; without the frame: none', () => { suit(); foe(700); tap('kick'); run(0.4); expect(sinceShoulder()).toBe(Infinity); fresh(); foe(400); tap('kick'); run(0.4); expect(sinceShoulder()).toBe(Infinity); });
   it('it goes after whom it was sent, and strikes those by them too', () => { suit(); const m = foe(400), by = foe(425); tap('kick'); run(0.2); expect(shells()).toHaveLength(1); m.x += 60; by.x += 60; run(0.4); expect(lost(m)).toBeGreaterThan(0); expect(lost(by)).toBe(lost(m)); });
   it('完美格挡: two at whoever struck, not the nearest; a bullet\'s: none', () => {

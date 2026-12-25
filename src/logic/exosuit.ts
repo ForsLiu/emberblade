@@ -13,7 +13,6 @@
 // - 地毯轰炸, its 解放: the heat is burnt up at once, the hotter the more bombs; the frame stays on.
 import { game, W, hooks, sfx } from './state';
 import { inert, ROOM } from './consts';
-import { clamp } from './util';
 import { statusOf } from './status';
 import { burnHeat } from './heat';
 import { BUF_T } from './input';
@@ -44,7 +43,7 @@ export interface ArmRun { k: SkillKey; d: MoveSpec; cast: number; t: number; hit
 /** `state`: the 觉醒 the frame came with; `landed`: the box is down; `runs`: the arms firing now; `last`: the newest number given to one; `arm`: the one striking this very moment; `want`: presses waiting for their arm, and when; `shells`: the shoulder gun's still to go, in how long; `shot`: when its last one went; `carpet`: the 解放 whose bombs are out (its cast). */
 const S = { state: null as Awake | null, landed: false, runs: [] as ArmRun[], last: -1, arm: null as ArmRun | null, want: [] as { k: SkillKey; at: number }[], shells: [] as { left: number; at: Mon | null; cast: number }[], shot: -Infinity, carpet: -1 };
 /** A new run, 一键复位, another branch: no frame, no arm firing. */
-export function resetSuit(): void { Object.assign(S, { state: null, landed: false, runs: [], last: -1, arm: null, want: [], shells: [], shot: -Infinity, carpet: -1 }); }
+export function resetSuit(): void { Object.assign(S, { state: null, landed: false, runs: [], last: -1, arm: null, want: [], shells: [], shot: -Infinity, carpet: W.hero?.cast ?? -1 }); } // (a 解放 under way when the branch changes drops no second load)
 
 /** The data of the frame whose state is on, down or still falling; null in no state, or in another branch's. */
 const worn = (): Suit | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.suit ?? null : null; };
@@ -121,25 +120,27 @@ export const armsHeld = (h: Hero): boolean => h.state === 'air' || h.state === '
 
 /** Whom the shoulder gun can go for. */
 const foe = (m: Mon): boolean => !m.dead && !m.remove && !(inert(m.kind) && m.kind !== 'dummy') && m.state !== 'spawn';
+/** One more shell to go off the shoulder in `left` s, numbered now as an arm's move is: what a boss that stops to talk counts goes by when it was called for. */
+function load(h: Hero, left: number, at: Mon | null): void { S.last = newestCast(h) + 1e-4; S.shells.push({ left, at, cast: S.last }); }
 /** The hero used skill `k` with his own hands (logic/hero.ts): one of the shoulder gun's shells follows, but for those with an answer of their own (排热冲击, 星光炮) and the 觉醒技. */
 export function suitReact(h: Hero, k: SkillKey): void {
   const U = suitNow(), sk = skillSpec(k); if (!U || !sk || sk.awaken || sk.charge) return;
-  recordReact(k); if (!sk.ring) S.shells.push({ left: U.shoulder.wait, at: null, cast: h.cast });
+  recordReact(k); if (!sk.ring) load(h, U.shoulder.wait, null);
 }
 /** A 完美格挡 stopped a hit from `by` (combat.hitTarget): `guard` shells at it. Nobody known (a bullet's): none. */
 export function suitGuard(by: Attacker): void {
   const U = suitNow(), h = W.hero, m = by as Mon; if (!U || !h || !W.ents.includes(m) || !foe(m)) return;
-  for (let i = 0; i < U.shoulder.guard; i++) S.shells.push({ left: i * U.shoulder.gap, at: m, cast: h.cast });
+  for (let i = 0; i < U.shoulder.guard; i++) load(h, i * U.shoulder.gap, m);
   recordReact('guard');
 }
-/** The shells whose time has come go off the shoulder: at `at`, else the nearest enemy within `range` px; nobody, none. No heat, and a number of their own as an arm's (logic/bossPause.ts). */
+/** The shells whose time has come go off the shoulder: at `at`, else the nearest enemy within `range` px; nobody, none. No heat. */
 function shoulderTick(h: Hero, U: Suit, dt: number): void {
   if (!S.shells.length) return; const G = U.shoulder, far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y);
   for (const q of S.shells) q.left -= dt;
   for (const q of S.shells.filter((s) => s.left <= 1e-9)) {
     const m = q.at && foe(q.at) ? q.at : W.ents.filter((e) => foe(e) && statusOf(e) !== 'inv' && far(e) <= G.range).sort((a, b) => far(a) - far(b))[0]; if (!m) continue;
-    const [mx, z] = ARM_MOUTH.bigShot, x = h.x + h.face * mx; S.last = newestCast(h) + 1e-4; S.shot = game.atime;
-    W.projs.push({ isProj: true, k: 'mortar', x: m.x, y: m.y, x0: x, y0: h.y, z0: h.z + z, face: m.x >= x ? 1 : -1, i: 0, t: 0, T: G.fly, B: G.blast, cast: S.last, src: S.state!.key, big: rangeK(S.state!.key), at: m });
+    const [mx, z] = ARM_MOUTH.bigShot, x = h.x + h.face * mx; S.shot = game.atime;
+    W.projs.push({ isProj: true, k: 'mortar', x: m.x, y: m.y, x0: x, y0: h.y, z0: h.z + z, face: m.x >= x ? 1 : -1, i: 0, t: 0, T: G.fly, B: G.blast, cast: q.cast, src: S.state!.key, big: rangeK(S.state!.key), at: m });
     W.parts.push({ t: 'muzzle', x, y: h.y, z: h.z + z, face: h.face, vx: 0, vz: 0, life: 0.05, max: 0.05, size: 11, col: FIRE }); sfx('cannon');
   }
   S.shells = S.shells.filter((s) => s.left > 1e-9);
@@ -160,8 +161,9 @@ export const bombing = (h: Hero): boolean => h.state === 'move' && h.move?.name 
 export function suitMove(h: Hero): void {
   if (!bombing(h) || S.carpet === h.cast) return;
   const k = h.mkey as SkillKey, C = skillSpec(k)!.unleash!.carpet!, n = bombsAt(C, burnHeat()), big = rangeK(k); S.carpet = h.cast;
+  const wall = Math.max(0, h.face > 0 ? ROOM.w - 12 - h.x : h.x - 12), far = Math.min(C.far, wall), near = Math.min(C.near, wall); // out to the wall and back, never a heap on one spot of it
   for (let i = 0; i < n; i++) {
-    const end = i === n - 1, u = 1 - Math.abs(1 - (2 * i) / (n - 1)), x = clamp(h.x + h.face * (C.near + (C.far - C.near) * u), 12, ROOM.w - 12);
+    const end = i === n - 1, u = 1 - Math.abs(1 - (2 * i) / (n - 1)), x = h.x + h.face * (near + (far - near) * u);
     W.projs.push({ isProj: true, k: 'mortar', x, y: h.y, x0: x, y0: h.y, face: h.face, i, t: 0, T: C.t + i * C.every, B: end ? C.last : C.blast, cast: h.cast, src: k, big, drop: end ? 'big' : 'small' });
   }
   shake(4); sfx('suitFall'); sfx('steam');
