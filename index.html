@@ -81,6 +81,8 @@ body.portrait #joy{height:48%}
 .b[data-p] .n:empty{display:none}
 .b.nomp{border-color:rgba(255,90,90,.6)}
 .b.nomp .t{opacity:.45}
+/* 枪手: locked by 过热, or no machine out (BACKLOG 227): stone grey, not the red of MP short */
+.b.nomp.stall{border-color:#565668}.b.nomp.stall .t{opacity:.7;color:#8a8a9c}.b.nomp.stall .t small{color:#8a8a9c}
 /* 落星镇: the hero's level and EXP bar (BACKLOG 61, docs/ART.md 经验条) */
 #townLv{font-size:.55em;color:#ffd36b;vertical-align:middle;padding-bottom:3px;background:linear-gradient(#ffd36b,#ffd36b) left bottom/var(--exp,0%) 2px no-repeat,linear-gradient(#232a4a,#232a4a) left bottom/100% 2px no-repeat}
 /* below the skill's level (BACKLOG 61): greyed, "Lv N" small at the bottom */
@@ -257,6 +259,7 @@ body.portrait .pnote{display:block}
 .stats b{white-space:nowrap}
 .lootT{margin:4px 0 4px;font-size:14px;color:#d8c9b8}
 .loot{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;max-height:30vh;overflow:auto}
+.loot.under{-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 20px),rgba(0,0,0,.15))}
 .loot li.none{color:#8a7f96}
 .lootT .bagPic{width:18px;height:18px;image-rendering:pixelated;vertical-align:-3px;margin-right:6px}
 .loot.lost li{opacity:.4}.loot.lost li.bagLost{opacity:1;color:#8a7f96;flex-basis:100%}.lootT.lost{opacity:.55}
@@ -417,7 +420,8 @@ body.portrait #rsCards .card{gap:5px;padding:6px 5px 26px 3px}body.portrait #rsC
 #pkCards .ptx,#chCards .ptx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 #pkCards .ptx b,#chCards .ptx b{font-size:18px}
 #pkCards .ptx span,#chCards .ptx span{font-size:13px;line-height:1.35;color:#c4b5d0}
-#pkCards .ptx button,#chCards .ptx button{align-self:flex-start;margin-top:4px}
+#pkCards .ptx button,#chCards .ptx button{align-self:flex-start;margin-top:4px;min-height:32px;padding:4px 12px;border:1px solid #b08d57;border-radius:8px;background:#1a1422;color:#ffd9a0;cursor:pointer}
+#chCards .ptx button:disabled{opacity:.45;cursor:default}
 body:not(.portrait) #pkCards,body:not(.portrait) #chCards{flex-direction:row}
 body:not(.portrait) #pkCards .pcard,body:not(.portrait) #chCards .pcard{flex:1;min-width:0}
 #ovPick .panel{width:min(820px,100%)}
@@ -518,7 +522,7 @@ body.portrait .trade .bag{max-height:none}
 #ovStash .bagTools{justify-content:center}
 #ovStash .tabs{display:none}#stashSort{display:inline-flex;align-items:center;gap:6px}
 #ovStash .tr.not .gi,#ovStash .tr.not .nm{opacity:.55}
-.stCols .bag button{white-space:nowrap}
+.stCols .bag button,#ovStash .need{white-space:nowrap}
 /* another page stored (BACKLOG 226): over everything, in nobody's way */
 #otherPage{position:fixed;z-index:60;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 14px;border:1px solid var(--gold);border-radius:8px;background:#141a2e;color:#f3ead6;font-size:14px;line-height:1.5;text-align:center;pointer-events:none}
 body.playing #otherPage{top:calc(var(--stageT,0px) + 84px);font-size:13px;opacity:.92} /* in a fight: under the bars */

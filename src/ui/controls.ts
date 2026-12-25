@@ -1,7 +1,7 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
 import { choiceRects, circleHits, dangerRects, padAlpha } from '../logic/padFade';
 import { awakeCell } from '../render/awake';
-import { castable } from '../logic/possess';
+import { castable, stalled } from '../logic/possess';
 import { cdOf } from '../logic/pace';
 import { dbg, game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -188,7 +188,7 @@ export function updatePad(): void {
     const sh = cd > 0 && boonMv.shatter > 0; if (b.classList.contains('shat') !== sh) b.classList.toggle('shat', sh); // 碎星 (BACKLOG 153): glints flow down the cooldown
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low || aw ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
-    const no = !unl && (hero.mp < mpCost(k) || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); } // 血星 (BACKLOG 114): paid in HP in its state
+    const no = !unl && (hero.mp < mpCost(k) || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); } const st = !unl && !low && stalled(k); if (b.classList.contains('stall') !== st) b.classList.toggle('stall', st); // 过热, no machine out: grey, not red (BACKLOG 227) // 血星 (BACKLOG 114): paid in HP in its state
     // 觉醒技 in its state (BACKLOG 113): the branch colour round the key, dimmed once released
     // (a class, not an inline opacity: landscape keys are already see-through, and 0.5 there was brighter, playtest 114)
     const bc = aw ? aw.col : '', spent = !!aw?.dim;

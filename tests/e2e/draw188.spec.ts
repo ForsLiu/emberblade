@@ -41,7 +41,7 @@ async function fight(page: Page, tag: string, place: keyof typeof PLACES): Promi
 }
 const desktop = async (browser: Browser): Promise<Page> => (await browser.newContext({ viewport: VIEWPORTS.desktop })).newPage();
 
-for (const branch of ['blood', 'rune', 'saint'] as const) test(`d: ${branch}: at most ${MOST} canvas calls a frame in six places`, async ({ browser }) => {
+for (const branch of ['blood', 'rune', 'saint', ...GUNS]) test(`d: ${branch}: at most ${MOST} canvas calls a frame in six places`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   for (const place of Object.keys(PLACES) as (keyof typeof PLACES)[]) await fight(page, branch, place);
   expect(errors).toEqual([]); await page.context().close();
@@ -58,8 +58,13 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
   // the canvas gets coarser by itself, and the picture stays as big on the page (logic/res.ts; the frames here are made slow)
   const size = () => page.evaluate(() => { const c = document.getElementById('cv') as HTMLCanvasElement, r = c.getBoundingClientRect(); return { px: c.width / r.width, w: Math.round(r.width), cap: window.__game.res().cap }; });
   const a = await size(); expect([Math.round(a.px * 10) / 10, a.cap]).toEqual([3, 3]);
-  await page.evaluate(() => { const G = window.__game; G.D.view.res.slow = 0.001; G.D.view.res.secs = 0.5; G.res(true); });
+  await page.evaluate(() => { const G = window.__game; G.D.view.res.slow = 0.001; G.D.view.res.secs = 0.5; G.D.view.res.gain = 99; G.res(true); }); // gain 99: every step counts as a help (what a browser without a graphics card would make of it is chance)
   await expect.poll(async () => (await size()).cap).toBe(1); const b = await size(); expect([Math.round(b.px * 10) / 10, b.w]).toEqual([1, a.w]); await ctx.close();
+  // and frames as slow as before (BACKLOG 227): one step down, back, and there it stays
+  const two = await newMobilePage(browser, vp), p2 = two.page; await load(p2, 'rune'); await fight(p2, tag, '影子'); const caps = await p2.evaluate(async () => {
+    const G = window.__game, seen: number[] = [3]; Object.assign(G.D.view.res, { slow: 0.001, secs: 0.5, gain: 0.0001 }); G.res(true);
+    const t0 = performance.now(); while (performance.now() - t0 < 4000) { await new Promise((r) => requestAnimationFrame(r)); const c = G.res().cap; if (c !== seen.at(-1)) seen.push(c); } return seen;
+  }); expect(caps).toEqual([3, 2, 3]); await two.ctx.close();
 });
 
 // The outline and the cold rim of 你的影子, and the hero's, are laid down from one silhouette cut to a box round them: in every move of the

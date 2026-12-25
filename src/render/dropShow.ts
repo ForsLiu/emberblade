@@ -4,6 +4,7 @@
 // floor; as it lands a 史诗金 ring spreads on the floor (radius 30 over 0.3 real s). 神器: 神器粉 #ff7ab8, 4 wide, a third
 // of the view's height, no star. Sizes: data/view.json `pillar`, `epicRing`. Both stand until the piece is picked up.
 import { VH } from '../logic/consts';
+import { clamp } from '../logic/util';
 import { game, W } from '../logic/state';
 import { epicEdges, epicRings, pillarSize, ringK } from '../logic/dropShow';
 import { g, px } from './gfx';
@@ -22,6 +23,9 @@ export function drawDropPillar(tier: number, sx: number, sy: number, seed: numbe
   const t = game.atime, pulse = 0.85 + 0.15 * Math.sin(t * 4 + seed);
   const P = pillarSize(tier);
   if (tier === 4) {
+    // it shoots up as a fallen boss's white flash dies away, never both at once (BACKLOG 227); the piece itself lies there already
+    const up = 1 - clamp(game.flashT / W.D.view.pillarWait, 0, 1); if (up <= 0) return;
+    if (up < 1) { column(sx, sy, P.w, sy * up, '255,210,63', 0.7 * pulse); column(sx, sy, P.core, sy * up, '255,246,216', 0.75 * pulse); return; }
     column(sx, sy, P.w, sy, '255,210,63', 0.7 * pulse); column(sx, sy, P.core, sy, '255,246,216', 0.75 * pulse); // the star-white core
     // the four-pointed star's shadow near the top (`star` px from point to point / 2)
     const r = P.star / 1.6, top = 6 + P.star; g.globalAlpha = 0.6 * pulse; g.fillStyle = EPIC_GOLD;

@@ -50,7 +50,7 @@ function skyRow(): void {
     g.globalAlpha = a * (lit ? 0.5 : 0.25); g.strokeStyle = SWORD_COL; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 24); g.stroke();
     sword(x, y, Math.PI / 2, w, 0.7, a * (lit ? 1 : 0.6));
   }
-  g.globalAlpha = a * 0.14; g.fillStyle = SWORD_COL; g.fillRect(0, 40, VW, 36); g.globalAlpha = 1;
+  g.globalAlpha = 1; // (no band of light behind them: over a dark sky it read as a pane across the picture, BACKLOG 227)
 }
 
 /** 剑匣's swords (their flight has its own table `f`) that struck: each stays sunk in for two more frames (BACKLOG 183). Seen here frame by frame: the hit itself is over. */

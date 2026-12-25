@@ -217,7 +217,7 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  */
 const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
   slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(), // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
-  epicFlash: num.positive(), // SPEC M5.5 1b: a 史诗 landing flashes the screen (the 完美格挡 flash) for this long (real s)
+  epicFlash: num.positive(), pillarWait: num.positive(), // SPEC M5.5 1b: a 史诗 landing flashes the screen (the 完美格挡 flash) for this long (real s); its pillar is hidden while this much of a fallen boss's white flash (game.flashT) is left, then rises (BACKLOG 227)
   epicRing: z.object({ r: num.positive(), time: num.positive() }).strict(), // the 史诗金 ring on the floor: radius, real s to spread
   yield: z.object({ alpha: prob, back: num.min(0) }).strict(), // during the slow-down the banner, merged numbers and 升级 at `alpha`, back over `back` real s
   pillar: z.object({ epic: z.object({ w: num.positive(), core: num.positive(), star: num.positive() }).strict(), set: z.object({ w: num.positive(), h: prob }).strict() }).strict(), // widths in px; the 神器's height × the view
@@ -227,8 +227,8 @@ const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.
   goldDots: z.array(z.string()), // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
   bannerY: prob, // BACKLOG 143 (SPEC M5.5 1c): the banners' middle line, as a share of the scene's height from its top
   behind: z.object({ alpha: prob, kinds: z.array(z.string()) }).strict(), // BACKLOG 185: the hero again, this see-through, over a boss or one of these kinds of monster in front of them
-  // BACKLOG 188 (logic/res.ts): canvas pixels per CSS px, sharpest first; when `share` of the frames of the last `secs` s of fighting took over `slow` s, one step down
-  res: z.object({ steps: z.array(num.positive()).min(1).refine((a) => a.every((v, i) => i === 0 || v < a[i - 1]), '要从大到小'), secs: num.positive(), slow: num.positive(), share: prob }).strict(),
+  // BACKLOG 188 (logic/res.ts): canvas pixels per CSS px, sharpest first; when `share` of the frames of the last `secs` s of fighting took over `slow` s, one step down; taken back for good unless a frame is then at most `gain` times as long (BACKLOG 227)
+  res: z.object({ steps: z.array(num.positive()).min(1).refine((a) => a.every((v, i) => i === 0 || v < a[i - 1]), '要从大到小'), secs: num.positive(), slow: num.positive(), share: prob, gain: num.positive() }).strict(),
   numUnder: prob }); // BACKLOG 182: what is left of a number floating through the boss's big words
 
 /**

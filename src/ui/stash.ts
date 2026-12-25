@@ -22,7 +22,7 @@ export function showStash(): void { if (!stashShown()) return; Object.assign(vie
 
 /** Piece `i` of `list`: icon, name, its slot (穿着, or the level it needs), and the button; another class's weapon says whose it is. */
 function row(list: readonly BagEntry[], i: number, attr: 'put' | 'take', can: boolean): HTMLLIElement {
-  const b = list[i], q = W.D.equipment[b.id], li = el('li', ''), r = el('div', '', 'tr'), tx = el('span', '', 'tx'), nm = el('span', ownName(q, b.lv), 'nm');
+  const b = list[i], q = W.D.equipment[b.id], li = el('li', ''), r = el('div', '', 'tr'), tx = el('span', '', 'tx'), nm = el('span', ownName(q, b.lv).replace(/Lv /g, 'Lv\u00a0'), 'nm');
   nm.style.color = TIER_COL[q.tier] ?? '';
   const not = attr === 'take' && !can, sub = el('span', not ? fill(TXT.stash.other, { 职业: classOf(q.cls ?? '').name }) : TXT.slots[q.slot], 'bn');
   if (attr === 'put' && isWorn(i)) sub.append(` · ${TXT.wornTag}`);
@@ -51,6 +51,7 @@ function render(): void {
   if (!f.options.length) for (const k of FILTERS) f.append(new Option(k === 'all' ? TXT.bag.all : k === 'fits' ? TXT.bag.fits : TXT.slots[k], k));
   f.value = view.filter; $('stashFilterL').textContent = TXT.bag.filter;
   $('stashNote').textContent = !view.failed ? T.note : stored.note === 'other' ? TXT.saveOther[0] : TXT.saveNote[stored.note === 'newer' ? 'newer' : 'blocked'];
+  if (view.failed) $('otherPage').hidden = true; // said once: here, not over the panel too (BACKLOG 227)
   lists();
 }
 

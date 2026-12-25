@@ -12,6 +12,7 @@ import { wrapWords } from '../logic/wrap';
 import { PEOPLE } from '../logic/story';
 import { hudInfo, msgRect, toView } from './hud';
 import { lowBubble, lowRoom } from './tide';
+import { ui } from '../ui/uiState';
 import { showOn } from './endingShow';
 import { bannerBox, dodgeDown, dodgeUp, type Box } from '../logic/hudDodge';
 
@@ -63,6 +64,7 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
   const x = from ? from.x : side < 0 ? 2 + aside : side > 0 ? right - 2 - aside - w : clamp(ax - w / 2, 3, right - 3 - w);
   // off the combo count and the banner (BACKLOG 143), and off 残光's card: above it where there is room, else under it (BACKLOG 160)
   const box = { x: x - 1, y: y0 - 1, w: w + 2, h: h + 2 }, avoid = hudBoxes();
+  const keys = side === 1 ? keysTop(box) : null; if (keys !== null) box.y = Math.max(view.top + 1, Math.min(box.y, keys - box.h - 2)); // off the touch keys at that edge (BACKLOG 227)
   const y = (dodgeUp(box, hudInfo.card, avoid, view.top + 1) ?? dodgeDown(box, [...avoid, hudInfo.card], view.top + VH - 1)) + 1;
   const border = who === 'hero' ? STAR_GOLD : DARK_GOLD;
   cx.globalAlpha = a;
@@ -79,6 +81,14 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
   if (name) { cx.font = `700 ${small * S}px ${FONT}`; cx.fillStyle = NAME_COL; cx.fillText(name, (x + pic + PAD) * S, (y1 + nh / 2) * S); }
   cx.globalAlpha = 1;
   bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css, side, face: pic * view.css, name };
+}
+
+/** The top of the touch keys `box` would lie under (landscape: they stand over the picture), view px; null when none. */
+function keysTop(box: Box): number | null {
+  if (!ui.touchMode || view.top) return null;
+  const at = [...document.querySelectorAll<HTMLElement>('#btns .b')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0), c = view.css, L = (r: DOMRect): Box => ({ x: (r.left - view.left) / c, y: (r.top - view.topPx) / c, w: r.width / c, h: r.height / c });
+  const hit = at.map(L).filter((k) => k.x < box.x + box.w && k.x + k.w > box.x); // the keys in its columns: it goes above all of them, not between two
+  return hit.some((k) => k.y < box.y + box.h && k.y + k.h > box.y) ? Math.min(...hit.map((k) => k.y)) : null;
 }
 
 /** Off-view bubble's arrow, from the box's outer edge `ex` pointing off the view, centred on `my`. */
