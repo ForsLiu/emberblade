@@ -34,7 +34,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, FIXTURE);
     await openGame(page);
     for (const n of [0, 5, 12]) {
-      await page.evaluate((ids) => { const G = window.__game; G.save.flags.rescued = {}; G.flags({ rescued: Object.fromEntries(ids.map((id) => [id, true])) }); G.goto('town'); }, n === 12 ? [...TWELVE, 'mag'] : TWELVE.slice(0, n));
+      await page.evaluate((ids) => { const G = window.__game; G.save.flags.rescued = {}; if (ids.length < 12) G.save.cleared = 4; else G.save.cleared = 10; /* past 审判庭地牢 玛格 is always free (BACKLOG 231) */ G.flags({ rescued: Object.fromEntries(ids.map((id) => [id, true])) }); G.goto('town'); }, n === 12 ? [...TWELVE, 'mag'] : TWELVE.slice(0, n));
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
       await expect.poll(() => page.evaluate(() => window.__game.state().town?.lit)).toBe(n);
       const t = await page.evaluate(() => {
