@@ -15,8 +15,9 @@ import { clamp } from '../logic/util';
 import { ui } from '../ui/uiState';
 import { $ } from '../ui/dom';
 import { g, px } from './gfx';
-import { barBox, R, T, textWidth } from './hud';
-import { view } from './screen';
+import { barBox, T, textWidth } from './hud';
+import { cx, S, view } from './screen';
+import { flush, rect } from './batch';
 
 const INK = '#0b0d18', INK_L = '#1c2444', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6', GREY = '#8a8a94';
 const LAMP = '#ff9a3a', LAMP_L = '#ffd9a0', IRON = '#2a2630', IRON_L = '#6a6472';
@@ -136,8 +137,11 @@ export function lowBubble(cam: number, w: number): { x: number; bottom: number; 
 export function drawLampRow(e: Mon, x: number, y: number): void {
   const T0 = e.tide; if (!T0 || !T0.lamps.length) return;
   if (view.top) { x = view.w - 50 - T0.lamps.length * 7; y = 40; }
+  T0.lamps.forEach((_, i) => rect(INK, (x + i * 7 - 0.5) * S, (y - 0.5) * S, 6 * S, 8 * S)); flush(cx);
   T0.lamps.forEach((_, i) => {
     const on = i >= T0.used, lx = x + i * 7, edge = on ? IRON_L : '#4a4452';
-    R(lx - 0.5, y - 0.5, 6, 8, INK); R(lx + 2, y, 1, 1, edge); R(lx + 1, y + 1, 3, 1, edge); R(lx, y + 2, 5, 5, edge); R(lx + 1, y + 3, 3, 3, on ? LAMP : INK); if (on) R(lx + 2, y + 3.5, 1, 2, LAMP_L);
+    const R = (a: number, b: number, w: number, h: number, c: string): void => rect(c, a * S, b * S, w * S, h * S);
+    R(lx + 2, y, 1, 1, edge); R(lx + 1, y + 1, 3, 1, edge); R(lx, y + 2, 5, 5, edge); R(lx + 1, y + 3, 3, 3, on ? LAMP : INK); if (on) R(lx + 2, y + 3.5, 1, 2, LAMP_L);
   });
+  flush(cx);
 }

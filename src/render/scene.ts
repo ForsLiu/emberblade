@@ -42,6 +42,7 @@ import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawBehind, inFront } from './behind';
+import { flush, rect } from './batch';
 import { drawing } from './figure';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
@@ -162,11 +163,14 @@ function drawFloorFx(cam: number): void {
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
+/** Parts this far off the picture (px) are not drawn: none is wider. */
+const OUT: Partial<Record<Part['t'], number>> = { ember: 9, smoke: 40, dust: 40, shell: 12 };
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
-  if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
-  else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
-  else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
+  if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
+  if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
+  if (p.t === 'ember')  { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
+  else if (p.t === 'smoke' || p.t === 'dust') { const q = new Path2D(); q.ellipse(sx, sy, Math.max(0.5, p.size), Math.max(0.5, p.size * 0.7), 0, 0, Math.PI * 2); g.globalAlpha = k * 0.6; g.fillStyle = p.col; g.fill(q); g.globalAlpha = 1; }
   else if (p.t === 'chip') drawChip(p, sx, sy); // 赌徒 3 件 (BACKLOG 223)
   else if (p.t === 'muzzle' || p.t === 'shell') drawGunFx(p, sx, sy);
   else if (p.t === 'streak') drawStreak(p, cam);
@@ -265,7 +269,7 @@ export function render(): void {
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   const hole = (p: Part): boolean => p.t === 'gash' && !!p.hole; // 冷枪's over the light of the blow (BACKLOG 212)
-  for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam);
+  for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
   drawCore(cam);
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)

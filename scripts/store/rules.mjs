@@ -50,7 +50,7 @@ export function intro(story) {
   const at = story.indexOf('### 商店页（不进游戏）'), end = story.indexOf('\n## ', at);
   if (at < 0 || end < 0) throw new Error('store: docs/STORY.md has no 商店页');
   let body = story.slice(story.indexOf('- **一句话**', at), end).trim();
-  const from = story.indexOf('### 商店页（不进游戏，v1.1 换掉的两句）'), later = story.slice(from, story.indexOf('\n## ', from)); if (from < 0) throw new Error('store: docs/STORY.md has no 商店页 v1.1');
+  const from = story.indexOf('### 商店页（不进游戏，v1.1 换掉的几句）'), later = story.slice(from, story.indexOf('\n## ', from)); if (from < 0) throw new Error('store: docs/STORY.md has no 商店页 v1.1');
   const put = (was, now) => { if (body.split(was).length !== 2) throw new Error(`store: 商店页 has no one “${was}”`); body = body.replace(was, () => now); };
   for (const [, title, text] of later.matchAll(/“([^”]+)”那一段后面加一段：(.+)/g)) { const line = body.split('\n').find((l) => l.includes(`**${title}**`)) ?? title; put(line, `${line}\n  - ${text}`); }
   for (const [, was, now] of later.matchAll(/“([^”]+)”改成：([^；\n]+)/g)) put(was, now);
