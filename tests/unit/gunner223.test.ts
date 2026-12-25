@@ -170,6 +170,7 @@ describe('回头客', () => {
     fresh({ gambler: 3 }, '回头客', 'burst'); foe(200); snipe(FULL); steps(0.5); expect(gear('回头客')).toBe(1); expect(dmg('回头客')).toBeGreaterThan(dmg('deadeye') / 8);
     fresh({ gambler: 3 }, '回头客', 'burst'); const t = foe(200); inp.held.deadeye = true; if (!save.bar.includes('deadeye')) save.bar[13] = 'deadeye'; press('deadeye'); steps(FULL); inp.held.deadeye = false; for (let i = 0; i < 60 && !flying('home').length; i++) tick(STEP); expect(flying('home')).toHaveLength(1); t.hp = 5; steps(0.6); expect(t.dead).toBe(true); expect(h().cds.deadeye).toBeGreaterThan(5); expect(gear('赌徒（3 件）')).toBe(0);
   });
+  it('whoever stands right on him takes it too', () => { fresh({}, '回头客', 'burst'); const m = foe(8); shot(); steps(0.6); expect(gear('回头客')).toBe(2); expect(lost(m)).toBeGreaterThan(dmg('atk1')); });
   it('from the very edge of the room too', () => { for (let i = 0; i < 12; i++) { fresh({}, '回头客'); h().x = ROOM.w - 90 - i; press('atk'); const got = new Set<object>(); steps(0.8, () => flying('home').forEach((p) => got.add(p))); expect(got.size, `${i}`).toBe(2); } });
   it('fired before a boss stopped to talk, back after it: no answer; nor is 荒野\'s', () => {
     /** 雷纳德 with his hand out (outside the 修炼场), `first` done before he stopped, `then` after his `grace`: did he take it as an answer? */

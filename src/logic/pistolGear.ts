@@ -97,6 +97,6 @@ export function turnHome(p: WaveProj, on?: Mon): void {
 /** One step of a bullet on its way back, before it flies: it turns on the spot, then makes for his hand wherever he is by now. False: it strikes nobody this step. */
 export function homeStep(p: WaveProj): boolean {
   const C = home(), h = W.hero; if (!C || !h || h.dead) { p.dead = true; return false; }
-  if (p.t < C.turn) return false; const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy); if (d <= 14) { p.dead = true; return false; }
+  if (p.t < C.turn) return false; const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy); if (d <= 14) { p.vx = 0; p.vy = 0; p.dead = true; return true; } /* in his hand: whoever is right there still takes it */
   p.vx = (dx / d) * C.speed; p.vy = (dy / d) * C.speed; if (Math.abs(dx) > 2) p.face = Math.sign(dx); return true;
 }
