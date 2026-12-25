@@ -149,6 +149,9 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'exosuit') { // arms up to the sky, then down on a wide stance as it lands on him
     const on = !!suitNow(), u = clamp(t / 0.12, 0, 1), b = on ? clamp(1 - (t - 0.3) / 0.3, 0, 1) : 0; p.crouch = 6 * b; p.lean = on ? 0 : -3 * u; p.arm = on ? 0.12 : 0.9 - 2.4 * u; p.far = on ? [9, -20] : [4, -40]; p.legA = 6 + 3 * b; p.legB = -6 - 3 * b; p.flare = on ? b : 0.4 * u;
   }
+  else if (k === 'muster') { // 总动员 (BACKLOG 219): bent under the pack as it bursts, then both arms flung up; 总装巨像: a hand up to it, then the arm thrown out ahead
+    const n = !!d.armor, f = n ? 0.5 : 0.16, u = clamp(t / f, 0, 1), b = t < f ? 0 : clamp((d.dur - t) / 0.16, 0, 1); p.crouch = t < f ? 5 * u : 1 + b; p.lean = t < f ? (n ? -3 : 6) * u : (n ? 5 : -4) * b; p.arm = t < f ? (n ? -1.4 * u : 0.8 * u) : n ? -0.05 : -1.3 * b; p.far = t < f ? [8, -20] : n ? [-10, -26] : [Math.round(-3 - 4 * b), Math.round(-24 - 14 * b)]; p.legA = 8; p.legB = -8; p.flare = b;
+  }
   else if (k === 'rally') { // the gun hand pointing straight ahead, two fingers at the lips
     const u = clamp(t / 0.08, 0, 1) * clamp((d.dur - t) / 0.1, 0, 1); p.crouch = 0; p.lean = 3 * u; p.arm = -0.12 + 0.5 * (1 - u); p.legA = 7 * u; p.legB = -5 * u; if (u > 0.4) p.far = [9, -31]; p.flare = 0.3 * u;
   }

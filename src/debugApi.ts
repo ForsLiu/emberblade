@@ -51,6 +51,8 @@ import { drinkerNow } from './logic/drinker';
 import { machinesOut, rallyMark } from './logic/machines';
 import { heatNow, setHeat } from './logic/heat';
 import { suitLook } from './logic/exosuit';
+import { arcAge, arcs } from './logic/muster';
+import { colossusNow } from './logic/colossus';
 import { knightsAll } from './logic/knight';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
@@ -159,7 +161,7 @@ function state() {
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
-    awake: awakeInfo(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
+    awake: awakeInfo(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
     choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen
     shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
@@ -172,7 +174,7 @@ function state() {
     summons: knightsAll().map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 })),
     // BACKLOG 205: 发条师's machines, oldest first: which, where, seconds of spring left, the target's index or -1, seconds since its last shot
     heat: heatNow(), // BACKLOG 207: 重炮手's (null for others)
-    machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, loose: q.loose, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, arms: !!q.grab })),
+    machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, loose: q.loose, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, joined: !!q.joined, arms: !!q.grab })),
     rallyAt: ((k) => (k ? { i: W.ents.indexOf(k.m), left: k.left } : null))(rallyMark()), // BACKLOG 208: whom 齐射 points at
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back

@@ -57,7 +57,7 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }),
   seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1) }), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
-  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
+  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
   // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
   // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence

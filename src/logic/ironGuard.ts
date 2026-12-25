@@ -10,6 +10,7 @@ import { hitTarget } from './combat';
 import { afflict, tierOf } from './afflict';
 import { blast } from './blast';
 import { firstBlow, foe, gap, machinesUp, pick, striking, type Machine } from './machines';
+import { musterNow } from './muster';
 import type { MachineSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -21,8 +22,8 @@ const IDLE = ['back', 'roll', 'reload'];
 
 /** The hero is in the middle of an attack or a skill (not the one that set `q` down). */
 const attacks = (h: Hero, q: Machine): boolean => !h.dead && h.state === 'move' && !!h.mkey && !IDLE.includes(h.mkey) && h.cast !== q.cast;
-/** Whom its arms would close on now. */
-const inArms = (q: Machine, G: Iron['grab']): Mon[] => W.ents.filter((m) => foe(m) && m.z < G.top * q.big && Math.abs(m.y - q.y) <= G.deep * q.big && (m.x - q.x) * q.face + m.w / 2 >= 0 && gap(q, m) <= G.reach * q.big);
+/** Whom its arms would close on now; in 总动员 on both sides of it (BACKLOG 219). */
+const inArms = (q: Machine, G: Iron['grab']): Mon[] => W.ents.filter((m) => foe(m) && m.z < G.top * q.big && Math.abs(m.y - q.y) <= G.deep * q.big && (!!musterNow() || (m.x - q.x) * q.face + m.w / 2 >= 0) && gap(q, m) <= G.reach * q.big);
 
 /** Each step. `dt`: its own clock, faster just after it was wound; `real`: the game's. */
 export function guardStep(q: Machine, M: Iron, h: Hero, dt: number, real: number): void {
@@ -41,12 +42,12 @@ function hold(q: Machine, G: Iron['grab'], h: Hero, dt: number): void {
   const g = q.grab!; g.t += dt; if (g.t < G.wind - 1e-9) return;
   if (!g.got) {
     sfx('clamp'); shake(2); g.got = [];
-    dbgPush(q.face > 0 ? q.x : q.x - G.reach * q.big, q.face > 0 ? q.x + G.reach * q.big : q.x, q.y, G.deep * q.big, 0, G.top * q.big, 0, 0.25);
+    const both = !!musterNow(); dbgPush(q.face > 0 && !both ? q.x : q.x - G.reach * q.big, q.face > 0 || both ? q.x + G.reach * q.big : q.x, q.y, G.deep * q.big, 0, G.top * q.big, 0, 0.25);
     for (const m of inArms(q, G)) {
       if (!striking(() => hitTarget(h, m, G.hit, q.x, q.src, q.cast)) || m.dead) continue;
       afflict(m, 'bind', q.src, G.bind);
-      const T = m.kind === 'post' || m.kind === 'dummy' ? 'boss' /* a post stays put */ : tierOf(m), dx = q.x + q.face * (G.chest + m.w / 2) - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy), far = G.pull * (T === 'boss' ? 0 : T === 'elite' ? G.elite : 1);
-      if (d > 0 && far > 0 && dx * q.face < 0) { const k = Math.min(1, far / d); g.got.push({ m, dx: dx * k, dy: dy * k }); } // one already at its chest stays
+      const T = m.kind === 'post' || m.kind === 'dummy' ? 'boss' /* a post stays put */ : tierOf(m), side = both ? Math.sign(m.x - q.x) || q.face : q.face, dx = q.x + side * (G.chest + m.w / 2) - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy), far = G.pull * (T === 'boss' ? 0 : T === 'elite' ? G.elite : 1);
+      if (d > 0 && far > 0 && dx * side < 0) { const k = Math.min(1, far / d); g.got.push({ m, dx: dx * k, dy: dy * k }); } // one already at its chest stays
     }
   }
   const u = g.t - G.wind, k = (Math.min(G.time, u) - Math.max(0, u - dt)) / G.time;

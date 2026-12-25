@@ -17,7 +17,8 @@
     "blood": "bloodStar,frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,guillotine,drain,rise,meteor,spin,arc,bloodStar",
     "rune":  "iceCircle,fireCircle,commander,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc,commander",
     "saint": "swordField,draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc,swordField",
-    "cannon": "exosuit,mortar,gatling:2,kick,atk,atk,atk,starCannon:2,vent,scatter,bigShot,flamer,grenade,atk,atk,atk,fanfire,mortar,gatling:2,exosuit"
+    "cannon": "exosuit,mortar,gatling:2,kick,atk,atk,atk,starCannon:2,vent,scatter,bigShot,flamer,grenade,atk,atk,atk,fanfire,mortar,gatling:2,exosuit",
+    "clock": "muster,bees,ironGuard,turret,windup,rally,atk,atk,atk,fanfire,overload,kick,scatter,turret,windup,rally,atk,atk,atk,muster"
   },
   "seqAwakeLv": 40,
   "seqDraw": {
