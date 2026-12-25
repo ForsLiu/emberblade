@@ -61,7 +61,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
   await page.evaluate(() => { const G = window.__game; G.D.view.res.slow = 0.001; G.D.view.res.secs = 0.5; G.D.view.res.gain = 99; G.res(true); }); // gain 99: every step counts as a help (what a browser without a graphics card would make of it is chance)
   await expect.poll(async () => (await size()).cap).toBe(1); const b = await size(); expect([Math.round(b.px * 10) / 10, b.w]).toEqual([1, a.w]); await ctx.close();
   // and frames as slow as before (BACKLOG 227): one step down, back, and there it stays
-  const two = await newMobilePage(browser, vp), p2 = two.page; await load(p2, 'rune'); await fight(p2, tag, '影子'); const caps = await p2.evaluate(async () => {
+  const two = await newMobilePage(browser, vp), p2 = two.page; await load(p2, 'rune'); await p2.evaluate(() => { const G = window.__game; G.goto('play', 10); G.auto(true); }); await expect.poll(() => p2.evaluate(() => window.__game.stats().time)).toBeGreaterThan(1); const caps = await p2.evaluate(async () => {
     const G = window.__game, seen: number[] = [3]; Object.assign(G.D.view.res, { slow: 0.001, secs: 0.5, gain: 0.0001 }); G.res(true);
     const t0 = performance.now(); while (performance.now() - t0 < 4000) { await new Promise((r) => requestAnimationFrame(r)); const c = G.res().cap; if (c !== seen.at(-1)) seen.push(c); } return seen;
   }); expect(caps).toEqual([3, 2, 3]); await two.ctx.close();
