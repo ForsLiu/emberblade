@@ -25,7 +25,7 @@ const SECONDS = 60;
 /** The skill ids a sequence names (`draw:1` → draw, `swap:tachi` → swap; moves like atk left out). */
 const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.split(':')[0]).filter(isSkillKey))];
 
-interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; opens: number; releases: number }
+interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; opens: number; releases: number }
 
 function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
@@ -38,7 +38,7 @@ function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv): Out {
   const sorted = Object.entries(x.moves).sort((a, c) => c[1].dmg - a[1].dmg);
   const top = sorted.slice(0, 3).map(([k]) => k);
   const topText = sorted.slice(0, 3).map(([k, m]) => `${moveName(k)} ${(m.share * 100).toFixed(1)}%`).join('，');
-  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps };
+  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps };
 }
 
 /** Every skill of the sequence dealt damage (降灵 and 换剑 counted by their uses; a 觉醒技 opened and let go: BACKLOG 117). */
@@ -46,6 +46,7 @@ function usedAll(r: Out): void {
   for (const k of seqSkills(r.seq)) {
     if (k === 'possess') expect.soft(r.possess, `${r.b}: 降灵 used`).toBeGreaterThan(0);
     else if (k === 'swap') expect.soft(r.swaps, `${r.b}: 换剑 used`).toBeGreaterThan(0);
+    else if (k === 'ammo') expect.soft(r.ammo, `${r.b}: 换弹 used`).toBeGreaterThan(0);
     else expect.soft(r.moves[k]?.dmg ?? 0, `${r.b}: ${skillSpec(k)?.name} (${k}) dealt damage`).toBeGreaterThan(0);
     if (skillSpec(k)?.awaken) {
       expect.soft(r.opens, `${r.b}: ${skillSpec(k)?.name} opened`).toBeGreaterThan(0);

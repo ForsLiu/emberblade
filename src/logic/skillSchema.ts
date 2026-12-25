@@ -199,7 +199,7 @@ export const Skill = SkillSpec.extend({
  */
 const Slots = z.array(z.number().int().min(0).max(13));
 export const SkillBar = z.object({ keys: z.array(z.array(z.string().min(1)).min(1)).length(14), labels: z.array(z.string().min(1)).length(14),
-  rows: z.array(Slots).length(2), pages: z.array(Slots).length(2), order: z.array(z.string().min(1)), hold: num.positive() });
+  rows: z.array(Slots).length(2), pages: z.array(Slots).length(2), /** A class with pages of its own (BACKLOG 213: 枪手's seventh skill is on the first). */ pagesBy: z.record(z.string(), z.array(Slots).length(2)), order: z.array(z.string().min(1)), hold: num.positive() });
 export { Circles };
 
 type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };

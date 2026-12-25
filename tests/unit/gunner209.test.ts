@@ -57,11 +57,11 @@ describe('双枪', () => {
     run(0.5); Object.assign(hero(), { backCd: 0 }); press('roll'); tick(STEP); expect(magNow()!.left).toBe(12);
   });
   it('点射, 连射 and 重弹 are two bullets each; the numbers of the table', () => {
-    expect(T).toEqual({ mag: 12, moveAtk: 0.85, gap: 0.05, stop: 0.02, mult: { atk1: 0.45, atk2: 0.45, atk3: 0.74 }, fan: 0.62, near: 90, up: 0.15 });
+    expect(T).toEqual({ mag: 12, moveAtk: 0.85, gap: 0.05, stop: 0.02, mult: { atk1: 0.4, atk2: 0.4, atk3: 0.67 }, fan: 0.56, near: 90, up: 0.15 });
     setAmmo('burst'); const one = plain(); setAmmo('burst'); const m = foe(500); shot(); expect(lost(m)).toBe(one * 2);
   });
   it('快枪: twelve lighter shots; the info says so', () => {
-    setAmmo('burst'); const m = foe(440); cast('fanfire'); const P = skillInfo('fanfire')!.parts[0]; expect([P.n, P.mult]).toEqual([12, 0.62]); run(0.5); expect(runStats().moves.fanfire.dmg).toBe(lost(m)); expect(Math.abs(lost(m) - 12 * P.dmg)).toBeLessThan(2); expect(magNow()!.left).toBe(12);
+    setAmmo('burst'); const m = foe(440); cast('fanfire'); const P = skillInfo('fanfire')!.parts[0]; expect([P.n, P.mult]).toEqual([12, 0.56]); run(0.5); expect(runStats().moves.fanfire.dmg).toBe(lost(m)); expect(Math.abs(lost(m) - 12 * P.dmg)).toBeLessThan(2); expect(magNow()!.left).toBe(12);
   });
   it('walks at 0.85 of its pace while it shoots', () => { inp.pad = { x: 1, y: 0, run: false }; inp.held.atk = true; run(0.1); const x = hero().x; run(0.1); expect((hero().x - x) / 0.1).toBeCloseTo(W.D.hero.walk * 0.85, 0); expect(G.moveAtk).toBe(0.5); });
   it('bullets deal 15 % more within 90 px, and only bullets do; the part from close by is counted', () => {
@@ -125,17 +125,17 @@ describe('五种子弹', () => {
     for (let i = 2; i <= 4; i++) { shot(); expect(slowLayers(m)).toBe(i); } shot(); expect(has(m, 'bind')).toBe(true); expect(slowLayers(m)).toBe(0); expect(has(m, 'freeze')).toBe(false); shot(); expect(slowLayers(m)).toBe(0);
   });
   it('黏胶弹 never holds a boss: it stays slowed', () => { setAmmo('glue'); const b = boss(420); for (let i = 0; i < 9; i++) { b.x = 420; shot(); } expect(has(b, 'bind')).toBe(false); expect(has(b, 'freeze')).toBe(false); expect(slowLayers(b)).toBe(A.glue.full - 1); });
-  it('爆裂弹 goes off round the one it strikes: the others within 28 px take it, the one struck only the bullet', () => {
-    setAmmo('burst'); const D = W.D.branches.pistol.core!; D.twin!.mult.atk1 = 450; D.ammo!.burst.blast.mult = A.burst.blast.mult! * 1000; /* big enough for the rounding not to show */ const m = foe(420), n = foe(440), far = foe(500); shot(); expect(A.burst.blast.mult).toBe(0.35); expect(lost(n) / lost(m)).toBeCloseTo(0.35 / 0.45, 3); /* the one struck: its two bullets and no blast */ expect(lost(far)).toBe(0);
+  it('爆裂弹 goes off round the one it strikes: the others within 36 px take it, the one struck only the bullet', () => {
+    setAmmo('burst'); const D = W.D.branches.pistol.core!; D.twin!.mult.atk1 = 400; D.ammo!.burst.blast.mult = A.burst.blast.mult! * 1000; /* big enough for the rounding not to show */ const m = foe(420), n = foe(440), far = foe(500); shot(); expect(A.burst.blast.mult).toBe(0.45); expect(lost(n) / lost(m)).toBeCloseTo(0.45 / 0.4, 3); /* the one struck: its two bullets and no blast */ expect(lost(far)).toBe(0);
   });
   it('穿甲弹 goes through a whole row and takes half a percent of what each has left, once in 0.2 s; the rest stop at the first', () => {
     setAmmo('pierce'); const row = [380, 420, 460].map((x) => foe(x, 224, { hp: 1e6, maxHp: 1e6 })); shot(); run(0.3); for (const m of row) expect(1e6 - m.hp).toBeGreaterThan(1e6 * A.pierce.pct * 0.99); for (const m of row) expect(1e6 - m.hp).toBeLessThan(1e6 * A.pierce.pct * 1.5);
     fresh(); setAmmo('fire'); const [a, b] = [foe(380), foe(460)]; shot(); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBe(0);
   });
   it('what 穿甲弹 takes off a boss has the usual cap', () => { setAmmo('pierce'); boss(420); shot(); expect(runStats().ways.pct).toBeGreaterThan(0); expect(runStats().ways.pct).toBeLessThanOrEqual(Math.round(heroPctCap('atk1')) + 1); });
-  it('跳弹 goes on to the nearest other within 120 px at half strength, once', () => {
+  it('跳弹 goes on to the nearest other within 120 px at 0.7 of its strength, once', () => {
     const one = plain(); setAmmo('bounce'); const m = foe(420), n = foe(420, 200), third = foe(500, 200), far = foe(560, 224); W.D.moves.gunner.atk1.shots![0].depth = 5; shot();
-    expect(lost(m)).toBe(2 * one); expect(Math.abs(lost(n) - one)).toBeLessThanOrEqual(1); expect([lost(third), lost(far)]).toEqual([0, 0]);
+    expect(lost(m)).toBe(2 * one); expect(Math.abs(lost(n) - 2 * one * 0.7)).toBeLessThanOrEqual(1); expect([lost(third), lost(far)]).toEqual([0, 0]);
     fresh(); setAmmo('bounce'); const only = foe(420); foe(560); shot(); expect(lost(only)).toBe(2 * one); expect(lost(W.ents[1])).toBe(0);
   });
   it('the last bullet into one that falls still goes off and goes on', () => { for (const a of ['burst', 'bounce'] as const) { fresh(); setAmmo(a); foe(420, 224, { hp: 1 }); const n = foe(440, 224 - (a === 'bounce' ? 30 : 0)); shot(); expect(lost(n), a).toBeGreaterThan(0); } });

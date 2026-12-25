@@ -73,13 +73,14 @@ export function gunPick(h: Hero): SkillKey | null {
 
 /**
  * 双枪客 (BACKLOG 209): the kind that suits who is in front, at most every `every` s: 穿甲弹 for `crowd` in a row, 爆裂弹 for as many
- * in a bunch, 跳弹 for some standing apart, 燃烧弹 and 穿甲弹 by turns for a boss or an elite alone. True: another than now, handed to the panel.
+ * in a bunch, 跳弹 for some standing apart, 燃烧弹 and 穿甲弹 by turns for a boss or an elite alone; 黏胶弹 when hurt. True: another than now, handed to the panel.
  */
 function ammoPick(h: Hero): boolean {
   const B = branchData()?.bot?.ammo, now = heroAmmo(); if (!B || !now || !ready(h, 'ammo') || sinceSwap() < B.every) return false;
   const all = ahead(h, 0, B.far, 60), near = (a: Mon, b: Mon, d: number): boolean => a !== b && Math.hypot(a.x - b.x, a.y - b.y) <= d, C = branchData()!.core!.ammo!;
   let to: AmmoId | null = null;
-  if (all.filter((e) => Math.abs(e.y - h.y) <= B.row).length >= B.crowd) to = 'pierce';
+  if (h.hp < h.maxHp * B.hurt && all.length > 1 && !all.some((e) => e.kind === 'boss')) to = 'glue'; // hurt, with several coming: slowed, then held (BACKLOG 213)
+  else if (all.filter((e) => Math.abs(e.y - h.y) <= B.row).length >= B.crowd) to = 'pierce';
   else if (all.some((e) => all.filter((o) => near(e, o, C.burst.blast.r + o.w / 2)).length >= B.crowd - 1)) to = 'burst';
   else if (all.some((e) => all.some((o) => near(e, o, C.bounce.reach)))) to = 'bounce';
   else if (all.length === 1 && (all[0].kind === 'boss' || all[0].kind === 'post' || isElite(all[0]))) to = now === 'fire' ? 'pierce' : 'fire';
@@ -116,6 +117,8 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
   }
   const low = free || h.state === 'move' ? runDown(h) : null; if (low) { if (low.one) act('roll', Math.sign(low.dx) || h.face); else steer(low.dx, low.dy, true); return true; }
   if (rollLoad(h, dir, Math.abs(dx), act)) return true;
+  // 装弹 with something small close by: off it meanwhile, facing it again once loaded (BACKLOG 213)
+  if (h.mkey === 'reload' && t.kind !== 'boss' && edge < B.off) { const wall = h.x - dir * B.wall < EDGE || h.x - dir * B.wall > ROOM.w - EDGE; inp.ax = wall ? dir : -dir; return true; }
   const row = Math.abs(dy) <= B.line, stand = ventNow(h) !== null ? VENT_IN : t.kind === 'boss' ? B.boss : branchData()?.bot?.stand ?? B.stand; // 重炮手 (BACKLOG 207): from farther off, in close to let the heat out
   if (edge > B.far) {
     if (!mem.far) { mem.far = true; mem.slide = random() < B.slide; }
@@ -131,6 +134,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
   const k = free || h.state === 'move' ? gunPick(h) : null; if (k && h.face === dir) { act(k, k === 'grenade' ? 0 : dir); return true; }
   // walks in while it shoots; there, only turns
   if (edge > stand || h.face !== dir) inp.ax = dir;
+  if (Math.abs(dy) > 3) inp.ay = Math.sign(dy); // and into its row, still shooting
   inp.held.atk = true;
   if (free && random() < B.jump) act('jump', dir);
   return true;
@@ -144,6 +148,7 @@ export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: numb
   if (rollLoad(h, dir, adx, act)) return true;
   if (edge > B.far || edge < W.D.moves.gunner.near[1] || Math.abs(b.y - h.y) > B.line || magNow()!.left <= 0) return false;
   if (h.face !== dir) { if (FREE.includes(h.state)) act('atk', dir); return true; }
+  if (Math.abs(b.y - h.y) > 3) inp.ay = Math.sign(b.y - h.y); // into its row, still shooting (BACKLOG 213)
   if (FREE.includes(h.state)) press('atk'); else inp.held.atk = h.state === 'move' && h.mkey !== 'atk2'; // two shots, then on its feet again
   return true;
 }

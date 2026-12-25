@@ -136,7 +136,7 @@ describe('黄铜: 散弹', () => {
 describe('晨曦: 上踢', () => {
   it('3 件: reaches 1.5 times as far; 5 件: a pillar that drags those around it in and lifts them; it breaks a wind-up', () => {
     const got = (n: number, dx: number): number => { fresh('dawn', n); const m = mon(dx); cast('kick', 0.4); return dmgs(m).length; };
-    expect([got(2, 64), got(3, 64), got(3, 84)]).toEqual([0, 1, 0]);
+    expect([got(2, 74), got(3, 74), got(3, 94)]).toEqual([0, 1, 0]);
     fresh('dawn', 3); press('kick'); for (let i = 0; i < 8; i++) tick(STEP); expect(pillarNow()).toBeNull();
     fresh('dawn', 5); const a = mon(130), b = mon(-50); a.lm = b.lm = 1; press('kick'); let up = 0; for (let i = 0; i < 24; i++) { tick(STEP); up = Math.max(up, Math.min(a.z, b.z)); }
     expect(dmgs(a)).toHaveLength(1); expect(dmgs(b)).toHaveLength(1); expect(up).toBeGreaterThan(20); expect(Math.abs(a.x - 340)).toBeLessThan(45);
@@ -146,9 +146,9 @@ describe('晨曦: 上踢', () => {
 describe('the skill info shows what the fight does', () => {
   it('手雷 with 小雷, 快枪 with five bullets and 收尾, 散弹\'s three balls and their bursts, 上踢\'s 光柱', () => {
     const parts = (id: SetId, n: number, b: BranchId | null = null): [string, number, number][] => { fresh(id, n, 'gunner', b); return skillInfo(SETS[id])!.parts.map((p) => [p.part, Math.round(p.mult * 1000) / 1000, p.n]); };
-    expect(parts('nightwatch', 5)).toEqual([['伤害', 3.6, 1], ['小雷', 1.3, 1]]); expect(parts('ash', 5)).toEqual([['子弹', 1.15, 5], ['收尾', 2.7, 1]]); expect(parts('ash', 3)).toEqual([['子弹', 1.15, 6]]);
-    expect(parts('ash', 5, 'pistol')).toEqual([['子弹', 0.62, 11], ['收尾', 2.7, 1]]);
-    expect(parts('brass', 5)).toEqual([['子弹', 2.16, 3], ['贴脸', 3.024, 3], ['炸开', 1.6, 1]]); expect(parts('brass', 3)).toEqual([['子弹', 2.7, 1], ['贴脸', 3.78, 1]]);
+    expect(parts('nightwatch', 5)).toEqual([['伤害', 2.9, 1], ['小雷', 1.3, 1]]); expect(parts('ash', 5)).toEqual([['子弹', 1.2, 5], ['收尾', 2.7, 1]]); expect(parts('ash', 3)).toEqual([['子弹', 1.2, 6]]);
+    expect(parts('ash', 5, 'pistol')).toEqual([['子弹', 0.56, 11], ['收尾', 2.7, 1]]);
+    expect(parts('brass', 5)).toEqual([['子弹', 1.76, 3], ['贴脸', 2.464, 3], ['炸开', 1.6, 1]]); expect(parts('brass', 3)).toEqual([['子弹', 2.2, 1], ['贴脸', 3.08, 1]]);
     expect(parts('dawn', 5)).toEqual([['光柱', 2.1, 1]]);
   });
 });

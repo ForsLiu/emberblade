@@ -79,7 +79,7 @@ export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: 
  * 双枪客 (BACKLOG 209): changes bullets every `every` s at most, by who is within `far` px: `crowd` in a row (`row` px off it) or in a bunch, some apart, one big one.
  */
 export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: num.positive().optional(),
-  ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2) }).strict().optional() });
+  ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2), hurt: num.min(0).max(1) }).strict().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   sig: z.string().min(1), passives: z.array(z.string().min(1)), core: BranchCore.optional(), bot: BranchBot.optional() });

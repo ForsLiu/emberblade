@@ -230,7 +230,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 重炮手 (BACKLOG 207): only on their own 重火器
   if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1)) }));
   if (R) { push(T.ventHot); push(T.ventZero); push(T.ventLocked); }
-  if (s.lob) { push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
+  if (s.lob) { push(T.lobWay); push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
   if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射

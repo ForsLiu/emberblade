@@ -34,7 +34,7 @@ const seqOf = (k: SeqKey, b: BranchId): string[] => ((DEFAULT_DATA.dojo[k] as Pa
 /** The branches with that sequence and a class whose 史诗 and sets work: 重炮手's come with BACKLOG 212, 214, 217 and 221. */
 const withSeq = (k: SeqKey): BranchId[] => BRANCHES.filter((b) => seqOf(k, b).length > 0);
 const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === lv); if (i < 0) throw new Error(`no rare ${slot} Lv${lv}`); return i; };
-const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx);
+const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx && (!q.cls || q.cls === CLS));
 const setPieces = (set: string): number[] => EQ.map((q, i) => (q.set === set ? i : -1)).filter((i) => i >= 0);
 
 /** `bare`: the 史诗 `weapon` with the grade and affix of the rare weapon of its item level (its effect only, BACKLOG 145); `gap`: the posts' spacing (default the 修炼场's). */
@@ -69,7 +69,8 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 史诗 on its sequ
   console.log('| 史诗 | 分支 | 序列 | 底子每秒 | 史诗每秒 | 比底子 | 去掉词条只看效果 | 史诗名下的伤害 | 打断 |\n|---|---|---|---|---|---|---|---|---|');
   const bases = new Map<string, Out>();
   for (const [fx, seqKey] of Object.entries(G.epics)) {
-    const i = epicId(fx), q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
+    const i = epicId(fx); if (i < 0 && CLS !== 'swordsman') continue; // a branch of the 剑士's own (the 枪手's: BACKLOG 221–223)
+    const q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
     for (const b of withSeq(seqKey as SeqKey).filter((x) => !q.branch || x === q.branch)) {
       const gap = (G.gaps as Record<string, number>)[fx], key = `${b}/${seqKey}/${q.lv}/${gap ?? ''}`; // BACKLOG 158: 饿狼's posts stand close enough for 夺血 to grab more than one
       if (!bases.has(key)) bases.set(key, run(b, seqKey as SeqKey, { weaponLv: q.lv, gap }));
@@ -89,17 +90,18 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCr
   console.log(`\n修炼场·防具套 5 件（seqCrowd：${G.crowd} 个小怪木桩，Lv${G.lv}，其余照上表）`);
   console.log('| 套装 | 分支 | 那一招 | 3 件每次施放 | 5 件每次施放 | 5 件 / 3 件 | 不穿每秒 | 5 件每秒 | 5 件 / 不穿 |\n|---|---|---|---|---|---|---|---|---|');
   for (const [id, s] of Object.entries(DEFAULT_DATA.sets)) {
-    if (s.kind !== 'armor') continue;
+    if (s.kind !== 'armor' || (s.branch && !BRANCHES.includes(s.branch))) continue;
+    const skill = s.byCls?.[CLS]?.skill ?? s.skill; // on the 枪手 another skill (BACKLOG 211)
     const pieces = setPieces(id), slots = SET_SLOTS.armor as readonly Slot[];
     expect(pieces.length, id).toBe(5);
     const three = pieces.filter((i) => slots.indexOf(EQ[i].slot) < 3);
     for (const b of withSeq('seqCrowd').filter((x) => !s.branch || x === s.branch)) {
       const none = run(b, 'seqCrowd', {}), r3 = run(b, 'seqCrowd', { pieces: three }), r5 = run(b, 'seqCrowd', { pieces });
-      const per = (r: Out): number => ((r.moves[s.skill]?.dmg ?? 0) + (r.moves[s.name]?.dmg ?? 0)) / Math.max(1, r.uses[s.skill] ?? 0);
+      const per = (r: Out): number => ((r.moves[skill]?.dmg ?? 0) + (r.moves[s.name]?.dmg ?? 0)) / Math.max(1, r.uses[skill] ?? 0);
       const p3 = per(r3), p5 = per(r5), deals = p3 > 0 && !G.buffSets.includes(id);
-      console.log(`| ${s.name} | ${BR[b]} | ${s.skill}（${r3.uses[s.skill] ?? 0} / ${r5.uses[s.skill] ?? 0} 次） | ${p3.toFixed(0)} | ${p5.toFixed(0)} | ${deals ? (p5 / p3).toFixed(3) : '—'} | ${none.dps.toFixed(1)} | ${r5.dps.toFixed(1)} | ${(r5.dps / none.dps).toFixed(3)} |`);
+      console.log(`| ${s.name} | ${BR[b]} | ${skill}（${r3.uses[skill] ?? 0} / ${r5.uses[skill] ?? 0} 次） | ${p3.toFixed(0)} | ${p5.toFixed(0)} | ${deals ? (p5 / p3).toFixed(3) : '—'} | ${none.dps.toFixed(1)} | ${r5.dps.toFixed(1)} | ${(r5.dps / none.dps).toFixed(3)} |`);
       // a set whose 5 件 changes what the skill does to the others, not its own hits (`buffSets`: 血誓部), the sequence check only
-      if (deals) expect.soft(p5 / p3, `${s.name} (${b}): ${s.skill} per cast, 5 件 / 3 件`).toBeGreaterThanOrEqual(1.3);
+      if (deals) expect.soft(p5 / p3, `${s.name} (${b}): ${skill} per cast, 5 件 / 3 件`).toBeGreaterThanOrEqual(1.3);
       expect.soft(r5.dps / none.dps, `${s.name} (${b}): seqCrowd, 5 件 / none`).toBeLessThanOrEqual(1.6);
     }
   }

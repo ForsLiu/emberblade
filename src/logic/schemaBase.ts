@@ -108,8 +108,8 @@ export const MoveSpec = z.object(moveFields);
  * `walk` of walking speed. `active`: machines fire for that many s after the hero's own last hit; `low`: from that many s of spring left they show it (BACKLOG 208); `follow`: where they stand
  * in a new room, px in front of the hero, apart and off the row (BACKLOG 205). `bot`: the walking bot's distances (logic/gunBot.ts).
  */
-export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box, active: num.positive(), low: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
-  bot: z.object({ far: num.positive(), stand: num.positive(), boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
+export const GunMoves = z.object({ mag: z.number().int().positive(), /** The third press still comes as the third for that many s after 连射 is over (Q198, BACKLOG 213). */ keep: num.min(0), moveAtk: prob, near: Box, active: num.positive(), low: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
+  bot: z.object({ far: num.positive(), stand: num.positive(), off: num.min(0), boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, butt: MoveSpec, dash: MoveSpec, air: MoveSpec, reload: MoveSpec.extend({ walk: prob }) }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
