@@ -21,7 +21,7 @@ import { epicHeld } from '../logic/sets';
 import { figure, follow } from './figure';
 import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
-import { drawGun, drawStarCharge, farGun } from './gunner';
+import { drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
 import { breastplate, CANNON_DRESS, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
 import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
@@ -85,7 +85,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const flow = coatFlow(lag.x, lag.y, p);
   /** Into the sprite's own frame: facing, and the turn of a roll or a fall. */
   const turn = (): void => {
-    g.scale(h.face, 1);
+    g.scale(p.flip ? -h.face : h.face, 1);
     if (p.ball) { g.translate(0, -11); g.rotate(p.rot); } else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   };
   const arm = (a: number, f: () => void): void => { g.save(); g.translate(armX, armY); g.rotate(a); f(); g.restore(); };
@@ -147,7 +147,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
     if (look === 'rune' && !as) wisps(t, by, false);
   }
-  if (h.state === 'charge') { if (gun) drawStarCharge(by); else drawCharge(L, by); }
+  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by); }
   if (hero && !as) drawGuard(armX, armY, p.arm, gun); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

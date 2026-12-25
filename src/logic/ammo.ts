@@ -6,7 +6,7 @@ import { game, W, sfx } from './state';
 import { fxRandom } from './rng';
 import { inert } from './consts';
 import { strikable } from './props';
-import { afflict, has, slowLayers } from './afflict';
+import { afflict, has, hotBurn, slowLayers } from './afflict';
 import { blast } from './blast';
 import { hitTarget } from './combat';
 import { bigOf } from './pace';
@@ -53,14 +53,15 @@ const isNear = (t: Mon, px: number): boolean => { const h = W.hero; return !!h &
 /** What the hero took off `t`, any way: the part from close by is counted (stats().branch.nearDmg). */
 export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if (C && t.kind !== 'hero' && isNear(t as Mon, C.near)) branchTally.nearDmg += hp; }
 
-/** One bullet's blow on `t` with spec `h`, as kind `a` strikes: 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. */
-export function strikeWith(a: AmmoId | null, t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined): boolean {
+/** One bullet's blow on `t` with spec `h`, as kind `a` strikes: 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
+export function strikeWith(a: AmmoId | null, t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
   const C = core(), hero = W.hero!; if (!a || !C) return hitTarget(hero, t, h, srcX, src, cast);
-  const pct = a === 'pierce' && game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6;
-  const got = dealt(() => hitTarget(hero, t, a === 'fire' ? { ...h, status: 'burn' } : pct ? { ...h, pct: C.pierce.pct } : h, srcX, src, cast));
+  const pct = a === 'pierce' && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
+  const got = dealt(() => hitTarget(hero, t, a === 'fire' ? { ...h, status: 'burn' } : pct ? { ...h, pct: full ? C.pierce.aim.pct : C.pierce.pct } : h, srcX, src, cast));
   if (!got) return false;
   if (pct) pierced.set(t, game.atime);
-  if (a === 'glue') glue(t, src ?? hero.mkey ?? 'other', C.glue);
+  if (a === 'fire' && full) hotBurn(t, C.fire.aim.tick);
+  if (a === 'glue') (full ? glueFast : glue)(t, src ?? hero.mkey ?? 'other', C.glue);
   return true;
 }
 function dealt(f: () => boolean): boolean { const was = S.out; S.out = true; try { return f(); } finally { S.out = was; } }
@@ -75,16 +76,27 @@ function glue(t: Mon, src: string, G: AmmoCore['glue']): void {
   afflict(t, 'slow', src);
 }
 
-/** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own. */
-export function volleyOver(a: AmmoId | null, struck: Mon[], mult: number, src: string, cast: number): void {
+/** 致命一枪 aimed full: held at once; one that cannot be is as slow as it gets. */
+function glueFast(t: Mon, src: string, G: AmmoCore['glue']): void {
+  if (t.dead || has(t, 'bind')) return; glued.set(t, game.atime);
+  if (afflict(t, 'bind', src)) { delete t.fx!.slow; pool(t); return; }
+  if (t.fx?.slow) delete t.fx.slow; // every layer a new one
+  while (slowLayers(t) + 1 < G.full && afflict(t, 'slow', src)) { /* a layer more */ }
+}
+
+/** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own; `full`: 致命一枪 aimed full, a wide blast, a 跳弹 on from one to the next, a sure crit each. */
+export function volleyOver(a: AmmoId | null, struck: Mon[], mult: number, src: string, cast: number, full = false): void {
   const C = core(), h = W.hero; if (!a || !C || !h || !struck.length) return;
   const m = struck.reduce((p, q) => (Math.abs(q.x - h.x) < Math.abs(p.x - h.x) ? q : p));
-  if (a === 'burst') { dealt(() => blast({ x: m.x, y: m.y }, C.burst.blast, { big: bigOf(h), src, cast, skip: m, own: false })); popFx(m); }
+  if (a === 'burst') { dealt(() => blast({ x: m.x, y: m.y }, full ? { ...C.burst.blast, ...C.burst.aim } : C.burst.blast, { big: bigOf(h), src, cast, skip: m, own: false })); popFx(m, full ? C.burst.aim.r : 0); }
   if (a === 'bounce') {
-    const B = C.bounce, d = (e: Mon): number => Math.hypot(e.x - m.x, e.y - m.y);
-    const to = W.ents.filter((e) => e !== m && !struck.includes(e) && !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && statusOf(e) !== 'inv' && d(e) <= B.reach).sort((p, q) => d(p) - d(q))[0];
-    if (!to) return;
-    dealt(() => hitTarget(h, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0 }, m.x, src, cast)); hopFx(m, to);
+    const B = C.bounce, hit = new Set(struck); let from = m;
+    for (let i = 0; i < (full ? B.aim.n : 1); i++) {
+      const d = (e: Mon): number => Math.hypot(e.x - from.x, e.y - from.y), at = from;
+      const to = W.ents.filter((e) => e !== at && !hit.has(e) && !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && statusOf(e) !== 'inv' && d(e) <= B.reach).sort((p, q) => d(p) - d(q))[0];
+      if (!to) return;
+      hit.add(to); dealt(() => hitTarget(h, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0, ...(full ? { crit: true as const } : {}) }, at.x, src, cast)); hopFx(at, to); from = to;
+    }
   }
 }
 
@@ -92,8 +104,13 @@ export function volleyOver(a: AmmoId | null, struck: Mon[], mult: number, src: s
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 const mid = (e: Mon): number => e.z + e.h * 0.55;
 /** 爆裂弹: a ball of scarf red some 30 px across, bits flying out. */
-function popFx(m: Mon): void {
+function popFx(m: Mon, wide = 0): void {
   const col = ammoSpec('burst')!.col, z = mid(m); sfx('pop');
+  if (wide) { // 致命一枪 aimed full (BACKLOG 216): a ring out over the floor to where it reaches, fire up all round
+    W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z: 0, r: 12, vr: (wide - 12) / 0.2, life: 0.2, max: 0.2, col });
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; W.parts.push({ t: 'spark', x: m.x + Math.cos(a) * 10, y: m.y + Math.sin(a) * 5, z: 6, vx: Math.cos(a) * wide * 4, vy: Math.sin(a) * wide * 2, vz: rnd(20, 90), life: 0.24, max: 0.24, size: i % 3 ? 3 : 5, col: i % 2 ? col : '#ffb347' }); }
+    sfx('boom');
+  }
   W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z, r: 5, vr: 80, life: 0.14, max: 0.14, col });
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; W.parts.push({ t: 'spark', x: m.x + Math.cos(a) * 5, y: m.y, z: z + Math.sin(a) * 5, vx: Math.cos(a) * 130, vz: Math.sin(a) * 130, life: 0.16, max: 0.16, size: i % 2 ? 2 : 4, col: i % 3 ? col : '#ffb347' }); }
 }

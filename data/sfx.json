@@ -194,6 +194,11 @@
       { "noise": [0.08, 1500, 500, 0.26], "filter": "bandpass", "q": 2, "at": 0 },
       { "tone": [640, 610, 0.1, 0.04], "wave": "square", "at": 0.02 }
     ] },
+    "snipe": { "parts": [
+      { "noise": [0.3, 3600, 300, 0.5], "filter": "bandpass", "q": 0.9, "at": 0 },
+      { "tone": [320, 60, 0.16, 0.28], "wave": "triangle", "at": 0 },
+      { "tone": [2600, 1300, 0.32, 0.04], "wave": "sine", "at": 0.01 }
+    ] },
     "windkey": { "parts": [
       { "noise": [0.03, 3000, 2200, 0.3], "filter": "bandpass", "q": 5, "at": 0 },
       { "noise": [0.03, 3300, 2400, 0.3], "filter": "bandpass", "q": 5, "at": 0.07 },

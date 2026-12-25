@@ -78,9 +78,9 @@ function typeOf(key: string | null | undefined): 'phys' | 'mag' {
   return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (heroMoves() as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
 }
 
-/** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */
-export function heroTerms(t: Mon, mult: number, key: string | null | undefined, cast?: number): DmgTerms {
-  const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
+/** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded); `sure`: it crits whatever comes up. */
+export function heroTerms(t: Mon, mult: number, key: string | null | undefined, cast?: number, sure = false): DmgTerms {
+  const type = typeOf(key), s = heroStats(), crit = random() < s.crit || sure;
   // break (BACKLOG 86) takes a share off the target's defense
   // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
   return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };

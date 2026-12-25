@@ -246,9 +246,9 @@ describe('the auto-fight rules', () => {
 });
 
 describe('data', () => {
-  it('`charge` and `release` appear only in 剑圣 skills and 星光炮 (BACKLOG 214); no skill draws a sword of its own any more (BACKLOG 92); no 大剑 or 弯刀 as a weapon', () => {
+  it('`charge` and `release` appear only in 剑圣 skills, 星光炮 (BACKLOG 214) and 致命一枪 (BACKLOG 216); no skill draws a sword of its own any more (BACKLOG 92); no 大剑 or 弯刀 as a weapon', () => {
     for (const s of Object.values(W.D.skills)) {
-      if (s.school !== 'saint' && s.name !== '星光炮') { expect(s.charge).toBeUndefined(); expect(s.release).toBeUndefined(); }
+      if (s.school !== 'saint' && !['星光炮', '致命一枪'].includes(s.name)) { expect(s.charge).toBeUndefined(); expect(s.release).toBeUndefined(); }
       expect('blade' in s, s.name).toBe(false);
     }
     const names = Object.values(CORE().weapons!).map((w) => w.name);

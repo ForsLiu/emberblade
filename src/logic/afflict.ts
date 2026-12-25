@@ -21,6 +21,7 @@ export interface FxEntry {
   time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison's "deal more", break's defense cut; BACKLOG 69) */ pow: number;
   /** Slow only (BACKLOG 86): the age at which each layer drops, oldest first; the entry's `time` is the last of them. */
   layers?: number[];
+  /** 致命一枪's 燃烧弹 aimed full (BACKLOG 216): each tick × `k` up to that age, whatever puts it on again meanwhile. */ hot?: { k: number; to: number };
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
@@ -76,6 +77,8 @@ function addLayer(e: Mon, time: number, src: string, pow: number): boolean {
   fx.slow = { time: Math.max(...layers), age: 0, n: 0, src, per: 0, pow, layers };
   return true;
 }
+/** The burn on `e` now ticks × `k` for the time it has left. */
+export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) f.hot = { k, to: f.time }; }
 /** How many slow layers `e` has (0 when not slowed). */
 export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 
@@ -145,7 +148,7 @@ export function tickAilments(e: Mon, dt: number): void {
  * it can kill. Every burn tick counts on the monster (BACKLOG 86): the `breakAt`-th puts on break and the count starts over.
  */
 function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
-  const got = fixedHit(e, f.per, 'dot', f.src, k);
+  const got = fixedHit(e, f.hot && f.age <= f.hot.to + EPS ? f.per * f.hot.k : f.per, 'dot', f.src, k);
   if (k === 'bleed') starStore(got); // 血星 (BACKLOG 114): what the hero's bleeds take goes into the star
   if (k !== 'burn' || e.dead) return;
   e.burns = (e.burns ?? 0) + 1;

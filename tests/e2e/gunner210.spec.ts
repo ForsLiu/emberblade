@@ -43,7 +43,7 @@ for (const [tag, vp, tap, pick] of [['d', VIEWPORTS.desktop, false, 'cannon'], [
     await pickMaster(page, pick, tap, `210_${tag}`);
     const s = await seen(page); expect(s).toContain(`m8.pick.${WHO.find((w) => w[1] === pick)![0]}`); expect(s.filter((k) => /^m(3|36)\./.test(k))).toEqual(['m3.reply']);
     expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick); await expect(page.locator('#bTrain')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); // 王道关: BACKLOG 216
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.ch2'); // 王道关 next (BACKLOG 216)
     // 鲍尔, on a first clear, struck by a real press
     await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 4, finished: false }); G.goto('play', 4); G.game.god = true; G.room(2); });
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state)).toBe('seated');

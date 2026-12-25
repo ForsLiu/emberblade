@@ -4,7 +4,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 // BACKLOG 213 — the first gate of M8 (SPEC “M8 验收·自动 · 第一段”, e2e 枪手第一章): one 枪手 per screen from 新游戏 to the end of
 // chapter 1 and once down 巡井, with no ?dev, everything between the fights by the real buttons and keys: 新建角色 → 起名 → the
 // class card → the opening lines → 「玛格教开枪」 (a bottle shot, out by the door) → 黑泥洼 → 旧矿坑 → 灰烬林 → the 训练场 for
-// trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 says 后续版本, and stays shut) → 巡井, a 残光 taken by a
+// trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 is next, its row open) → 巡井, a 残光 taken by a
 // real shot, home by the lamp. Fights: the auto-fighter with the shipped numbers. Checked: 0 console errors, maxLock ≤ 3 s, the
 // eight lit, Lv 20–21 at 拜师 (a level more at most for each trip back for 芬恩 and 莉拉), the 枪手's skills learned and used, never a line or a skill of the 剑士's.
 // 230 goes on from here with chapter 2.
@@ -81,9 +81,9 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     if (!first) { await clear(4, '黄铜大厅'); await home(); lvPick = (await st(page)).lv; await go('#bTrain'); await pickMaster(page, branch, tap, `${tag}_full8`, 'town', () => leg('训练场')); }
     expect(lvPick).toBeGreaterThanOrEqual(20); expect(lvPick, `after ${back} trips back to 发条矿场, each worth up to a level`).toBeLessThanOrEqual(21 + back); await wearBest(page, tap);
 
-    // 王道关: 后续版本, and a click does nothing
-    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done'); await go('#ovTown button[data-act="depart"]');
-    const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await d6.click({ force: true }); await expect(page.locator('#ovSelect')).toHaveClass(/show/);
+    // 王道关 is where 玛格 points, and can be picked (BACKLOG 216); the 镜湖 is not made yet
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.ch2'); await go('#ovTown button[data-act="depart"]');
+    const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeEnabled();
     await go('#ovSelect button[data-act="town"]'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await expect(page.locator('#bLake')).toBeHidden();
 
     // 巡井: the real buttons; floor 1's 残光 by a real shot, the rest by the auto-fighter; home by the lamp

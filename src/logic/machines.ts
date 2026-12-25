@@ -69,6 +69,8 @@ export function pick(q: Machine, reach: number, ahead = false): Mon | null {
 function nearest(q: { x: number; y: number; face: number }, reach: number, ahead: boolean, only: (m: Mon) => boolean = () => true): Mon | null {
   return W.ents.filter((m) => foe(m) && only(m) && gap(q, m) <= reach && (!ahead || (m.x - q.x) * q.face + m.w / 2 >= 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0] ?? null;
 }
+/** The blow being dealt with skill `key` is a machine's going about its own work: no order of the hero's to strike (齐射, 超载, a 发条兵 sent out) and not the hero's hand. A boss that has stopped to talk does not take it as an answer (BACKLOG 216). */
+export const machineAlone = (key: string): boolean => S.mine && ['turret', 'bee', 'guard'].includes(skillSpec(key)?.machine?.kind ?? '');
 /** What a machine strikes counts as its own, not as the hero's hand. */
 export function striking<T>(f: () => T): T { S.mine = true; try { return f(); } finally { S.mine = false; } }
 
