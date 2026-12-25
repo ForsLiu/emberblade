@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, leaveTrain, lentOnBar, newMobilePage, openGame, pickMaster, press, pressSkill, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, leaveTrain, lentOnBar, newMobilePage, openGame, pickMaster, press, pressSkill, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 210: the 枪手's 训练场 on the three screens, by real buttons, keys and fingers: a new 枪手 (?dev) whose save has come as far as
 // 灰烬林 goes in from 落星镇, walks up to 奥托, 吉莉 and 杰西 and casts what each lends; out through the door; back at Lv 20
@@ -10,7 +10,7 @@ const seen = (page: Page): Promise<string[]> => page.evaluate(() => window.__gam
 const shown = (page: Page) => page.evaluate(() => window.__game.game.talk[0]?.key ?? null);
 const WHO = [['otto', 'cannon', 'vent'], ['gilly', 'clock', 'rally'], ['jesse', 'pistol', 'ammo']] as const;
 
-for (const [tag, vp, tap, pick] of [['d', VIEWPORTS.desktop, false, 'cannon'], ['l', VIEWPORTS.landscape, true, 'clock'], ['p', VIEWPORTS.portrait, true, 'pistol']] as const) {
+for (const [tag, vp, tap, pick] of [['d', VIEWPORTS.desktop, false, 'cannon'], [...SECOND, 'clock'], [...THIRD, 'pistol']] as const) {
   test(`${tag}: 奥托, 吉莉 and 杰西: tried, 拜师, and 鲍尔 on the gun`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `), go = (sel: string) => press(page, sel, tap), pic = (n: string) => page.screenshot({ path: `${SHOTS}/210_${tag}_${n}.png` });

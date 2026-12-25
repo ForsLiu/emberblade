@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo, wearFromBag } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo, wearFromBag } from './helpers';
 
 // BACKLOG 160 (reports/M5.5-刷图模式.md 必修的 bug), on the three screens:
 // 1. the hero's first words on 残光 (well.boon) keep off its card;
@@ -38,7 +38,7 @@ async function clearFloor(page: Page): Promise<void> {
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
 // p1: a phone with 1 device px per CSS px, where the HUD's smallest font is widest (the room line ran into the gear row there)
-for (const [tag, vp, mobile, branch, dpr] of [['d', VIEWPORTS.desktop, false, 'blood', 1], ['l', VIEWPORTS.landscape, true, 'rune', 3], ['p', VIEWPORTS.portrait, true, 'saint', 3], ['p1', VIEWPORTS.portrait, true, 'rune', 1]] as const) {
+for (const [tag, vp, mobile, branch, dpr] of [['d', VIEWPORTS.desktop, false, 'blood', 1], [...SECOND, 'rune', 3], [...THIRD, 'saint', 3], ['p1', VIEWPORTS.portrait, true, 'rune', 1]] as const) {
   test(`${tag}: the first words on 残光 keep off its card`, async ({ browser }) => {
     const { ctx, page } = await open(browser, vp, mobile, { ...CH1, branch }, dpr);
     const errors = collectErrors(page, `${tag} `);

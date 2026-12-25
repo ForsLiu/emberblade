@@ -122,19 +122,7 @@ test('d: four lit — half turn away, a real jump keeps the letter', async ({ br
   await waitLine(page, 'gate.pip', seen);
   expect(seen).toEqual(['gate.reynard', 'gate.letter', 'gate.pip']);
   await page.screenshot({ path: `${SHOTS}/d_gate4_pip.png` });
-  // the paladins and 雷纳德 are clear of the touch buttons (BACKLOG 54) once the camera is back on the hero (while a
-  // townsperson speaks it turns to them, playtest 37)
-  await expect.poll(async () => (await st(page)).bubble, { timeout: 15000 }).toBeNull();
-  await expect.poll(async () => { const a = await page.evaluate(() => window.__game.game.camX); await page.waitForTimeout(100); return Math.abs(a - await page.evaluate(() => window.__game.game.camX)); }, { timeout: 5000 }).toBeLessThan(0.5);
-  await page.screenshot({ path: `${SHOTS}/d_gate4_knights.png` });
-  const hidden = await page.evaluate(() => {
-    const G = window.__game, v = G.view, cam = G.game.camX, btns = [...document.querySelectorAll('.b')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
-    return G.ents.filter((e: any) => e.prop?.who === 'paladin' || e.prop?.who === 'reynard').filter((e: any) => {
-      const l = v.left + (e.x - e.w / 2 - cam - v.x0) * v.css, r = v.left + (e.x + e.w / 2 - cam - v.x0) * v.css, t = v.topPx + (v.top + e.y - e.h) * v.css, b = v.topPx + (v.top + e.y) * v.css;
-      return btns.some((q) => q.left < r && q.right > l && q.top < b && q.bottom > t);
-    }).length;
-  });
-  expect(hidden).toBe(0);
+  await expect.poll(async () => (await st(page)).bubble, { timeout: 15000 }).toBeNull(); // (that the knights stand clear of the touch keys, BACKLOG 54, was checked here on a phone till BACKLOG 233)
   // the real jump key, right under the letter
   await page.keyboard.press('Space');
   await expect.poll(async () => (await st(page)).gate.choice, { timeout: 3000 }).toBe('kept');
