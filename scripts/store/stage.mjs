@@ -44,6 +44,8 @@ export class Stage {
   }
   /** The hero turned to the boss, `dx` from it, and the boss waiting: in a clip, the next blow lands. */
   face(dx = 40) { return this.run((d) => { const G = window.__game, b = G.game.boss, h = G.hero; b.cd = 9; h.face = b.x >= h.x ? 1 : -1; if (Math.abs(b.x - h.x) > d) h.x = b.x - h.face * d; }, dx); }
+  /** The camera at `x`, for the picture only: the next step takes it back to the hero. */
+  look(x) { return this.run((c) => { window.__game.game.camX = c; }, x); }
   free() { return this.until('the hero is free', (G) => !G.hero.mkey); }
   /** Past the white flash of a hit: the pictures want the foe, not a white shape. */
   dim() { return this.until('the flash is over', (G) => G.ents.every((e) => !(e.flash > 0.06))); }
@@ -83,6 +85,19 @@ export class Stage {
       const c = document.createElement('canvas'); c.width = im.width * 4; c.height = im.height * 4; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/png');
     });
     return Buffer.from(url.split(',')[1], 'base64');
+  }
+  /** The hero laid over the picture again, `share` of the way: out from under what is drawn over him (`light`: puts it out for one picture) or laid behind him (`behind`, a PNG, over everything but him). What `picture()` gives next. */
+  async bring({ share = 1, light = null, behind = null }) {
+    await this.run(() => { const G = window.__game; G.dbg.noOutline = true; G.game.shake = 0; for (const e of [G.hero, ...G.ents]) { e.fx = {}; e.flash = 0; } }); await this.frame();
+    const take = () => this.run(() => window.__game.picture()), lit = await take(); if (light) await this.run(light); await this.frame();
+    const him = await take(); await this.run(() => { window.__game.dbg.noHero = true; }); await this.frame(); const none = await take();
+    await this.run(async ([urls, q, over]) => {
+      const load = async (u) => { const im = new Image(); im.src = u; await im.decode(); return im; }, c = document.createElement('canvas'); c.width = 480; c.height = 270; const x = c.getContext('2d', { willReadFrequently: true });
+      const data = []; for (const u of urls) { x.drawImage(await load(u), 0, 0); data.push(x.getImageData(0, 0, 480, 270)); }
+      x.putImageData(data[0], 0, 0); if (over) x.drawImage(await load(over), 0, 0); const o = x.getImageData(0, 0, 480, 270), [, him, none] = data;
+      for (let i = 0; i < o.data.length; i += 4) if ([0, 1, 2].some((k) => him.data[i + k] !== none.data[i + k])) for (let k = 0; k < 3; k++) o.data[i + k] = Math.round(o.data[i + k] * (1 - q) + him.data[i + k] * q);
+      x.putImageData(o, 0, 0); const url = c.toDataURL('image/png'); window.__game.picture = () => url;
+    }, [[lit, him, none], share, behind]);
   }
   /** Films what the player sees (the browser's own recorder): `film.on()`, `film.off()` between takes, `film.end()` → the file. */
   film() {

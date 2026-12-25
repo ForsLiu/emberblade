@@ -24,7 +24,7 @@ export const MOST = 15 * 1024 * 1024;
 /** id → what it shows; the file is `{dir}/{id}.{ext}`. The screenshots in the order they go on the page, the best five first (reports/197-商店素材.md). */
 export const SHOTS = {
   baul: '鲍尔的前摇和落点圈', harold: '打断铁笼匠哈罗德', blood: '血刃的血星', town: '十二个人都在的落星镇', saint: '剑圣的剑域',
-  rune: '灵阵师的法阵和统领', launch: '没转职的剑士在黑泥洼挑飞一群', epic: '史诗落地的光柱',
+  rune: '灵阵师的法阵和统领', launch: '没转职的剑士在黑泥洼挑飞一群', epic: '史诗落地的光柱', suit: '重炮手的天降重装', muster: '发条师的一队机械',
 };
 export const CLIPS = { break: '打断首领', awaken: '三派的觉醒技', drop: '史诗掉落' };
 export const ART = { K1: '标题图', K2: '摘星仪式', K3: '捡到', K4: '落星镇', K5: '铁笼', K6: '觉醒', K7: '请帖', K8: '刑台' };
@@ -45,11 +45,15 @@ export const FILES = [
   ...Object.entries(BANNERS).map(([id, b]) => ({ file: `banners/${id}.png`, ...b })),
 ];
 
-/** docs/STORY.md's 商店页, word for word, as store/介绍.md. */
+/** docs/STORY.md's 商店页 as store/介绍.md: M7's word for word, with what its v1.1 section adds and changes (“…”那一段后面加一段：…, “…”改成：…). */
 export function intro(story) {
   const at = story.indexOf('### 商店页（不进游戏）'), end = story.indexOf('\n## ', at);
   if (at < 0 || end < 0) throw new Error('store: docs/STORY.md has no 商店页');
-  const body = story.slice(story.indexOf('- **一句话**', at), end).trim();
+  let body = story.slice(story.indexOf('- **一句话**', at), end).trim();
+  const from = story.indexOf('### 商店页（不进游戏，v1.1 换掉的两句）'), later = story.slice(from, story.indexOf('\n## ', from)); if (from < 0) throw new Error('store: docs/STORY.md has no 商店页 v1.1');
+  const put = (was, now) => { if (body.split(was).length !== 2) throw new Error(`store: 商店页 has no one “${was}”`); body = body.replace(was, () => now); };
+  for (const [, title, text] of later.matchAll(/“([^”]+)”那一段后面加一段：(.+)/g)) { const line = body.split('\n').find((l) => l.includes(`**${title}**`)) ?? title; put(line, `${line}\n  - ${text}`); }
+  for (const [, was, now] of later.matchAll(/“([^”]+)”改成：([^；\n]+)/g)) put(was, now);
   if (body.includes('月')) throw new Error('store: 商店页 has a 月 in it');
   return `# 坠星\n\n${body}\n`;
 }

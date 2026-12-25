@@ -1,4 +1,4 @@
-// The eight screenshots (docs/ART.md 截图: real play, with the HUD). Each leaves the frozen game on the moment to be taken.
+// The ten screenshots (docs/ART.md 截图: real play, with the HUD). Each leaves the frozen game on the moment to be taken.
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 /** The save of somebody who has been through the first `n` dungeons; before 发条矿场 with nothing but the sword `sword` (its place in data/equipment.json). */
 export const upTo = (n, lv, branch = null, sword = null) => ({ ...(sword === null ? {} : { gold: 40 * lv, bag: [{ id: sword, lv: 0, fails: 0, new: false, lock: false }], worn: { weapon: 0 } }), cleared: n, lv, branch, beat: n >= 10, finished: n >= 5, flags: { awakened: n >= 9, rescued: Object.fromEntries((n < 5 ? EIGHT.slice(0, n) : n < 8 ? EIGHT : [...EIGHT, 'amy', 'mag', 'king', ...(n > 8 ? ['selene'] : [])]).map((id) => [id, true])) } });
@@ -17,10 +17,12 @@ export const AWAKEN = {
   saint: async (s) => { await s.enter(6, 0, 2); await s.place(SAINT); },
 };
 export const pickSword = async (s, w) => { await s.skill('swap'); await s.until('the panel', (G) => G.state().swapOpen); await s.page.keyboard.press(await s.run((k) => window.__game.D.branches.saint.core.weapons[k].key, w)); await s.until(`${w} in hand`, (G, k) => G.state().weapon === k, w); };
-/** 雷纳德 about to fall, the first time (himself, not his 星影), a 史诗 due from him. */
+/** The save of a 枪手 of `branch` at Lv 41, back from 观星台, with the guns of that level. */
+export const gunner = (branch) => ({ ...upTo(10, 41, branch), cls: 'gunner', bag: [{ id: 357, lv: 8, fails: 0, new: false, lock: false }], worn: { weapon: 0 } });
+/** 赛勒斯's 星影 about to fall, a 史诗 due from it: it shatters and says nothing. */
 export async function dueEpic(s) {
-  await s.open(upTo(5, 24, 'blood')); await s.run(() => { window.__game.pity({ normal: 999 }); });
-  await s.enter(5, 2); await s.boss({ x: 600, dx: -110, cam: 330 }); await s.run(() => { window.__game.game.boss.hp = 1; });
+  await s.open(upTo(8, 35, 'blood')); await s.run(() => { window.__game.pity({ normal: 999 }); });
+  await s.enter(6, 2); await s.boss({ x: 540, dx: -110, cam: 330 }); await s.run(() => { window.__game.game.boss.hp = 1; });
 }
 
 export const SCENES = {
@@ -59,6 +61,19 @@ export const SCENES = {
   async epic(s) {
     await dueEpic(s); await s.skill('arc');
     await s.until('the 史诗 stands', (G) => G.items.some((i) => i.shown && G.D.equipment[i.v].tier === 4), null, 1500); await s.step(26);
+  },
+  async suit(s) {
+    await s.open(gunner('cannon')); await crowd(s, 2, 1, 0, [[92, 0], [118, 12], [146, -10], [176, 6]]);
+    await s.skill('exosuit'); await s.until('the frame is on', (G) => G.state().suit?.fall === null); await s.free();
+    await s.place({ x: 380, at: [[112, -2], [140, 10], [158, -12], [178, 2]], hp: 60, cam: 270 });
+    for (const k of ['mortar', 'gatling', 'flamer', 'bigShot']) { await s.run(() => { const G = window.__game; G.heat(0); G.hero.mp = G.hero.maxMp; }); await s.skill(k); await s.step(3); }
+    await s.until('all four fire', (G) => { const a = G.state().suit.arms; return a.length >= 3 && a.some((q) => q.k === 'bigShot' && q.t > 0.24); }); await s.dim(); await s.look(280);
+  },
+  async muster(s) {
+    const at = [[150, -2], [172, 10], [190, -12], [120, 14]];
+    await s.open(gunner('clock')); await crowd(s, 3, 1, 2, at); await s.skill('muster'); await s.until('all hands', (G) => G.state().awake?.id === 'muster'); await s.free();
+    for (const [k, x] of [['turret', 290], ['bees', 420], ['ironGuard', 420]]) { await s.run((to) => { const h = window.__game.hero; h.mp = h.maxMp; h.x = to; h.face = 1; }, x); await s.skill(k); await s.step(4); await s.free(); }
+    await s.place({ x: 400, at, hp: 60, cam: 270 }); await s.step(20); await s.skill('windup'); await s.until('the arcs are bright', (G) => { const q = G.state(); return q.arcs.lit && q.machines.some((m) => m.small); }); await s.step(8); await s.dim(); await s.look(290);
   },
   async town(s) { await s.open(); await s.town(); },
 };
