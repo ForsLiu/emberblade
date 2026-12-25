@@ -4,7 +4,7 @@ import { collectErrors, newMobilePage, openGame, press, pressSkill, SHOTS, VIEWP
 
 // BACKLOG 227: the result's loot starts with the best grade, whatever order it was picked up in, and its foot fades while there is
 // more under it; a 史诗's pillar waits for the white flash of a boss going down; a 重炮手's locked keys are grey, not the red of MP
-// short; 学会's key is on the page of touch keys shown.
+// short.
 type E = any;
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8'));
 const EQ = JSON.parse(fs.readFileSync('data/equipment.json', 'utf8')) as { cls?: string; slot: string; lv: number; tier: number; name: string }[], GUN = EQ.findIndex((q) => q.cls === 'gunner' && q.slot === 'weapon' && q.lv === 40 && q.tier === 1);
@@ -51,5 +51,9 @@ for (const tag of ['d', 'l']) test(`${tag}: a 重炮手's locked keys are grey`,
   await page.evaluate(() => { const G = window.__game; G.goto('play', 0); G.game.god = true; }); await expect.poll(async () => (await st(page)).mode).toBe('play'); await page.waitForTimeout(700);
   if (tap) { await page.evaluate(() => { const G = window.__game; G.hero.mp = G.hero.maxMp; }); await expect(page.locator('#btns .b.idle')).toHaveCount(0); }
   await page.evaluate(() => { const G = window.__game; G.D.branches.cannon.core.heat.lock = 60; G.heat(99); }); await pressSkill(page, 'bigShot', tap); await expect.poll(async () => (await st(page)).heat.lock).toBeGreaterThan(0); await page.waitForTimeout(1200);
-  if (tap) await expect.poll(() => page.locator('#btns .b.idle').count()).toBeGreaterThan(0); await page.screenshot({ path: `${SHOTS}/227_${tag}_locked.png` }); await done();
+  if (tap) await expect.poll(() => page.locator('#btns .b.idle').count()).toBeGreaterThan(0);
+  else { // the frame of its cell, and red once the MP is short too
+    const edge = (): Promise<number[]> => page.evaluate(() => { const r = window.__game.keyRects.bigShot, cv = document.getElementById('cv') as HTMLCanvasElement, b = cv.getBoundingClientRect(), k = cv.width / b.width; return [...cv.getContext('2d')!.getImageData(Math.round((r.x + r.w / 2 - b.left) * k), Math.round((r.y - b.top) * k), 1, 1).data].slice(0, 3); });
+    const [r, , b] = await edge(); expect(r).toBeLessThan(b + 5); await page.evaluate(() => { const G = window.__game; setInterval(() => { G.hero.mp = 0; }, 10); }); await expect.poll(async () => { const c = await edge(); return c[0] - c[2]; }).toBeGreaterThan(30);
+  } await page.screenshot({ path: `${SHOTS}/227_${tag}_locked.png` }); await done();
 });

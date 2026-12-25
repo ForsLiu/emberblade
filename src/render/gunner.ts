@@ -1,6 +1,6 @@
 // 枪手's looks so far (BACKLOG 202, docs/ART.md M8): the revolver in hand, how the body holds it, the bullets, the 弹巢 on the
 // HUD. What the body wears is render/gunnerOutfit.ts (BACKLOG 206).
-import { game, W } from '../logic/state';
+import { game, W, save } from '../logic/state';
 import { lookBranch, skillSpec } from '../logic/branch';
 import { magNow } from '../logic/gunner';
 import { aceIn } from '../logic/pistolGear';
@@ -93,7 +93,9 @@ function revolver(load: boolean): void {
 }
 
 /** The body holding a gun, over the 剑士's pose `p`; `walk` puts the legs in a walking step. */
-export function gunPose(h: Hero, p: Pose, walk: () => void): void { onePose(h, p, walk); if (lookBranch() === 'pistol') duoPose(h, p); }
+export function gunPose(h: Hero, p: Pose, walk: () => void): void { onePose(h, p, walk); if (duoHands()) duoPose(h, p); }
+/** A gun in each hand: 双枪客, and whoever tries 杰西's in the 训练场 (the outfit stays their own, BACKLOG 227). */
+export const duoHands = (): boolean => save.branch === 'pistol';
 /** 双枪客 (BACKLOG 209) over it: the far hand has a gun too, low and ready, or up beside the other as they fire by turns. */
 function duoPose(h: Hero, p: Pose): void {
   const k = h.state === 'move' ? h.mkey : null, s = h.move?.shots, t = h.mt;
@@ -288,7 +290,7 @@ export function drawBeam(p: BeamFx, cam: number): void {
   for (const [q, l] of [[0.5, 0.1], [0.34, 0.1], [0.18, 0.12]]) { g.globalAlpha = a * l * k; px(x0, Math.round(p.y - p.w * q / 2), w, Math.round(p.w * q), GOLD); }
   // no hard edge: thinner and thinner outward, its rim ragged and running; a round flare where it leaves the barrel
   band(p.h + 14, GOLD, 0.1); band(p.h + 9, GOLD, 0.14); band(p.h + 4, GOLD, 0.22); band(p.h, GOLD, 0.45); band(p.h * 0.82, GOLD, 0.6); band(p.h * 0.62, p.col, 0.95); band(p.h * 0.28, '#ffffff', 1);
-  const H = p.h * Math.min(1, k * 1.6) / 2, run = game.atime * 900, L = Math.min(1, k * 2); for (let i = 0; i < 26; i++) { const u = (i * 97 + run * p.face + 9e4) % w, s = i % 2 ? 1 : -1; g.globalAlpha = a * L * 0.55; px(x0 + u, y + s * H - (s > 0 ? 0 : 2 + i % 3), 14 + (i * 7) % 18, 2 + i % 3, i % 3 ? GOLD : p.col); }
+  const H = p.h * Math.min(1, k * 1.6) / 2, run = game.atime * 900, L = Math.min(1, k * 2); for (let i = 0; i < 26; i++) { const u = (i * 97 + run * p.face + 9e4) % w, s = i % 2 ? 1 : -1; g.globalAlpha = a * L * 0.55; px(x0 + u, y + s * H - (s > 0 ? 0 : 2 + i % 3), Math.min(14 + (i * 7) % 18, w - u), 2 + i % 3, i % 3 ? GOLD : p.col); }
   for (let i = 0; i < 22; i++) { const u = (i * 61 + run * 0.5 * p.face + 9e4) % w, v = y + (i % 2 ? 1 : -1) * (H + 5 + ((i * 29) % 13) + (1 - k) * 12), c = i % 3 ? GOLD : STAR; g.globalAlpha = a * Math.min(1, k * 2.4); px(x0 + u, v, 2, 2, c); if (i % 4 === 0) { px(x0 + u - 2, v, 6, 1, c); px(x0 + u, v - 2, 1, 6, c); } } // stardust
   for (const [r, q, c] of [[H + 9, 0.3, GOLD], [H + 4, 0.7, GOLD], [H * 0.7, 1, '#ffffff']] as const) { g.globalAlpha = a * q * L; ell(x + p.face * 4, y, r * 0.6, r, c); } g.globalAlpha = a;
 }

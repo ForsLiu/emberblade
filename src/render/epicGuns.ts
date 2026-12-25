@@ -61,7 +61,7 @@ const LOOKS: Record<string, (t: number) => void> = {
     const lit = heartAge() < 0.25, beat = lit || (t * 1.3) % 1 < 0.18 ? 1 : 0;
     px(13, -3, 13, 2, GOLD_DK); px(13, -3, 13, 1, HONEY); px(25, -4, 1, 4, GOLD); px(9, -4, 5, 4, GOLD_DK); px(9, -4, 5, 1, HONEY); px(4, -1, 11, 11, GOLD_DK); px(4, -1, 11, 1, HONEY); px(5, 0, 9, 9, lit ? GOLD : INK);
     const k = Math.floor(t * 5) % 2, hub = lit ? STAR : STAR_G; px(7 - beat, 2 - beat, 5 + beat * 2, 5 + beat * 2, hub); for (const [u, v] of k ? [[9, 0], [9, 8], [5, 4], [13, 4]] : [[6, 1], [12, 1], [6, 7], [12, 7]]) px(u, v, 1, 1, hub); px(8, 3, 3, 3, lit ? EMBER : GOLD_DK); px(9, 4, 1, 1, STAR); // the gear of a heart, its teeth going round (BACKLOG 227)
-    px(1, 4, 3, 1, HONEY); const o = k ? 3 : 2; px(-2, 4 - o, 3, o * 2 + 1, HONEY); px(-1, 4 - o + 1, 1, o * 2 - 1, INK); // the key on its sill if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
+    px(1, 4, 3, 1, HONEY); const o = k ? 3 : 2; px(-2, 4 - o, 3, o * 2 + 1, HONEY); px(-1, 4 - o + 1, 1, o * 2 - 1, INK); /* the key on its sill */ if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
   },
   // 六响 (BACKLOG 223): six barrels in a bundle, the sixth longer and star gold; six slots of different lengths cut in the drum. The gold one shines as its turn comes
   sixShot: (t) => {
