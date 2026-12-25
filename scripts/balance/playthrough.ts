@@ -83,7 +83,7 @@ function forgeAll(): void {
 export function bestGear(): void { wearBest(); clearBag(); forgeAll(); }
 
 export interface Row {
-  seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
+  seed: number; d: number; dungeon: string; attempts: number; /** Tries that ran out of time (counted in `falls` too). */ stuck: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
   /** BACKLOG 120: of the boss room's seconds, those with the boss up and fighting (not yet beaten, not leaving or giving). */
   bossTime: number; fightTime: number; dmgTaken: number; interrupts: number; maxHp: number; gold: number; gear: string; ok: boolean;
   /** BACKLOG 61: the level (+ the share of the bar) after this run; for a first clear, the replays needed for its entry level before it. */
@@ -112,7 +112,7 @@ export interface Row {
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number; copies: string[] }
+interface Attempt { ok: boolean; /** Neither cleared nor fallen when the time ran out. */ stuck: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number; copies: string[] }
 
 function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react = false): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
@@ -126,7 +126,7 @@ function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react =
   // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
   for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (frenzyStacks() >= 3) frenzy3++; if (hole && !copies.length) copies = [...(W.ents.find((e) => e.copies)?.copies ?? [])]; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
   setBot(false, 'fast'); bot.react = false; bot.ending = null; Object.assign(G, guard0);
-  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3, copies };
+  return { ok: game.mode === 'result' || game.staff === 'done', stuck: i >= max, ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3, copies };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -158,12 +158,14 @@ function addAwake(a: AwakeStats, b: AwakeStats): void {
 export interface PlayOpt { react?: boolean; maxAttempts?: number; diff?: DiffId; regear?: boolean; well?: WellMode }
 /** EXP the save holds, levels counted from Lv1 (BACKLOG 157: a run's EXP across a level up). */
 const expTotal = (): number => { let n = save.exp; for (let l = 1; l < save.lv; l++) n += need(l); return n; };
+/** Tries before a dungeon is given up. */
+export const MAX_ATTEMPTS = 8;
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
-export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true, well, react }: PlayOpt = {}): Row {
+export function play(seed: number, d: number, tag: number, { maxAttempts = MAX_ATTEMPTS, diff = 'normal', regear = true, well, react }: PlayOpt = {}): Row {
   const gold0 = save.gold, exp0 = expTotal(), lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0, reloads: 0, rollLoads: 0, butts: 0, still: 0, fightT: 0, heatT: 0, overheats: 0, vents: 0, ventHeat: 0, machines: 0, machineT: 0, winds: 0, rallies: 0, machineDmg: 0, ammoSwaps: 0, ammoT: { fire: 0, glue: 0, burst: 0, pierce: 0, bounce: 0 }, nearDmg: 0 };
-  let frenzy3 = 0, attempts = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
+  let frenzy3 = 0, attempts = 0, stuck = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
   const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {}, guard = { perfect: 0, held: 0 }, loot = { epics: 0, pity: 0, artifacts: 0 }, fx: Record<string, number> = {};
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
@@ -177,12 +179,12 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = 8, di
     for (const k of Object.keys(ways) as (keyof WayStats)[]) ways[k] += last.s.ways[k];
     direct.hits += last.s.direct.hits; direct.crits += last.s.direct.crits;
     for (const k of Object.keys(direct.sum) as (keyof DirectStats['sum'])[]) direct.sum[k] += last.s.direct.sum[k];
-    if (!last.ok) { fallRooms.push(last.room); if (regear) bestGear(); }
+    if (last.stuck) stuck++; if (!last.ok) { fallRooms.push(last.room); if (regear) bestGear(); }
   }
   const gear = SLOTS.map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : ''; }).filter(Boolean).join(' / ');
   const ok = !!last?.ok, worn = SLOTS.map((sl) => wornEntry(sl)).filter((b) => !!b).map((b) => W.D.equipment[b!.id]);
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
-  return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
+  return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, stuck, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
     lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, copies: last?.copies ?? [], frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
@@ -232,6 +234,11 @@ export function firstClear(seed: number, d: number, grind: Row[], out?: Playthro
   const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre;
   return r;
 }
+/**
+ * Chapter 2 given up after MAX_ATTEMPTS real falls in one dungeon: what one seed in twenty of a branch may do (BACKLOG 232, e.g. at
+ * Lv 21 with the first sword still in hand). Out of time, or short of a level after every replay, is no such thing and fails as ever.
+ */
+export const fellOut = (rows2: Row[]): boolean => { const r = rows2[rows2.length - 1]; return !!r && !r.ok && !r.stuck && r.falls >= MAX_ATTEMPTS; };
 /** A playthrough's rows before any run. */
 export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], rows3: [], grind3: [], ch2Save: '', cmp: [] });
 /**
