@@ -19,7 +19,6 @@ export const TextSchema = z.object({
   time: z.object({ long: s, short: s, book: s, bookEnd: s, result: s }),
   /** Equipment tier names, indexed by `equipment[].tier`. */
   tiers: z.array(s).min(1),
-  titleMeta: s,
   resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s, resultLoot: s, resultLootNone: s, lootItem: s,
   /** 陨落 panel: heading, the forgotten-thing line, and the small things it picks from (docs/STORY.md 陨落时忘掉的小事). */
   fallTitle: s, fallForgot: s, forgotten: z.array(s).min(1),
@@ -103,7 +102,7 @@ export const TextSchema = z.object({
   nameTitle: s, nameHint: s, nameOk: s,
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
   classTitle: s, classLocked: s, classOk: s,
-  townName: s, townMeta: s, selectTitle: s,
+  townName: s, selectTitle: s,
   /** SPEC M4 2. (docs/STORY.md 选地下城（第二章）): the group headings, chapter 1 first; the notes on 王道关 and 星阶. */
   select: z.object({ groups: z.array(s).min(2), needBranch: s, needPrev: s, needMag: s, needLakeLv: s, needAwake: s, diff: s, needDiff: z.object({ adventure: s, king: s }), pity: s, pityNext: s }),
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */

@@ -29,7 +29,7 @@ export const diffOpen = (i: number, d: DiffId, s: Save = liveSave): boolean => d
 export const diffOpenAll = (s: Save = liveSave): DiffId[] => readyDungeons(W.D).map((_, i) => diffOpenTo(i, s));
 
 /**
- * The note by a dungeon not open on difficulty `d` (docs/STORY.md 难度（选地下城）): 先用普通打通。 / 先用冒险打通。, before
+ * The note by a dungeon not open on difficulty `d` (docs/STORY.md 难度（选地下城）): 先用普通打通 / 先用冒险打通, before
  * any other lock note (a level too low, a master or 觉醒 missing); null when it is open there.
  */
 export function diffLock(i: number, d: DiffId, s: Save = liveSave): string | null {

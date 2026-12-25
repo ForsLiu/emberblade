@@ -64,7 +64,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     expect(line2).not.toBe(line1);
     await press('#ovOver button[data-act="town"]');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect(page.locator('#townMeta')).toContainText(`背包 ${bag.length} 件`);
+    await expect(page.locator('#townMeta')).toHaveText(/^金币 \d+$/); // only the gold (BACKLOG 234)
+    expect(await page.evaluate(() => window.__game.save.bag.map((b: { id: number }) => b.id))).toEqual(bag);
     expect(errors).toEqual([]);
     await ctx.close();
   });

@@ -80,11 +80,11 @@ describe('data/text.json', () => {
 
   it('every {placeholder} in the text is one the code fills', () => {
     const filled: Record<string, string[]> = {
-      titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallForgot: ['thing'],
+      resultComboValue: ['n'], fallForgot: ['thing'],
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'fails', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFails: ['n'],
       bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'], hudCount: ['count'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
-      townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], statVal: ['name', 'v'], statValPct: ['name', 'v'], statPlus: ['name', 'v'], statPlusPct: ['name', 'v'],
+      itemLv: ['lv', 'name'], statVal: ['name', 'v'], statValPct: ['name', 'v'], statPlus: ['name', 'v'], statPlusPct: ['name', 'v'],
       skillLearned: ['name'], skillTry: ['key'], skillTryTouch: ['key'],
       pickMaster: ['name'], pickLearn: ['skills'], pickPassives: ['passives'], pickBtn: ['name'],
     };
@@ -100,6 +100,20 @@ describe('data/text.json', () => {
     const tags = [...html.matchAll(/<(\w+)[^>]*\sdata-t="(\w+)"[^>]*>([^<]*)</g)];
     expect(tags.length).toBeGreaterThan(15);
     for (const [, , key, inner] of tags) { expect(TXT.ui[key], key).toBeTruthy(); expect(inner, key).toBe(''); }
+  });
+
+  it('no word a player sees is about how the game is built (BACKLOG 234, CLAUDE.md 界面文字不要 AI 味)', () => {
+    const TECH = /浏览器|服务器|网页|缓存|JSON|Ctrl\+W|localStorage/i;
+    for (const f of fs.readdirSync('data')) expect(fs.readFileSync(`data/${f}`, 'utf8'), f).not.toMatch(TECH);
+    // index.html without its styles, scripts, comments and what only ?dev shows (the tuning panel, 修改数据, `.devOnly`)
+    const html = fs.readFileSync('index.html', 'utf8').replace(/<(style|script)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '')
+      .replace(/<li class="devOnly">.*?<\/li>/g, '').replace(/<div class="ov" id="ovEdit">[\s\S]*?(?=<div id="swapPad")/, '');
+    const at = html.indexOf('id="tune"'), body = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf('id="ovTitle"'));
+    expect(body).toContain('id="ovHelp"'); expect(body).not.toContain('id="ovEdit"');
+    expect(body.replace(/<[^>]*>/g, ' ')).not.toMatch(TECH);
+    // the title: its name, its subtitle, buttons, and the one line for a storage in trouble or a phone held upright
+    const title = html.slice(html.indexOf('id="ovTitle"'), html.indexOf('id="ovStory"'));
+    expect([...title.matchAll(/<(?:p|h1)[^>]*?(?:id="(\w+)"|class="note (\w+)")/g)].map((m) => m[1] ?? m[2])).toEqual(['tLogo', 'tSub', 'pnote', 'tNote']);
   });
 
   it('fmt fills placeholders and leaves unknown ones', () => {

@@ -1,5 +1,5 @@
 // BACKLOG 127 (SPEC M5 2., docs/CLASS.md 难度): 普通, 冒险 and 王者. 冒险 opens on a dungeon once it is first-cleared, 王者
-// once it is cleared on 冒险, each dungeon on its own; the select screen's notes (先用普通打通。 / 先用冒险打通。 before any
+// once it is cleared on 冒险, each dungeon on its own; the select screen's notes (先用普通打通 / 先用冒险打通 before any
 // other); monsters and bosses: level +, HP and attack ×, 王者's gap between moves × 0.75 (Q151; was 0.85), wind-ups, warnings, hit boxes
 // and armor unchanged; gold ×; first-clear EXP and the story only on the (普通) first clear; 玛格 can still be freed on a
 // 冒险 replay; M4 saves load as 普通 with nothing cleared on 冒险; the enhance price × (1 + lvCost × the weapon's level).
@@ -74,17 +74,17 @@ describe('which difficulty is open where', () => {
 });
 
 describe('the select screen notes (docs/STORY.md 难度（选地下城）)', () => {
-  it('先用普通打通。 / 先用冒险打通。, word for word, and before any other note (the level too)', () => {
-    expect([TXT.select.needDiff.adventure, TXT.select.needDiff.king]).toEqual(['先用普通打通。', '先用冒险打通。']);
+  it('先用普通打通 / 先用冒险打通, word for word, and before any other note (the level too)', () => {
+    expect([TXT.select.needDiff.adventure, TXT.select.needDiff.king]).toEqual(['先用普通打通', '先用冒险打通']);
     expect(TXT.select.diff).toBe('难度');
     expect(DIFF_IDS.map((d) => W.D.difficulty[d].name)).toEqual(['普通', '冒险', '王者']);
     fresh(1, { lv: 1 }); // 旧矿坑 needs a higher level
     expect(lockNote(1)).toBe(fill(TXT.level.need, { 等级: W.D.dungeons[1].lv }));
     expect(dungeonNote(1, 'normal')).toBe(lockNote(1));
-    expect(dungeonNote(1, 'adventure')).toBe('先用普通打通。');
-    expect(dungeonNote(4, 'adventure')).toBe('先用普通打通。'); // not its turn yet: the difficulty note still comes first
+    expect(dungeonNote(1, 'adventure')).toBe('先用普通打通');
+    expect(dungeonNote(4, 'adventure')).toBe('先用普通打通'); // not its turn yet: the difficulty note still comes first
     expect(dungeonNote(0, 'adventure')).toBeNull();
-    expect(dungeonNote(0, 'king')).toBe('先用冒险打通。');
+    expect(dungeonNote(0, 'king')).toBe('先用冒险打通');
     save.diff.won[0] = 1; expect(dungeonNote(0, 'king')).toBeNull();
     expect(diffLock(0, 'normal')).toBeNull();
   });

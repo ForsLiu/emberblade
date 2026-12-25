@@ -27,9 +27,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await expect(page.locator('#rStats')).toContainText(`获得金币${s.gold}`);
     await page.screenshot({ path: `${SHOTS}/${tag}_result_loot.png` });
 
-    // 落星镇 shows the new bag size
+    // back in 落星镇 the bag still holds it all
     await (tap ? page.tap('#rNext') : page.click('#rNext'));
-    await expect(page.locator('#townMeta')).toContainText(`背包 ${s.bag.length} 件`);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    expect(await page.evaluate(() => window.__game.save.bag.length)).toBe(s.bag.length);
     expect(errors).toEqual([]);
     await ctx.close();
   });

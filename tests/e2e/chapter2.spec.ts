@@ -28,14 +28,14 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect(page.locator('#dgList button')).toHaveCount(5);
     await press(page, '#ovSelect button[data-act="town"]', mobile);
 
-    // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师。 (not the level), 星阶 先打通审判庭地牢。 (BACKLOG 231)
+    // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师 (not the level), 星阶 先打通审判庭地牢 (BACKLOG 231)
     await select(page, { branch: null }, mobile);
     await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》']);
     await expect(page.locator('#dgList button')).toHaveCount(10);
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeDisabled();
-    expect(await lockOf(page, 5)).toBe('先去训练场拜师。');
-    expect(await lockOf(page, STAIRS)).toBe('先打通审判庭地牢。');
-    expect(await lockOf(page, STAIRS + 1)).toBe('先打通星阶。'); // 观星台 (BACKLOG 119)
+    expect(await lockOf(page, 5)).toBe('先去训练场拜师');
+    expect(await lockOf(page, STAIRS)).toBe('先打通审判庭地牢');
+    expect(await lockOf(page, STAIRS + 1)).toBe('先打通星阶'); // 观星台 (BACKLOG 119)
     expect(await page.evaluate(() => window.__game.state().chapter)).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_nomaster.png` });
     await press(page, '#ovSelect button[data-act="town"]', mobile);
