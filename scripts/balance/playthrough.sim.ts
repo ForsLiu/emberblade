@@ -328,13 +328,6 @@ function useDist(rows: Row[], all = false): Record<string, number> {
   const tot = Object.values(by).reduce((a, b) => a + b, 0);
   return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v / Math.max(1, tot)]));
 }
-/** The skills used while the 觉醒 was on, as a distribution. */
-function reactDist(rows: Row[]): Record<string, number> {
-  const by: Record<string, number> = {}; for (const r of rows) for (const [k, n] of Object.entries(r.awake.reacts)) if (DEFAULT_DATA.skills[k] && k !== 'guard') by[k] = (by[k] ?? 0) + n;
-  const tot = Object.values(by).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(by).map(([k, n]) => [k, n / Math.max(1, tot)]));
-}
-/** Damage by source, as a distribution. */
-const dmgDist = (rows: Row[]): Record<string, number> => { const l = sources(rows), all = l.reduce((a, x) => a + x[1], 0); return Object.fromEntries(l.map(([k, d]) => [k, d / Math.max(1, all)])); };
 /** Total variation distance between two distributions. */
 const tvd = (p: Record<string, number>, q: Record<string, number>): number => [...new Set([...Object.keys(p), ...Object.keys(q)])].reduce((a, k) => a + Math.abs((p[k] ?? 0) - (q[k] ?? 0)), 0) / 2;
 const comboAvg = (rows: Row[]): number => { const n = rows.reduce((a, r) => a + r.combos.n, 0); return n ? rows.reduce((a, r) => a + r.combos.len, 0) / n : 0; };

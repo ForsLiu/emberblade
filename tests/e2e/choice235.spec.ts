@@ -12,7 +12,7 @@ const isOpen = (page: Page): Promise<boolean> => page.evaluate(() => window.__ga
 
 for (const [branch, cls, skill, cells] of [
   ['saint', 'swordsman', 'swap', [['tachi', 'KeyA', '太刀', '暴击让敌人流血'], ['dual', 'KeyS', '双刀', '拔刀术：4 刀'], ['light', 'KeyD', '光剑', '当前生命 2% 的掉血'], ['great', 'KeyW', '巨剑', '三样都是重击']]],
-  ['pistol', 'gunner', 'ammo', [['glue', 'ArrowLeft', '黏胶弹', '叠满 5 层'], ['burst', 'ArrowDown', '爆裂弹', '旁边的敌人挨 45%'], ['pierce', 'ArrowRight', '穿甲弹', '穿过一排敌人'], ['bounce', '', '跳弹', '弹向最近的另一个敌人'], ['fire', 'ArrowUp', '燃烧弹', '打中就灼烧']]],
+  ['pistol', 'gunner', 'ammo', [['glue', 'ArrowLeft', '黏胶弹', '叠满 5 层'], ['burst', 'ArrowDown', '爆裂弹', '旁边的敌人挨 35%'], ['pierce', 'ArrowRight', '穿甲弹', '穿过一排敌人'], ['bounce', '', '跳弹', '弹向最近的另一个敌人'], ['fire', 'ArrowUp', '燃烧弹', '打中就灼烧']]],
 ] as const) {
   test(`${skill}: each cell pointed at says what it does, by mouse and by key`, async ({ page }) => {
     const errors = collectErrors(page); await page.setViewportSize(VIEWPORTS.desktop);

@@ -248,10 +248,10 @@ describe('破绽\'s 重创: its own number', () => {
         expect(bBot, `t ${t.toFixed(2)} ${g.kind}`).toBeLessThan(gTop);
       }
     }
-    // without a 重创 the interrupt's words stack as before
+    // without a 重创 the interrupt's words stand clear of the whole stack (BACKLOG 242)
     fresh('saint'); const b = mon('boss', 60); b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.st = 0;
     const h = hero(); W.nums = []; hitTarget(h, b, { mult: 1, knock: 0, stun: 0.1, heavy: true }, h.x, 'atk3', ++h.cast);
     const n0 = W.nums.find((n) => n.ref === b && n.kind === 'dmg')!, k = W.nums.find((n) => n.ref === b && n.kind === 'brk')!;
-    expect(W.nums.some((n) => n.gash)).toBe(false); expect(k.z - n0.z).toBe(9);
+    expect(W.nums.some((n) => n.gash)).toBe(false); expect(k.z - n0.z).toBe(46);
   });
 });

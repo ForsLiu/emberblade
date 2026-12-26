@@ -18,6 +18,6 @@ const flashed = new WeakMap<Actor, number>();
 /** How long the blow `h` of the hero's turns `t` white. */
 export function hitFlash(h: HitSpec, t: Actor, fromHero: boolean): number {
   if (!fromHero || save.cls !== 'gunner') return h.flash ?? FLASH;
-  if (h.flash !== undefined && h.flash < FLASH && game.atime - (flashed.get(t) ?? -Infinity) < W.D.view.flashGap - 1e-9) return h.flash;
+  if (h.flash !== undefined && h.flash < FLASH && game.atime - (flashed.get(t) ?? -Infinity) < W.D.view.flashGap - 1e-9) return Math.max(t.flash, h.flash); // the white of the one before runs out by itself
   flashed.set(t, game.atime); return FLASH;
 }

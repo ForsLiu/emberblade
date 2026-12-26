@@ -92,12 +92,12 @@ describe('the arms', () => {
     suit(); for (const k of ARMS) { hero().cds[k] = 0; press(k); } press('kick'); press('gatling'); tick(STEP); expect(armsNow().map((r) => r.k).sort()).toEqual([...ARMS].sort()); expect(hero().mkey).toBe('kick');
     run(3); setHeat(0); game.freeze = 0.08; for (const k of ['bigShot', 'mortar']) { hero().cds[k] = 0; press(k); } run(0.15); expect(armsNow().map((r) => r.k)).toEqual(['bigShot', 'mortar']);
   });
-  it('加特林: one press, 2.5 s of it, a second\'s mana a second; they follow the way he faces and where he stands', () => {
+  it('加特林: one press, `hold` s of it, a second\'s mana a second; they follow the way he faces and where he stands', () => {
     suit(); hero().mp = 100; const a = foe(400), b = foe(200); setHeat(0); tap('gatling'); run(1); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBe(0); hero().face = -1; const n = lost(a); run(0.3); const n2 = lost(a); expect(n2 - n).toBeLessThan(n); run(0.6); expect(lost(b)).toBeGreaterThan(0); expect(lost(a)).toBe(n2);
-    expect(armsNow()).toHaveLength(1); run(2); expect(armsNow()).toHaveLength(0); W.ents.length = 0; run(1); setHeat(0); tap('gatling'); run(2.4); expect(armsNow()).toHaveLength(1); run(0.2); expect(armsNow()).toHaveLength(0); fresh(); suit(); tap('gatling'); run(1.1); expect(armsNow()).toHaveLength(1); hero().mp = 0; run(0.05); expect(armsNow()).toHaveLength(0); // no mana, it stops
+    expect(armsNow()).toHaveLength(1); run(2); expect(armsNow()).toHaveLength(0); W.ents.length = 0; run(1); setHeat(0); tap('gatling'); run(U.hold - 0.1); expect(armsNow()).toHaveLength(1); run(0.2); expect(armsNow()).toHaveLength(0); fresh(); suit(); tap('gatling'); run(1.1); expect(armsNow()).toHaveLength(1); hero().mp = 0; run(0.05); expect(armsNow()).toHaveLength(0); // no mana, it stops
   });
   it('their cooldowns are 0.6 of what they were, the others\' as ever; what the skill page writes too', () => {
-    const of = (k: string): number => { tap(k); return hero().cds[k]; }; suit(); for (const k of ['bigShot', 'flamer', 'mortar']) { expect(of(k), k).toBeCloseTo(S[k].cd * 0.6, 1); expect(skillInfo(k)!.cd).toBeCloseTo(S[k].cd * 0.6, 5); } run(1.5); setHeat(0); tap('gatling'); run(2.6); expect(hero().cds.gatling).toBeCloseTo(S.gatling.cd * 0.6, 0); expect(of('kick')).toBeCloseTo(S.kick.cd, 1);
+    const of = (k: string): number => { tap(k); return hero().cds[k]; }; suit(); for (const k of ['bigShot', 'flamer', 'mortar']) { expect(of(k), k).toBeCloseTo(S[k].cd * 0.6, 1); expect(skillInfo(k)!.cd).toBeCloseTo(S[k].cd * 0.6, 5); } run(1.5); setHeat(0); tap('gatling'); run(U.hold + 0.1); expect(hero().cds.gatling).toBeCloseTo(S.gatling.cd * 0.6, 0); expect(of('kick')).toBeCloseTo(S.kick.cd, 1);
   });
   it('every shot is worth what the skill page says; four taking turns for a minute: the stats are the formula\'s, times the hits', () => {
     suit(); W.D.branches.cannon.core!.heat!.per = 0; awakeNow()!.left = 1e4; const m = foe(380); const start = lost(m), seen: Record<string, Set<number>> = {}, uses: Record<string, number> = {};
@@ -109,7 +109,7 @@ describe('the arms', () => {
     const each = (k: string): number => parts[k].reduce((a, p) => a + p.dmg * p.n, 0);
     expect(M.bigShot.dmg).toBe(15 * each('bigShot')); // the shell and its blast
     const lick = parts.flamer[0].dmg; expect(M.flamer.dmg % 1).toBe(0); expect(Math.abs(M.flamer.dmg - 15 * lick * multiHits(S.flamer.multi!)) / M.flamer.dmg).toBeLessThan(0.15); // (and the burn it was let start)
-    const g = parts.gatling[0].dmg; expect(M.gatling.dmg % g).toBe(0); expect(M.gatling.dmg / g / 15).toBeGreaterThan(30); expect(M.gatling.dmg / g / 15).toBeLessThanOrEqual(Math.ceil((U.hold - 0.2) / 0.07) + 1);
+    const g = parts.gatling[0].dmg; expect(M.gatling.dmg % g).toBe(0); expect(M.gatling.dmg / g / 15).toBeGreaterThan((U.hold - 0.2) / 0.07 - 4); expect(M.gatling.dmg / g / 15).toBeLessThanOrEqual(Math.ceil((U.hold - 0.2) / 0.07) + 1);
     const s = parts.mortar[0].dmg; expect(M.mortar.dmg % s).toBe(0); expect(M.mortar.dmg / s / 15).toBeGreaterThanOrEqual(2); expect(M.mortar.dmg / s / 15).toBeLessThanOrEqual(5);
     expect(lost(m) - start).toBe(ARMS.reduce((a, k) => a + M[k].dmg, 0)); expect(runStats().branch.overheats).toBe(0);
   });

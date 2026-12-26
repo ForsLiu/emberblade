@@ -171,7 +171,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || (mark && 'lift' in mark) || t.z > 0 || t.state === 'air') {
     const juggle = (t.juggle || 0) + 1, vz = Math.max(t.vz * 0.3, (h.lift || 110) * Math.pow(0.8, juggle - 1) * (lm || 1), 60);
-    if (soft && t.vz > vz) { t.face = -dir; return true; }
+    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ t.face = -dir; return true; }
     t.juggle = juggle;
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
     t.vz = vz;

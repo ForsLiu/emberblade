@@ -54,6 +54,7 @@ describe('a follow-up undoes nothing', () => {
   it('standing, it is staggered as by any; falling, it is kept up; the hero\'s own hand, a 重击 and the 剑士\'s are as ever', () => {
     const m = foe(360); striking(() => hitTarget(hero(), m, small, 300, 'turret')); expect([m.state, m.stun]).toEqual(['hurt', 0.2]);
     const down = foe(360); Object.assign(down, { state: 'air', z: 30, vz: -200 }); striking(() => hitTarget(hero(), down, small, 300, 'turret')); expect(down.vz).toBeGreaterThan(0);
+    for (const s of ['hop', 'lunge'] as const) { const leap = foe(360); Object.assign(leap, { state: s, z: 4, vz: 200 }); striking(() => hitTarget(hero(), leap, small, 300, 'turret')); expect(leap.state, `${s}: a leap of its own is cut short as by any hit`).toBe('air'); }
     const own = foe(360); hitTarget(hero(), own, big, 300, 'kick'); hitTarget(hero(), own, small, 300, 'atk1'); expect(own.stun).toBe(0.2);
     const heavy = foe(360); hitTarget(hero(), heavy, big, 300, 'kick'); striking(() => hitTarget(hero(), heavy, { ...small, heavy: true }, 300, 'rally')); expect(heavy.stun).toBe(0.2);
     fresh('blood', 'swordsman'); const s = foe(360); hitTarget(hero(), s, big, 300, 'rise'); hitTarget(hero(), s, small, 300, 'bloodStar'); expect(s.stun).toBe(0.2);
@@ -63,7 +64,7 @@ describe('a follow-up undoes nothing', () => {
 describe('the white of a hit', () => {
   const quick = { mult: 0.1, stop: 0, flash: 0.03 };
   it('a 枪手\'s many-hit skill: once every 0.2 s an enemy; a plain hit always; the 剑士\'s as written', () => {
-    const m = foe(360), hit = (t: number, h: object = quick): number => { game.atime = 100 + t; hitTarget(hero(), m, h, 300, 'gatling'); return m.flash; }; expect([hit(0), hit(0.07), hit(0.14), hit(0.21), hit(0.28)]).toEqual([0.1, 0.03, 0.03, 0.1, 0.03]); expect(hit(0.29, { mult: 0.1, stop: 0 })).toBe(0.1);
+    const m = foe(360), hit = (t: number, h: object = quick): number => { game.atime = 100 + t; hitTarget(hero(), m, h, 300, 'gatling'); return m.flash; }; const gone = (t: number): number => { m.flash = 0; return hit(t); }; expect([gone(0), gone(0.07), gone(0.14), gone(0.21), gone(0.28)]).toEqual([0.1, 0.03, 0.03, 0.1, 0.03]); hit(0.5); expect(hit(0.5), 'two on one step').toBe(0.1); expect(hit(0.29, { mult: 0.1, stop: 0 })).toBe(0.1);
     fresh('saint', 'swordsman'); const s = foe(360); hitTarget(hero(), s, quick, 300, 'swordField'); expect(s.flash).toBe(0.03);
   });
 });
