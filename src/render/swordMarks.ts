@@ -41,13 +41,13 @@ function flames(L: Line, t: number): void {
   }
   g.globalAlpha = a;
 }
-/** 饮血突进: a blood-red band as long as the way come, level with the sword held out, thin at its tail. */
-function band(h: Hero, L: Line): void {
+/** 饮血突进: a blood-red band as long as the way come, running out from behind him at the hip, thin at its tail. */
+function band(h: Hero): void {
   const d = h.move!, lu = d.lunge; if (!lu) return; const way = lu[2] * clamp(h.mt - lu[0], 0, lu[1] - lu[0]), gone = clamp((h.mt - lu[1]) / 0.12, 0, 1); if (way < 2 || gone >= 1) return;
-  const { tip } = swordAt(keyAt(L, Math.min(h.mt, L.keys[2].t), null), L.r, 30), a = g.globalAlpha, from = way * gone;
+  const a = g.globalAlpha, from = way * gone;
   for (let x = Math.floor(from); x < way; x += 2) {
-    const q = x / way, near = way - x, tall = 1 + 9 * q; // `near`: how far behind where he is
-    g.globalAlpha = a * (0.15 + 0.6 * q) * (1 - gone); px(tip[0] - near, tip[1] - tall, 2, tall, BLOOD); if (q > 0.3) { g.globalAlpha = a * q * (1 - gone); px(tip[0] - near, tip[1] - tall, 2, 1, q > 0.7 ? STAR : LIT); }
+    const q = x / way, near = way - x, tall = Math.round(2 + 11 * q), y = -13 - tall / 2; // `near`: how far behind where he is
+    g.globalAlpha = a * (0.3 + 0.5 * q) * (1 - gone); px(4 - near, y, 2, tall, BLOOD); if (q > 0.25) { g.globalAlpha = a * q * (1 - gone); px(4 - near, y, 2, 1, q > 0.7 ? STAR : LIT); px(4 - near, y + tall * 0.6, 2, 1, LIT); }
   }
   g.globalAlpha = a;
 }
@@ -60,7 +60,7 @@ function crack(h: Hero, L: Line): void {
 /** Behind the body (`far`) and before it, in the hero's own frame. */
 export function drawMarks(h: Hero, far: boolean): void {
   const L = lineOf(h); if (!L) return; const t = clockOf(h, L), k = h.mkey;
-  if (far) { if (k === 'bloodRush') band(h, L); if (k === 'bloodStar' && L.strokes.length) crack(h, L); return; }
+  if (far) { if (k === 'bloodRush') band(h); if (k === 'bloodStar' && L.strokes.length) crack(h, L); return; }
   dirt(h, L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
 }
 
