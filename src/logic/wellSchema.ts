@@ -76,9 +76,9 @@ export const WellData = z.object({
    * BACKLOG 170: the result's letter for a run home by the lamp (flow.ts rating): the most seconds, and the most HP lost ÷ max
    * HP, a floor may take on average for SSS, SS, S, A, B; beyond the last C. The worse of the two counts.
    */
-  rank: z.object({ time: line, hurt: line }).strict(),
+  rank: z.object({ time: line, hurt: line, /** another class's own lines (BACKLOG 229) */ byCls: z.record(z.string(), z.object({ time: line, hurt: line }).strict()) }).strict(),
   bot: z.object({
-    dig: z.object({ maxFloor: pos, leaveHp: z.record(z.string(), prob), leaveFog: prob }).strict(),
+    dig: z.object({ maxFloor: z.record(z.string(), pos), leaveHp: z.record(z.string(), prob), leaveFog: prob }).strict(),
     abyss: z.object({ maxFloor: pos }).strict(), edge: num.positive(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),

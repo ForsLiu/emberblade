@@ -130,7 +130,7 @@ describe('捞星: when the bot leaves', () => {
   it('digLeave: its last floor, HP below `leaveHp`, the floor used more than `leaveFog` × the next floor’s 夜雾', () => {
     const lim = B.dig.leaveFog * fogFor(2);
     expect(digLeave(1, 1, 0)).toBeNull();
-    expect(digLeave(B.dig.maxFloor, 1, 0)).toBe('floor');
+    expect(digLeave(B.dig.maxFloor.blood, 1, 0)).toBe('floor');
     for (const [b, hp] of Object.entries(B.dig.leaveHp)) { // by branch (BACKLOG 170): 血刃 pays HP for its skills, so it stays longer
       expect(digLeave(1, hp - 0.01, 0, W.D, b)).toBe('hp');
       expect(digLeave(1, hp, 0, W.D, b)).toBeNull();
@@ -148,7 +148,7 @@ describe('捞星: when the bot leaves', () => {
     return { end: r.end, d: r.d, why: wellBotPlan().why };
   }
   it('its last floor (`maxFloor`): home through the lamp', () => {
-    expect(dig(B.dig.maxFloor, () => {})).toEqual({ end: 'home', d: B.dig.maxFloor, why: 'floor' });
+    expect(dig(B.dig.maxFloor.blood, () => {})).toEqual({ end: 'home', d: B.dig.maxFloor.blood, why: 'floor' });
   });
   it('HP below `leaveHp`: home through the lamp', () => {
     expect(dig(1, () => { const h = W.hero!; h.hp = Math.floor(h.maxHp * (B.dig.leaveHp[save.branch!] - 0.05)); })).toEqual({ end: 'home', d: 1, why: 'hp' });
@@ -164,7 +164,7 @@ describe('捞星: when the bot leaves', () => {
 describe('the same seed twice', () => {
   const ways: [WellMode, Record<string, unknown>, () => void][] = [
     ['rogue', CH1, () => {}],
-    ['dig', CH2, () => { W.D.well.bot.dig.maxFloor = 3; }],
+    ['dig', CH2, () => { W.D.well.bot.dig.maxFloor.blood = 3; }],
     ['abyss', CH2, () => { W.D.well.bot.abyss.maxFloor = 3; }],
   ];
   for (const [m, from, cap] of ways) it(`${m}: the same floors, monsters and drops (equipment ids in order)`, () => {

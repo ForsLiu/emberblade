@@ -5,7 +5,8 @@
     "sky": 2, "dust": [[1, 0], [5, 1], [10, 2]], "wall": 16, "fog": { "from": 4, "px": 6, "per": 1, "max": 12 }, "floor": 8, "mid": 64,
     "shapes": { "hawk": "trees", "buck": "timber", "harold": "bones", "foreman": "gears", "baul": "pillars", "reynard": "gate", "cyrus": "spire", "victor": "arches", "selene": "crystal", "augustine": "frames", "shadow": "ripples" }
   },
-  "rank": { "time": [60, 70, 80, 95, 110], "hurt": [0.3, 0.45, 0.6, 0.7, 0.85] },
+  "rank": { "time": [60, 70, 80, 95, 110], "hurt": [0.3, 0.45, 0.6, 0.7, 0.85],
+    "byCls": { "gunner": { "time": [42, 49, 56, 66, 77], "hurt": [0.15, 0.22, 0.3, 0.35, 0.42] } } },
   "mix": { "from": 2, "per": 0.12, "max": 0.8 },
   "elite": { "n": 1, "more": 2, "mobs": [2, 3] },
   "rogue": {
@@ -35,7 +36,7 @@
     "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 }, "bigMats": { "grade": 4, "n": 1 } }
   },
   "bot": {
-    "dig": { "maxFloor": 9, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33, "clock": 0.33, "pistol": 0.33 }, "leaveFog": 0.6 },
+    "dig": { "maxFloor": { "blood": 9, "rune": 9, "saint": 9, "cannon": 12, "clock": 12, "pistol": 12 }, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33, "clock": 0.33, "pistol": 0.33 }, "leaveFog": 0.6 },
     "abyss": { "maxFloor": 40 }, "edge": 0.5,
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],

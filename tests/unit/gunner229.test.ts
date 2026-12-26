@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type Equip, type SkillKey } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { startDojo, tick } from '../../src/logic/flow';
+import { rating, startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { go, makeMon } from '../../src/logic/combat';
 import { inp, press } from '../../src/logic/input';
 import { setBranch } from '../../src/logic/branch';
 import { boonLines, boonNums, boons } from '../../src/logic/boons';
+import { digLeave } from '../../src/logic/wellBot';
 import { lightPasses } from '../../src/logic/boonHits';
 import { afflict, floorBurn, tickDmg } from '../../src/logic/afflict';
 import { emberFrom } from '../../src/logic/cannonGear';
@@ -65,7 +66,7 @@ describe('the 通用 sets', () => {
   it('巡夜者 5 件: a bullet sets the small ones off at once, harder, and flies on; left alone, later and as ever', () => {
     const B = DEFAULT_DATA.sets.nightwatch.byCls!.gunner.bonus['5']!.bomblets!, go1 = (shoot: boolean): { hurt: number; at: number; on: boolean } => {
       fresh(null, (q) => q.set === 'nightwatch'); W.D.sets.nightwatch.byCls!.gunner.bonus['5']!.bomblets!.mult = B.mult! * 100; press('grenade'); let t = 0; while (!small().length && t++ < 200) tick(STEP);
-      steps(0.52); expect(small()).toHaveLength(3); const l = small(), y = l[0].y, x = Math.max(...l.map((p) => p.x)), m = foe(0); Object.assign(m, { x: x + 20, y }); Object.assign(h(), { x: x - 40, y }); W.projs = W.projs.filter((p) => p.k === 'grenade');
+      steps(0.52); expect(small()).toHaveLength(3); const l = small(), y = l[0].y, x = Math.max(...l.map((p) => p.x)), m = foe(0); Object.assign(m, { x: x + 32, y }); Object.assign(h(), { x: x - 40, y }); W.projs = W.projs.filter((p) => p.k === 'grenade');
       if (shoot) { Object.assign(h(), { state: 'idle', move: null, mkey: null }); press('atk'); } const n = small().length; let at = 0, i = 0, on = false; steps(1, () => { i++; if (!at && small().length < n) at = i * STEP; if (at && bullets().length) on = true; }); return { hurt: lost(m), at, on };
     };
     const shot = go1(true), not = go1(false); expect(not.at).toBeGreaterThan(0.2); expect(shot.at).toBeLessThan(not.at); expect(shot.on).toBe(true); expect(shot.hurt / not.hurt).toBeGreaterThan(B.shot * 0.9); expect(shot.hurt / not.hurt).toBeLessThan(B.shot * 1.1);
@@ -85,6 +86,14 @@ describe('numbers of the class\'s own', () => {
   it('惊雷 strikes harder than 雷鸣, 迸光 a little weaker; the 剑士\'s as before; its words say so', () => {
     fresh('pistol'); expect(epicSpec('thunder')!.mult).toBe(4.5); expect(boonNums('burst').mult).toBe(0.85); expect(boonLines('burst').join()).toContain('85');
     fresh('blood', undefined, [], 'swordsman'); expect(epicSpec('thunder')!.mult).toBe(3); expect(boonNums('burst').mult).toBe(1); expect(boonLines('burst').join()).toContain('100');
+  });
+});
+
+describe('the letter of a run home out of the 井', () => {
+  it('the 枪手\'s lines are the closer ones, the 剑士\'s as before; the bots go down to 12, the 剑士\'s to 9', () => {
+    const R = DEFAULT_DATA.well.rank, mine = R.byCls.gunner; mine.time.forEach((v, i) => expect(v).toBeLessThan(R.time[i])); mine.hurt.forEach((v, i) => expect(v).toBeLessThan(R.hurt[i]));
+    const letter = (cls: string): string => { fresh(cls === 'gunner' ? 'pistol' : 'blood', undefined, [], cls); const was = game.well; game.well = { end: 'home', d: 5, start: 1 } as unknown as typeof game.well; game.stats.t = 55 * 5; const s = rating(); game.well = was; return s; };
+    expect(letter('swordsman')).toBe('SSS'); expect(letter('gunner')).toBe('S'); expect([digLeave(9, 1, 0, DEFAULT_DATA, 'blood'), digLeave(9, 1, 0, DEFAULT_DATA, 'clock'), digLeave(12, 1, 0, DEFAULT_DATA, 'clock')]).toEqual(['floor', null, 'floor']);
   });
 });
 
