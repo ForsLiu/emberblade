@@ -25,7 +25,7 @@ export function gashFrom<T>(f: () => T): T {
 /** A 重创 is being dealt now (fx.addNum reads it). */
 export const gashNow = (): boolean => gash;
 
-/** Only direct damage merges; damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
+/** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
 export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit';
 
 /**
@@ -35,7 +35,7 @@ export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'cr
  */
 export function mergeInto(nums: Num[], ref: object, v: number, kind: NumKind, src: string, now: number, gap: number): boolean {
   let n: Num | undefined;
-  for (let i = nums.length - 1; i >= 0 && !n; i--) { const x = nums[i]; if (x.ref === ref && x.src === src && merges(x.kind)) n = x; }
+  for (let i = nums.length - 1; i >= 0 && !n; i--) { const x = nums[i]; if (x.ref === ref && x.src === src) n = x; }
   if (!n || n.at === undefined || now - n.at > gap + 1e-9) return false;
   n.v = String(Number(n.v) + v); n.n = (n.n ?? 1) + 1; n.at = now;
   if (kind === 'crit') n.kind = 'crit';

@@ -43,6 +43,10 @@ export const rainNow = (): RainRun | null => { const h = W.hero; return S.rain &
 
 /** 换弹 put another kind in: the next 枪术 comes back sooner. */
 export function chamberSwap(): void { if (chamberNow()) { S.quick = true; recordReact('ammo'); } }
+/** A 换弹 still to be spent on the next 枪术. */
+export const quickOn = (): boolean => !!chamberNow() && S.quick;
+/** The key of 枪术 `k` is lit: it would go on the short cooldown now (render/hud.ts). */
+export const quickFor = (k: string): boolean => quickOn() && ownGun(k);
 /** Skill `k`'s cooldown is multiplied by this now (the fight and the skill info, sets.ts skillCd). */
 export const chamberCd = (k: string): number => { const C = chamberNow(); return C && S.quick && ownGun(k) ? C.quick : 1; };
 const ownGun = (k: string): boolean => skillSpec(k)?.cat === 'gun' && takesPassives(k);
@@ -113,7 +117,7 @@ export function chamberMove(h: Hero): void {
 function round(h: Hero, q: RainRun, i: number): void {
   const got: Mon[] = []; shake(1); sfx('gun'); if (i % 4 === 0) sfx('gunHeavy');
   mergedFrom('rain', () => {
-    for (const m of [...W.ents]) if (foe(m) && onScreen(m.x) && strikeWith(q.l, m, q.R.hit, h.x, q.k, h.cast)) got.push(m);
+    for (const m of [...W.ents]) if (foe(m) && onScreen(m.x) && strikeWith(q.l, m, i === q.n - 1 ? { ...q.R.hit, stop: q.R.last } : q.R.hit, h.x, q.k, h.cast)) got.push(m);
     if (got.length) volleyOver(q.l, [got[i % got.length]], q.R.hit.mult ?? 1, q.k, h.cast);
   });
   if (game.choice) strikeSpots((s) => onScreen(s.x), { cast: h.cast, key: q.k });

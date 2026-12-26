@@ -127,6 +127,8 @@ export function chargeStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey }
   return null;
 }
 
+/** 后跳 or 前滚翻 pressed while 星光炮 or 致命一枪 charges breaks it off, paid for and cooling down as if he had been struck (BACKLOG 242). 拔刀术: never. */
+export const chargeBreaks = (h: Hero): boolean => D.on && (inp.buf === 'back' || inp.buf === 'roll') && game.atime - inp.bufT < BUF_T && h.backCd <= 0 && skillSpec(D.k)?.cls === 'gunner';
 /** A press of 剑气斩 while charging: ready and paid for, one more slash goes into the sheath (no cap: the cooldown decides). */
 function store(h: Hero, k: SkillKey): void {
   const s = skillSpec(k); if (!s || !knows(k) || !inBar(k)) return;
@@ -141,7 +143,7 @@ function store(h: Hero, k: SkillKey): void {
 /** Let go: the charge sets the cut's multiplier and the lunge's speed (the length over the lunge window); the cooldown starts. */
 function release(h: Hero, sk: SkillSpec, C: Charge): MoveSpec {
   const R = sk.release!, f = D.p, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
-  if (R.beam) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, hits: [beamLoad(suitBeam({ ...R.beam, mult }))] } as MoveSpec; } // 星光炮 (BACKLOG 214): one blow of light, the hero stays
+  if (R.beam) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, hits: [beamLoad(suitBeam({ ...R.beam, mult, ...(f < (C.heavyAt ?? 0) ? { heavy: false } : {}) }))] } as MoveSpec; } // 星光炮 (BACKLOG 214): one blow of light, the hero stays
   if (R.shot) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, shots: [{ ...R.shot, mult, ...(f >= 1 ? { crit: true as const } : {}) }] } as MoveSpec; } // 致命一枪 (BACKLOG 216): one bullet, a sure crit once aimed full
   const L = R.lunge!;
   // 光剑 (BACKLOG 93): the hero stays and shoots a beam; every other weapon dashes and cuts as it makes the cut

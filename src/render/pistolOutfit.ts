@@ -2,6 +2,7 @@
 // hat pushed off and hanging on the back by its cord, bare star-white hair, leather trousers, spurs with a glint, a revolver in
 // either hand, five coloured rounds in a row on the belt. And the ball of a 前滚翻. The hair, scarf, mark, lantern are 诺瓦's.
 import { AMMO } from '../logic/data';
+import { game } from '../logic/state';
 import { ammoCol, kindsNow } from '../logic/ammo';
 import { HAIR, LAMP_EDGE, LEATHER, MARK, SCARF, SKIN, TIP, type Dress } from './heroBody';
 import { bitmap, INK_LINE, limb, type Ramp } from './figure';
@@ -20,9 +21,21 @@ function hatBack(x: number, by: number, s: number): void {
     '.......aa..', '......abb..', '.......abb.', '.......abb.', '..aaa..abb.', '.abbbaiabb.', 'aabbbbiabb.', 'abbbbbiabb.', '.cbbbbiabb.', 'aabbbbiabb.', 'abbbbbiabb.', '.bbbbciabb.',
     '..ccc..abb.', '.......abb.', '......abbc.', '.....abbc..', '......cc...'], PAL); // a hat hung by its cord: the brim edge on, both ends curled, the crown out behind with its dent and a dark band (a disc read as a shield, playtest 209)
 }
+/** Flown up this far it is blown open (滞空射击, BACKLOG 242; `Pose.flare`). */
+const OPEN = 2.5;
+/** The cape blown open over the shoulders: half a round, 17 px either side and 10 high, three ribs in it, its hem in three hollows, shaking with the guns. */
+function parasol(x: number, y: number): void {
+  y += Math.floor(game.atime / 0.049) % 2;
+  for (let v = -10; v < 5; v++) {
+    const half = v < 0 ? Math.round(17 * Math.sqrt(1 - (v / 10.5) ** 2)) : 17; let from: number | null = null;
+    for (let u = -half; u <= half + 1; u++) { const hem = 4 - 4 * Math.abs(Math.sin(((u + 17) / 34) * Math.PI * 3)), on = u <= half && (v < 0 || v < hem); if (on && from === null) from = u; if (!on && from !== null) { px(x + from, y + v, u - from, 1, v < -7 ? CAPE[0] : v < 0 ? CAPE[1] : CAPE[2]); from = null; } }
+  }
+  for (const r of [-0.6, 0, 0.6]) for (let v = -9; v < 1; v++) px(x + Math.round(r * 17 * Math.sqrt(1 - (v / 10.5) ** 2)), y + v, 1, 1, CAPE[2]);
+}
 /** The cape behind: from the shoulders to the waist, in three folds, each a little later than the last; `f`: how it flies. */
 export function cape(x: number, by: number, sway: number, f: { back: number; up: number }): void {
-  x = Math.round(x); const s = Math.max(-2, sway) * 0.8, up = Math.max(0, f.up);
+  x = Math.round(x); if (f.up >= OPEN) { parasol(x - 1, -34 + by); hatBack(x, by - 2, 0); return; }
+  const s = Math.max(-2, sway) * 0.8, up = Math.max(0, f.up);
   for (let i = 2; i >= 0; i--) {
     const ex = x - 6 - i * 2.6 - s * (0.5 + i * 0.3) - f.back * (5 + i * 2) - up * 3, ey = -16 - i + by - f.back * (3 + i * 1.5) - up * (7 + i * 2);
     limb(x - 2 - i, -28 + by, ex, ey, 5, 7, i === 1 ? CAPE : [CAPE[1], CAPE[2], CAPE[2]]);

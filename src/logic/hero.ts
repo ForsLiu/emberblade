@@ -33,7 +33,7 @@ import { closeSwap, openSwap, panelAgain, swapOpen } from './swap';
 import { trainCast, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
-import { backPress, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
+import { backPress, chargeBreaks, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
 import { gearChargeStart, gearMoveStart } from './saintGear';
 import { drainMove, drainTick } from './drain';
 import { frenzyMove, frenzyTick } from './frenzy';
@@ -249,7 +249,7 @@ export function updateHero(h: Hero, dt: number): void {
       if (fresh && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
       guardStep(h, dt); break;
     }
-    case 'charge': { const r = chargeStep(h, dt); if (r) startMove(h, r.move, r.k); break; } // 拔刀术 held (BACKLOG 87)
+    case 'charge': { if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) startMove(h, r.move, r.k); break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;
     case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = H.getupInv; } break;

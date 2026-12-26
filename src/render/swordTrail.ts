@@ -18,8 +18,8 @@ import { drawMarks } from './swordMarks';
 /** The grid the light is laid on, (0, 0) the hero's feet. */
 export const W = 200, H = 180, OX = 60, OY = 110;
 /** Colours: the core, a plain blow, a 重击, 灵阵师's (his scattered tail, his circles), 白冠 3 件's shadow (and 光剑's), 血刃's skills, 剑圣's. */
-const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0'] as const;
-const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, INK = { blood: 7, soul: SOUL, gold: 8 } as const;
+const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0', '#20141a'] as const;
+const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, /** the dark line outside a rim */ LINE = 9, INK = { blood: 7, soul: SOUL, gold: 8 } as const;
 /** The bit of a cell behind the body. */
 const FAR = 256;
 /** Steps of strength. */
@@ -86,6 +86,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
     const len = Math.hypot(b.out[0] - a.out[0], b.out[1] - a.out[1]), m = Math.max(1, Math.ceil(len / 0.7));
     for (let j = 0; j < m; j++) {
       const q = j / m, age = 1 - (i + q) / n, hx = a.hand[0] + (b.hand[0] - a.hand[0]) * q, hy = a.hand[1] + (b.hand[1] - a.hand[1]) * q, dx = a.out[0] + (b.out[0] - a.out[0]) * q - hx, dy = a.out[1] + (b.out[1] - a.out[1]) * q - hy, R = Math.max(1, Math.hypot(dx, dy)), far = a.far;
+      if (h.mkey === 'flurry' || h.mkey === 'wheel') for (const r of [R + 0.7, R + 1.4]) put(hx + dx * r / R, hy + dy * r / R, LINE, 0.55 * power * (1 - age), far); // blow on blow in a crowd turning white: the edge still reads (BACKLOG 242)
       for (let r = 0; r <= R; r += 0.7) {
         const v = r / R, x = hx + dx * v; let k = (1 - age * (behind && !s.span ? 0.45 : 1)) * power * (behind ? 1 : clamp((x - x0) / FEATHER, 0.2, 1)); // thinner and thinner to its tail; one that strikes behind him too stays bright all the way round
         if (jag) k *= clamp((0.6 + 0.7 * Math.abs((v * 4) % 1 - 0.5) - age) / 0.12, 0, 1); // 血刃's ends in teeth

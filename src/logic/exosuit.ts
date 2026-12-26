@@ -63,8 +63,10 @@ export const newestCast = (h: Hero): number => Math.max(h.cast, S.last);
 /** 火箭推进: added to the movement speed; and 后跳 or 前滚翻 `d` as it carries the hero farther (its 无敌 and its time stay). */
 export const suitMs = (): number => suitNow()?.ms ?? 0;
 export function suitEvade(d: MoveSpec): MoveSpec { const U = suitNow(); return U && d.lunge ? { ...d, lunge: [d.lunge[0], d.lunge[1], d.lunge[2] * U.evade] } : d; }
-/** What an arm's skill `k` has its cooldown multiplied by (1: any other, or no frame). */
-export const suitCd = (k: string): number => (isArm(k) ? suitNow()!.cd : 1);
+/** 星光炮, the one 重火器 still in his own hands (`own`), is as quick to come back as the arms' (BACKLOG 242). */
+const quick = (k: string): boolean => isArm(k) || !!suitNow()?.own.includes(k);
+/** What a 重火器 `k` has its cooldown multiplied by (1: any other skill, or no frame). */
+export const suitCd = (k: string): number => (quick(k) ? suitNow()!.cd : 1);
 /** What the arm striking now heats him by, of what the skill does in his own hands: `share`, more with others firing (`more` of them besides those that are already). */
 export const armHeat = (more = 0): number => { const U = suitNow(), n = S.runs.length + more; return U && (S.arm || more) ? U.share * U.heat ** Math.max(0, n - 1) : 1; };
 /** The same for skill `k` alone, for the skill info. */
@@ -164,7 +166,7 @@ export const bombing = (h: Hero): boolean => h.state === 'move' && h.move?.name 
 export function suitMove(h: Hero): void {
   if (!bombing(h) || S.carpet === h.cast) return;
   const k = h.mkey as SkillKey, C = skillSpec(k)!.unleash!.carpet!, n = bombsAt(C, burnHeat()), big = rangeK(k); S.carpet = h.cast;
-  for (const a of suitNow()?.arms ?? []) h.cds[a] = 0; for (const r of S.runs) r.spared = true; // and the four are ready to heat it up again, one still sweeping too (BACKLOG 228)
+  { const U = suitNow(); if (U) for (const a of [...U.arms, ...U.own]) h.cds[a] = 0; } for (const r of S.runs) r.spared = true; // and all of them are ready to heat it up again, one still sweeping too (BACKLOG 228)
   const wall = Math.max(0, h.face > 0 ? ROOM.w - 12 - h.x : h.x - 12), far = Math.min(C.far, wall), near = Math.min(C.near, wall); // out to the wall and back, never a heap on one spot of it
   for (let i = 0; i < n; i++) {
     const end = i === n - 1, u = 1 - Math.abs(1 - (2 * i) / (n - 1)), x = h.x + h.face * (near + (far - near) * u);

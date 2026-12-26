@@ -79,7 +79,7 @@ const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).
  * The other reactions (BACKLOG 218): 排热冲击 `vent` × as wide and up he goes (`hop` px/s); 星光炮 `beam` × as deep; any other skill of his own: `wait` s on the gun on the shoulder
  * (`shoulder`) sends a shell at the nearest enemy within `range` px, there `fly` s later (`blast`), no heat; a 完美格挡: `guard` of them, `gap` s apart, at whoever struck.
  */
-const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), share: num.positive().max(1), lock: num.positive(),
+const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), own: z.array(z.string().min(1)), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), share: num.positive().max(1), lock: num.positive(),
   vent: num.min(1), hop: num.min(0), beam: num.min(1), shoulder: z.object({ wait: num.min(0), fly: num.positive(), range: num.positive(), guard: num.int().min(0), gap: num.min(0), blast: BlastSpec }).strict(),
   guns: z.object({ mult: num.positive(), range: num.positive(), gap: num.positive(), walk: num.positive(), stop: num.min(0) }).strict(), fist: z.object({ name: z.string().min(1), mult: num.positive() }).strict() }).strict();
 /**
@@ -92,7 +92,7 @@ const Carpet = z.object({ base: num.int().min(2), per: num.positive(), t: num.po
  * on the floor and under `top` px, and is bright for `show` s; `small`: the little 发条兵's blow. One use sets down `windups` 发条兵, `row` px apart, `bees` 旋翼蜂; `land`: a 炮台's coming down;
  * `back`: 超载's are whole again after that many s.
  */
-const Muster = z.object({ near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), row: num.min(0), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
+const Muster = z.object({ cd: num.positive().max(1), fast: z.array(z.string().min(1)).min(1), near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), row: num.min(0), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
 /**
  * 总装巨像 (BACKLOG 219, logic/colossus.ts): put together in `join` s, it stands `behind` px behind the hero for `time` s; a punch every `every` s at most, down `wind` s after it is called, on the nearest enemy up to
  * `reach` px in front and `depth` px off the row (nobody: `plain` px in front): × (`mult` + `per` × the machines in it).
@@ -107,7 +107,7 @@ const Chamber = z.object({ quick: num.positive().max(1), shot: z.object({ speed:
   ring: z.object({ n: num.int().positive(), mult: num.positive(), range: num.positive() }).strict(), extra: z.object({ n: num.int().positive(), mult: num.positive(), range: num.positive(), wait: num.min(0), gap: num.min(0) }).strict(),
   guard: num.int().min(0), glue: z.object({ fuse: num.min(0), blast: BlastSpec }).strict() }).strict();
 /** 弹雨 (BACKLOG 220): up to `z` px by `from` s, then `rounds` + `per` for each kind of bullet used this 觉醒, one every `every` s, `hit` on everyone in the picture; down again in `fall` s. The 解放's `dur` is that of `rounds`; more take longer. */
-const Rain = z.object({ from: num.positive(), every: num.positive(), rounds: num.int().positive(), per: num.int().min(0), z: num.positive(), fall: num.positive(), hit: z.object(hitFields).strict() }).strict();
+const Rain = z.object({ from: num.positive(), every: num.positive(), rounds: num.int().positive(), per: num.int().min(0), z: num.positive(), fall: num.positive(), /** the last round's hit-stop, s (BACKLOG 242) */ last: num.min(0), hit: z.object(hitFields).strict() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -150,7 +150,7 @@ export const Skill = SkillSpec.extend({
    * charge. While charging, skill `store` is pressed into the sheath; they fly out `storeGap` s apart after the cut's `t`.
    * 星光炮 (BACKLOG 214): no dash, no sheath; `hot`: it fills 1 + the share of the heat times as fast. The skill's own `armor` is the charge's.
    */
-  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]).optional(), store: z.string().min(1).optional(), storeGap: num.positive().optional(), hot: z.literal(true).optional() }).optional(),
+  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]).optional(), store: z.string().min(1).optional(), storeGap: num.positive().optional(), hot: z.literal(true).optional(), /** filled less than this, the blow is no 重击 (BACKLOG 242) */ heavyAt: num.positive().max(1).optional() }).optional(),
   /**
    * What the drawn sword does when let go: its own 霸体 and 无敌 windows (seconds from the release), the lunge's [start,
    * end] (the speed follows the charge), and `cut`, which hits, `t` s in, every enemy the lunge passed through within

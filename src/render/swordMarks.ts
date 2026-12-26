@@ -78,13 +78,13 @@ function crack(h: Hero, L: Line): void {
 /** 坠星斩 (BACKLOG 241): the air torn in long streaks over him as he drops, longer the faster. */
 function plunge(h: Hero, L: Line, t: number): void {
   const at = L.strokes[0]?.at ?? 0, q = clamp((t - at * 0.72) / (at * 0.28), 0, 1); if (h.z <= 0 || q <= 0) return; const a = g.globalAlpha;
-  for (let i = 0; i < 7; i++) { const x = -17 + i * 7 + spot(h, i) * 4, n = Math.round((14 + 26 * spot(h, i + 3)) * q), y = -34 - spot(h, i + 5) * 16; g.globalAlpha = a * 0.85 * q; px(x, y - n * 0.5, i % 2 ? 1 : 2, n * 0.5, STAR); g.globalAlpha = a * 0.4 * q; px(x, y - n, 1, n * 0.5, STAR); }
+  for (let i = 0; i < 9; i++) { const x = -20 + i * 6 + spot(h, i) * 4, n = Math.round((24 + 36 * spot(h, i + 3)) * q), y = -34 - spot(h, i + 5) * 16; g.globalAlpha = a * q; px(x, y - n * 0.5, 2, n * 0.5, STAR); g.globalAlpha = a * 0.6 * q; px(x, y - n, 1, n * 0.5, STAR); }
   g.globalAlpha = a;
 }
 /** 灰烬 5 件's last cut (BACKLOG 241): ash thrown all the way round, a grain and a longer flake by turns. */
 function ashes(h: Hero, L: Line, t: number): void {
-  const s = L.strokes[0], q = (t - s.at) / 0.22; if (q <= 0 || q >= 1) return; const a = g.globalAlpha; g.globalAlpha = a * (1 - q);
-  for (let i = 0; i < 18; i++) { const u = i / 18 * Math.PI * 2 + spot(h, i), r = 34 + 26 * q * (0.6 + spot(h, i + 4)); px(Math.cos(u) * r, -14 + Math.sin(u) * r * 0.42 - 9 * Math.sin(Math.PI * q) * spot(h, i + 2), i % 3 ? 2 : 3, i % 2 ? 1 : 2, i % 4 ? ASH : DIRT); }
+  const s = L.strokes[0], q = (t - s.at) / 0.3; if (q <= 0 || q >= 1) return; const a = g.globalAlpha; g.globalAlpha = a * (1 - q);
+  for (let i = 0; i < 28; i++) { const u = i / 28 * Math.PI * 2 + spot(h, i), r = 40 + 38 * q * (0.6 + spot(h, i + 4)); px(Math.cos(u) * r, -14 + Math.sin(u) * r * 0.42 - 9 * Math.sin(Math.PI * q) * spot(h, i + 2), i % 3 ? 2 : 3, i % 2 ? 1 : 2, i % 4 === 3 ? FIRE[0] : i % 4 ? ASH : DIRT); }
   g.globalAlpha = a;
 }
 /** 轮斩 (BACKLOG 241): the one done with flashes home at the back, the next out at the hip. */

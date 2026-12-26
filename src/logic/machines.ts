@@ -76,6 +76,8 @@ export function nearest(q: { x: number; y: number; face: number }, reach: number
 }
 /** The blow being dealt with skill `key` is a machine's going about its own work: no order of the hero's to strike (齐射, 超载, a 发条兵 sent out) and not the hero's hand. A boss that has stopped to talk does not take it as an answer (BACKLOG 216). */
 export const machineAlone = (key: string): boolean => S.mine && (clockGearKey(key) || ['turret', 'bee', 'guard'].includes(skillSpec(key)?.machine?.kind ?? ''));
+/** A machine is striking at this moment. */
+export const strikingNow = (): boolean => S.mine;
 /** What a machine strikes counts as its own, not as the hero's hand. */
 export function striking<T>(f: () => T): T { S.mine = true; try { return f(); } finally { S.mine = false; } }
 

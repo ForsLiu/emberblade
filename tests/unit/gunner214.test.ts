@@ -96,7 +96,7 @@ describe('星光炮', () => {
   it('the longer it was held the harder; right across the picture, through everyone in the row, a 重击', () => {
     const tap = star(0), half = star(0.7), all = star(1.5); expect(half).toBeGreaterThan(tap * 1.4); expect(all / tap).toBeCloseTo(C.mult[1] / C.mult[0], 0); expect(star(1.5, VW)).toBeGreaterThan(0);
     fresh(); const a = foe(340), b = foe(420), off = foe(420, 224 + 30), back = foe(240); down('starCannon'); run(1.5); up('starCannon'); run(0.3); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBe(lost(a)); expect(lost(off)).toBe(0); expect(lost(back)).toBe(0);
-    fresh(); const boss = makeMon('boss', 400, 224, 'hawk'); W.ents.push(boss); go(boss, 'wind'); boss.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; boss.inv = 0; down('starCannon'); up('starCannon'); let seen = false; for (let i = 0; i < 20; i++) { tick(STEP); seen ||= boss.state === 'interrupted'; } expect(seen).toBe(true);
+    fresh(); const boss = makeMon('boss', 400, 224, 'hawk'); W.ents.push(boss); go(boss, 'wind'); boss.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; boss.inv = 0; down('starCannon'); run(0.9); up('starCannon'); /* held past half: only then a 重击 (BACKLOG 242) */ go(boss, 'wind'); boss.brkCd = 0; let seen = false; for (let i = 0; i < 20; i++) { tick(STEP); seen ||= boss.state === 'interrupted'; } expect(seen).toBe(true);
   });
   it('is armoured while it charges (拔刀术 is not) and as it goes; a blow then does not break it', () => {
     down('starCannon'); run(0.5); expect(statusOf(hero())).toBe('armor'); hitTarget({ team: 1, atk: 10, lv: 1 }, hero(), { mult: 1, knock: 60, stun: 0.3 }, 400); tick(STEP); expect(hero().state).toBe('charge');
@@ -120,7 +120,7 @@ describe('whose they are, their words, the save, the bots', () => {
     const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
     expect(text('gatling')).toEqual(expect.arrayContaining(['来源：王道关首领的星核', '扛起来扫射，能慢慢往前压。', '按住一直打，松手就停。', '每秒热量 +14。', '过热、没魔力，就停。', '每秒消耗魔力：20', '霸体：整个动作']));
     expect(text('mortar')).toEqual(expect.arrayContaining(['往前方远处砸 5 发炮弹。', '每次热量 +24。', '前面有敌人，就砸在它身上。'])); expect(skillInfo('mortar')!.parts.map((p) => [p.part, p.n])).toEqual([['炮弹', 5]]);
-    expect(text('starCannon')).toEqual(expect.arrayContaining(['射出一道贯穿全屏的光柱。', '身上越热，蓄得越快。', '每次热量 +30。', '蓄力：按住最长 2.2 秒，松手开火。', '霸体：整个动作'])); expect(text('starCannon').join()).not.toContain('出刀');
+    expect(text('starCannon')).toEqual(expect.arrayContaining(['射出一道贯穿全屏的光柱。', '蓄到一半以上，才算重击。', '身上越热，蓄得越快。', '后跳、翻滚能断掉蓄力。', '每次热量 +30。', '蓄力：按住最长 2.2 秒，松手开火。', '霸体：整个动作'])); expect(text('starCannon').join()).not.toContain('出刀');
     const p = skillInfo('starCannon')!.parts; expect(p[0].dmg).toBe(star(0)); const all = star(1.6); expect(Math.abs(p[1].dmg - all)).toBeLessThanOrEqual(1);
   });
   it('version 10 to 11 writes only the number', () => { const r = { v: 10, slots: [{ cls: 'gunner', lv: 30, cleared: 5, bar: [null], fresh: [] }] }; expect(upgrade(r, 10, STEPS.slice(0, 11))).toEqual({ ...r, v: 11 }); });

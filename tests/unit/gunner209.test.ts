@@ -126,7 +126,7 @@ describe('五种子弹', () => {
   });
   it('黏胶弹 never holds a boss: it stays slowed', () => { setAmmo('glue'); const b = boss(420); for (let i = 0; i < 9; i++) { b.x = 420; shot(); } expect(has(b, 'bind')).toBe(false); expect(has(b, 'freeze')).toBe(false); expect(slowLayers(b)).toBe(A.glue.full - 1); });
   it('爆裂弹 goes off round the one it strikes: the others within 36 px take it, the one struck only the bullet', () => {
-    setAmmo('burst'); const D = W.D.branches.pistol.core!; D.twin!.mult.atk1 = 400; D.ammo!.burst.blast.mult = A.burst.blast.mult! * 1000; /* big enough for the rounding not to show */ const m = foe(420), n = foe(440), far = foe(500); shot(); expect(A.burst.blast.mult).toBe(0.45); expect(lost(n) / lost(m)).toBeCloseTo(0.45 / 0.4, 3); /* the one struck: its two bullets and no blast */ expect(lost(far)).toBe(0);
+    setAmmo('burst'); const D = W.D.branches.pistol.core!; D.twin!.mult.atk1 = 400; D.ammo!.burst.blast.mult = A.burst.blast.mult! * 1000; /* big enough for the rounding not to show */ const m = foe(420), n = foe(440), far = foe(500); shot(); expect(A.burst.blast.mult).toBe(0.35); expect(lost(n) / lost(m)).toBeCloseTo(0.35 / 0.4, 3); /* the one struck: its two bullets and no blast */ expect(lost(far)).toBe(0);
   });
   it('穿甲弹 goes through a whole row and takes half a percent of what each has left, once in 0.2 s; the rest stop at the first', () => {
     setAmmo('pierce'); const row = [380, 420, 460].map((x) => foe(x, 224, { hp: 1e6, maxHp: 1e6 })); shot(); run(0.3); for (const m of row) expect(1e6 - m.hp).toBeGreaterThan(1e6 * A.pierce.pct * 0.99); for (const m of row) expect(1e6 - m.hp).toBeLessThan(1e6 * A.pierce.pct * 1.5);
@@ -149,7 +149,7 @@ describe('its words, the save, the bots', () => {
     setAmmo('glue'); expect(text('scatter')).toContain('现在装的是黏胶弹。'); expect(text('kick').join()).not.toContain('现在装的是'); expect(text('bigShot').join()).not.toContain('现在装的是');
     const say = (n: string): string[] => passiveInfo('pistol', n)!.lines.map((l) => l.text);
     expect(say('双枪')).toEqual(['双枪客 · 被动', '弹巢 12 发，每一下打两发。', '离敌人很近时，子弹伤害 +15%。', '走着打，几乎不减速。', '别派的基础技能不吃这个被动。']);
-    expect(say('五种子弹')).toEqual(['双枪客 · 被动', '燃烧弹：灼烧 2.1 秒，每 0.5 秒掉一次，45%。', '· 现在 黏胶弹：每层减速 8.1%，叠满 5 层黏住 2.1 秒。', '爆裂弹：打中就炸，旁边的敌人挨 45%。', '穿甲弹：穿过一排，另带当前生命 0.5% 的掉血。', '跳弹：弹向旁边的敌人，伤害是这一发的 70%。', '别派的基础技能不吃这个被动。']);
+    expect(say('五种子弹')).toEqual(['双枪客 · 被动', '燃烧弹：灼烧 2.1 秒，每 0.5 秒掉一次，45%。', '· 现在 黏胶弹：每层减速 8.1%，叠满 5 层黏住 2.1 秒。', '爆裂弹：打中就炸，旁边的敌人挨 35%。', '穿甲弹：穿过一排，另带当前生命 0.5% 的掉血。', '跳弹：弹向旁边的敌人，伤害是这一发的 70%。', '别派的基础技能不吃这个被动。']);
     setBranch(null); expect(text('scatter').join()).not.toContain('现在装的是'); expect(say('五种子弹').join()).not.toContain('· 现在');
   });
   it('a save keeps the branch; version 8 to 9 writes only the number', () => {

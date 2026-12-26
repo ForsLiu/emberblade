@@ -44,9 +44,9 @@ describe('地毯轰炸', () => {
     for (const [v, n] of [[0, 10], [9, 10], [55, 15], [99, 19], [100, 20]]) { fresh(); suit(); setHeat(v); const mp = hero().mp; bomb(); expect(bombs(), `heat ${v}`).toHaveLength(n); expect(bombsAt(C, v)).toBe(n); expect(heat()).toBe(0); expect(hero().mp).toBeGreaterThanOrEqual(mp); }
     fresh(); suit(); setHeat(95); tap('bigShot'); run(0.4); expect(heatNow()!.lock).toBeGreaterThan(0); bomb(); expect(heatNow()).toMatchObject({ v: 0, lock: 0 }); expect(bombs().length).toBeGreaterThan(15); run(1); setHeat(0); tap('gatling'); expect(armsNow().map((r) => r.k)).toContain('gatling');
   });
-  it('the four 重火器 are ready again at once, any other skill is not (BACKLOG 228)', () => {
-    suit(); for (const k of [...suitNow()!.arms, 'starCannon', 'grenade', 'vent']) hero().cds[k] = 8; bomb(); for (const k of suitNow()!.arms) expect(hero().cds[k], k).toBeLessThanOrEqual(0);
-    for (const k of ['starCannon', 'grenade', 'vent']) expect(hero().cds[k], k).toBeGreaterThan(7); expect(skillInfo('exosuit')!.lines.map((l) => l.text)).toContain('轰炸时，四件重火器冷却清零。');
+  it('every 重火器 is ready again at once, 星光炮 too, any other skill is not (BACKLOG 228, 242)', () => {
+    suit(); for (const k of [...suitNow()!.arms, 'starCannon', 'grenade', 'vent']) hero().cds[k] = 8; bomb(); for (const k of [...suitNow()!.arms, 'starCannon']) expect(hero().cds[k], k).toBeLessThanOrEqual(0);
+    for (const k of ['grenade', 'vent']) expect(hero().cds[k], k).toBeGreaterThan(7); expect(skillInfo('exosuit')!.lines.map((l) => l.text)).toContain('轰炸时，重火器冷却清零。');
   });
   it('a 加特林 still sweeping as it begins: its cooldown stays over, and pressed again it waits for the arm to be done (BACKLOG 228)', () => {
     suit(); setHeat(0); tap('gatling'); run(0.3); expect(armBusy('gatling')).toBe(true); expect(hero().cds.gatling).toBeGreaterThan(1); const first = armsNow()[0]; bomb();
