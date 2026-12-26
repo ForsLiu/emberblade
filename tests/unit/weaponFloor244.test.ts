@@ -42,7 +42,7 @@ describe('首领补武器', () => {
   it('every class: the first piece of 王道关\'s boss is its own weapon, 200 bosses long; the rest as they come', () => {
     for (const cls of ['swordsman', 'gunner']) {
       hero(cls, 24); let other = 0;
-      for (let i = 0; i < 200; i++) { const [a, b] = boss(at('王道关')); expect(a.slot, cls).toBe('weapon'); expect(a.cls).toBe(cls); expect(DG[at('王道关')].drops!.tiers.includes(a.lv) || a.lv <= 30).toBe(true); if (b.slot !== 'weapon') other++; }
+      for (let i = 0; i < 200; i++) { const [a, b] = boss(at('王道关')); expect(a.slot, cls).toBe('weapon'); expect(a.cls).toBe(cls); expect(DG[at('王道关')].drops!.tiers).toContain(a.lv); if (b.slot !== 'weapon') other++; }
       expect(other).toBeGreaterThan(100);
     }
   });
