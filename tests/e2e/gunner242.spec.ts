@@ -24,7 +24,7 @@ test('d: 枪手: 散弹, 滞空射击, a charge broken off, the lit keys, the gi
 });
 
 test('d: the skill infos with the new lines, whole on the screen', async ({ browser }) => {
-  const { page, errors } = await yard(browser, ''), rows = { cannon: { exosuit: '重火器的冷却只剩 60%。', starCannon: '蓄到一半以上，才算重击。' }, clock: { muster: '齐射、超载的冷却只剩 40%。' }, pistol: { twinChamber: '换弹后的第一个枪术，冷却只剩 40%。', deadeye: '后跳、翻滚能断掉瞄准。' } };
+  const { page, errors } = await yard(browser, ''), rows = { cannon: { exosuit: '重火器的冷却只剩 60%。', starCannon: '蓄到一半以上，才算重击。' }, clock: { muster: '齐射、超载的冷却只剩 35%。' }, pistol: { twinChamber: '换弹后的第一个枪术，冷却只剩 40%。', deadeye: '后跳、翻滚能断掉瞄准。' } };
   for (const [b, l] of Object.entries(rows)) for (const [k, line] of Object.entries(l)) {
     await ready(page, b, [k]); const r = await page.evaluate((k) => window.__game.keyRects[k], k); await page.mouse.move(5, 5); await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2); const tip = page.locator('#skillTip'); await expect(tip).toContainText(line);
     const box = (await tip.boundingBox())!; expect(box.y, k).toBeGreaterThanOrEqual(0); expect(box.y + box.height, k).toBeLessThanOrEqual(720); await page.screenshot({ path: `${SHOTS}/242_tip_${k}.png` });

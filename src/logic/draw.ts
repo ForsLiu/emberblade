@@ -121,7 +121,7 @@ export function chargeStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey }
   const up = D.goal === null ? !inp.held[D.k] : D.p >= D.goal && D.over >= D.hold - 1e-9;
   if (up || D.over >= overOf(C.over) - 1e-9) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {
-    D.p = Math.min(1, D.p + dt / fullTime(C));
+    const was = D.p, half = C.heavyAt ?? 0; D.p = Math.min(1, D.p + dt / fullTime(C)); if (was < half && D.p >= half) { D.flash = game.atime + 0.12; sfx('ting'); } // 星光炮 (BACKLOG 242): from here on a 重击, seen and heard
     if (D.p >= 1) { D.flash = game.atime + 0.2; sfx('skill'); thunderFull(h, D.k); } // full: the sheath flashes once (docs/ART.md 拔刀术); 雷鸣's bolt (BACKLOG 134)
   } else D.over += dt;
   return null;

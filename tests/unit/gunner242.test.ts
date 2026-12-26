@@ -37,7 +37,7 @@ describe('in the 觉醒 the branch\'s own skills come back sooner', () => {
   });
   it('总动员: 齐射 and 超载; what sets a machine down does not', () => {
     fresh('clock'); const at = (k: string): number => skillCd(k, S[k].cd), KS = ['rally', 'overload', 'turret', 'windup', 'bees', 'ironGuard'], before = KS.map(at); awake('muster'); expect(musterNow()).not.toBeNull();
-    KS.forEach((k, i) => expect(at(k) / before[i], k).toBeCloseTo(i < 2 ? 0.4 : 1, 6));
+    KS.forEach((k, i) => expect(at(k) / before[i], k).toBeCloseTo(i < 2 ? 0.35 : 1, 6));
   });
   it('双弹舱: the first 枪术 after a 换弹, its key lit till it is used', () => {
     fresh('pistol'); const plain = skillCd('gunDance', 8); chamberSwap(); expect(quickFor('gunDance'), 'out of the state').toBe(false); awake('twinChamber'); expect(chamberNow()).not.toBeNull(); expect(quickFor('gunDance')).toBe(false);
