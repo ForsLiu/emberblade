@@ -47,7 +47,8 @@ export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: strin
   const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big), low = lk === 'line' || lk === 'needle' || lk === 'beam';
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y + (o.dy ?? 0), z: low ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big,
     ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}), ...(o.boon ? { boon: o.boon } : {}), ...(o.extra ? { extra: o.extra } : {}) });
-  if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
+  const his = e === W.hero && W.hero.mkey === 'arc' && !o.boon && !o.extra; // 弧光斩 leaves the sword's own light (render/swordTrail.ts, BACKLOG 239)
+  if (!low && lk !== 'wide' && !his) arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
 /** A ground slam's own hit and its shock waves' (坠星斩; 统领降临's 亡灵版本 of it reads the same, BACKLOG 115). */

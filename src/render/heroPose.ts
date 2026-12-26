@@ -17,13 +17,12 @@ export interface Pose { lean: number; bob: number; crouch: number; legA: number;
   /** 双枪客 (BACKLOG 216): the far gun points behind; turned to face the other way for this frame (枪舞). */ farBack?: boolean; flip?: boolean;
   /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean;
   /** The 剑士's 动作卡 (BACKLOG 238, swordPose.ts): the key pose now and the swing's reach; nothing stops the point (`off` the floor); shoulders and hips turned, -1 to 1. */ cut?: Key; reach?: Reach; off?: boolean; twist?: number;
-  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number }
-/** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
-// 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
-const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
+  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; /** The head moved this far forward. */ nod?: number; over?: boolean; hop?: number; drop?: number }
+/** Sword arm angle [wind-up, follow-through] per move still without a 动作卡 (BACKLOG 240), and the 枪手's base. */
+const SW: Record<string, [number, number]> = { requiem: [0.2, 0.2], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 /** Moves with a drawn wind-up before their first blow. */
-const WINDS = new Set(['atk1', 'atk2', 'atk3', 'cleave', 'rise', 'arc', 'rift', 'iceCircle', 'guillotine']);
+const WINDS = new Set(['atk1', 'atk2', 'atk3', 'rift']);
 /** Frames in a walking and a running step cycle, and in a breath (docs/ART.md M6 统一重画 5). */
 const STEPS = 6, BREATH = 4;
 /** Legs at cycle angle `c`, held for one of STEPS frames: how far each foot is ahead (`reach`) and lifted (`lift`) as it swings forward. */
@@ -51,7 +50,7 @@ export function heroPose(h: Hero): Pose {
     const ht = (k ? wheelTurnT(h) : null) ?? (d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1); // 轮斩: each turn swings anew (BACKLOG 96)
     if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
-    p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : k === 'frenzy' ? -3 : (k === 'atk3' && tt > ht) ? 3 : 2;
+    p.lean = k === 'dash' ? 5 : k === 'back' ? -4 : (k === 'atk3' && tt > ht) ? 3 : 2;
     if (WINDS.has(k as string) && tt < ht - 0.05 && !fin) { p.lean = -2; p.crouch = 1; p.legA = 3; p.legB = -4; } // the wind-up: weight back, knees bent
     else if (h.z <= 0 && k !== 'flurry') { p.legA = 5; p.legB = -4; } // the blow: a step into it
     if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;

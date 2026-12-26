@@ -34,6 +34,7 @@ import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, s
 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
+import { bladeBlood } from './swordMarks';
 import { emptyArm, emptyHand, heldAt, inHand, swordArm, swordLen } from './swordArm';
 export { kneelPose, type Pose } from './heroPose';
 
@@ -91,7 +92,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
-  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
+  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
   const cut = heldAt(p, swordLen(blade === 'saint' ? held(as?.hand) : null)), lit = red || bloodFlare() ? TIP : SCARF[0]; // the sword on its 动作卡 (BACKLOG 238), or null: only the arm turned
   if (iron) heatPlate(hero && !as);
   const pull = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), lag = p.whip ? { x: Math.abs(pull.x) + p.whip, y: pull.y } : pull, breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
@@ -112,7 +113,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
   if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
-  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
+  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (cut && !as) bladeBlood(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
   const free = (p.drop ?? 0) > 0; // fallen for good, the sword lies by the hand
   if (cut?.behind && !p.ball) glow();
   g.restore();

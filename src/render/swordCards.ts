@@ -21,10 +21,10 @@ const LOOSE: [number, number] = [6, -18];
 const STUCK = 30;
 
 const two = (s: string, sep: string): [number, number] => { const [a, b] = s.split(sep).map(Number); return [a, b]; };
-/** Reads a pose as docs/ART.md writes it, e.g. `平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23`. */
-export function pose(card: string): Key {
-  const q: Key = { k: 1, th: 0, cy: -26, u: 0.63, reach: 9, lean: 0, crouch: 0, twist: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, far: [...LOOSE], both: 0, rot: 0 };
-  let high = 26, own: number | null = null;
+/** Reads a pose as docs/ART.md writes it, e.g. `平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23`; one that names no plane keeps what it does not say from `was`, the one before. */
+export function pose(card: string, was?: Key): Key {
+  const keeps = !!was && !/(^|\s)(竖|平|斜落|斜挑|刺|插)/.test(card), q: Key = keeps ? { ...was, far: [...was.far] } : { k: 1, th: 0, cy: -26, u: 0.63, reach: 9, lean: 0, crouch: 0, twist: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, far: [...LOOSE], both: 0, rot: 0 };
+  let high = keeps ? was.crouch - was.cy : 26, own: number | null = null;
   for (const w of card.trim().split(/\s+/)) {
     const m = /^([^\d.,/-]+)(.*)$/.exec(w)!, name = m[1], v = m[2], n = Number(v);
     if (PLANES[name]) { [q.k, q.th, high] = PLANES[name]; if (name === '插') { q.u = Math.PI / 2; q.grip = [n, -STUCK]; } else q.u = n; }
@@ -38,10 +38,19 @@ export function pose(card: string): Key {
   return q;
 }
 
-export interface Card { keys: { t: number; hit: boolean; key: Key }[]; /** Holds its last key while in the air. */ air?: boolean }
-const card = (...lines: string[]): Card => ({ keys: lines.map((l) => { const [t, ...rest] = l.split(' '); return { t: parseFloat(t), hit: t.endsWith('!'), key: pose(rest.join(' ')) }; }) });
+/** How a stroke's light lies: along the swing; a thrust's spindle; an upright line down to the point. */
+export type LightKind = 'swing' | 'stab' | 'drop';
+export interface Card {
+  keys: { t: number; hit: boolean; key: Key }[]; /** Holds its last key while in the air. */ air?: boolean;
+  /** A branch's own skill: 三派的味道 is in the card already. */ own?: boolean; /** The light's colour, if not a plain blow's or a 重击's. */ ink?: 'blood' | 'soul' | 'gold';
+  /** Where the light is, [from key, to key, kind]; without it, round every blow. */ light?: [number, number, LightKind][];
+  /** Its light lingers as a 重击's. */ heavy?: boolean; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
+}
+export function card(...lines: string[]): Card {
+  let was: Key | undefined; return { keys: lines.map((l) => { const [t, ...rest] = l.split(' '), key = (was = pose(rest.join(' '), was)); return { t: parseFloat(t), hit: t.endsWith('!'), key }; }) };
+}
 
-/** The moves whose cards are done (BACKLOG 238: 普攻, 冲刺斩, 空中斩, 后跳, 前滚翻); the rest still turn the arm (heroPose.ts). */
+/** The moves (BACKLOG 238: 普攻, 冲刺斩, 空中斩, 后跳, 前滚翻); the skills' are in swordSkills.ts. */
 export const CARDS: Record<string, Card> = {
   atk1: card('0.04 平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23', '0.09! 平0 伸14 倾4 沉3 扭0 腿10/-8 手-4,-24', '0.13 平-2.7 伸12 倾5 沉2 扭1 腿9/-7 手-11,-22'),
   atk2: card('0.05 斜挑2.3 伸8 倾4 沉5 扭-1 腿7/-5 双', '0.10! 斜挑0 伸14 倾6 沉3 扭0 腿11/-8 手-4,-24', '0.14 斜挑-1.0 k0.9 伸14 倾5 沉1 扭1 腿10/-8 手-11,-21'),
@@ -56,7 +65,7 @@ export const BALL: [number, number] = [0.04, 0.26];
 
 /** The states that are no moves. */
 export const STILL = {
-  /** Four frames of one breath. */ idle: ['竖0.60 倾0 沉0 腿4/-4 手6,-19', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18', '竖0.65 沉1 扭-0.4 腿4/-4 手5,-18', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18'].map(pose),
+  /** Four frames of one breath. */ idle: ['竖0.60 倾0 沉0 腿4/-4 手6,-19', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18', '竖0.65 沉1 扭-0.4 腿4/-4 手5,-18', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18'].map((l) => pose(l)),
   walk: pose('握4,-22 竖-2.3 倾1 手8,-19'), run: pose('平2.6 高12 伸10 倾6 沉2 扭-0.6'), brake: pose('平2.2 倾-3 沉3 腿10/-6 手10,-22'),
   jump: { up: pose('竖2.4 倾3 腿5/-7 提10/0 手8,-33'), top: pose('平2.0 倾0 沉-1 腿4/-1 提9/8 手-9,-28'), fall: pose('竖4.08 倾2 腿6/-5 提3/5 手-11,-32'), land: pose('竖0.4 倾3 沉5 腿7/-7 手-9,-20') },
   hurt: [pose('竖2.5 伸10 倾-7 沉1 扭-1 腿6/-5 手6,-25'), pose('竖2.2 倾-4 沉4 扭-0.5 腿7/-7 手4,-19'), pose('竖0.63 倾1 沉2 腿5/-5 手7,-21')],

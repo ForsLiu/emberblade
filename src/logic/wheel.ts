@@ -68,10 +68,11 @@ function turnFx(h: Hero, u: Turn): void {
 }
 /**
  * One cut of a multi-hit (logic/hero.ts): 流光连斩 and 轮斩's 双刀 flash white-gold (docs/ART.md: a string of white-gold arcs; a
- * run of short crossing arcs); any other move keeps its warm arc.
+ * run of short crossing arcs); 旋刃's ring is the sword's own light (render/swordTrail.ts, BACKLOG 239); any other move keeps its warm arc.
  */
 export function multiFx(h: Hero, r: number): void {
   const saint = h.mkey === 'flurry' || !!turnsOf(h);
+  if (h.mkey === 'spin') return;
   if (!saint) { arcFx(h.x, h.y, h.z + 20, h.face, r, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); return; }
   const a = (h.cast * 7 + Math.round(h.mt * 60)) % 2 ? 1 : -1;
   arcFx(h.x + h.face * 8, h.y, h.z + 22, h.face, r * 0.8, -1.1 * a, 0.9 * a, STAR, 0.14, 3);
