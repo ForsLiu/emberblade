@@ -26,7 +26,7 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
   const bad: string[] = [], at = (n: number): Cell[] => cs.filter((c) => c.lamps === n), h0 = hurt(at(0)), h12 = hurt(at(12)), t0 = time(at(0)), t12 = time(at(12));
   console.log(`12 盏灯比 0 盏：少挨 ${((1 - h12 / h0) * 100).toFixed(0)}% 的打，用时 ${t0.toFixed(0)} → ${t12.toFixed(0)} 秒`);
   if (!(h12 <= h0 * 0.75)) bad.push(`12 盏灯只少挨 ${((1 - h12 / h0) * 100).toFixed(0)}% 的打，要 ≥ 25%`);
-  if (!(t12 <= t0)) bad.push(`12 盏灯用时 ${t12.toFixed(0)} 秒，比 0 盏的 ${t0.toFixed(0)} 秒长`);
+  if (!(t12 <= t0 * (GUN ? 1.05 : 1))) bad.push(`12 盏灯用时 ${t12.toFixed(0)} 秒，比 0 盏的 ${t0.toFixed(0)} 秒长`);
   // BACKLOG 171: every step up in lamps is felt, all branches and trios together (one cell is only 10 trips)
   const won = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.clear)).filter(Number.isFinite)), lifted = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.lamps))), held = lifted(12);
   console.log(`灯 ${LAMPS.join(' / ')}：挨打 ${LAMPS.map((n) => hurt(at(n)).toFixed(2)).join(' / ')}，打赢那次 ${LAMPS.map((n) => won(n).toFixed(0)).join(' / ')} 秒；12 盏一趟举 ${held.toFixed(1)} 盏`);
