@@ -2,6 +2,8 @@
 // flicked off the blade, sparks along 炎魂阵's stroke, 饮血突进's long band, the crack 血星坠's blow runs out to its star, and
 // the blood that climbs the blade. All counted from the move's own clock: nothing here asks for a random number.
 import { skillSpec } from '../logic/branch';
+import { chargeNow } from '../logic/draw';
+import { heroWeapon } from '../logic/saint';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -21,9 +23,9 @@ function specks(h: Hero, t: number, n: number, x0: number, vx: (i: number) => nu
 }
 /** 巨剑 (BACKLOG 240): chips of stone at every blow, thrown on to the front edge by the 重劈; sparks behind the point dragged along the floor. */
 function stone(h: Hero, L: Line, t: number): void {
-  if (h.z > 0) return;
-  for (const s of L.strokes) if (s.kind === 'swing' && s.w === 'great' && h.mkey !== 'wheel') specks(h, t - s.at, h.mkey === 'atk3' ? 14 : 6, 40, (i) => (h.mkey === 'atk3' ? 10 + i * 9 : (-20 + i * 14) * 1.3));
-  if (h.mkey !== 'atk2' && h.mkey !== 'draw') return; const to = L.strokes[0]?.at ?? 0, a = g.globalAlpha;
+  if (h.z > 0 || L.w !== 'great' || h.mkey === 'wheel') return;
+  for (const s of L.strokes) if (s.kind === 'swing') specks(h, t - s.at, h.mkey === 'atk3' ? 14 : 6, 40, (i) => (h.mkey === 'atk3' ? 10 + i * 9 : (-20 + i * 14) * 1.3));
+  if (h.mkey !== 'atk2') return; const to = L.strokes[0]?.at ?? 0, a = g.globalAlpha;
   for (let i = 0; i < 8; i++) { const born = to * (0.25 + 0.6 * i / 8), q = (t - born) / 0.14; if (q < 0 || q >= 1) continue; const { tip } = swordAt(keyAt(L, born, null), L.r, swordLen('great')); g.globalAlpha = a * (1 - q); px(tip[0] - q * 9 - spot(h, i) * 4, Math.min(12, Math.max(-3, tip[1])) - Math.sin(q * Math.PI) * 6, i % 2 ? 2 : 1, 1, FIRE[i % 2]); }
   g.globalAlpha = a;
 }
@@ -88,6 +90,7 @@ function climb(h: Hero, k: string): void {
 }
 /** In the sword's own frame (render/heroSprite.ts `weapon`: the blade 11 to 37 px out): 鲜血链接's blood wiped along it, 血星's climbing it to the point. */
 export function bladeBlood(h: Hero): void {
+  if (h.state === 'charge' && heroWeapon() === 'light') { const n = Math.round(20 * (chargeNow()?.p ?? 0)), a = g.globalAlpha; g.globalAlpha = a * 0.8; px(8, -3, n, 5, GOLD); px(8 + Math.max(0, n - 3), -4, Math.min(3, n), 7, STAR); g.globalAlpha = a; return; } // 光剑's 拔刀术: the light climbs from the grip to the point
   if (h.state === 'move' && h.mkey && CLIMB[h.mkey]) { climb(h, h.mkey); return; }
   if (h.state !== 'move' || (h.mkey !== 'bloodLink' && h.mkey !== 'bloodStar')) return; const L = lineOf(h); if (!L || L.strokes.length) return;
   const [from, to, end] = h.mkey === 'bloodLink' ? [0.03, 0.09, 0.2] : [0.1, 0.32, 0.6]; if (h.mt < from || h.mt > end) return;

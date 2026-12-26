@@ -8,8 +8,8 @@ import type { Line, Stroke } from '../../src/render/swordPose';
 const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? 1 : () => ({ addColorStop() {} })), set: () => true });
 const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
 const load = async () => ({ C: await import('../../src/render/swordCards'), W: await import('../../src/render/swordWeapons'), R: await import('../../src/render/swordArts'), P: await import('../../src/render/swordPose'), T: await import('../../src/render/swordTrail'), A: await import('../../src/render/swordArm'), hp: await import('../../src/render/heroPose'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), S: await import('../../src/logic/saint'), hs: await import('../../src/render/heroSprite'), gfx: await import('../../src/render/gfx'), wh: await import('../../src/logic/wheel'), bl: await import('../../src/logic/blade') });
-let M: Awaited<ReturnType<typeof load>>;
-beforeAll(async () => { vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false })); M = await load(); });
+let M: Awaited<ReturnType<typeof load>>, MK: typeof import('../../src/render/swordMarks');
+beforeAll(async () => { vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false })); M = await load(); MK = await import('../../src/render/swordMarks'); });
 beforeEach(() => { M.st.W.D = M.D.clone(M.D.DEFAULT_DATA); M.st.save.cls = 'swordsman'; M.st.save.branch = 'saint'; M.S.resetSaint(); M.st.game.atime += 5; M.st.W.hero = null; });
 
 const STEP = 1 / 60, WEAPONS: WeaponId[] = ['great', 'tachi', 'dual', 'light'], BLOWS = ['atk1', 'atk2', 'atk3', 'dash']; let cast = 0;
@@ -113,5 +113,28 @@ describe("灵阵师, 剑圣 and the four weapons on their 动作卡 (BACKLOG 240
 
   it("剑术院 5 件's cut back goes the same way backwards", () => {
     for (const w of WEAPONS) { as('saint', w); const d = made('draw', w), a = M.P.lineOf(doing('draw', d))!, b = M.P.lineOf(doing('draw', { ...d, back: true } as MoveSpec))!; a.keys.forEach((k, i) => { expect(b.keys[i].key.u, w).toBeCloseTo(-k.key.u, 9); expect(b.keys[i].key.twist, w).toBeCloseTo(-k.key.twist, 9); }); }
+  });
+
+  it('夺血 catches and lets go when the data says', () => {
+    as('rune', 'great'); const g = skill('drain').grab!; g.t = 0.2; g.inv = [g.inv[0], 1]; expect(M.P.lineOf(doing('drain', skill('drain') as unknown as MoveSpec))!.keys.filter((q) => q.hit >= 0).map((q) => q.t)).toEqual([0.2, 1]);
+  });
+
+  it('only 巨剑 drags sparks along the floor', () => {
+    const sparks = (h: Hero): number => { let n = 0; const c = new Proxy({}, { get: (_t, k) => (k === 'fillRect' ? () => { n++; } : k === 'globalAlpha' ? 1 : () => ({ addColorStop() {} })), set: () => true }); for (let t = 0; t < 0.1; t += STEP) { h.mt = t; M.gfx.drawTo(c as CanvasRenderingContext2D, () => MK.drawMarks(h, false)); } return n; };
+    for (const w of WEAPONS) { as('saint', w); const n = sparks(doing('atk2', made('atk2', w))); if (w === 'great') expect(n).toBeGreaterThan(0); else expect(n, w).toBe(0); expect(sparks(doing('draw', made('draw', w))), `${w} draw`).toBe(0); }
+    as('rune', 'great'); expect(sparks(doing('atk2', (M.st.W.D.moves as unknown as Record<string, MoveSpec>).atk2))).toBe(0);
+  });
+
+  it('换剑: from the hand on the panel to the new one drawn without a jump', async () => {
+    const S = await import('../../src/logic/swap'), h = { ...doing('atk1', made('atk1', 'great')), state: 'run', move: null, mkey: null, vx: 172, mp: 100, maxMp: 100, cds: {} } as unknown as Hero, G = M.st.game; M.st.W.hero = h; S.resetSwap();
+    const hand = (): number[] => { G.atime += STEP; h.st += STEP; return M.A.heldAt(M.hp.heroPose(h), 30)!.hand; }; hand(); Object.assign(h, { state: 'idle', vx: 0, st: 0 }); S.openSwap(h); for (let i = 0; i < 20; i++) hand();
+    const was = hand(); expect(S.pickWeapon('light')).toBe(true); const now = M.A.heldAt(M.hp.heroPose(h), 30)!.hand; expect(Math.hypot(now[0] - was[0], now[1] - was[1])).toBeLessThan(1); S.resetSwap(); M.st.W.hero = null;
+  });
+
+  it('裂空波, 流光连斩 and 轮斩 leave the light of the sword itself, no arc besides', async () => {
+    const { spawnWaveP } = await import('../../src/logic/projectiles'), { multiFx } = await import('../../src/logic/wheel'), arcs = (h: Hero, f: () => void): number => { M.st.W.hero = h; M.st.W.parts = []; f(); return M.st.W.parts.filter((p) => p.t === 'arc').length; };
+    as('saint', 'tachi'); const rift = doing('rift', made('rift', 'tachi'), 0.32), w = skill('rift').wave!; expect([arcs(rift, () => spawnWaveP(rift as never, w)), arcs(rift, () => spawnWaveP(rift as never, w, undefined, undefined, { boon: 'x' }))]).toEqual([0, 1]);
+    for (const k of ['flurry', 'wheel']) { const h = doing(k, made(k, 'tachi'), 0.55); expect(arcs(h, () => { multiFx(h, 30); M.wh.wheelStep(h, 0.55); }), k).toBe(0); }
+    M.st.W.hero = null; M.st.W.parts = []; M.st.W.projs = [];
   });
 });

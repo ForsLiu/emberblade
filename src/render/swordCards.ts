@@ -48,7 +48,7 @@ export interface Card {
   keys: { t: number; hit: boolean; key: Key }[]; /** Holds its last key while in the air. */ air?: boolean;
   /** A branch's own skill: 三派的味道 is in the card already. */ own?: boolean; /** The light's colour, if not a plain blow's or a 重击's. */ ink?: 'blood' | 'soul' | 'gold';
   /** Where the light is, [from key, to key, kind]; without it, round every blow. */ light?: [number, number, LightKind][];
-  /** Its light lingers as a 重击's. */ heavy?: boolean; /** The body whirls round: from, to (s of the card), times. */ whirl?: [number, number, number]; /** 太刀 home in its sheath from here (s of the card). */ home?: number; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
+  /** Its light lingers as a 重击's. */ heavy?: boolean; /** The body whirls round: from, to (s of the card), times. */ whirl?: [number, number, number]; /** Its light is a narrow band, this much of the way at once (s). */ narrow?: number; /** 太刀 home in its sheath from here (s of the card). */ home?: number; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
 }
 export function card(...lines: string[]): Card {
   let was: Key | undefined; return { keys: lines.map((l) => { const [t, ...rest] = l.split(' '), key = (was = pose(rest.join(' '), was)); return { t: parseFloat(t), hit: t.endsWith('!'), key }; }) };

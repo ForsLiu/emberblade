@@ -34,8 +34,6 @@ function short(tint: Tint | null = null): void { px(0, -1.2, 6, 2.4, LEATHER[1])
  * blade, a span longer (~26 px), is `lightBlade` (not pure white: that is the 无敌 outline). `back`: held out behind, the
  * second of 双刀 stays on the lower side.
  */
-/** 双刀's 短剑 by itself, in the other hand's own frame (render/swordArm.ts `inHand`), the fist round it. */
-export function offSword(epic: string | null): void { g.save(); g.translate(5, 0); short(epic ? epicTint(epic) : null); px(2, -2, 3, 4, SKIN[0]); px(2, 1, 3, 1, SKIN[1]); g.restore(); }
 export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing = false, back = false): void {
   const tint = epic ? epicTint(epic) : null;
   if (w === 'great' && epic && drawEpicBlade(epic, t, swing)) { /* a 史诗 in hand (BACKLOG 130) */ }
@@ -50,6 +48,8 @@ export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing
   }
   else short(tint);
 }
+/** 双刀's 短剑 by itself, in the other hand's own frame (render/swordArm.ts `inHand`), the fist round it. */
+export function offSword(epic: string | null): void { g.save(); g.translate(5, 0); short(epic ? epicTint(epic) : null); px(2, -2, 3, 4, SKIN[0]); px(2, 1, 3, 1, SKIN[1]); g.restore(); }
 /** 光剑's light over its 短剑, in the sword's frame: see-through, so it is drawn apart from the inked figure. `ext`: run out this much longer (BACKLOG 240); below 0, dim. */
 export function lightBlade(t: number, epic: string | null = null, ext = 0): void {
   const a = g.globalAlpha * (ext < 0 ? 0.35 : 1), f = ext > 0 ? 1 : 0.75 + 0.25 * Math.sin(t * 18), on = Math.max(0, ext);

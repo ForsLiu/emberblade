@@ -19,7 +19,7 @@ const SHORTEST = 10;
 const GRIP = 9;
 
 export interface Held { hand: [number, number]; angle: number; k: number; behind: boolean }
-/** How the sword in hand lies, or null for a pose of the old kind (an ending, 你的影子, a move with no card yet). */
+/** How the sword in hand lies, or null for a pose of the old kind (an ending, 你的影子). */
 export function heldAt(p: Pose, len: number): Held | null {
   if (!p.cut || !p.reach) return null;
   len += Math.max(0, p.ext ?? 0); // 光剑's blade run out

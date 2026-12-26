@@ -24,7 +24,7 @@ test("d: 灵阵师's skills frame by frame, 统领降临 and 全军冲锋", asyn
 test("d: 剑圣's skills frame by frame, 剑域 and 万剑齐发", async ({ browser }) => {
   test.setTimeout(60_000); const { page, errors } = await yard(browser, '');
   await ready(page, 'saint', ['rift', 'flurry', 'wheel', 'swordField', 'swap', 'guard']); await page.evaluate(() => window.__game.swap('tachi'));
-  for (const a of [cast('rift', 46), cast('flurry', 72), cast('wheel', 76), cast('swordField', 42), cast('swordField', 66, { name: 'swordRain' })]) await strip(page, 'saint', a, 240);
+  for (const a of [cast('rift', 46), cast('flurry', 72), cast('wheel', 112), cast('swordField', 42), cast('swordField', 66, { name: 'swordRain' })]) await strip(page, 'saint', a, 240);
   await page.evaluate(() => window.__game.swap('great')); await page.waitForTimeout(400);
   await strip(page, 'saint', { name: 'swap', n: 30, has: ['idle'], keys: async (p) => { await pressSkill(p, 'swap', false); await steps(p, 6); await p.keyboard.press('KeyS'); } }, 240);
   expect(errors).toEqual([]); await page.context().close();

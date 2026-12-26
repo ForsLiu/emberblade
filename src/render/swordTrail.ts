@@ -52,7 +52,7 @@ function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
   const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
   // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
-  const w = s.w ?? null, thin = w === 'tachi' || w === 'dual' || h.mkey === 'flurry', sheet = w === 'light', fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  const w = s.w ?? null, thin = w === 'tachi' || w === 'dual' || h.mkey === 'flurry' || h.mkey === 'requiem', sheet = w === 'light', fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
   long = s.left ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
@@ -79,7 +79,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
         const v = r / R, band = Math.floor(v * 6);
         if (age > (jag ? 0.6 + 0.35 * Math.abs((v * 4) % 1 - 0.5) * 2 : 0.72) && (jag || band % 2 === 0)) continue; // the tail breaks up: strands, 血刃's teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < (thin ? 2 : sheet ? 3 : 1.2) && age < (sheet ? 0.9 : 0.7); put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (sheet ? 0.35 + 0.55 * v : (0.2 + 0.65 * v) * (thin ? 0.6 : 1)) * (1 - 0.8 * age) * power * (s.span && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
+        const rim = R - r < (thin ? 2 : sheet ? 3 : 1.2) && age < (sheet ? 0.9 : 0.7); put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (sheet ? 0.35 + 0.55 * v : (0.2 + 0.65 * v) * (thin ? 0.6 : 1)) * (1 - 0.8 * age) * power * (s.span && !thin && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away

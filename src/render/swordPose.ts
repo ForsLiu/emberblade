@@ -54,7 +54,8 @@ const RUNS: Record<string, (d: MoveSpec) => Run> = { flurry, wheel };
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
-  if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once if (s.grab) return [s.grab.t, s.grab.inv[1]];
+  if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
+  if (s.grab) return [s.grab.t, s.grab.inv[1]];
   if (k === 'spin' && d.multi) return [d.multi.from]; if (k === 'starFall') { const f = skillSpec('bloodStar')?.unleash?.fall; return f ? [f.blast.t] : []; }
   const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t; return t === undefined ? [] : [t];
 }
@@ -75,7 +76,7 @@ function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | nul
   if (isBack(d)) for (const o of keys) o.key = turned(o.key);
   armed(keys, w, !!turn);
   const strokes: Stroke[] = c.light ? c.light.map(([i, j, kind]) => ({ t0: keys[i].t, t1: keys[j].t, hit: 0, at: keys[j].t, kind, w: arm && w }))
-    : keys.flatMap((o, i) => (o.hit < 0 ? [] : hands(o.key).map((left) => ({ t0: keys[turn ? i : i - 1].t, t1: keys[i + 1].t, hit: o.hit, at: o.t, kind: o.key.stab ? 'stab' as const : 'swing' as const, left, w: arm && w, ...(turn ? { span: turn * 0.75 } : {}) }))));
+    : keys.flatMap((o, i) => (o.hit < 0 ? [] : hands(o.key).map((left) => ({ t0: keys[turn ? i : i - 1].t, t1: keys[i + 1].t, hit: o.hit, at: o.t, kind: o.key.stab ? 'stab' as const : 'swing' as const, left, w: arm && w, ...(c.narrow ? { span: c.narrow } : {}), ...(turn ? { span: turn * 0.75 } : {}) }))));
   const slam = d.slam?.front ? ([0, d.slam.range, d.slam.depth, 0, 30] as Box) : undefined, own = turn ? d.multi!.box : slam, box = hits[hits.length - 1]?.box ?? own, r = box ? { front: box[1], depth: box[2] } : FLAT;
   return { keys, strokes, r, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: !!c.air, box: own, hits: struck.map((h) => h.box!), ink: c.ink, heavy: !!c.heavy, ...(d.hop && d.slam ? { lands: lastAt } : {}), w: arm && w, ...(c.home === undefined ? {} : { home: when(c.home) }), ...(c.whirl ? { whirl: [when(c.whirl[0]), when(c.whirl[1]), c.whirl[2]] as [number, number, number] } : {}) };
 }
@@ -150,7 +151,7 @@ const mems = new WeakMap<Hero, Mem>();
 const GAP = 0.3, BLEND = 0.08;
 const CLOCKED = new Set(['hurt', 'air', 'down', 'getup', 'dead']);
 function enter(h: Hero): Mem {
-  const t = game.atime, m = mems.get(h), air = h.state === 'jump' && h.airAtk ? '*' : '', id = h.state === 'move' ? `${h.mkey} ${h.cast}` : h.state + air;
+  const t = game.atime, m = mems.get(h), air = h.state === 'jump' && h.airAtk ? '*' : '', swap = h === W.hero && h.state === 'idle' && heroWeapon() ? (swapOpen() ? ' 换剑' : sinceSwap() < SWAP.time ? ' drawn' : '') : '', id = h.state === 'move' ? `${h.mkey} ${h.cast}` : h.state + air + swap;
   if (m && m.id === id && t >= m.seen && t - m.seen < GAP && !(CLOCKED.has(h.state) && h.st < m.st)) { m.st = h.st; m.seen = t; return m; }
   const live = m && t >= m.seen && t - m.seen < GAP, n: Mem = { id, state: h.state, at: t, st: h.st, seen: t, from: live ? m.last : null, was: live ? (m.state === 'move' ? m.id.split(' ')[0] : m.state) : '', last: breath(), homeAt: !!live && !!m.home };
   mems.set(h, n); return n;
@@ -194,9 +195,9 @@ function still(h: Hero, m: Mem, p: Pose): Key {
   return into(breath());
 }
 
-/** Fills `p` for the 剑士; false: a move without a card yet, the caller poses it the old way. */
-export function swordPose(h: Hero, p: Pose): boolean {
-  const L = lineOf(h); if (h.state === 'move' && !L) return false;
+/** Fills `p` for the 剑士. */
+export function swordPose(h: Hero, p: Pose): void {
+  const L = lineOf(h); if (h.state === 'move' && !L) return; // a move of no card (none of the 剑士's: tests/draw/sword240.test.ts)
   const m = enter(h), t = L ? clockOf(h, L) : 0, w = heroWeapon(), k1 = L ? keyAt(L, t, m.from) : bare(h, still(h, m, p), w), k0 = steps(h, k1, p), k = L && h.mkey === 'spin' && !setFxOf(h.move) ? facing(L, t, k0, p) : k0, r = L?.r ?? FLAT; m.last = k0; if (h.state === 'idle') p.bob = 0; // the breath is in the card
   const ball = L && h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1], [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
@@ -206,9 +207,9 @@ export function swordPose(h: Hero, p: Pose): boolean {
   if (L) { const e = shine(L, t); if (e) p.ext = e; }
   if (ball) p.ball = true; else delete p.ball;
   if (L) { p.whip = h.mkey === 'frenzy' && t > 0.16 && t < 0.4 ? 200 : whip(L, t, m.from); p.spin = false; if (h.mkey === 'frenzy' && t > 0.16 && t < 0.38) p.nod = -2; } // 暴走: the head thrown back, the cloak up
+  if (L && h.mkey === 'deathKnight' && t > 0.07 && t < 0.22) p.nod = 2; // the head bowed over the grip
   if (L && (h.mkey === 'back' || (h.mkey === 'commander' && h.move!.name === skillSpec('commander')?.unleash?.name && t > 0.12))) { p.over = true; if (h.mkey === 'commander') p.whip = 200; } // 全军冲锋: the wind of the riders from behind
   if (h.state === 'down' || h.state === 'dead') { if (h.st < 0.1) p.hop = Math.round(3 * Math.sin(Math.PI * h.st / 0.1)); if (h.state === 'dead' && h.z <= 0) p.drop = clamp((game.atime - m.at) / 0.25, 0, 1); }
-  return true;
 }
 /** A state's pose with the weapon in hand. */
 function bare(h: Hero, k: Key, w: WeaponId | null): Key { return w === 'dual' && h.state === 'guard' ? crossed(k) : inHands(k, w); }
