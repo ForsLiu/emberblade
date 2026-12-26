@@ -38,7 +38,7 @@ export function fillMag(): void { S.left = magSize(); loadAce(); }
 
 /** A new run, a new room, 一键复位: full. */
 export function resetGunner(): void {
-  fillMag(); S.dry = false; S.two.cast = -1; hoverFrom.cast = -1; aimLob(null);
+  fillMag(); S.dry = false; S.two.cast = -1; volley.cast = -1; hoverFrom.cast = -1; aimLob(null);
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
 }
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */

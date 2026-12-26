@@ -63,6 +63,15 @@ describe('the 通用 sets', () => {
     fresh('pistol', (q) => q.set === 'brass'); const shot = (): number[] => { W.projs = []; h().cds.scatter = 0; press('scatter'); steps(0.13); const l = bullets().map((p) => p.h.mult!); steps(0.6); return l; };
     loadAmmo('glue'); const one = shot(), two = shot(), k = DEFAULT_DATA.skills.ammo.panel!.first; expect(one).toHaveLength(3); expect(two).toHaveLength(3); expect(k).toBeGreaterThan(1); one.forEach((v, i) => expect(v / two[i]).toBeCloseTo(k!, 6));
   });
+  it('and what the last run left behind goes into no 散弹 of the next', () => {
+    const first = (load: boolean): number => { fresh('pistol', (q) => q.set === 'brass'); Object.assign(h(), { mp: 1e5, maxMp: 1e5, inv: 0 }); for (const k in h().cds) h().cds[k] = 0; if (load) loadAmmo('glue'); press('scatter'); steps(0.13); const v = bullets()[0].h.mult!; steps(0.6); return v; };
+    const strong = first(true), plain = first(false); expect(strong).toBeGreaterThan(plain); expect(first(true)).toBeCloseTo(strong, 6);
+  });
+  it('巡夜者 5 件: shot while they still crowd together, one takes the others along: whoever stands in the middle has all three', () => {
+    fresh(null, (q) => q.set === 'nightwatch'); press('grenade'); let t = 0; while (!small().length && t++ < 200) tick(STEP); expect(small()).toHaveLength(3); steps(0.15);
+    const x = small().reduce((a, p) => a + p.x, 0) / 3, m = foe(0); Object.assign(m, { x, y: small()[0].y }); Object.assign(h(), { state: 'idle', move: null, mkey: null, x: x - 50, y: m.y }); W.nums = []; press('atk'); const left: number[] = [];
+    steps(0.3, () => { m.x = x; left.push(small().length); }); expect(left.find((n) => n < 3)).toBe(0); expect(W.nums.filter((n) => n.ref === m && (n.kind === 'dmg' || n.kind === 'crit')).length).toBeGreaterThanOrEqual(3 + 1);
+  });
   it('巡夜者 5 件: a bullet sets the small ones off at once, harder, and flies on; left alone, later and as ever', () => {
     const B = DEFAULT_DATA.sets.nightwatch.byCls!.gunner.bonus['5']!.bomblets!, go1 = (shoot: boolean): { hurt: number; at: number; on: boolean } => {
       fresh(null, (q) => q.set === 'nightwatch'); W.D.sets.nightwatch.byCls!.gunner.bonus['5']!.bomblets!.mult = B.mult! * 100; press('grenade'); let t = 0; while (!small().length && t++ < 200) tick(STEP);
