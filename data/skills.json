@@ -440,7 +440,7 @@
       "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "own": ["starCannon"], "cd": 0.6, "hold": 2, "heat": 1.25, "share": 0.4, "lock": 1.5,
       "vent": 1.4, "hop": 130, "beam": 1.6,
       "shoulder": {"wait": 0.1, "fly": 0.24, "range": 320, "guard": 2, "gap": 0.12, "blast": {"r": 40, "yScale": 0.5, "top": 90, "mult": 4.4, "knock": 60, "stun": 0.4, "stop": 0.02}},
-      "guns": {"mult": 1, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 3.6}}},
+      "guns": {"mult": 0.9, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 3.6}}},
     "unleash": {"name": "地毯轰炸", "abbr": "轰炸", "dur": 1.8, "armor": [0, 1.8], "inv": null, "carpet": {
       "base": 10, "per": 10, "t": 0.3, "every": 0.09, "near": 40, "far": 360,
       "blast": {"r": 60, "yScale": 0.5, "top": 70, "mult": 3, "knock": 40, "stun": 0.4, "stop": 0.015},
