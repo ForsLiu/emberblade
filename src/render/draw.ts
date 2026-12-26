@@ -8,13 +8,13 @@ import { g, px } from './gfx';
 /** At most this many notches are drawn. */
 const NOTCHES = 6;
 
-/** `held`: the sword hand and the way the blade points (BACKLOG 239): the sheath lies along it, its mouth at the fist. */
-export function drawCharge(L: number, by: number, held: { hand: [number, number]; angle: number } | null = null): void {
+/** `sheathed`: draws the sheath with the sword in it (太刀, BACKLOG 241). `held`: the sword hand and the way the blade points (BACKLOG 239): the sheath lies along it, its mouth at the fist. */
+export function drawCharge(L: number, by: number, held: { hand: [number, number]; angle: number } | null = null, sheathed?: () => void): void {
   const c = chargeNow(); if (!c) return;
   const x = held ? 0 : 3 + L * 0.5, y = held ? -1 : -14 + by, a = g.globalAlpha;
   g.save(); if (held) { g.translate(held.hand[0], held.hand[1]); g.rotate(held.angle + Math.PI); }
   // the sheath along the hip, the notches on it
-  px(x - 12, y, 13, 2, '#232a4a');
+  if (sheathed) { g.translate(0, 1); sheathed(); g.translate(0, -1); } else px(x - 12, y, 13, 2, '#232a4a');
   for (let i = 0; i < Math.min(c.stored, NOTCHES); i++) px(x - 11 + i * 2, y - 1, 1, 2, STAR);
   // the light at its mouth: an opaque core, a halo added on top that grows with the charge and flares when full (playtest 87)
   const r = c.flash ? 7 : 2 + Math.round(c.p * 4), k = c.flash ? 1 : 0.35 + 0.65 * c.p, op = g.globalCompositeOperation;

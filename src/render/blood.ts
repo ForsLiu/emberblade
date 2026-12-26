@@ -53,6 +53,13 @@ export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
   g.globalAlpha = a0;
 }
 
+/** 夺血's hand of light (BACKLOG 241), facing right: open as it goes out, closed on what it holds: a light, the blood, its shade. */
+const LIT = '#e04a52', CLAW: Record<string, string> = { a: LIT, b: BLOOD, c: '#6e1a2a' };
+const OPEN = ['.....ab......', '......abb....', '..ab...abba..', '..abb...bbba.', '.abbbbb..cbb.', 'abbbbbbbbb.ca', 'abbbbbbbbbbba', 'cbbbbbbb.ccb.', '.cbbbbb.bbba.', '..ccbbb..cbba', '.....cbb..cc.', '......cca....'];
+const GRIP = ['....abba.....', '..aabccbba...', '.abbbabcbba..', 'abbbbbabccba.', 'abbbbbbabbcb.', 'cbbbbbbbabbc.', 'cbbbbbbabccb.', '.cbbbbbbabb..', '.ccbbbabccb..', '..ccbbbabb...', '....cccbb....'];
+function claw(rows: readonly string[], x: number, y: number, face: number, a: number): void {
+  const a0 = g.globalAlpha; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face, 1); g.globalAlpha = a; rows.forEach((r, j) => [...r].forEach((c, i) => { if (CLAW[c]) { g.fillStyle = CLAW[c]; g.fillRect(i - 6, j - 6, 1, 1); } })); g.restore(); g.globalAlpha = a0;
+}
 /**
  * 夺血 (BACKLOG 88, docs/ART.md 夺血): a blood-red hand of light closing on the one held; while held, three thin threads run
  * from it to the hero's chest, flaring at each mouthful; while strength is up, a faint blood-red band round the sword arm.
@@ -65,7 +72,8 @@ export function drawDrain(cam: number): void {
     const G = skillSpec('drain')?.grab, t0 = G?.t ?? 0.12, p = heroPose(h), [ux, uy] = emptyHand(p, Math.round(p.lean * 0.5), Math.round(p.bob + p.crouch), null), hx = h.x - cam + h.face * ux, hy = h.y - h.z + uy;
     const out = clamp((h.mt - t0 * 0.5) / (t0 * 0.5), 0, 1), back = clamp((h.mt - t0 - 0.06) / 0.1, 0, 1), len = ((G?.box[1] ?? 36) - ux) * out * (1 - back);
     const bar = (x: number, y: number, w: number, t: number): void => { if (w > 0) g.fillRect(Math.round(hx + (h.face > 0 ? x : -x - w)), Math.round(hy + y), Math.round(w), t); };
-    g.globalAlpha = 0.75; g.fillStyle = BLOOD; if (ux > 0) bar(-2, -3, 5, 6); /* none while the arm is back for the throw */ if (len > 2) { bar(2, -3, len * 0.5, 7); for (let i = 0; i < 4; i++) bar(2 + len * 0.5, -5 + i * 3 + (i > 1 ? 1 : 0), len * 0.5 - (i % 3 ? 2 : 4), 2); g.fillStyle = '#e04a52'; bar(2, -3, len * 0.6, 1); }
+    // an arm of light, thin at the wrist, and an open claw at its end (BACKLOG 241)
+    if (len > 2 && !grabNow()) { for (let x = 0; x < len - 6; x += 2) { const t = 2 + Math.round(3 * x / len); g.globalAlpha = 0.45 + 0.35 * x / len; g.fillStyle = BLOOD; bar(x, -t / 2, 2, t); g.fillStyle = LIT; bar(x, -t / 2, 2, 1); } claw(OPEN, hx + h.face * (len - 7), hy, h.face, 0.9); }
     g.globalAlpha = 1;
   }
   const G = grabNow();
@@ -75,11 +83,7 @@ export function drawDrain(cam: number): void {
     const hx = Math.round(h.x - cam + h.face * 3), hy = Math.round(h.y - h.z - 24), flare = game.atime - G!.sipAt < 0.15;
     // the hand: a palm and four fingers wrapped round the enemy's middle
     // a bit bigger and brighter than one hand used to be, so three of them read apart (playtest 135)
-    g.globalAlpha = 0.8; g.fillStyle = BLOOD;
-    g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 11);
-    g.fillStyle = '#e04a52'; g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 2);
-    g.fillStyle = BLOOD;
-    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 7 + i, 2, 3);
+    claw(GRIP, mx - h.face * 4, top + (flare ? -1 : 0), h.face, flare ? 1 : 0.85);
     // the threads, brighter at a mouthful
     g.globalAlpha = flare ? 0.95 : 0.5; g.strokeStyle = flare ? '#e04a52' : BLOOD; g.lineWidth = 1;
     for (let i = -1; i <= 1; i++) {
@@ -146,7 +150,7 @@ const onLine = (x0: number, y0: number, x1: number, y1: number, sag: number, f: 
 };
 
 /**
- * 鲜血链接 (BACKLOG 94, docs/ART.md): a 1 px blood-red line from the hero's chest to the tied enemy's, sagging a little and
+ * 鲜血链接 (BACKLOG 94, docs/ART.md): a 2 px blood-red line with a dark edge from the hero's chest to the tied enemy's, sagging a little and
  * swaying; a blood-red mote runs along it at each 转嫁; when it snaps it breaks in the middle and the two halves fall.
  */
 export function drawLink(cam: number): void {
@@ -155,12 +159,12 @@ export function drawLink(cam: number): void {
   if (h && !h.dead) linkedAll().forEach((e, i) => {
     const x0 = h.x - cam + h.face * 3, y0 = h.y - h.z - 24, x1 = e.x - cam, y1 = e.y - e.z - e.h * 0.55;
     const taut = h.state === 'move' && h.mkey === 'bloodLink', sag = taut ? 0 : 6 + Math.sin(game.atime * 3 + i * 1.7) * 2; // pulled straight as the fist jerks it back
-    g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9;
-    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
-    g.fillStyle = '#e04a52';
+    // a dark cord, the blood in it, a light along its top (BACKLOG 241)
+    for (const [c, w, a, up] of [['#20141a', 4, 0.55, 0], [BLOOD, 2, 0.95, 0], [LIT, 0.7, 0.9, -0.7]] as const) { g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = a; g.beginPath(); g.moveTo(x0, y0 + up); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2 + up, x1, y1 + up); g.stroke(); }
+    g.globalAlpha = 0.9; g.fillStyle = '#e04a52';
     for (const m of motes) {
       if (m.e !== e) continue;
-      const f = clamp(m.age / MOTE_T, 0, 1), [mx, my] = onLine(x0, y0, x1, y1, sag * 2, m.back ? 1 - f : f), z = m.back ? 4 : 3;
+      const f = clamp(m.age / MOTE_T, 0, 1), [mx, my] = onLine(x0, y0, x1, y1, sag * 2, m.back ? 1 - f : f), z = m.back ? 5 : 4;
       g.fillRect(Math.round(mx) - (z >> 1), Math.round(my) - (z >> 1), z, z);
     }
     g.globalAlpha = 1;
@@ -168,7 +172,7 @@ export function drawLink(cam: number): void {
   const s = linkSnap(), L = 0.45; if (s.age < 0 || s.age > L) return;
   // the two halves drop from the middle, fading
   const k = s.age / L, x0 = s.x0 - cam, y0 = s.y0 - s.z0, x1 = s.x1 - cam, y1 = s.y1 - s.z1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, fall = 40 * k * k;
-  g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9 * (1 - k);
+  g.strokeStyle = BLOOD; g.lineWidth = 2; g.globalAlpha = 0.9 * (1 - k);
   g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + mx) / 2, (y0 + my) / 2 + fall * 0.5, mx - 3, my + fall); g.stroke();
   g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + mx) / 2, (y1 + my) / 2 + fall * 0.5, mx + 3, my + fall); g.stroke();
   g.globalAlpha = 1;
