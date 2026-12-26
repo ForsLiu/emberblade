@@ -91,9 +91,9 @@ export function recordJump(): void { tally.jumps++; }
 export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key] || 0) + 1; }
 /** The hero's move `key` took `hp` off a monster by `way` (in the 修炼场 the damage stats count it too, BACKLOG 42). */
 /** `terms`: a direct hit's formula terms (the 修炼场 averages them, BACKLOG 72). */
-/** `row`: the 修炼场 row when it is not `key` (a 解放's hits, BACKLOG 121); stats().moves keeps them under `key`. */
+/** `row`: where it is counted when that is not `key`: a 解放's hits (`觉醒技.unleash`), in the 修炼场 (BACKLOG 121) and in stats().moves (BACKLOG 244). */
 export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct', terms?: DmgTerms, row = key): void {
-  tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(row, hp, way, terms);
+  tally.dmg[row] = (tally.dmg[row] || 0) + hp; tally.ways[way] += hp; dojoHit(row, hp, way, terms);
   if (rageTier()) branchTally.rageDmg += hp;
   if (byMachine(key)) branchTally.machineDmg += hp; // 发条师 (BACKLOG 208)
   if (way === 'direct' && terms) { const d = tally.direct, r = termRow(terms); d.hits++; if (terms.crit > 1) d.crits++; for (const k of TERM_KEYS) d.sum[k] += r[k]; }

@@ -197,6 +197,8 @@ export interface Playthrough {
   pickGrind: Row[]; pickLv: number;
   /** BACKLOG 117, with a branch: chapter 2's first clears and the replays for their entry levels; the replays of the dungeon
    * before the 镜湖 up to its level, the level at the 镜湖 (NaN: never), and that dungeon once more after it. */
+  /** The level of the weapon in hand at the start of chapter 2 (首领补武器, BACKLOG 244). */
+  weapon2: number;
   rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number; after: Row[];
   /** BACKLOG 170: 天洞's first clear and the runs for its entry level before it. */
   rows3: Row[]; grind3: Row[];
@@ -240,7 +242,7 @@ export function firstClear(seed: number, d: number, grind: Row[], out?: Playthro
  */
 export const fellOut = (rows2: Row[]): boolean => { const r = rows2[rows2.length - 1]; return !!r && !r.ok && !r.stuck && r.falls >= MAX_ATTEMPTS; };
 /** A playthrough's rows before any run. */
-export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], rows3: [], grind3: [], ch2Save: '', cmp: [] });
+export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, weapon2: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], rows3: [], grind3: [], ch2Save: '', cmp: [] });
 /**
  * Chapter 2 (BACKLOG 117) from the save as it is (right after 拜师, branch set), into `out`: each first clear (below its entry
  * level the highest dungeon again first, or a 巡井 with `rogue`), the 镜湖 after 审判庭地牢 and that dungeon once more.
@@ -248,6 +250,7 @@ export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [],
 export function chapter2(seed: number, out: Playthrough, { rogue = false, snap }: ThroughOpt = {}): void {
   // 第一章结尾 (gate.ts): 第二章 opens
   if (save.cleared > lastCh1()) save.finished = true;
+  out.weapon2 = W.D.equipment[save.bag[save.worn.weapon].id].lv;
   for (const d of CH2) {
     const r = firstClear(seed, d, out.grind2, out, rogue); out.rows2.push(r);
     if (!r.ok) break;

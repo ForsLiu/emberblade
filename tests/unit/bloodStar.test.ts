@@ -74,7 +74,8 @@ function start(k: SkillKey): void {
 function open(): void { cast('bloodStar'); expect(awakeInfo()?.id).toBe('bloodStar'); }
 const store = (): number => awakeNow()!.store;
 /** The hits 血光 took so far (counted under the 觉醒技). */
-const lightDmg = (): number => runStats().moves.bloodStar?.dmg ?? 0;
+/** The state's and the 解放's together (two rows since BACKLOG 244). */
+const lightDmg = (): number => { const M = runStats().moves; return (M.bloodStar?.dmg ?? 0) + (M['bloodStar.unleash']?.dmg ?? 0); };
 /** What one hit of `mult` from 血星 on `m` comes to (no crit), the one damage formula. */
 const want = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult, 'bloodStar'), crit: 1 });
 

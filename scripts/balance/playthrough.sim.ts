@@ -55,7 +55,7 @@ function sources(rows: Row[]): [string, number][] {
 /** `grind`: the replays for entry levels (BACKLOG 61); `pickGrind`: 黄铜大厅 again for the 拜师 level, `pickLv` per seed (BACKLOG 98). */
 interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[]; pickGrind: Row[]; pickLv: number[];
   /** BACKLOG 117: chapter 2's first clears, its entry-level replays, the replays before the 镜湖, the level there (per seed), the replay after it. */
-  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[];
+  weapon2: number[]; rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[];
   /** 天洞 (BACKLOG 228). */
   rows3: Row[] }
 
@@ -179,8 +179,10 @@ function checkBase(res: Result): void {
   for (const s of seeds) for (const k of BASE_USED) expect.soft(preRows(res, s).reduce((a, r) => a + (r.moves[k]?.uses ?? 0), 0), `${tag}seed ${s}: ${DEFAULT_DATA.skills[k].name} used before 拜师`).toBeGreaterThan(0);
 }
 
+/** What skill `k` dealt, a 觉醒技 with its 解放 (a row of its own since BACKLOG 244). */
+const dmgOf = (r: Row, k: string): number => (r.moves[k]?.dmg ?? 0) + (r.moves[`${k}.unleash`]?.dmg ?? 0);
 /** This branch's skills (two base skills and the signature skill: the 第二章 ones are not learned in play) as a share of all hero damage (SPEC M3.6 验收·平衡). */
-const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + (r.moves[k]?.dmg ?? 0), 0) / r.dmgDealt : 0);
+const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
 const possessN = (r: Row): number => r.branch.possess.ice + r.branch.possess.fire + r.branch.possess.plague;
 const heldKinds = (r: Row): number => Object.values(r.branch.weapons).filter((t) => t > 0).length;
 
@@ -295,6 +297,7 @@ function checkCh2(res: Result): void {
   }
   // BACKLOG 124 (SPEC M5 1c): the replays after 拜师 run on a copy of the save, so chapter 2 starts at the 拜师 level
   seeds.forEach((s, i) => { const r = res.rows2.find((x) => x.seed === s && x.d === CH2[0]); if (r) expect.soft(r.pre.lv, `${tag}seed ${s}: ${r.dungeon} starts at the 拜师 level`).toBeCloseTo(res.pickLv[i], 9); });
+  seeds.forEach((s, i) => { if (res.rows2.some((r) => r.seed === s)) expect.soft(res.weapon2[i], `${tag}seed ${s}: not the first weapon any more on the way into chapter 2`).toBeGreaterThan(1); }); // BACKLOG 244
   const per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
   expect.soft(mean(per), `${tag}chapter 2 replays for levels ≤ 2.5 per playthrough on average`).toBeLessThanOrEqual(2.5);
   for (const d of CH2) {
@@ -333,7 +336,7 @@ const tvd = (p: Record<string, number>, q: Record<string, number>): number => [.
 const comboAvg = (rows: Row[]): number => { const n = rows.reduce((a, r) => a + r.combos.n, 0); return n ? rows.reduce((a, r) => a + r.combos.len, 0) / n : 0; };
 const awakeShare = (rows: Row[], b: BranchId): number => {
   const k = Object.keys(DEFAULT_DATA.skills).find((x) => DEFAULT_DATA.skills[x].school === b && DEFAULT_DATA.skills[x].awaken)!;
-  return rows.reduce((a, r) => a + (r.moves[k]?.dmg ?? 0), 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
+  return rows.reduce((a, r) => a + dmgOf(r, k), 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
 };
 const hitsPerSec = (rows: Row[]): number => rows.reduce((a, r) => a + r.direct.hits, 0) / rows.reduce((a, r) => a + r.time, 0);
 /** How far the mean chain length moved with the 觉醒 (share of the one before). */
@@ -391,7 +394,7 @@ function crossCh2(rs: Result[]): void {
 
 const toResult = (branch: BranchId | null, runs: Playthrough[]): Result =>
   ({ branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
-      rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after), rows3: runs.flatMap((r) => r.rows3) });
+      weapon2: runs.map((r) => r.weapon2), rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after), rows3: runs.flatMap((r) => r.rows3) });
 /** The estimated minutes of the whole main line, per seed. */
 const mainMinutes = (branch: BranchId, runs: Playthrough[]): number[] => { const r = toResult(branch, runs), a = estimates(r), b = estimate2(r); return runs.map((p, i) => a[i] + b[i] + estimate3(p)); };
 

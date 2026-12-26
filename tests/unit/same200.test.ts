@@ -25,12 +25,12 @@ describe('npm run balance:same', () => {
     expect(firstDiffs(['| 你的影子 | 203 | NaN / NaN% |'], ['| 你的影子 | 204 | 1200 / 16.9% |'])).toHaveLength(1);
   });
 
-  it('has the saved tables: all three schools, NaN in one line only', () => {
+  it('has the saved tables: all three schools, no NaN (你的影子\'s line had it until BACKLOG 244)', () => {
     const DIR = 'tests/fixtures/base-swordsman';
     expect(fs.readdirSync(DIR).sort()).toEqual(FILES.map((f) => `${f}.txt`));
     const text = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(`${DIR}/${f}.txt`, 'utf8')]));
     for (const f of FILES) for (const b of ['血刃', '灵阵师', '剑圣']) expect(text[f], `${f} ${b}`).toContain(b);
-    expect(Object.values(text).join('\n').split('\n').filter((l) => l.includes('NaN')).map((l) => l.split('|')[1]!.trim())).toEqual(['你的影子']);
+    expect(Object.values(text).join('\n')).not.toContain('NaN');
   });
 
   it('has the gunner\'s: the same four, all three schools, no NaN', () => {
