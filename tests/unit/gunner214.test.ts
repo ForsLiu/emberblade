@@ -66,7 +66,7 @@ describe('加特林', () => {
     press('back'); run(0.1); expect(hero().mkey).toBe('back');
   });
   it('strikes the first in the row, not beyond its reach; held for a minute nothing breaks', () => {
-    const s = foe(380); down('gatling'); run(0.6); let white = 0; for (let i = 0; i < 60; i++) { tick(STEP); s.x = 380; if (s.flash > 0) white++; } expect(white, 'not white all the time').toBeLessThan(45); expect(white).toBeGreaterThan(5); fresh();
+    const s = foe(380); down('gatling'); run(0.6); let white = 0; for (let i = 0; i < 60; i++) { tick(STEP); s.x = 380; if (s.flash > 0.06) white++; /* what is drawn white (render/scene.ts) */ } expect(white, 'not white half the time').toBeLessThan(30); expect(white).toBeGreaterThan(5); fresh();
     const a = foe(380), b = foe(440), c = foe(600); down('gatling'); for (let i = 0; i < 60; i++) { tick(STEP); a.x = 380; b.x = 440; c.x = 600; } expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBe(0); expect(lost(c)).toBe(0);
     for (let i = 0; i < 3600; i++) { tick(STEP); a.x = 380; setHeat(20); hero().mp = 1e4; expect(Number.isFinite(hero().x)).toBe(true); } expect(hero().mkey).toBe('gatling'); expect(W.projs.length).toBeLessThan(12); expect(W.parts.length).toBeLessThanOrEqual(420); up('gatling');
   });
