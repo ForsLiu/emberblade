@@ -20,7 +20,7 @@ import { drawBall, drawShells } from './baul';
 import { drawTable } from './table';
 import { drawFallingHands } from './cyrus';
 import { drawCrypt } from './crypt';
-import { dbg, game, W } from '../logic/state';
+import { dbg, game, save, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
 import { buf, faultNow, frame, g, px, ell, setTint } from './gfx';
@@ -28,6 +28,7 @@ import { cv, cx, followView, view } from './screen';
 import { drawDoor, vign } from './background';
 import { drawPlace } from './places';
 import { drawHero } from './heroSprite';
+import { drawTrail } from './swordTrail';
 import { drawGearTags } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
@@ -98,13 +99,13 @@ function drawEnt(e: Actor, cam: number): void {
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
-  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); }
+  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (save.cls !== 'gunner') drawTrail(e, sx, sy, true); }
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
+  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (save.cls !== 'gunner') drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
   drawing.now = null;
 }
 function drawItem(it: Item, cam: number): void {

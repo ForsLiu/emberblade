@@ -8,7 +8,7 @@ import { clamp } from './util';
 import { roomX } from './physics';
 import { STEP } from './consts';
 import { BUF_T, inp } from './input';
-import { dust, note, slashFx } from './fx';
+import { dust, note } from './fx';
 import { meleeHits } from './combat';
 import { doSlam } from './projectiles';
 import { fireWave } from './blade';
@@ -193,7 +193,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
-  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); (isGunner() ? gunFx : slashFx)(e, e.mkey, h); bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
+  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover)) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
