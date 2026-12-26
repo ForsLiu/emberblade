@@ -21,7 +21,6 @@ import { awakeNow, awakeOpen, awakeStats } from '../../src/logic/awake';
 import { gunPick } from '../../src/logic/gunBot';
 import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
-import { skillCd } from '../../src/logic/sets';
 import type { Mon } from '../../src/logic/types';
 
 const S = DEFAULT_DATA.skills, U = S.muster.awaken!.muster!, C = S.muster.unleash!.colossus!;
@@ -70,11 +69,6 @@ describe('总动员', () => {
 });
 
 describe('the reaction table, line by line', () => {
-  it('the 机械 skills come back sooner in it, as the skill page has it; no other skill, and not outside it (BACKLOG 228)', () => {
-    const l = ['windup', 'turret', 'bees', 'ironGuard', 'overload']; for (const k of l) expect(skillCd(k, 10), k).toBeCloseTo(10, 9);
-    muster(); for (const k of l) expect(skillCd(k, 10), k).toBeCloseTo(10 * musterNow()!.cd, 9); for (const k of ['kick', 'grenade', 'rally', 'muster']) expect(skillCd(k, 10), k).toBeCloseTo(10, 9);
-    expect(skillInfo('turret')!.cd).toBeCloseTo(W.D.skills.turret.cd * musterNow()!.cd, 9); tap('turret'); expect(hero().cds.turret).toBeCloseTo(W.D.skills.turret.cd * musterNow()!.cd, 1);
-  });
   it('发条兵: two at once, side by side; 旋翼蜂: three; 炮台 and 铁卫: one', () => {
     for (const [k, kind, a, b] of [['windup', 'windup', 1, 2], ['bees', 'bee', 2, 3], ['turret', 'turret', 1, 1], ['ironGuard', 'guard', 1, 1]] as const) { fresh(); cast(k); expect(of(kind).length, k).toBe(a); fresh(); muster(); tap(k); run(0.3); const l = of(kind).filter((q) => !q.small); expect(l.length, k).toBe(b); if (k === 'windup') expect(Math.abs(l[0].y - l[1].y)).toBeGreaterThan(8); }
   });
@@ -113,7 +107,7 @@ describe('总装巨像', () => {
   });
   it('the third 普攻 calls one too, the first two do not', () => { build(); run(1); const c = colossusNow()!; hero().state = 'idle'; press('atk'); tick(STEP); expect(hero().mkey).toBe('atk1'); expect(c.want || !!c.fist).toBe(false); inp.held.atk = true; let k = 0; while (hero().mkey !== 'atk3' && k++ < 200) { expect(c.want || !!c.fist).toBe(false); tick(STEP); } inp.held.atk = false; run(0.05); expect(c.want || !!c.fist).toBe(true); });
   it('the more went into it the harder it strikes; with none it stands all the same', () => {
-    expect(punchMult(C, 6)).toBeCloseTo(3 + 3, 6); const at = (n: number): number => { fresh(); W.D.branches.clock.core!.legion = 0; for (let i = 0; i < n; i++) cast('turret'); muster(); W.D.moves.gunner.active = 0; tap('muster'); const m = foe(420); run(1); return lost(m); }; const [a, b, c] = [0, 1, 4].map(at); expect(a).toBeGreaterThan(0); expect(b / a).toBeCloseTo(3.5 / 3, 1); expect(c / a).toBeCloseTo(5 / 3, 1);
+    expect(punchMult(C, 6)).toBeCloseTo(3.6 + 3.6, 6); const at = (n: number): number => { fresh(); W.D.branches.clock.core!.legion = 0; for (let i = 0; i < n; i++) cast('turret'); muster(); W.D.moves.gunner.active = 0; tap('muster'); const m = foe(420); run(1); return lost(m); }; const [a, b, c] = [0, 1, 4].map(at); expect(a).toBeGreaterThan(0); expect(b / a).toBeCloseTo(4.2 / 3.6, 1); expect(c / a).toBeCloseTo(6 / 3.6, 1);
   });
   it('5 s on it comes apart: every one where it stood, its spring full; 总动员 goes on as long as it would have; once a state', () => {
     cast('turret'); const [q] = of('turret'), at = [q.x, q.y]; q.left = 2; muster(); const left = awakeNow()!.left, t = game.atime; hero().x = 600; tap('muster'); run(C.join + C.time - 0.1); expect(colossusNow()).not.toBeNull(); run(0.2); expect(colossusNow()).toBeNull(); expect([q.x, q.y]).toEqual(at); expect(q.left).toBe(q.life); expect(q.joined).toBeUndefined(); expect(machinesUp()).toContain(q); expect(awakeNow()!.left).toBeCloseTo(left - (game.atime - t), 4);
@@ -142,7 +136,7 @@ describe('the bots and the words', () => {
     cast('muster'); expect(gunPick(hero())).toBeNull(); awakeNow()!.left = 6; expect(gunPick(hero())).toBe('muster'); awakeNow()!.left = 20; cast('bees'); cast('turret'); for (const k of ['bees', 'turret']) hero().cds[k] = 99; for (const q of machinesOut()) q.next = 9; expect(gunPick(hero())).toBe('muster'); awakeNow()!.released = true; expect(gunPick(hero())).toBeNull();
   });
   it('the skill page says what docs/STORY.md says', () => {
-    const l = skillInfo('muster')!.lines.map((q) => q.text); expect(l).toEqual(expect.arrayContaining(['零件从背包里飞出来，全员开工。', '场上的机械发条不走。', '机械技能的冷却少 20%。', '离得近的机械之间连着电弧。', '每放一个技能，电弧亮一次。', '每放一个技能，多一个小发条兵。', '完美格挡时，机械朝它打一轮。', '总装巨像：机械越多，砸得越重。', '觉醒里再按一次：解放「总装巨像」。']));
+    const l = skillInfo('muster')!.lines.map((q) => q.text); expect(l).toEqual(expect.arrayContaining(['零件从背包里飞出来，全员开工。', '场上的机械发条不走。', '离得近的机械之间连着电弧。', '每放一个技能，电弧亮一次。', '每放一个技能，多一个小发条兵。', '完美格挡时，机械朝它打一轮。', '总装巨像：机械越多，砸得越重。', '觉醒里再按一次：解放「总装巨像」。']));
     expect(skillInfo('muster')!.parts.map((p) => p.part)).toEqual(['小发条兵', '电弧', '落地', '巨像']);
   });
 });

@@ -105,7 +105,7 @@ describe('齐射', () => {
   });
   it('every 炮台 fires four at the nearest one ahead, however far it stands and though the hero has struck nobody', () => {
     turret(60); turret(330); const m = foe(500), behind = foe(270); cast('rally'); expect(rallyMark()!.m).toBe(m); run(0.3); const r = runStats().moves.rally; expect(r.uses).toBe(1); expect(behind.hp).toBe(1e9);
-    expect(1e9 - m.hp).toBe(r.dmg); const one = skillInfo('rally')!.parts[0]; expect([one.n, one.mult]).toEqual([R.turret.n, 0.35]); expect(r.dmg).toBe(one.dmg * R.turret.n * 2);
+    expect(1e9 - m.hp).toBe(r.dmg); const one = skillInfo('rally')!.parts[0]; expect([one.n, one.mult]).toEqual([R.turret.n, 0.25]); expect(r.dmg).toBe(one.dmg * R.turret.n * 2);
     expect(runStats().moves.turret?.dmg ?? 0).toBe(0); run(1); expect(1e9 - m.hp).toBe(r.dmg); // and no more by themselves
   });
   it('one whose wind-up can be broken is pointed at before a nearer one', () => {
@@ -143,7 +143,7 @@ describe('齐射', () => {
 describe('its words, the save, the bots', () => {
   it('the skill info and the passives\' numbers now', () => {
     turret(200); turret(260); const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
-    expect(text('rally')).toEqual(expect.arrayContaining(['发条师 · 其他 · 物理', '来源：拜师时吉莉教', '指住一个敌人，机械一起打。', '第一下算重击，能打断首领。', '场上没有机械，放不出来。', '冷却：4 秒', '消耗魔力：15']));
+    expect(text('rally')).toEqual(expect.arrayContaining(['发条师 · 其他 · 物理', '来源：拜师时吉莉教', '指住一个敌人，机械一起打。', '第一下算重击，能打断首领。', '场上没有机械，放不出来。', '冷却：5 秒', '消耗魔力：15']));
     const say = (n: string): string[] => passiveInfo('clock', n)!.lines.map((l) => l.text);
     expect(say('发条军团')).toEqual(['发条师 · 被动', '场上每多一台机械，机械的伤害 +6%。', '现在 2 台：+12%。', '别派的基础技能不吃这个被动。']);
     expect(say('上发条')).toEqual(['发条师 · 被动', '从机械身边滚过去，发条就上满。', '每上一次，弹簧松一点。', '刚上完的 2 秒，它打得更快。', '别派的基础技能不吃这个被动。']);

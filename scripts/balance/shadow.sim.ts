@@ -14,7 +14,8 @@ import { BRANCHES, CLS } from '../cls';
 /** The 枪手 never stops shooting: lamps cost no time and save none, so no step up in them may cost more than 5% (BACKLOG 228). */
 const GUN = CLS === 'gunner';
 const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
-const seeds = (process.env.SEEDS || '1,2,3,4,5,6,7,8,9,10').split(',').map(Number);
+// (the 枪手's take a small part of what the 剑士's do: 20 trips a cell, or the lamps drown in chance, BACKLOG 228)
+const seeds = (process.env.SEEDS || Array.from({ length: GUN ? 20 : 10 }, (_, i) => i + 1).join(',')).split(',').map(Number);
 const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCHES];
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 interface Cell { b: BranchId; k: SetKind; lamps: number; t: ShadowTrip[] }
@@ -27,11 +28,13 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
   if (!(h12 <= h0 * 0.75)) bad.push(`12 盏灯只少挨 ${((1 - h12 / h0) * 100).toFixed(0)}% 的打，要 ≥ 25%`);
   if (!(t12 <= t0)) bad.push(`12 盏灯用时 ${t12.toFixed(0)} 秒，比 0 盏的 ${t0.toFixed(0)} 秒长`);
   // BACKLOG 171: every step up in lamps is felt, all branches and trios together (one cell is only 10 trips)
-  const won = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.clear)).filter(Number.isFinite)), held = mean(at(12).flatMap((c) => c.t.map((x) => x.lamps)));
+  const won = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.clear)).filter(Number.isFinite)), lifted = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.lamps))), held = lifted(12);
   console.log(`灯 ${LAMPS.join(' / ')}：挨打 ${LAMPS.map((n) => hurt(at(n)).toFixed(2)).join(' / ')}，打赢那次 ${LAMPS.map((n) => won(n).toFixed(0)).join(' / ')} 秒；12 盏一趟举 ${held.toFixed(1)} 盏`);
   for (let i = 1; i < LAMPS.length; i++) {
     const [a, b] = [LAMPS[i - 1], LAMPS[i]];
-    if (!(hurt(at(b)) <= hurt(at(a)) * 0.9)) bad.push(`${b} 盏灯比 ${a} 盏只少挨 ${((1 - hurt(at(b)) / hurt(at(a))) * 100).toFixed(0)}% 的打，要 ≥ 10%`);
+    // (the 枪手 meet five or six 夜潮 a trip: six lamps are enough for them, and more that are never lifted cannot help; BACKLOG 228)
+    const more = !GUN || lifted(b) - lifted(a) >= 1;
+    if (!(hurt(at(b)) <= hurt(at(a)) * (more ? 0.9 : 1))) bad.push(`${b} 盏灯比 ${a} 盏只少挨 ${((1 - hurt(at(b)) / hurt(at(a))) * 100).toFixed(0)}% 的打，要 ≥ ${more ? 10 : 0}%`);
     if (GUN ? !(won(b) <= won(0) * 1.05) : !(won(b) <= won(a))) bad.push(GUN ? `${b} 盏灯打赢那次 ${won(b).toFixed(0)} 秒，比 0 盏的 ${won(0).toFixed(0)} 秒长过 5%` : `${b} 盏灯打赢那次 ${won(b).toFixed(0)} 秒，比 ${a} 盏的 ${won(a).toFixed(0)} 秒长`);
   }
   if (!(held >= 3.5)) bad.push(`12 盏灯一趟只举 ${held.toFixed(1)} 盏，要 ≥ 3.5`);

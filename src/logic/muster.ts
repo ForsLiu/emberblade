@@ -1,5 +1,5 @@
 // 总动员 (BACKLOG 219, SPEC M8 三个觉醒的数, docs/CLASS.md 发条师的觉醒技): 发条师's 觉醒技 on the shared frame (logic/awake.ts). While it is on:
-// - no spring runs down (logic/machines.ts machineTick), the 机械 skills come back sooner (BACKLOG 228), and what is set down is more: two 发条兵, three 旋翼蜂, a 炮台 that lands with a blow;
+// - no spring runs down (logic/machines.ts machineTick), and what is set down is more: two 发条兵, three 旋翼蜂, a 炮台 that lands with a blow;
 // - every skill the hero uses sends one little 发条兵 out of the pack, and every arc between a machine and the two nearest to it
 //   lights up once: whoever stands on the line is struck. Without a skill the arcs are only to be seen, they strike nobody;
 // - 铁卫 pulls in from both sides, 齐射 sends each at whoever is nearest to it, 超载's are whole again at once, a 完美格挡 is a 齐射 at whoever struck.
@@ -27,9 +27,6 @@ export function resetMuster(): void { S.lit = -Infinity; S.state = null; }
 /** The state's data while it is on, else null. */
 export const musterNow = (): Muster | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.muster ?? null : null; };
 const key = (): SkillKey => awakeNow()!.key;
-
-/** What a 机械 skill `k` has its cooldown multiplied by in the state (BACKLOG 228; 1: any other, or no state). */
-export const musterCd = (k: string): number => { const U = musterNow(); return U && skillSpec(k)?.cat === 'machine' ? U.cd : 1; };
 
 /** How many of machine `M` one use sets down. */
 export const howMany = (M: MachineSpec): number => { const U = musterNow(); return M.kind === 'bee' ? U?.bees ?? M.n : M.kind === 'windup' ? U?.windups ?? 1 : 1; };

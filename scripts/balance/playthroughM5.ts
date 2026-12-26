@@ -29,13 +29,14 @@ export function m5Table(rs: M5Result[], seeds: number[]): void {
   }
 }
 
-export function checkM5(rs: M5Result[], seeds: number[]): void {
+/** `guards`: the 完美格挡 lines too. */
+export function checkM5(rs: M5Result[], seeds: number[], guards = true): void {
   const br = rs.filter((r) => r.branch);
   for (const r of br) {
     const tag = name(r.branch!) + ' ';
     for (const s of seeds) if (!fellOut(r.rows2.filter((x) => x.seed === s))) expect.soft(mainRows(r, s).reduce((a, x) => a + x.loot.epics, 0), `${tag}seed ${s}: ≥ 1 史诗 by 观星台's boss`).toBeGreaterThanOrEqual(1);
   }
-  if (br.length === 3) {
+  if (guards && br.length === 3) {
     const woke = (r: M5Result): Row[] => [...r.after, ...r.rows2.filter((x) => x.d > LAKE_AFTER)], sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
     const per = br.map((r) => mean(woke(r).map((x) => x.guard.perfect))), all = br.flatMap(woke), rate = sum(all.map((x) => x.guard.perfect)) / sum(all.map((x) => x.moves.guard?.uses ?? 0));
     console.log(`觉醒后三趟（重打审判庭地牢、星阶、观星台）的完美格挡，每趟：${br.map((r, i) => `${name(r.branch!)} ${per[i].toFixed(2)}`).join('，')}；三派平均 ${mean(per).toFixed(2)}；按下格挡的 ${(rate * 100).toFixed(0)}% 是完美格挡`);
