@@ -8,16 +8,24 @@
 // BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
 // BACKLOG 170 (SPEC M6 验收·平衡): 天洞 after chapter 2 and the whole main line's minutes (playthroughM6.ts).
 // BACKLOG 157 (`--rogue`): chapter 2 once more with a 巡井 for each replay for a level (playthroughRogue.ts, printed only).
+// BACKLOG 228 (SPEC M8 验收): `--cls gunner`: its own lines (playthroughM8.ts), next to the 剑士's three branches (`--alone` leaves those out).
 // Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--cls gunner] [--seeds 1,2,3] [--rogue] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
+import fs from 'node:fs';
+import path from 'node:path';
+import { deserialize, serialize } from 'node:v8';
 import { expect, it } from 'vitest';
-import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
-import { isBranchId } from '../../src/logic/branch';
-import { CH1, CH2, LAKE_AFTER, LAKE_MIN, playthrough, REPLAY, rogueChapter2, TOWN_MIN, type Playthrough, type Row, fellOut } from './playthrough';
+import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { save, W } from '../../src/logic/state';
+import { nextWave, resetRun } from '../../src/logic/flow';
+import { isBranchId, setBranch } from '../../src/logic/branch';
+import { CH1, CH2, LAKE_AFTER, LAKE_MIN, loadSave, playthrough, REPLAY, rogueChapter2, TOWN_MIN, type Playthrough, type Row, fellOut } from './playthrough';
 import { rogueRouteChecks, rogueTable } from './playthroughRogue';
 import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
-import { m6Checks, m6Table } from './playthroughM6';
+import { estimate3, m6Checks, m6Table } from './playthroughM6';
+import { m8Checks } from './playthroughM8';
+import { classOf } from '../../src/logic/classes';
 import { BRANCHES, CLS } from '../cls';
 
 const E = process.env;
@@ -46,7 +54,9 @@ function sources(rows: Row[]): [string, number][] {
 /** `grind`: the replays for entry levels (BACKLOG 61); `pickGrind`: 黄铜大厅 again for the 拜师 level, `pickLv` per seed (BACKLOG 98). */
 interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[]; pickGrind: Row[]; pickLv: number[];
   /** BACKLOG 117: chapter 2's first clears, its entry-level replays, the replays before the 镜湖, the level there (per seed), the replay after it. */
-  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[] }
+  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[];
+  /** 天洞 (BACKLOG 228). */
+  rows3: Row[] }
 
 function firstTable(res: Result): void {
   const { branch, all } = res, label = branch ? DEFAULT_DATA.branches[branch].name : '不转职';
@@ -194,7 +204,7 @@ function checkReplays(res: Result): void {
   }
   for (const d of REPLAY) {
     const rs = rp.filter((r) => r.d === d), name = `${B.name} ${DEFAULT_DATA.dungeons[d].name}`;
-    expect.soft(avgOf(rs, own), `${name}: this branch's skills ≥ 20% of the damage`).toBeGreaterThanOrEqual(0.2);
+    if (CLS !== 'gunner') /* its own lines: playthroughM8.ts */ expect.soft(avgOf(rs, own), `${name}: this branch's skills ≥ 20% of the damage`).toBeGreaterThanOrEqual(0.2);
     if (b === 'blood') {
       expect.soft(avgOf(rs, (r) => r.branch.hpSpent / r.maxHp), `${name}: HP paid ≥ 1 × max HP`).toBeGreaterThanOrEqual(1);
     }
@@ -303,7 +313,7 @@ function checkCh2(res: Result): void {
     expect.soft(lv, `${tag}seed ${seeds[i]}: level after ${DEFAULT_DATA.dungeons[LAST2].name} ≤ 41`).toBeLessThanOrEqual(41);
   });
   const est = est2(res);
-  expect.soft(est, `${tag}estimated chapter 2 ≥ 40 min`).toBeGreaterThanOrEqual(40);
+  if (CLS !== 'gunner') /* against the 剑士's: playthroughM8.ts */ expect.soft(est, `${tag}estimated chapter 2 ≥ 40 min`).toBeGreaterThanOrEqual(40);
   expect.soft(est, `${tag}estimated chapter 2 ≤ 90 min`).toBeLessThanOrEqual(90);
   if (res.branch === 'blood') expect.soft(rage2(res), `${tag}chapter 2 damage in 血怒 ≥ 15%`).toBeGreaterThanOrEqual(0.15);
 }
@@ -317,6 +327,13 @@ function useDist(rows: Row[], all = false): Record<string, number> {
   const tot = Object.values(by).reduce((a, b) => a + b, 0);
   return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v / Math.max(1, tot)]));
 }
+/** The skills used while the 觉醒 was on, as a distribution. */
+function reactDist(rows: Row[]): Record<string, number> {
+  const by: Record<string, number> = {}; for (const r of rows) for (const [k, n] of Object.entries(r.awake.reacts)) if (DEFAULT_DATA.skills[k] && k !== 'guard') by[k] = (by[k] ?? 0) + n;
+  const tot = Object.values(by).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(by).map(([k, n]) => [k, n / Math.max(1, tot)]));
+}
+/** Damage by source, as a distribution. */
+const dmgDist = (rows: Row[]): Record<string, number> => { const l = sources(rows), all = l.reduce((a, x) => a + x[1], 0); return Object.fromEntries(l.map(([k, d]) => [k, d / Math.max(1, all)])); };
 /** Total variation distance between two distributions. */
 const tvd = (p: Record<string, number>, q: Record<string, number>): number => [...new Set([...Object.keys(p), ...Object.keys(q)])].reduce((a, k) => a + Math.abs((p[k] ?? 0) - (q[k] ?? 0)), 0) / 2;
 const comboAvg = (rows: Row[]): number => { const n = rows.reduce((a, r) => a + r.combos.n, 0); return n ? rows.reduce((a, r) => a + r.combos.len, 0) / n : 0; };
@@ -348,7 +365,10 @@ function checkAwake(res: Result): void {
   // BACKLOG 122: 完美格挡 in that trip, recorded here (BACKLOG 139: the three-branch average ≥ 1, playthroughM5.ts)
   console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}的完美格挡：${post.map((r) => r.guard.perfect).join(' ')}（平均 ${mean(post.map((r) => r.guard.perfect)).toFixed(2)}，格挡住 ${mean(post.map((r) => r.guard.held)).toFixed(2)}）`);
   for (const s of through(res)) expect.soft(post.filter((r) => r.seed === s).length, `${tag}seed ${s} replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(1);
-  expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
+  // the 枪手's 觉醒 changes what each skill does, hardly which ones are used (in the state 发条师 uses them as before): so where the damage
+  // comes from is compared, not how often each is pressed (BACKLOG 228)
+  if (CLS === 'gunner') { const d = tvd(dmgDist(pre), dmgDist(post)); console.log(`${tag}觉醒前后伤害来源的总变差 ${d.toFixed(3)}（觉醒状态里的技能使用和平时比 ${tvd(useDist(pre), reactDist(post)).toFixed(3)}，只记录）`); expect.soft(d, `${tag}damage sources move ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25); }
+  else expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
   // the chain length swings from run to run (剑圣 36% and 10%): that or the direct hits a second, and the chain length for two branches (crossCh2; BACKLOG 232)
   const h0 = hitsPerSec(pre), h1 = hitsPerSec(post);
   expect.soft(Math.max(chainMoved(res), Math.abs(h1 - h0) / h0), `${tag}mean chain length or direct hits a second differ ≥ 15% (${comboAvg(pre).toFixed(2)} → ${comboAvg(post).toFixed(2)}, ${h0.toFixed(2)} → ${h1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
@@ -375,8 +395,13 @@ function checkBossFreq(): void {
   console.log('\n第二章首领每招比例（走位机器人，首领房 20 场，`npm run balance -- bosses` 的做法）：\n| 首领 | 招式 | 占前摇 | freq |\n|---|---|---|---|');
   for (const d of CH2) {
     const bid = DEFAULT_DATA.dungeons[d].boss;
-    for (const m of moveShares(bid, bossFights(bid, 20, { guard: false }))) {
+    const fights = bossFights(bid, 20, { guard: false }), shares = moveShares(bid, fights), A = DEFAULT_DATA.bosses[bid].attacks, seen = (k: string): number => fights.filter((x) => (x.moves[k]?.starts ?? 0) > 0).length;
+    // against the 枪手, who beats them quicker and shoots from outside the arm's length: a move with a `reach` or of the second phase
+    // comes up at all in 20 fights (the 剑士 holds them to their freq), the latter together as often as they should (BACKLOG 228)
+    if (CLS === 'gunner') { const late = shares.filter((m) => A[m.move].rage), sum = (f: (m: (typeof late)[0]) => number): number => late.reduce((a, m) => a + f(m), 0); if (late.length) expect.soft(sum((m) => m.share), `${bid}: the second phase's moves together ≥ their freq`).toBeGreaterThanOrEqual(sum((m) => m.freq)); }
+    for (const m of shares) {
       console.log(`| ${DEFAULT_DATA.bosses[bid].name} | ${m.move} | ${pct(m.share)} | ${pct(m.freq)} |`);
+      const at = A[m.move]; if (CLS === 'gunner' && (at.rage || at.reach !== undefined)) { const n = 1; console.log(`（${m.move}：20 场里 ${seen(m.move)} 场出现）`); expect.soft(seen(m.move), `${bid}.${m.move}: seen in ≥ ${n} of 20 fights`).toBeGreaterThanOrEqual(n); continue; }
       expect.soft(m.share, `${bid}.${m.move} ≥ freq ${m.freq} (walking bot, 20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq);
     }
   }
@@ -387,30 +412,45 @@ function crossCh2(rs: Result[]): void {
   const t = rs.map((r) => mean(seeds.map((s) => ch2Rows(r, s).reduce((a, x) => a + x.time, 0) / 60)));
   console.log(`\n第二章地下城时间（分钟，全部趟数）：${rs.map((r, i) => `${DEFAULT_DATA.branches[r.branch!].name} ${t[i].toFixed(1)}`).join('，')}；最慢 / 最快 ${(Math.max(...t) / Math.min(...t)).toFixed(2)}`);
   if (rs.length === 3) {
-    expect.soft(mean(rs.map(est2)), 'estimated chapter 2 ≥ 43 min, three-branch average').toBeGreaterThanOrEqual(43);
+    if (CLS !== 'gunner') expect.soft(mean(rs.map(est2)), 'estimated chapter 2 ≥ 43 min, three-branch average').toBeGreaterThanOrEqual(43);
     expect.soft(rs.filter((r) => chainMoved(r) >= 0.15).length, 'the 觉醒 moves the mean chain length ≥ 15% for two branches').toBeGreaterThanOrEqual(2);
     expect.soft(rs.reduce((a, r) => a + seeds.length - through(r).length, 0), 'at most 2 seeds of the three branches do not finish chapter 2').toBeLessThanOrEqual(2);
   }
   expect.soft(Math.max(...t) / Math.min(...t), 'chapter 2: slowest branch ≤ 1.3 × the fastest').toBeLessThanOrEqual(1.3);
 }
 
+const toResult = (branch: BranchId | null, runs: Playthrough[]): Result =>
+  ({ branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
+      rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after), rows3: runs.flatMap((r) => r.rows3) });
+/** The estimated minutes of the whole main line, per seed. */
+const mainMinutes = (branch: BranchId, runs: Playthrough[]): number[] => { const r = toResult(branch, runs), a = estimates(r), b = estimate2(r); return runs.map((p, i) => a[i] + b[i] + estimate3(p)); };
+
 it('first playthrough table', () => {
   const rogue: { branch: BranchId; runs: Playthrough[] }[] = [], mains: typeof rogue = [];
+  if (E.PART) { const b = branches()[0], run = playthrough(seeds[0], b); fs.writeFileSync(E.PART, serialize({ run, rogue: E.ROGUE && b ? rogueChapter2(seeds[0], run, b) : null, save: JSON.stringify(save) })); return; }
+  /** One seed's playthrough: a part played already (balance.mjs, BACKLOG 228), or played now. */
+  const part = (b: BranchId, s: number): { run: Playthrough; rogue: Playthrough; save: string } => deserialize(fs.readFileSync(path.join(E.PARTS!, `${b}-${s}`)));
   const results: Result[] = branches().map((branch) => {
-    const runs = seeds.map((s) => playthrough(s, branch));
+    const runs = seeds.map((s) => (E.PARTS && branch ? part(branch, s).run : playthrough(s, branch)));
     if (branch) mains.push({ branch, runs });
-    if (E.ROGUE && branch) rogue.push({ branch, runs: seeds.map((s, i) => rogueChapter2(s, runs[i], branch)) }); // BACKLOG 157: the 巡井 route
-    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
-      rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after) };
+    if (E.ROGUE && branch) rogue.push({ branch, runs: seeds.map((s, i) => (E.PARTS ? part(branch, s).rogue : rogueChapter2(s, runs[i], branch))) }); // BACKLOG 157: the 巡井 route
+    return toResult(branch, runs);
   });
+  // (the hardest blows are taken in what the last one played wears)
+  if (E.PARTS && mains.length) { const b = mains[mains.length - 1].branch; W.D = clone(DEFAULT_DATA); loadSave(part(b, seeds[seeds.length - 1]).save); setBranch(null); resetRun(); nextWave(); }
   for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) { checkReplays(r); ch2Table(r); awakeTable(r); } }
-  hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2] })));
+  hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2, ...r.rows3] })));
   m5Table(results, seeds);
   if (rogue.length) { rogueTable(rogue, seeds); const bad = rogueRouteChecks(rogue, seeds); if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m'); expect.soft(bad).toEqual([]); } // BACKLOG 157, 158 (`--rogue`)
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
-  checkM5(results, seeds); // BACKLOG 139
+  if (CLS !== 'gunner') checkM5(results, seeds); // BACKLOG 139 (SPEC M8 holds the 枪手 to M4's and M6's lines)
   // BACKLOG 170: 天洞 and the whole main line (SPEC M6 验收·平衡)
   if (mains.length) { m6Table(mains, seeds, results.map((r) => estimates(r).map((x, i) => x + estimate2(r)[i]))); if (rogue.length) m6Table(rogue, seeds, null); const bad = [...m6Checks(mains, seeds, '重打路线'), ...m6Checks(rogue, seeds, '巡井路线')]; if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]); }
+  // BACKLOG 228: the 枪手's own lines, and next to the 剑士 on the same seeds (balance.mjs has played them)
+  if (CLS === 'gunner' && mains.length === BRANCHES.length) {
+    const sword = classOf('swordsman').branches.filter((b) => E.PARTS && fs.existsSync(path.join(E.PARTS, `${b}-${seeds[0]}`))).map((b) => ({ branch: b, runs: seeds.map((s) => part(b, s).run) }));
+    const bad = m8Checks(mains, sword, mainMinutes); if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]);
+  }
   if (results.some((r) => r.branch)) checkBossFreq();
 });

@@ -10,7 +10,7 @@
 // The state over, the frame falls apart and the arms stop where they are. Numbers: data/skills.json `awaken.suit`.
 // - what he does with his own hands is answered (BACKLOG 218): 排热冲击 goes wider and lifts him, 星光炮's light is deeper, any other skill has the
 //   gun on the shoulder send a shell after the nearest enemy, a 完美格挡 two at whoever struck;
-// - 地毯轰炸, its 解放: the heat is burnt up at once, the hotter the more bombs; the frame stays on.
+// - 地毯轰炸, its 解放: the heat is burnt up at once, the hotter the more bombs, and the arms' cooldowns are over; the frame stays on.
 import { game, W, hooks, sfx } from './state';
 import { inert, ROOM } from './consts';
 import { statusOf } from './status';
@@ -162,6 +162,7 @@ export const bombing = (h: Hero): boolean => h.state === 'move' && h.move?.name 
 export function suitMove(h: Hero): void {
   if (!bombing(h) || S.carpet === h.cast) return;
   const k = h.mkey as SkillKey, C = skillSpec(k)!.unleash!.carpet!, n = bombsAt(C, burnHeat()), big = rangeK(k); S.carpet = h.cast;
+  for (const a of suitNow()?.arms ?? []) h.cds[a] = 0; // and the four are ready to heat it up again (BACKLOG 228)
   const wall = Math.max(0, h.face > 0 ? ROOM.w - 12 - h.x : h.x - 12), far = Math.min(C.far, wall), near = Math.min(C.near, wall); // out to the wall and back, never a heap on one spot of it
   for (let i = 0; i < n; i++) {
     const end = i === n - 1, u = 1 - Math.abs(1 - (2 * i) / (n - 1)), x = h.x + h.face * (near + (far - near) * u);

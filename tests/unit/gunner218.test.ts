@@ -44,6 +44,10 @@ describe('地毯轰炸', () => {
     for (const [v, n] of [[0, 10], [9, 10], [55, 15], [99, 19], [100, 20]]) { fresh(); suit(); setHeat(v); const mp = hero().mp; bomb(); expect(bombs(), `heat ${v}`).toHaveLength(n); expect(bombsAt(C, v)).toBe(n); expect(heat()).toBe(0); expect(hero().mp).toBeGreaterThanOrEqual(mp); }
     fresh(); suit(); setHeat(95); tap('bigShot'); run(0.4); expect(heatNow()!.lock).toBeGreaterThan(0); bomb(); expect(heatNow()).toMatchObject({ v: 0, lock: 0 }); expect(bombs().length).toBeGreaterThan(15); run(1); setHeat(0); tap('gatling'); expect(armsNow().map((r) => r.k)).toContain('gatling');
   });
+  it('the four 重火器 are ready again at once, any other skill is not (BACKLOG 228)', () => {
+    suit(); for (const k of [...suitNow()!.arms, 'starCannon', 'grenade', 'vent']) hero().cds[k] = 8; bomb(); for (const k of suitNow()!.arms) expect(hero().cds[k], k).toBeLessThanOrEqual(0);
+    for (const k of ['starCannon', 'grenade', 'vent']) expect(hero().cds[k], k).toBeGreaterThan(7); expect(skillInfo('exosuit')!.lines.map((l) => l.text)).toContain('轰炸时，四件重火器冷却清零。');
+  });
   it('from 40 px in front out to 360 and back, 0.09 s apart, on his row, the way he faced; the last a bigger one', () => {
     for (const face of [1, -1]) {
       fresh(); hero().x = 500; hero().face = face; suit(); setHeat(100); bomb(); const l = bombs(), at = l.map((p) => (p.x - 500) * face), top = at.indexOf(Math.max(...at));

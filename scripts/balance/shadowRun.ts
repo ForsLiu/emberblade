@@ -12,6 +12,7 @@ import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
 import { dress } from './outfit';
+import { CLS } from '../cls';
 import { runStats, type RunStats } from '../../src/logic/stats';
 
 export const HOLE = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === 'shadow');
@@ -27,8 +28,8 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   clock: { usual: ['windup', 'turret', 'kick'], far: ['overload', 'grenade', 'fanfire'], near: ['scatter', 'kick', 'windup'] },
   pistol: { usual: ['spinKick', 'hover', 'scatter'], far: ['twinRun', 'deadeye', 'fanfire'], near: ['gunDance', 'spinKick', 'kick'] },
 };
-/** `--hp 2.8`: its HP times this, for a fight as long as the 剑士's while a class is still too strong (the 枪手 until BACKLOG 228). */
-const HP = Number(process.env.HP || 1);
+/** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228); `--hp 1` for the real one. */
+export const HP = Number(process.env.HP || (CLS === 'gunner' ? 2.8 : 1));
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 
 export interface ShadowTrip { won: boolean; falls: number; stuck: number; time: number; clear: number; hurt: number; tides: number; broke: number; tideHits: number; lamps: number; breaks: number; moves: RunStats['shadow'] }
@@ -39,13 +40,13 @@ function setUp(b: BranchId, skills: string[], lamps: number): void {
   save.uses = Object.fromEntries(skills.map((k, i) => [k, 100 - i]));
   save.flags.rescued = Object.fromEntries(ENDINGS.lamps.slice(0, lamps).map((w) => [w, true]));
 }
-export function shadowTrip(b: BranchId, skills: string[], lamps: number, seed: number, react = true): ShadowTrip {
+export function shadowTrip(b: BranchId, skills: string[], lamps: number, seed: number, react = true, hp = HP): ShadowTrip {
   setUp(b, skills, lamps);
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; bot.react = react; bot.ending = 'cut';
   const out: ShadowTrip = { won: false, falls: 0, stuck: 0, time: 0, clear: NaN, hurt: 0, tides: 0, broke: 0, tideHits: 0, lamps: 0, breaks: 0, moves: {} };
   for (let n = 1; n <= MAX_TRIES && !out.won; n++) {
-    fixSeed(seed * 1000 + n); resetRun(); game.dungeon = HOLE; W.D.bosses.shadow.hp = DEFAULT_DATA.bosses.shadow.hp * HP; skipToRoom(W.D.dungeons[HOLE].rooms.length - 1); setBot(true, 'walk');
+    fixSeed(seed * 1000 + n); resetRun(); game.dungeon = HOLE; W.D.bosses.shadow.hp = DEFAULT_DATA.bosses.shadow.hp * hp; skipToRoom(W.D.dungeons[HOLE].rooms.length - 1); setBot(true, 'walk');
     let i = 0; for (; i < MAX_TICKS && game.mode === 'play' && !game.choice; i++) tick(STEP); // (the ending itself is not the fight)
     const s = runStats(), fell = !!W.hero!.dead; setBot(false, 'fast');
     out.time += i * STEP; out.hurt += s.dmgTaken / W.hero!.maxHp; out.breaks += s.bossInterrupts;

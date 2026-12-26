@@ -44,15 +44,15 @@ beforeEach(() => fresh());
 afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); Object.assign(save, newSave()); W.D = clone(DEFAULT_DATA); });
 
 describe('发条军团', () => {
-  it('each machine out is 8 % more for what every machine strikes with, 齐射 too; for nothing else', () => {
-    expect(C.legion).toBe(0.08); expect(legionUp('turret')).toBe(0); turret(200); expect(legionNow()).toBe(1); turret(260); turret(320);
-    for (const k of ['turret', 'windup', 'rally']) expect(heroUp(null, k), k).toBeCloseTo(0.24, 9);
+  it('each machine out is 6 % more for what every machine strikes with, 齐射 too; for nothing else', () => {
+    expect(C.legion).toBe(0.06); expect(legionUp('turret')).toBe(0); turret(200); expect(legionNow()).toBe(1); turret(260); turret(320);
+    for (const k of ['turret', 'windup', 'rally']) expect(heroUp(null, k), k).toBeCloseTo(0.18, 9);
     for (const k of ['atk1', 'kick', 'grenade', 'bigShot', 'spinKick']) expect(heroUp(null, k), k).toBe(0);
   });
   it('really deals it: a 炮台\'s shot with four out against one alone; a 发条兵 counts itself as it goes off', () => {
     const shot = (n: number): number => { fresh(); Object.assign(W.D.skills.turret.machine!, { mult: 32 }); /* big enough for the rounding not to show */ for (let i = 0; i < n; i++) turret(200 + i * 5); const m = foe(360), qs = [...machinesOut()]; qs.slice(1).forEach((q) => { q.next = 99; }); strike(m); const hp = m.hp; run(0.1); return hp - m.hp; };
-    expect(shot(4) / shot(1)).toBeCloseTo(1.32 / 1.08, 2);
-    fresh(); const m = foe(400); let up = -1; cast('windup'); const hp = m.hp; for (let i = 0; i < 200 && m.hp === hp; i++) { up = legionUp('windup'); tick(STEP); } expect(up).toBeCloseTo(0.08, 9); expect(m.hp).toBeLessThan(hp); expect(machinesOut()).toHaveLength(0);
+    expect(shot(4) / shot(1)).toBeCloseTo(1.24 / 1.06, 2);
+    fresh(); const m = foe(400); let up = -1; cast('windup'); const hp = m.hp; for (let i = 0; i < 200 && m.hp === hp; i++) { up = legionUp('windup'); tick(STEP); } expect(up).toBeCloseTo(0.06, 9); expect(m.hp).toBeLessThan(hp); expect(machinesOut()).toHaveLength(0);
     expect(hp - m.hp).toBe(skillInfoAt(1)); // as the info says with one out
   });
   /** What the info of 发条兵 says one deals with `n` machines out. */
@@ -145,7 +145,7 @@ describe('its words, the save, the bots', () => {
     turret(200); turret(260); const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
     expect(text('rally')).toEqual(expect.arrayContaining(['发条师 · 其他 · 物理', '来源：拜师时吉莉教', '指住一个敌人，机械一起打。', '第一下算重击，能打断首领。', '场上没有机械，放不出来。', '冷却：4 秒', '消耗魔力：15']));
     const say = (n: string): string[] => passiveInfo('clock', n)!.lines.map((l) => l.text);
-    expect(say('发条军团')).toEqual(['发条师 · 被动', '场上每多一台机械，机械的伤害 +8%。', '现在 2 台：+16%。', '别派的基础技能不吃这个被动。']);
+    expect(say('发条军团')).toEqual(['发条师 · 被动', '场上每多一台机械，机械的伤害 +6%。', '现在 2 台：+12%。', '别派的基础技能不吃这个被动。']);
     expect(say('上发条')).toEqual(['发条师 · 被动', '从机械身边滚过去，发条就上满。', '每上一次，弹簧松一点。', '刚上完的 2 秒，它打得更快。', '别派的基础技能不吃这个被动。']);
     setBranch(null); expect(say('发条军团')[2]).toBe('现在 0 台：+0%。');
   });

@@ -92,7 +92,7 @@ const Carpet = z.object({ base: num.int().min(2), per: num.positive(), t: num.po
  * on the floor and under `top` px, and is bright for `show` s; `small`: the little 发条兵's blow. One use sets down `windups` 发条兵, `row` px apart, `bees` 旋翼蜂; `land`: a 炮台's coming down;
  * `back`: 超载's are whole again after that many s.
  */
-const Muster = z.object({ near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), row: num.min(0), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
+const Muster = z.object({ /** the 机械 skills' cooldowns are multiplied by this (BACKLOG 228) */ cd: num.positive().max(1), near: num.positive(), links: num.int().positive(), arc: z.object({ half: num.positive(), top: num.positive(), show: num.positive(), hit: z.object(hitFields).strict() }).strict(), small: BlastSpec, windups: num.int().positive(), row: num.min(0), bees: num.int().positive(), land: BlastSpec, back: num.positive() }).strict();
 /**
  * 总装巨像 (BACKLOG 219, logic/colossus.ts): put together in `join` s, it stands `behind` px behind the hero for `time` s; a punch every `every` s at most, down `wind` s after it is called, on the nearest enemy up to
  * `reach` px in front and `depth` px off the row (nobody: `plain` px in front): × (`mult` + `per` × the machines in it).
