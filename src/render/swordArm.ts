@@ -6,10 +6,12 @@ import { limb, type Ramp } from './figure';
 import { SKIN, type Dress } from './heroBody';
 import { BLOOD, GHOST, WINE } from './heroOutfit';
 import type { Pose } from './heroPose';
-import { inside, swordAt } from './swordCards';
+import { inside, leftOf, swordAt } from './swordCards';
 
 /** From the hand to the point (docs/ART.md): the old greatsword, 血刃's, 灵阵师's and every 史诗 30; 剑圣's four their own. */
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
+/** 双刀's 短剑, in the other hand. */
+export const SHORT = 19;
 export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : 30);
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;
@@ -17,12 +19,15 @@ const SHORTEST = 10;
 const GRIP = 9;
 
 export interface Held { hand: [number, number]; angle: number; k: number; behind: boolean }
-/** How the sword in hand lies, or null for a pose of the old kind (an ending, 你的影子, a move with no card yet). */
+/** How the sword in hand lies, or null for a pose of the old kind (an ending, 你的影子). */
 export function heldAt(p: Pose, len: number): Held | null {
   if (!p.cut || !p.reach) return null;
+  len += Math.max(0, p.ext ?? 0); // 光剑's blade run out
   const { hand, tip } = swordAt(p.cut, p.reach, len, p.bob, p.off), dx = tip[0] - hand[0], dy = tip[1] - hand[1];
   return { hand, angle: Math.atan2(dy, dx), k: Math.max(SHORTEST, Math.hypot(dx, dy)) / len, behind: inside(p.cut, p.reach) };
 }
+/** 双刀's 短剑 in the other hand, or null: none there. */
+export const leftHeld = (p: Pose): Held | null => (p.cut?.left ? heldAt({ ...p, cut: leftOf(p.cut) }, SHORT) : null);
 /** Draws `f` in the sword's own frame, as it lies in `s`. */
 export function inHand(s: Held, f: () => void): void {
   g.save(); g.translate(s.hand[0], s.hand[1]); g.rotate(s.angle); g.scale(s.k, 1); g.translate(-GRIP, 0); f(); g.restore();
