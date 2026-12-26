@@ -22,3 +22,21 @@ export function firstDiffs(was, now) {
   for (let i = 0; i < Math.max(was.length, now.length); i++) if (!sameLine(was[i], now[i])) out.push({ line: i + 1, was: was[i], now: now[i] });
   return out;
 }
+
+/** The classes that have saved tables. */
+export const SAME = ['swordsman', 'gunner'];
+
+/** What to compare: both classes, or the one of `--cls gunner` (`--cls=gunner`); `--save` writes. `wrong` says what is not understood: a slip must not save anything. */
+export function sameArgs(args) {
+  let classes = SAME, save = false;
+  for (let i = 0; i < args.length; i++) {
+    const m = /^--cls(?:=(.*))?$/.exec(args[i]);
+    if (m) {
+      const cls = m[1] ?? args[++i];
+      if (!SAME.includes(cls)) return { classes: [], save: false, wrong: `--cls ${cls ?? ''}: one of ${SAME.join(', ')}` };
+      classes = [cls];
+    } else if (args[i] === '--save') save = true;
+    else return { classes: [], save: false, wrong: `${args[i]}: not known` };
+  }
+  return { classes, save, wrong: '' };
+}

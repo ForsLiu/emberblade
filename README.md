@@ -36,11 +36,11 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
     npm run build    # 打包到 dist/（相对路径，可以直接放到 GitHub Pages 子路径）
     npm run check    # 类型检查 + 单元测试（Vitest），两样同时跑，30 秒以内
     npm run check:draw   # 画像素的单元测试（tests/draw/：人物、场景、头像、图标、商店图）；CI 每个 PR 都跑，改了 src/render/ 或素材脚本的 PR 本机也跑一遍
-    npm run check:sim   # 整场打斗的模拟（tests/sim/，约半分钟）；CI 每个 PR 都跑，改了 src/logic/ 的 PR 本机也跑一遍
+    npm run check:sim   # 整场打斗的模拟（tests/sim/，约 1 分 10 秒）；CI 每个 PR 都跑，改了 src/logic/ 或 data/ 的 PR 本机也跑一遍
     node scripts/icon.mjs   # 改了图标的点阵以后，重新画出 public/icons/ 里的 PNG
     npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
-    npm run e2e:shard -- 1   # 只跑五片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 五片并行）
-    npm run balance:same     # 剑士和存下的基准比（232 重存过）：重跑两条平衡命令，和 tests/fixtures/base-swordsman/ 逐行比（约 1 分半）；改了 src/logic/ 或 data/ 的 PR 跑一遍
+    npm run e2e:shard -- 1   # 只跑六片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 六片并行）
+    npm run balance:same     # 剑士、枪手和存下的基准比：重跑两条平衡命令，和 tests/fixtures/base-swordsman/、base-gunner/ 逐行比（约 3 分半）；`-- --cls gunner` 只比一个；改了 src/logic/ 或 data/ 的 PR 跑一遍
     npm run balance:ch1     # 枪手的第一章：和剑士各打种子 1–20，三派拜师后再打两座、下巡井，对照 SPEC“M8 验收·平衡·第一章”逐条查（四核约 2 分半）；`-- --seeds 1,2,3 --no-well` 快看一眼
     npm run dojo -- --cls gunner   # 修炼场里的出招机器人；--cls 选职业（不写就是剑士），`npm run balance -- playthrough --cls gunner` 也认
     npm run whole    # 发布前跑：从新游戏、从 M1 旧存档各打到结局一遍（约 11 分钟；不在 e2e 和 CI 里）
