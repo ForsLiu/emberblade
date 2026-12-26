@@ -85,7 +85,7 @@ it.skipIf(!BRANCHES.length)('修炼场: the three branches within 1.25 ×, every
 });
 
 // BACKLOG 245 (SPEC M9 3.): 发条师's `seqStill` is his `seq` without the roll: whoever never winds a machine loses this much of what they deal.
-// (Half of the damage here is his own guns', which no spring touches: the line is on the machines', with a lower one on all of it, Q213.)
+// (Some four tenths of the damage here is his own guns', which no spring touches: the line is on the machines', with a lower one on all of it, Q213.)
 const STILL = 0.3, STILL_ALL = 0.2;
 it.skipIf(!BRANCHES.includes('clock'))('修炼场: 发条师 who never winds his machines gets at least 30 % less out of them, and deals 20 % less in all', () => {
   const still = (DEFAULT_DATA.dojo.seqStill as Partial<Record<BranchId, string>>).clock!.split(',');

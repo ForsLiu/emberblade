@@ -91,6 +91,8 @@ const DIG_MAX = CLS === 'swordsman' ? 9 : 12;
 /** And even so few of its 满装 runs are lost (Q206; 5 % until BACKLOG 230, Q208: no more than "not never"). Whether 捞星 is a risk at all is asked of 稀有, both classes. */
 const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.025, LOST_RARE = 0.15;
 /** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
+/** BACKLOG 245: 2 of 发条师's 40 满装 runs; how many times deeper the deepest branch may go. */
+const CLOCK_LOST = 0.05, DEEP_MAX = 1.6;
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
   stuck(bad, [...dig, ...abyss].flatMap((c) => c.outs));
@@ -108,6 +110,9 @@ export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rar
   inside(bad, '捞星回镇的评级里 SSS 的份', got.filter((x) => x === 'SSS').length / got.length, 0, 0.4);
   inside(bad, '捞星回镇出现过几种评级', new Set(got).size, 4, 6); if (!got.includes('C')) bad.push('捞星回镇：最低一档 C 没有人拿');
   inside(bad, '捞星稀有到第几层', mean(dig.filter((x) => x.label === rare).flatMap((c) => c.outs).map((x) => x.d)), 3, Infinity);
+  // BACKLOG 245 (SPEC M9 3.): 发条师 in full gear does lose the bag now and then; none of the 枪手's branches goes far deeper than another
+  const clock = dig.find((c) => c.label === full && c.branch === 'clock'); if (clock && lost(clock.outs) < (clock.outs.length * CLOCK_LOST)) bad.push(`捞星满装（发条师）：丢袋子 ${lost(clock.outs)} / ${clock.outs.length} 趟，不到 ${pct(CLOCK_LOST)}`);
+  if (CLS === 'gunner') { const deep = abyss.filter((c) => c.label === full).map((c) => mean(c.outs.map((x) => x.d))); inside(bad, '探底满装最深一派 ÷ 最浅一派', Math.max(...deep) / Math.min(...deep), 1, DEEP_MAX); }
   const a = abyss.flatMap((c) => c.outs), secs = (lo: number, hi: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d >= lo && y.d <= hi && (y.end === 'down' || y.end === 'home')).map((y) => y.time)));
   // BACKLOG 170: floor 7 no cliff after floor 5; a 满装 run brings a 史诗 nearly every time
   const pain = (d: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d === d).map((y) => y.hurt / x.maxHp))), p5 = pain(5), p7 = pain(7);

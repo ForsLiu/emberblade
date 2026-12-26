@@ -55,8 +55,8 @@ export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life:
 export const HeatCore = z.object({ max: num.positive(), per: num.min(0), wait: num.min(0), cool: num.positive(), lock: num.positive(), half: num.positive(), haze: num.positive(), warn: num.positive() }).strict()
   .refine((h) => h.haze <= h.warn && h.warn < h.max, '热量要 haze ≤ warn < max');
 /** 发条师's 上发条 (BACKLOG 208, logic/machines.ts): a 后跳 or 前滚翻 within `reach` px of a machine winds it full, its spring × `loose` of what it was; it works × `rate` as fast for `time` s.
- * BACKLOG 245: how fast it works by how much of its spring is left (`pace`: none, half, all of it; evenly in between), and only one with an enemy within `near` px (to its body's edge) is wound. */
-export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0), pace: z.tuple([num.positive(), num.positive(), num.positive()]), near: num.positive() }).strict()
+ * BACKLOG 245: how fast it works by how much of its spring is left (`pace`: none, half, all of it; evenly in between), and only one with an enemy within `near` px (to its body's edge) is wound; in 总动员 one with less than `ask` of its spring shows it wants to be. */
+export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0), pace: z.tuple([num.positive(), num.positive(), num.positive()]), near: num.positive(), ask: prob }).strict()
   .refine((w) => w.pace[0] < w.pace[1] && w.pace[1] < w.pace[2], '越松越慢：pace 要从小到大');
 /**
  * 双枪客's 双枪 (BACKLOG 209, logic/gunner.ts): `mag` shots in the two 弹巢; 点射, 连射 and 重弹 fire two bullets of `mult` each, `gap` s

@@ -42,10 +42,10 @@ describe('越松越慢', () => {
     const q = cast('turret'); foe(q.x + 30); q.left = q.life * (WIND.loose + 0.02); expect(windable(q)).toBe(false); q.left = q.life * (WIND.loose - 0.02); expect(windable(q)).toBe(true);
     roll(q.x - 30); expect(q.loose).toBe(1); q.left = q.life; expect(springLeft(q)).toBe(1); q.quick = 0; expect(paceOf(q)).toBe(FULL);
   });
-  it('it really is slower: a 炮台 fires so many times fewer, a 铁卫 and its key move so much less; 齐射 is as quick as ever', () => {
+  it('it really is slower: a 炮台 fires so many times fewer, a 铁卫 and a 旋翼蜂 get ready so much slower; 齐射 is as quick as ever', () => {
     const go1 = (u: number): number => { fresh(); const q = cast('turret'); q.life = 1000; q.left = 1000 * u; const at = q.go; run(1); return q.go - at; };
     expect(go1(1)).toBeCloseTo(FULL, 1); expect(go1(0.5)).toBeCloseTo(HALF, 1); expect(go1(0.01)).toBeCloseTo(SLOW, 1);
-    const next = (u: number): number => { fresh(); const q = cast('turret'); q.life = 1000; q.left = 1000 * u; q.next = 9; run(1); return 9 - q.next; }; expect(next(1) / next(0.5)).toBeCloseTo(FULL / HALF, 1);
+    for (const k of ['turret', 'ironGuard', 'bees']) { const next = (u: number): number => { fresh(); const q = cast(k); q.life = 1000; q.left = 1000 * u; q.next = 9; run(1); return 9 - q.next; }; expect(next(1) / next(0.5), k).toBeCloseTo(FULL / HALF, 1); }
     const burst = (u: number): number => { fresh(); const q = cast('turret'), m = foe(420); q.life = 1000; q.left = 1000 * u; hero().cds.rally = 0; if (!save.bar.includes('rally')) save.bar[13] = 'rally'; press('rally' as 'atk'); let n = 0; for (; n < 200 && (n < 20 || q.burst); n++) tick(STEP); expect(m.hp).toBeLessThan(1e9); return n; }; expect(burst(0.05)).toBe(burst(1));
   });
   it('nobody else\'s: before 拜师 and for 重炮手 a machine works as ever; so do 发条工坊\'s little ones and 吉莉\'s never loosen', () => {

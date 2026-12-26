@@ -1,8 +1,8 @@
 // BACKLOG 245 (SPEC M9 3.), `npm run balance -- clock`: how hard-pressed 发条师 in full gear is on 王者: 星阶 and 观星台, CLOCK_TRIPS
-// trips each (default 20, the farm sim's seeds and outfit), the bot with a person's reactions. The numbers that go together: 挨打, the time, the winding
+// trips each (default 120: with 20 the mean swings by five points either way, BACKLOG 245; the farm sim's seeds and outfit), the bot with a person's reactions. The numbers that go together: 挨打, the time, the winding
 // rolls (and how many of them within NEAR px of the boss), the share of the boss room with less than LOW_MP mana.
 // Prints the table for reports/15-balance.md "245". Checked over both dungeons together (Q213: the 28 % SPEC starts from was both; one
-// dungeon's 20 trips swing by a tenth either way); the time against the one measured before BACKLOG 245.
+// dungeon alone swings too much); the time against the one measured before BACKLOG 245.
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { DEFAULT_DATA } from '../../src/logic/data';
@@ -14,10 +14,10 @@ import { runStats } from '../../src/logic/stats';
 import { play, watch, type Row } from './playthrough';
 import { dress } from './outfit';
 
-const TRIPS = Number(process.env.CLOCK_TRIPS || 20), NEAR = 100, LOW_MP = 60;
+const TRIPS = Number(process.env.CLOCK_TRIPS || 120), NEAR = 100, LOW_MP = 60;
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
 /** SPEC M9 3.: 挨打 at least HURT of the max HP; a trip at most TIME_K × WAS s (before BACKLOG 245, by this very sim); NEAR_SHARE of the winding rolls in the boss rooms or more within NEAR px of the boss; no more than DRY of either boss room short of mana. */
-const HURT = 0.35, WAS = 83.8, TIME_K = 1.15, NEAR_SHARE = 0.5, DRY = 0.3;
+const HURT = 0.35, WAS = 83.0, TIME_K = 1.15, NEAR_SHARE = 0.5, DRY = 0.3;
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 
 interface Got { name: string; rows: Row[]; rolls: number; inBoss: number; near: number; bossT: number; dry: number }

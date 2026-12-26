@@ -163,8 +163,8 @@ function foeBy(q: Machine): boolean {
 }
 /** How much of its spring is left, 0 to 1 of what it was last wound to; all of it in 总装巨像 and for 吉莉's. In 总动员 it does not run down, but stays as loose as it was: rolled past, it is wound there too. */
 export const springLeft = (q: Machine): number => (q.stay || q.joined ? 1 : clamp(q.left / q.life, 0, 1));
-/** It asks to be wound, a small key in lamp orange over it: its last seconds; in 总动员, where none runs down, one that stands there with less than half its spring (BACKLOG 245). */
-export const asksWind = (q: Machine): boolean => runsLow(q) || (!!musterNow() && !q.joined && !q.gear && q.M.kind !== 'windup' && springLeft(q) < 0.5);
+/** It asks to be wound, a small key in lamp orange over it: its last seconds; in 总动员, where none runs down, one that stands there with less than `wind.ask` of its spring (BACKLOG 245). */
+export const asksWind = (q: Machine): boolean => runsLow(q) || (!!musterNow() && !q.joined && !q.gear && q.M.kind !== 'windup' && springLeft(q) < (branchData()?.core?.wind?.ask ?? 0));
 /** 发条师's machines work the slower the looser the spring (BACKLOG 245), × `rate` just after it was wound; anybody else's, and 发条工坊 5 件's little ones, as ever. */
 export function paceOf(q: Machine): number {
   const C = branchData()?.core?.wind; if (!C || q.gear) return 1;

@@ -69,7 +69,7 @@ describe('发条军团', () => {
 
 describe('上发条', () => {
   it('前滚翻 and 后跳 past one wind it full, the k-th time to 0.65 to the k of its spring', () => {
-    expect(WIND).toEqual({ reach: 30, loose: 0.65, rate: 1.5, time: 2, pace: [0.25, 0.9, 1.4], near: 60 });
+    expect(WIND).toEqual({ reach: 30, loose: 0.65, rate: 1.5, time: 2, pace: [0.25, 0.9, 1.4], near: 60, ask: 0.5 });
     foe(360); const q = turret(330);
     for (let k = 1; k <= 4; k++) { q.left = 0.8; evade(k % 2 ? 300 : 360, k % 2 ? 1 : -1, k === 3 ? 'back' : 'roll'); expect(q.loose, `${k}`).toBe(k); expect(q.life).toBeCloseTo(LIFE * WIND.loose ** k, 6); expect(q.left).toBeLessThanOrEqual(q.life); expect(q.left).toBeGreaterThan(q.life - 0.75); }
     expect(runStats().branch.winds).toBe(4);
