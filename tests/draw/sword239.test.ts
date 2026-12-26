@@ -100,6 +100,11 @@ describe("the 剑士's skills on their 动作卡 (BACKLOG 239)", () => {
     const h = doing('spin', 0.1); (h.move as { setFx?: object }).setFx = { kind: 'finish' }; expect(M.P.lineOf(h)).toBeNull(); expect(M.hp.heroPose(h).cut).toBeUndefined();
   });
 
+  it("弧光斩's light is the sword's own: no arc left by its wave or those split off it, still one by a 残光's", async () => {
+    const { spawnWaveP } = await import('../../src/logic/projectiles'), h = doing('arc', 0.12), w = skill('arc').wave!, arcs = (o: object): number => { M.st.W.parts = []; spawnWaveP(h as never, w, undefined, undefined, o); return M.st.W.parts.filter((p) => p.t === 'arc').length; };
+    M.st.W.hero = h; expect([arcs({}), arcs({ extra: true }), arcs({ boon: 'x' })]).toEqual([0, 0, 1]); M.st.W.hero = null; M.st.W.parts = []; M.st.W.projs = [];
+  });
+
   it('格挡 comes up in 0.04 s and is held; 拔刀术 sinks as it fills; a 完美格挡 swings up and out', async () => {
     const { startCharge, resetDraw, chargeStep } = await import('../../src/logic/draw'), { guardPerfect, resetGuard } = await import('../../src/logic/guard'); resetGuard(); resetDraw();
     const h = doing('rise', 0, { state: 'guard', move: null, mkey: null }), G0 = M.st.game; M.hp.heroPose(h); G0.atime += 0.2; h.st = 0.2; const held = M.hp.heroPose(h); expect([held.crouch, held.far]).toEqual([3, [15, -28]]);

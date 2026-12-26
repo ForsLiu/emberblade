@@ -1,7 +1,7 @@
 // How the 剑士 stands and swings (BACKLOG 238, docs/ART.md 剑士的动作): runs the 动作卡 of swordCards.ts along the move's own
 // clock, and goes from one state to the next without a jump. Moves whose card is not done yet keep heroPose.ts's turned arm.
 import { game, save, W } from '../logic/state';
-import { lookBranch } from '../logic/branch';
+import { lookBranch, skillSpec } from '../logic/branch';
 import { clamp } from '../logic/util';
 import type { Box, MoveSpec, SkillSpec } from '../logic/data';
 import type { Hero } from '../logic/types';
@@ -11,7 +11,6 @@ import { GUARD, HELD, SIP, SKILLS } from './swordSkills';
 import { chargeNow } from '../logic/draw';
 import { guardNow } from '../logic/guard';
 import { setFxOf } from '../logic/setMoves';
-import { skillSpec } from '../logic/branch';
 
 type At = { t: number; hit: number; key: Key };
 /** One blow drawn with a trail: from the wind-up's end `t0` to the stop `t1`; which hit it is, struck at `at`; `span`: only so much of it is lit at once (旋刃, s). */
@@ -85,7 +84,7 @@ const lines = new WeakMap<MoveSpec, { id: string; line: Line }>();
 /** The hero's move on its card, or null: no move, or one whose card is not done. */
 export function lineOf(h: Hero): Line | null {
   const d = h.move, k = h.state === 'move' && d && h.mkey ? cardOf(h.mkey, d) : null; if (!d || !k) return null;
-  const id = `${k} ${save.branch} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)} ${moments(d, k)} ${d.multi?.box} ${d.slam?.range}`, had = lines.get(d); if (had?.id === id) return had.line;
+  const id = `${k} ${save.branch} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)} ${moments(d, k)} ${d.multi?.box} ${d.slam?.range} ${(d as Partial<SkillSpec>).grab?.ticks}`, had = lines.get(d); if (had?.id === id) return had.line;
   const line = timeline(d, k, save.branch); lines.set(d, { id, line }); return line;
 }
 

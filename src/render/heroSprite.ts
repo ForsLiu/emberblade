@@ -172,7 +172,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (!cut?.behind && !free) glow();
     if (look === 'rune' && !as) wisps(t, by, false);
   }
-  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by); }
+  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut); }
   if (hero && !as) drawGuard(armX, armY, p.arm, gun, cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

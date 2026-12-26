@@ -56,7 +56,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
   const front = box ? box[1] : 0, behind = !!box && box[0] < -10; if (head <= tail) return;
   if (s.kind === 'drop') { // the point going straight down (坠星斩, 冰魂阵): a needle of light standing over it
     const b = swordAt(keyAt(L, head, null), L.r, blade(), 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
-    for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 4 : 2) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
+    for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 5 : 4) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
     return;
   }
   if (s.kind === 'stab') { // 突刺: a thin spindle, its point at the front edge, left where the thrust was as the sword turns away
