@@ -1,12 +1,13 @@
 // The light a swing leaves (BACKLOG 238, docs/ART.md 拖影): the very path the point of the sword has just gone, filled from the
 // hand out to the front edge of the hit box (`h.move`, so skill range and longer weapons carry it with them). Worked out
 // from the move's clock alone: it stops with the hit-stop and is the same however often it is drawn. In the hero's own
-// frame, outside his figure: no ink line, no status outline. Laid down pixel by pixel in a few steps of strength.
+// frame, outside his figure: no ink line, no status outline. Laid down pixel by pixel in a few steps of strength, on a sheet of its own.
 import { game, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import { keptWeapon } from '../logic/saintGear';
 import type { Hero } from '../logic/types';
-import { g, px } from './gfx';
+import { g } from './gfx';
+import { pixel } from './pix';
 import { GHOST } from './heroOutfit';
 import { aim, floorOf, handOf, inside, leftOf, middle, swordAt, type Key, type Reach } from './swordCards';
 import { clockOf, keyAt, lineOf, type Stroke } from './swordPose';
@@ -106,14 +107,26 @@ export function trailNow(h: Hero): Trail | null {
   return { cells };
 }
 
+/** The light as two pictures, behind the body and before it, each put on in one piece: some 200 rows of blocks a frame otherwise (BACKLOG 188, 241). Made once, before the first fight. */
+interface Sheet { c: HTMLCanvasElement; img: ImageData; data: Uint32Array }
+let sheets: [Sheet, Sheet] | null = null;
+function sheet(): Sheet {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const img = c.getContext('2d')!.createImageData(W, H); return { c, img, data: new Uint32Array(img.data.buffer) };
+}
+/** Puts the cells of one side on its sheet and the sheet on the picture. */
+function lay(T: Trail, far: boolean): void {
+  const { c, img, data } = sheets![far ? 0 : 1]; let x0 = W, x1 = -1, y0 = H, y1 = -1; data.fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W; x++, i++) {
+    const v = T.cells[i]; if (!v || (v >= FAR) !== far) continue;
+    data[i] = ((pixel(COLS[(v >> 4) & 15]) & 0xffffff) | (Math.round((v & 15) / STEPS * 255) << 24)) >>> 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
+  }
+  if (x1 < 0) return; const w = x1 - x0 + 1, h = y1 - y0 + 1, sm = g.imageSmoothingEnabled;
+  c.getContext('2d')!.putImageData(img, 0, 0, x0, y0, w, h); g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, w, h, x0 - OX, y0 - OY, w, h); g.imageSmoothingEnabled = sm;
+}
+
 /** Draws the part of the light behind the body (`far`), or before it, feet at (sx, sy). */
 export function drawTrail(h: Hero, sx: number, sy: number, far: boolean): void {
-  if (!lineOf(h)) return; const T = trailNow(h);
-  g.save(); g.translate(sx, sy); g.scale(h.face, 1); const a0 = g.globalAlpha;
-  if (T) for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W;) {
-    const c = T.cells[i + x]; if (!c || (c >= FAR) !== far) { x++; continue; }
-    let n = 1; while (x + n < W && T.cells[i + x + n] === c) n++;
-    g.globalAlpha = a0 * (c & 15) / STEPS; px(x - OX, y - OY, n, 1, COLS[(c >> 4) & 15]); x += n;
-  }
-  g.globalAlpha = a0; drawMarks(h, far); g.restore();
+  sheets ??= [sheet(), sheet()]; if (!lineOf(h)) return; const T = trailNow(h);
+  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); drawMarks(h, far); g.restore();
 }
