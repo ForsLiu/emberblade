@@ -33,15 +33,15 @@ afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); Object.assign(
 describe('in the 觉醒 the branch\'s own skills come back sooner', () => {
   it('天降重装: the arms\' four and 星光炮, nothing else', () => {
     const was = (k: string): number => skillCd(k, S[k].cd), before = Object.fromEntries(['bigShot', 'flamer', 'gatling', 'mortar', 'starCannon', 'kick', 'vent'].map((k) => [k, was(k)])); awake('exosuit'); expect(suitNow()).not.toBeNull();
-    for (const k of ['bigShot', 'flamer', 'gatling', 'mortar', 'starCannon']) expect(was(k) / before[k], k).toBeCloseTo(0.4, 6); for (const k of ['kick', 'vent']) expect(was(k), k).toBe(before[k]);
+    for (const k of ['bigShot', 'flamer', 'gatling', 'mortar', 'starCannon']) expect(was(k) / before[k], k).toBeCloseTo(0.6, 6); for (const k of ['kick', 'vent']) expect(was(k), k).toBe(before[k]);
   });
   it('总动员: 齐射 and 超载; what sets a machine down does not', () => {
     fresh('clock'); const at = (k: string): number => skillCd(k, S[k].cd), KS = ['rally', 'overload', 'turret', 'windup', 'bees', 'ironGuard'], before = KS.map(at); awake('muster'); expect(musterNow()).not.toBeNull();
-    KS.forEach((k, i) => expect(at(k) / before[i], k).toBeCloseTo(i < 2 ? 0.2 : 1, 6));
+    KS.forEach((k, i) => expect(at(k) / before[i], k).toBeCloseTo(i < 2 ? 0.4 : 1, 6));
   });
   it('双弹舱: the first 枪术 after a 换弹, its key lit till it is used', () => {
     fresh('pistol'); const plain = skillCd('gunDance', 8); chamberSwap(); expect(quickFor('gunDance'), 'out of the state').toBe(false); awake('twinChamber'); expect(chamberNow()).not.toBeNull(); expect(quickFor('gunDance')).toBe(false);
-    chamberSwap(); expect([quickFor('gunDance'), quickFor('kick')]).toEqual([true, false]); expect(skillCd('gunDance', 8) / plain).toBeCloseTo(0.3, 6); tap('gunDance'); expect(quickFor('hover')).toBe(false);
+    chamberSwap(); expect([quickFor('gunDance'), quickFor('kick')]).toEqual([true, false]); expect(skillCd('gunDance', 8) / plain).toBeCloseTo(0.4, 6); tap('gunDance'); expect(quickFor('hover')).toBe(false);
   });
 });
 

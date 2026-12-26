@@ -366,10 +366,7 @@ function checkAwake(res: Result): void {
   // BACKLOG 122: 完美格挡 in that trip, recorded here (BACKLOG 139: the three-branch average ≥ 1, playthroughM5.ts)
   console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}的完美格挡：${post.map((r) => r.guard.perfect).join(' ')}（平均 ${mean(post.map((r) => r.guard.perfect)).toFixed(2)}，格挡住 ${mean(post.map((r) => r.guard.held)).toFixed(2)}）`);
   for (const s of through(res)) expect.soft(post.filter((r) => r.seed === s).length, `${tag}seed ${s} replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(1);
-  // (BACKLOG 228: known to fall short for the 枪手, whose 觉醒 changes what a skill does more than which are used: 242 has to bring it there)
-  const moved = tvd(useDist(pre), useDist(post));
-  if (CLS === 'gunner' && moved < 0.25) console.log(`已知问题（BACKLOG 242）：${tag}觉醒前后技能使用的总变差 ${moved.toFixed(3)}，要 ≥ 0.25；伤害来源的总变差 ${tvd(dmgDist(pre), dmgDist(post)).toFixed(3)}，觉醒状态里的技能使用和平时比 ${tvd(useDist(pre), reactDist(post)).toFixed(3)}`);
-  else expect.soft(moved, `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
+  expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
   // the chain length swings from run to run (剑圣 36% and 10%): that or the direct hits a second, and the chain length for two branches (crossCh2; BACKLOG 232)
   const h0 = hitsPerSec(pre), h1 = hitsPerSec(post);
   expect.soft(Math.max(chainMoved(res), Math.abs(h1 - h0) / h0), `${tag}mean chain length or direct hits a second differ ≥ 15% (${comboAvg(pre).toFixed(2)} → ${comboAvg(post).toFixed(2)}, ${h0.toFixed(2)} → ${h1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);

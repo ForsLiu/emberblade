@@ -61,6 +61,7 @@ describe('the 解放 is worth its press (BACKLOG 242)', () => {
   const avg = (xs: number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length, OFF = [40, 60, 80, 100];
   for (const b of ['cannon', 'clock', 'pistol'] as const) for (const [n, size] of [[1, 'boss'], [5, 'mob']] as const) it(`${b}, ${n} ${size}`, () => {
     const without = avg(OFF.map((x) => deal(b, n, size, null, x))), at = [3, 10, 18].map((r) => avg(OFF.map((x) => deal(b, n, size, r, x))) / without);
+    if (process.env.SAY) console.log(b, n, size, avg(at).toFixed(3), at.map((x) => x.toFixed(2)).join(' '), Math.round(without));
     expect(avg(at), at.map((x) => x.toFixed(2)).join(' ')).toBeGreaterThanOrEqual(1);
   });
 });

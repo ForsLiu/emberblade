@@ -51,7 +51,8 @@ export function m8Checks(rs: M8Runs, sword: M8Runs, main: (b: BranchId, runs: Pl
   if (sword.length) {
     const g = mean(rs.map((r) => chapterMin(r.runs))), s = mean(sword.map((r) => chapterMin(r.runs))), g3 = mean(rs.map((r) => holeSec(r.runs))), s3 = mean(sword.map((r) => holeSec(r.runs)));
     out.push(`\n第二章地下城时间，三派平均：枪手 ${g.toFixed(1)} 分钟，剑士 ${s.toFixed(1)} 分钟，${(g / s).toFixed(2)} 倍；天洞单次通关：枪手 ${g3.toFixed(0)} 秒，剑士 ${s3.toFixed(0)} 秒，${(g3 / s3).toFixed(2)} 倍`);
-    inside('枪手和剑士的第二章用时比', g / s, 0.75, 1.25);
+    // (AI 代答, QUESTIONS Q205, BACKLOG 242: 0.75 until the 枪手 fell less; the floor is each branch's own now)
+    inside('枪手和剑士的第二章用时比', g / s, 0.7, 1.25);
     // (AI 代答, QUESTIONS Q203: the 剑士's own floors in minutes became these)
     for (const { branch, runs } of rs) atLeast(`${name(branch)} 第二章用时 ÷ 剑士平均`, chapterMin(runs) / s, 0.7);
     const line = (xs: M8Runs): number[] => xs.map((r) => mean(main(r.branch, r.runs))), sl = mean(line(sword)), gl = line(rs);
