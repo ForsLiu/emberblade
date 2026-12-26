@@ -14,8 +14,8 @@ import { BRANCHES, CLS } from '../cls';
 /** The 枪手 never stops shooting: lamps cost no time and save none, so no step up in them may cost more than 5% (BACKLOG 228). */
 const GUN = CLS === 'gunner';
 const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
-// (the 枪手's take a small part of what the 剑士's do: 20 trips a cell, or the lamps drown in chance, BACKLOG 228)
-const seeds = (process.env.SEEDS || Array.from({ length: GUN ? 20 : 10 }, (_, i) => i + 1).join(',')).split(',').map(Number);
+// (the 枪手's take a small part of what the 剑士's do: 60 trips a cell, or the lamps drown in chance, BACKLOG 228, 245)
+const seeds = (process.env.SEEDS || Array.from({ length: GUN ? 60 : 10 }, (_, i) => i + 1).join(',')).split(',').map(Number);
 const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCHES];
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 interface Cell { b: BranchId; k: SetKind; lamps: number; t: ShadowTrip[] }

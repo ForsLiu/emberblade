@@ -133,10 +133,10 @@ describe('a boss that stops to talk', () => {
 describe('the bots and the words', () => {
   it('the bots open it for a boss or a crowd, and put the colossus together with four out or the state nearly over', () => {
     for (const k of Object.keys(S)) hero().cds[k] = 99; hero().cds.muster = 0; if (!save.bar.includes('muster')) save.bar[13] = 'muster'; foe(380); expect(gunPick(hero())).toBeNull(); foe(400); foe(420); expect(gunPick(hero())).toBe('muster');
-    cast('muster'); expect(gunPick(hero())).toBeNull(); awakeNow()!.left = 6; expect(gunPick(hero())).toBe('muster'); awakeNow()!.left = 20; cast('bees'); cast('turret'); for (const k of ['bees', 'turret']) hero().cds[k] = 99; for (const q of machinesOut()) q.next = 9; expect(gunPick(hero())).toBe('muster'); awakeNow()!.released = true; expect(gunPick(hero())).toBeNull();
+    cast('muster'); expect(gunPick(hero())).toBeNull(); awakeNow()!.left = 6; expect(gunPick(hero())).toBe('muster'); awakeNow()!.left = 20; cast('bees'); run(0.1); cast('turret'); for (const k of ['bees', 'turret']) hero().cds[k] = 99; for (const q of machinesOut()) q.next = 9; expect(gunPick(hero())).toBe('muster'); awakeNow()!.released = true; expect(gunPick(hero())).toBeNull();
   });
   it('the skill page says what docs/STORY.md says', () => {
-    const l = skillInfo('muster')!.lines.map((q) => q.text); expect(l).toEqual(expect.arrayContaining(['零件从背包里飞出来，全员开工。', '场上的机械发条不走。', '离得近的机械之间连着电弧。', '每放一个技能，电弧亮一次。', '每放一个技能，多一个小发条兵。', '完美格挡时，机械朝它打一轮。', '总装巨像：机械越多，砸得越重。', '觉醒里再按一次：解放「总装巨像」。']));
+    const l = skillInfo('muster')!.lines.map((q) => q.text); expect(l).toEqual(expect.arrayContaining(['零件从背包里飞出来，全员开工。', '场上的机械发条不走。', '松着的照旧慢，滚过去上满。', '离得近的机械之间连着电弧。', '每放一个技能，电弧亮一次。', '每放一个技能，多一个小发条兵。', '完美格挡时，机械朝它打一轮。', '总装巨像：机械越多，砸得越重。', '觉醒里再按一次：解放「总装巨像」。']));
     expect(skillInfo('muster')!.parts.map((p) => p.part)).toEqual(['小发条兵', '电弧', '落地', '巨像']);
   });
 });

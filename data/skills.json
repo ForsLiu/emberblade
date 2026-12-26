@@ -451,7 +451,7 @@
     "name": "总动员", "abbr": "动员", "desc": "零件从背包里飞出来，全员开工。", "school": "clock", "cls": "gunner", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "muster": {
-      "cd": 0.35, "fast": ["rally", "overload"], "near": 150, "links": 2, "arc": {"half": 14, "top": 70, "show": 0.15, "hit": {"mult": 0.05, "knock": 10, "stun": 0.2, "stop": 0, "flash": 0.04}},
+      "cd": 0.35, "fast": ["rally", "overload"], "near": 150, "links": 2, "arc": {"half": 14, "top": 70, "show": 0.15, "hit": {"mult": 0.08, "knock": 10, "stun": 0.2, "stop": 0, "flash": 0.04}},
       "small": {"r": 34, "yScale": 0.35, "top": 50, "mult": 0.2, "knock": 40, "stun": 0.3, "stop": 0.02},
       "windups": 2, "row": 16, "bees": 3, "land": {"r": 46, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.04}, "back": 0.12}},
     "unleash": {"name": "总装巨像", "abbr": "巨像", "dur": 0.8, "armor": [0, 0.8], "inv": null, "colossus": {

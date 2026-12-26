@@ -54,7 +54,7 @@ describe('旋翼蜂', () => {
     m.hp = 1e9; const before = runStats().moves.bees.dmg; for (let i = 0; i < 60; i++) { strike(m); tick(STEP); } expect((runStats().moves.bees.dmg - before) / two).toBeCloseTo(1 / B.every, -0.5); expect((runStats().moves.bees.dmg - before) / two).toBeLessThanOrEqual(Math.ceil(1 / B.every));
   });
   it('a roll winds them wherever they are on their ring; not while their spring is fuller than it would get', () => {
-    cast('bees'); const [a, b] = machinesOut(); a.left = 1; b.left = B.life; press('roll'); run(0.1); expect([a.loose, b.loose]).toEqual([1, 0]); expect(a.life).toBeCloseTo(B.life * 0.7, 6);
+    cast('bees'); const [a, b] = machinesOut(); a.left = 1; b.left = B.life; foe(hero().x + 60); press('roll'); run(0.1); expect([a.loose, b.loose]).toEqual([1, 0]); expect(a.life).toBeCloseTo(B.life * DEFAULT_DATA.branches.clock.core!.wind!.loose, 6);
   });
 });
 

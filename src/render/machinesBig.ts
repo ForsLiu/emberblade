@@ -10,7 +10,7 @@ const HULL = '#8f6d40', BRASS = '#b08d57', BRASS_DK = '#7a5c34', BRASS_LT = '#e0
 
 /** 旋翼蜂, 8 px: a flat body, rotors too fast to see, a thin gun barrel for a tail that it turns on whom it shoots; it nods as it flies. */
 export function drawBee(q: Machine, tired: boolean): void {
-  g.translate(0, -Math.round(q.z)); const age = q.shot ? game.atime - q.shot.at : 9, a = g.globalAlpha, f = Math.floor(q.t * 40) % 2;
+  g.translate(0, -Math.round(q.z)); const age = q.shot ? game.atime - q.shot.at : 9, a = g.globalAlpha, f = Math.floor(q.go * 40) % 2;
   if (q.dive !== null) g.rotate(0.5); else if (tired && Math.floor(q.t * 5) % 3 === 0) g.translate(0, 1);
   g.globalAlpha = a * 0.55; px(-7 + f, -6, 7, 1, STAR); px(1 - f, -6, 7, 1, STAR); g.globalAlpha = a * 0.3; px(-8, -5, 16, 1, BRASS_LT); g.globalAlpha = a; // the blur of the blades
   px(0, -5, 1, 2, IRON); px(-4, -3, 8, 4, BRASS); px(-4, -3, 8, 1, BRASS_LT); px(-3, 1, 6, 1, BRASS_DK); px(-1, -2, 2, 2, GOLD); px(-1, -2, 1, 1, STAR);
@@ -30,7 +30,7 @@ export function drawGuard(q: Machine, tired: boolean, key: (x: number, y: number
   const M = q.M.kind === 'guard' ? q.M : null; if (!M) return;
   const s = Math.floor(q.ran / 9) % 4, a = s === 0 ? 4 : s === 2 ? -4 : 0, up = s % 2, sink = tired && Math.floor(q.t * 5) % 3 ? 1 : 0, rise = Math.max(0, Math.round((1 - q.t / 0.2) * 14));
   // the arms: hanging; flung out, then closing; both fists up, then down
-  const sway = 0.05 * Math.sin(q.t * 2); let near = sway, far = -sway, long = 1, lean = 0;
+  const sway = 0.05 * Math.sin(q.go * 2); let near = sway, far = -sway, long = 1, lean = 0;
   if (q.grab) { // one flung out low, one high, then both shut in front of it
     const t = q.grab.t, w = M.grab.wind; if (t < w) { const u = t / w; near = 0.55 * u; far = 1.5 * u; long = 1 + 0.9 * u; lean = 3 * u; } else { const u = clamp((t - w) / M.grab.time, 0, 1); near = 0.55 + 0.4 * u; far = 1.5 - 0.42 * u; long = 1.9 - 0.8 * u; lean = 3 - 4 * u; }
   } else if (q.fist !== null) { near = 1.7; far = 1.85; lean = -2; } else if (q.volley) { near = 0.5; far = 0.7; lean = 4; }
@@ -40,7 +40,7 @@ export function drawGuard(q: Machine, tired: boolean, key: (x: number, y: number
   arm(14, -30, far, long, true);
   px(-12, -36, 24, 27, DARK); px(-11, -35, 22, 25, HULL); px(-11, -35, 22, 3, BRASS); px(-11, -35, 4, 25, BRASS); px(7, -32, 4, 22, BRASS_DK); px(-11, -12, 22, 2, BRASS_DK); // a barrel of a body
   px(-11, -27, 22, 1, WOOD_DK); for (const u of [-9, -4, 1, 6]) px(u, -29, 1, 1, STAR); // a seam and its rivets
-  const hot = 0.7 + 0.3 * Math.sin(q.t * 9), al = g.globalAlpha; px(-5, -25, 13, 12, DARK); g.globalAlpha = al * (tired ? hot * 0.5 : 1); px(-4, -24, 11, 10, FIRE); px(-3, -20 - Math.round(hot * 2), 9, 6 + Math.round(hot * 2), LAMP); px(0, -18, 4, 4, GOLD); g.globalAlpha = al; for (const u of [-2, 1, 4]) px(u, -25, 1, 12, DARK); // the furnace and its bars
+  const hot = 0.7 + 0.3 * Math.sin(q.go * 9), al = g.globalAlpha; px(-5, -25, 13, 12, DARK); g.globalAlpha = al * (tired ? hot * 0.5 : 1); px(-4, -24, 11, 10, FIRE); px(-3, -20 - Math.round(hot * 2), 9, 6 + Math.round(hot * 2), LAMP); px(0, -18, 4, 4, GOLD); g.globalAlpha = al; for (const u of [-2, 1, 4]) px(u, -25, 1, 12, DARK); // the furnace and its bars
   px(-1, -32, 4, 3, GOLD); px(0, -31, 2, 1, STAR); // its heart
   px(-6, -47, 13, 12, DARK); px(-5, -46, 11, 10, IRON); px(-5, -46, 11, 2, '#8a8a9c'); px(-7, -38, 15, 3, BRASS_DK); px(0, -43, 6, 3, DARK); px(1, -42, 4, 1, tired ? BRASS_DK : LAMP); // a small head, one slit for its eyes
   arm(-13, -29, near, long, false); px(-19, -37, 12, 8, DARK); px(-18, -36, 10, 6, BRASS_DK); px(-18, -36, 10, 2, BRASS_LT);

@@ -23,7 +23,7 @@ import { heatNow, redOf, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
-import { machinesOut, machinesUp, runsLow, woundTo } from './machines';
+import { machinesOut, machinesUp, springLeft, windable, woundTo } from './machines';
 import { heroAmmo, ammoSpec, kindsNow } from './ammo';
 import { chamberNow, kindsUsed, quickOn } from './chamber';
 import { aimSwap, sinceSwap } from './swap';
@@ -175,10 +175,10 @@ function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: numbe
   act('roll', away && !wall ? -dir : dir); return true;
 }
 
-/** 上发条 (BACKLOG 208): the nearest 炮台 about to run down within branches.json `bot.wind` px that a roll would take out of its last seconds (a spring gone too loose is let run out), as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
+/** 上发条 (BACKLOG 208, 245): the nearest 炮台 or 铁卫 that can be wound now (an enemy by it), under branches.json `bot.wind.left` of its spring and within `far` px (a spring gone too loose is let run out), as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
 function runDown(h: Hero): { dx: number; dy: number; one: boolean } | null {
-  const C = branchData()?.core?.wind, far = branchData()?.bot?.wind; if (!C || !far || h.backCd > 0 || h.z > 0) return null;
-  const q = machinesUp().filter((m) => m.M.kind === 'turret' && runsLow(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
+  const C = branchData()?.core?.wind, B = branchData()?.bot?.wind; if (!C || !B || h.backCd > 0 || h.z > 0) return null;
+  const q = machinesUp().filter((m) => (m.M.kind === 'turret' || m.M.kind === 'guard') && springLeft(m) < B.left && windable(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= B.far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
   const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y, reach = windFar(C.reach); // 钥匙串 2 件 (BACKLOG 222)
   return { dx, dy, one: Math.abs(dy) <= reach * 0.7 && Math.abs(dx) <= (b - a) * v + reach * 0.6 };
 }

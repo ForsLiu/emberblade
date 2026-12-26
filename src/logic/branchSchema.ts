@@ -54,8 +54,10 @@ export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life:
  */
 export const HeatCore = z.object({ max: num.positive(), per: num.min(0), wait: num.min(0), cool: num.positive(), lock: num.positive(), half: num.positive(), haze: num.positive(), warn: num.positive() }).strict()
   .refine((h) => h.haze <= h.warn && h.warn < h.max, '热量要 haze ≤ warn < max');
-/** 发条师's 上发条 (BACKLOG 208, logic/machines.ts): a 后跳 or 前滚翻 within `reach` px of a machine winds it full, its spring × `loose` of what it was; it works × `rate` as fast for `time` s. */
-export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0) }).strict();
+/** 发条师's 上发条 (BACKLOG 208, logic/machines.ts): a 后跳 or 前滚翻 within `reach` px of a machine winds it full, its spring × `loose` of what it was; it works × `rate` as fast for `time` s.
+ * BACKLOG 245: how fast it works by how much of its spring is left (`pace`: none, half, all of it; evenly in between), and only one with an enemy within `near` px (to its body's edge) is wound; in 总动员 one with less than `ask` of its spring shows it wants to be. */
+export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0), pace: z.tuple([num.positive(), num.positive(), num.positive()]), near: num.positive(), ask: prob }).strict()
+  .refine((w) => w.pace[0] < w.pace[1] && w.pace[1] < w.pace[2], '越松越慢：pace 要从小到大');
 /**
  * 双枪客's 双枪 (BACKLOG 209, logic/gunner.ts): `mag` shots in the two 弹巢; 点射, 连射 and 重弹 fire two bullets of `mult` each, `gap` s
  * apart, `stop` s of hit-stop each; 快枪's are × `fan` each; `moveAtk` the share of walking speed kept while shooting; a bullet deals `up` more to an enemy within `near` px.
@@ -75,10 +77,10 @@ export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: 
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own
  * number, not a game cap) or the oldest has under `refresh` s left. Each skill's own numbers are its `bot` (data/skills.json).
  * 重炮手 (BACKLOG 207): it shoots from `stand` px off, and lets the heat out from `vent` on. 发条师 (BACKLOG 208): 齐射 with
- * `rally` machines out or more; a machine about to run down within `wind` px is rolled past.
+ * `rally` machines out or more; a machine within `wind.far` px with less than `wind.left` of its spring left is rolled past.
  * 双枪客 (BACKLOG 209): changes bullets every `every` s at most, by who is within `far` px: `crowd` in a row (`row` px off it) or in a bunch, some apart, one big one.
  */
-export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: num.positive().optional(),
+export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: z.object({ far: num.positive(), left: prob }).strict().optional(),
   ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2), hurt: num.min(0).max(1) }).strict().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),

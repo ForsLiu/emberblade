@@ -1,7 +1,7 @@
 // 发条师's machines (BACKLOG 205, docs/ART.md 机械): brass and brown wood, a wind-up key turning on the back, a point of star
 // gold on the chest. They take no hits, so no outline; over the hero at most four tenths solid, as any summon (render/summons.ts).
 // 发条师 (BACKLOG 208): 上发条, a loosened spring, its last seconds, 齐射's target over a head, the little row on the HUD. 火焰喷射器's tongue of fire is here too: over the crowd.
-import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, windable, woundTo, type Machine } from '../logic/machines';
+import { asksWind, BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, windable, woundTo, type Machine } from '../logic/machines';
 import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
 import { flight } from './muster';
 import { legsOn, mitesNow, springK, type Mite } from '../logic/clockGear';
@@ -24,18 +24,18 @@ export const machineRows = (): Machine[] => [...machinesOut()].sort((a, b) => a.
 
 /** Three turns of the key take this long as it is wound, s. */
 const WOUND = 0.45;
-/** The clock its body moves by: in its last seconds it goes in jerks, slower and slower. */
-const ticks = (q: Machine): number => (runsLow(q) ? Math.floor(q.t * 5) / 7 : q.t);
+/** The clock its body moves by, its own: slower and slower as the spring loosens (BACKLOG 245); in its last seconds it goes in jerks. */
+const ticks = (q: Machine): number => (runsLow(q) ? Math.floor(q.t * 5) / 7 : q.go);
 /** Rectangles [x, y, w, h, colour] with one dark edge round them all: a machine must be found among brown posts and belts (BACKLOG 227). */
 type Rect = readonly [number, number, number, number, string];
 function edged(l: readonly Rect[]): void { for (const [x, y, w, h] of l) px(x - 1, y - 1, w + 2, h + 2, DARK); for (const [x, y, w, h, c] of l) px(x, y, w, h, c); }
 /** The key on its back, turning (a wide bow, then edge on): spun three times round as it is wound; the looser the spring, the more it hangs askew and the longer the end of it hangs out;
  * running down it stops and goes. It glints while a roll past would wind it; 发条工坊 3 件's is ivory and a size bigger (BACKLOG 227). */
 function key(x: number, y: number, q: Machine): void {
-  const age = game.atime - q.wound, u = (q.t * 1.6) % 1, a = age < WOUND ? (age / WOUND) * Math.PI * 6 : runsLow(q) ? (Math.floor(q.t * 1.6) + Math.min(1, u * 4)) * 1.1 : q.t * 5, long = springK() > 1, far = long ? 4 : 3;
+  const age = game.atime - q.wound, u = (q.t * 1.6) % 1, a = age < WOUND ? (age / WOUND) * Math.PI * 6 : runsLow(q) ? (Math.floor(q.t * 1.6) + Math.min(1, u * 4)) * 1.1 : q.go * 5, long = springK() > 1, far = long ? 4 : 3;
   for (let i = 0; i < Math.min(4, q.loose) * 2; i++) px(x + 2 + (i % 2) * 2, y + 3 + i, 2, 1, i % 2 ? IRON_LT : STAR); // the end of the spring, a coil longer each time
   g.save(); if (q.loose) { g.translate(x + 3, y + 1); g.rotate(-0.22 * Math.min(4, q.loose)); g.translate(-x - 3, -y - 1); }
-  const w = Math.abs(Math.cos(a)); px(x + 2, y + 1, 3, 1, BRASS_DK); const h = Math.max(1, Math.round(w * far)); px(x - 1, y - h, 4, h * 2 + 3, DARK); px(x, y + 1 - h, 2, h * 2 + 1, legionNow() && windable(q) && Math.sin(q.t * 7) > 0.2 ? STAR : long ? IVORY : BRASS_LT); if (h > 1) px(x, y + 1, 1, 1, DARK); if (age < WOUND) { const c = g.globalAlpha; g.globalAlpha = c * 0.5; px(x - 1, y - 3, 4, 9, GOLD); g.globalAlpha = c; } g.restore();
+  const w = Math.abs(Math.cos(a)); px(x + 2, y + 1, 3, 1, BRASS_DK); const h = Math.max(1, Math.round(w * far)); const lit = legionNow() > 0 && windable(q) && Math.sin(q.t * 7) > 0.2; if (lit) px(x - 3, y - h - 2, 8, h * 2 + 7, GOLD); /* a ring of gold round it: an ivory key alone glints unseen (BACKLOG 245) */ px(x - 1, y - h, 4, h * 2 + 3, DARK); px(x, y + 1 - h, 2, h * 2 + 1, lit ? STAR : long ? IVORY : BRASS_LT); if (h > 1) px(x, y + 1, 1, 1, DARK); if (age < WOUND) { const c = g.globalAlpha; g.globalAlpha = c * 0.5; px(x - 1, y - 3, 4, 9, GOLD); g.globalAlpha = c; } g.restore();
 }
 /** 发条兵, 16 px: a barrel on two short legs, rocking as it runs, a lit fuse on its head, both hands held out. */
 function drawRunner(q: Machine): void {
@@ -118,7 +118,7 @@ export function drawMachineKeys(cam: number): void {
     if (age < WOUND) {
       const w = Math.max(1, Math.round(Math.abs(Math.cos((age / WOUND) * Math.PI * 3)) * 5)), y = top - 26 - Math.round(Math.sin((age / WOUND) * Math.PI) * 3);
       px(x - w - 1, y - 1, w * 2 + 3, 9, DARK); px(x - 1, y + 6, 4, 9, DARK); px(x - w, y, w * 2 + 1, 7, BRASS_LT); px(x - w, y, w * 2 + 1, 1, STAR); if (w > 2) { px(x - w + 1, y + 2, w - 1, 3, DARK); px(x + 1, y + 2, w - 1, 3, DARK); } px(x, y + 7, 2, 7, '#c9a24a'); px(x + 2, y + 11, 2, 2, '#c9a24a');
-    } else if (runsLow(q) && q.hop === null) {
+    } else if (asksWind(q) && q.hop === null) {
       const u = (q.t * 1.6) % 1, w = u < 0.25 ? 1 : 2, y = top - 11; if (u > 0.85) continue;
       px(x - w - 1, y - 1, w * 2 + 3, 6, DARK); px(x - 1, y + 4, 3, 5, DARK); px(x - w, y, w * 2 + 1, 4, FIRE); if (w > 1) { px(x - 1, y + 1, 1, 2, DARK); px(x + 1, y + 1, 1, 2, DARK); } px(x, y + 4, 1, 4, FIRE); px(x + 1, y + 6, 1, 1, FIRE);
     }
@@ -168,10 +168,10 @@ export function drawMachinesHud(x: number, y: number): { n: number; shown: numbe
   const n = legionAll(), all = machinesOut().filter((q) => !q.gear).slice(0, SHOWN); if (!n) return null;
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
-    const u = x + i * 8.5, low = runsLow(q), full = !!q.joined || !!musterNow(); /* 总动员: none runs down */ const to = q.stay ? 0 : woundTo(q) / q.M.life; cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
+    const u = x + i * 8.5, low = asksWind(q), full = !!q.joined, still = !!musterNow(); /* 总动员: none runs down, each stays as loose as it was (BACKLOG 245) */ const to = q.stay ? 0 : woundTo(q) / q.M.life; cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
     R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
     ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') rect(low && (q.t * 1.6) % 1 < 0.5 ? FIRE : j < 2 ? '#f0d38a' : '#c9a24a', (u + c) * S, (y + j) * S, 1.02 * S, 1.02 * S); }); flush(cx);
-    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, full ? 7 : 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : full ? GOLD : '#c9a24a');
+    R(u, y + 7.7, full ? 7 : 7 * Math.min(1, q.life / q.M.life), 1.2, '#4a5480'); /* as long as it was last wound: full of that is full speed (BACKLOG 245) */ R(u, y + 7.7, full ? 7 : 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : full || still ? GOLD : '#c9a24a');
     if (!full && q.left > q.M.life && !low) { const w = 7 * Math.min(1, q.left / q.M.life - 1); R(u + 7 - w, y + 7.7, w, 1.2, IVORY); } // what 发条工坊 3 件 winds it past its own spring
     if (!full && to > 0 && windable(q)) R(u + Math.min(6.2, 7 * to), y + 7.1, 0.8, 2.4, STAR); cx.globalAlpha = 1; // a roll past now winds it as far as this (BACKLOG 227)
   });
