@@ -49,7 +49,7 @@ describe('whose, when, what they say', () => {
     for (const b of ['blood', 'rune', 'saint'] as const) for (let s = 1; s < 30; s++) for (const d of [1, 2, 3, 4]) { const now = drawOffer(s, d, [], b, all); const keep = W.D.well.boons; W.D.well.boons = Object.fromEntries(Object.entries(keep).filter(([id]) => !Object.values(OWN).flat().includes(id))) as typeof keep; expect(drawOffer(s, d, [], b, all)).toEqual(now); W.D.well.boons = keep; }
   });
   it('their words are STORY.md\'s', () => {
-    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], FILL: Record<string, Record<string, string>> = { embers: { '{秒}': '3', '{倍率}': '45' }, backfire: { '{倍率}': '250' }, spareParts: { '{留}': '8', '{秒}': '2' }, tighten: { '{百分比}': '50' }, topUp: { '{次数}': '6', '{倍率}': '40' }, partingShot: { '{个数}': '3', '{倍率}': '60' } };
+    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], FILL: Record<string, Record<string, string>> = { embers: { '{秒}': '3', '{倍率}': '45' }, backfire: { '{倍率}': '400' }, spareParts: { '{留}': '8', '{秒}': '1' }, tighten: { '{百分比}': '80', '{秒}': '2' }, topUp: { '{次数}': '6', '{倍率}': '60' }, partingShot: { '{个数}': '3', '{倍率}': '80' } };
     for (const [b, ids] of Object.entries(OWN)) for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => FILL[id][m])); }
   });
 });
@@ -62,17 +62,17 @@ describe('重炮手', () => {
     }
     fresh('cannon', ['embers']); cast('vent'); game.dojo = null; enterRoom(0); expect(boonGn.embers).toHaveLength(0);
   });
-  it('压膛: the moment the heat locks, a blast of 90 px, 2.5, that throws them off; once a lock; without it, not', () => {
+  it('压膛: the moment the heat locks, a blast of 90 px, 4, that throws them off; once a lock; without it, not', () => {
     for (const on of [true, false]) { fresh('cannon', on ? ['backfire'] : []); const back = foe(-70), out = foe(-130); back.km = 1; setHeat(99); const x = back.x; cast('bigShot'); expect(lost(back) > 0).toBe(on); expect(back.x < x).toBe(on); expect(lost(out)).toBe(0); expect(t('backfire')).toEqual({ n: on ? 1 : 0, dmg: lost(back) }); }
-    expect(isExtra(NAME('backfire'))).toBe(true); expect(WB.backfire).toMatchObject({ r: 90, mult: 2.5, knock: 160 });
+    expect(isExtra(NAME('backfire'))).toBe(true); expect(WB.backfire).toMatchObject({ r: 90, mult: 4, knock: 160 });
   });
 });
 
 describe('发条师', () => {
-  it('备件: a machine whose spring ran out leaves a cog; walked up to, every machine skill is 2 s sooner, no other; too late, gone', () => {
+  it('备件: a machine whose spring ran out leaves a cog; walked up to, every machine skill is 1 s sooner, no other; too late, gone', () => {
     for (const on of [true, false]) {
       fresh('clock', on ? ['spareParts'] : []); cast('turret'); machinesOut()[0].left = STEP; tick(STEP); expect(boonGn.cogs).toHaveLength(on ? 1 : 0); if (!on) continue;
-      h().x = 100; steps(0.6); expect(boonGn.cogs).toHaveLength(1); Object.assign(h().cds, { turret: 5, bees: 1, kick: 2.5, rally: 4 }); h().x = boonGn.cogs[0].x + 20; tick(STEP); expect(boonGn.cogs).toHaveLength(0); expect(h().cds.turret).toBeCloseTo(3, 1); expect(h().cds.bees).toBe(0); expect(h().cds.kick).toBeCloseTo(2.5, 1); expect(h().cds.rally).toBeCloseTo(4, 1); expect(t('spareParts').n).toBe(1);
+      h().x = 100; steps(0.6); expect(boonGn.cogs).toHaveLength(1); Object.assign(h().cds, { turret: 5, bees: 0.8, kick: 2.5, rally: 4 }); h().x = boonGn.cogs[0].x + 20; tick(STEP); expect(boonGn.cogs).toHaveLength(0); expect(h().cds.turret).toBeCloseTo(4, 1); expect(h().cds.bees).toBe(0); expect(h().cds.kick).toBeCloseTo(2.5, 1); expect(h().cds.rally).toBeCloseTo(4, 1); expect(t('spareParts').n).toBe(1);
     }
     fresh('clock', ['spareParts']); cast('turret'); machinesOut()[0].left = STEP; tick(STEP); h().x = 60; steps(WB.spareParts.life - 0.3); expect(boonGn.cogs).toHaveLength(1); steps(0.4); expect(boonGn.cogs).toHaveLength(0); expect(t('spareParts').n).toBe(0);
   });
@@ -80,10 +80,10 @@ describe('发条师', () => {
     fresh('clock', ['spareParts']); foe(200); press('windup'); steps(1.6); expect(dmg('windup')).toBeGreaterThan(0); expect(boonGn.cogs).toHaveLength(1);
     fresh('clock', ['spareParts']); cast('turret'); press('windup'); steps(0.3); h().x = 700; press('overload'); steps(0.6); expect(boonGn.cogs).toHaveLength(1);
   });
-  it('拧紧: a machine rolled past fires a 齐射 round at once at half its strength, counted as its own, breaking nothing; without it, not', () => {
+  it('拧紧: a machine rolled past fires a 齐射 round at once at 0.8 of its strength, counted as its own, breaking nothing; without it, not', () => {
     const R = S.rally.rally!, big = (): void => { W.D.skills.rally.rally!.turret.mult *= 10; } /* the rounding not to show */, roll = (on: boolean): Mon => { fresh('clock', on ? ['tighten'] : []); big(); cast('turret'); const q = machinesOut()[0], m = foe(200); Object.assign(q, { left: 3, x: h().x + 20, y: h().y }); press('roll'); steps(1); expect(q.loose).toBe(1); return m; };
     const m = roll(true); expect(t('tighten').n).toBe(1); expect(lost(m)).toBe(t('tighten').dmg); expect(dmg('turret')).toBe(0); const one = lost(m) / R.turret.n; expect(lost(roll(false))).toBe(0);
-    fresh('clock'); big(); cast('turret'); const n = foe(200); press('rally'); steps(1.2); const shots = lost(n) / (R.turret.n - 1 + (R.first.mult ?? R.turret.mult) / R.turret.mult); expect(one / shots).toBeGreaterThan(0.4); expect(one / shots).toBeLessThan(0.65); expect(isExtra(NAME('tighten'))).toBe(true);
+    fresh('clock'); big(); cast('turret'); const n = foe(200); press('rally'); steps(1.2); const shots = lost(n) / (R.turret.n - 1 + (R.first.mult ?? R.turret.mult) / R.turret.mult); expect(one / shots).toBeGreaterThan(0.7); expect(one / shots).toBeLessThan(0.95); expect(isExtra(NAME('tighten'))).toBe(true);
     fresh('clock', ['tighten']); cast('turret'); const q = machinesOut()[0], b = makeMon('boss', h().x + 200, h().y, 'hawk'); W.ents.push(b); go(b, 'wind'); Object.assign(b, { hp: 1e9, maxHp: 1e9, inv: 0, mv: Object.keys(W.D.bosses.hawk.attacks)[0], st: -9 }); Object.assign(q, { left: 3, x: h().x + 20, y: h().y }); press('roll'); steps(0.8); expect(t('tighten').dmg).toBeGreaterThan(0); expect(b.state).toBe('wind');
   });
 });

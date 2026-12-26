@@ -47,7 +47,7 @@ export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: nu
 export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
 export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst, /** px/s of the balls 散弹 sends (BACKLOG 211) and how far off its row each strikes; a wave has its own */ speed: pos.optional(), depth: pos.optional() });
 /** 巡夜者 5 件 on a 枪手 (BACKLOG 211): where a 手雷 went off `n` small ones hop out `hop` px (`air` s), roll `roll` px in `rollTime` s (the third `row` px off the row) and go off `fuse` s after. */
-export const Bomblets = z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, roll: num.min(0), rollTime: pos, fuse: pos, row: num.min(0), ...BlastSpec.shape }).strict().refine((b) => b.air + b.rollTime <= b.fuse + 1e-9, { message: '滚完（air + rollTime）才炸（fuse）' });
+export const Bomblets = z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, roll: num.min(0), rollTime: pos, fuse: pos, row: num.min(0), /** set off by the hero's own gun: × it (BACKLOG 229) */ shot: pos, ...BlastSpec.shape }).strict().refine((b) => b.air + b.rollTime <= b.fuse + 1e-9, { message: '滚完（air + rollTime）才炸（fuse）' });
 /** 晨曦 5 件 (BACKLOG 132): a pillar `at` px ahead, `w` wide and ±`depth` deep, rising over `rise` s while it pulls, then one hit. */
 export const Pillar = z.object({ at: num.min(0), w: pos, depth: pos, top: pos, rise: pos, pull: z.object({ range: pos, depth: pos, time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
   mult: pos, lift: num, stun: num.min(0), heavy: z.boolean() }).refine((p) => p.pull.time <= p.rise + 1e-9, { message: 'pull.time 不超过 rise（先拽后挑）' });
@@ -85,7 +85,7 @@ const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).opti
  * full, `time` s before the lock; the bots let it out with `bot.vent` s left); `again`, `skip` (炮匠 2, 3 件: a second 加农炮 within that long; the shell's hop).
  */
 const CannonBonus = { turn: z.literal(true).optional(), pace: pos.optional(), ember: z.object({ from: pos }).strict().optional(), red: z.object({ time: pos, bot: z.object({ vent: pos }).strict() }).strict().optional(),
-  again: z.object({ within: pos }).strict().optional(), skip: z.object({ dist: pos, time: pos, mult: pos }).strict().optional() };
+  again: z.object({ within: pos, /** the second shell heats × it (BACKLOG 229) */ heat: pos.max(1) }).strict().optional(), skip: z.object({ dist: pos, time: pos, mult: pos }).strict().optional() };
 /**
  * 发条师's (BACKLOG 222, logic/clockGear.ts): `spring` (every machine's spring × it), `crumbs` (发条工坊 3, 5 件: where a 发条兵 went off `n` little ones land `hop` px
  * off after `air` s, each with this blast); `windReach`, `legs` (钥匙串 2, 3 件: 上发条 from that far; a 炮台 walks after the hero, to within `near` px).
@@ -115,7 +115,7 @@ export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor'
  * its line: 雷鸣's 拔刀术, 饿狼's 夺血, 千刃's 剑光). The rest are its own numbers (BACKLOG 133–137).
  */
 export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional(), skills: z.array(z.string()).optional(), /** BACKLOG 169: the skills its effect hangs on, only for the info's 不在技能栏 line (else `skills`). */ hang: z.array(z.string()).min(1).optional(),
-  /** BACKLOG 212: what it hangs on for another class (惊雷: 手雷 in place of 拔刀术). */ byCls: z.record(z.string(), z.object({ skills: z.array(z.string()).min(1) }).strict()).optional() });
+  /** BACKLOG 212: what it hangs on for another class (惊雷: 手雷 in place of 拔刀术), and how hard it strikes there (BACKLOG 229). */ byCls: z.record(z.string(), z.object({ skills: z.array(z.string()).min(1), mult: pos.optional() }).strict()).optional() });
 /** 流星雨 (BACKLOG 133): `n` swords landing one by one over `time` s, from `from` to `to` px in front and within ±`depth` of the row; each strikes a round of radius `r`. */
 export const Rain = EpicData.extend({ on: z.literal('end'), n: z.number().int().min(1), from: num.min(0), to: pos, depth: num.min(0), time: pos, r: pos, mult: pos, lift: num.min(0), stun: num.min(0) })
   .refine((e) => e.from <= e.to, { message: 'from 不大于 to（从近到远）' });

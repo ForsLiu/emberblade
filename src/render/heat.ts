@@ -1,7 +1,7 @@
 // 重炮手's 过热 to look at (BACKLOG 207, docs/ART.md 热量条 and 重炮手): the colour of heat, one for the bar and the vents in the
 // armour, and the bar on the HUD.
 import { heatLook, heatNow } from '../logic/heat';
-import { loadLeft } from '../logic/cannonGear';
+import { emberFrom, loadLeft } from '../logic/cannonGear';
 import { branchData } from '../logic/branch';
 import { game } from '../logic/state';
 import { cx, S } from './screen';
@@ -29,6 +29,7 @@ export function drawHeatHud(x: number, y: number): { k: number; locked: boolean;
   } else if (locked) { const cells = Math.ceil(k * 12); for (let i = 0; i < cells; i++) { R(x + (i * w) / 12, y, w / 12 - 0.5, 4, STONE_DK); R(x + (i * w) / 12, y, w / 12 - 0.5, 1.4, STONE); } }
   else for (let i = 0; i < 17 && i / 17 < k; i++) { const u = Math.min(2, (k * 17 - i) * 2); R(x + i * 2, y, u, 4, heatCol(i / 16)); cx.globalAlpha *= 0.35; R(x + i * 2, y, u, 1.2, '#fff6d8'); cx.globalAlpha /= 0.35; }
   R(x + w * near() - 0.4, y - 0.7, 0.8, 5.4, NOTCH);
+  const E = emberFrom(); if (E) R(x + (w * E) / n.max - 0.4, y + 1.2, 0.8, 1.6, n.v >= E ? EDGE : NOTCH); // 攻城营 3 件: from here on 加特林 burns (BACKLOG 229)
   const L = loadLeft(); if (L) { R(x - 0.7, y - 2.9, w + 1.4, 1.8, EDGE); R(x, y - 2.5, w * L, 1, '#fff6d8'); } // 闷雷 is loaded: how long yet
   return { k, locked, red };
 }

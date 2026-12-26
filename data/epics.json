@@ -1,6 +1,6 @@
 {
   "meteorRain":   { "on": "end", "skip": ["guard", "swap", "ammo", "rally"], "n": 5, "from": 35, "to": 200, "depth": 20, "time": 0.5, "r": 22, "mult": 0.6, "lift": 80, "stun": 0.3 },
-  "thunder":      { "on": "charged", "skills": ["draw"], "byCls": { "gunner": { "skills": ["grenade"] } }, "range": 200, "depth": 40, "mult": 3.0, "stun": 0.5, "mark": { "time": 8, "lift": 260 }, "bot": { "full": true } },
+  "thunder":      { "on": "charged", "skills": ["draw"], "byCls": { "gunner": { "skills": ["grenade"], "mult": 4.5 } }, "range": 200, "depth": 40, "mult": 3.0, "stun": 0.5, "mark": { "time": 8, "lift": 260 }, "bot": { "full": true } },
   "orbit":        { "on": "end", "skip": ["guard", "swap", "ammo", "rally"], "apart": 120, "r": 46, "depth": 16, "laps": 3, "lap": 0.5, "mult": 0.5, "knock": 30, "stun": 0.25 },
   "flaw":         { "atk": 0.7, "on": "break", "mult": 4, "stun": 0.3, "gash": 0.2, "hole": 0.35, "num": { "scale": 1.5, "mark": 6, "hold": 0.6, "brkUp": 18 }, "ring": { "r": 140, "depth": 49, "mult": 3.0, "knock": 160, "stun": 0.5 } },
   "bloodDrinker": { "on": "heal", "every": 3, "r": 90, "depth": 40, "mult": 1.6, "knock": 120, "stun": 0.4 },
@@ -9,8 +9,8 @@
   "sleepless":    { "keep": true, "on": "possess", "hang": ["deathKnight", "possess"], "slash": 0.6, "pop": 0.4 },
   "thousand":     { "skills": ["arc", "slash", "rift", "draw"], "split": 3, "drift": 0.2, "mult": 0.34 },
   "swordCase":    { "on": "swap", "hang": ["swap"], "n": 1, "awake": 3 },
-  "fireTrail":    { "skills": ["flamer"], "from": 8, "to": 104, "depth": 12, "top": 12, "life": 4, "every": 0.5 },
-  "pentThunder":  { "skills": ["bigShot", "starCannon"], "hold": 5, "mult": 0.8, "size": 0.5 },
+  "fireTrail":    { "skills": ["flamer"], "from": 8, "to": 104, "depth": 18, "top": 12, "life": 6, "every": 0.5 },
+  "pentThunder":  { "skills": ["bigShot", "starCannon"], "hold": 5, "mult": 1.6, "size": 0.5 },
   "queenBee":     { "skills": ["windup", "turret", "bees", "ironGuard"], "n": 2, "life": 8, "r": 24, "z": 24, "spin": -4, "every": 0.3, "mult": 0.06, "knock": 4, "stun": 0.1 },
   "clockHeart":   { "skills": ["rally"], "after": 0.4, "mult": 0.6 },
   "sixShot":      { "n": 6, "mult": 1.6, "speed": 760, "depth": 18, "top": 50, "knock": 60, "stun": 0.35 },

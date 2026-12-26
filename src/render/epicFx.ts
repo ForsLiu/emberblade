@@ -9,6 +9,7 @@ import { epicsNow } from '../logic/epics';
 import { isGunner } from '../logic/gunner';
 import { flameLife, flamesNow } from '../logic/cannonGear';
 import { VW } from '../logic/consts';
+import type { FireTrail } from '../logic/data';
 import { g, px } from './gfx';
 import { drawThunderFx } from './thunderFx';
 
@@ -34,13 +35,13 @@ export function drawEpicFloor(cam: number): void {
 
 /** 焚城 (BACKLOG 221): the line of fire on the floor, tongues about 6 px high, lower and lower as it burns down. */
 function flames(cam: number): void {
-  const L = flameLife(), t = Math.floor(game.atime * 12);
+  const L = flameLife(), D = Math.round((W.D.epics.fireTrail as FireTrail).depth * 0.6), t = Math.floor(game.atime * 12);
   for (const f of flamesNow()) {
     const x = Math.round(f.x - cam), y = Math.round(f.y); if (x < -8 || x > VW + 8) continue;
-    const k = clamp((f.left / L) * 1.25, 0.15, 1); g.globalAlpha = 0.5 * k; px(x - 6, y - 1, 12, 3, '#6b2a14'); g.globalAlpha = 1;
-    for (let i = 0; i < 3; i++) { // each a low foot and a thin tip that leans now one way, now the other
-      const q = (t * (i + 1) + f.x * 5 + i * 7) % 5, h = Math.max(1, Math.round((2 + q * 1.3) * k)), u = x - 6 + i * 4; px(u, y - Math.min(2, h), 4, Math.min(2, h), '#e0661e');
-      if (h > 2) { px(u + 1, y - h + 1, 2, h - 2, '#ff8a2a'); px(u + 1 + (q & 1), y - h - 1, 1, 2, '#ff8a2a'); px(u + 1, y - 2, 2, 2, '#ffc858'); }
+    const k = clamp((f.left / L) * 1.25, 0.15, 1); g.globalAlpha = 0.5 * k; for (const o of [-1, 1]) px(x - 6, y + o * D - 1, 12, 3, '#6b2a14'); g.globalAlpha = 1;
+    for (const o of [-1, 1]) for (let i = 0; i < 3; i++) { // two rows, as wide apart as it burns (BACKLOG 229); each a low foot and a thin tip that leans now one way, now the other
+      const q = (t * (i + 1) + f.x * 5 + i * 7 + o * 3 + 3) % 5, h = Math.max(1, Math.round((2 + q * 1.3) * k)), u = x - 6 + i * 4, v = y + o * D; px(u, v - Math.min(2, h), 4, Math.min(2, h), '#e0661e');
+      if (h > 2) { px(u + 1, v - h + 1, 2, h - 2, '#ff8a2a'); px(u + 1 + (q & 1), v - h - 1, 1, 2, '#ff8a2a'); px(u + 1, v - 2, 2, 2, '#ffc858'); }
     }
   }
 }

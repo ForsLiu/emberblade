@@ -79,6 +79,11 @@ function addLayer(e: Mon, time: number, src: string, pow: number): boolean {
   fx.slow = { time: Math.max(...layers), age: 0, n: 0, src, per: 0, pow, layers };
   return true;
 }
+/** Fire on the floor of `src` (焚城, 余温) under `e` (BACKLOG 229): not burning, or by its own burn, it is set on fire; on fire from anything else, it takes one tick of this one as well, which leaves that burn and 破甲's count alone. */
+export function floorBurn(e: Mon, src: string): void {
+  const b = e.fx?.burn; if (!b || b.src === src) { afflict(e, 'burn', src); return; }
+  const id = boonByName(src), got = fixedHit(e, tickDmg(e, 'burn', src), 'dot', src, 'burn'); if (id) boonDmg(id, got); else recordGear(src, got);
+}
 /** The burn on `e` now ticks × `k` for the time it has left. */
 export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) f.hot = { k, to: f.time }; }
 /** How many slow layers `e` has (0 when not slowed). */
