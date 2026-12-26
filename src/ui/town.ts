@@ -14,7 +14,7 @@ import { installStash } from './stash';
 import { installShop, matIcon, matRow, openForge } from './shop';
 export { showShop } from './shop';
 export { showStash } from './stash';
-export { showEquip, statVars } from './equip';
+export { showEquip } from './equip';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
@@ -34,7 +34,7 @@ function renderForge(m?: string): void {
   $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), fails: !f.max && f.fails > 0 ? fmt(TXT.forgeFails, { n: f.fails }) : '', cost: f.cost ?? 0, gold: save.gold });
   // what one more level gives, and that a failure takes nothing while it can fail (BACKLOG 235)
   const g = f.max ? null : forgeGain(); $('fGain').hidden = !g;
-  if (g) $('fGain').textContent = fill(TXT.forgeGain, { 旧: g[0], 新: g[1] }) + (!f.max && f.rate < 1 ? TXT.forgeSafe : '');
+  if (g) $('fGain').textContent = fill(TXT.forgeGain, { 攻击: TXT.statNames[g[2]], 旧: g[0], 新: g[1] }) + (!f.max && f.rate < 1 ? TXT.forgeSafe : '');
   // at the top there is nothing to pay: the pay row goes, the M2 line stays
   $('fPay').hidden = !!f.max; $('fMats').hidden = !!f.max; matRow($('fMats'));
   const gold = $<HTMLButtonElement>('bForge'), mat = $<HTMLButtonElement>('bForgeMat');

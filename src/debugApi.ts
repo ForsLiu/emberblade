@@ -59,7 +59,7 @@ import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
 import { requiemNow } from './logic/runeEpics';
 import { saintGearNow } from './logic/saintGear';
-import { heroStats, type MainStat, type Stats } from './logic/heroStats';
+import { attackNow, heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, setDiffTab, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
@@ -191,7 +191,7 @@ function state() {
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn },
     // BACKLOG 70: materials by grade; 回购 newest first (id, enhance level, fails, lock, gold it sold for or material grade × count)
     mats: [...save.mats], buyback: save.buyback.map((b) => ({ id: b.e.id, lv: b.e.lv, fails: b.e.fails, lock: !!b.e.lock, gold: b.gold, mat: b.mat, n: b.n })),
-    wlv: weaponLv(), atk: heroStats().patk, maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
+    wlv: weaponLv(), atk: attackNow(), maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
   };
 }
 

@@ -2,12 +2,12 @@
 // Class growth + branch growth + gear (slot formula × grade, fixed affixes, the weapon's enhance) → main stats → result
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
 import { W, save, game } from './state';
-import { classOf } from './classes';
 import { heroLv } from './level';
 import { oncePerStep, stale } from './stepMemo';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey, type Slot } from './data';
 import type { BagEntry } from './state';
 import type { BranchId } from './data';
+import { classRules } from './classRules';
 
 export type Stats = Record<StatKey, number>;
 
@@ -26,11 +26,11 @@ export function gearLv(q: Equip, lv = heroLv()): number {
   return q.tier < g.grade || lv < g.from ? q.lv : Math.max(q.lv, Math.min(g.max, Math.floor(lv / g.step) * g.step));
 }
 /**
- * What one piece gives a hero of level `lv` (SPEC M3.5 7.): its slot's formula at its level (`gearLv`) × its grade, then its
+ * What one piece gives a hero of level `lv` (SPEC M3.5 7.): its slot's formula (a 法杖's: `staff`) at its level (`gearLv`) × its grade, then its
  * fixed affix. A ring gives only the stat its `ring` names.
  */
 export function itemStats(q: Equip, lv = heroLv()): Partial<Stats> {
-  const at = gearLv(q, lv), G = W.D.growth, f = G.slots[q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
+  const at = gearLv(q, lv), G = W.D.growth, f = G.slots[q.slot === 'weapon' && q.cls ? classRules(q.cls).row : q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
   for (const [s, ab] of Object.entries(f) as [StatKey, [number, number]][]) {
     if (q.slot === 'ring' && s !== q.ring) continue;
     out[s] = roundStat(s, (ab[0] + ab[1] * at) * k);
@@ -54,9 +54,10 @@ export function wornGear(): BagEntry[] {
 /** The current hero: the save's level, class, branch and worn gear. */
 export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear(), ...(game.dojo ? { extra: game.dojo.attrs, set: game.dojo.set } : {}) });
 
-/** Main stats from the class alone (one with no numbers yet, never open: the 剑士's; tests/unit/classes201.test.ts): Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
+/** Main stats from the class alone (one with no numbers throws, it never quietly gets the 剑士's, BACKLOG 246): Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
 export function classStats(lv: number, cls: string, branch: BranchId | null): Record<(typeof MAIN_STATS)[number], number> {
-  const C = W.D.growth.cls[cls] ?? W.D.growth.cls[classOf(undefined).id], n = Math.max(0, lv - 1), b = branch ? C.branch[branch] : undefined;
+  const C = W.D.growth.cls[cls]; if (!C) throw new Error(`classStats: growth.json 里没有职业 ${cls}`);
+  const n = Math.max(0, lv - 1), b = branch ? C.branch[branch] : undefined;
   return Object.fromEntries(MAIN_STATS.map((k) => [k, C.base[k] + C.perLv[k] * n + (b?.[k] ?? 0) * n])) as Record<(typeof MAIN_STATS)[number], number>;
 }
 
@@ -66,6 +67,8 @@ export function classStats(lv: number, cls: string, branch: BranchId | null): Re
  * range and DoT power add up; cooldown cuts multiply, one per piece: 1 − ∏(1 − each).
  */
 export const heroStats = (from?: StatsFrom): Stats => (from ? workOut(from) : mine());
+/** The attack the hero's class goes by: 物理攻击, a 魔法师's 魔法攻击 (BACKLOG 246). */
+export const attackNow = (): number => heroStats()[classRules().atk];
 /** The hero's own: once a fixed step, frozen (BACKLOG 187). */
 const mine = oncePerStep(() => workOut(fromSave()));
 function workOut(from: StatsFrom): Stats {

@@ -6,7 +6,8 @@
     "swordsman": { "base": { "str": 20, "int": 8, "agi": 12, "fai": 8 }, "perLv": { "str": 4, "int": 1, "agi": 2, "fai": 1 },
       "branch": { "blood": { "str": 1 }, "rune": { "fai": 2 }, "saint": { "agi": 2 } } },
     "gunner": { "base": { "str": 14, "int": 10, "agi": 20, "fai": 8 }, "perLv": { "str": 2, "int": 1, "agi": 4, "fai": 1 },
-      "branch": { "cannon": { "str": 1 }, "clock": { "agi": 2 }, "pistol": { "agi": 2 } } }
+      "branch": { "cannon": { "str": 1 }, "clock": { "agi": 2 }, "pistol": { "agi": 2 } } },
+    "mage": { "base": { "str": 8, "int": 20, "agi": 10, "fai": 12 }, "perLv": { "str": 1, "int": 4, "agi": 1, "fai": 2 }, "branch": {} }
   },
   "derive": {
     "hp": { "base": 280, "perLv": 12, "str": 0.6 },
@@ -27,6 +28,7 @@
   "shop": { "step": 5, "keep": 100 },
   "slots": {
     "weapon":   { "patk": [10, 1.2], "str": [2, 0.8] },
+    "staff":    { "matk": [10, 1.2], "int": [2, 0.8] },
     "top":      { "pdef": [10, 16], "mdef": [6, 10], "hp": [6, 2.4] },
     "bottom":   { "pdef": [6, 10], "mdef": [4, 6], "hp": [10, 4], "str": [1, 0.3], "int": [1, 0.3] },
     "head":     { "pdef": [6, 10], "mdef": [4, 6], "str": [2, 0.5], "int": [2, 0.5], "mp": [20, 6], "mpRegen": [0.5, 0.05] },

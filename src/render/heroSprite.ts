@@ -36,6 +36,7 @@ import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, 
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 import { bladeBlood } from './swordMarks';
 import { emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
+import { classRules } from '../logic/classRules';
 export { kneelPose, type Pose } from './heroPose';
 
 type Blade = 'jagged' | 'rune' | 'saint' | null;
@@ -48,7 +49,7 @@ let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { inkRifle(rifle); return; }
-  if (save.cls === 'gunner') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
+  if (classRules().arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
   px(5, -1, 4, 2, LEATHER[1]); px(9, -4, 2, 8, LAMP_EDGE); px(9, -4, 1, 6, MARK);
@@ -88,7 +89,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   rifle = as?.rifle ?? 0;
-  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = save.cls === 'gunner', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
+  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = classRules().arms === 'gun', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';

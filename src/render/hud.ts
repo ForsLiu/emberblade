@@ -54,6 +54,7 @@ import { drawBoonRow, drawShatterCell } from './boons';
 import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
 import { drawWellLine, type WellWord } from './digFx';
+import { classRules } from '../logic/classRules';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -196,7 +197,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), idle = save.cls === 'gunner' && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), idle = classRules().grey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
   frame(x, y, w, aw ? aw.col : lit || kept || ag || quickFor(k) ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quickFor(k)); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds

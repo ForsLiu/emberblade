@@ -10,6 +10,7 @@ import { heroFace, type HeroLook } from './faceHero';
 import { INK_LINE, WARM_LINE } from './figure';
 import { drawTo, px, setShades, setTint, shadesNow, tintColor } from './gfx';
 import { Pix, pixel } from './pix';
+import { classRules, type Arms } from '../logic/classRules';
 
 export const FACE = 24;
 /** 你的影子: the hero's outline with a face of nothing but night ink and two cold eyes. */
@@ -45,8 +46,10 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
   return p;
 }
 
+/** Of no branch yet, by what they hold. */
+const BARE: Record<Arms, HeroLook> = { blade: 'none', gun: 'gunner' };
 /** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
-const lookNow = (): HeroLook => save.branch ?? (save.cls === 'gunner' ? 'gunner' : 'none');
+const lookNow = (): HeroLook => save.branch ?? BARE[classRules().arms];
 const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;
 const kept = new Map<string, HTMLCanvasElement>();
 /** `id`'s picture on a canvas of its own (24 × 24), or null when they have none. */

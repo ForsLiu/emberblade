@@ -23,6 +23,7 @@ import { moveOf } from './shadowCopy';
 import { tombMult } from './runeSets';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
+import { classType } from './classRules';
 
 /** Every term of one direct hit (SPEC M3.5 3.). */
 export interface DmgTerms {
@@ -71,11 +72,11 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + nearUp(t) : 0) + frenzyUp();
 }
 
-/** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */
+/** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else what the class deals). */
 function typeOf(key: string | null | undefined): 'phys' | 'mag' {
-  if (!key) return 'phys';
+  if (!key) return classType();
   const D = W.D;
-  return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (heroMoves() as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
+  return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (heroMoves() as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? classType();
 }
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded); `sure`: it crits whatever comes up. */
@@ -92,8 +93,8 @@ const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => (
  * already holds the skill's own condition (裂骨斩's HP lost, blood.lowHpOf); `up` is the hero's own "deal more" now.
  */
 export const plainDmg = (mult: number, type: 'phys' | 'mag', up: number): number => directDmg(heroBase(mult, type, up));
-/** The same for a physical blow of `mult` that counts as move or gear `key` (BACKLOG 235): with what the hero deals more under it now, and 破绽's share on the attack chain. */
-export const keyDmg = (mult: number, key: string): number => plainDmg(mult * flawAtk(key), 'phys', heroUp(null, key));
+/** The same for a blow of `mult` that counts as move or gear `key` (BACKLOG 235): with what the hero deals more under it now, and 破绽's share on the attack chain. */
+export const keyDmg = (mult: number, key: string): number => plainDmg(mult * flawAtk(key), typeOf(key), heroUp(null, key));
 
 /** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!moveOf(a as Mon, (a as Mon).mv)?.mag : false);

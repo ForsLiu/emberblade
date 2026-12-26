@@ -3311,6 +3311,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 - 法杖：`growth.json` 的 `slots` 加 `staff`（`matk [10, 1.2]`、`int [2, 0.8]`，和 `weapon` 的 `patk`、`str` 一样大），`cls` 是 `mage` 的武器照它算；主角的魔法技能走 `damage.ts` 现成的 `type: "mag"`（`matk`、智力、敌人的魔法防御）；修炼场的统计、装备面板、“改属性”看得到魔法攻击。
 - 直接用物理攻击、没分职业的地方（2026-12-26 照 `patk` 搜过一遍）：`src/logic/gear.ts` 的 `forgeGain`（铁匠铺“成功：物理攻击 旧 → 新”，法杖会显示前后一样）和 `data/text.json` 的 `forgeGain`（“物理攻击”四个字写死，改成照职业取，字见 `STORY.md`“M9 用的文案”）；`src/ui/dojoHero.ts` 的 `ADD_KEYS`（没有 `matk`）；`src/debugApi.ts` 的 `state().atk`（照职业给；e2e 用它看剑士的，剑士的值不变）；`src/ui/equip.ts` 的 `statVars`（没有人用了，删掉）。`damage.ts`、`heroStats.ts`、`gearSchema.ts` 已经两样都认。夺血的“提高力量”只加物理，魔法师学不到它，不动。
 - `classes.json` 的魔法师先写 `open: false`、`branches: []`（三派的编号跟着 252–254 一个个加）、`shut` 全锁；修炼场（`?dev`）能选。`growth.json` 的 `cls.mage`：`base` 8 / 20 / 10 / 12（力、智、敏、信），`perLv` 1 / 4 / 1 / 2，`branch` `element` 智力 1、`summon` 信仰 2、`chrono` 敏捷 2。
+- **246 做完以后**：小表在 `src/logic/classRules.ts`，每个职业一行（看哪种攻击、武器按哪一行算、手里拿什么、几条枪手才有的规矩要不要），没写的职业直接报错；`growth.json` 的三派加成跟着 252–254 加，和分支编号同一个 PR。套装、史诗这类没写物理还是魔法的伤害，照职业算。手里是剑还是枪的画法，魔法师先用剑士的，251 画法杖时表里加一种，把 `src/` 里的 `.arms` 逐处看一遍。
 - 仍然不做通用的职业框架：魔法师的规则各写各的文件（`logic/mage.ts`、`crystal.ts`、反应 `reaction.ts`、精灵 `spirits.ts`、旧我 `past.ts`、记账 `ledger.ts`……；`marks.ts` 已经是敌人落点的文件名，别混）。
 
 **5. 普攻、水晶、气浪、闪现**（247；要学的 1、9，不学的 2）：照“魔法师技能总表”。

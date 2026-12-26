@@ -44,6 +44,7 @@ import { burns } from './cannonGear';
 import { springK } from './clockGear';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
+import { classType } from './classRules';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
 export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' | 'head' }
@@ -187,7 +188,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 剑气斩 as the weapon in hand sends it (BACKLOG 93: the same function the fight uses), for the hero's own branch
   const waves = mine && raw.wave ? slashWaves(k, raw.wave) : null;
   const s = (waves ? { ...raw, wave: { ...raw.wave, ...waves[0].w, n: waves.length } } : raw) as Spec;
-  const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
+  const type = s.type ?? classType(), up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
   // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type

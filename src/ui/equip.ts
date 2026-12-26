@@ -5,7 +5,7 @@ import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
 import { fill, fmt, tierName, TXT } from '../logic/text';
 import { unwear, wear } from '../logic/gear';
-import { gearLv, heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
+import { gearLv, heroStats, itemStats, lvFits } from '../logic/heroStats';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type Slot, type StatKey } from '../logic/data';
 import { bagOrder, canWear, compareWear, FILTERS, isWorn, seeBag, setLock, SORTS, type BagFilter, type BagSort } from '../logic/bag';
 import { drawGearIcon, ICON } from '../render/gearIcons';
@@ -14,6 +14,7 @@ import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { fillWords, onPad } from '../logic/padKeys';
 import { showOv } from './overlays';
+import { classRules } from '../logic/classRules';
 
 /** Stats kept as fractions, written as percentages. */
 const PCT = new Set<StatKey>(['crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp']);
@@ -22,8 +23,6 @@ export function statText(k: StatKey, v: number, plus = false): string {
   const pct = PCT.has(k), n = pct ? Math.round(v * 1000) / 10 : k === 'mpRegen' ? Math.round(v * 100) / 100 : Math.round(v);
   return fmt(plus && n >= 0 ? (pct ? TXT.statPlusPct : TXT.statPlus) : pct ? TXT.statValPct : TXT.statVal, { name: TXT.statNames[k], v: n });
 }
-/** The town line's numbers (物理攻击, 生命上限, 暴击率), rounded for display. */
-export const statVars = (s: Stats = heroStats()): { atk: number; hp: number; crit: number } => ({ atk: Math.round(s.patk), hp: Math.round(s.hp), crit: Math.round(s.crit * 1000) / 10 });
 
 /** What a piece gives, e.g. "物理攻击 +56 · 力量 +3". */
 function bonusText(q: Equip): string {
@@ -45,7 +44,7 @@ export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
   // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
   const st = q?.set ? W.D.sets[q.set] : undefined, mark = st?.mark, hollow = st?.kind === 'acc', pip = st?.pip, dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
-  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, pip, dot, fx: q?.fx, gun: q?.cls === 'gunner' });
+  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, pip, dot, fx: q?.fx, gun: !!q?.cls && classRules(q.cls).arms === 'gun' });
   box.append(cv);
   if (q) { const at = gearLv(q); box.append(el('small', String(at), at > q.lv ? 'grown' : '')); } // the level it counts as (BACKLOG 183b)
   if (lock) box.dataset.lock = '1';

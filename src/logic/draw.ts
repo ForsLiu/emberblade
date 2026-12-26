@@ -28,6 +28,7 @@ import { suitBeam } from './exosuit';
 import { beamLoad } from './cannonGear';
 import type { Back, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
+import { classRules } from './classRules';
 
 /** The hero's star white-gold: 拔刀术's line and gashes, 剑气斩 breaking up (docs/ART.md). */
 export const STAR = '#fff6d8';
@@ -128,7 +129,7 @@ export function chargeStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey }
 }
 
 /** 后跳 or 前滚翻 pressed while 星光炮 or 致命一枪 charges breaks it off, paid for and cooling down as if he had been struck (BACKLOG 242). 拔刀术: never. */
-export const chargeBreaks = (h: Hero): boolean => D.on && (inp.buf === 'back' || inp.buf === 'roll') && game.atime - inp.bufT < BUF_T && h.backCd <= 0 && skillSpec(D.k)?.cls === 'gunner';
+export const chargeBreaks = (h: Hero): boolean => D.on && (inp.buf === 'back' || inp.buf === 'roll') && game.atime - inp.bufT < BUF_T && h.backCd <= 0 && classRules(skillSpec(D.k)?.cls).letGo;
 /** A press of 剑气斩 while charging: ready and paid for, one more slash goes into the sheath (no cap: the cooldown decides). */
 function store(h: Hero, k: SkillKey): void {
   const s = skillSpec(k); if (!s || !knows(k) || !inBar(k)) return;

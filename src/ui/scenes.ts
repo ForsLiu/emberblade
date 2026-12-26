@@ -27,7 +27,6 @@ import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
 import { endYard } from '../logic/gunYard';
-import { isGunner } from '../logic/gunner';
 import { chapterEndLines } from '../logic/gate';
 import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
@@ -82,7 +81,7 @@ function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;
   const box = $<HTMLInputElement>('nmInput'); box.blur();
   save.name = cleanName(box.value); writeSave();
-  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => { if (isGunner()) toYard(); else toTown(); }, 'town'));
+  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => { FIRST[save.cls](); }, 'town'));
 }
 
 /** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */
@@ -172,6 +171,8 @@ export function toGate(): void { startGate(); game.backdrop = 'demo'; document.b
  * 黄铜大厅's first-clear result at Lv 20 (`then` 'gate': after 拜师 the door leads to the gate scene, SPEC M3.6 5.).
  */
 function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** Where a new character of each class first stands (魔法师's comes with BACKLOG 248, not open before that). */
+const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard() };
 /** 「玛格教开枪」 (BACKLOG 203): a new 枪手, once, before 落星镇; the character counts as started, so 继续 never comes back here. */
 function toYard(): void { save.started = true; startYard(); writeSave(); ui.padPage = 0; ui.padBack = null; syncSkillNames(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** 镜湖 (BACKLOG 113): from the 落星镇 button, at Lv 35 with 玛格 back and not awake yet. */

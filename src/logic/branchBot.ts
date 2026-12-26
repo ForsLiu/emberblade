@@ -26,7 +26,7 @@ import { boonOn } from './boons';
 import type { SkillKey, WeaponId } from './data';
 import { WEAPONS } from './data';
 import { gunPick } from './gunBot';
-import { isGunner } from './gunner';
+import { classRules } from './classRules';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
@@ -65,7 +65,7 @@ const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[
  */
 export function branchPick(h: Hero): SkillKey | null {
   if (h.dead || !FREE.includes(h.state)) return null;
-  if (isGunner()) return gunPick(h); // 枪手 (BACKLOG 204)
+  if (classRules().arms === 'gun') return gunPick(h); // 枪手 (BACKLOG 204)
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach
   const above = bot('cleave', 'above'), reach = bot('cleave', 'reach'), wild = save.branch === 'blood' && !!frenzyBuff();

@@ -1,7 +1,7 @@
 // What the 残光 do (BACKLOG 152, SPEC M5.5 残光总表): each hangs on an action of the player's — 星尾 on a 后跳 or 前滚翻
 // setting off, 追光 on a 重劈 (普攻 third hit) landing, 迸光 on the hero's own hit felling an enemy, 重落 on landing from
 // `fall` px up. Their hits are 跟出来的伤害 (logic/extraHit.ts rules: the boon's name is the hit's key, so combat.ts
-// isExtra keeps 饮血, 剑域, 统领, 连斩心得, 收招 and 迸光 itself out), physical, reach × (1 + 技能范围), depth radius × 0.35,
+// isExtra keeps 饮血, 剑域, 统领, 连斩心得, 收招 and 迸光 itself out), physical or magic as the class deals, reach × (1 + 技能范围), depth radius × 0.35,
 // numbers merged under the boon's name, damage counted for `stats().well.boons` and the 修炼场's rows.
 import { W } from './state';
 import { hitTarget } from './combat';

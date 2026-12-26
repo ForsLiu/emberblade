@@ -4,7 +4,7 @@ import { game } from '../logic/state';
 import { setFxOf } from '../logic/setMoves';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
-import { isGunner } from '../logic/gunner';
+import { classRules } from '../logic/classRules';
 import { gunPose } from './gunner';
 import { inSuit } from './exosuit';
 import type { Key, Reach } from './swordCards';
@@ -71,7 +71,7 @@ export function heroPose(h: Hero): Pose {
   if ((s === 'idle' || s === 'walk' || s === 'run') && inSuit(h)) { // 天降重装 (BACKLOG 217): no steps, he glides, leaning into it, the feet hanging behind
     glide(h, p); p.bob = Math.sin(t * 5) > 0 ? -1 : 0; p.arm = 0.12;
   }
-  if (!isGunner()) { swordPose(h, p); return p; } // BACKLOG 238: above is what the 枪手 shares
+  if (classRules().arms === 'blade') { swordPose(h, p); return p; } // BACKLOG 238: above is what the 枪手 shares
   gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); });
   return p;
 }

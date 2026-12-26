@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
 import { BRANCH_IDS, clone, dataIssues, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/data';
 import { CLASSES, classIssues, type ClassInfo } from '../../src/logic/classes';
+import { CLASS_RULES } from '../../src/logic/classRules';
 import { heroMoves, myBranches } from '../../src/logic/heroClass';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { bossDown, learned, learnedSkills } from '../../src/logic/absorb';
@@ -111,7 +112,7 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
   });
   it('the 修炼场 puts it on the save copy: its own numbers, no 剑士 skill even with 学会全部技能; leaving brings the 剑士 back', () => {
     fresh(SWORD, { lv: 20, branch: 'blood' }); startDojo('title', true);
-    expect(setClass('nobody')).toBe(SWORD); expect(setClass('mage')).toBe(SWORD); // no numbers yet
+    expect(setClass('nobody')).toBe(SWORD); expect(setClass('knight')).toBe(SWORD); // no numbers yet (the 魔法师 has them since BACKLOG 246: mage246.test.ts)
     expect(setClass('gunner')).toBe('gunner'); expect(save.branch).toBeNull();
     expect(heroStats().agi).toBeGreaterThanOrEqual(20 + 4 * 19); expect(classStats(20, 'gunner', null)).toEqual({ str: 52, int: 29, agi: 96, fai: 27 });
     expect(learnedSkills()).toEqual(['guard', ...GUN]); expect(save.bar.filter(Boolean)).toEqual(['guard', ...GUN]);
@@ -141,8 +142,8 @@ describe('a class only the test has', () => {
     D.props.people.boss = [20, 40];
     Object.assign(save, newSave('pirate'), { started: true }, o); fixSave();
   }
-  beforeEach(() => { CLASSES.push(PIRATE); for (const k of LINES) STORY.lines[k] = ['boss', k]; PEOPLE.boss = { name: '船长' }; });
-  afterEach(() => { CLASSES.splice(CLASSES.indexOf(PIRATE), 1); for (const k of LINES) delete STORY.lines[k]; delete PEOPLE.boss; fresh(); });
+  beforeEach(() => { CLASSES.push(PIRATE); CLASS_RULES.pirate = { ...CLASS_RULES.swordsman }; for (const k of LINES) STORY.lines[k] = ['boss', k]; PEOPLE.boss = { name: '船长' }; });
+  afterEach(() => { CLASSES.splice(CLASSES.indexOf(PIRATE), 1); delete CLASS_RULES.pirate; for (const k of LINES) delete STORY.lines[k]; delete PEOPLE.boss; fresh(); });
 
   it('starts with its own weapon, moves and numbers', () => {
     pirate(); expect(wearing(save.bag[save.worn.weapon]).name).toBe('锈弯刀'); expect(classStats(1, 'pirate', null).fai).toBe(4);
