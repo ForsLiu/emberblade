@@ -76,9 +76,9 @@ export const WellData = z.object({
    * BACKLOG 170: the result's letter for a run home by the lamp (flow.ts rating): the most seconds, and the most HP lost ÷ max
    * HP, a floor may take on average for SSS, SS, S, A, B; beyond the last C. The worse of the two counts.
    */
-  rank: z.object({ time: line, hurt: line }).strict(),
+  rank: z.object({ time: line, hurt: line, /** another class's own lines (BACKLOG 229) */ byCls: z.record(z.string(), z.object({ time: line, hurt: line }).strict()) }).strict(),
   bot: z.object({
-    dig: z.object({ maxFloor: pos, leaveHp: z.record(z.string(), prob), leaveFog: prob }).strict(),
+    dig: z.object({ maxFloor: z.record(z.string(), pos), leaveHp: z.record(z.string(), prob), leaveFog: prob }).strict(),
     abyss: z.object({ maxFloor: pos }).strict(), edge: num.positive(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),
@@ -88,7 +88,7 @@ export const WellData = z.object({
     // BACKLOG 152: the four done first are checked field by field (SPEC M5.5 残光总表); 153's below; 154's come with it
     starTail: Boon.extend({ delay: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     chaseLight: Boon.extend({ from: num, range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
-    burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), /** another class's own `mult` (BACKLOG 229) */ byCls: z.record(z.string(), z.object({ mult: num.positive() }).strict()).optional() }),
     heavyLand: Boon.extend({ fall: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), air: num.positive() }),
     // 追光's `from` (161b): px ahead of the hero it sets off at (below 0: behind). 连冲's `turn`, `back` (161b): the other way held turns it; how far behind the bots turn back for.
     // BACKLOG 153: 回锋, 碎星, 连冲 (its 霸体 / 无敌 windows like a move's: null none, a [start, end] pair), 连珠
@@ -109,7 +109,7 @@ export const WellData = z.object({
     embers: Boon.extend({ life: num.positive(), every: num.positive(), top: num.positive() }),
     backfire: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     spareParts: Boon.extend({ life: num.positive(), near: num.positive(), time: num.positive(), hop: num.min(0), out: num.min(0) }),
-    tighten: Boon.extend({ mult: num.positive() }),
+    tighten: Boon.extend({ mult: num.positive(), /** s between two rounds of one machine (BACKLOG 229) */ every: num.positive() }),
     topUp: Boon.extend({ every: int.min(1), mult: num.positive(), slant: num.min(0), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
     partingShot: Boon.extend({ n: int.min(1), at: num.min(0), gap: num.min(0), mult: num.positive(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
   }).catchall(Boon),

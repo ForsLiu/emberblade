@@ -20,7 +20,7 @@ import { howMany, musterLands, musterNow } from './muster';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { extraHit } from './extraHit';
-import { boonScrap, tightMult } from './boonGun';
+import { boonScrap, tightNow } from './boonGun';
 import { boonTally } from './boons';
 import { clockGearKey, crumbBig, farWound, hatch, heartDue, heartNext, mitesFollow, mitesNow, miteTick, resetClockGear, spill, springK, stroll, volleyHit, windFar, type Crumbs } from './clockGear';
 import type { BlastSpec, HitSpec, MachineSpec, MoveSpec, RallySpec } from './data';
@@ -31,7 +31,7 @@ type Gun = Extract<MachineSpec, { kind: 'turret' }>;
 /** One 齐射: whose blows these are, and whether its first (a 重击) is still to come. */
 export interface Volley { R: RallySpec; cast: number; heavy: boolean; /** 发条心's second round (BACKLOG 222): under its name, × this */ echo?: { name: string; mult: number; /** 拧紧's (BACKLOG 224): a 残光's */ boon?: string } }
 /** `left` of `life`: spring left, s; `loose`: how many times it was wound again; `big`: its range factor; `ran`: px a 发条兵 has run; `next`: s to a 炮台's next shot; `shot`: its last one, for the picture. */
-export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; /** px up (a 旋翼蜂) */ z: number; /** which of those set down with it */ i: number; /** 超载 blew it apart: s until it is whole again */ off: number | null; /** one of 总动员's little 发条兵 */ small?: true; /** and one of 发条工坊 5 件's (BACKLOG 222): none of the 发条军团, takes no orders */ gear?: true; /** still tumbling out: s left of `T`, px/s */ air?: { left: number; T: number; vx: number }; /** 发条心: it goes at `m` once more in `left` s */ again?: { m: Mon; V: Volley; left: number } | null; /** and when it last did, game time (looks) */ beat?: number; /** 钥匙串 3 件, a 炮台: too far from the hero, walking now */ far?: boolean; walk?: boolean; /** it is in 总装巨像 now */ joined?: true; /** on its way into 总装巨像, or home from it: since when, from or to where (looks only) */ way?: { at: number; x: number; y: number }; /** a 旋翼蜂 on its way down on somebody in 齐射: s since it set off */ dive: number | null; /** a 铁卫's arms closing: s into it, whom it has caught and how far each has to come (px); its fists: s until they come down */ grab: { t: number; got: { m: Mon; dx: number; dy: number }[] | null } | null; fist: number | null; /** when it last stopped a bullet */ rang: number; shot: { at: number; x: number; y: number; z: number } | null }
+export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; /** px up (a 旋翼蜂) */ z: number; /** which of those set down with it */ i: number; /** 超载 blew it apart: s until it is whole again */ off: number | null; /** one of 总动员's little 发条兵 */ small?: true; /** and one of 发条工坊 5 件's (BACKLOG 222): none of the 发条军团, takes no orders */ gear?: true; /** still tumbling out: s left of `T`, px/s */ air?: { left: number; T: number; vx: number }; /** 发条心: it goes at `m` once more in `left` s */ again?: { m: Mon; V: Volley; left: number } | null; /** and when it last did, game time (looks) */ beat?: number; /** 拧紧: rolled past in the middle of a round, one more is due after it; when it last brought one, game time */ tight?: true; tightAt?: number; /** 钥匙串 3 件, a 炮台: too far from the hero, walking now */ far?: boolean; walk?: boolean; /** it is in 总装巨像 now */ joined?: true; /** on its way into 总装巨像, or home from it: since when, from or to where (looks only) */ way?: { at: number; x: number; y: number }; /** a 旋翼蜂 on its way down on somebody in 齐射: s since it set off */ dive: number | null; /** a 铁卫's arms closing: s into it, whom it has caught and how far each has to come (px); its fists: s until they come down */ grab: { t: number; got: { m: Mon; dx: number; dy: number }[] | null } | null; fist: number | null; /** when it last stopped a bullet */ rang: number; shot: { at: number; x: number; y: number; z: number } | null }
 
 const S = { all: [] as Machine[], /** 齐射's target, until when */ mark: null as { m: Mon; until: number } | null, /** the 齐射 already called */ rally: -1, /** the enemy the hero struck last, and when */ foe: null as Mon | null, at: -Infinity, /** the hero's own hit the 旋翼蜂 have yet to follow */ hit: null as Mon | null, /** a machine is striking now */ mine: false, /** the cast that set the last one down */ cast: -1 };
 /** A new run, 一键复位, another branch or class: none. */
@@ -109,7 +109,7 @@ export function machinesJoin(): number {
 /** It comes apart at `c`: each where it was, its spring full. */
 export function machinesPart(c: { x: number; y: number }): void { for (const q of S.all) if (q.joined) { q.joined = undefined; q.left = q.life; q.way = { at: game.atime, x: c.x, y: c.y }; sfx('windkey'); } }
 /** At nothing. */
-export const IDLE = { target: null, again: null, volley: null, burst: null, dive: null, grab: null, fist: null, shot: null };
+export const IDLE = { target: null, again: null, tight: undefined, volley: null, burst: null, dive: null, grab: null, fist: null, shot: null };
 /** 吉莉's 哨戒炮台 (BACKLOG 210): one stands at each of `at` while the hero tries her, facing the post. */
 export function standTurrets(h: Hero, at: [number, number][]): void {
   const M = skillSpec('turret')?.machine; if (M) for (const [x, y] of at) setDown(h, M, 'turret', x, y, true);
@@ -126,7 +126,7 @@ export function machineTick(h: Hero, dt: number): void {
     if (!q.stay && !musterNow()) q.left -= dt;
     if (q.left <= 0) { drop(q); scrap(q); if (!q.gear && !q.small) boonScrap(q); continue; }
     const fast = q.quick > 0 ? branchData()?.core?.wind?.rate ?? 1 : 1; q.quick = Math.max(0, q.quick - dt);
-    const A = heartDue(q, !!q.burst || q.dive !== null || (q.M.kind === 'guard' && !!q.volley), dt); if (A && !h.dead) { q.beat = game.atime; order(q, A.m, A.V); }
+    const A = heartDue(q, inRound(q), dt); if (A && !h.dead) { q.beat = game.atime; order(q, A.m, A.V); } else if (q.tight && !h.dead && !inRound(q)) tightRound(h, q);
     if (q.M.kind === 'turret') stroll(q, h, (guns++ % 2 ? 1 : -1) * Math.ceil(guns / 2) * 5, dt * fast);
     if (q.M.kind === 'windup') run(q, q.M, dt * fast, dt); else if (q.M.kind === 'turret') guard(q, q.M, h, dt * fast, dt); else if (q.M.kind === 'bee') beeStep(q, q.M, h, hit, dt * fast, dt); else guardStep(q, q.M, h, dt * fast, dt);
   }
@@ -135,17 +135,23 @@ export function machineTick(h: Hero, dt: number): void {
 /** 上发条: each step of a 后跳 or 前滚翻 every machine it passes close by is wound full again, its spring a little looser each time. One still fuller than that is left alone: rolling past never costs it anything. */
 export function windNear(h: Hero): void {
   const C = h.mkey === 'back' || h.mkey === 'roll' ? branchData()?.core?.wind : undefined; if (!C) return; const reach = windFar(C.reach); // 钥匙串 2 件
-  for (const q of S.all) if (q.hop === null && !q.gear && q.off === null && !q.joined && q.by !== h.cast && (q.M.kind === 'bee' /* always about the hero */ || Math.hypot(q.x - h.x, q.y - h.y) <= reach) && windable(q)) {
+  for (const q of S.all) if (q.hop === null && !q.gear && q.off === null && !q.joined && (q.M.kind === 'bee' /* always about the hero */ || Math.hypot(q.x - h.x, q.y - h.y) <= reach)) {
+    tighten(h, q); if (q.by === h.cast || !windable(q)) continue;
     if (q.M.kind !== 'bee' && Math.hypot(q.x - h.x, q.y - h.y) > C.reach) farWound(h, q);
-    if (!q.stay) { q.life *= C.loose; q.left = q.life; q.loose++; } q.quick = C.time; q.wound = game.atime; q.by = h.cast; branchTally.winds++; sfx('ratchet'); tighten(h, q);
+    if (!q.stay) { q.life *= C.loose; q.left = q.life; q.loose++; } q.quick = C.time; q.wound = game.atime; q.by = h.cast; branchTally.winds++; sfx('ratchet');
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: q.x - q.face * 7 + Math.cos(a) * 3, y: q.y + 0.5, z: (q.z || 13) + Math.sin(a) * 3, vx: Math.cos(a) * 80, vz: 110 + Math.sin(a) * 60, life: 0.45, max: 0.45, size: i % 3 ? 3 : 4, col: i % 2 ? '#e0c088' : BRASS, g: 240 }); }
   }
 }
-/** 拧紧 (BACKLOG 224): machine `q`, just wound, fires a round at whoever is nearest to it; one already in a round, or a 发条兵 (it runs as it is), does not. */
+/** Machine `q` is in a round of 齐射 (发条心's, 拧紧's) now. */
+const inRound = (q: Machine): boolean => !!q.burst || q.dive !== null || (q.M.kind === 'guard' && !!q.volley);
+/** 拧紧 (BACKLOG 224, 229): machine `q`, rolled past (its spring too full to wind or not), fires a round at whoever is nearest to it, once each `every` s; one already in a round goes again once that is over. A 发条兵 (it runs as it is) does not. */
 function tighten(h: Hero, q: Machine): void {
-  const mult = tightMult(), R = mult ? skillSpec('rally')?.rally : undefined; if (!R || q.M.kind === 'windup' || q.burst || q.dive !== null || (q.M.kind === 'guard' && q.volley)) return;
-  const m = nearest(q, R.sight * bigOf(h), false); if (!m) return; boonTally('tighten'); q.beat = game.atime;
-  order(q, m, { R, cast: -1, heavy: false, echo: { name: W.D.well.boons.tighten.name, mult, boon: 'tighten' } });
+  const T = tightNow(); if (!T || q.M.kind === 'windup' || game.atime - (q.tightAt ?? -Infinity) < T.every - 1e-9) return;
+  if (inRound(q)) { q.tight = true; q.tightAt = game.atime; } else tightRound(h, q);
+}
+function tightRound(h: Hero, q: Machine): void {
+  const T = tightNow(), R = skillSpec('rally')?.rally, m = T && R ? nearest(q, R.sight * bigOf(h), false) : null; q.tight = undefined; if (!T || !R || !m) return;
+  boonTally('tighten'); q.beat = q.tightAt = game.atime; order(q, m, { R, cast: -1, heavy: false, echo: { name: W.D.well.boons.tighten.name, mult: T.mult, boon: 'tighten' } });
 }
 /** How full winding it now would leave it, s; and whether that is fuller than it is. */
 export const woundTo = (q: Machine): number => q.life * (branchData()?.core?.wind?.loose ?? 0);

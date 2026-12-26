@@ -10,6 +10,7 @@ import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { need } from '../../src/logic/level';
 import { tierName } from '../../src/logic/text';
 import type { WellOut } from './wellRun';
+import { CLS } from '../cls';
 
 export interface WellCell { label: string; branch: BranchId; outs: WellOut[] }
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -67,13 +68,15 @@ export function boonTable(cells: WellCell[]): string {
 /** Runs that never ended (the time limit, BACKLOG 159). */
 function stuck(bad: string[], outs: WellOut[]): void { for (const x of outs) if (!x.end) bad.push(`种子 ${x.seed}：第 ${x.d} 层没走完`); }
 const inside = (bad: string[], what: string, x: number, lo: number, hi: number): void => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
-/** 巡井: a finished run (all floors, home by the lamp) 10 to 20 estimated minutes per branch (its three moments together), at most half the runs fall; every 残光 offered, every one taken did something. */
+/** BACKLOG 229 (Q206): the 枪手 clears every room sooner than the 剑士: nine minutes at the least, by this estimate; ROADMAP's ten to twenty stay for people. */
+const ROGUE_MIN = CLS === 'swordsman' ? 10 : 9;
+/** 巡井: a finished run (all floors, home by the lamp) 10 (a 枪手's 9) to 20 estimated minutes per branch (its three moments together), at most half the runs fall; every 残光 offered, every one taken did something. */
 export function rogueChecks(cells: WellCell[]): string[] {
   const bad: string[] = [], all = cells.flatMap((c) => c.outs);
   stuck(bad, all);
   for (const b of new Set(cells.map((c) => c.branch))) {
     const o = cells.filter((c) => c.branch === b).flatMap((c) => c.outs);
-    inside(bad, `${BR(b)} 巡完的一趟估算（分钟）`, mean(o.filter((x) => x.end === 'home').map(estimate)), 10, 20);
+    inside(bad, `${BR(b)} 巡完的一趟估算（分钟）`, mean(o.filter((x) => x.end === 'home').map(estimate)), ROGUE_MIN, 20);
     inside(bad, `${BR(b)} 巡井陨落率`, o.filter((x) => x.end === 'fall').length / o.length, 0, 0.5); // a fall ends the run: at most one each
   }
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
@@ -83,16 +86,20 @@ export function rogueChecks(cells: WellCell[]): string[] {
   }
   return bad;
 }
+/** The 枪手's bots go on to floor 12 (BACKLOG 229, Q206; well.json `bot.dig.maxFloor`). */
+const DIG_MAX = CLS === 'swordsman' ? 9 : 12;
+/** And even so half as many of its runs are lost, struck about half as often (Q206). */
+const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.05;
 /** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
   stuck(bad, [...dig, ...abyss].flatMap((c) => c.outs));
-  inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, 9);
+  inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, DIG_MAX);
   inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
-  inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, 0.1, 1);
+  inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, LOST_MIN, 1);
   inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
   // BACKLOG 170: no branch leaves much earlier than the others; 稀有 and 满装 together the letters say something again (well.json `rank`)
-  for (const c of dig.filter((x) => x.label === full)) inside(bad, `捞星满装撤出层数（${BR(c.branch)}）`, mean(c.outs.filter((x) => x.end === 'home').map((x) => x.d)), 4.5, 9);
+  for (const c of dig.filter((x) => x.label === full)) inside(bad, `捞星满装撤出层数（${BR(c.branch)}）`, mean(c.outs.filter((x) => x.end === 'home').map((x) => x.d)), 4.5, DIG_MAX);
   const got = dig.flatMap((c) => c.outs).filter((x) => x.end === 'home').map((x) => x.rank);
   inside(bad, '捞星回镇的评级里 SSS 的份', got.filter((x) => x === 'SSS').length / got.length, 0, 0.4);
   inside(bad, '捞星回镇出现过几种评级', new Set(got).size, 4, 6); if (!got.includes('C')) bad.push('捞星回镇：最低一档 C 没有人拿');

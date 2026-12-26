@@ -66,7 +66,7 @@ describe('the ten pieces', () => {
     const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（枪手）')[1].split('\n### ')[0], cell = (n: string): string[] => doc.split('\n').find((l) => l.startsWith(`| ${n} |`))!.split('|').slice(2, -1).map((c) => c.trim().split(' / ').join(''));
     fresh({ siege: 5, gunsmith: 3 }, '焚城');
     expect([2, 3, 5].map((c) => setEffect('siege', c))).toEqual(cell('攻城营').map((t) => t.replace('{秒}', '4'))); expect([2, 3].map((c) => setEffect('gunsmith', c))).toEqual(cell('炮匠').map((t) => t.replace('{秒}', '2')));
-    expect(epicEffect('fireTrail')).toBe(cell('焚城')[0].replace('{秒}', '4')); expect(epicEffect('pentThunder')).toBe(cell('闷雷')[0]);
+    expect(epicEffect('fireTrail')).toBe(cell('焚城')[0].replace('{秒}', '6')); expect(epicEffect('pentThunder')).toBe(cell('闷雷')[0]);
     expect(gearSkillLines('gatling')).toEqual([`「攻城营」5 件：${setEffect('siege', 5)}`]); expect(gearSkillLines('bigShot')).toEqual([`「炮匠」3 件：${setEffect('gunsmith', 3)}`]); expect(gearSkillLines('flamer')).toEqual([`「焚城」：${epicEffect('fireTrail')}`]);
     expect(gearInfo(E.find((q) => q.name === '闷雷')!).only!.text).toBe('重炮手专属');
     fresh({}, '闷雷'); for (const k of ['bigShot', 'starCannon']) expect(gearSkillLines(k)).toEqual([`「闷雷」：${epicEffect('pentThunder')}`]);
@@ -109,9 +109,9 @@ describe('攻城营', () => {
 });
 
 describe('炮匠', () => {
-  it('2 件: 加农炮 once more within 2 s: no mana, the cooldown runs on from the first, heats as any; a third press does nothing', () => {
+  it('2 件: 加农炮 once more within 2 s: no mana, the cooldown runs on from the first, heats half as much; a third press does nothing', () => {
     fresh({ gunsmith: 2 }); const mp = (): number => 1e5 - h().mp; h().mp = 1e5; press('bigShot'); steps(0.1); expect(shellReady('bigShot')).toBe(false); steps(0.6); const paid = mp(), cd = h().cds.bigShot!; expect(shellReady('bigShot')).toBe(true); W.projs = [];
-    press('bigShot'); steps(0.3); expect(shells()).toHaveLength(1); expect(mp()).toBeLessThanOrEqual(paid); expect(h().cds.bigShot).toBeCloseTo(cd - 0.3, 1); expect(heat()).toBeCloseTo(76, 0); expect(uses('bigShot')).toBe(1); expect(gear('炮匠（2 件）')).toBe(1);
+    press('bigShot'); steps(0.3); expect(shells()).toHaveLength(1); expect(mp()).toBeLessThanOrEqual(paid); expect(h().cds.bigShot).toBeCloseTo(cd - 0.3, 1); expect(heat()).toBeCloseTo(38 * (1 + AGAIN.heat), 0); expect(uses('bigShot')).toBe(1); expect(gear('炮匠（2 件）')).toBe(1);
     W.projs = []; steps(0.5); press('bigShot'); steps(0.4); expect(shells()).toHaveLength(0);
   });
   it('too late, too hot, or one piece: there is no second', () => {
@@ -135,11 +135,11 @@ describe('炮匠', () => {
 });
 
 describe('焚城', () => {
-  it('火焰喷射器 leaves the floor it licked burning 4 s; who comes on it burns, under 焚城; off it, or without the gun, nobody does', () => {
+  it('火焰喷射器 leaves the floor it licked burning 6 s; who comes on it burns, under 焚城; off it, or without the gun, nobody does', () => {
     fresh({}, '焚城'); press('flamer'); steps(1.35); const x0 = Math.min(...flamesNow().map((f) => f.x)), x1 = Math.max(...flamesNow().map((f) => f.x)); expect(x0).toBeGreaterThanOrEqual(300); expect(x1).toBeGreaterThan(300 + FT.to - 12); expect(new Set(flamesNow().map((f) => f.x)).size).toBe(flamesNow().length);
     const on = foe(60), off = foe(60, 40), far = foe(-120), stay = (): void => { for (const [m, x, y] of [[on, 360, 222], [off, 360, 262], [far, 180, 222]] as const) Object.assign(m, { x, y }); }; steps(1.2, stay); expect(on.fx?.burn?.src).toBe('焚城'); expect([off, far].map((m) => !!m.fx?.burn)).toEqual([false, false]);
     steps(1, stay); expect(runStats().moves['焚城'].dmg).toBe(lost(on)); expect(runStats().gear['焚城'].dmg).toBe(lost(on)); expect(isExtra('焚城')).toBe(true); expect(runStats().moves.flamer.dmg).toBe(0);
-    steps(2.2); expect(flamesNow()).toHaveLength(0); const T = DEFAULT_DATA.status.burn.time; steps(T * 2); expect(on.fx?.burn).toBeUndefined();
+    steps(4.2); expect(flamesNow()).toHaveLength(0); const T = DEFAULT_DATA.status.burn.time; steps(T * 2); expect(on.fx?.burn).toBeUndefined();
     fresh(); press('flamer'); steps(1.35); expect(flamesNow()).toHaveLength(0);
   });
   it('it stays behind in the room it was lit in; the heat in 闷雷 goes along', () => {
@@ -157,7 +157,7 @@ describe('闷雷', () => {
   const after = (gun: string | null, k: 'bigShot' | 'starCannon', v: number | null, wait = 0): { dmg: number; r: number } => {
     fresh({}, gun); if (v !== null) { setHeat(v); press('vent'); steps(0.6 + wait); } setHeat(0); const m = foe(120); let r = 0; if (k === 'starCannon') aimCharge(1); press(k); steps(k === 'bigShot' ? 0.9 : 2.2, () => { for (const p of shells()) r = p.h.boom!.r; if (h().mkey === 'starCannon') r = h().move!.hits![0].box[2]; }); return { dmg: lost(m), r };
   };
-  it('the next 加农炮 or 星光炮 × (1 + 0.8 h), its blast or depth × (1 + 0.5 h); without the gun, or 5 s later, as ever', () => {
+  it('the next 加农炮 or 星光炮 × (1 + 1.6 h), its blast or depth × (1 + 0.5 h); without the gun, or 5 s later, as ever', () => {
     for (const k of ['bigShot', 'starCannon'] as const) {
       const plain = after('闷雷', k, null); for (const v of [100, 50]) { const g = after('闷雷', k, v); expect(g.dmg / plain.dmg, `${k} ${v}`).toBeCloseTo(1 + PT.mult * (v / 100), 1); expect(g.r / plain.r).toBeCloseTo(1 + PT.size * (v / 100), 2); }
       const none = after(null, k, null); expect(after(null, k, 100)).toEqual(none); expect(after('闷雷', k, 100, PT.hold)).toEqual(plain);
@@ -172,7 +172,7 @@ describe('闷雷', () => {
     fresh({ siege: 5, gunsmith: 3 }, '闷雷'); setHeat(99.9); press('bigShot'); steps(2.5); expect(heatNow()!.red).toBeGreaterThan(0); press('vent'); steps(0.6); expect(loadNow()).toBe(1); expect(heatNow()).toEqual({ v: 0, max: 100, lock: 0, red: 0 });
     h().cds.bigShot = 0; W.projs = []; const mult: number[] = [], seen = new Set<object>(), note = (): void => { for (const p of [...shells(), ...hops()]) if (!seen.has(p)) { seen.add(p); mult.push(+('h' in p ? p.h.mult! : p.B.mult!).toFixed(3)); } };
     press('bigShot'); steps(0.7, note); press('bigShot'); steps(1.4, note); const shell = S.bigShot.shots![0], b = shell.boom!.mult! * SKIP.mult;
-    expect(mult.sort((x, y) => x - y)).toEqual([b, b * 1.8, shell.mult!, shell.mult! * 1.8].map((v) => +v.toFixed(3)).sort((x, y) => x - y));
+    expect(mult.sort((x, y) => x - y)).toEqual([b, b * (1 + PT.mult), shell.mult!, shell.mult! * (1 + PT.mult)].map((v) => +v.toFixed(3)).sort((x, y) => x - y));
   });
 });
 

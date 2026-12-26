@@ -250,7 +250,7 @@ describe('追光 (chaseLight)', () => {
     const a = mon(far * 0.5), b = mon(far - 4), c = mon(far + 6);
     boonFx.cast = -1; h.cast = 1;
     // the light set off from where the hero stands (what logic/hero.ts calls on the 重劈's first landed hit)
-    boonFx.lights.push({ x: h.x, y: h.y, face: 1, went: 0, hit: new Set() });
+    boonFx.lights.push({ x: h.x, y: h.y, face: 1, went: 0, hit: new Set(), ahead: new Set() });
     run(far / CL.speed + 0.3);
     expect(hurt(a)).toBe(true); expect(hurt(b)).toBe(true); expect(hurt(c)).toBe(false);
     expect(a.maxHp - a.hp).toBeGreaterThan(0);

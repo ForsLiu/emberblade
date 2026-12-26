@@ -9,7 +9,7 @@ import type { Ailment, Flaw } from '../logic/data';
 export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57' };
 
 /**
- * `size` in logical px before the pop; `mark` 'diamond' puts a 3×3 starlight-gold diamond left of the number (百分比掉血);
+ * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血);
  * `edge` the text's outline colour (default the near-black one); `life` s before it has faded out (default 0.95);
  * `shade` a colour drawn 1 px right and down under the text (a shadow, not an outline); `dx` logical px it is moved sideways.
  */
