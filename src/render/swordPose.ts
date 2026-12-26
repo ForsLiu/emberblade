@@ -91,7 +91,7 @@ function armed(keys: At[], w: WeaponId | null, round: boolean): void {
 /** 流光连斩, 轮斩 as a line: every cut where the data has it; `one`: all with the weapon in hand. */
 function laid(run: Run, d: MoveSpec, w: WeaponId | null, one: boolean): Line {
   const keys: At[] = run.keys.map((o) => ({ t: o.t, key: o.key, hit: run.cuts.findIndex((c) => c.at === o.t) })); if (one) armed(keys, w, false);
-  return { keys, strokes: run.cuts.map((c) => ({ t0: c.t0, t1: c.t1, hit: 0, at: c.at, kind: c.stab ? 'stab' : 'swing', box: c.box, heavy: !!c.heavy, left: !!c.left, w: c.w ?? w })), r: FLAT, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: false, ink: 'gold', heavy: false, w, ...(one ? { whirl: [d.hits![0].t + 0.05, d.dur, 1] as [number, number, number] } : {}) };
+  return { keys, strokes: run.cuts.map((c) => ({ t0: c.t0, t1: c.t1, hit: 0, at: c.at, kind: c.stab ? 'stab' : 'swing', box: c.box, heavy: !!c.heavy, left: !!c.left, w: c.w ?? w })), r: d.multi ? { front: d.multi.box[1], depth: d.multi.box[2] } : FLAT, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: false, ink: 'gold', heavy: false, w, ...(one ? { whirl: [d.hits![0].t + 0.05, d.dur, 1] as [number, number, number] } : {}) };
 }
 /** 夺血's mouthfuls, each a jerk of the shoulders, between the catch and the throw. */
 function sips(keys: At[], ticks: readonly number[]): void {
@@ -221,7 +221,7 @@ function steps(h: Hero, k: Key, p: Pose): Key {
 function shine(L: Line, t: number): number {
   for (const s of L.strokes) {
     if (s.w !== 'light' || t <= s.t0) continue; const hit = keyAt(L, s.at, null), box = s.box ?? L.box ?? L.hits?.[s.hit]; if (!box) return L.ink === 'gold' && t > s.at && t < s.at + 0.1 ? -1 : 0;
-    const full = Math.max(0, box[1] - swordAt(hit, L.r, swordLen('light'), 0, true).tip[0]), end = Math.min(L.cancel, s.t1 + 0.16); if (t >= end) continue;
+    const full = Math.max(0, (box[1] - handOf(hit, L.r)[0]) / Math.max(0.5, aim(hit, L.r)[0]) - swordLen('light')), end = Math.min(L.cancel, s.t1 + 0.16); if (t >= end) continue;
     return t < s.at ? full * ((t - s.t0) / (s.at - s.t0)) ** 2 : t <= s.t1 ? full : Math.floor(full * (1 - (t - s.t1) / (end - s.t1)) / 6) * 6;
   }
   return 0;
