@@ -2,7 +2,7 @@
 // cost HP) and 饮血 (skill hits heal), plus the per-skill extras `lowHp` (裂骨斩) and `heal` (饮血突进). All numbers come
 // from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
 import { fxRandom } from './rng';
-import { addNum, arcFx, burst } from './fx';
+import { addNum, burst } from './fx';
 import { game, W } from './state';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
@@ -132,9 +132,8 @@ export function bloodTick(h: Hero, dt: number): void {
 /** Blood dots splash off an enemy struck by a `heal` skill (饮血突进, docs/ART.md). */
 function bloodSplash(t: Mon): void { burst(t.x, t.y, t.z + t.h * 0.5, 5, BLOOD, 70, 0.35, 2); }
 
-/** 血刃's own look for a skill hit (docs/ART.md 剑士分支的技能特效): 裂骨斩 swings a blood-red arc and cracks the ground where it lands. */
+/** 血刃's own look for a skill hit (docs/ART.md 剑士分支的技能特效): 裂骨斩 cracks the ground where it lands (its light is his pose's, render/swordTrail.ts, BACKLOG 239). */
 export function bloodSlash(h: Hero, k: string | null, hit: MeleeHit): void {
   if (k !== 'cleave') return;
-  arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, 34, -2.4, 1.3, BLOOD, 0.22, 5);
   W.parts.push({ t: 'crack', x: h.x + h.face * (hit.box[1] - 10), y: h.y, z: 0, face: h.face, life: 0.9, max: 0.9, col: BLOOD });
 }

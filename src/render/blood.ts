@@ -12,6 +12,9 @@ import { clamp } from '../logic/util';
 import type { CrackFx, Hero } from '../logic/types';
 import { g } from './gfx';
 import { cx, S } from './screen';
+import { heroPose } from './heroPose';
+import { emptyHand } from './swordArm';
+import { swordAt } from './swordCards';
 
 const BLOOD = '#b3202a';
 
@@ -39,7 +42,7 @@ export function drawCrack(p: CrackFx, cam: number): void {
   g.globalAlpha = 1;
 }
 
-/** 饮血突进: the hero stretches into a blood-red afterimage while lunging; drawn before the hero and its status outline (not part of the body). */
+/** 饮血突进: the hero stretches into a blood-red afterimage while lunging (the long band is render/swordMarks.ts); drawn before the hero and its status outline (not part of the body). */
 export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
   if (h.state !== 'move' || h.mkey !== 'bloodRush' || !h.move?.lunge || h.mt > h.move.lunge[1]) return;
   const a0 = g.globalAlpha;
@@ -58,10 +61,11 @@ export function drawDrain(cam: number): void {
   const h = W.hero; if (!h) return;
   // the left arm reaches out with a blood-red hand of light, caught or not (docs/ART.md 夺血: 主角伸出左手)
   if (h.state === 'move' && h.mkey === 'drain') {
-    const reach = Math.min(1, h.mt / (skillSpec('drain')?.grab?.t ?? 0.12)), ax = Math.round(h.x - cam + h.face * 3), ay = Math.round(h.y - h.z - 26), hx = ax + h.face * Math.round(4 + 10 * reach);
-    g.fillStyle = '#20141a'; g.fillRect(Math.min(ax, hx), ay, Math.abs(hx - ax) + 1, 2); // the sleeve-dark forearm
-    g.globalAlpha = 0.7; g.fillStyle = BLOOD; g.fillRect(hx - 2, ay - 2, 4, 5);
-    for (let i = 0; i < 3; i++) g.fillRect(hx + h.face * 2, ay - 2 + i * 2, h.face * 2, 1);
+    // from the hand itself (BACKLOG 239) to the front edge of what it can grab, open as it goes out, closing on what it holds
+    const G = skillSpec('drain')?.grab, t0 = G?.t ?? 0.12, p = heroPose(h), [ux, uy] = emptyHand(p, Math.round(p.lean * 0.5), Math.round(p.bob + p.crouch), null), hx = h.x - cam + h.face * ux, hy = h.y - h.z + uy;
+    const out = clamp((h.mt - t0 * 0.5) / (t0 * 0.5), 0, 1), back = clamp((h.mt - t0 - 0.06) / 0.1, 0, 1), len = ((G?.box[1] ?? 36) - ux) * out * (1 - back);
+    const bar = (x: number, y: number, w: number, t: number): void => { if (w > 0) g.fillRect(Math.round(hx + (h.face > 0 ? x : -x - w)), Math.round(hy + y), Math.round(w), t); };
+    g.globalAlpha = 0.75; g.fillStyle = BLOOD; if (ux > 0) bar(-2, -3, 5, 6); /* none while the arm is back for the throw */ if (len > 2) { bar(2, -3, len * 0.5, 7); for (let i = 0; i < 4; i++) bar(2 + len * 0.5, -5 + i * 3 + (i > 1 ? 1 : 0), len * 0.5 - (i % 3 ? 2 : 4), 2); g.fillStyle = '#e04a52'; bar(2, -3, len * 0.6, 1); }
     g.globalAlpha = 1;
   }
   const G = grabNow();
@@ -85,7 +89,7 @@ export function drawDrain(cam: number): void {
     g.globalAlpha = 1;
   }
   if (drainBuff() && !h.dead) {
-    const sx = Math.round(h.x - cam + h.face * 7), sy = Math.round(h.y - h.z - 24);
+    const p = heroPose(h), at = p.cut && p.reach ? swordAt(p.cut, p.reach, 30, p.bob, p.off).hand : [7, -24], d = p.ball ? 0 : p.flip ? -h.face : h.face, sx = Math.round(h.x - cam + d * at[0]), sy = Math.round(h.y - h.z + at[1]); // round the fist, wherever it is
     g.globalAlpha = 0.35 + 0.15 * Math.sin(game.atime * 5); g.strokeStyle = BLOOD; g.lineWidth = 1.5;
     g.beginPath(); g.ellipse(sx, sy, 4, 2, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
   }
@@ -150,7 +154,7 @@ export function drawLink(cam: number): void {
   // 狼牙 3 件 (BACKLOG 135): a line to each enemy tied; 狼牙 2 件's sips run back along it, enemy to chest
   if (h && !h.dead) linkedAll().forEach((e, i) => {
     const x0 = h.x - cam + h.face * 3, y0 = h.y - h.z - 24, x1 = e.x - cam, y1 = e.y - e.z - e.h * 0.55;
-    const sag = 6 + Math.sin(game.atime * 3 + i * 1.7) * 2;
+    const taut = h.state === 'move' && h.mkey === 'bloodLink', sag = taut ? 0 : 6 + Math.sin(game.atime * 3 + i * 1.7) * 2; // pulled straight as the fist jerks it back
     g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9;
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
     g.fillStyle = '#e04a52';
