@@ -11,7 +11,7 @@ import { go, makeMon } from '../../src/logic/combat';
 import { inp, press } from '../../src/logic/input';
 import { setBranch } from '../../src/logic/branch';
 import { WindCore } from '../../src/logic/branchSchema';
-import { machinesOut, paceOf, springLeft, windable, type Machine } from '../../src/logic/machines';
+import { asksWind, machinesOut, runsLow, paceOf, springLeft, windable, type Machine } from '../../src/logic/machines';
 import { musterNow } from '../../src/logic/muster';
 import { windRoll } from '../../src/logic/gunBot';
 import { statusInfo } from '../../src/logic/statusInfo';
@@ -55,6 +55,10 @@ describe('越松越慢', () => {
   it('总动员: no spring runs down, but a loose one stays loose and slow, till the hero rolls past it', () => {
     const q = cast('turret'); foe(q.x + 30); q.left = q.life * 0.4; cast('muster'); expect(musterNow()).not.toBeNull(); const left = q.left, was = paceOf(q); expect(was).toBeLessThan(HALF); run(3); expect(q.left).toBe(left); expect(paceOf(q)).toBe(was);
     roll(q.x - 30); expect(q.loose).toBe(1); expect(springLeft(q)).toBe(1); expect(musterNow()).not.toBeNull();
+  });
+  it('asks to be wound in its last seconds; in 总动员 with less than half its spring, a 发条兵 never', () => {
+    const q = cast('turret'); q.left = q.life * 0.4; expect([runsLow(q), asksWind(q)]).toEqual([false, false]); q.left = 2; expect(asksWind(q)).toBe(true); q.left = q.life * 0.4; cast('muster');
+    expect([runsLow(q), asksWind(q)]).toEqual([false, true]); q.left = q.life * 0.6; expect(asksWind(q)).toBe(false); expect(asksWind({ ...q, left: 1, joined: true })).toBe(false); expect(asksWind({ ...q, left: 1, M: DEFAULT_DATA.skills.windup.machine! })).toBe(false);
   });
   it('the numbers must fall as the spring loosens', () => { expect(WindCore.safeParse({ ...WIND, pace: [0.9, 0.9, 1.4] }).success).toBe(false); expect(WindCore.safeParse(WIND).success).toBe(true); });
 });
