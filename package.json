@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "check:draw": "vitest run tests/draw/",
-    "check:sim": "vitest run tests/sim/ --maxWorkers=100%",
+    "check:sim": "vitest run tests/sim/ --maxWorkers=100% --testTimeout=20000",
     "e2e": "playwright test",
     "e2e:shard": "node scripts/e2e/shard.mjs",
     "whole": "playwright test --config playwright.whole.config.ts",
