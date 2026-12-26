@@ -65,7 +65,7 @@ export function drawDrain(cam: number): void {
     const G = skillSpec('drain')?.grab, t0 = G?.t ?? 0.12, p = heroPose(h), [ux, uy] = emptyHand(p, Math.round(p.lean * 0.5), Math.round(p.bob + p.crouch), null), hx = h.x - cam + h.face * ux, hy = h.y - h.z + uy;
     const out = clamp((h.mt - t0 * 0.5) / (t0 * 0.5), 0, 1), back = clamp((h.mt - t0 - 0.06) / 0.1, 0, 1), len = ((G?.box[1] ?? 36) - ux) * out * (1 - back);
     const bar = (x: number, y: number, w: number, t: number): void => { if (w > 0) g.fillRect(Math.round(hx + (h.face > 0 ? x : -x - w)), Math.round(hy + y), Math.round(w), t); };
-    g.globalAlpha = 0.75; g.fillStyle = BLOOD; bar(-2, -3, 5, 6); if (len > 2) { bar(2, -3, len * 0.5, 7); for (let i = 0; i < 4; i++) bar(2 + len * 0.5, -5 + i * 3 + (i > 1 ? 1 : 0), len * 0.5 - (i % 3 ? 2 : 4), 2); g.fillStyle = '#e04a52'; bar(2, -3, len * 0.6, 1); }
+    g.globalAlpha = 0.75; g.fillStyle = BLOOD; if (ux > 0) bar(-2, -3, 5, 6); /* none while the arm is back for the throw */ if (len > 2) { bar(2, -3, len * 0.5, 7); for (let i = 0; i < 4; i++) bar(2 + len * 0.5, -5 + i * 3 + (i > 1 ? 1 : 0), len * 0.5 - (i % 3 ? 2 : 4), 2); g.fillStyle = '#e04a52'; bar(2, -3, len * 0.6, 1); }
     g.globalAlpha = 1;
   }
   const G = grabNow();

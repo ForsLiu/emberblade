@@ -22,7 +22,7 @@ function specks(h: Hero, t: number, n: number, x0: number, vx: (i: number) => nu
 function dirt(h: Hero, L: Line, t: number): void {
   if (h.z > 0) return; const s = L.strokes.at(-1), k = h.mkey; if (!s) return;
   if (k === 'atk3' || k === 'cleave' || k === 'guillotine') specks(h, t - s.at, 9, 44, (i) => (-26 + i * 9) * 1.4);
-  else if (k === 'meteor') { specks(h, t - s.at, 9, 20, (i) => 24 + i * 12); specks(h, t - s.at, 9, 8, (i) => -24 - i * 12); }
+  else if (k === 'meteor') { specks(h, t - s.at, 9, 20, (i) => 24 + i * 12); specks(h, t - s.at, 9, -26, (i) => -24 - i * 12); }
   else if (k === 'dash' || k === 'bloodRush') specks(h, t - s.t1, 6, 14, (i) => 30 + i * 12);
   else if (k === 'rise') specks(h, t - s.t0 - 0.02, 8, 4, (i) => 20 + i * 14);
 }

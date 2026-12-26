@@ -90,9 +90,10 @@ describe("the 剑士's skills on their 动作卡 (BACKLOG 239)", () => {
   });
 
   it('no pose that holds covers the face with the sword, or hides it all', () => {
-    for (const [k, t] of [['rise', 0.25], ['cleave', 0.12], ['cleave', 0.4], ['arc', 0.25], ['slash', 0.2], ['iceCircle', 0.07], ['iceCircle', 0.29], ['fireCircle', 0.28], ['draw', 0.2], ['draw', 0.38], ['drain', 0.6], ['frenzy', 0.3], ['frenzy', 0.46], ['bloodRush', 0.15], ['bloodLink', 0.08], ['bloodLink', 0.32], ['guillotine', 0.64], ['bloodStar', 0.34], ['bloodStar', 0.5], ['starFall', 0.5], ['starFall', 1]] as const) {
+    for (const [k, t] of [['rise', 0.25], ['meteor', 0.2], ['meteor', 0.65], ['drain', 1.08], ['cleave', 0.12], ['cleave', 0.4], ['arc', 0.25], ['slash', 0.2], ['iceCircle', 0.07], ['iceCircle', 0.29], ['fireCircle', 0.28], ['draw', 0.2], ['draw', 0.38], ['drain', 0.6], ['frenzy', 0.3], ['frenzy', 0.46], ['bloodRush', 0.15], ['bloodLink', 0.08], ['bloodLink', 0.32], ['guillotine', 0.64], ['bloodStar', 0.34], ['bloodStar', 0.5], ['starFall', 0.5], ['starFall', 1]] as const) {
       M.st.game.atime += 1; const h = doing(k, t), p = M.hp.heroPose(h), s = M.A.heldAt(p, 30)!, hx = -3 + p.lean + (p.nod ?? 0), hy = -37 + p.bob + p.crouch; expect(s.k * 30, `${k} ${t}: long enough to see`).toBeGreaterThanOrEqual(12);
       if (!s.behind) for (let q = 3; q < 30 * s.k; q++) { const x = s.hand[0] + Math.cos(s.angle) * q, y = s.hand[1] + Math.sin(s.angle) * q; expect(x > hx + 1 && x < hx + 8 && y > hy + 1 && y < hy + 8, `${k} ${t}: over the face`).toBe(false); }
+      if (['rise', 'meteor', 'bloodStar', 'guillotine', 'iceCircle'].includes(k)) { const ax = 2 + p.lean * 0.6 + p.twist! * 3, ay = -26 + p.bob + p.crouch; for (let q = 0; q <= 1; q += 0.05) { const x = ax + (s.hand[0] - ax) * q, y = ay + (s.hand[1] - ay) * q; expect(x > hx + 1 && x < hx + 8 && y > hy + 1 && y < hy + 8, `${k} ${t}: the arm over the face`).toBe(false); } }
     }
   });
 
