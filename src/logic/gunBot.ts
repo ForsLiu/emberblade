@@ -24,7 +24,7 @@ import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
 import { machinesOut, machinesUp, runsLow, woundTo } from './machines';
 import { heroAmmo, ammoSpec, kindsNow } from './ammo';
-import { chamberNow, kindsUsed } from './chamber';
+import { chamberNow, kindsUsed, quickOn } from './chamber';
 import { aimSwap, sinceSwap } from './swap';
 import { captiveWaits } from './props';
 import { AMMO, type AmmoId, type SkillKey } from './data';
@@ -72,6 +72,7 @@ export function gunPick(h: Hero): SkillKey | null {
   if (ready(h, 'rally') && machinesUp().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
   // 超载 (BACKLOG 215): `up` or more of them out, `near` of those with somebody in their blast
   if (ready(h, 'overload') && overloadPays()) return 'overload';
+  const arm = suitNow() ? heavyPick(h) ?? armPick(h) : null; if (arm) return arm; // the 重火器 before anything else in his hands (BACKLOG 242)
   // the machines first: they work while the rest goes on (BACKLOG 205)
   if (ready(h, 'bees') && ahead(h, 0, S.bees.bot!.to, 60).length) return 'bees';
   if (ready(h, 'ironGuard') && ahead(h, 0, S.ironGuard.bot!.to, 60).length) return 'ironGuard';
@@ -91,6 +92,12 @@ export function gunPick(h: Hero): SkillKey | null {
   return null;
 }
 
+/** 天降重装's arms (BACKLOG 242), also while he fills 星光炮: the one of them that has somebody to fire at. Null: none, or no frame. */
+export function armPick(h: Hero): SkillKey | null {
+  if (!suitNow()) return null; const S = W.D.skills, can = (k: SkillKey): boolean => isArm(k) && ready(h, k);
+  if (can('mortar') && mortarPays(h)) return 'mortar'; if (can('gatling') && ahead(h, 0, S.gatling.bot!.to, 12).length) return 'gatling';
+  if (can('bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot'; return can('flamer') && ahead(h, 0, S.flamer.bot!.to, 16).length ? 'flamer' : null;
+}
 /** 天降重装 (BACKLOG 217), 总动员 (BACKLOG 219), 双弹舱 (BACKLOG 220): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
 function openPick(h: Hero, k: SkillKey): boolean {
   if (awakeNow() || !ready(h, k)) return false;
@@ -117,11 +124,13 @@ function overloadPays(): boolean {
   const k = W.D.skills.overload, L = k.overload!.blast, up = machinesUp(); if (up.length < k.bot!.up) return false;
   return up.filter((q) => W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - q.x) - e.w / 2 <= L.r && Math.abs(e.y - q.y) <= L.r * L.yScale)).length >= k.bot!.near;
 }
+/** 迫击炮: `crowd` of them where it falls; a boss, an elite or a post is enough. */
+function mortarPays(h: Hero): boolean { const S = W.D.skills.mortar; return ahead(h, 0, S.barrage!.far, Infinity).reduce((a, e) => a + (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.bot!.crowd : 1), 0) >= S.bot!.crowd; }
 /** 重炮手's three of chapter two (BACKLOG 214): 星光炮 charged full down the row once it is hot enough to fill fast; 迫击炮 on `crowd` some way off, a boss or an elite; 加特林 down the row for as long as the heat leaves room. */
 function heavyPick(h: Hero): SkillKey | null {
-  const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, big = (e: Mon): number => (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.mortar.bot!.crowd : 1), M = S.mortar.barrage!, G = S.gatling;
-  if (ready(h, 'starCannon') && v >= S.starCannon.bot!.hot && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
-  if (ready(h, 'mortar') && ahead(h, 0, M.far, Infinity).reduce((a, e) => a + big(e), 0) >= S.mortar.bot!.crowd) return 'mortar';
+  const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, G = S.gatling;
+  if (ready(h, 'starCannon') && (v >= S.starCannon.bot!.hot || suitNow()) && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
+  if (ready(h, 'mortar') && mortarPays(h)) return 'mortar';
   if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { if (isArm('gatling')) return 'gatling'; /* its arm knows how long */ const secs = Math.min(G.bot!.secs, n && !redOf() ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
   return null;
 }
@@ -141,7 +150,7 @@ function twinPick(h: Hero): SkillKey | null {
  */
 function ammoPick(h: Hero): boolean {
   const on = dancePick(h); if (on) { aimSwap(on); return true; } // 荒野 5 件 (BACKLOG 223): on and on he turns
-  const B = branchData()?.bot?.ammo, now = heroAmmo(); if (!B || !now || !ready(h, 'ammo') || sinceSwap() < B.every) return false;
+  const B = branchData()?.bot?.ammo, now = heroAmmo(); if (!B || !now || !ready(h, 'ammo') || (chamberNow() ? quickOn() : sinceSwap() < B.every)) return false; // (in 双弹舱 one before every 枪术, BACKLOG 242)
   const all = ahead(h, 0, B.far, 60), near = (a: Mon, b: Mon, d: number): boolean => a !== b && Math.hypot(a.x - b.x, a.y - b.y) <= d, C = branchData()!.core!.ammo!;
   let to: AmmoId | null = null;
   if (h.hp < h.maxHp * B.hurt && all.length > 1 && !all.some((e) => e.kind === 'boss')) to = 'glue'; // hurt, with several coming: slowed, then held (BACKLOG 213)
@@ -151,6 +160,7 @@ function ammoPick(h: Hero): boolean {
   else if (all.length === 1 && (all[0].kind === 'boss' || all[0].kind === 'post' || isElite(all[0]))) to = now === 'fire' ? 'pierce' : 'fire';
   // 双弹舱 (BACKLOG 220): two at once, so what would suit is likely in already: then one not used yet this 觉醒
   if (chamberNow() && all.length && !awakeNow()!.released && (!to || kindsNow().includes(to))) to = AMMO.find((a) => !kindsUsed().has(a)) ?? to;
+  if (chamberNow() && all.length && (!to || to === now)) to = now === 'fire' ? 'glue' : 'fire';
   if (!to || to === now || !ammoSpec(to)) return false;
   aimSwap(to); return true;
 }
@@ -197,9 +207,11 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
   if (mem.far && mem.slide && h.state === 'run' && row) { mem.far = false; act('atk', dir); inp.run = true; return true; }
   mem.far = false;
   if (!row) { steer(edge > stand ? dx : 0, dy); return true; }
+  const pick = (): boolean => { const k = free || h.state === 'move' ? gunPick(h) : null; if (!k || h.face !== dir) return false; act(k, k === 'grenade' ? 0 : dir); return true; };
+  if (awakeNow() && pick()) return true; // in the 觉醒 its own skills come before 上踢 and 散弹: that is what it was opened for (BACKLOG 242)
   if (edge < W.D.skills.kick.bot!.reach && ready(h, 'kick')) { act('kick', dir); return true; }
   if (edge < W.D.skills.scatter.bot!.reach && ready(h, 'scatter')) { act('scatter', dir); return true; }
-  const k = free || h.state === 'move' ? gunPick(h) : null; if (k && h.face === dir) { act(k, k === 'grenade' ? 0 : dir); return true; }
+  if (!awakeNow() && pick()) return true;
   // walks in while it shoots; there, only turns
   if (edge > stand || h.face !== dir) inp.ax = dir;
   if (Math.abs(dy) > 3) inp.ay = Math.sign(dy); // and into its row, still shooting

@@ -10,6 +10,7 @@
   "padBack": 0.2,
   "cardIn": 0.2,
   "mergeGap": 0.25,
+  "flashGap": 0.2,
   "slowEpic": { "scale": 0.2, "time": 0.3 },
   "pillarWait": 0.3,
   "epicFlash": 0.033,

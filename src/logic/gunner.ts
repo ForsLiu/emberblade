@@ -132,7 +132,7 @@ function shoot(e: Hero, s0: WaveSpec): void {
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (e.mkey === 'deadeye') { snipeOut(e, W.projs[W.projs.length - 1] as WaveProj, !!s0.crit); return; } // BACKLOG 216
   if (shell) { shellOut(e); return; }
-  if (ball) { if (!ball.vy) { flash(e, 11); dust(e.x, e.y, 5); shake(3); sfx('gunHeavy'); } return; }
+  if (ball) { if (!ball.vy) { blaze(e); dust(e.x, e.y, 5); shake(3); sfx('gunHeavy'); } return; }
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
 
@@ -157,6 +157,11 @@ export function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = 
   const x = e.x + e.face * dx, z = e.z + dz;
   W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: tint() ?? FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
+}
+/** 散弹's fire (BACKLOG 242): one great flower at the muzzle, a gold one just past it, two tongues out either side. */
+function blaze(e: Hero): void {
+  flash(e, 20); const f = W.parts[W.parts.length - 2]; f.life = f.max = 0.06; W.parts.push({ ...f, x: f.x + e.face * 8, size: 14, col: GOLD } as typeof f);
+  for (const [vx, vz] of [[360, 250], [440, 130], [440, -130], [360, -250]]) W.parts.push({ t: 'spark', x: f.x + e.face * 6, y: e.y, z: f.z, vx: e.face * vx, vz, life: 0.09, max: 0.09, size: 3, col: tint() ?? FIRE, g: 0 });
 }
 /** A spent shell: down to the floor, a hop, and gone. */
 export const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 } as const;
@@ -189,7 +194,7 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
     flash(e, 5, BARREL.air); sfx('gun');
   } else if (key === 'scatter') {
     for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: e.x + e.face * 22, y: e.y + rnd(-4, 4), z: e.z + MUZZLE.z, vx: e.face * rnd(380, 620), vy: (i - 4) * 28, vz: (random() - 0.5) * 130, life: 0.16, max: 0.16, size: 2, col: i % 3 ? tint() ?? GOLD : '#fff6d8', g: 0 });
-    flash(e, 11); dust(e.x, e.y, 5); sfx('gunHeavy');
+    blaze(e); dust(e.x, e.y, 5); sfx('gunHeavy');
   }
 }
 

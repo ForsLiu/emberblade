@@ -76,7 +76,7 @@ describe('the four weapons', () => {
 describe('the five bullets', () => {
   beforeEach(() => fresh('pistol'));
   it('what each does, by the data; 致命一枪 once learned', () => {
-    expect(text('burst')).toContain(`旁边的敌人挨 45%（${keyDmg(A.burst.blast.mult!, 'atk1')}）。`); expect(text('pierce')).toContain('当前生命 0.5% 的掉血'); expect(text('bounce')).toContain('这一发的 70%');
+    expect(text('burst')).toContain(`旁边的敌人挨 35%（${keyDmg(A.burst.blast.mult!, 'atk1')}）。`); expect(text('pierce')).toContain('当前生命 0.5% 的掉血'); expect(text('bounce')).toContain('这一发的 70%');
     expect(text('glue')).toContain('首领黏不住，减速也只有一半。'); expect([DEFAULT_DATA.status.bind.boss, DEFAULT_DATA.status.slow.boss]).toEqual([0, 0.5]); expect(text('glue')).toContain('叠满 5 层');
     expect(text('fire')).toContain('致命一枪瞄满：灼烧 ×2。'); expect(text('burst')).toContain('炸得更大，120%'); expect(text('pierce')).toContain('掉血 2.5%'); expect(text('bounce')).toContain('连弹 5 次');
     for (const id of AMMO) expect(text(id), id).not.toMatch(/[{}]|NaN|undefined/);

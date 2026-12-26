@@ -33,7 +33,7 @@
   "siege":       { "name": "攻城营", "kind": "armor", "lv": 40, "branch": "cannon", "skill": "gatling", "mark": "#ff8a2a",
     "bonus": { "2": { "turn": true, "pace": 2 }, "3": { "ember": { "from": 80 } }, "5": { "red": { "time": 4, "bot": { "vent": 1 } } } } },
   "gunsmith":    { "name": "炮匠", "kind": "acc", "lv": 40, "branch": "cannon", "skill": "bigShot", "mark": "#ff8a2a",
-    "bonus": { "2": { "again": { "within": 2 } }, "3": { "skip": { "dist": 45, "time": 0.28, "mult": 0.7 } } } },
+    "bonus": { "2": { "again": { "within": 2 } }, "3": { "skip": { "dist": 45, "time": 0.42, "mult": 0.7 } } } },
   "clockwork":   { "name": "发条工坊", "kind": "armor", "lv": 40, "branch": "clock", "skill": "windup", "mark": "#efe3c8", "pip": "#c9a24a",
     "bonus": { "2": { "cd": 0.7 }, "3": { "spring": 1.3 }, "5": { "crumbs": { "n": 2, "hop": 26, "air": 0.28, "r": 34, "yScale": 0.35, "top": 50, "mult": 0.9, "knock": 40, "stun": 0.3, "stop": 0 } } } },
   "keyring":     { "name": "钥匙串", "kind": "acc", "lv": 40, "branch": "clock", "skill": "turret", "mark": "#efe3c8",

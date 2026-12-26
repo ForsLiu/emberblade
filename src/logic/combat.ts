@@ -53,6 +53,7 @@ import { encore, sixthNow, sixthOut } from './pistolGear';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone } from './machines';
+import { hitFlash, softHit } from './gunHits';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -126,7 +127,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
   const hp0 = t.hp; lastHit.dmg = lost;
-  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = h.flash ?? 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
@@ -165,16 +166,19 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds
   if (h.heavy && !extra && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
   if (status === 'armor') return true;
+  const soft = fromHero && !mark && softHit(h, key, extra); // a 枪手's follow-ups undo neither a stagger nor a launch (BACKLOG 242)
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || (mark && 'lift' in mark) || t.z > 0 || t.state === 'air') {
-    t.juggle = (t.juggle || 0) + 1;
-    const decay = Math.pow(0.8, t.juggle - 1);
+    const juggle = (t.juggle || 0) + 1, vz = Math.max(t.vz * 0.3, (h.lift || 110) * Math.pow(0.8, juggle - 1) * (lm || 1), 60);
+    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ t.face = -dir; return true; }
+    t.juggle = juggle;
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
-    t.vz = Math.max(t.vz * 0.3, (h.lift || 110) * decay * (lm || 1), 60);
+    t.vz = vz;
     t.vx = dir * ((h.knock || 40) * 0.5 + 20) * km;
   } else if (t.state !== 'down') {
-    t.state = 'hurt'; t.st = 0; t.stun = h.stun || 0.3; t.vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; t.vy = 0;
+    const left = soft && t.state === 'hurt' ? t.stun : 0, vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; // (`stun` counts down)
+    t.state = 'hurt'; t.st = 0; t.stun = Math.max(left, h.stun || 0.3); if (!(left > 0 && Math.abs(t.vx) > Math.abs(vx) && vx !== 0)) t.vx = vx; t.vy = 0;
   }
   t.face = -dir;
   return true;

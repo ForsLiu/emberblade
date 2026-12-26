@@ -213,9 +213,9 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  * data/view.json (SPEC M5 1d, docs/ART.md 界面·镜头、虚拟摇杆、技能卡): the camera keeps the hero `camEdge` px inside the
  * view (and the boss's body with `camPad` px either side, for the weapon and shield drawn past it), moves over in `camIn` s and back in `camOut` s, looks at 玛格 let go on the 刑台 (moving over in `camFreeIn` s, until `camFree` s after, back in `camFreeOut` s, SPEC M5.5 1c); the joystick
  * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time;
- * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
+ * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字); a 枪手's many-hit skills turn one enemy white at most every `flashGap` s (BACKLOG 242, logic/gunHits.ts).
  */
-const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
+const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(), flashGap: num.positive(),
   slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(), // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
   epicFlash: num.positive(), pillarWait: num.positive(), // SPEC M5.5 1b: a 史诗 landing flashes the screen (the 完美格挡 flash) for this long (real s); its pillar is hidden while this much of a fallen boss's white flash (game.flashT) is left, then rises (BACKLOG 227)
   epicRing: z.object({ r: num.positive(), time: num.positive() }).strict(), // the 史诗金 ring on the floor: radius, real s to spread

@@ -39,6 +39,12 @@ export function flight(q: Machine): { dx: number; dy: number } | null {
 const REST = [31, -30] as const, SHOULDER = [14, -66] as const;
 /** After a blow the fist stays down, then goes back, s. */
 const STAY = 0.14, BACK = 0.24;
+/** One ring of the key, 11 px round, 4 thick, open in the middle, `w` of its width seen. */
+function keyRing(x: number, y: number, w: number): void {
+  const half = (r: number, v: number): number => (Math.abs(v) < r ? Math.sqrt(r * r - v * v) * w : 0);
+  const ring = (out: number, hole: number, c: string): void => { for (let v = -out; v < out; v++) { const o = Math.round(half(out, v + 0.5)), i = Math.round(half(hole, v + 0.5)); if (i < 1) px(x - o, y + v, o * 2, 1, c); else { px(x - o, y + v, Math.max(1, o - i), 1, c); px(x + Math.min(i, o - 1), y + v, Math.max(1, o - i), 1, c); } } };
+  ring(12, 6, DARK); ring(11, 7, '#c9a24a'); px(x - Math.round(6 * w), y - 11, Math.round(12 * w), 2, BRASS_LT);
+}
 /** The body, 96 px: legs of iron, a 铁卫 for a trunk, a 炮台 for its left fist, 旋翼蜂 in a ring for eyes, a key as tall as a man on its back. */
 export function drawColossus(cam: number): void {
   const q = colossusNow(); if (!q) return; const up = clamp((q.t - q.C.join * 0.6) / (q.C.join * 0.4), 0, 1); if (up <= 0) return;
@@ -47,8 +53,8 @@ export function drawColossus(cam: number): void {
   px(-19, -24, 13, 24, DARK); px(-18, -24, 11, 22, IRON_DK); px(-18, -15, 11, 3, BRASS_DK); px(-22, -5, 18, 5, DARK); px(-21, -4, 16, 3, IRON); // the legs
   px(5, -24, 13, 24, DARK); px(6, -24, 11, 22, IRON); px(6, -24, 2, 22, IRON_LT); px(6, -15, 11, 3, BRASS); px(3, -5, 19, 5, DARK); px(4, -4, 17, 3, IRON_LT);
   g.translate(lean, bob);
-  const w = 0.35 + 0.65 * Math.abs(Math.cos(t * 1.6)), h = Math.round(w * 13); px(-44, -58, 24, 8, DARK); px(-44, -57, 24, 6, BRASS_DK); px(-44, -57, 24, 2, BRASS_LT); // the key: its shaft, then two loops one over the other, turning edge on and back
-  for (const v of [-1, 1]) { const y0 = -54 + v * (h + 2); px(-58, y0 - h, 17, h * 2, DARK); px(-57, y0 - h + 1, 15, h * 2 - 2, '#c9a24a'); px(-57, y0 - h + 1, 15, 2, BRASS_LT); if (h > 6) px(-53, y0 - h + 5, 7, h * 2 - 10, DARK); }
+  const w = 0.35 + 0.65 * Math.abs(Math.cos(t * 1.6)); px(-52, -58, 32, 8, DARK); px(-52, -57, 32, 6, BRASS_DK); px(-52, -57, 32, 2, BRASS_LT); px(-30, -63, 8, 18, DARK); px(-29, -62, 6, 16, BRASS_DK); px(-29, -62, 6, 2, BRASS_LT); // the key: its shaft with a square tooth at the root, then two open rings one over the other, turning edge on and back
+  for (const v of [-1, 1]) keyRing(-54, -54 + v * 12, w);
   px(8, -70, 16, 13, DARK); px(9, -69, 14, 11, BRASS_DK); // the far shoulder
   px(-23, -72, 44, 50, DARK); px(-22, -71, 42, 48, BRASS); px(-22, -71, 42, 5, BRASS_LT); px(-22, -66, 6, 43, '#c9a06a'); px(13, -66, 7, 43, BRASS_DK); px(-22, -27, 42, 4, BRASS_DK); // the trunk
   px(-22, -54, 42, 2, DARK); for (let i = 0; i < 7; i++) px(-20 + i * 6, -57, 2, 2, BRASS_DK);

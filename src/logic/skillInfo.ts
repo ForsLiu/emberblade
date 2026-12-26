@@ -255,7 +255,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const close = s.hits?.find((x) => x.close)?.close; if (s.shots?.some((x) => x.boom)) push(T.shellPush); else if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
   // 重炮手 (BACKLOG 207): only on their own 重火器
   if (s.hold) push(T.holdOn);
-  if (ch?.hot) push(T.chargeHot);
+  if (ch?.heavyAt) push(T.chargeHalf);
+  if (ch?.hot) { push(T.chargeHot); push(T.chargeBreak); }
   if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : s.hold ? T.heatSec : s.barrage || ch ? T.heatEach : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1) * (mine ? armShare(k) : 1)) }));
   if (s.hold) push(T.holdStop);
   if (s.barrage) push(T.mortarNear);
@@ -286,7 +287,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.runs) push(fillWords(T.runTurn)); // 双枪连射 (BACKLOG 216)
   else if (s.move && s.multi?.gun && !s.hover) { push(T.danceWalk); push(T.danceEnd); } // 枪舞
   else if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
-  if (rel?.shot) { push(T.aimCrit); push(T.aimMore); } // 致命一枪
+  if (rel?.shot) { push(T.aimCrit); push(T.aimMore); push(T.aimBreak); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
   if (ch && (rel?.beam || rel?.shot)) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }

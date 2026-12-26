@@ -11,7 +11,7 @@ import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 import { staffOnFloor, staffSpeaking } from './staff';
-import { windRoll } from './gunBot';
+import { armPick, windRoll } from './gunBot';
 import { botHolds } from './gatling';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
@@ -63,7 +63,7 @@ export function botStep(): void {
   }
   if (bot.style === 'fast' && botHolds(h)) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; return; } // 加特林 (BACKLOG 214)
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
-  if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
+  if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h) ?? armPick(h); if (k) press(k); return; }
   if (bot.shade && kidBot(h, bot.style === 'fast')) return;
   if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story, bot.react); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);

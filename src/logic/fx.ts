@@ -1,5 +1,5 @@
 // Feel and feedback: hit-stop, shake, banners, floating numbers, particles, hitbox recording.
-import { game, W, dbg } from './state';
+import { game, save, W, dbg } from './state';
 import { clamp, rnd, irnd } from './util';
 import { noData, type MobKind, type MonKind } from './consts';
 import type { Box, Flaw } from './data';
@@ -23,16 +23,18 @@ export function banner(t: string, boss = false): void { game.banner = { text: t,
 /** A line at the top of the screen; none from 你的影子 kneeling on (BACKLOG 171): the result lists what was picked up. */
 export function msg(t: string, c?: string): void { if (game.choice) return; game.msgs.push({ text: t, col: c || '#efe6d8', t: 0 }); if (game.msgs.length > 4) game.msgs.shift(); }
 
+/** "打断！" stands this far over the head, px: clear of the stack of numbers there (BACKLOG 242). */
+const BRK_UP = 46;
 export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind, col?: string): void {
   // 破绽's 重创 (BACKLOG 145): its own number, never merged (render/numLook.ts draws it larger, held, with its gash)
   const gash = typeof v === 'number' && merges(kind) && gashNow();
   // 合并的数字 (BACKLOG 126): a hit from a many-hit source adds to its last number on this enemy
-  const src = !gash && typeof v === 'number' && merges(kind) ? mergeSrc() : null;
+  const src = gash || typeof v !== 'number' ? null : merges(kind) ? mergeSrc() : kind === 'pct' && save.cls === 'gunner' ? 'pct' : null; // 穿甲弹's 百分比掉血 (BACKLOG 242): two bullets a press, one number
   if (src && mergeInto(W.nums, o, v as number, kind, src, game.atime, W.D.view.mergeGap)) return;
   let k = 0; for (const n of W.nums) if (n.ref === o && n.t < 0.3) k++;
   // "打断！" over a 重创 just dealt on the same one steps `brkUp` px above it (docs/ART.md 重创), not into the usual stack
   const g = kind === 'brk' ? W.nums.find((n) => n.ref === o && n.gash && n.t < 0.3) : undefined;
-  const z = g ? g.z + (W.D.epics.flaw as Flaw).num.brkUp : o.z + (o.h || 20) + (k % 5) * 9;
+  const z = g ? g.z + (W.D.epics.flaw as Flaw).num.brkUp : kind === 'brk' ? o.z + (o.h || 20) + BRK_UP : o.z + (o.h || 20) + (k % 5) * 9;
   W.nums.push({ x: o.x + rnd(-8, 8), y: o.y, z, v: String(v), kind, t: 0, ref: o, ...(col ? { col } : {}), ...(src ? { src, n: 1, at: game.atime } : {}), ...(gash ? { gash: true as const } : {}) }); if (W.nums.length > 70) W.nums.shift();
 }
 /** Short text over the hero ("冷却中"), at most every 0.6 s. */

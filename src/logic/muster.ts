@@ -28,6 +28,8 @@ export function resetMuster(): void { S.lit = -Infinity; S.state = null; }
 export const musterNow = (): Muster | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.muster ?? null : null; };
 const key = (): SkillKey => awakeNow()!.key;
 
+/** What an order to them (`fast`: 齐射, 超载) has its cooldown multiplied by (BACKLOG 242). Not what sets one down: with no spring running, those would only pile up. */
+export const musterCd = (k: string): number => { const U = musterNow(); return U?.fast.includes(k) ? U.cd : 1; };
 /** How many of machine `M` one use sets down. */
 export const howMany = (M: MachineSpec): number => { const U = musterNow(); return M.kind === 'bee' ? U?.bees ?? M.n : M.kind === 'windup' ? U?.windups ?? 1 : 1; };
 /** A machine has just been set down: a 炮台 comes down with a blow. */

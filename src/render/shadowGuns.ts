@@ -52,13 +52,12 @@ export function gunSwing(e: Mon, A: BossAttack, k: number): boolean {
     }
     return true;
   }
-  if (e.mv === 'flamer') { // out of the bell to where it ends: a cone of ink that never stops running, its end torn into tongues
+  if (e.mv === 'flamer') { // out of the bell a short tongue of ink, then balls of it rolling out to where it ends, the last ones coming loose and up (a whole cone read as a blade, BACKLOG 242)
     const x0 = 46, L = (hi - x0) * k, y0 = -58, at = (u: number): number => y0 + 22 * u, wide = (u: number): number => 4 + 25 * u;
-    const cone = (o: number): void => { g.beginPath(); g.moveTo(x0, y0 - 3 - o); for (let i = 1; i <= 7; i++) { const u = i / 8; g.lineTo(x0 + L * u, at(u) - wide(u) * 0.9 - o + Math.sin(t * 31 - i * 1.7) * 3 * u); }
-      for (let i = 0; i <= 6; i++) { const v = i / 3 - 1, tip = i % 2 ? 0.78 : 1; g.lineTo(x0 + L * (tip - Math.abs(v) * 0.06) - (i % 2 ? Math.sin(t * 27 + i) * 4 : 0) + o * 0.5, at(1) + v * wide(1)); }
-      for (let i = 7; i >= 1; i--) { const u = i / 8; g.lineTo(x0 + L * u, at(u) + wide(u) * 0.9 + o + Math.sin(t * 29 - i * 2.1) * 3 * u); } g.lineTo(x0, y0 + 3 + o); g.closePath(); g.fill(); };
-    g.fillStyle = CYAN; cone(1.5); g.fillStyle = BODY; cone(0);
-    g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const u = (t * 3.4 + i * 0.37) % 1, v = ((i * 5) % 9) / 4 - 1, e1 = Math.min(1, u + 0.26); g.strokeStyle = i % 3 ? LIT : i % 2 ? CYAN_L : DEEP; g.lineWidth = i % 3 ? 3 : 2; g.beginPath(); g.moveTo(x0 + L * u * 0.95, at(u) + v * wide(u) * 0.7); g.lineTo(x0 + L * e1 * 0.95, at(e1) + v * wide(e1) * 0.7); g.stroke(); }
+    const tongue = (o: number): void => { g.beginPath(); g.moveTo(x0, y0 - 3 - o); for (const u of [0.12, 0.24]) g.lineTo(x0 + L * u, at(u) - wide(u) * 0.9 - o + Math.sin(t * 31 - u * 14) * 2); g.lineTo(x0 + L * 0.34 + o, at(0.34)); for (const u of [0.24, 0.12]) g.lineTo(x0 + L * u, at(u) + wide(u) * 0.9 + o + Math.sin(t * 29 - u * 17) * 2); g.lineTo(x0, y0 + 3 + o); g.closePath(); g.fill(); };
+    const balls = Array.from({ length: 12 }, (_, i) => { const u = (t * 1.6 + i / 12) % 1, r = Math.min(5 + 19 * u, wide(u)) * (u > 0.8 ? 1 - (u - 0.8) * 1.6 : 1), v = ((i * 5) % 7) / 3 - 1; return { u, r, x: x0 + Math.max(0, (L - r * 0.8) * u), y: at(u) + v * Math.max(0, wide(u) - r) - (u > 0.75 ? (u - 0.75) * 50 : 0) }; }).sort((a, b) => a.u - b.u);
+    g.fillStyle = CYAN; tongue(1.5); for (const b of balls) ell(b.x, b.y, b.r + 1.5, b.r + 1.5, CYAN); g.fillStyle = BODY; tongue(0); for (const b of balls) ell(b.x, b.y, b.r, b.r, BODY);
+    for (const b of balls) { ell(b.x + b.r * 0.15, b.y + b.r * 0.2, b.r * 0.6, b.r * 0.55, DEEP); ell(b.x - b.r * 0.25, b.y - b.r * 0.35, b.r * 0.35, b.r * 0.25, LIT); }
     return true;
   }
   if (e.mv === 'vent') { // hot breath rolling out along the floor, one low bank of it, no higher than a jump clears

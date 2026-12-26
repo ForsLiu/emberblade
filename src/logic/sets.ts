@@ -9,6 +9,7 @@ import { oncePerStep } from './stepMemo';
 import { trialCd } from './train';
 import { suitCd } from './exosuit';
 import { chamberCd } from './chamber';
+import { musterCd } from './muster';
 import { SET_TIERS, type BranchId, type EpicData, type Equip, type SetData } from './data';
 
 /**
@@ -84,8 +85,8 @@ export function setCd(k: string, cd: number): number {
   }
   return cd;
 }
-/** The cooldown skill `k` (base `cd` s) goes on when cast: sets, then the 训练场 trial's, 天降重装's arms' (BACKLOG 217), 双弹舱's after a 换弹 (BACKLOG 220), then the cooldown cut. */
-export const skillCd = (k: string, cd: number): number => cdOf(setCd(k, cd) * trialCd(k) * suitCd(k) * chamberCd(k));
+/** The cooldown skill `k` (base `cd` s) goes on when cast: sets, then the 训练场 trial's, 天降重装's arms' (BACKLOG 217), 总动员's orders (BACKLOG 242), 双弹舱's after a 换弹 (BACKLOG 220), then the cooldown cut. */
+export const skillCd = (k: string, cd: number): number => cdOf(setCd(k, cd) * trialCd(k) * suitCd(k) * musterCd(k) * chamberCd(k));
 
 /** 糖摊's first line (docs/STORY.md 落星镇里会提到装备的两句): the hero wears a whole armor set, all five pieces counting. */
 export function fullArmorSet(): boolean {
