@@ -55,7 +55,7 @@ function sources(rows: Row[]): [string, number][] {
 /** `grind`: the replays for entry levels (BACKLOG 61); `pickGrind`: 黄铜大厅 again for the 拜师 level, `pickLv` per seed (BACKLOG 98). */
 interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[]; pickGrind: Row[]; pickLv: number[];
   /** BACKLOG 117: chapter 2's first clears, its entry-level replays, the replays before the 镜湖, the level there (per seed), the replay after it. */
-  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[];
+  weapon2: number[]; rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[];
   /** 天洞 (BACKLOG 228). */
   rows3: Row[] }
 
@@ -297,6 +297,7 @@ function checkCh2(res: Result): void {
   }
   // BACKLOG 124 (SPEC M5 1c): the replays after 拜师 run on a copy of the save, so chapter 2 starts at the 拜师 level
   seeds.forEach((s, i) => { const r = res.rows2.find((x) => x.seed === s && x.d === CH2[0]); if (r) expect.soft(r.pre.lv, `${tag}seed ${s}: ${r.dungeon} starts at the 拜师 level`).toBeCloseTo(res.pickLv[i], 9); });
+  seeds.forEach((s, i) => { if (res.rows2.some((r) => r.seed === s)) expect.soft(res.weapon2[i], `${tag}seed ${s}: not the first weapon any more on the way into chapter 2`).toBeGreaterThan(1); }); // BACKLOG 244
   const per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
   expect.soft(mean(per), `${tag}chapter 2 replays for levels ≤ 2.5 per playthrough on average`).toBeLessThanOrEqual(2.5);
   for (const d of CH2) {
@@ -393,7 +394,7 @@ function crossCh2(rs: Result[]): void {
 
 const toResult = (branch: BranchId | null, runs: Playthrough[]): Result =>
   ({ branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
-      rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after), rows3: runs.flatMap((r) => r.rows3) });
+      weapon2: runs.map((r) => r.weapon2), rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after), rows3: runs.flatMap((r) => r.rows3) });
 /** The estimated minutes of the whole main line, per seed. */
 const mainMinutes = (branch: BranchId, runs: Playthrough[]): number[] => { const r = toResult(branch, runs), a = estimates(r), b = estimate2(r); return runs.map((p, i) => a[i] + b[i] + estimate3(p)); };
 
