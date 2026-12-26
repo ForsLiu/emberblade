@@ -179,8 +179,10 @@ function checkBase(res: Result): void {
   for (const s of seeds) for (const k of BASE_USED) expect.soft(preRows(res, s).reduce((a, r) => a + (r.moves[k]?.uses ?? 0), 0), `${tag}seed ${s}: ${DEFAULT_DATA.skills[k].name} used before 拜师`).toBeGreaterThan(0);
 }
 
+/** What skill `k` dealt, a 觉醒技 with its 解放 (a row of its own since BACKLOG 244). */
+const dmgOf = (r: Row, k: string): number => (r.moves[k]?.dmg ?? 0) + (r.moves[`${k}.unleash`]?.dmg ?? 0);
 /** This branch's skills (two base skills and the signature skill: the 第二章 ones are not learned in play) as a share of all hero damage (SPEC M3.6 验收·平衡). */
-const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + (r.moves[k]?.dmg ?? 0), 0) / r.dmgDealt : 0);
+const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
 const possessN = (r: Row): number => r.branch.possess.ice + r.branch.possess.fire + r.branch.possess.plague;
 const heldKinds = (r: Row): number => Object.values(r.branch.weapons).filter((t) => t > 0).length;
 
@@ -333,7 +335,7 @@ const tvd = (p: Record<string, number>, q: Record<string, number>): number => [.
 const comboAvg = (rows: Row[]): number => { const n = rows.reduce((a, r) => a + r.combos.n, 0); return n ? rows.reduce((a, r) => a + r.combos.len, 0) / n : 0; };
 const awakeShare = (rows: Row[], b: BranchId): number => {
   const k = Object.keys(DEFAULT_DATA.skills).find((x) => DEFAULT_DATA.skills[x].school === b && DEFAULT_DATA.skills[x].awaken)!;
-  return rows.reduce((a, r) => a + (r.moves[k]?.dmg ?? 0), 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
+  return rows.reduce((a, r) => a + dmgOf(r, k), 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
 };
 const hitsPerSec = (rows: Row[]): number => rows.reduce((a, r) => a + r.direct.hits, 0) / rows.reduce((a, r) => a + r.time, 0);
 /** How far the mean chain length moved with the 觉醒 (share of the one before). */

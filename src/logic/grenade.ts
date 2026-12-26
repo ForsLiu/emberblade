@@ -57,7 +57,11 @@ function blow(p: GrenadeProj, k: number): void {
   shake(4); sfx('boom'); blowFx(p, p.L.r * p.big, k > 1);
   blast(p, p.L, { k, big: p.big, src: p.src, cast: p.cast });
   if (!p.small) { thunderBlast(p.src, p.x, p.y, p.L.r * p.big, p.L.r * p.L.yScale * p.big); scatter(p); } // 惊雷 (BACKLOG 212): after the blast, so its mark is for the next hit
-  else if (k > 1) for (const g of live()) if (g.small && Math.abs(g.x - p.x) <= p.L.r * p.big) blow(g, k); // one shot by the hero's gun takes those beside it along (BACKLOG 229)
+  else if (k > 1) { cutCd(p); for (const g of live()) if (g.small && Math.abs(g.x - p.x) <= p.L.r * p.big) blow(g, k); } // one shot by the hero's gun takes those beside it along (BACKLOG 229)
+}
+/** 巡夜者 5 件: a small one the gun set off takes a little off the 手雷's own cooldown (BACKLOG 244). */
+function cutCd(p: GrenadeProj): void {
+  const cds = W.hero?.cds as Record<string, number> | undefined; if (cds && cds[p.src] > 0) cds[p.src] = Math.max(0, cds[p.src] - (bombletsOf(p.src)?.cdCut ?? 0));
 }
 /** 巡夜者 5 件 (BACKLOG 211): small ones hop out where it went off, one each way, the third toward the side with more enemies, a little off the row. */
 function scatter(p: GrenadeProj): void {

@@ -261,7 +261,7 @@ export const GameDataSchema = z.object({
     inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram'),
     inkshade: withAttacks('double', 'leap') }),
   bosses: z.record(z.string(), BossData),
-  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable, dig: DropTable, digDeep: DropTable }) }), // dig, digDeep: 捞星 (SPEC M5.5 数据改动)
+  drops: z.object({ hpPotion: prob, mpPotion: prob, /** 首领补武器 (BACKLOG 244, logic/weaponFloor.ts) */ weaponFloor: z.object({ below: num.int().positive(), ahead: num.int().min(0) }).strict(), equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable, dig: DropTable, digDeep: DropTable }) }), // dig, digDeep: 捞星 (SPEC M5.5 数据改动)
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),

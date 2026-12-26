@@ -110,8 +110,8 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       expect(out!.moves.guard, `${b}: 格挡 row`).toEqual({ hits: 0, dmg: 0, share: 0 });
       expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
       expect(out!.moves[`${k}.unleash`]?.dmg ?? 0, `${b}: ${k}.unleash damage row`).toBeGreaterThan(0);
-      // stats().moves keeps the 解放's damage under the 觉醒技 (the balance numbers read it there); the table splits it
-      expect(used[k].dmg).toBe(out!.moves[k].dmg + out!.moves[`${k}.unleash`].dmg);
+      // stats().moves has the same two rows (BACKLOG 244; one, under the 觉醒技, before)
+      for (const r of [k, `${k}.unleash`]) expect(used[r].dmg, `${b}: ${r}`).toBe(out!.moves[r].dmg);
       expect(moveName(`${k}.unleash`)).toBe(S[k].unleash!.name);
     });
   }
