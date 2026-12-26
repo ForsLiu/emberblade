@@ -143,7 +143,7 @@ describe('蜂后', () => {
 });
 
 describe('发条心', () => {
-  it('0.4 s after 齐射 every machine goes once more, × 0.6, no 重击, counted as 发条心, and only once', () => {
+  it('0.4 s after 齐射 every machine goes once more, × 0.35, no 重击, counted as 发条心, and only once', () => {
     const R = S.rally.rally!; fresh({}, '发条心'); cast('turret'); const q = of('turret')[0], m = foe(150); let first = -1, t = 0, again = -1; press('rally');
     steps(3, () => { t += STEP; if (first < 0 && q.volley) first = t; if (again < 0 && gear('发条心')) again = t; }); expect(again - first).toBeGreaterThan(CH.after - 0.05); expect(again - first).toBeLessThan(CH.after + 0.1);
     expect(gear('发条心')).toBe(R.turret.n); expect(dmg('发条心') / dmg('rally')).toBeCloseTo(CH.mult, 1); expect(lost(m)).toBe(dmg('rally') + dmg('发条心')); expect(isExtra('发条心')).toBe(true); expect(runStats().branch.rallies).toBe(1);
