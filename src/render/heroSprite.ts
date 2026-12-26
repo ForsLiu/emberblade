@@ -181,7 +181,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
-  if (hero && !as) drawGuard(armX, armY, p.arm, gun, cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
+  if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();
   if (look === 'rune' && !as && p.ball) { g.save(); g.scale(h.face, 1); g.translate(0, 9); wisps(t, 0, false); g.restore(); } // rolling, the soul fires keep up with the ball
