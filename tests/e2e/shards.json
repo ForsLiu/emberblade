@@ -65,6 +65,7 @@
   ],
   "3": [
     "choice235.spec.ts",
+    "fullrun8b.spec.ts",
     "behindPad.spec.ts",
     "boons154.spec.ts",
     "chapter2.spec.ts",

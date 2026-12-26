@@ -11,7 +11,7 @@ import { END_TITLE, story } from '../e2e/storyRun';
 const RUNS = [
   { tag: 'new', from: null, cls: 'swordsman', vp: VIEWPORTS.desktop, tap: false, branch: 'saint', cut: true, end: 'cut' },
   { tag: 'm1', from: 'M1', cls: 'swordsman', vp: VIEWPORTS.desktop, tap: false, branch: 'blood', cut: false, end: 'star' },
-  { tag: 'gun', from: null, cls: 'gunner', vp: VIEWPORTS.desktop, tap: false, branch: 'clock', cut: false, end: 'moon' },
+  { tag: 'gun', from: null, cls: 'gunner', vp: VIEWPORTS.desktop, tap: false, branch: 'clock', cut: false, end: 'cut' },
 ] as const;
 for (const r of RUNS) {
   test(`${r.from ? `the ${r.from} save` : `a new game, ${r.cls}`} → ${END_TITLE[r.end].title} (${r.branch})`, async ({ browser }) => {

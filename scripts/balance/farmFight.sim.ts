@@ -34,8 +34,10 @@ const MAX_FALLS = 1;
 const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 3 } };
 /** Q151: the floor of 挨打 per 难度, on the outfit that comes to farm it: per branch (both dungeons' trips) and the three branches' mean. */
 const HURT_MIN: Partial<Record<DiffId, { o: Outfit; each: number; mean: number }>> = { adventure: { o: 'rare', each: 0.3, mean: 0.4 }, king: { o: 'full', each: 0.25, mean: 0.45 } };
-/** BACKLOG 229 (Q206): the 枪手 fights from afar and is struck less than the 剑士 the floors were made for: its floors × this. */
-const HURT_K: number = CLS === 'swordsman' ? 1 : 0.7;
+/** BACKLOG 229 (Q206): the 枪手 fights from afar and is struck less than the 剑士 the floors were made for: its floors × this; 王者's as they were since 230. */
+const HURT_K: Partial<Record<DiffId, number>> = CLS === 'swordsman' ? {} : { adventure: 0.7 };
+/** BACKLOG 230 (Q207): the 枪手's 挨打 is measured with a person's reactions: the usual bot sees every blow coming the step it starts, and with its hands free (machines fight on) hardly any lands, however strong they are. */
+const HURT_REACT = CLS !== 'swordsman';
 /** 最低血线: printed only (the trips at or below this line). */
 const LOW_LINE = 0.35;
 /** 稀有王者 (Q151): only these are checked: the mean seconds of the cleared runs and the falls. */
@@ -45,7 +47,7 @@ const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '�
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师', pistol: '双枪客' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[]; /** BACKLOG 170: 满装王者 again with a person's reactions (`bot.react`), printed only. */ react?: Row[] }
+interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[]; /** BACKLOG 170: 满装王者 again with a person's reactions (`bot.react`), printed only (the 枪手's 挨打: checked). */ react?: Row[] }
 
 it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   hooks.writeSave = () => {};
@@ -63,7 +65,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
         Object.assign(save, { lv: lv0, exp: exp0 });
       }
       const pity = { ...save.pity };
-      if (o === 'full' && diff === 'king') c.react = Array.from({ length: TRIPS }, (_, t) => {
+      if ((o === 'full' && diff === 'king') || (HURT_REACT && o === 'rare' && diff === 'adventure')) c.react = Array.from({ length: TRIPS }, (_, t) => {
         const r = play(t + 1, d, 80 + DIFFS.indexOf(diff), { diff, regear: false, react: true });
         save.bag.length = n0; Object.assign(save, { lv: lv0, exp: exp0 }); return r;
       });
@@ -95,9 +97,10 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     if (n > FALLS.rare.king!) bad.push(`${BR[b]} 稀有王者: 陨落（两座合起来） ${n.toFixed(2)} > ${FALLS.rare.king}`);
   }
   // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
-  console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | ' + BRANCHES.map((b) => BR[b]).join(' | ') + ' | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
+  console.log(`\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装${HURT_REACT ? '；“真人反应”的机器人' : ''}）`);
+  console.log('| 难度 | 装备 | ' + BRANCHES.map((b) => BR[b]).join(' | ') + ' | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
   for (const diff of DIFFS) {
-    const H0 = HURT_MIN[diff]!, H = { ...H0, each: H0.each * HURT_K, mean: H0.mean * HURT_K }, per = BRANCHES.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
+    const H0 = HURT_MIN[diff]!, K = HURT_K[diff] ?? 1, H = { ...H0, each: H0.each * K, mean: H0.mean * K }, per = BRANCHES.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => (HURT_REACT ? c.react! : c.rows).map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
     console.log(`| ${DEFAULT_DATA.difficulty[diff].name} | ${OUT_NAME[H.o]} | ${per.map(pct).join(' | ')} | ${pct(avg)} | ${pct(H.each)} / ${pct(H.mean)} |`);
     BRANCHES.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
     if (avg < H.mean) bad.push(`${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 三派平均挨打 ${(avg * 100).toFixed(1)}% < ${pct(H.mean)}`);
@@ -121,7 +124,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   }
   // BACKLOG 170 (Q163 11., Q148): printed only
   console.log('\n满装王者，“真人反应”的机器人重跑（只打印）\n| 派 | 地下城 | 每趟(秒) | 陨落/趟 | 挨打 / 最大生命（原来的机器人 → 真人反应） | 三层以上暴走占的时间（原来 → 真人反应） |\n|---|---|---|---|---|---|');
-  for (const c of cells) if (c.react) {
+  for (const c of cells) if (c.react && c.o === 'full') {
     const hurt = (rs: Row[]): string => pct(mean(rs.map((x) => x.dmgTaken / x.maxHp))), three = (rs: Row[]): string => `${((rs.reduce((a, x) => a + x.frenzy3, 0) / rs.reduce((a, x) => a + x.time, 0)) * 100).toFixed(1)}%`;
     console.log(`| ${BR[c.b]} | ${DEFAULT_DATA.dungeons[c.d].name} | ${mean(c.react.map((x) => x.time)).toFixed(1)} | ${mean(c.react.map((x) => x.falls)).toFixed(2)} | ${hurt(c.rows)} → ${hurt(c.react)} | ${c.b === 'blood' ? `${three(c.rows)} → ${three(c.react)}` : '—'} |`);
   }

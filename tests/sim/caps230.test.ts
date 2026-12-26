@@ -37,7 +37,7 @@ for (const b of BRANCHES) {
   const kits: [string, string, number][] = [...own.map((e) => [setOf('armor', b)[0], acc, e] as [string, string, number]), ...GEN_SETS.map((s, i) => [s, acc, GEN_EPICS[i]] as [string, string, number])];
   it(`${b}: speeds and range +300 % and +1000 % for 60 s, in ${kits.length} kits`, () => {
     expect([own.length, GEN_SETS.length, GEN_EPICS.length]).toEqual([2, 4, 4]);
-    for (const [armor, ring, epic] of kits) for (const all of [3, 10]) {
+    for (const [armor, ring, epic] of kits) for (const all of epic === GEN_EPICS[GEN_SETS.indexOf(armor)] ? [10] : [3, 10]) { // (the 通用 ones at the faster only: `check:sim` keeps to a minute)
       const s = fight(b, [...pieces(armor), ...pieces(ring), epic], all), name = `${D.sets[armor].name}, ${EQ[epic].name} at +${all * 100}%`;
       expect([setsNow()[armor]?.on, setsNow()[ring]?.on, epicNow()], name).toEqual([5, 3, EQ[epic].fx]);
       expect(s.total, name).toBeGreaterThan(0); expect(Number.isSafeInteger(s.total), name).toBe(true); expect(s.total, name).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));

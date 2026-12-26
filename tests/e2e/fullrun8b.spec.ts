@@ -4,12 +4,14 @@ import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOT
 import { END_TITLE, story } from './storyRun';
 
 // BACKLOG 230 — the last gate of M8 (SPEC “M8 验收”, e2e 总测试), on from fullrun8.spec.ts: one branch of the 枪手 per screen, the other way round
-// from there, from the save the game stored after 拜师 (tests/fixtures/ch1gun.json: only its branch is changed) by the real buttons: 王道关 → 星塔 →
+// from there, from the save the game stored after 拜师 (tests/fixtures/ch1gun.json: only its branch and with it the skill bar are changed, and 《新月》's run has the five 影子碎片: finding them is echo165.spec.ts's) by the real buttons: 王道关 → 星塔 →
 // 审判庭地牢 → 镜湖 → 星阶 → 观星台 → 天洞 → an ending and the credits (storyRun.ts); then from that save 巡井, 捞星 and 探底, one trip each and each to its own result.
 type E = any;
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1gun.json', 'utf8')) as E;
 const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
 const SKILLS = JSON.parse(fs.readFileSync('data/skills.json', 'utf8')) as Record<string, { cls?: string; school: string }>;
+/** The skill bar as 拜师 leaves it: what everybody has, then this branch's own three (the fixture's is 发条师's). */
+const COMMON = ['kick', 'scatter', 'grenade', 'fanfire'], OWN = { cannon: ['bigShot', 'flamer', 'vent'], clock: ['windup', 'turret', 'rally'], pistol: ['spinKick', 'hover', 'ammo'] } as const;
 const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
 
 for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'pistol', 'star'], [...SECOND, 'cannon', 'moon'], [...THIRD, 'clock', 'cut']] as const) {
@@ -17,7 +19,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'pist
     test.setTimeout(2_100_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `), go = (sel: string) => press(page, sel, tap), pic = (n: string) => page.screenshot({ path: `${SHOTS}/${tag}_full8b_${n}.png` });
-    await page.goto('./'); await page.evaluate((r) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify(r)); }, { ...FIXTURE, slots: [{ ...FIXTURE.slots[0], branch }, null, null, null, null, null] });
+    await page.goto('./'); await page.evaluate((r) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify(r)); }, { ...FIXTURE, slots: [{ ...FIXTURE.slots[0], branch, bar: [...COMMON, ...OWN[branch], ...Array(7).fill(null)], fresh: [], flags: { ...FIXTURE.slots[0].flags, shards: end === 'moon' ? ['buck', 'harold', 'foreman', 'baul', 'reynard'] : [] } }, null, null, null, null, null] });
     await openGame(page); await fastFights(page); await page.evaluate((n) => window.__game.seed(n), 811); await go('#tCont');
 
     // chapter 2, the 镜湖, 天洞
