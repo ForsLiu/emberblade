@@ -10,7 +10,7 @@
 // The state over, the frame falls apart and the arms stop where they are. Numbers: data/skills.json `awaken.suit`.
 // - what he does with his own hands is answered (BACKLOG 218): 排热冲击 goes wider and lifts him, 星光炮's light is deeper, any other skill has the
 //   gun on the shoulder send a shell after the nearest enemy, a 完美格挡 two at whoever struck;
-// - 地毯轰炸, its 解放: the heat is burnt up at once, the hotter the more bombs; the frame stays on.
+// - 地毯轰炸, its 解放: the heat is burnt up at once, the hotter the more bombs, and the arms' cooldowns are over; the frame stays on.
 import { game, W, hooks, sfx } from './state';
 import { inert, ROOM } from './consts';
 import { statusOf } from './status';
@@ -39,7 +39,7 @@ import type { Attacker, Hero, Mon } from './types';
 
 export type Suit = NonNullable<NonNullable<SkillSpec['awaken']>['suit']>;
 /** What an arm is firing: the skill's move at the hero's range, its number, how far into it, what it has done. */
-export interface ArmRun { k: SkillKey; d: MoveSpec; cast: number; t: number; hitDone: Set<number>; multiT: number; ticks: number }
+export interface ArmRun { k: SkillKey; d: MoveSpec; cast: number; t: number; hitDone: Set<number>; multiT: number; ticks: number; /** Its cooldown was cleared while it fired (地毯轰炸, BACKLOG 228): a 加特林 still sweeping does not fill it again. */ spared?: boolean }
 
 /** `state`: the 觉醒 the frame came with; `landed`: the box is down; `runs`: the arms firing now; `last`: the newest number given to one; `arm`: the one striking this very moment; `want`: presses waiting for their arm, and when; `shells`: the shoulder gun's still to go, in how long; `shot`: when its last one went; `carpet`: the 解放 whose bombs are out (its cast). */
 const S = { state: null as Awake | null, landed: false, runs: [] as ArmRun[], last: -1, arm: null as ArmRun | null, want: [] as { k: SkillKey; at: number }[], shells: [] as { left: number; at: Mon | null; cast: number }[], shot: -Infinity, carpet: -1 };
@@ -85,7 +85,7 @@ export function armPress(k: string): boolean { if (!isArm(k)) return false; S.wa
 /** The arms called for that may go now, in the order pressed; a press goes stale as any other does. */
 export function armPresses(h: Hero): SkillKey[] {
   if (!S.want.length) return []; S.want = S.want.filter((q) => { if (armBusy(q.k) && againShare(q.k)) q.at = game.atime; return game.atime - q.at < BUF_T && isArm(q.k); }); // 炮匠's second waits for its arm (BACKLOG 221)
-  if (!FREE.has(h.state)) return []; const wait = (k: string): boolean => armBusy(k) && againShare(k) > 0, l = S.want.map((q) => q.k).filter((k) => !wait(k)); S.want = S.want.filter((q) => wait(q.k)); return l;
+  if (!FREE.has(h.state)) return []; const wait = (k: string): boolean => armBusy(k) && (againShare(k) > 0 || (h.cds[k] ?? 0) <= 0), /* ready again after 地毯轰炸, its arm not done yet */ l = S.want.map((q) => q.k).filter((k) => !wait(k)); S.want = S.want.filter((q) => wait(q.k)); return l;
 }
 /** Skill `k`, paid for (logic/hero.ts useSkill), goes to its arm; `follow`: a set's second one (炮匠 2 件, BACKLOG 221), not another use. False: no arm's now, the hero does it himself. */
 export function armFire(h: Hero, k: SkillKey, follow = false): boolean {
@@ -105,7 +105,7 @@ function asHand<T>(h: Hero, r: ArmRun, f: () => T): T {
 function armStep(h: Hero, r: ArmRun, dt: number): boolean {
   const sp = heroSpeeds(r.k), n = Math.max(1, Math.ceil(topRate(r.k, r.d, sp) - 1e-9)), M = r.d.multi;
   if (r.t === 0 && r.d.hold) aimHold(suitNow()!.hold); // 加特林: no key to hold, it goes on for that long
-  return asHand(h, r, () => {
+  const over = asHand(h, r, () => {
     for (let i = 0; i < n; i++) {
       const mdt = (dt / n) * clockRate(r.k, r.d, h.mt, sp); h.mt += mdt;
       gunShots(h, r.d, h.mt); holdStep(h, r.d, h.mt, mdt); barrageMove(h, r.d, h.mt);
@@ -114,6 +114,8 @@ function armStep(h: Hero, r: ArmRun, dt: number): boolean {
     }
     return false;
   });
+  if (r.spared) h.cds[r.k] = 0;
+  return over;
 }
 
 /** Thrown off his feet, the arms hold their fire till he stands again: a mouth is where it is drawn only on a frame that is upright. */
@@ -162,6 +164,7 @@ export const bombing = (h: Hero): boolean => h.state === 'move' && h.move?.name 
 export function suitMove(h: Hero): void {
   if (!bombing(h) || S.carpet === h.cast) return;
   const k = h.mkey as SkillKey, C = skillSpec(k)!.unleash!.carpet!, n = bombsAt(C, burnHeat()), big = rangeK(k); S.carpet = h.cast;
+  for (const a of suitNow()?.arms ?? []) h.cds[a] = 0; for (const r of S.runs) r.spared = true; // and the four are ready to heat it up again, one still sweeping too (BACKLOG 228)
   const wall = Math.max(0, h.face > 0 ? ROOM.w - 12 - h.x : h.x - 12), far = Math.min(C.far, wall), near = Math.min(C.near, wall); // out to the wall and back, never a heap on one spot of it
   for (let i = 0; i < n; i++) {
     const end = i === n - 1, u = 1 - Math.abs(1 - (2 * i) / (n - 1)), x = h.x + h.face * (near + (far - near) * u);

@@ -107,7 +107,7 @@ describe('the numbers are the fight\'s', () => {
   });
   it('弹巢, 机械: what is left, how many', () => {
     ON.mag(); expect(text('mag')).toContain(String(magNow()!.n));
-    ON.machines(); expect(legionNow()).toBe(2); expect(statusInfo({ id: 'machines' })!.lines[0].text).toContain('2 台'); expect(statusInfo({ id: 'machines' })!.lines[0].text).toContain('+16%');
+    ON.machines(); expect(legionNow()).toBe(2); expect(statusInfo({ id: 'machines' })!.lines[0].text).toContain('2 台'); expect(statusInfo({ id: 'machines' })!.lines[0].text).toContain('+12%');
   });
   it('暴走, 夺血, 降灵, 剑冢: seconds and shares left now', () => {
     ON.frenzy(); const f = frenzyBuff()!; for (const w of [`${Math.ceil(f.left)} 秒`, pct(f.dmg), pct(f.aspd), pct(f.def), pct(f.drain / f.tick)]) expect(text('frenzy')).toContain(w);

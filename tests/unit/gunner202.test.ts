@@ -178,7 +178,7 @@ describe('the bullets and the blows', () => {
     const near = shot(60), far = shot(61); expect(near.broke).toBe(true); expect(far.broke).toBe(false); expect(near.dmg / far.dmg).toBeCloseTo(1.4, 1); expect(near.back).toBeGreaterThan(15);
     const L = skillInfo('scatter')!.lines.map((l) => l.text);
     expect(L[0]).toBe('通用 · 枪术 · 物理'); expect(L).toContain('自己也往后滑一小段。'); expect(L).toContain('贴脸打，伤害 ×1.4，算重击。');
-    expect(L.some((l) => l.startsWith('子弹：230%'))).toBe(true); expect(L.some((l) => l.startsWith('贴脸：322%'))).toBe(true);
+    expect(L.some((l) => l.startsWith('子弹：200%'))).toBe(true); expect(L.some((l) => l.startsWith('贴脸：280%'))).toBe(true);
   });
   it('attack speed runs the shots and the 装弹; +1000 % for a while breaks nothing and still fires every bullet', () => {
     const cycle = (aspd: number): number => { setAttrs({ aspd }); resetDojo(); h().x = 200; clearPosts(); inp.held.atk = true; until(() => h().mkey === 'reload'); const a = game.atime; until(() => h().mkey !== 'reload', 2); until(() => h().mkey === 'reload', 4); inp.held.atk = false; return game.atime - a; };

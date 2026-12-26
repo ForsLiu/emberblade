@@ -130,7 +130,7 @@ describe('哨戒炮台', () => {
   });
   it('the info', () => {
     const T = tip('turret'); for (const l of ['发条师 · 机械 · 物理', '发条走 14 秒，走完散架。', '你不动手，它不开火。', '能放几座，看冷却和发条。', '来源：发条矿场首领的星核']) expect(T).toContain(l);
-    expect(skillInfo('turret')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['炮台', 0.55, 1]]);
+    expect(skillInfo('turret')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['炮台', 0.7, 1]]);
   });
 });
 
@@ -147,7 +147,7 @@ describe('发条兵', () => {
   });
   it('throws small ones up; the info', () => {
     const m = makeMon('skeleton', 320, 222); m.inv = 0; m.hp = m.maxHp = 1e5; go(m, 'idle'); m.cd = 99; W.ents.push(m); cast('windup'); until(() => m.z > 10, 2);
-    const T = tip('windup'); expect(T).toContain('发条师 · 机械 · 物理'); expect(T).toContain('前面没有敌人，就往前跑一段再炸。'); expect(skillInfo('windup')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['自爆', 2.6, 1]]);
+    const T = tip('windup'); expect(T).toContain('发条师 · 机械 · 物理'); expect(T).toContain('前面没有敌人，就往前跑一段再炸。'); expect(skillInfo('windup')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['自爆', 3, 1]]);
   });
 });
 

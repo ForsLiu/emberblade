@@ -81,9 +81,9 @@ describe('发条师', () => {
     fresh('clock', ['spareParts']); cast('turret'); press('windup'); steps(0.3); h().x = 700; press('overload'); steps(0.6); expect(boonGn.cogs).toHaveLength(1);
   });
   it('拧紧: a machine rolled past fires a 齐射 round at once at half its strength, counted as its own, breaking nothing; without it, not', () => {
-    const R = S.rally.rally!, roll = (on: boolean): Mon => { fresh('clock', on ? ['tighten'] : []); cast('turret'); const q = machinesOut()[0], m = foe(200); Object.assign(q, { left: 3, x: h().x + 20, y: h().y }); press('roll'); steps(1); expect(q.loose).toBe(1); return m; };
+    const R = S.rally.rally!, big = (): void => { W.D.skills.rally.rally!.turret.mult *= 10; } /* the rounding not to show */, roll = (on: boolean): Mon => { fresh('clock', on ? ['tighten'] : []); big(); cast('turret'); const q = machinesOut()[0], m = foe(200); Object.assign(q, { left: 3, x: h().x + 20, y: h().y }); press('roll'); steps(1); expect(q.loose).toBe(1); return m; };
     const m = roll(true); expect(t('tighten').n).toBe(1); expect(lost(m)).toBe(t('tighten').dmg); expect(dmg('turret')).toBe(0); const one = lost(m) / R.turret.n; expect(lost(roll(false))).toBe(0);
-    fresh('clock'); cast('turret'); const n = foe(200); press('rally'); steps(1.2); const shots = lost(n) / (R.turret.n - 1 + (R.first.mult ?? R.turret.mult) / R.turret.mult); expect(one / shots).toBeGreaterThan(0.4); expect(one / shots).toBeLessThan(0.65); expect(isExtra(NAME('tighten'))).toBe(true);
+    fresh('clock'); big(); cast('turret'); const n = foe(200); press('rally'); steps(1.2); const shots = lost(n) / (R.turret.n - 1 + (R.first.mult ?? R.turret.mult) / R.turret.mult); expect(one / shots).toBeGreaterThan(0.4); expect(one / shots).toBeLessThan(0.65); expect(isExtra(NAME('tighten'))).toBe(true);
     fresh('clock', ['tighten']); cast('turret'); const q = machinesOut()[0], b = makeMon('boss', h().x + 200, h().y, 'hawk'); W.ents.push(b); go(b, 'wind'); Object.assign(b, { hp: 1e9, maxHp: 1e9, inv: 0, mv: Object.keys(W.D.bosses.hawk.attacks)[0], st: -9 }); Object.assign(q, { left: 3, x: h().x + 20, y: h().y }); press('roll'); steps(0.8); expect(t('tighten').dmg).toBeGreaterThan(0); expect(b.state).toBe('wind');
   });
 });

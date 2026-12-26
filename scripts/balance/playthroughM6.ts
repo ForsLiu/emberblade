@@ -46,7 +46,7 @@ export function m6Checks(rs: Runs, seeds: number[], tag: string): string[] {
     inside(`${B} 天洞单次通关(秒)`, mean(won.map((r) => r.clearTime)), 0, 360);
     inside(`${B} 影子那一间(秒)`, mean(won.map((r) => r.bossTime)), 0, 200);
     inside(`${B} 天洞陨落`, mean(h.map((r) => r.falls)), 0, 1.5);
-    if (tag === '重打路线') inside(`${B} 估算整条主线(分钟)`, totals.get(branch) ?? NaN, 90, 240);
+    if (tag === '重打路线' && DEFAULT_DATA.skills[DEFAULT_DATA.branches[branch].sig].cls !== 'gunner') /* the 枪手's next to the 剑士's: playthroughM8.ts */ inside(`${B} 估算整条主线(分钟)`, totals.get(branch) ?? NaN, 90, 240);
   }
   if (rs.length > 1) {
     inside('三派打完天洞的平均等级', mean(lvs), 41.8, 42.4);

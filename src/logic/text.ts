@@ -97,7 +97,7 @@ export const TextSchema = z.object({
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
-    /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitHeat: s, suitGuns: s, /** and BACKLOG 218 */ suitShoulder: s, suitGuard: s, suitCarpet: s, /** 总动员 (BACKLOG 219) */ musterSpring: s, musterArc: s, musterLit: s, musterSmall: s, musterGuard: s, musterColossus: s, /** 双弹舱 (BACKLOG 220) */ chamberTwo: s, chamberGlue: s, chamberQuick: s, chamberRing: s, chamberGuard: s, chamberRain: s,
+    /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitHeat: s, suitGuns: s, /** and BACKLOG 218 */ suitShoulder: s, suitGuard: s, suitCarpet: s, suitReady: s, /** 总动员 (BACKLOG 219) */ musterSpring: s, musterArc: s, musterLit: s, musterSmall: s, musterGuard: s, musterColossus: s, /** 双弹舱 (BACKLOG 220) */ chamberTwo: s, chamberGlue: s, chamberQuick: s, chamberRing: s, chamberGuard: s, chamberRain: s,
     awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),
   /** 状态的提示 (BACKLOG 236, docs/STORY.md): each status on the HUD, what it is now, how it comes and goes (logic/statusInfo.ts). */

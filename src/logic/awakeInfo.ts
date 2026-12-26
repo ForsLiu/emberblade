@@ -19,7 +19,7 @@ export function awakenLines(data: SkillSpec, mine = true): string[] {
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
-  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); push(T.suitShoulder); push(fill(T.suitGuard, { 个数: suit.shoulder.guard })); push(T.suitCarpet); } // 天降重装 (BACKLOG 217, 218)
+  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); push(T.suitShoulder); push(fill(T.suitGuard, { 个数: suit.shoulder.guard })); push(T.suitCarpet); push(T.suitReady); } // 天降重装 (BACKLOG 217, 218)
   if (data.awaken?.muster) for (const l of [T.musterSpring, T.musterArc, T.musterLit, T.musterSmall, T.musterGuard, T.musterColossus]) push(l); // 总动员 (BACKLOG 219)
   const db = data.awaken?.chamber; if (db) { for (const l of [T.chamberTwo, T.chamberGlue, T.chamberQuick, T.chamberRing]) push(l); push(fill(T.chamberGuard, { 个数: db.guard })); push(T.chamberRain); } // 双弹舱 (BACKLOG 220)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)

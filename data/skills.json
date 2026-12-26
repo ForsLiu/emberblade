@@ -291,36 +291,36 @@
     "name": "上踢", "desc": "一脚把面前的敌人踢上天。", "school": "common", "cls": "gunner", "cat": "other", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null,
     "mp": 20, "cd": 3, "dur": 0.46, "cancel": 0.28, "lunge": [0.02, 0.1, 130], "stopNear": 10,
-    "hits": [{"t": 0.1, "box": [0, 44, 17, 0, 48], "mult": 2, "knock": 30, "lift": 320, "stun": 0.6, "stop": 0.07, "heavy": true}],
+    "hits": [{"t": 0.1, "box": [0, 44, 17, 0, 48], "mult": 1.8, "knock": 30, "lift": 320, "stun": 0.6, "stop": 0.07, "heavy": true}],
     "bot": {"reach": 38}
   },
   "scatter": {
     "name": "散弹", "desc": "近距离轰一枪，把敌人轰退。", "school": "common", "cls": "gunner", "cat": "gun", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null,
     "mp": 40, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0.1, 0.2, -220],
-    "hits": [{"t": 0.1, "box": [0, 110, 26, 0, 44], "mult": 2.3, "knock": 160, "stun": 0.5, "stop": 0.08, "shake": 3, "close": {"within": 60, "mult": 1.4, "heavy": true}, "gun": true}],
+    "hits": [{"t": 0.1, "box": [0, 110, 26, 0, 44], "mult": 2, "knock": 160, "stun": 0.5, "stop": 0.08, "shake": 3, "close": {"within": 60, "mult": 1.4, "heavy": true}, "gun": true}],
     "bot": {"reach": 56}
   },
   "grenade": {
     "name": "手雷", "desc": "扔出一颗会滚的手雷。", "school": "common", "cls": "gunner", "cat": "other", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 60, "cd": 9, "dur": 0.42, "cancel": 0.3, "move": 70, "lockFace": true,
-    "lob": {"t": 0.12, "dist": 90, "far": 170, "near": 30, "air": 0.4, "roll": 30, "rollTime": 0.35, "fuse": 0.8, "r": 60, "yScale": 0.35, "top": 60, "shot": 1.3, "mult": 3.1, "knock": 80, "lift": 240, "stun": 0.6, "stop": 0.08, "heavy": true},
+    "lob": {"t": 0.12, "dist": 90, "far": 170, "near": 30, "air": 0.4, "roll": 30, "rollTime": 0.35, "fuse": 0.8, "r": 60, "yScale": 0.35, "top": 60, "shot": 1.3, "mult": 2.4, "knock": 80, "lift": 240, "stun": 0.6, "stop": 0.08, "heavy": true},
     "bot": {"crowd": 2}
   },
   "fanfire": {
     "name": "快枪", "desc": "一口气打光弹巢里的子弹。", "school": "common", "cls": "gunner", "cat": "gun", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 0.74, "cancel": 0.52, "aspd": true, "ammo": 1,
-    "fan": {"t": 0.12, "every": 0.07, "after": 0.2, "cancel": 0.05, "shot": {"t": 0, "speed": 620, "range": 200, "depth": 12, "top": 42, "pierce": false, "mult": 1.2, "knock": 12, "stun": 0.3, "stop": 0.02}},
+    "fan": {"t": 0.12, "every": 0.07, "after": 0.2, "cancel": 0.05, "shot": {"t": 0, "speed": 620, "range": 200, "depth": 12, "top": 42, "pierce": false, "mult": 1, "knock": 12, "stun": 0.3, "stop": 0.02}},
     "bot": {"to": 170, "left": 4}
   },
   "spinKick": {
     "name": "回旋踢射", "abbr": "踢射", "desc": "踢起周围的敌人，再朝天补三枪。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.56, "cancel": 0.42,
     "hits": [
-      {"t": 0.1, "box": [-40, 40, 18, 0, 48], "mult": 1.7, "knock": 20, "lift": 300, "stun": 0.6, "stop": 0.07, "heavy": true},
-      {"t": 0.26, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
-      {"t": 0.34, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
-      {"t": 0.42, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true}
+      {"t": 0.1, "box": [-40, 40, 18, 0, 48], "mult": 2, "knock": 20, "lift": 300, "stun": 0.6, "stop": 0.07, "heavy": true},
+      {"t": 0.26, "box": [0, 90, 18, 0, 90], "mult": 0.6, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
+      {"t": 0.34, "box": [0, 90, 18, 0, 90], "mult": 0.6, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
+      {"t": 0.42, "box": [0, 90, 18, 0, 90], "mult": 0.6, "knock": 25, "lift": 60, "stun": 0.3, "gun": true}
     ],
     "bot": {"reach": 34}
   },
@@ -328,7 +328,7 @@
     "name": "滞空射击", "desc": "跳到半空，朝斜下方扫射。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0.02, 0.14], "mp": 45, "cd": 8, "dur": 1.1, "cancel": 0.9, "move": 70, "lockFace": true,
     "hover": {"z": 50, "rise": 0.16, "to": 0.95},
-    "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [0, 120, 22, -90, 30], "mult": 0.5, "knock": 12, "stun": 0.3, "gun": true},
+    "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [0, 120, 22, -90, 30], "mult": 0.58, "knock": 12, "stun": 0.3, "gun": true},
     "bot": {"from": 10, "to": 105}
   },
   "bigShot": {
@@ -342,7 +342,7 @@
     "name": "发条兵", "desc": "放下一个小兵，跑向敌人自爆。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.4, "cancel": 0.3, "move": 70, "lockFace": true,
     "machine": {"kind": "windup", "t": 0.16, "ahead": 30, "life": 8, "speed": 130, "sight": 260, "run": 160, "touch": 8, "hop": 0.12,
-      "blast": {"r": 46, "yScale": 0.35, "top": 60, "mult": 2.6, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.05}},
+      "blast": {"r": 46, "yScale": 0.35, "top": 60, "mult": 3, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.05}},
     "bot": {"to": 240}
   },
   "flamer": {
@@ -354,7 +354,7 @@
   "turret": {
     "name": "哨戒炮台", "abbr": "炮台", "desc": "架一座小炮台，你打谁它打谁。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.45, "cancel": 0.32, "move": 70, "lockFace": true,
-    "machine": {"kind": "turret", "t": 0.18, "ahead": 44, "life": 14, "every": 0.7, "range": 230, "mult": 0.55, "knock": 10, "stun": 0.2, "stop": 0},
+    "machine": {"kind": "turret", "t": 0.18, "ahead": 44, "life": 14, "every": 0.7, "range": 230, "mult": 0.7, "knock": 10, "stun": 0.2, "stop": 0},
     "bot": {"to": 240}
   },
   "vent": {
@@ -364,9 +364,9 @@
   },
   "rally": {
     "name": "齐射", "desc": "指住一个敌人，机械一起打。", "school": "clock", "cls": "gunner", "cat": "other", "from": {"master": "gilly"}, "lv": 20, "type": "phys", "ways": ["direct"],
-    "armor": false, "inv": null, "mp": 15, "cd": 4, "dur": 0.36, "cancel": 0.24,
-    "rally": {"t": 0.12, "sight": 260, "mark": 5, "turret": {"n": 4, "every": 0.08, "mult": 0.35, "knock": 10, "stun": 0.2, "stop": 0}, "run": 2,
-      "bee": {"after": 0.18, "mult": 0.3, "knock": 10, "stun": 0.2, "stop": 0}, "guard": {"rush": 520, "wind": 0.12, "blast": {"r": 60, "yScale": 0.35, "top": 60, "mult": 1.6, "knock": 60, "stun": 0.4, "stop": 0.04}}, "first": {"knock": 90, "stun": 0.5, "stop": 0.07, "shake": 3}},
+    "armor": false, "inv": null, "mp": 15, "cd": 5, "dur": 0.36, "cancel": 0.24,
+    "rally": {"t": 0.12, "sight": 260, "mark": 5, "turret": {"n": 4, "every": 0.08, "mult": 0.25, "knock": 10, "stun": 0.2, "stop": 0}, "run": 2,
+      "bee": {"after": 0.18, "mult": 0.2, "knock": 10, "stun": 0.2, "stop": 0}, "guard": {"rush": 520, "wind": 0.12, "blast": {"r": 60, "yScale": 0.35, "top": 60, "mult": 1.1, "knock": 60, "stun": 0.4, "stop": 0.04}}, "first": {"knock": 90, "stun": 0.5, "stop": 0.07, "shake": 3}},
     "bot": {"to": 240}
   },
   "ammo": {
@@ -383,7 +383,7 @@
   "mortar": {
     "name": "迫击炮", "desc": "往前方远处砸 {个数} 发炮弹。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 55, "cd": 12, "dur": 0.7, "cancel": 0.5,
-    "barrage": {"t": 0.3, "near": 60, "far": 320, "plain": 170, "at": [-60, -25, 0, 30, 65], "land": 1, "every": 0.14, "r": 38, "yScale": 0.35, "top": 60, "mult": 2.3, "knock": 40, "lift": 150, "stun": 0.5, "stop": 0.04}, "heat": 24,
+    "barrage": {"t": 0.3, "near": 60, "far": 320, "plain": 170, "at": [-60, -25, 0, 30, 65], "land": 1, "every": 0.14, "r": 38, "yScale": 0.35, "top": 60, "mult": 2.1, "knock": 40, "lift": 150, "stun": 0.5, "stop": 0.04}, "heat": 24,
     "bot": {"crowd": 2}
   },
   "starCannon": {
@@ -396,20 +396,20 @@
   "bees": {
     "name": "旋翼蜂", "desc": "放出 {个数} 架小飞机绕着你转。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 40, "cd": 9, "dur": 0.4, "cancel": 0.3, "move": 70, "lockFace": true,
-    "machine": {"kind": "bee", "t": 0.14, "ahead": 14, "life": 12, "n": 2, "r": 34, "z": 34, "spin": 3.2, "every": 0.3, "mult": 0.14, "knock": 8, "stun": 0.1, "stop": 0},
+    "machine": {"kind": "bee", "t": 0.14, "ahead": 14, "life": 12, "n": 2, "r": 34, "z": 34, "spin": 3.2, "every": 0.3, "mult": 0.11, "knock": 8, "stun": 0.1, "stop": 0},
     "bot": {"to": 240}
   },
   "ironGuard": {
     "name": "铁卫", "desc": "一个大块头走在你前面。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 60, "cd": 18, "dur": 0.6, "cancel": 0.5,
     "machine": {"kind": "guard", "t": 0.24, "ahead": 46, "life": 15, "speed": 200, "half": 12, "deep": 12, "back": 7,
-      "grab": {"every": 2, "wind": 0.12, "reach": 110, "deep": 30, "top": 60, "chest": 16, "pull": 50, "elite": 0.5, "time": 0.14, "bind": 0.8, "hit": {"mult": 2.6, "knock": 1, "stun": 0.4, "stop": 0.03}}},
+      "grab": {"every": 2, "wind": 0.12, "reach": 110, "deep": 30, "top": 60, "chest": 16, "pull": 50, "elite": 0.5, "time": 0.14, "bind": 0.8, "hit": {"mult": 1.2, "knock": 1, "stun": 0.4, "stop": 0.03}}},
     "bot": {"to": 200}
   },
   "overload": {
     "name": "超载", "desc": "场上所有机械就地炸开。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
-    "overload": {"t": 0.2, "back": 3, "blast": {"r": 58, "yScale": 0.35, "top": 60, "mult": 2.6, "knock": 60, "lift": 200, "stun": 0.6, "stop": 0.05, "heavy": true}},
+    "overload": {"t": 0.2, "back": 3, "blast": {"r": 58, "yScale": 0.35, "top": 60, "mult": 2.3, "knock": 60, "lift": 200, "stun": 0.6, "stop": 0.05, "heavy": true}},
     "bot": {"up": 3, "near": 2}
   },
   "gunDance": {
@@ -428,7 +428,7 @@
   "deadeye": {
     "name": "致命一枪", "desc": "按住瞄准，松手一发。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 60, "cd": 12, "dur": 0.55, "cancel": 0.42,
-    "charge": {"full": 1, "over": 0.6, "mult": [4.5, 10]},
+    "charge": {"full": 1, "over": 0.6, "mult": [5, 11.5]},
     "release": {"armor": false, "inv": null, "shot": {"t": 0.04, "speed": 1400, "range": 560, "depth": 12, "top": 44, "pierce": false, "knock": 120, "stun": 0.6, "stop": 0.14, "shake": 4, "heavy": true}},
     "bot": {"to": 300, "crowd": 2, "clear": 44}
   },
@@ -439,11 +439,11 @@
       "land": {"t": 0.3, "blast": {"r": 110, "yScale": 0.35, "top": 60, "mult": 3, "knock": 160, "lift": 220, "stun": 0.6, "stop": 0.1}},
       "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "cd": 0.6, "hold": 2.5, "heat": 1.25, "share": 0.4, "lock": 1.5,
       "vent": 1.4, "hop": 130, "beam": 1.6,
-      "shoulder": {"wait": 0.1, "fly": 0.24, "range": 320, "guard": 2, "gap": 0.12, "blast": {"r": 40, "yScale": 0.5, "top": 90, "mult": 1.4, "knock": 60, "stun": 0.4, "stop": 0.02}},
-      "guns": {"mult": 0.8, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 2.4}}},
+      "shoulder": {"wait": 0.1, "fly": 0.24, "range": 320, "guard": 2, "gap": 0.12, "blast": {"r": 40, "yScale": 0.5, "top": 90, "mult": 3.3, "knock": 60, "stun": 0.4, "stop": 0.02}},
+      "guns": {"mult": 0.9, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 3.6}}},
     "unleash": {"name": "地毯轰炸", "abbr": "轰炸", "dur": 1.8, "armor": [0, 1.8], "inv": null, "carpet": {
       "base": 10, "per": 10, "t": 0.3, "every": 0.09, "near": 40, "far": 360,
-      "blast": {"r": 60, "yScale": 0.5, "top": 70, "mult": 2.5, "knock": 40, "stun": 0.4, "stop": 0.015},
+      "blast": {"r": 60, "yScale": 0.5, "top": 70, "mult": 3, "knock": 40, "stun": 0.4, "stop": 0.015},
       "last": {"r": 92, "yScale": 0.5, "top": 90, "mult": 4, "knock": 120, "lift": 260, "stun": 0.6, "stop": 0.08}}},
     "bot": {"near": 200, "crowd": 3, "hot": 70, "left": 3}
   },
@@ -451,11 +451,11 @@
     "name": "总动员", "abbr": "动员", "desc": "零件从背包里飞出来，全员开工。", "school": "clock", "cls": "gunner", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "muster": {
-      "near": 150, "links": 2, "arc": {"half": 14, "top": 70, "show": 0.15, "hit": {"mult": 0.35, "knock": 10, "stun": 0.2, "stop": 0, "flash": 0.04}},
-      "small": {"r": 34, "yScale": 0.35, "top": 50, "mult": 0.9, "knock": 40, "stun": 0.3, "stop": 0.02},
+      "near": 150, "links": 2, "arc": {"half": 14, "top": 70, "show": 0.15, "hit": {"mult": 0.2, "knock": 10, "stun": 0.2, "stop": 0, "flash": 0.04}},
+      "small": {"r": 34, "yScale": 0.35, "top": 50, "mult": 0.6, "knock": 40, "stun": 0.3, "stop": 0.02},
       "windups": 2, "row": 16, "bees": 3, "land": {"r": 46, "yScale": 0.35, "top": 60, "mult": 1.2, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.04}, "back": 0.12}},
     "unleash": {"name": "总装巨像", "abbr": "巨像", "dur": 0.8, "armor": [0, 0.8], "inv": null, "colossus": {
-      "join": 0.5, "time": 5, "behind": 52, "every": 0.8, "wind": 0.16, "reach": 150, "depth": 60, "plain": 100, "mult": 4.5, "per": 0.8,
+      "join": 0.5, "time": 5, "behind": 52, "every": 0.8, "wind": 0.16, "reach": 150, "depth": 60, "plain": 100, "mult": 3, "per": 0.5,
       "blast": {"r": 70, "yScale": 0.35, "top": 90, "knock": 80, "lift": 160, "stun": 0.6, "stop": 0.07, "heavy": true}}},
     "bot": {"near": 200, "crowd": 3, "up": 4, "left": 7}
   },
@@ -464,10 +464,10 @@
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "chamber": {
       "quick": 0.5, "shot": {"speed": 620, "depth": 14, "top": 90, "knock": 15, "stun": 0.25, "stop": 0},
-      "ring": {"n": 6, "mult": 0.5, "range": 130}, "extra": {"n": 2, "mult": 0.8, "range": 320, "wait": 0.1, "gap": 0.08}, "guard": 2,
-      "glue": {"fuse": 0.14, "blast": {"r": 50, "yScale": 0.5, "top": 70, "mult": 3.4, "knock": 40, "lift": 120, "stun": 0.4, "stop": 0.03}}}},
+      "ring": {"n": 6, "mult": 0.5, "range": 130}, "extra": {"n": 2, "mult": 2.2, "range": 320, "wait": 0.1, "gap": 0.08}, "guard": 2,
+      "glue": {"fuse": 0.14, "blast": {"r": 50, "yScale": 0.5, "top": 70, "mult": 10, "knock": 40, "lift": 120, "stun": 0.4, "stop": 0.03}}}},
     "unleash": {"name": "弹雨", "abbr": "弹雨", "dur": 2.16, "armor": [0, 2.16], "inv": [0, 0.2], "rain": {
-      "from": 0.2, "every": 0.12, "rounds": 12, "per": 2, "z": 124, "fall": 0.16, "hit": {"mult": 1.6, "knock": 4, "stun": 0.3, "stop": 0, "flash": 0.04}}},
+      "from": 0.2, "every": 0.12, "rounds": 12, "per": 2, "z": 124, "fall": 0.16, "hit": {"mult": 4.6, "knock": 4, "stun": 0.3, "stop": 0, "flash": 0.04}}},
     "bot": {"near": 200, "crowd": 3, "kinds": 5, "left": 5}
   }
 }

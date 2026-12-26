@@ -13,7 +13,7 @@ import { inp, press } from '../../src/logic/input';
 import { setBranch } from '../../src/logic/branch';
 import { heatNow, setHeat } from '../../src/logic/heat';
 import { statusOf } from '../../src/logic/status';
-import { armsNow, bombsAt, isArm, newestCast, sinceShoulder, suitNow } from '../../src/logic/exosuit';
+import { armBusy, armsNow, bombsAt, isArm, newestCast, sinceShoulder, suitNow } from '../../src/logic/exosuit';
 import { awakeNow, awakeStats } from '../../src/logic/awake';
 import { gunPick } from '../../src/logic/gunBot';
 import { runStats } from '../../src/logic/stats';
@@ -43,6 +43,15 @@ describe('地毯轰炸', () => {
   it('10 bombs cold, one more for every 10 of the heat; the heat is gone at once, locked or not; no cost', () => {
     for (const [v, n] of [[0, 10], [9, 10], [55, 15], [99, 19], [100, 20]]) { fresh(); suit(); setHeat(v); const mp = hero().mp; bomb(); expect(bombs(), `heat ${v}`).toHaveLength(n); expect(bombsAt(C, v)).toBe(n); expect(heat()).toBe(0); expect(hero().mp).toBeGreaterThanOrEqual(mp); }
     fresh(); suit(); setHeat(95); tap('bigShot'); run(0.4); expect(heatNow()!.lock).toBeGreaterThan(0); bomb(); expect(heatNow()).toMatchObject({ v: 0, lock: 0 }); expect(bombs().length).toBeGreaterThan(15); run(1); setHeat(0); tap('gatling'); expect(armsNow().map((r) => r.k)).toContain('gatling');
+  });
+  it('the four 重火器 are ready again at once, any other skill is not (BACKLOG 228)', () => {
+    suit(); for (const k of [...suitNow()!.arms, 'starCannon', 'grenade', 'vent']) hero().cds[k] = 8; bomb(); for (const k of suitNow()!.arms) expect(hero().cds[k], k).toBeLessThanOrEqual(0);
+    for (const k of ['starCannon', 'grenade', 'vent']) expect(hero().cds[k], k).toBeGreaterThan(7); expect(skillInfo('exosuit')!.lines.map((l) => l.text)).toContain('轰炸时，四件重火器冷却清零。');
+  });
+  it('a 加特林 still sweeping as it begins: its cooldown stays over, and pressed again it waits for the arm to be done (BACKLOG 228)', () => {
+    suit(); setHeat(0); tap('gatling'); run(0.3); expect(armBusy('gatling')).toBe(true); expect(hero().cds.gatling).toBeGreaterThan(1); const first = armsNow()[0]; bomb();
+    for (let i = 0; i < 240 && armsNow().includes(first); i++) { expect(hero().cds.gatling).toBeLessThanOrEqual(0); press('gatling'); tick(STEP); expect(armsNow().filter((r) => r.k === 'gatling').length).toBeLessThan(2); }
+    run(0.05); expect(armBusy('gatling')).toBe(true); expect(hero().cds.gatling).toBeGreaterThan(1);
   });
   it('from 40 px in front out to 360 and back, 0.09 s apart, on his row, the way he faced; the last a bigger one', () => {
     for (const face of [1, -1]) {

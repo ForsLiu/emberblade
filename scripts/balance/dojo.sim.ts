@@ -13,10 +13,11 @@ import { isSkillKey, setBranch, skillSpec } from '../../src/logic/branch';
 import { W, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
-import { dojoExport, setHeroLv, setLv } from '../../src/logic/dojo';
+import { dojoExport, setClass, setHeroLv, setLv } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { moveName, runStats } from '../../src/logic/stats';
 import { awakeStats } from '../../src/logic/awake';
+import { classOf } from '../../src/logic/classes';
 import { BRANCHES, CLS } from '../cls';
 
 /** The branch's sequence from data/dojo.json (BACKLOG 98). */
@@ -27,9 +28,9 @@ const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.spli
 
 interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; opens: number; releases: number }
 
-function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv): Out {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
-  fixSeed(1); startDojo('title', true); setLv(0); setHeroLv(lv); setBranch(b);
+function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CLS): Out {
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(cls), { started: true }); hooks.writeSave = () => {};
+  fixSeed(1); startDojo('title', true); if (cls !== CLS) setClass(cls); setLv(0); setHeroLv(lv); setBranch(b);
   let done = false;
   startRun({ seq, seconds: SECONDS, post: 'boss' }, () => { done = true; });
   for (let i = 0; i < SECONDS * 600 && !done; i++) tick(STEP);
@@ -82,3 +83,23 @@ it.skipIf(!BRANCHES.length)('修炼场: the three branches within 1.25 ×, every
   }
   expect(hi / lo).toBeLessThanOrEqual(1.25);
 });
+
+// BACKLOG 228 (SPEC M8 验收 平衡 · 全程): a class after the 剑士 is measured against the 剑士's own three branches at each of these levels.
+const LEVELS = [30, 40, 50], BASE_CLS = 'swordsman';
+it.skipIf(CLS === BASE_CLS || !BRANCHES.length)('修炼场 at Lv30, 40 and 50: seq within 1.25 ×, seqAwake within 1.35 × and ≥ 1.2 × seq, the class 0.85–1.15 × the 剑士', () => {
+  const avg = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length, spread = (xs: number[]): number => Math.max(...xs) / Math.min(...xs);
+  const dps = (cls: string, lv: number, awake: boolean): number[] => classOf(cls).branches.map((b) => run(b, seqOf(b, awake), lv, cls).dps);
+  console.log(`\n修炼场（三个等级）：${BRANCHES.map((b) => DEFAULT_DATA.branches[b].name).join(' / ')}，和剑士三派平均比`);
+  console.log('| 等级 | 序列 | 每秒伤害 | 最高 / 最低 | 三派平均 | 剑士三派平均 | 比剑士 |\n|---|---|---|---|---|---|---|');
+  for (const lv of LEVELS) {
+    const plain = dps(CLS, lv, false);
+    for (const awake of [false, true]) {
+      const mine = awake ? dps(CLS, lv, true) : plain, sword = avg(dps(BASE_CLS, lv, awake)), name = awake ? 'seqAwake' : 'seq', ratio = avg(mine) / sword;
+      console.log(`| ${lv} | \`${name}\` | ${mine.map((x) => x.toFixed(1)).join(' / ')} | ${spread(mine).toFixed(3)} | ${avg(mine).toFixed(1)} | ${sword.toFixed(1)} | ${ratio.toFixed(3)} |`);
+      expect.soft(spread(mine), `Lv${lv} ${name}: highest / lowest`).toBeLessThanOrEqual(awake ? 1.35 : 1.25);
+      expect.soft(ratio, `Lv${lv} ${name}: against the 剑士, low`).toBeGreaterThanOrEqual(0.85);
+      expect.soft(ratio, `Lv${lv} ${name}: against the 剑士, high`).toBeLessThanOrEqual(1.15);
+      if (awake) mine.forEach((x, i) => expect.soft(x / plain[i], `Lv${lv} ${BRANCHES[i]}: seqAwake ≥ 1.2 × seq`).toBeGreaterThanOrEqual(1.2));
+    }
+  }
+}, 60_000);
