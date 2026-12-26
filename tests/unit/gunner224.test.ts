@@ -49,7 +49,7 @@ describe('whose, when, what they say', () => {
     for (const b of ['blood', 'rune', 'saint'] as const) for (let s = 1; s < 30; s++) for (const d of [1, 2, 3, 4]) { const now = drawOffer(s, d, [], b, all); const keep = W.D.well.boons; W.D.well.boons = Object.fromEntries(Object.entries(keep).filter(([id]) => !Object.values(OWN).flat().includes(id))) as typeof keep; expect(drawOffer(s, d, [], b, all)).toEqual(now); W.D.well.boons = keep; }
   });
   it('their words are STORY.md\'s', () => {
-    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], FILL: Record<string, Record<string, string>> = { embers: { '{秒}': '3', '{倍率}': '45' }, backfire: { '{倍率}': '400' }, spareParts: { '{留}': '8', '{秒}': '1' }, tighten: { '{百分比}': '80', '{秒}': '2' }, topUp: { '{次数}': '6', '{倍率}': '60' }, partingShot: { '{个数}': '3', '{倍率}': '80' } };
+    const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('- 六团专属：')[1], FILL: Record<string, Record<string, string>> = { embers: { '{秒}': '3', '{倍率}': '45' }, backfire: { '{倍率}': '600' }, spareParts: { '{留}': '8', '{秒}': '1' }, tighten: { '{百分比}': '80', '{秒}': '2' }, topUp: { '{次数}': '6', '{倍率}': '60' }, partingShot: { '{个数}': '3', '{倍率}': '80' } };
     for (const [b, ids] of Object.entries(OWN)) for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => FILL[id][m])); }
   });
 });
@@ -62,9 +62,9 @@ describe('重炮手', () => {
     }
     fresh('cannon', ['embers']); cast('vent'); game.dojo = null; enterRoom(0); expect(boonGn.embers).toHaveLength(0);
   });
-  it('压膛: the moment the heat locks, a blast of 90 px, 4, that throws them off; once a lock; without it, not', () => {
+  it('压膛: the moment the heat locks, a blast of 90 px, 6, that throws them off; once a lock; without it, not', () => {
     for (const on of [true, false]) { fresh('cannon', on ? ['backfire'] : []); const back = foe(-70), out = foe(-130); back.km = 1; setHeat(99); const x = back.x; cast('bigShot'); expect(lost(back) > 0).toBe(on); expect(back.x < x).toBe(on); expect(lost(out)).toBe(0); expect(t('backfire')).toEqual({ n: on ? 1 : 0, dmg: lost(back) }); }
-    expect(isExtra(NAME('backfire'))).toBe(true); expect(WB.backfire).toMatchObject({ r: 90, mult: 4, knock: 160 });
+    expect(isExtra(NAME('backfire'))).toBe(true); expect(WB.backfire).toMatchObject({ r: 90, mult: 6, knock: 160 });
   });
 });
 
