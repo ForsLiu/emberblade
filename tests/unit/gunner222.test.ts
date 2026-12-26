@@ -64,7 +64,7 @@ describe('the ten pieces', () => {
   it('their words are STORY.md\'s, on the piece and on the skills they change', () => {
     const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（枪手）')[1].split('\n### ')[0], cell = (n: string): string[] => doc.split('\n').find((l) => l.startsWith(`| ${n} |`))!.split('|').slice(2, -1).map((c) => c.trim().split(' / ').join(''));
     fresh({ clockwork: 5, keyring: 3 }, '蜂后');
-    expect([2, 3, 5].map((c) => setEffect('clockwork', c))).toEqual(cell('发条工坊').map((t) => t.replace('{百分比}', '30'))); expect([2, 3].map((c) => setEffect('keyring', c))).toEqual(cell('钥匙串'));
+    expect([2, 3, 5].map((c) => setEffect('clockwork', c))).toEqual(cell('发条工坊').map((t, i) => t.replace('{百分比}', ['20', '15'][i]))); expect([2, 3].map((c) => setEffect('keyring', c))).toEqual(cell('钥匙串'));
     expect(epicEffect('queenBee')).toBe(cell('蜂后')[0].replace('{秒}', '8')); expect(epicEffect('clockHeart')).toBe(cell('发条心')[0]);
     expect(gearSkillLines('windup')).toEqual([`「发条工坊」5 件：${setEffect('clockwork', 5)}`, `「蜂后」：${epicEffect('queenBee')}`]); expect(gearSkillLines('turret')).toEqual([`「钥匙串」3 件：${setEffect('keyring', 3)}`, `「蜂后」：${epicEffect('queenBee')}`]);
     const at = E.find((q) => q.set === 'clockwork')!; expect(gearInfo(at).only!.text).toBe('发条师专属'); expect(gearInfo(at).lines[0]).toMatchObject({ mark: '#efe3c8', pip: '#c9a24a' });
@@ -74,9 +74,9 @@ describe('the ten pieces', () => {
 });
 
 describe('发条工坊', () => {
-  it('2 件: 发条兵 comes back 30 % sooner; 3 件: every spring lasts 1.3 times as long, and the skill info says so; one fewer, neither', () => {
-    const cd = S.windup.cd!; fresh({ clockwork: 1 }); const plain = skillCd('windup', cd); fresh({ clockwork: 2 }); expect(skillCd('windup', cd) / plain).toBeCloseTo(0.7, 9); expect(skillCd('turret', 9)).toBeCloseTo(skillCd('bees', 9), 9);
-    for (const [n, k] of [[3, 1.3], [2, 1]] as const) { fresh({ clockwork: n }); for (const [s, kind] of [['turret', 'turret'], ['bees', 'bee'], ['ironGuard', 'guard']] as const) { cast(s); expect(of(kind)[0].life, s).toBeCloseTo((S[s].machine as { life: number }).life * k, 9); expect(skillInfo(s)!.lines.map((l) => l.text).join(), s).toContain(`${+((S[s].machine as { life: number }).life * k).toFixed(2)} 秒`); } }
+  it('2 件: 发条兵 comes back 20 % sooner; 3 件: every spring lasts 1.15 times as long, and the skill info says so; one fewer, neither', () => {
+    const cd = S.windup.cd!; fresh({ clockwork: 1 }); const plain = skillCd('windup', cd); fresh({ clockwork: 2 }); expect(skillCd('windup', cd) / plain).toBeCloseTo(0.8, 9); expect(skillCd('turret', 9)).toBeCloseTo(skillCd('bees', 9), 9);
+    for (const [n, k] of [[3, 1.15], [2, 1]] as const) { fresh({ clockwork: n }); for (const [s, kind] of [['turret', 'turret'], ['bees', 'bee'], ['ironGuard', 'guard']] as const) { cast(s); expect(of(kind)[0].life, s).toBeCloseTo((S[s].machine as { life: number }).life * k, 9); expect(skillInfo(s)!.lines.map((l) => l.text).join(), s).toContain(`${+((S[s].machine as { life: number }).life * k).toFixed(2)} 秒`); } }
   });
   it('5 件: two little ones out of a 发条兵 that went off, each at another, counted as 发条工坊, and nothing more out of those', () => {
     fresh({ clockwork: 5 }); const a = foe(90), b = foe(230), c = foe(-60); let most = 0; const seen = new Set<Machine>(); press('windup'); steps(3, () => { most = Math.max(most, crumbs().length); crumbs().forEach((q) => seen.add(q)); });
@@ -143,7 +143,7 @@ describe('蜂后', () => {
 });
 
 describe('发条心', () => {
-  it('0.4 s after 齐射 every machine goes once more, × 0.6, no 重击, counted as 发条心, and only once', () => {
+  it('0.4 s after 齐射 every machine goes once more, × 0.35, no 重击, counted as 发条心, and only once', () => {
     const R = S.rally.rally!; fresh({}, '发条心'); cast('turret'); const q = of('turret')[0], m = foe(150); let first = -1, t = 0, again = -1; press('rally');
     steps(3, () => { t += STEP; if (first < 0 && q.volley) first = t; if (again < 0 && gear('发条心')) again = t; }); expect(again - first).toBeGreaterThan(CH.after - 0.05); expect(again - first).toBeLessThan(CH.after + 0.1);
     expect(gear('发条心')).toBe(R.turret.n); expect(dmg('发条心') / dmg('rally')).toBeCloseTo(CH.mult, 1); expect(lost(m)).toBe(dmg('rally') + dmg('发条心')); expect(isExtra('发条心')).toBe(true); expect(runStats().branch.rallies).toBe(1);

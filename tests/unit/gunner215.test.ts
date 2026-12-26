@@ -63,11 +63,11 @@ describe('铁卫', () => {
     const q = iron(), m = foe(q.x + 60); run(1); expect(q.x).toBeCloseTo(300 + I.ahead, -0.5); expect(m.hp).toBe(1e9); hero().face = -1; run(1); expect(Math.abs(q.x - (300 - I.ahead))).toBeLessThanOrEqual(4); expect(q.face).toBe(-1);
     press('roll'); run(0.3); expect(q.grab).toBeNull();
   });
-  it('as the hero attacks: whoever is within 110 px in front is struck, dragged in by 50 at most, and bound; one behind is not; again after 2 s at the soonest', () => {
+  it('as the hero attacks: whoever is within 110 px in front is struck, dragged in by 50 at most, and bound; one behind is not; again after 2.5 s at the soonest', () => {
     const q = iron(), far = foe(q.x + 105), nigh = foe(q.x + 40), back = foe(q.x - 60), off = foe(q.x + 60, 224 - 45), x = [far.x, nigh.x]; q.next = 0;
     begin('kick'); run(G.wind + 0.03); expect(has(far, 'bind')).toBe(true); expect(dmg('ironGuard')).toBe(skillInfo('ironGuard')!.parts[0].dmg * 2); run(G.time + 0.05);
     expect(x[0] - far.x).toBeCloseTo(G.pull, 0); expect(nigh.x).toBeLessThan(x[1]); expect(nigh.x).toBeGreaterThan(q.x); expect([back.hp, off.hp]).toEqual([1e9, 1e9]); expect([has(back, 'bind'), has(off, 'bind')]).toEqual([false, false]);
-    const n = dmg('ironGuard'); for (let t = 0; t < 1.5; t += 0.5) { begin('kick'); run(0.45); } expect(dmg('ironGuard')).toBe(n); run(0.5); begin('kick'); run(0.4); expect(dmg('ironGuard')).toBeGreaterThan(n);
+    const n = dmg('ironGuard'); for (let t = 0; t < 2; t += 0.5) { begin('kick'); run(0.45); } expect(dmg('ironGuard')).toBe(n); run(0.5); begin('kick'); run(0.4); expect(dmg('ironGuard')).toBeGreaterThan(n);
     run(1.5); expect(has(far, 'bind')).toBe(false);
   });
   it('an elite comes half as far; a boss takes the blow and neither moves nor is held', () => {

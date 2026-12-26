@@ -88,8 +88,8 @@ export function rogueChecks(cells: WellCell[]): string[] {
 }
 /** The 枪手's bots go on to floor 12 (BACKLOG 229, Q206; well.json `bot.dig.maxFloor`). */
 const DIG_MAX = CLS === 'swordsman' ? 9 : 12;
-/** And even so half as many of its runs are lost, struck about half as often (Q206). */
-const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.05;
+/** And even so few of its 满装 runs are lost (Q206; 5 % until BACKLOG 230, Q208: no more than "not never"). Whether 捞星 is a risk at all is asked of 稀有, both classes. */
+const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.025, LOST_RARE = 0.15;
 /** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
@@ -97,6 +97,10 @@ export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rar
   inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, DIG_MAX);
   inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
   inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, LOST_MIN, 1);
+  // BACKLOG 230 (Q208): who has just finished the story (稀有) does lose the bag now and then, on every branch
+  const lost = (os: WellOut[]): number => os.filter((x) => x.end === 'fall' || x.end === 'fog').length, poor = dig.filter((c) => c.label === rare), po = poor.flatMap((c) => c.outs);
+  inside(bad, '捞星稀有被吞没加陨落', lost(po) / po.length, LOST_RARE, 1);
+  for (const c of poor) if (!lost(c.outs)) bad.push(`捞星稀有（${BR(c.branch)}）：一趟也没被吞没或陨落`);
   inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
   // BACKLOG 170: no branch leaves much earlier than the others; 稀有 and 满装 together the letters say something again (well.json `rank`)
   for (const c of dig.filter((x) => x.label === full)) inside(bad, `捞星满装撤出层数（${BR(c.branch)}）`, mean(c.outs.filter((x) => x.end === 'home').map((x) => x.d)), 4.5, DIG_MAX);

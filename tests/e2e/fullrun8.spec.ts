@@ -7,7 +7,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 // trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 is next, its row open) → 巡井, a 残光 taken by a
 // real shot, home by the lamp. Fights: the auto-fighter with the shipped numbers. Checked: 0 console errors, maxLock ≤ 3 s, the
 // eight lit, Lv 20–21 at 拜师 (a level more at most for each trip back for 芬恩 and 莉拉), the 枪手's skills learned and used, never a line or a skill of the 剑士's.
-// 230 goes on from here with chapter 2.
+// On from here, chapter 2 to an ending: fullrun8b.spec.ts (BACKLOG 230).
 type E = any;
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
