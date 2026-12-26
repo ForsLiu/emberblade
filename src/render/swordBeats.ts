@@ -1,7 +1,8 @@
 // When a run of cuts really strikes (BACKLOG 241): the data says "every 0.09 s", but the fight counts in steps of 1/60 s
 // (logic/hero.ts runMove, moveStep), so 流光连斩 strikes every 0.1 s and 轮斩's 双刀 every 0.067 s, and with attack speed
 // at other moments again. The picture follows the blows that land: the same steps are counted ahead here, and counted anew
-// from the fight's own state whenever the speeds change on the way (a buff, slow motion).
+// from the fight's own state whenever the speeds change on the way (a buff). In slow motion the steps are shorter: there
+// every blow that lands sets the count right again (at most one step off before it).
 import type { MoveSpec } from '../logic/data';
 import type { Hero } from '../logic/types';
 import { clockRate, heroSpeeds, topRate, type Speeds } from '../logic/pace';
