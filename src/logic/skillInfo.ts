@@ -8,7 +8,7 @@ import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
 import { fillWords } from './padKeys';
-import { plainDmg, heroUp, heroPctCap } from './damage';
+import { plainDmg, heroUp, heroPctCap, typeOf } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
@@ -187,7 +187,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 剑气斩 as the weapon in hand sends it (BACKLOG 93: the same function the fight uses), for the hero's own branch
   const waves = mine && raw.wave ? slashWaves(k, raw.wave) : null;
   const s = (waves ? { ...raw, wave: { ...raw.wave, ...waves[0].w, n: waves.length } } : raw) as Spec;
-  const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
+  const type = typeOf(k), up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
   // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type

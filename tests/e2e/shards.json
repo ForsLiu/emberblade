@@ -180,6 +180,7 @@
     "gunner242.spec.ts",
     "echo165.spec.ts",
     "ending166b.spec.ts",
-    "debug.spec.ts"
+    "debug.spec.ts",
+    "mage246.spec.ts"
   ]
 }

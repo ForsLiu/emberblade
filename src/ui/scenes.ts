@@ -27,7 +27,7 @@ import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
 import { endYard } from '../logic/gunYard';
-import { isGunner } from '../logic/gunner';
+import { perClass } from '../logic/heroClass';
 import { chapterEndLines } from '../logic/gate';
 import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
@@ -77,12 +77,14 @@ function startNew(i: number): void {
   menu('ovName');
   try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
 }
+/** Where a new character goes after the opening lines: the 枪手 to 玛格's yard; a 魔法师's 温蒂 is BACKLOG 248's. */
+const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toTown() };
 /** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the class panel, then the opening lines. */
 function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;
   const box = $<HTMLInputElement>('nmInput'); box.blur();
   save.name = cleanName(box.value); writeSave();
-  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => { if (isGunner()) toYard(); else toTown(); }, 'town'));
+  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => perClass(FIRST)(), 'town'));
 }
 
 /** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */

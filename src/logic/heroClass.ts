@@ -1,7 +1,7 @@
 // What of the data belongs to the hero's class (BACKLOG 201, SPEC M8 2.): the one thin layer everything that used to
 // assume the 剑士 asks. Each class's own rules live in their own files (rune.ts, saint.ts, …), not here.
 import { save, W } from './state';
-import { classOf, type ClassInfo } from './classes';
+import { atkType, classOf, type ClassInfo } from './classes';
 import type { BranchId, GameData } from './data';
 
 /** The hero's class (data/classes.json). */
@@ -13,6 +13,33 @@ export const myBranches = (): readonly BranchId[] => myClass().branches;
 export const ofClass = (x: { cls?: string } | undefined, cls: string = save.cls): boolean => !x || x.cls === undefined || x.cls === cls;
 /** Skill `k` is one of the hero's class's (whatever the branch), or everyone's. */
 export const classSkill = (k: string): boolean => ofClass(W.D.skills[k]);
+
+/** The hero's attack as the panels and the forge name it: 物理攻击, a 魔法师's 魔法攻击 (BACKLOG 246). */
+export const atkKey = (): 'patk' | 'matk' => (atkType(save.cls) === 'mag' ? 'matk' : 'patk');
+
+/**
+ * Class `cls`'s line of a small table (BACKLOG 246). A class the table does not name is a mistake to be seen at once: an
+ * error, never quietly the 剑士's.
+ */
+export function perClass<T>(table: Readonly<Record<string, T>>, cls: string = save.cls): T {
+  if (!Object.hasOwn(table, cls)) throw new Error(`职业 ${cls} 不在这张按职业的表里（${Object.keys(table).join('、')}）`);
+  return table[cls];
+}
+/** The small ways in which the classes differ, asked from many places. */
+export interface Traits {
+  /** Its 普攻 is made; without, the key does nothing (魔法师: BACKLOG 247). */ attacks: boolean;
+  /** Its swings are heard as they set out; a gun is heard as it fires. */ swish: boolean;
+  /** Its blows fly on across the room, so of the 残光 on the floor they take only the one whose card shows. */ far: boolean;
+  /** Its many small blows neither undo a launch nor flash an enemy white all the time (logic/gunHits.ts). */ small: boolean;
+  /** 百分比掉血 of several of its blows at once is one number. */ pctOne: boolean;
+  /** A skill it has the MP for but nothing to use on yet is greyed, not red. */ idleGrey: boolean;
+}
+export const TRAITS: Record<string, Traits> = {
+  swordsman: { attacks: true, swish: true, far: false, small: false, pctOne: false, idleGrey: false },
+  gunner: { attacks: true, swish: false, far: true, small: true, pctOne: true, idleGrey: true },
+  mage: { attacks: false, swish: false, far: true, small: false, pctOne: false, idleGrey: true }, // `small`: with the 精灵 (BACKLOG 249, 250)
+};
+export const traits = (): Traits => perClass(TRAITS);
 
 type Moves = GameData['moves'];
 /**

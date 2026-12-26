@@ -6,7 +6,7 @@
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
 import { bossOf } from '../logic/rooms';
-import { game, save, W } from '../logic/state';
+import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
@@ -15,6 +15,7 @@ import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
 import { ink } from './shadowInk';
 import { rifleFor } from './shadowGuns';
+import { perClass } from '../logic/heroClass';
 import { limb } from './figure';
 
 /** The face, the smoke, the cold edge. */
@@ -126,6 +127,8 @@ function star(x: number, y: number, r: number, c: string): void {
   g.closePath(); g.fill();
 }
 
+/** What it holds (`mv`: the move under way) as its hero's class: the great sword (0), a 枪手's long gun; a 魔法师's staff is BACKLOG 270's. */
+const LONG: Record<string, (mv: string) => number> = { swordsman: () => 0, gunner: (mv) => (mv ? rifleFor(mv) : 1), mage: () => 0 };
 /** Drawn round its feet at (0, 0), facing right (drawCardBoss moves and mirrors it). */
 export function drawYourShadow(e: Mon): void {
   const h = W.hero; if (!h) return;
@@ -150,7 +153,7 @@ export function drawYourShadow(e: Mon): void {
     const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
     star(x, y, 2.9, on ? LIT : own ? SMOKE : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
-  }, { pose: p, hand: 'great', of: e, ...(save.cls === 'gunner' ? { rifle: s === 'wind' || s === 'act' || s === 'recover' ? rifleFor(e.mv) : 1 } : {}) });
+  }, { pose: p, hand: 'great', of: e, rifle: perClass(LONG)(s === 'wind' || s === 'act' || s === 'recover' ? e.mv : '') });
   setShades(null);
   g.restore();
   if (!outer || (e.mv === 'wheel' && s !== 'recover')) copySwing(e); // 轮斩's four weapons are inside the status outline too; fading after the blow they are not (a see-through silhouette fills with the outline's colour)

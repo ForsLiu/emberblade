@@ -19,7 +19,7 @@ import { chainStays } from './choice';
 import { heroLocked, knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
-import { heroMoves } from './heroClass';
+import { heroMoves, traits } from './heroClass';
 import { bloodSlash, bloodTick, healHits, mpCost, payHp } from './blood';
 import { starMove, starStore } from './bloodStar';
 import { echoBox, echoSlam, echoWave, lordMove } from './commander';
@@ -82,9 +82,9 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) twoShot(e); e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow()) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
+function startAtk(h: Hero): void { if (!traits().attacks) return; if (h.state === 'run' && !suitNow()) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
-const swish = (n: 'swing' | 'heavy'): void => { if (!isGunner()) sfx(n); };
+const swish = (n: 'swing' | 'heavy'): void => { if (traits().swish) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); } // 星尾 (BACKLOG 152): a star where it set off
@@ -239,7 +239,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'jump': {
       if (inp.ax) { h.jvx = clamp(h.jvx + inp.ax * 300 * dt, -H.run, H.run); h.face = inp.ax > 0 ? 1 : -1; }
       h.vx = h.jvx; h.vy = h.jvy * 0.8;
-      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); swish('swing'); }
+      const b = inp.buf; if (b === 'atk' && !h.airAtk && traits().attacks && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); swish('swing'); }
       else if (b && isSkillKey(b) && skillSpec(b)?.hover && game.atime - inp.bufT < BUF_T) trySkill(h, b); // 滞空射击 (BACKLOG 204): the one skill that starts in the air
       break;
     }

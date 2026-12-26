@@ -206,7 +206,7 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
   sell: z.array(num.positive()).length(5),
   shop: z.object({ step: z.number().int().min(1), keep: z.number().int().min(1) }),
   /** Per slot, each stat is [a, b]: a + b × item level, then × the grade (SPEC M3.5 数据改动). */
-  slots: z.record(z.enum(SLOTS), z.partialRecord(z.enum(STAT_KEYS), z.tuple([num, num]))) });
+  slots: z.record(z.enum([...SLOTS, /** a 魔法师's weapon (BACKLOG 246) */ 'staff']), z.partialRecord(z.enum(STAT_KEYS), z.tuple([num, num]))) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
 /**

@@ -2,6 +2,7 @@
 // (BACKLOG 176, docs/ART.md M6 统一重画): the body, outfit and weapon are one figure with an ink line, three shades and a rim
 // light (render/figure.ts); light, soul fires and anything see-through are drawn round it, with no ink line.
 import { game, save, W } from '../logic/state';
+import { perClass } from '../logic/heroClass';
 import { bloodFlare, rageTier } from '../logic/blood';
 import { frenzyBuff } from '../logic/frenzy';
 import { possessBuffs } from '../logic/possess';
@@ -43,12 +44,15 @@ type Blade = 'jagged' | 'rune' | 'saint' | null;
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
+/** What each class has in hand: a 魔法师 nothing until there are 法杖 (BACKLOG 247, 248). */
+const ARMS: Record<string, 'sword' | 'gun' | 'none'> = { swordsman: 'sword', gunner: 'gun', mage: 'none' };
 /** 你的影子's long gun this time (HeroLook `rifle`). */
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { inkRifle(rifle); return; }
-  if (save.cls === 'gunner') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
+  const arms = perClass(ARMS); if (arms === 'none') return;
+  if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
   px(5, -1, 4, 2, LEATHER[1]); px(9, -4, 2, 8, LAMP_EDGE); px(9, -4, 1, 6, MARK);
@@ -88,7 +92,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   rifle = as?.rifle ?? 0;
-  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = save.cls === 'gunner', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
+  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';

@@ -18,9 +18,10 @@ const Masters = z.object({ at: z.record(s, z.tuple([z.number(), z.number()])), k
 const Shut = z.enum(['train', 'well', 'ch2', 'lake']);
 /**
  * `open`: can be picked on 新游戏; `"dev"` only with ?dev. `branches`: its own (data/branches.json); `weapon`: index into
- * `equipment` of the weapon a new character holds (none: the class is not made yet); `shut`: the doors not made yet.
+ * `equipment` of the weapon a new character holds (none: the class is not made yet); `atk`: what its blows and weapons go by
+ * (left out: 物理攻击; `mag`: 魔法攻击 and 智力, BACKLOG 246); `shut`: the doors not made yet.
  */
-export const ClassesSchema = z.array(z.object({ id: s, name: s, line: s, open: z.union([z.boolean(), z.literal('dev')]), branches: z.array(z.enum(BRANCH_IDS)), weapon: z.number().int().min(0).optional(), masters: Masters.optional(), shut: z.array(Shut).optional() })).min(1)
+export const ClassesSchema = z.array(z.object({ id: s, name: s, line: s, open: z.union([z.boolean(), z.literal('dev')]), branches: z.array(z.enum(BRANCH_IDS)), weapon: z.number().int().min(0).optional(), atk: z.enum(['phys', 'mag']).optional(), masters: Masters.optional(), shut: z.array(Shut).optional() })).min(1)
   .refine((l) => new Set(l.map((c) => c.id)).size === l.length, '职业 id 重复')
   .refine((l) => l.some((c) => c.open === true), '至少要有一个能选的职业')
   .refine((l) => { const b = l.flatMap((c) => c.branches); return new Set(b).size === b.length; }, '一个分支只能属于一个职业')
@@ -55,6 +56,8 @@ export function fixCls(cls: unknown, list: { id: string; name?: string; line?: s
 }
 /** Class `id`'s data (an unknown id: the class `fixCls` gives). */
 export const classOf = (id: unknown): ClassInfo => { const k = fixCls(id); return CLASSES.find((c) => c.id === k)!; };
+/** What class `cls` strikes with, and which attack its weapons give (growth.json `slots`: `weapon`, or `staff`). */
+export const atkType = (cls: unknown): 'phys' | 'mag' => classOf(cls).atk ?? 'phys';
 /** Class `cls` has not got through this door yet (SPEC M8 4.): its button is greyed and says 后续版本. */
 export const isShut = (cls: unknown, what: z.infer<typeof Shut>): boolean => !!classOf(cls).shut?.includes(what);
 /** The masters of class `cls`; none while its 训练场 is shut. */
