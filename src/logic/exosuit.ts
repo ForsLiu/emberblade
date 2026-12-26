@@ -85,7 +85,7 @@ export function armPress(k: string): boolean { if (!isArm(k)) return false; S.wa
 /** The arms called for that may go now, in the order pressed; a press goes stale as any other does. */
 export function armPresses(h: Hero): SkillKey[] {
   if (!S.want.length) return []; S.want = S.want.filter((q) => { if (armBusy(q.k) && againShare(q.k)) q.at = game.atime; return game.atime - q.at < BUF_T && isArm(q.k); }); // 炮匠's second waits for its arm (BACKLOG 221)
-  if (!FREE.has(h.state)) return []; const wait = (k: string): boolean => armBusy(k), /* an arm fires one thing at a time */ l = S.want.map((q) => q.k).filter((k) => !wait(k)); S.want = S.want.filter((q) => wait(q.k)); return l;
+  if (!FREE.has(h.state)) return []; const wait = (k: string): boolean => armBusy(k) && (againShare(k) > 0 || (h.cds[k] ?? 0) <= 0), /* ready again after 地毯轰炸, its arm not done yet */ l = S.want.map((q) => q.k).filter((k) => !wait(k)); S.want = S.want.filter((q) => wait(q.k)); return l;
 }
 /** Skill `k`, paid for (logic/hero.ts useSkill), goes to its arm; `follow`: a set's second one (炮匠 2 件, BACKLOG 221), not another use. False: no arm's now, the hero does it himself. */
 export function armFire(h: Hero, k: SkillKey, follow = false): boolean {
