@@ -17,6 +17,7 @@ import { wellLook } from './wellLook';
 import { clearBoonTally, nearShard, shards } from './boons';
 import { bagShines, bagSize, digging, fogFor } from './dig';
 import { chestNow } from './abyss';
+import { owesWeapon } from './weaponFloor';
 
 /** `state().well.chest`: the 旧矿灯's chest in the room (where, knocks so far, idle or open), else null. */
 function chestState(): { x: number; y: number; hits: number; state: string; got: number | null } | null {
@@ -163,7 +164,7 @@ export const wellBossNow = (r: WellRun): { lv: number; hp: number; atk: number }
 export function wellLoot(r: WellRun, who: 'mob' | 'elite' | 'boss', epic = false): number[] {
   const has = (id: number, name: string): boolean => W.D.equipment[id]?.name === name;
   const own = (name: string): boolean => liveSave.bag.some((b) => has(b.id, name)) || r.bag.some((id) => has(id, name)); // 捞星: the run's bag too (BACKLOG 155)
-  return wellDrops(r.floor.level, who, r.drops, W.D, liveSave.branch, own, epic, liveSave.cls);
+  return wellDrops(r.floor.level, who, r.drops, W.D, liveSave.branch, own, epic, liveSave.cls, who === 'boss' && owesWeapon(Math.min(...r.floor.level.tiers), digging(r) ? r.bag : []));
 }
 /** The floor's EXP multiplier (巡井 `rogue.exp`, 捞星 and 探底 `deep.exp`). */
 export const wellExp = (r: WellRun): number => r.floor.level.exp;

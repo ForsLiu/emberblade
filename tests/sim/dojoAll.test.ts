@@ -16,7 +16,7 @@ import { knows, learned } from '../../src/logic/absorb';
 import { chargeNow } from '../../src/logic/draw';
 import { swapOpen } from '../../src/logic/swap';
 import { startRun } from '../../src/logic/dojoRun';
-import { moveName, runStats } from '../../src/logic/stats';
+import { moveName, runStats, withUnleash } from '../../src/logic/stats';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
@@ -110,8 +110,9 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       expect(out!.moves.guard, `${b}: 格挡 row`).toEqual({ hits: 0, dmg: 0, share: 0 });
       expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
       expect(out!.moves[`${k}.unleash`]?.dmg ?? 0, `${b}: ${k}.unleash damage row`).toBeGreaterThan(0);
-      // stats().moves keeps the 解放's damage under the 觉醒技 (the balance numbers read it there); the table splits it
-      expect(used[k].dmg).toBe(out!.moves[k].dmg + out!.moves[`${k}.unleash`].dmg);
+      // stats().moves has the same two rows (BACKLOG 244); the balance numbers add them up again (withUnleash)
+      expect(used[k].dmg).toBe(out!.moves[k].dmg); expect(used[`${k}.unleash`].dmg).toBe(out!.moves[`${k}.unleash`].dmg);
+      expect(withUnleash(used, k)).toBe(out!.moves[k].dmg + out!.moves[`${k}.unleash`].dmg);
       expect(moveName(`${k}.unleash`)).toBe(S[k].unleash!.name);
     });
   }

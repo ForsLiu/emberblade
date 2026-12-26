@@ -12,8 +12,9 @@ import { landed, markDrop } from './dropShow';
 import { bossOf, dropTiers, dungeon } from './rooms';
 import { readyDungeons } from './chapter';
 import { ownPiece } from './sets';
+import { owesWeapon } from './weaponFloor';
 import { isElite } from './status';
-import type { GameData } from './data';
+import type { GameData, Slot } from './data';
 import type { Item, Mon, Pos } from './types';
 import { wellLoot } from './well';
 import { bossCounted, wellDrop, wellMats, wellPityDue } from './wellEnd';
@@ -44,11 +45,12 @@ export function dropLoot(e: Mon): void {
   }
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
   const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name), top: dungeonTop(D) };
+  const tiers = dropTiers(), owed = boss && owesWeapon(Math.min(...tiers)); // 首领补武器 (BACKLOG 244)
   let got = 0;
   for (let i = 0; i < n2; i++) {
     // 史诗保底: the boss's first piece is a 史诗 once the count has reached `pity` (its grade not rolled; level and piece as usual)
     const forced = boss && i === 0 && pityDue();
-    const id = pickPiece(D.equipment, dropTiers(), forced ? EPIC_ONLY : rule.grades, random, dungeon().name, save.branch, opt);
+    const id = pickPiece(D.equipment, tiers, forced ? EPIC_ONLY : rule.grades, random, dungeon().name, save.branch, owed && i === 0 && !forced ? { ...opt, slot: 'weapon' } : opt);
     if (id < 0) continue;
     if (D.equipment[id].tier === EPIC) recordEpic(forced);
     dropItem('eq', id, e); got++;
@@ -64,7 +66,7 @@ const EPIC = 4, EPIC_ONLY = [0, 0, 0, 0, 1];
  * `top` (BACKLOG 151): 高一档 never goes above this item level (dungeons: the highest level any dungeon drops, so the
  * well's Lv45 and Lv50 stay in the well until a dungeon lists them).
  */
-export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number; /** Whose weapons (BACKLOG 201; default the hero's class). */ cls?: string }
+export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number; /** Whose weapons (BACKLOG 201; default the hero's class). */ cls?: string; /** Only pieces of this slot (BACKLOG 244). */ slot?: Slot }
 
 /** The highest item level any dungeon drops (BACKLOG 151: a dungeon's 高一档 stops there; not one still being built, BACKLOG 162). */
 export const dungeonTop = (D: GameData): number => Math.max(...readyDungeons(D).map((d) => (d.drops ? Math.max(...d.drops.tiers) : Infinity)));
@@ -85,7 +87,7 @@ function nextLv(E: GameData['equipment'], lv: number): number | undefined {
  * a 神器 or 史诗 comes from those not `opt.own`ed first, from all of them when every one is had.
  */
 export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, where?: string, branch: string | null = null, opt: PickOpt = {}): number {
-  const here = (q: GameData['equipment'][number]): boolean => (q.only === undefined || q.only === where) && ownPiece(q, branch, opt.cls);
+  const here = (q: GameData['equipment'][number]): boolean => (q.only === undefined || q.only === where) && ownPiece(q, branch, opt.cls) && (!opt.slot || q.slot === opt.slot);
   const at = (lv: number, g: number): number[] => E.flatMap((q, i) => (q.lv === lv && q.tier === g && here(q) ? [i] : []));
   const sum = grades.reduce((a, w) => a + w, 0);
   let g = 0;

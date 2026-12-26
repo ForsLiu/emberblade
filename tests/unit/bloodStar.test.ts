@@ -18,7 +18,7 @@ import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
 import { lightMult, sipCount, starLight, starNow, starShares } from '../../src/logic/bloodStar';
 import { hpCost, leechHit, mpCost } from '../../src/logic/blood';
 import { directDmg, heroTerms, monTerms } from '../../src/logic/damage';
-import { runStats } from '../../src/logic/stats';
+import { runStats, withUnleash } from '../../src/logic/stats';
 import { linked } from '../../src/logic/bloodLink';
 import { has } from '../../src/logic/afflict';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -73,8 +73,8 @@ function start(k: SkillKey): void {
 /** Opens 血星 (pays 10 %) and steps past the open. */
 function open(): void { cast('bloodStar'); expect(awakeInfo()?.id).toBe('bloodStar'); }
 const store = (): number => awakeNow()!.store;
-/** The hits 血光 took so far (counted under the 觉醒技). */
-const lightDmg = (): number => runStats().moves.bloodStar?.dmg ?? 0;
+/** The hits 血光 and 血星坠 took so far (stats() splits the 解放's off, BACKLOG 244). */
+const lightDmg = (): number => withUnleash(runStats().moves, 'bloodStar');
 /** What one hit of `mult` from 血星 on `m` comes to (no crit), the one damage formula. */
 const want = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult, 'bloodStar'), crit: 1 });
 
