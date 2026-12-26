@@ -1,0 +1,56 @@
+import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import { collectErrors, fastFights, newMobilePage, openGame, press, SECOND, SHOTS, THIRD, VIEWPORTS, walkTo } from './helpers';
+import { END_TITLE, story } from './storyRun';
+
+// BACKLOG 230 — the last gate of M8 (SPEC “M8 验收”, e2e 总测试), on from fullrun8.spec.ts: one branch of the 枪手 per screen, the other way round
+// from there, from the save the game stored after 拜师 (tests/fixtures/ch1gun.json: only its branch is changed) by the real buttons: 王道关 → 星塔 →
+// 审判庭地牢 → 镜湖 → 星阶 → 观星台 → 天洞 → an ending and the credits (storyRun.ts); then from that save 巡井, 捞星 and 探底, one trip each and each to its own result.
+type E = any;
+const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1gun.json', 'utf8')) as E;
+const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
+const SKILLS = JSON.parse(fs.readFileSync('data/skills.json', 'utf8')) as Record<string, { cls?: string; school: string }>;
+const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
+
+for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'pistol', 'star'], [...SECOND, 'cannon', 'moon'], [...THIRD, 'clock', 'cut']] as const) {
+  test(`${tag}: the 枪手 (${branch}) from 拜师 to ${END_TITLE[end].title}, then the three ways down the well`, async ({ browser }) => {
+    test.setTimeout(2_100_000);
+    const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `), go = (sel: string) => press(page, sel, tap), pic = (n: string) => page.screenshot({ path: `${SHOTS}/${tag}_full8b_${n}.png` });
+    await page.goto('./'); await page.evaluate((r) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify(r)); }, { ...FIXTURE, slots: [{ ...FIXTURE.slots[0], branch }, null, null, null, null, null] });
+    await openGame(page); await fastFights(page); await page.evaluate((n) => window.__game.seed(n), 811); await go('#tCont');
+
+    // chapter 2, the 镜湖, 天洞
+    await story(page, ctx, tap, { tag: `${tag}_8b`, branch, cut: false, end });
+    const save: E = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('ember-trial-roster')!); return o.slots[o.last]; }); // as it was stored
+    expect([save.cls, save.branch, save.beat, save.over, save.endings, save.flags.awakened, save.well.open]).toEqual(['gunner', branch, true, true, [end], true, true]);
+    for (const who of ['amy', 'mag', 'selene']) expect(save.flags.rescued[who], who).toBe(true);
+    const own = Object.keys(SKILLS).filter((k) => SKILLS[k].school === branch); // this branch's, all learned by now and cast on the way
+    for (const k of own) expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0);
+    expect(Object.keys(save.uses).filter((k) => SKILLS[k]?.cls === 'swordsman')).toEqual([]);
+
+    // the well from that save, as after a reload
+    await openGame(page); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    const cleared = (d: number) => page.waitForFunction((n) => { const G = window.__game, w = G.state().well as E; if (!w || w.d !== n || !(w.lit || w.cage)) return false; G.speed(1); G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true; }, d, { polling: 'raf', timeout: 240_000 });
+    const fight = async (): Promise<void> => { await fastFights(page); await page.evaluate(() => { const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' }); }); };
+    for (const [mode, name] of [['rogue', '巡井'], ['dig', '捞星'], ['abyss', '探底']] as const) {
+      await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1);
+      const floors = mode === 'rogue' ? 5 : 2;
+      for (let d = 1; d <= floors; d++) {
+        await fight(); await cleared(d); await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state); }), { timeout: 10_000 }).toBe(true);
+        if (d === floors) break;
+        const key = await page.evaluate((x) => (window.__game.hero.x > x ? 'ArrowLeft' : 'ArrowRight'), GEAR.shaftX);
+        await page.keyboard.down(key); await expect.poll(async () => (await st(page)).well?.d, { timeout: 30_000 }).toBe(d + 1); await page.keyboard.up(key);
+      }
+      // home by the lamp, on foot (he may be in its light, and home, before he stands on the spot itself)
+      await pic(`${mode}_lamp`); await walkTo(page, GEAR.lampX, GEAR.lampY, 10).catch(async (e) => { if ((await st(page)).mode === 'play') throw e; });
+      await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 }); await page.evaluate(() => { window.__game.game.god = false; });
+      await expect(page.locator('#rLine')).toHaveText(new RegExp(`^.+下了百星井（${name}），.+后归来。$`));
+      await expect(page.locator('#rRecap')).toContainText(mode === 'rogue' ? '巡完了五层。' : mode === 'dig' ? '从第 2 层带出来' : /下到了第 2 层。|比上回深了 2 层。/);
+      expect((await page.evaluate(() => window.__game.stats().well as { d: number; end: string }[])).map((r) => r.end)).toEqual([...Array(floors - 1).fill('down'), 'home']);
+      await pic(mode); await go('#rNext'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    expect((await st(page)).wellSave).toMatchObject({ best: 2, dig: 2 });
+    expect(errors).toEqual([]); await ctx.close();
+  });
+}
