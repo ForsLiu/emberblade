@@ -90,9 +90,9 @@ export function rogueChecks(cells: WellCell[]): string[] {
 const DIG_MAX = CLS === 'swordsman' ? 9 : 12;
 /** And even so few of its 满装 runs are lost (Q206; 5 % until BACKLOG 230, Q208: no more than "not never"). Whether 捞星 is a risk at all is asked of 稀有, both classes. */
 const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.025, LOST_RARE = 0.15;
-/** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 /** BACKLOG 245: 2 of 发条师's 40 满装 runs; how many times deeper the deepest branch may go. */
 const CLOCK_LOST = 0.05, DEEP_MAX = 1.6;
+/** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
   stuck(bad, [...dig, ...abyss].flatMap((c) => c.outs));
