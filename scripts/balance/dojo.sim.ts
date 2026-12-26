@@ -26,7 +26,7 @@ const SECONDS = 60;
 /** The skill ids a sequence names (`draw:1` → draw, `swap:tachi` → swap; moves like atk left out). */
 const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.split(':')[0]).filter(isSkillKey))];
 
-interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; opens: number; releases: number }
+interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; opens: number; releases: number; /** what 发条师's machines dealt */ machine: number }
 
 function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CLS): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(cls), { started: true }); hooks.writeSave = () => {};
@@ -39,7 +39,7 @@ function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CL
   const sorted = Object.entries(x.moves).sort((a, c) => c[1].dmg - a[1].dmg);
   const top = sorted.slice(0, 3).map(([k]) => k);
   const topText = sorted.slice(0, 3).map(([k, m]) => `${moveName(k)} ${(m.share * 100).toFixed(1)}%`).join('，');
-  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps };
+  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps, machine: br.machineDmg };
 }
 
 /** Every skill of the sequence dealt damage (降灵 and 换剑 counted by their uses; a 觉醒技 opened and let go: BACKLOG 117). */
@@ -83,6 +83,19 @@ it.skipIf(!BRANCHES.length)('修炼场: the three branches within 1.25 ×, every
   }
   expect(hi / lo).toBeLessThanOrEqual(1.25);
 });
+
+// BACKLOG 245 (SPEC M9 3.): 发条师's `seqStill` is his `seq` without the roll: whoever never winds a machine loses this much of what they deal.
+// (Half of the damage here is his own guns', which no spring touches: the line is on the machines', Q213.)
+const STILL = 0.3;
+it.skipIf(!BRANCHES.includes('clock'))('修炼场: 发条师 who never winds his machines gets at least 30 % less out of them', () => {
+  const still = (DEFAULT_DATA.dojo.seqStill as Partial<Record<BranchId, string>>).clock!.split(',');
+  console.log('\n修炼场：发条师上不上发条（`seq` 对 `seqStill`，60 秒，种子 1）\n| 等级 | 每秒伤害，上 → 不上 | 其中机械的，上 → 不上 | 机械少了 |\n|---|---|---|---|');
+  for (const lv of [30, 40, 50]) {
+    const a = run('clock', seqOf('clock'), lv), b = run('clock', still, lv), less = 1 - b.machine / a.machine;
+    console.log(`| ${lv} | ${a.dps.toFixed(1)} → ${b.dps.toFixed(1)}（−${((1 - b.dps / a.dps) * 100).toFixed(0)}%） | ${(a.machine / SECONDS).toFixed(1)} → ${(b.machine / SECONDS).toFixed(1)} | ${(less * 100).toFixed(0)}% |`);
+    expect.soft(less, `Lv${lv}: seqStill, the machines' damage`).toBeGreaterThanOrEqual(STILL);
+  }
+}, 60_000);
 
 // BACKLOG 228 (SPEC M8 验收 平衡 · 全程): a class after the 剑士 is measured against the 剑士's own three branches at each of these levels.
 const LEVELS = [30, 40, 50], BASE_CLS = 'swordsman';

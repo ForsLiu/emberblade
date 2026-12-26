@@ -30,14 +30,14 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
     await stand(page, 150); await shot(page, `h.state === 'idle'`, `208_${tag}_stand`);
     // no machine out: 齐射 does nothing
     await pressSkill(page, 'rally', tap); await page.waitForTimeout(80); expect((await branch(page)).rallies).toBe(0);
-    for (const gap of [150, 120]) { await stand(page, gap); await pressSkill(page, 'turret', tap); await expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBe('turret'); await idle(page); }
+    for (const gap of [100, 86]) /* by the post: only there can they be wound (BACKLOG 245) */ { await stand(page, gap); await pressSkill(page, 'turret', tap); await expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBe('turret'); await idle(page); }
     expect((await machines(page)).map((m) => m.kind)).toEqual(['turret', 'turret']);
     await pressSkill(page, 'rally', tap); await shot(page, `E.state().rallyAt && h.mkey === 'rally' && h.mt > 0.2`, `208_${tag}_rally`); expect((await branch(page)).rallies).toBe(1);
     await expect.poll(() => page.evaluate(() => window.__game.stats().moves.rally.dmg)).toBeGreaterThan(0); await idle(page);
     // the springs run down (the test waits for the last seconds of it), then a roll past both
     await expect.poll(async () => Math.max(...(await machines(page)).map((m) => m.left)), { timeout: 20000 }).toBeLessThan(2.9); await shot(page, `true`, `208_${tag}_low`);
-    await stand(page, 150); await (tap ? page.locator('.b[data-a="roll"]').tap() : page.keyboard.press('KeyC')); await shot(page, `E.stats().branch.winds >= 1 && h.mkey === 'roll'`, `208_${tag}_wind`); await idle(page);
-    const after = await machines(page); expect(after.some((m) => m.loose === 1 && Math.abs(m.life - 9.8) < 0.01 && m.left > 5)).toBe(true); await shot(page, `true`, `208_${tag}_wound`);
+    await stand(page, 100); await (tap ? page.locator('.b[data-a="roll"]').tap() : page.keyboard.press('KeyC')); await shot(page, `E.stats().branch.winds >= 1 && h.mkey === 'roll'`, `208_${tag}_wind`); await idle(page);
+    const after = await machines(page); expect(after.some((m) => m.loose === 1 && Math.abs(m.life - 9.1) < 0.01 && m.left > 5)).toBe(true); await shot(page, `true`, `208_${tag}_wound`);
     if (!tap) { // seven out: six drawn and their number
       for (let n = 0; n < 6; n++) { await stand(page, 150 - n * 14); await pressSkill(page, 'turret', tap); await expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBe('turret'); await idle(page); }
       expect((await machines(page)).length).toBeGreaterThanOrEqual(7); await shot(page, `true`, `208_${tag}_many`);

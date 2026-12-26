@@ -103,13 +103,13 @@ describe('发条工坊', () => {
 
 describe('钥匙串', () => {
   /** A 炮台 half run down `off` px behind the row's end of a roll; was it wound? */
-  const wound = (n: number, off: number): boolean => { fresh({ keyring: n }); cast('turret'); const q = of('turret')[0]; Object.assign(q, { left: 3, x: h().x, y: h().y + 0 }); q.y = h().y; h().y = q.y; q.x = h().x - off; press('roll'); steps(0.5); return q.loose === 1; };
+  const wound = (n: number, off: number): boolean => { fresh({ keyring: n }); cast('turret'); const q = of('turret')[0]; Object.assign(q, { left: 3, x: h().x, y: h().y + 0 }); q.y = h().y; h().y = q.y; q.x = h().x - off; foe(-off - 40); /* (one has to be by, BACKLOG 245) */ press('roll'); steps(0.5); return q.loose === 1; };
   it('2 件: a roll winds from 90 px, not 30; one piece, 30', () => {
     expect(wound(2, 70)).toBe(true); expect(gear('钥匙串（2 件）')).toBe(1); expect(wound(1, 70)).toBe(false); expect(wound(1, 10)).toBe(true); expect(wound(2, 10)).toBe(true); expect(gear('钥匙串（2 件）')).toBe(0); expect(wound(2, FAR + 15)).toBe(false);
   });
   it('3 件: a 炮台 walks after the hero at 110, stands within 60, and fires on the way; with 2 it stays', () => {
     for (const n of [3, 2]) {
-      fresh({ keyring: n }); cast('turret'); const q = of('turret')[0]; h().x = q.x + 300; const x = q.x; steps(0.5); expect(q.x - x, `${n}`).toBeCloseTo(n === 3 ? LEGS.speed * 0.5 : 0, 0); expect(!!q.walk).toBe(n === 3);
+      fresh({ keyring: n }); cast('turret'); const q = of('turret')[0]; h().x = q.x + 300; const x = q.x; steps(0.5); { const [, , full] = DEFAULT_DATA.branches.clock.core!.wind!.pace, at = (q.x - x) / (LEGS.speed * 0.5); /* its spring all but full: it steps out faster (BACKLOG 245) */ if (n === 3) { expect(at).toBeGreaterThan(full * 0.9); expect(at).toBeLessThanOrEqual(full); } else expect(at).toBe(0); } expect(!!q.walk).toBe(n === 3);
       steps(3); const d = Math.hypot(q.x - h().x, q.y - h().y); if (n === 3) { expect(d).toBeLessThanOrEqual(LEGS.near); expect(d).toBeGreaterThan(LEGS.near - 12); expect(q.walk).toBe(false); } else expect(d).toBeGreaterThan(250);
     }
     fresh({ keyring: 3 }); cast('turret'); const q = of('turret')[0]; h().x = q.x + 200; const m = foe(60); let fired = 0; press('scatter'); steps(1, () => { if (q.walk && q.shot) fired++; }); expect(fired).toBeGreaterThan(0); expect(dmg('turret')).toBeGreaterThan(0); expect(lost(m)).toBeGreaterThan(0);
@@ -119,7 +119,7 @@ describe('钥匙串', () => {
     fresh({ keyring: 3 }); cast('turret'); const q = of('turret')[0]; press('overload'); steps(0.5); expect(q.off).not.toBeNull(); const x = q.x; h().x += 400; steps(0.5); expect(q.x).toBe(x);
     fresh({ keyring: 3 }); cast('turret'); press('muster'); steps(1); press('muster'); steps(1); expect(colossusNow()).not.toBeNull(); const c = of('turret')[0], cx = c.x; h().x += 300; steps(0.5); expect(c.x).toBe(cx);
   });
-  it('the bots know how far it reaches', () => { const far = (n: number): number => { fresh({ keyring: n }); cast('turret'); const q = of('turret')[0]; Object.assign(q, { left: 1.2, x: h().x + 40, y: h().y + 40 }); return windRoll(h()); }; expect(far(2)).not.toBe(0); expect(far(1)).toBe(0); });
+  it('the bots know how far it reaches', () => { const far = (n: number): number => { fresh({ keyring: n }); foe(60); cast('turret'); const q = of('turret')[0]; Object.assign(q, { left: 1.2, x: h().x + 40, y: h().y + 40 }); return windRoll(h()); }; expect(far(2)).not.toBe(0); expect(far(1)).toBe(0); });
 });
 
 describe('蜂后', () => {

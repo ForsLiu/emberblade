@@ -112,6 +112,9 @@ export interface Row {
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
+/** Called after every step of a run (BACKLOG 245: what `clock.sim.ts` counts); null: nothing. */
+export const watch: { step: (() => void) | null } = { step: null };
+
 interface Attempt { ok: boolean; /** Neither cleared nor fallen when the time ran out. */ stuck: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number; copies: string[] }
 
 function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react = false): Attempt {
@@ -124,7 +127,7 @@ function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react =
   let i = 0, boss = 0, fight = 0, frenzy3 = 0, copies: string[] = [];
   const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end), max = well ? WELL_TICKS : MAX_TICKS;
   // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
-  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (frenzyStacks() >= 3) frenzy3++; if (hole && !copies.length) copies = [...(W.ents.find((e) => e.copies)?.copies ?? [])]; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
+  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); watch.step?.(); if (frenzyStacks() >= 3) frenzy3++; if (hole && !copies.length) copies = [...(W.ents.find((e) => e.copies)?.copies ?? [])]; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
   setBot(false, 'fast'); bot.react = false; bot.ending = null; Object.assign(G, guard0);
   return { ok: game.mode === 'result' || game.staff === 'done', stuck: i >= max, ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3, copies };
 }
