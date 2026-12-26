@@ -22,7 +22,7 @@ function uses(rows: Row[]): Record<string, number> {
 }
 const apart = (p: Record<string, number>, q: Record<string, number>): number => sum([...new Set([...Object.keys(p), ...Object.keys(q)])].map((k) => Math.abs((p[k] ?? 0) - (q[k] ?? 0)))) / 2;
 function top3(rows: Row[]): string[] {
-  const by: Record<string, number> = {}; for (const r of rows) for (const [k, m] of Object.entries(r.moves)) by[k] = (by[k] ?? 0) + m.dmg;
+  const by: Record<string, number> = {}; for (const r of rows) for (const [k, m] of Object.entries(r.moves)) { const own = k.replace(/\.unleash$/, ''); by[own] = (by[own] ?? 0) + m.dmg; } // a 解放 with its 觉醒技 (BACKLOG 244)
   return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
 }
 const label = (rows: Row[], k: string): string => rows.find((r) => r.moves[k])?.moves[k].name ?? k;

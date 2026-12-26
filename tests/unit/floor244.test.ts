@@ -48,7 +48,8 @@ describe.each(CLS)('首领补武器: %s', (cls) => {
   });
   it('a 史诗 weapon they can wear: never, in 星阶, 观星台, 天洞 and 百星井; one they cannot yet: as any other', () => {
     hero(cls, 39, [epic(cls, 20)]); for (const n of ['星阶', '观星台', '天洞']) expect(owed(n), n).toBe(false);
-    save.lv = 50; startWell('rogue', 244, 8, true); expect(owesWeapon(Math.min(...game.well!.floor.level.tiers))).toBe(false);
+    startWell('rogue', 244, 1, true); const min = Math.min(...game.well!.floor.level.tiers); expect(min).toBeGreaterThanOrEqual(30); expect(owesWeapon(min)).toBe(false);
+    save.bag = [entry(gun(cls, 20, 2))]; expect(owesWeapon(min)).toBe(true); // a rare of the same level: owed
     hero(cls, 12, [gun(cls, 5), epic(cls, 20)]); expect(owesWeapon(20)).toBe(true);
   });
   it('from Lv40 a 史诗 or 神器 counts as the level it has grown to', () => {
