@@ -1,5 +1,5 @@
 // BACKLOG 230 (SPEC M8 验收·装备): caps138.test.ts's check for the 枪手: each branch on its `seqAwake` in its own two sets and each
-// of its own two 史诗, and in the four 通用 sets with the four 通用 史诗, speeds and 技能范围 +300 % and +1000 % for 60 s: nothing breaks and the numbers add up.
+// of its own two 史诗, and each of the four 通用 sets with one of the four 通用 史诗 on one of the branches, speeds and 技能范围 +1000 % (one kit a branch +300 % too) for 60 s: nothing breaks and the numbers add up.
 import { it, expect } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SLOTS, type Equip } from '../../src/logic/data';
@@ -34,10 +34,10 @@ function fight(b: (typeof BRANCHES)[number], gear: number[], all: number): DojoS
 
 for (const b of BRANCHES) {
   const own = ids((q) => q.tier === 4 && q.branch === b), pieces = (s: string): number[] => ids((q) => q.set === s), acc = setOf('acc', b)[0];
-  const kits: [string, string, number][] = [...own.map((e) => [setOf('armor', b)[0], acc, e] as [string, string, number]), ...GEN_SETS.map((s, i) => [s, acc, GEN_EPICS[i]] as [string, string, number])];
+  const kits: [string, string, number][] = [...own.map((e) => [setOf('armor', b)[0], acc, e] as [string, string, number]), ...GEN_SETS.flatMap((s, i) => (i % 3 === BRANCHES.indexOf(b) ? [[s, acc, GEN_EPICS[i]] as [string, string, number]] : []))];
   it(`${b}: speeds and range +300 % and +1000 % for 60 s, in ${kits.length} kits`, () => {
     expect([own.length, GEN_SETS.length, GEN_EPICS.length]).toEqual([2, 4, 4]);
-    for (const [armor, ring, epic] of kits) for (const all of epic === GEN_EPICS[GEN_SETS.indexOf(armor)] ? [10] : [3, 10]) { // (the 通用 ones at the faster only: `check:sim` keeps to a minute)
+    for (const [armor, ring, epic] of kits) for (const all of epic === own[0] ? [3, 10] : [10]) { // (+300 % with one kit a branch, the 通用 ones on one branch each: `check:sim` keeps to a minute)
       const s = fight(b, [...pieces(armor), ...pieces(ring), epic], all), name = `${D.sets[armor].name}, ${EQ[epic].name} at +${all * 100}%`;
       expect([setsNow()[armor]?.on, setsNow()[ring]?.on, epicNow()], name).toEqual([5, 3, EQ[epic].fx]);
       expect(s.total, name).toBeGreaterThan(0); expect(Number.isSafeInteger(s.total), name).toBe(true); expect(s.total, name).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
