@@ -31,8 +31,9 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'pist
     for (const k of own) expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0);
     expect(Object.keys(save.uses).filter((k) => SKILLS[k]?.cls === 'swordsman')).toEqual([]);
 
-    // the well from that save, as after a reload
-    await openGame(page); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // the well from that save, as after a reload (which forgets the seed: without one each run draws its own floors, now and then elites that take
+    // minutes, and 捞星's 夜雾 may end the trip first: CI, PR 273)
+    await openGame(page); await page.evaluate((n) => window.__game.seed(n), 815); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     const cleared = (d: number) => page.waitForFunction((n) => { const G = window.__game, w = G.state().well as E; if (!w || w.d !== n || !(w.lit || w.cage)) return false; G.speed(1); G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true; }, d, { polling: 'raf', timeout: 240_000 });
     const fight = async (): Promise<void> => { await fastFights(page); await page.evaluate(() => { const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' }); }); };
     for (const [mode, name] of [['rogue', '巡井'], ['dig', '捞星'], ['abyss', '探底']] as const) {

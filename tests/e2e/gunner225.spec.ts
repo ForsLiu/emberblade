@@ -68,8 +68,8 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'cann
     await expect(page.locator('#ovResult')).toHaveClass(/show/); await expect(page.locator('#rRecap')).toContainText('影子用了你的'); await pic('result'); await go('#rNext');
     await expect(page.locator('#ovCredits')).toHaveClass(/show/); await go('#ovCredits'); await expect.poll(() => page.locator('#ovCredits .panel').evaluate((n) => new DOMMatrix(getComputedStyle(n).transform).f)).toBe(0); await go('#ovCredits button[data-act="title"]');
 
-    // 捞星 and 探底, a floor each, down by the real buttons, as the save has it after a reload
-    await openGame(page); await go('#tCont'); await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.over');
+    // 捞星 and 探底, a floor each, down by the real buttons, as the save has it after a reload (which forgets the seed: the floors would be others each time, CI, PR 273)
+    await openGame(page); await page.evaluate((n) => window.__game.seed(n), 815); await go('#tCont'); await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.over');
     for (const mode of ['dig', 'abyss']) {
       await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1); await fastFights(page);
       await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); }); 
