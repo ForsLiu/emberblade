@@ -3279,7 +3279,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 **2. 首领补武器**（244；要学的 6，不学的 6）
 - 230 查到：有的种子打到二十多级还拿着开局的武器（血刃种子 15，枪手种子 15、18），在王道关、星塔倒满 8 次。
-- 规矩：首领掉装备时，你的武器比这座地下城最低的掉落档位**低 ≥ 10 级（两档）**，第一件一定是自己职业的武器：档位、品级照常抽，只是从武器里挑（这一档这个品级没有自己职业的武器，照现成的规则降一档品级）。三个职业都一样，参数写进 `drops.json` 的 `weaponFloor: 10`。
+- 规矩：首领掉装备时，你的武器比这座地下城最低的掉落档位**低 ≥ 10 级（两档）**，第一件一定是自己职业的武器：档位、品级照常抽，只是从武器里挑（这一档这个品级没有自己职业的武器，照现成的规则降一档品级）。三个职业都一样，参数写进 `drops.json` 的 `weaponFloor: 10`（和下面“5 级以上”的 `weaponSoon: 5`）。
   - “你的武器”看手里和背包里自己职业的武器（需求等级高过你 5 级以上的不算），按**照算的等级**（`gearLv`：神器、史诗在主角 Lv40 以后跟着长，`growth.json` 的 `grow`）取最高的一把。看背包，免得已经掉过一把、还没换上的人每趟第一件都是武器。
   - **有穿得上的史诗武器就不触发**：照算的等级要到 Lv40 才开始长，拿 Lv20 流星雨的人在审判庭地牢、星阶、观星台还算 Lv20，可它的攻击和 Lv35 的普通武器一样高（（10 + 1.2 × 20）× 1.6 = 54，对 52），不该被当成手里没武器。
   - 和史诗保底撞上时，那一件本来就是史诗武器，照保底给。百星井照这一层最低的档位算。
@@ -3504,7 +3504,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 每一样写在用得到它的那个 PR 里，不提前加空的；装备只往最后加。
 
-- `data/drops.json`：`weaponFloor: 10`（低 ≥ 10 级触发，244）。`data/sets.json` 的 `nightwatch.byCls.gunner.bonus.5.bomblets`：加 `refund: 1`（244）。`data/branches.json` 的 `clock.core.wind`：加 `pace: [0.45, 0.9, 1.25]`（剩 0、一半、满）、`near: 60`，用得到时再加 `shake: 0.6`（第二步）、`mp: 8`；`bot.wind` 改成按剩下的比例（245）。
+- `data/drops.json`：`weaponFloor: 10`（低 ≥ 10 级触发，244）、`weaponSoon: 5`（需求等级高过主角这么多级以内的武器也算有，244）。`data/sets.json` 的 `nightwatch.byCls.gunner.bonus.5.bomblets`：加 `refund: 1`（244）。`data/branches.json` 的 `clock.core.wind`：加 `pace: [0.45, 0.9, 1.25]`（剩 0、一半、满）、`near: 60`，用得到时再加 `shake: 0.6`（第二步）、`mp: 8`；`bot.wind` 改成按剩下的比例（245）。
 - `data/classes.json`：`mage` 的 `open`、`branches: ["element","summon","chrono"]`、`weapon`、`masters`（`isabella` [270, 222]、`luen` [530, 222]、`cyrus` [790, 222]，`keys: "m9"`，`wait`、`ready`）、`shut`。
 - `data/growth.json`：`slots.staff`、`cls.mage`（内容 4）。`data/moves.json`：加 `mage`。
 - `data/skills.json`：魔法师 25 个（通用 4、三派各 7），`cls: "mage"`、`type: "mag"`；`cat` 加 `arcane`（法术）、`element`、`spirit`、`time`；新字段：`homing`、`blink`、`starcall`、`ray`、`mark`、`strike`、`wall`、`cloud`、`rain`、`spirit`、`trade`、`chord`、`gravity`、`slit`、`halt`、`portal`、`turnBack`、`drift`、`awaken.cycle / resonate / corridor`，`unleash` 各一种。编号不用 `well`、`rewind`（百星井和赛勒斯的招已经用了）。

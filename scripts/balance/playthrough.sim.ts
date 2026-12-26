@@ -295,6 +295,9 @@ function checkCh2(res: Result): void {
     expect.soft(res.lakeGrind.filter((r) => r.seed === s).length, `${tag}seed ${s}: at most 1 replay for the 镜湖's level`).toBeLessThanOrEqual(1);
   }
   // BACKLOG 124 (SPEC M5 1c): the replays after 拜师 run on a copy of the save, so chapter 2 starts at the 拜师 level
+  // 首领补武器 (BACKLOG 244): nobody walks into 王道关 with the weapon they started with
+  const hands = res.rows2.filter((x) => x.d === CH2[0]).map((r) => { expect.soft(r.weapon0, `${tag}seed ${r.seed}: ${r.dungeon} with a weapon above Lv1`).toBeGreaterThan(1); return r.weapon0; });
+  console.log(`${tag}进${DEFAULT_DATA.dungeons[CH2[0]].name}时手里武器的等级：${hands.join(' ')}`);
   seeds.forEach((s, i) => { const r = res.rows2.find((x) => x.seed === s && x.d === CH2[0]); if (r) expect.soft(r.pre.lv, `${tag}seed ${s}: ${r.dungeon} starts at the 拜师 level`).toBeCloseTo(res.pickLv[i], 9); });
   const per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
   expect.soft(mean(per), `${tag}chapter 2 replays for levels ≤ 2.5 per playthrough on average`).toBeLessThanOrEqual(2.5);

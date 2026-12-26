@@ -109,6 +109,7 @@ export interface Row {
   lowHp: number;
   /** BACKLOG 157: EXP gained over every attempt (levels counted); a run down the well: the floor it ended on (0: a dungeon). */
   exp: number; floor: number;
+  /** The worn weapon's item level before the run (BACKLOG 244; 0: none). */ weapon0: number;
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
@@ -162,6 +163,7 @@ const expTotal = (): number => { let n = save.exp; for (let l = 1; l < save.lv; 
 export const MAX_ATTEMPTS = 8;
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
 export function play(seed: number, d: number, tag: number, { maxAttempts = MAX_ATTEMPTS, diff = 'normal', regear = true, well, react }: PlayOpt = {}): Row {
+  const hand = wornEntry('weapon'), weapon0 = hand ? W.D.equipment[hand.id].lv : 0;
   const gold0 = save.gold, exp0 = expTotal(), lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0, reloads: 0, rollLoads: 0, butts: 0, still: 0, fightT: 0, heatT: 0, overheats: 0, vents: 0, ventHeat: 0, machines: 0, machineT: 0, winds: 0, rallies: 0, machineDmg: 0, ammoSwaps: 0, ammoT: { fire: 0, glue: 0, burst: 0, pierce: 0, bounce: 0 }, nearDmg: 0 };
@@ -186,7 +188,7 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = MAX_A
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, stuck, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, copies: last?.copies ?? [], frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, copies: last?.copies ?? [], frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, weapon0, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */

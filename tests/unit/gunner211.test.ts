@@ -67,8 +67,8 @@ describe('which skill, how many pieces', () => {
     const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（枪手）')[1].split('\n### ')[0], T = TXT.gear.setsByCls.gunner;
     expect(Object.keys(T)).toEqual(Object.keys(SETS));
     for (const id of Object.keys(SETS) as SetId[]) { const row = doc.split('\n').find((l) => l.startsWith(`| ${DEFAULT_DATA.sets[id].name}（枪手） |`))!.split('|').slice(2, 5).map((c) => c.trim()); expect(['2', '3', '5'].map((c) => T[id][c as '2']!.join(' / '))).toEqual(row); }
-    fresh('nightwatch', 5); expect([2, 3, 5].map((c) => setEffect('nightwatch', c))).toEqual(['手雷冷却 -25%。', '手雷炸开的范围 +30%。', '手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。']);
-    expect(setEffect('ash', 3)).toBe('快枪打得远 40%。'); expect(gearSkillLines('grenade')).toEqual(['「巡夜者」5 件：手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。']); expect(gearSkillLines('meteor')).toEqual([]);
+    fresh('nightwatch', 5); expect([2, 3, 5].map((c) => setEffect('nightwatch', c))).toEqual(['手雷冷却 -25%。', '手雷炸开的范围 +30%。', '手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。打爆一颗，手雷冷却少 1 秒。']);
+    expect(setEffect('ash', 3)).toBe('快枪打得远 40%。'); expect(gearSkillLines('grenade')).toEqual(['「巡夜者」5 件：手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。打爆一颗，手雷冷却少 1 秒。']); expect(gearSkillLines('meteor')).toEqual([]);
     fresh('nightwatch', 5, 'swordsman'); expect(setEffect('nightwatch', 5)).toContain('坠星斩'); expect(gearSkillLines('grenade')).toEqual([]);
   });
 });

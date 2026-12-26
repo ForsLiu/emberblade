@@ -22,7 +22,7 @@ afterEach(() => { endDojo(); fixSeed(null); Object.assign(save, newSave()); });
 describe('天降重装 in the 修炼场 (BACKLOG 218)', () => {
   it('seqAwake: every step of it is played, the arms\' too; the state and the 解放 have a damage row each', () => {
     setHeroSw({ learnAll: true, noCd: false, infMp: true }); const seq = DEFAULT_DATA.dojo.seqAwake.cannon.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 30, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 30 * 600 && !out; i++) tick(STEP);
-    const M = out!.moves; for (const k of new Set(seq.map((x) => x.split(':')[0]).filter((k) => k !== 'atk'))) expect(M[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(M['exosuit.unleash'].dmg).toBeGreaterThan(0); expect(moveName('exosuit.unleash')).toBe('地毯轰炸'); expect(runStats().moves.exosuit.dmg).toBe(M.exosuit.dmg + M['exosuit.unleash'].dmg);
+    const M = out!.moves; for (const k of new Set(seq.map((x) => x.split(':')[0]).filter((k) => k !== 'atk'))) expect(M[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(M['exosuit.unleash'].dmg).toBeGreaterThan(0); expect(moveName('exosuit.unleash')).toBe('地毯轰炸'); expect(runStats().moves.exosuit.dmg).toBe(M.exosuit.dmg); expect(runStats().moves['exosuit.unleash'].dmg).toBe(M['exosuit.unleash'].dmg);
   });
   it('地毯轰炸 is worth its press: hot at least as much as cold on small monsters too (they fall and get up under it), and on a boss more than twice what 普攻 does meanwhile', () => {
     /** What it does to one `d` px in front, over eight moments of its idling. */
