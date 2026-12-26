@@ -168,7 +168,7 @@ export function rating(): string {
   const w = game.well; if (w && w.end !== 'home') return '';
   const s = game.stats, n = w ? w.d - w.start + 1 : 1, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1) / n;
   if (w) {
-    const at = (line: number[], x: number): number => { const i = line.findIndex((m) => x <= m); return i < 0 ? line.length : i; }, R = W.D.well.rank;
+    const at = (line: number[], x: number): number => { const i = line.findIndex((m) => x <= m); return i < 0 ? line.length : i; }, R = W.D.well.rank.byCls[save.cls] ?? W.D.well.rank;
     return ['SSS', 'SS', 'S', 'A', 'B', 'C'][Math.max(at(R.time, s.t / n), at(R.hurt, lost))];
   }
   const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);

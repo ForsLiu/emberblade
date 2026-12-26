@@ -248,7 +248,7 @@ export function drawNums(): void {
     T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
     // 合并的数字 (BACKLOG 126, docs/ART.md): "×{次数}" right of it, one size smaller, the same colour
     if ((n.n ?? 1) > 1) { const w = cx.measureText(n.v).width / S; T(fill(TXT.hudTimes, { 次数: n.n! }), xx + w / 2 + 1, yy + 1, size * 0.75, n.col ?? L.col, 'left', 900, L.edge); }
-    if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
+    if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 4, yy); }
     if (L.gash) { const w = cx.measureText(n.v).width / S; gashMark(xx - w / 2 - 2, yy, L.gash); } // 破绽's 重创 (BACKLOG 145)
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy + critLabelDy(n, size), 6, '#ffd9a0', 'center', 800);
   }
@@ -268,8 +268,8 @@ function gashMark(x: number, y: number, len: number): void {
 /** SPEC M5.5 1b: the numbers that yield (render/numLook.ts) step back while a 史诗's slow-down runs (logic/dropShow.ts yieldAlpha); the rest as they are. */
 const yieldOf = (n: Num): number => (yields(n) ? yieldAlpha() : 1);
 
-/** The 3×3 starlight-gold diamond left of a 百分比掉血 number (docs/ART.md), centred on (x, y). */
-function diamond(x: number, y: number): void { R(x - 0.5, y - 1.5, 1, 3, STAR_GOLD); R(x - 1.5, y - 0.5, 3, 1, STAR_GOLD); }
+/** The 5×5 starlight-gold diamond (3×3 was a plus: +69 read as a heal, BACKLOG 229) left of a 百分比掉血 number (docs/ART.md), centred on (x, y). */
+function diamond(x: number, y: number): void { for (let i = -2; i <= 2; i++) { const w = 5 - 2 * Math.abs(i); R(x - w / 2, y + i - 0.5, w, 1, STAR_GOLD); } }
 
 export function drawBanner(): void {
   hudInfo.banner = null;

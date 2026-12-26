@@ -29,7 +29,7 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
       let pity = save.pity.well;
       for (let k = 0; k < RUNS * (m === 'dig' && o === 'full' ? 2 : 1); k++) // (满装 捞星 twice as many, BACKLOG 170: its shares are checked closely)
         { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
-      cells.push(c);
+      cells.push(c); if (process.env.ROWS) for (const x of c.outs) console.log(`ROW ${m} ${o} ${b} ${x.end} ${x.d} ${(x.secs / x.went).toFixed(1)} ${(x.hurt / x.maxHp / x.went).toFixed(3)} ${x.epics}`); // `--rows`: every run, while tuning
     }
     by[m] = cells;
     out.push(runTable(`${name}（Lv40）`, cells), floorTable(`${name}（Lv40）`, cells), lateTable(name, cells));

@@ -68,7 +68,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   if (wr && d.slam?.wave) d = { ...d, slam: { ...d.slam, wave: { ...d.slam.wave, range: d.slam.wave.range * wr } } };
   if (bx && d.multi) { const m = d.multi.box; d = { ...d, multi: { ...d.multi, box: [m[0] * bx, m[1] * bx, m[2] * bx, m[3], m[4]] as Box } }; }
   const bl = b.blast as number | undefined; if (bl && d.lob) d = { ...d, lob: { ...d.lob, r: d.lob.r * bl } }; // 巡夜者 3 件 on a 枪手 (BACKLOG 211)
-  if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms) };
+  if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms), ...(d.fan ? { lockFace: true } : {}) }; // 快枪 backs off shooting ahead (BACKLOG 229)
   if (b.turn && d.hold) d = { ...d, lockFace: false, move: (d.move ?? 0) * ((b.pace as number | undefined) ?? 1) }; // 攻城营 2 件 (BACKLOG 221)
   return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
@@ -94,7 +94,7 @@ export const endsInFinish = (h: Hero): boolean => !!h.move && !!finishOf(h.mkey)
 export function afterMove(h: Hero): SetMove | null {
   const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
   const gun = h.move?.fan ? { gun: true as const } : {}; // 快枪's last shot (BACKLOG 211): a blow of the gun
-  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' } } as SetMove;
+  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' }, ...(h.move?.fan ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
 }
 
 /** Enemies a set move can strike or pull: living, fighting, not invincible (props are struck by the ring as by a slam). */

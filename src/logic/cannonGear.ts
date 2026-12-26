@@ -3,7 +3,7 @@
 //   more its bullets burn; 5 件 full, the heat glows (烧红) for `red.time` s before it locks (logic/heat.ts).
 // - 炮匠 (加农炮): 2 件 within `again.within` s of the shot the key fires once more: no mana, the cooldown stays the first one's;
 //   3 件 the shell hops on `skip.dist` px from where it went off and goes off again, × `skip.mult`.
-// - 焚城 (火焰喷射器): the floor it licks burns on for `life` s; whoever stands on it has the burn put on again every `every` s. That is
+// - 焚城 (火焰喷射器): the floor it licks burns on for `life` s; whoever stands on it burns, on fire already from something else all the more (logic/afflict.ts floorBurn), every `every` s. That is
 //   跟出来的伤害: counted under the gun's name.
 // - 闷雷 (排热冲击): the heat let go is pressed into the barrel: for `hold` s the next 加农炮 or 星光炮 × (1 + `mult` h), its blast or its
 //   depth × (1 + `size` h); h as 排热冲击 went by it (half while locked, all of it glowing).
@@ -11,7 +11,7 @@
 import { W, sfx } from './state';
 import { clamp } from './util';
 import { inert, ROOM } from './consts';
-import { afflict } from './afflict';
+import { floorBurn } from './afflict';
 import { epicName, epicNow, skillBonus } from './sets';
 import { extraBig } from './extraHit';
 import { recordEpicFx, recordSetFx } from './stats';
@@ -22,7 +22,7 @@ import { bigOf } from './pace';
 import type { FireTrail, MeleeHit, MoveSpec, PentThunder, SkillKey, WaveSpec } from './data';
 import type { Hero, WaveProj } from './types';
 
-const setOf = (k: string): { ember?: { from: number }; again?: { within: number }; skip?: { dist: number; time: number; mult: number } } => skillBonus(k);
+const setOf = (k: string): { ember?: { from: number }; again?: { within: number; heat: number }; skip?: { dist: number; time: number; mult: number } } => skillBonus(k);
 const pent = (): PentThunder | null => (epicNow() === 'pentThunder' ? (W.D.epics.pentThunder as PentThunder) : null);
 const trail = (): FireTrail | null => (epicNow() === 'fireTrail' ? (W.D.epics.fireTrail as FireTrail) : null);
 
@@ -42,6 +42,8 @@ export function outFlames(): void { F.length = 0; clock = 0; }
 
 /** 加特林's bullets burn now: it is hot enough (the skill info asks too). */
 export const burns = (k: string): boolean => { const E = setOf(k).ember, n = heatNow(); return !!E && !!n && n.v >= E.from; };
+/** The heat 攻城营 3 件 asks for; 0 without it (the bar's mark). */
+export const emberFrom = (): number => setOf('gatling').ember?.from ?? 0;
 /** 加特林's bullet `s` as it goes out now. */
 export function emberShot(e: Hero, k: string, s: WaveSpec): WaveSpec {
   if (!burns(k)) return s;
@@ -55,6 +57,10 @@ export function shellShot(e: Hero, s: WaveSpec): WaveSpec {
   const L = fireLoad(); return L ? { ...s, mult: (s.mult ?? 1) * L.mult, boom: s.boom && { ...s.boom, mult: (s.boom.mult ?? 1) * L.mult, r: s.boom.r * L.size } } : s;
 }
 const isAgain = (d: MoveSpec | null): boolean => !!(d as { again?: true } | null)?.again;
+/** How much of its heat 加农炮 `d` brings: the second of two less (BACKLOG 229). */
+export const shellHeat = (k: string | null, d: MoveSpec | null): number => (k && isAgain(d) ? setOf(k).again?.heat ?? 1 : 1);
+/** 炮匠 2 件's `heat` (the bots). */
+export const againHeat = (): number => setOf('bigShot').again?.heat ?? 1;
 /** Skill `k` would fire once more if pressed now. */
 export const shellReady = (k: string): boolean => S.left > 0 && S.k === k && !!setOf(k).again && !heatLocks(k as SkillKey) && !armBusy(k);
 /** How much of the time for it is left, 1 to 0 (its key lights and says so); 0: no second to be had. */
@@ -112,5 +118,5 @@ export function cannonGearTick(dt: number): void {
   for (let i = F.length - 1; i >= 0; i--) if (F[i].left <= 1e-9) F.splice(i, 1);
   clock += dt; if (clock < T.every - 1e-9) return; clock -= T.every;
   const deep = T.depth * extraBig();
-  for (const m of W.ents) if (!m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && m.z < T.top && F.some((f) => Math.abs(f.y - m.y) <= deep && Math.abs(f.x - m.x) <= (CELL + m.w) / 2)) afflict(m, 'burn', name);
+  for (const m of W.ents) if (!m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && m.z < T.top && F.some((f) => Math.abs(f.y - m.y) <= deep && Math.abs(f.x - m.x) <= (CELL + m.w) / 2)) floorBurn(m, name);
 }

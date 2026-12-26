@@ -6,7 +6,7 @@
 // `n` ahead, of the kind loaded). Their hits are 跟出来的, counted under the boon (logic/boonHits.ts boonHit).
 import { game, W, sfx } from './state';
 import { ROOM } from './consts';
-import { afflict } from './afflict';
+import { floorBurn } from './afflict';
 import { boonOn, boonTally } from './boons';
 import { boonFx, boonRing } from './boonHits';
 import { branchData, skillSpec } from './branch';
@@ -46,8 +46,8 @@ export function boonBackfire(h: Hero): void {
 }
 /** 备件: a machine fell apart, its spring out, or a 发条兵 went off, at `q` (logic/machines.ts, overload.ts). */
 export function boonScrap(q: { x: number; y: number; face: number }): void { if (boonOn('spareParts')) boonGn.cogs.push({ x: Math.max(24, Math.min(ROOM.w - 24, q.x)), y: q.y, t: 0, dir: -q.face }); }
-/** 拧紧: how hard the round is that a machine just wound fires at once; 0 without the boon. */
-export const tightMult = (): number => (boonOn('tighten') ? B('tighten').mult : 0);
+/** 拧紧: how hard the round is that a machine rolled past fires, and how often; null without the boon. */
+export const tightNow = (): { mult: number; every: number } | null => (boonOn('tighten') ? (B('tighten') as { mult: number; every: number }) : null);
 
 /** 满膛: 换弹 put a kind in (logic/swap.ts). */
 export function boonLoad(): void { if (boonOn('topUp')) boonGn.pair = B('topUp').every; }
@@ -69,7 +69,7 @@ export function boonGunTick(dt: number): void {
     const b = B('embers'), name = W.D.well.boons.embers.name;
     for (const q of boonGn.embers) {
       q.left -= dt; q.next -= dt; if (q.next > 1e-9) continue; q.next += b.every;
-      for (const m of W.ents) if (foe(m) && m.z < b.top && ((m.x - q.x) / q.r) ** 2 + ((m.y - q.y) / q.ry) ** 2 <= 1) afflict(m, 'burn', name);
+      for (const m of W.ents) if (foe(m) && m.z < b.top && ((m.x - q.x) / q.r) ** 2 + ((m.y - q.y) / q.ry) ** 2 <= 1) floorBurn(m, name);
     }
     boonGn.embers = boonGn.embers.filter((q) => q.left > 1e-9);
   }

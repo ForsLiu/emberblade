@@ -67,8 +67,8 @@ describe('which skill, how many pieces', () => {
     const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（枪手）')[1].split('\n### ')[0], T = TXT.gear.setsByCls.gunner;
     expect(Object.keys(T)).toEqual(Object.keys(SETS));
     for (const id of Object.keys(SETS) as SetId[]) { const row = doc.split('\n').find((l) => l.startsWith(`| ${DEFAULT_DATA.sets[id].name}（枪手） |`))!.split('|').slice(2, 5).map((c) => c.trim()); expect(['2', '3', '5'].map((c) => T[id][c as '2']!.join(' / '))).toEqual(row); }
-    fresh('nightwatch', 5); expect([2, 3, 5].map((c) => setEffect('nightwatch', c))).toEqual(['手雷冷却 -25%。', '手雷炸开的范围 +30%。', '手雷炸开后，分出 3 颗小雷。小雷滚出去，各炸一次。']);
-    expect(setEffect('ash', 3)).toBe('快枪打得远 40%。'); expect(gearSkillLines('grenade')).toEqual(['「巡夜者」5 件：手雷炸开后，分出 3 颗小雷。小雷滚出去，各炸一次。']); expect(gearSkillLines('meteor')).toEqual([]);
+    fresh('nightwatch', 5); expect([2, 3, 5].map((c) => setEffect('nightwatch', c))).toEqual(['手雷冷却 -25%。', '手雷炸开的范围 +30%。', '手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。']);
+    expect(setEffect('ash', 3)).toBe('快枪打得远 40%。'); expect(gearSkillLines('grenade')).toEqual(['「巡夜者」5 件：手雷炸开后，滚出 3 颗小雷，各炸一次。用枪打它们，一枪炸一串，伤害 ×1.5。']); expect(gearSkillLines('meteor')).toEqual([]);
     fresh('nightwatch', 5, 'swordsman'); expect(setEffect('nightwatch', 5)).toContain('坠星斩'); expect(gearSkillLines('grenade')).toEqual([]);
   });
 });
@@ -77,20 +77,20 @@ describe('巡夜者: 手雷', () => {
   /** How a 手雷 left to itself treats an enemy `dx` px past where it goes off. */
   const at = (n: number, dx: number): number => { fresh('nightwatch', n); const L = W.D.skills.grenade.lob!, m = mon(L.dist + L.roll + dx); cast('grenade', 1.3); return dmgs(m).length; };
   it('3 件: strikes 1.3 times as far; with 2 as before', () => { const w = 8; /* half a skeleton */ expect([at(2, 60 + w - 3), at(2, 60 + w + 4), at(3, 78 + w - 3), at(3, 78 + w + 4)]).toEqual([1, 0, 1, 0]); });
-  it('5 件: three small ones, one each way and the third toward more enemies, each going off 0.5 s later, once, with no more out of them; no bullet stops them', () => {
+  it('5 件: three small ones, one each way and the third toward more enemies, each going off 0.8 s later, once, with no more out of them', () => {
     fresh('nightwatch', 3); cast('grenade', 1.4); expect(grenades()).toHaveLength(0);
     for (const s of [1, -1]) {
       fresh('nightwatch', 5); const L = W.D.skills.grenade.lob!, x0 = h().x + L.dist + L.roll; for (const d of [180, 200, 220]) mon(L.dist + L.roll + s * d);
       let small: GrenadeProj[] = [], t0 = 0, t = 0; const last: number[] = [];
-      cast('grenade', 2.6, () => { t += STEP; const g = grenades().filter((p) => p.small); if (g.length && !small.length) { small = g; t0 = t; press('atk'); } if (small.length && !g.length && !last.length) last.push(t - t0); });
-      expect(small).toHaveLength(3); expect(small.map((p) => p.face)).toEqual([-1, 1, s]); expect(last[0]).toBeCloseTo(0.5, 1);
+      cast('grenade', 2.6, () => { t += STEP; const g = grenades().filter((p) => p.small); if (g.length && !small.length) { small = g; t0 = t; } if (small.length && !g.length && !last.length) last.push(t - t0); });
+      expect(small).toHaveLength(3); expect(small.map((p) => p.face)).toEqual([-1, 1, s]); expect(last[0]).toBeCloseTo(0.8, 1);
       expect(small.map((p) => Math.round(p.x - x0))).toEqual([-70, 70, s * 70]); expect(small[2].y).not.toBe(small[0].y); expect(small.every((p) => Math.abs(p.y - small[0].y) <= 6)).toBe(true);
     }
     // one standing where a small one ends: the blast, out of its reach, then the small ones' alone, counted as 手雷's
-    fresh('nightwatch', 5); const L = W.D.skills.grenade.lob!, m = mon(L.dist + L.roll + 78 + 20); cast('grenade', 2); const B = skillBonus('grenade').bomblets as { mult: number };
+    fresh('nightwatch', 5); const L = W.D.skills.grenade.lob!, m = mon(L.dist + L.roll + 78 + 20); cast('grenade', 2.3); const B = skillBonus('grenade').bomblets as { mult: number };
     expect(dmgs(m)).toHaveLength(2); expect(runStats().moves.grenade?.dmg).toBeCloseTo(lost(m), 0); expect(B.mult).toBe(1.3);
   });
-  it('set off by a bullet it splits as well', () => { fresh('nightwatch', 5); cast('grenade', 0.7, () => {}); expect(grenades()).toHaveLength(1); Object.assign(h(), { state: 'idle', move: null }); press('atk'); let n = 0; for (let i = 0; i < 30; i++) { tick(STEP); n = Math.max(n, grenades().filter((p) => p.small).length); } expect(n).toBe(3); });
+  it('set off by a bullet it splits as well', () => { fresh('nightwatch', 5); cast('grenade', 0.5, () => {}); expect(grenades()).toHaveLength(1); Object.assign(h(), { state: 'idle', move: null }); press('atk'); let n = 0; for (let i = 0; i < 30; i++) { tick(STEP); n = Math.max(n, grenades().filter((p) => p.small).length); } expect(n).toBe(3); });
 });
 
 describe('灰烬: 快枪', () => {

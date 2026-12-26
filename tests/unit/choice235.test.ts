@@ -83,7 +83,7 @@ describe('the five bullets', () => {
   });
   it('荒野, 赌徒, 满膛 and 回头客 under the kinds they change', () => {
     setAmmo('fire'); wear((q) => q.set === 'frontier'); expect(text('glue')).toMatch(/荒野：换上时自动打一发，200%.*这一发一下就黏住。/); expect(text('fire')).not.toContain('荒野');
-    boons.dojo = ['topUp']; expect(text('burst')).toMatch(/满膛：之后 6 发，每发多带一颗，40%/);
+    boons.dojo = ['topUp']; expect(text('burst')).toMatch(/满膛：之后 6 发，每发多带一颗，60%/);
     wear((q) => q.fx === 'comeBack'); expect(text('fire')).toContain('回头客：飞回来再打一次，50%，照样灼烧。');
     fresh('pistol'); setAmmo('fire'); wear((q) => q.set === 'gambler'); expect(text('glue')).toContain('赌徒：换上后的第一发必定暴击。');
   });

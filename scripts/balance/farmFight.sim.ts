@@ -22,7 +22,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
 import { play, type Row } from './playthrough';
 import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
-import { BRANCHES } from '../cls';
+import { BRANCHES, CLS } from '../cls';
 
 const TRIPS = Number(process.env.FARM_TRIPS || 20);
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
@@ -34,6 +34,8 @@ const MAX_FALLS = 1;
 const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 3 } };
 /** Q151: the floor of 挨打 per 难度, on the outfit that comes to farm it: per branch (both dungeons' trips) and the three branches' mean. */
 const HURT_MIN: Partial<Record<DiffId, { o: Outfit; each: number; mean: number }>> = { adventure: { o: 'rare', each: 0.3, mean: 0.4 }, king: { o: 'full', each: 0.25, mean: 0.45 } };
+/** BACKLOG 229 (Q206): the 枪手 fights from afar and is struck less than the 剑士 the floors were made for: its floors × this. */
+const HURT_K: number = CLS === 'swordsman' ? 1 : 0.7;
 /** 最低血线: printed only (the trips at or below this line). */
 const LOW_LINE = 0.35;
 /** 稀有王者 (Q151): only these are checked: the mean seconds of the cleared runs and the falls. */
@@ -93,9 +95,9 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     if (n > FALLS.rare.king!) bad.push(`${BR[b]} 稀有王者: 陨落（两座合起来） ${n.toFixed(2)} > ${FALLS.rare.king}`);
   }
   // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
-  console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | 血刃 | 灵阵师 | 剑圣 | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
+  console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | ' + BRANCHES.map((b) => BR[b]).join(' | ') + ' | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
   for (const diff of DIFFS) {
-    const H = HURT_MIN[diff]!, per = BRANCHES.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
+    const H0 = HURT_MIN[diff]!, H = { ...H0, each: H0.each * HURT_K, mean: H0.mean * HURT_K }, per = BRANCHES.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
     console.log(`| ${DEFAULT_DATA.difficulty[diff].name} | ${OUT_NAME[H.o]} | ${per.map(pct).join(' | ')} | ${pct(avg)} | ${pct(H.each)} / ${pct(H.mean)} |`);
     BRANCHES.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
     if (avg < H.mean) bad.push(`${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 三派平均挨打 ${(avg * 100).toFixed(1)}% < ${pct(H.mean)}`);

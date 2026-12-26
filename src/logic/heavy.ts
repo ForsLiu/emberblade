@@ -9,7 +9,7 @@ import { blast } from './blast';
 import { fireFx } from './machines';
 import { bigOf } from './pace';
 import { heatFire } from './heat';
-import { lickFloor, shellSkip } from './cannonGear';
+import { lickFloor, shellHeat, shellSkip } from './cannonGear';
 import { armStrikes, mouthAt } from './exosuit';
 import type { MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon, WaveProj } from './types';
@@ -23,7 +23,7 @@ export function shellOut(e: Hero): void {
   const at = mouthAt(MOUTH), x = e.x + e.face * at.x, z = e.z + at.z;
   W.parts.push({ t: 'spark', x, y: e.y, z, vx: 0, vz: 0, life: 0.05, max: 0.05, size: armStrikes() ? 19 : 13, col: FIRE }, { t: 'spark', x, y: e.y, z, vx: 0, vz: 0, life: 0.05, max: 0.05, size: armStrikes() ? 9 : 6, col: GOLD });
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + e.face * rnd(0, 8), y: e.y, z: z + rnd(-3, 4), vx: e.face * rnd(10, 50), vz: rnd(4, 20), life: 0.5, max: 0.5, size: rnd(3, 6), col: SMOKE });
-  burst(x, e.y, z, 8, LAMP, 120, 0.18, 2); dust(e.x - e.face * 8, e.y, 7); shake(4); sfx('cannon'); heatFire(e, e.mkey);
+  burst(x, e.y, z, 8, LAMP, 120, 0.18, 2); dust(e.x - e.face * 8, e.y, 7); shake(4); sfx('cannon'); heatFire(e, e.mkey, shellHeat(e.mkey, e.move));
 }
 /** A shell's flight ends, in `m` or nowhere: it goes off (once). Any other bullet: nothing. */
 export function shellBlow(p: WaveProj, m?: Mon): void {

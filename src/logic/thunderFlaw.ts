@@ -51,7 +51,7 @@ export function thunderFull(h: Hero, k: string): void {
 }
 /** A bolt comes down at `at` and strikes `m`, who wears 雷印 from then on. */
 function bolt(at: { x: number; y: number; z: number; h: number }, m: Mon | null, name: string): void {
-  const T = W.D.epics.thunder as Thunder; bolts.push({ ...at, at: game.atime });
+  const T = epicSpec('thunder') as Thunder; bolts.push({ ...at, at: game.atime });
   if (bolts.length > 8) bolts.shift();
   sfx('crit'); shake(3);
   if (m && extraHit(m, { mult: T.mult, stun: T.stun }, W.hero!.x, name) && !m.dead) marks.set(m, game.atime + T.mark.time);

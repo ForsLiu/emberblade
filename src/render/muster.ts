@@ -21,6 +21,7 @@ export function drawArcs(cam: number): void {
     const x0 = p.x - cam, y0 = p.y - p.z - HOLD[p.M.kind], x1 = q.x - cam, y1 = q.y - q.z - HOLD[q.M.kind], d = Math.max(1, Math.hypot(x1 - x0, y1 - y0)), w = Math.min(on ? 4 : 3, d / 7); if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > VW) return;
     g.moveTo(x0, y0); for (let i = 1; i < n; i++) { const u = i / n, j = Math.sin(i * 12.9 + k * 7.3 + f * 4.1) * w * (i % 2 ? 1 : -1); g.lineTo(x0 + (x1 - x0) * u - ((y1 - y0) / d) * j, y0 + (y1 - y0) * u + ((x1 - x0) / d) * j); } g.lineTo(x1, y1);
   });
+  g.globalAlpha = a * (on ? 0.8 - lit * 0.4 : 0.45); g.strokeStyle = DARK; g.lineWidth = on ? 5 : 3; g.stroke(); // a dark edge, or it is lost before a bright fence (BACKLOG 229)
   if (on) { g.globalAlpha = a * (1 - lit * 0.5); g.strokeStyle = LAMP; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = STAR; g.lineWidth = 1; g.stroke(); }
   else { g.globalAlpha = a * 0.55; g.strokeStyle = BRASS_LT; g.lineWidth = 1; g.stroke(); }
   g.globalAlpha = a;

@@ -57,24 +57,25 @@ function blow(p: GrenadeProj, k: number): void {
   shake(4); sfx('boom'); blowFx(p, p.L.r * p.big, k > 1);
   blast(p, p.L, { k, big: p.big, src: p.src, cast: p.cast });
   if (!p.small) { thunderBlast(p.src, p.x, p.y, p.L.r * p.big, p.L.r * p.L.yScale * p.big); scatter(p); } // 惊雷 (BACKLOG 212): after the blast, so its mark is for the next hit
+  else if (k > 1) for (const g of live()) if (g.small && Math.abs(g.x - p.x) <= p.L.r * p.big) blow(g, k); // one shot by the hero's gun takes those beside it along (BACKLOG 229)
 }
 /** 巡夜者 5 件 (BACKLOG 211): small ones hop out where it went off, one each way, the third toward the side with more enemies, a little off the row. */
 function scatter(p: GrenadeProj): void {
   const B = bombletsOf(p.src); if (!B) return;
   const foes = W.ents.filter((m) => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn'), more = foes.filter((m) => m.x > p.x).length - foes.filter((m) => m.x < p.x).length, side = Math.sign(more) || p.face;
-  const L: LobSpec = { t: 0, dist: B.hop, far: B.hop, near: B.hop, shot: 1, ...B };
+  const L: LobSpec = { t: 0, dist: B.hop, far: B.hop, near: B.hop, ...B };
   for (let i = 0; i < B.n; i++) {
     const f = i < 2 ? (i ? 1 : -1) : side, y = clamp(p.y + (i < 2 ? 0 : B.row * (p.y > (ROOM.top + ROOM.bot) / 2 ? -1 : 1)), ROOM.top, ROOM.bot);
     W.projs.push({ isProj: true, k: 'grenade', x0: p.x, z0: p.z + 4, x: p.x, y, z: p.z + 4, land: p.x + f * B.hop, face: f, t: 0, L, cast: p.cast, src: p.src, big: p.big, down: false, small: true });
   }
 }
 
-const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead && !p.small);
-/** A bullet at `p` (its step done; `from`: where it set out, on its first step) meets a grenade: it goes off, for more. True: the bullet is spent. */
+const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead);
+/** A bullet at `p` (its step done; `from`: where it set out, on its first step) meets a grenade: it goes off, for more. True: the bullet is spent (巡夜者's small ones do not stop it: one shot sets off a row, BACKLOG 229). */
 export function shotAt(p: WaveProj, depth: number, top: number): boolean {
   for (const g of live()) {
     const d = (g.x - p.x) * p.face, back = p.from === undefined ? d > -14 - BODY[0] : (g.x - p.from) * p.face > -BODY[0];
-    if (back && d < 14 + BODY[0] && Math.abs(g.y - p.y) < depth && g.z < top) { blow(g, g.L.shot); return true; }
+    if (back && d < 14 + BODY[0] && Math.abs(g.y - p.y) < depth && g.z < top) { blow(g, g.L.shot); if (!g.small) return true; }
   }
   return false;
 }

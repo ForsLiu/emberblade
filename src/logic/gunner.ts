@@ -38,7 +38,7 @@ export function fillMag(): void { S.left = magSize(); loadAce(); }
 
 /** A new run, a new room, 一键复位: full. */
 export function resetGunner(): void {
-  fillMag(); S.dry = false; S.two.cast = -1; hoverFrom.cast = -1; aimLob(null);
+  fillMag(); S.dry = false; S.two.cast = -1; volley.cast = -1; hoverFrom.cast = -1; aimLob(null);
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
 }
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
@@ -122,10 +122,13 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
 export function ringLoad(e: Hero): void { fillMag(); shells(); flash(e, 9); sfx('gunHeavy'); sfx('cylinder'); }
 /** Height of the muzzle and how far in front of the hero it is, px. */
 export const MUZZLE = { x: 20, z: 25 };
+/** The balls of one 散弹 (黄铜 5 件): what the first of them took from 换弹, the others have too. */
+const volley = { cast: -1, k: 1 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s0: WaveSpec): void {
   if (s0.boom) s0 = shellShot(e, s0);
   const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
+  if (R && ball) { if (volley.cast === e.cast) R.k = volley.k; else Object.assign(volley, { cast: e.cast, k: R.k }); } // the first after 换弹: all three balls (BACKLOG 229)
   const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo.includes('pierce') ? { pierce: true } : {}) } : s1;
   if (R) boonPair(e); // 满膛 (BACKLOG 224)
   if (R && sixthNow()) { const own = !ball && e.mkey !== 'deadeye'; sixthOut(e, own ? R.k : 1, own && !!s0.crit); if (own) return; } // 六响 (BACKLOG 223): the big one in its place; a ball or 致命一枪 goes too

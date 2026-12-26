@@ -42,11 +42,11 @@
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,drain,rise,meteor,spin,arc",
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
     "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc",
-    "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,flamer,vent,grenade,atk,atk,atk",
+    "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,gatling:2,flamer,vent,grenade,atk,atk,atk",
     "clock": "turret,windup,rally,atk,atk,atk,fanfire,windup,rally,kick,scatter,turret,windup,rally,roll,grenade,atk,atk,atk",
     "pistol": "ammo:burst,scatter,atk,atk,atk,fanfire,spinKick,hover,ammo:bounce,atk,atk,atk,kick,grenade,atk,atk,atk"
   },
-  "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath", "frontier"], "gaps": { "hungryWolf": 20 },
+  "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath", "frontier", "siege"], "gaps": { "hungryWolf": 20 },
     "boons": { "starTail": { "seq": "seq", "add": "back", "every": 5 }, "chaseLight": { "seq": "seq" }, "burst": { "seq": "seqCrowd", "gap": 20, "hp": 1000 },
                "heavyLand": { "seq": "seq", "add": "air", "every": 5 }, "riposte": { "seq": "seq", "press": "guard" }, "shatter": { "seq": "seqBreak" },
                "dashChain": { "seq": "seq", "add": "dash", "every": 5, "press": "chain" }, "beads": { "seq": "seq" }, "bleedOut": { "seq": "seq" }, "bloodDebt": { "seq": "seq" },

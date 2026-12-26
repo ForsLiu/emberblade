@@ -8,7 +8,7 @@ import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { extraBig } from './extraHit';
 import { burst } from './fx';
-import { boonDmg, boonOn, boonTally } from './boons';
+import { boonDmg, boonNums, boonOn, boonTally } from './boons';
 import type { HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -30,9 +30,20 @@ export function boonRing(id: string, x: number, y: number, h: HitSpec, r: number
 /** The hit a boon's numbers make (`mult`, `lift`, `knock`, `stun`; `k` × mult). */
 const spec = (b: Record<string, number>, k = 1): HitSpec => ({ mult: b.mult * k, ...(b.lift ? { lift: b.lift } : {}), ...(b.knock ? { knock: b.knock } : {}), stun: b.stun } as HitSpec);
 
+/**
+ * Light `l` (`went` px on its way, `step` of them this step) passes `m`, by its centre: `m` is on the stretch just flown, or was
+ * ahead a step ago and came the other way past the tip (BACKLOG 229; at most a step's length behind it: one that leapt over is not struck).
+ */
+export function lightPasses(l: { x: number; y: number; face: number; went: number; hit: Set<Mon>; ahead: Set<Mon> }, m: Mon, step: number, depth: number): boolean {
+  const past = l.went - (m.x - l.x) * l.face; // how far the tip is beyond it
+  if (past < 0) { l.ahead.add(m); return false; }
+  const met = past <= step || (l.ahead.has(m) && past <= step * 2); l.ahead.delete(m);
+  return met && !l.hit.has(m) && Math.abs(m.y - l.y) <= depth;
+}
+
 /** What is under way: 星尾's stars waiting to burst, 追光's flying lights, 迸光's rings due next step, the jump's height and air slash. */
 export interface StarMine { x: number; y: number; t: number }
-export interface ChaseLight { x: number; y: number; face: number; went: number; hit: Set<Mon> }
+export interface ChaseLight { x: number; y: number; face: number; went: number; hit: Set<Mon>; /** still in front of it */ ahead: Set<Mon> }
 export const boonFx = { stars: [] as StarMine[], lights: [] as ChaseLight[], bursts: [] as { x: number; y: number }[], rings: [] as { x: number; y: number; r: number; t: number; max: number; w: number; col?: string }[], peak: 0, air: false, cast: -1 };
 /** A new room or run: nothing under way. */
 export function resetBoonFx(): void { Object.assign(boonFx, { stars: [], lights: [], bursts: [], rings: [], peak: 0, air: false, cast: -1 }); }
@@ -47,7 +58,7 @@ export function boonEvade(h: Hero): void { if (boonOn('starTail')) boonFx.stars.
 export function boonHeavy(h: Hero, cast = h.cast, face = h.face): void {
   if (!boonOn('chaseLight') || boonFx.cast === cast) return;
   boonFx.cast = cast;
-  boonFx.lights.push({ x: h.x + face * B('chaseLight').from, y: h.y, face, went: 0, hit: new Set() }); boonTally('chaseLight');
+  boonFx.lights.push({ x: h.x + face * B('chaseLight').from, y: h.y, face, went: 0, hit: new Set(), ahead: new Set() }); boonTally('chaseLight');
 }
 /** 迸光: the hero's own hit (not a 跟出来的 one: combat.ts) felled `m`: a ring bursts at its feet next step. */
 export function boonKill(m: Mon): void { if (boonOn('burst')) boonFx.bursts.push({ x: m.x, y: m.y }); }
@@ -75,14 +86,13 @@ export function boonTick(dt: number): void {
   if (boonFx.lights.length) {
     const b = B('chaseLight'), big = extraBig(), far = b.range * big;
     for (const l of boonFx.lights) {
-      const x0 = l.x + l.face * l.went, step = Math.min(b.speed * dt, far - l.went); l.went += step;
-      const x1 = l.x + l.face * l.went, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && m.x >= lo && m.x <= hi && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('chaseLight', m, spec(b), x1 - l.face); }
+      const step = Math.min(b.speed * dt, far - l.went); l.went += step; const x1 = l.x + l.face * l.went;
+      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && lightPasses(l, m, step, b.depth * big)) { l.hit.add(m); boonHit('chaseLight', m, spec(b), x1 - l.face); }
     }
     boonFx.lights = boonFx.lights.filter((l) => l.went < far - 1e-6);
   }
   if (boonFx.bursts.length) {
-    const b = B('burst'), list = boonFx.bursts; boonFx.bursts = [];
+    const b = boonNums('burst') as Record<string, number>, list = boonFx.bursts; boonFx.bursts = [];
     for (const p of list) { boonTally('burst'); boonRing('burst', p.x, p.y, spec(b), b.r); ringFx(p.x, p.y, b.r); burst(p.x, p.y, 2, 12, WHITE, 130, 0.4, 2); }
   }
   for (const r of boonFx.rings) r.t += dt;
