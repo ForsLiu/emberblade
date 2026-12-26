@@ -62,7 +62,7 @@ const FEATHER = 12;
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
   const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
   // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
-  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' ? 'dual' : heavy ? 'heavy' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
   long = s.left ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;

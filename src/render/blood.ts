@@ -53,10 +53,10 @@ export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
   g.globalAlpha = a0;
 }
 
-/** 夺血's hand of light (BACKLOG 241), facing right: open as it goes out, closed on what it holds: a light, the blood, its shade. */
-const LIT = '#e04a52', CLAW: Record<string, string> = { a: LIT, b: BLOOD, c: '#6e1a2a' };
+/** 夺血's hand of light (BACKLOG 241), facing right: open as it goes out, closed on what it holds: a light, the blood, its shade, the dark round the fingers. */
+const LIT = '#e04a52', CLAW: Record<string, string> = { a: LIT, b: BLOOD, c: '#6e1a2a', d: '#20141a' };
 const OPEN = ['.....ab......', '......abb....', '..ab...abba..', '..abb...bbba.', '.abbbbb..cbb.', 'abbbbbbbbb.ca', 'abbbbbbbbbbba', 'cbbbbbbb.ccb.', '.cbbbbb.bbba.', '..ccbbb..cbba', '.....cbb..cc.', '......cca....'];
-const GRIP = ['....abba.....', '..aabccbba...', '.abbbabcbba..', 'abbbbbabccba.', 'abbbbbbabbcb.', 'cbbbbbbbabbc.', 'cbbbbbbabccb.', '.cbbbbbbabb..', '.ccbbbabccb..', '..ccbbbabb...', '....cccbb....'];
+const GRIP = ['...dddddddd...', '..daaaaaaaad..', '.dabbbbbbbbbd.', '.dbbddddddbbd.', 'dabbdaaaaadd..', 'dabbbbbbbbbbd.', 'dbbbdddddddbbd', 'dbbbdaaaaadddd', 'dbbbbbbbbbbbd.', 'dcbbdddddddd..', '.dcbbd...daad.', '..dccbbbbbbbd.', '...dddddddddd.'];
 function claw(rows: readonly string[], x: number, y: number, face: number, a: number): void {
   const a0 = g.globalAlpha; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face, 1); g.globalAlpha = a; rows.forEach((r, j) => [...r].forEach((c, i) => { if (CLAW[c]) { g.fillStyle = CLAW[c]; g.fillRect(i - 6, j - 6, 1, 1); } })); g.restore(); g.globalAlpha = a0;
 }

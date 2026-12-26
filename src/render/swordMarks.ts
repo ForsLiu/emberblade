@@ -92,7 +92,7 @@ function change(L: Line, t: number): void {
   const a = g.globalAlpha;
   L.strokes.forEach((s, i) => {
     if (!i || s.w === L.strokes[i - 1].w) return; const q = (t - s.t0 + 0.05) / 0.1; if (q <= 0 || q >= 1) return; const r = Math.round(5 * Math.sin(Math.PI * q));
-    g.globalAlpha = a * 0.9; for (const [x, y] of [[-7, -31], [-2, -15]]) { px(x - r, y, r * 2 + 1, 1, STAR); px(x, y - r, 1, r * 2 + 1, STAR); px(x - 1, y - 1, 3, 3, GOLD); }
+    g.globalAlpha = a * 0.9; for (const [x, y] of [[-17, -38], [-15, -12]]) { px(x - r, y, r * 2 + 1, 1, STAR); px(x, y - r, 1, r * 2 + 1, STAR); px(x - 1, y - 1, 3, 3, GOLD); }
   });
   g.globalAlpha = a;
 }
