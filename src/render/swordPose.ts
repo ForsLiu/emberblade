@@ -74,10 +74,9 @@ function timeline(d: MoveSpec, mkey: string, b: string | null): Line {
 }
 /** 夺血's mouthfuls, each a jerk of the shoulders, between the catch and the throw. */
 function sips(keys: At[], ticks: readonly number[]): void {
-  const held = keys[2].key, last = keys[keys.length - 1].t, out: At[] = [];
+  const held = keys[2].key, out: At[] = [];
   for (const t of ticks) out.push({ t, hit: -1, key: held }, { t: t + SIP.time * 0.3, hit: -1, key: { ...held, lean: SIP.lean } }, { t: t + SIP.time, hit: -1, key: held });
-  if (!(out.length && out[out.length - 1].t > last - 0.06)) out.push({ t: last - 0.06, hit: -1, key: held });
-  keys.splice(3, 0, ...out.filter((o) => o.t > keys[2].t && o.t < last - 0.005));
+  keys.splice(3, 0, ...out.filter((o) => o.t > keys[2].t && o.t < keys[3].t - 0.005)); // then the arm goes back for the throw
 }
 /** Kept by what it was made of: the tuning panel changes a move's times and box in place. */
 const lines = new WeakMap<MoveSpec, { id: string; line: Line }>();

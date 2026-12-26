@@ -18,10 +18,11 @@ function specks(h: Hero, t: number, n: number, x0: number, vx: (i: number) => nu
   for (let i = 0; i < n; i++) { const up = 34 + spot(h, i) * 50, s = i % 3 ? 2 : 1; px(x0 + vx(i) * t, -Math.max(0, up * t - 190 * t * t) - 1, s, s, i % 2 ? DIRT : DIRT_DK); }
   g.globalAlpha = a;
 }
-/** Where a 重劈, a 裂骨斩, a 断头台 lands, where 冲刺斩 and 饮血突进 dig their feet in, along 挑天斩's scrape. */
+/** Both ways from a 坠星斩; where a 重劈, a 裂骨斩, a 断头台 lands, where 冲刺斩 and 饮血突进 dig their feet in, along 挑天斩's scrape. */
 function dirt(h: Hero, L: Line, t: number): void {
   if (h.z > 0) return; const s = L.strokes.at(-1), k = h.mkey; if (!s) return;
   if (k === 'atk3' || k === 'cleave' || k === 'guillotine') specks(h, t - s.at, 9, 44, (i) => (-26 + i * 9) * 1.4);
+  else if (k === 'meteor') { specks(h, t - s.at, 9, 20, (i) => 24 + i * 12); specks(h, t - s.at, 9, 8, (i) => -24 - i * 12); }
   else if (k === 'dash' || k === 'bloodRush') specks(h, t - s.t1, 6, 14, (i) => 30 + i * 12);
   else if (k === 'rise') specks(h, t - s.t0 - 0.02, 8, 4, (i) => 20 + i * 14);
 }

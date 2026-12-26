@@ -75,7 +75,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
         const v = r / R, band = Math.floor(v * 6);
         if (age > (jag ? 0.6 + 0.35 * Math.abs((v * 4) % 1 - 0.5) * 2 : 0.72) && (jag || band % 2 === 0)) continue; // the tail breaks up: strands, 血刃's teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < 1.2 && age < 0.7; put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (0.2 + 0.65 * v) * (1 - 0.8 * age) * power, far);
+        const rim = R - r < 1.2 && age < 0.7; put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (0.2 + 0.65 * v) * (1 - 0.8 * age) * power * (s.span && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away
