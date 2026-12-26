@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hero } from '../../src/logic/types';
 import type { MoveSpec } from '../../src/logic/data';
+import { pixel } from '../../src/render/pix';
 
 const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? 1 : () => ({ addColorStop() {} })), set: () => true });
 const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
@@ -51,9 +52,9 @@ describe('the 剑士 on his 动作卡 (BACKLOG 238)', () => {
     expect(() => M.C.pose('转3')).toThrow();
   });
 
-  it('two 普攻 in a row never go the same way: a level sweep outside in, a slant from inside high, a chop over the head', () => {
+  it('two 普攻 in a row never go the same way: a level sweep outside in, a slant up from outside low, a chop over the head', () => {
     const way = (k: string): string => { const K = M.C.CARDS[k].keys, i = K.findIndex((q) => q.hit), a = K[i - 1].key, b = K[i + 1].key; return `${K[i].key.k} ${K[i].key.th} ${Math.sign(b.u - a.u)}`; };
-    expect(new Set(['atk1', 'atk2', 'atk3'].map(way)).size).toBe(3); expect([way('atk1'), way('atk2'), way('atk3')]).toEqual(['null 0 -1', '0.6 0.4 1', '1 0 1']);
+    expect(new Set(['atk1', 'atk2', 'atk3'].map(way)).size).toBe(3); expect([way('atk1'), way('atk2'), way('atk3')]).toEqual(['null 0 -1', '0.6 -0.4 -1', '1 0 1']);
   });
 
   it('at every blow the sword and its light cover the hit box, reach its front edge and go no further, whatever branch and skill range', () => {
@@ -104,6 +105,18 @@ describe('the 剑士 on his 动作卡 (BACKLOG 238)', () => {
 
   it('never puts the point into the floor, but for the 17 px towards the camera', () => {
     for (const b of [null, 'blood', 'rune'] as const) for (const k of ['atk1', 'atk2', 'atk3', 'dash']) { M.st.save.branch = b; const h = doing(k, 0); for (let t = 0; t < spec(k).dur; t += STEP) { h.mt = t; M.st.game.atime += STEP; const p = M.hp.heroPose(h), { tip } = M.C.swordAt(p.cut!, p.reach!, 30, p.bob, p.off); expect(tip[1], `${b} ${k} ${t}`).toBeLessThanOrEqual(M.C.FRONT); if (p.cut!.k === 1) expect(tip[1], `${b} ${k} ${t}`).toBeLessThanOrEqual(0.01); } }
+  });
+
+  it('in every pose that holds for a moment the sword is seen clear of the body, and never lies over the face', () => {
+    const iron = ['#c9ced8', '#8a8f9c', '#555a6a'].map(pixel), G = M.st.game;
+    const look = (h: Hero, at: string): void => {
+      M.gfx.frame.n++; const p = M.hp.heroPose(h), s = M.A.heldAt(p, 30)!; M.hs.drawHero(h, 0, 0); const pic = M.fig.pictureOf(h)!, hx = -3 + p.lean, hy = -37 + p.bob + p.crouch; let seen = 0;
+      for (let q = 3; q < 30 * s.k; q++) { const x = s.hand[0] + Math.cos(s.angle) * q, y = s.hand[1] + Math.sin(s.angle) * q; if (iron.includes(pic.data[(Math.floor(y) + pic.oy) * pic.w + Math.floor(x) + pic.ox])) seen++; if (!s.behind) expect(x > hx + 1 && x < hx + 8 && y > hy + 1 && y < hy + 8, `${at}: over the face`).toBe(false); }
+      expect(seen, `${at}: seen`).toBeGreaterThanOrEqual(12);
+    };
+    look(hero(), 'idle'); look(hero({ state: 'walk', vx: 92, anim: 0.2 }), 'walk'); look(hero({ state: 'run', vx: 172, anim: 0.2 }), 'run'); for (const vz of [250, 0, -250]) look(hero({ state: 'jump', vz, z: 20 }), `jump ${vz}`);
+    for (const st of [0.04, 0.17]) look(hero({ state: 'hurt', st, stun: 0.35 - st }), `hurt ${st}`); for (const st of [0.1, 0.2]) look(hero({ state: 'getup', st }), `getup ${st}`);
+    for (const [k, mt] of [['atk1', 0.04], ['atk1', 0.15], ['atk2', 0.05], ['atk2', 0.17], ['atk3', 0.14], ['atk3', 0.3], ['dash', 0.13], ['dash', 0.25], ['air', 0.2]] as const) { G.atime += 1; look(doing(k, mt), `${k} ${mt}`); }
   });
 
   it('breathes as the card says: up, then one lower for three, the second and the fourth frame alike', () => {

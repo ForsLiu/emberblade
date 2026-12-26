@@ -47,8 +47,8 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
   if (t <= s.t0 || t >= s.t1 + fade) return;
   const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), tail = s.t0 + (s.t1 - s.t0) * gone * 0.8, power = 1 - gone * 0.75, col = heavy ? HEAVY : PLAIN;
   const front = box ? box[1] : 0, behind = !!box && box[0] < -10; if (head <= tail) return;
-  if (s.stab) { // 突刺: a thin spindle, its point at the front edge
-    const a = keyAt(L, tail, null), b = keyAt(L, head, null), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, 30, 0, true).tip, x1 = t >= hit!.t ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
+  if (s.stab) { // 突刺: a thin spindle, its point at the front edge, left where the thrust was as the sword turns away
+    const till = Math.min(head, hit!.t), a = keyAt(L, Math.min(tail, till), null), b = keyAt(L, till, null), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, 30, 0, true).tip, x1 = t >= hit!.t ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
     for (let x = 0; x < n; x++) { const q = x / n, w = 7 * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(w); j <= w; j++) if (Math.abs(j) <= w) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
     return;
   }

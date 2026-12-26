@@ -43,10 +43,10 @@ const card = (...lines: string[]): Card => ({ keys: lines.map((l) => { const [t,
 
 /** The moves whose cards are done (BACKLOG 238: 普攻, 冲刺斩, 空中斩, 后跳, 前滚翻); the rest still turn the arm (heroPose.ts). */
 export const CARDS: Record<string, Card> = {
-  atk1: card('0.04 平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23', '0.09! 平0 伸14 倾4 沉3 扭0 腿10/-8 手-4,-24', '0.13 平-1.6 伸12 倾5 沉2 扭1 腿9/-7 手-11,-22'),
-  atk2: card('0.05 斜落-2.2 伸8 倾1 沉1 扭1 腿6/-4 手-9,-20', '0.10! 斜落0 伸14 倾6 沉3 扭0 腿10/-8 手3,-24', '0.14 斜落1.4 伸12 倾6 沉5 扭-1 腿9/-8 手10,-27'),
+  atk1: card('0.04 平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23', '0.09! 平0 伸14 倾4 沉3 扭0 腿10/-8 手-4,-24', '0.13 平-2.7 伸12 倾5 沉2 扭1 腿9/-7 手-11,-22'),
+  atk2: card('0.05 斜挑2.3 伸8 倾4 沉5 扭-1 腿7/-5 双', '0.10! 斜挑0 伸14 倾6 沉3 扭0 腿11/-8 手-4,-24', '0.14 斜挑-1.0 k0.9 伸14 倾5 沉1 扭1 腿10/-8 手-11,-21'),
   atk3: card('0.14 竖3.58 伸8 倾-6 沉-1 扭-0.5 腿9/-4 提6/0 双', '0.20! 竖6.48 伸13 倾8 沉4 扭0 腿13/-9 双', '0.25 竖6.74 伸12 倾9 沉7 扭0.5 腿14/-10 双'),
-  dash: card('0.03 刺0.1 伸4 倾3 沉5 扭-1 腿9/-9 手12,-23', '0.08! 刺0 伸9 倾6 沉5 扭0.5 腿13/-11 手-12,-24', '0.13 平-1.7 伸8 倾7 沉5 扭0.6 腿13/-11 手-10,-22', '0.17! 平0 伸11 倾5 沉5 扭0 腿12/-10 手-3,-24', '0.21 平1.8 伸11 倾4 沉6 扭-1 腿13/-9 手10,-22'),
+  dash: card('0.03 刺0.1 伸4 倾3 沉5 扭-1 腿9/-9 手12,-23', '0.08! 刺0 伸9 倾6 沉5 扭0.5 腿13/-11 手-12,-24', '0.13 平-2.8 伸8 倾7 沉5 扭0.6 腿13/-11 手-10,-22', '0.17! 平0 伸11 倾5 沉5 扭0 腿12/-10 手-3,-24', '0.21 平2.4 伸11 倾4 沉6 扭-1 腿13/-9 手10,-22'),
   air: { ...card('0.03 斜落-2.4 k0.9 伸9 倾-4 扭1 腿5/2 提9/7 手-8,-31', '0.08! 斜落0.2 k0.9 伸14 倾6 扭0 腿2/-6 提5/9 手6,-30', '0.13 斜落1.3 k0.9 伸14 倾8 扭-1 腿-2/-8 提4/10 手-12,-30'), air: true },
   back: { ...card('0.03 平1.2 倾-2 沉5 扭-1 腿9/-3 手8,-22', '0.15 竖-0.6 倾-7 腿9/4 提9/11 手-13,-28', '0.30 平2.2 伸10 倾4 沉7 扭-1 腿9/-10 手9,-12'), air: true },
   roll: card('0.03 平2.6 伸8 倾9 沉9 腿4/-11 手15,-9', '0.15 平2.6 伸8 倾9 沉9 腿4/-4 手8,-12', '0.29 平2.3 伸10 倾5 沉7 扭-1 腿9/-9 手10,-14'),
@@ -59,9 +59,9 @@ export const STILL = {
   /** Four frames of one breath. */ idle: ['竖0.60 倾0 沉0 腿4/-4 手6,-19', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18', '竖0.65 沉1 扭-0.4 腿4/-4 手5,-18', '竖0.63 沉1 扭-0.3 腿4/-4 手6,-18'].map(pose),
   walk: pose('握4,-22 竖-2.3 倾1 手8,-19'), run: pose('平2.6 高12 伸10 倾6 沉2 扭-0.6'), brake: pose('平2.2 倾-3 沉3 腿10/-6 手10,-22'),
   jump: { up: pose('竖2.4 倾3 腿5/-7 提10/0 手8,-33'), top: pose('平2.0 倾0 沉-1 腿4/-1 提9/8 手-9,-28'), fall: pose('竖4.08 倾2 腿6/-5 提3/5 手-11,-32'), land: pose('竖0.4 倾3 沉5 腿7/-7 手-9,-20') },
-  hurt: [pose('平2.1 伸10 倾-7 沉1 扭-1 腿6/-5 手6,-25'), pose('平1.7 倾-4 沉4 扭-0.5 腿7/-7 手4,-19'), pose('竖0.63 倾1 沉2 腿5/-5 手7,-21')],
+  hurt: [pose('竖2.5 伸10 倾-7 沉1 扭-1 腿6/-5 手6,-25'), pose('竖2.2 倾-4 沉4 扭-0.5 腿7/-7 手4,-19'), pose('竖0.63 倾1 沉2 腿5/-5 手7,-21')],
   /** Thrown: rising the limbs are flung ahead, falling the sword trails. */ air: [pose('竖2.2 伸11 倾-3 腿10/6 提9/6 手13,-30'), pose('竖2.0 伸11 腿7/2 提7/3 手12,-27'), pose('竖2.4 伸12 倾-2 腿8/3 提10/6 手12,-31')],
-  down: pose('竖1.5 腿3/-2 手6,-16'), getup: [pose('插10 倾6 沉9 腿9/-6 双'), pose('插10 倾3 沉4 腿7/-7 双')],
+  down: pose('竖1.5 腿3/-2 手6,-16'), getup: [pose('握15,-21 竖1.57 倾6 沉9 腿9/-6 双'), pose('握15,-23 竖1.57 倾3 沉4 腿7/-7 双')],
 };
 /** 灵阵师's runed arm hangs held out behind when nothing is being done, so its lit runes are seen. */
 export const RUNE_REST: [number, number] = [-8, -16];
@@ -102,5 +102,5 @@ export function mix(a: Key, b: Key, q: number, r: Reach): Key {
     far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
   };
 }
-/** The sword (and its trail) is on the far side of the body: swung into the picture, not upright. */
-export const inside = (q: Key, r: Reach, u = q.u): boolean => flat(q, r) < 0.95 && Math.sin(u) < -0.05;
+/** The sword (and its trail) is on the far side of the body: swung into the picture, or carried on the shoulder, past the back of the head. */
+export const inside = (q: Key, r: Reach, u = q.u): boolean => (flat(q, r) < 0.95 ? Math.sin(u) < -0.05 : !!q.grip && Math.sin(u) < 0 && Math.cos(u) < 0);

@@ -51,6 +51,7 @@ test('d: the 剑士 frame by frame: what is no blow', async ({ browser }) => { c
 test("d: the 剑士's blows frame by frame, before and after each 转职; the 枪手's beside them", async ({ browser }) => {
   const { page, errors } = await yard(browser, '');
   for (const b of [null, 'blood', 'rune', 'saint'] as const) { await page.evaluate((id) => { window.__game.branch(id); }, b); for (const a of b ? [CHAIN] : BLOWS) await strip(page, b ?? 'sword', a); }
+  await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); // a class is never changed in the middle of a blow
   await page.evaluate(() => { const G = window.__game; G.branch(null); G.cls('gunner'); }); await strip(page, 'gunner', CHAIN);
   expect(errors).toEqual([]); await page.context().close();
 });
