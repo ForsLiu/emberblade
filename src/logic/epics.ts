@@ -14,7 +14,7 @@ import { random, fxRandom } from './rng';
 import { STAR } from './draw';
 import { skillSpec } from './branch';
 import { epicName, epicNow } from './sets';
-import { isGunner } from './gunner';
+import { perClass } from './heroClass';
 import { extraBig, extraHit } from './extraHit';
 import { inRing } from './setMoves';
 import type { Rain, Orbit } from './data';
@@ -31,6 +31,8 @@ interface Blade { age: number; a0: number; dir: number; r: number; depth: number
 let cur: { k: string; charge: boolean } | null = null;
 /** How many 收招 brought the worn 史诗's effect since the reset (tests, state().epics). */
 let ends = 0;
+/** 流星雨's landing by class: 礼花 (BACKLOG 212) is drawn by its age, render/epicFx.ts; a 魔法师's comes with its 史诗 (BACKLOG 257). */
+const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop') };
 const S: Shower[] = [];
 const B: Blade[] = [];
 /** How long after its last sword a 流星雨 stays drawn (its ground flash). */
@@ -99,7 +101,7 @@ export function epicTick(dt: number): void {
     for (const s of q.swords) if (!s.done && q.age >= s.at - 1e-9) {
       s.done = true;
       if (e?.fx === 'meteorRain') { const R = W.D.epics.meteorRain as Rain; for (const m of foes()) if (inRing(s.x, s.y, q.r, q.r, m.x, m.y)) extraHit(m, { mult: R.mult, lift: R.lift, stun: R.stun }, s.x, e.name); }
-      if (isGunner()) sfx('pop'); else { stardust(s.x, s.y); sfx('hit'); } // 礼花 (BACKLOG 212): drawn by its age, render/epicFx.ts
+      perClass(LANDS)(s.x, s.y);
     }
     if (q.swords.every((s) => s.done) && q.age >= q.swords[q.swords.length - 1].at + AFTER) S.splice(S.indexOf(q), 1);
   }

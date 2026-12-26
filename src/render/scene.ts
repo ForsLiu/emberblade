@@ -20,7 +20,8 @@ import { drawBall, drawShells } from './baul';
 import { drawTable } from './table';
 import { drawFallingHands } from './cyrus';
 import { drawCrypt } from './crypt';
-import { dbg, game, save, W } from '../logic/state';
+import { dbg, game, W } from '../logic/state';
+import { perClass } from '../logic/heroClass';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
 import { buf, faultNow, frame, g, px, ell, setTint } from './gfx';
@@ -99,15 +100,22 @@ function drawEnt(e: Actor, cam: number): void {
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
-  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (save.cls !== 'gunner') drawTrail(e, sx, sy, true); }
+  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (save.cls !== 'gunner') drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
+  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
   drawing.now = null;
 }
+/** The swing's light (BACKLOG 238) is a sword's. */
+const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: false };
+/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: BACKLOG 248); armor lies there as the first. */
+const DROPPED: Record<string, (c: string) => void> = {
+  swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
+  gunner: (c) => { px(-2, -2, 10, 2, '#d9dee8'); px(-4, -3, 4, 5, '#b08d57'); px(-7, -1, 3, 6, c); },
+};
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
   if (it.k === 'gold') { px(sx - 2, sy - 4, 4, 4, '#c98a12'); px(sx - 2, sy - 4, 3, 3, '#ffd23f'); if (Math.floor(game.atime * 3 + it.x) % 5 === 0) px(sx - 1, sy - 5, 1, 1, '#ffffff'); }
@@ -115,7 +123,7 @@ function drawItem(it: Item, cam: number): void {
   else { const q = W.D.equipment[it.v] || { tier: 0, cls: '' }, c = TIER_COL[q.tier] || '#ffffff';
     if (q.tier >= 3) { if (it.shown) drawDropPillar(q.tier, Math.round(it.x - cam), Math.round(it.y), it.x); } // 史诗 and 神器: their pillar once landed (BACKLOG 130)
     else { g.globalAlpha = 0.35 + 0.15 * Math.sin(game.atime * 5); px(sx - 2, sy - 40, 4, 40, c); g.globalAlpha = 1; } g.save(); g.translate(sx, sy - 4); g.rotate(-0.8);
-    if (q.cls === 'gunner') { px(-2, -2, 10, 2, '#d9dee8'); px(-4, -3, 4, 5, '#b08d57'); px(-7, -1, 3, 6, c); } else { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); } // a 枪手's gun (BACKLOG 203)
+    if (q.cls) perClass(DROPPED, q.cls)(c); else DROPPED.swordsman(c);
     g.restore(); }
 }
 function drawProj(p: Proj, cam: number): void {

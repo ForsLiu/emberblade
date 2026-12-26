@@ -6,7 +6,7 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { epicsNow } from '../logic/epics';
-import { isGunner } from '../logic/gunner';
+import { perClass } from '../logic/heroClass';
 import { flameLife, flamesNow } from '../logic/cannonGear';
 import { VW } from '../logic/consts';
 import type { FireTrail } from '../logic/data';
@@ -22,7 +22,11 @@ const STICK = 0.08, FLASH = 0.25;
 
 /** On the floor: each landed sword's small ring of light (as wide and as deep as it strikes: a round on the floor). */
 export function drawEpicFloor(cam: number): void {
-  if (isGunner()) { flames(cam); return; } // 礼花 go off in the air
+  perClass(FLOORS)(cam);
+}
+/** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); a 魔法师's comes with its 史诗 (BACKLOG 257). */
+const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: () => {} };
+function swordRings(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
     const r = Math.max(1, s.r * (0.5 + 0.5 * k));
@@ -86,7 +90,11 @@ function fireflies(cam: number): void {
 /** Over the crowd: 流星雨's falling and landed swords; 回旋's blades going round. */
 export function drawEpicFx(cam: number): void {
   drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
-  const E = epicsNow(); if (isGunner()) { E.rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); return; }
+  perClass(OVER)(cam);
+}
+const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: () => {} };
+function swords(cam: number): void {
+  const E = epicsNow();
   for (const s of E.rain) {
     const t = s.age - (s.at - FALL); if (t < 0 || s.age > s.at + STICK) continue;
     const dx = -s.face * SIDE, k = clamp(t / FALL, 0, 1), x = s.x - cam + dx * (1 - k), y = s.y - UP * (1 - k);

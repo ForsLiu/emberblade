@@ -178,11 +178,11 @@ export function setGear(slot: Slot, id: number): void {
 }
 /**
  * Puts class `cls` on the save copy (BACKLOG 201; `__game.cls` tries one that is not open yet): no branch, the weapon
- * that class starts with (one with none yet keeps what is in hand), the bar laid out with its own skills. Returns the class.
+ * that class starts with (one with none made yet: empty hands, BACKLOG 246), the bar laid out with its own skills. Returns the class.
  */
 export function setClass(cls: string): string {
   if (!game.dojo || fixCls(cls) !== cls || !W.D.growth.cls[cls]) return save.cls;
-  save.cls = cls; save.fresh = []; const w = classOf(cls).weapon; if (w !== undefined) setGear('weapon', w);
+  save.cls = cls; save.fresh = []; const w = classOf(cls).weapon; if (w !== undefined) setGear('weapon', w); else save.worn.weapon = -1;
   setBranch(null); return save.cls;
 }
 /** Sets the worn weapon's enhance level (0 to the data's max) on the save copy. */

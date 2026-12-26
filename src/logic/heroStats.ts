@@ -2,7 +2,7 @@
 // Class growth + branch growth + gear (slot formula × grade, fixed affixes, the weapon's enhance) → main stats → result
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
 import { W, save, game } from './state';
-import { classOf } from './classes';
+import { atkType, classOf } from './classes';
 import { heroLv } from './level';
 import { oncePerStep, stale } from './stepMemo';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey, type Slot } from './data';
@@ -26,11 +26,11 @@ export function gearLv(q: Equip, lv = heroLv()): number {
   return q.tier < g.grade || lv < g.from ? q.lv : Math.max(q.lv, Math.min(g.max, Math.floor(lv / g.step) * g.step));
 }
 /**
- * What one piece gives a hero of level `lv` (SPEC M3.5 7.): its slot's formula at its level (`gearLv`) × its grade, then its
+ * What one piece gives a hero of level `lv` (SPEC M3.5 7.): its slot's formula (a 法杖: `staff`'s, BACKLOG 246) at its level (`gearLv`) × its grade, then its
  * fixed affix. A ring gives only the stat its `ring` names.
  */
 export function itemStats(q: Equip, lv = heroLv()): Partial<Stats> {
-  const at = gearLv(q, lv), G = W.D.growth, f = G.slots[q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
+  const at = gearLv(q, lv), G = W.D.growth, f = G.slots[q.slot === 'weapon' && atkType(q.cls) === 'mag' ? 'staff' : q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
   for (const [s, ab] of Object.entries(f) as [StatKey, [number, number]][]) {
     if (q.slot === 'ring' && s !== q.ring) continue;
     out[s] = roundStat(s, (ab[0] + ab[1] * at) * k);

@@ -20,6 +20,7 @@ import { pad } from './ui/controls';
 import { cam } from './logic/camera';
 import { letterWobble } from './logic/gate';
 import { game, W, dbg, save, writeSave } from './logic/state';
+import { atkKey } from './logic/heroClass';
 import { roster } from './logic/roster';
 import { ROSTER_KEY } from './ui/persist';
 import { inp } from './logic/input';
@@ -103,7 +104,6 @@ import { swapOpen, type PickId } from './logic/swap';
 import { heroAmmo, kindsNow, setAmmo } from './logic/ammo';
 import { bubblesNow, kindsUsed, rainNow } from './logic/chamber';
 import { AMMO, DIFF_IDS, WEAPONS, type AmmoId, type DiffId, type WeaponId } from './logic/data';
-import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
 import { refreshStats } from './ui/dojoStats';
@@ -112,7 +112,7 @@ import { statusesOn } from './logic/statusInfo';
 import { chapterNow } from './logic/chapter';
 import { skillInfo } from './logic/skillInfo';
 import type { FoeCfg, PostCfg } from './logic/types';
-import type { Slot } from './logic/data';
+import type { BranchId, Slot } from './logic/data';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -191,7 +191,7 @@ function state() {
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn },
     // BACKLOG 70: materials by grade; 回购 newest first (id, enhance level, fails, lock, gold it sold for or material grade × count)
     mats: [...save.mats], buyback: save.buyback.map((b) => ({ id: b.e.id, lv: b.e.lv, fails: b.e.fails, lock: !!b.e.lock, gold: b.gold, mat: b.mat, n: b.n })),
-    wlv: weaponLv(), atk: heroStats().patk, maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
+    wlv: weaponLv(), atk: heroStats()[atkKey()], maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
   };
 }
 

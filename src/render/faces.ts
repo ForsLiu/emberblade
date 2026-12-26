@@ -2,6 +2,7 @@
 // kept. The one way to draw one: beside a speech bubble, in the HUD's corner, 皮普的本子, the credits, the panels' titles.
 // 诺瓦 follows the branch (and 血怒's red eyes); 你的影子 is the same face in ink. 图纸 and 请帖 are a small sheet of paper.
 import { game, save } from '../logic/state';
+import { perClass } from '../logic/heroClass';
 import { DARK_GOLD } from '../logic/consts';
 import { rageTier } from '../logic/blood';
 import { FOE_FACES } from './faceFoes';
@@ -45,8 +46,10 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
   return p;
 }
 
+/** Each class's face before 转职; a 魔法师's own comes with the body (BACKLOG 251). */
+const BARE: Record<string, HeroLook> = { swordsman: 'none', gunner: 'gunner', mage: 'none' };
 /** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
-const lookNow = (): HeroLook => save.branch ?? (save.cls === 'gunner' ? 'gunner' : 'none');
+const lookNow = (): HeroLook => save.branch ?? perClass(BARE);
 const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;
 const kept = new Map<string, HTMLCanvasElement>();
 /** `id`'s picture on a canvas of its own (24 × 24), or null when they have none. */

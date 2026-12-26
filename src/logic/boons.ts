@@ -5,6 +5,7 @@
 // boons live on the run only (`WellRun.boons`): leaving the well (home, a fall, 回落星镇) ends the run, nothing is saved.
 // The 修炼场 (dev only) can tick any of them on (`boons.dojo`). What each one does is logic/boonHits.ts.
 import { game, W, save, sfx } from './state';
+import { traits } from './heroClass';
 import { wellRng } from './wellGen';
 import { knows } from './absorb';
 import { sayOnce } from './bubbles';
@@ -79,8 +80,8 @@ export function nearShard(): Mon | null {
   for (const e of shards()) { if (e.state !== 'idle') continue; const d = Math.hypot(e.x - h.x, (e.y - h.y) * 2), k = d + ((e.x - h.x) * h.face < 0 ? near : 0); if (d <= near && k < bd) { bd = k; best = e; } }
   return best;
 }
-/** A 枪手's blow may take shard `e` now: only the one whose card shows (BACKLOG 213). A bullet still flying as a floor is cleared would choose for the player. Anyone else reaches no farther than that anyway. */
-export const shardMeant = (e: Mon): boolean => save.cls !== 'gunner' || nearShard() === e;
+/** A 枪手's or a 魔法师's blow may take shard `e` now: only the one whose card shows (BACKLOG 213). A bullet still flying as a floor is cleared would choose for the player. Anyone else reaches no farther than that anyway. */
+export const shardMeant = (e: Mon): boolean => !traits().far || nearShard() === e;
 /** A hit of the hero's on a shard (logic/props.ts): taken in (once), the others sink. True if it was taken. */
 export function shardHit(e: Mon): boolean {
   const id = e.prop?.who; if (!id || e.state !== 'idle' || !shardRules.take || !game.well || !shardMeant(e)) return false;

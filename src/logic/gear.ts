@@ -17,7 +17,7 @@ import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
 import { fromSave, heroStats, lvFits, syncHero } from './heroStats';
 import { ownPiece } from './sets';
-import { ofClass } from './heroClass';
+import { atkKey, ofClass } from './heroClass';
 import { clamp } from './util';
 import { forgeOpen } from './props';
 import { fixShop } from './shop';
@@ -133,10 +133,10 @@ export function forgeRate(lv: number, fails: number): number {
 export const weaponNeed = (): number => { const b = wornEntry('weapon'); return (b && W.D.equipment[b.id]?.lv) || 0; };
 /** Gold for enhancing from +lv to +lv+1: cost × (lv + 1) × (1 + lvCost × the weapon's level). */
 export const goldCost = (lv: number, need = weaponNeed()): number => { const E = W.D.enhance; return Math.round(E.cost * (lv + 1) * (1 + E.lvCost * need)); };
-/** 物理攻击 with the worn weapon as it is and one enhance level up (BACKLOG 235: the forge says what a success gives), rounded as the equipment panel does. */
+/** The hero's attack (物理攻击, a 魔法师's 魔法攻击) with the worn weapon as it is and one enhance level up (BACKLOG 235: the forge says what a success gives), rounded as the equipment panel does. */
 export function forgeGain(): [number, number] {
-  const F = fromSave(), up = F.gear.map((g) => (W.D.equipment[g.id]?.slot === 'weapon' ? { ...g, lv: g.lv + 1 } : g));
-  return [Math.round(heroStats(F).patk), Math.round(heroStats({ ...F, gear: up }).patk)];
+  const F = fromSave(), k = atkKey(), up = F.gear.map((g) => (W.D.equipment[g.id]?.slot === 'weapon' ? { ...g, lv: g.lv + 1 } : g));
+  return [Math.round(heroStats(F)[k]), Math.round(heroStats({ ...F, gear: up })[k])];
 }
 
 /** Rate and cost of enhancing the worn weapon one level. */

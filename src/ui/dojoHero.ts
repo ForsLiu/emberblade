@@ -10,7 +10,7 @@ import { heroLv, maxLv } from '../logic/level';
 import { $ } from './dom';
 
 /** The result stats 另加 offers (SPEC M3.5 14.), and which of them are entered in %. */
-export const ADD_KEYS = ['patk', 'crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp'] as const satisfies readonly StatKey[];
+export const ADD_KEYS = ['patk', 'matk', 'crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp'] as const satisfies readonly StatKey[];
 const PCT = new Set<StatKey>(['crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp']);
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {

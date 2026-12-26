@@ -1,5 +1,6 @@
 // Feel and feedback: hit-stop, shake, banners, floating numbers, particles, hitbox recording.
-import { game, save, W, dbg } from './state';
+import { game, W, dbg } from './state';
+import { traits } from './heroClass';
 import { clamp, rnd, irnd } from './util';
 import { noData, type MobKind, type MonKind } from './consts';
 import type { Box, Flaw } from './data';
@@ -29,7 +30,7 @@ export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKin
   // 破绽's 重创 (BACKLOG 145): its own number, never merged (render/numLook.ts draws it larger, held, with its gash)
   const gash = typeof v === 'number' && merges(kind) && gashNow();
   // 合并的数字 (BACKLOG 126): a hit from a many-hit source adds to its last number on this enemy
-  const src = gash || typeof v !== 'number' ? null : merges(kind) ? mergeSrc() : kind === 'pct' && save.cls === 'gunner' ? 'pct' : null; // 穿甲弹's 百分比掉血 (BACKLOG 242): two bullets a press, one number
+  const src = gash || typeof v !== 'number' ? null : merges(kind) ? mergeSrc() : kind === 'pct' && traits().pctOne ? 'pct' : null; // 穿甲弹's 百分比掉血 (BACKLOG 242): two bullets a press, one number
   if (src && mergeInto(W.nums, o, v as number, kind, src, game.atime, W.D.view.mergeGap)) return;
   let k = 0; for (const n of W.nums) if (n.ref === o && n.t < 0.3) k++;
   // "打断！" over a 重创 just dealt on the same one steps `brkUp` px above it (docs/ART.md 重创), not into the usual stack
