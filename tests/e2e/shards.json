@@ -69,8 +69,6 @@
     "behindPad.spec.ts",
     "boons154.spec.ts",
     "chapter2.spec.ts",
-    "debug.spec.ts",
-    "ending166b.spec.ts",
     "frenzy.spec.ts",
     "gear105.spec.ts",
     "hawk.spec.ts",
@@ -96,7 +94,6 @@
     "victor.spec.ts",
     "ways.spec.ts",
     "wellLook.spec.ts",
-    "echo165.spec.ts",
     "flow.spec.ts",
     "kid163.spec.ts",
     "places181.spec.ts",
@@ -161,6 +158,12 @@
     "gunner210.spec.ts",
     "gunner211.spec.ts",
     "gunner212.spec.ts",
+    "fullrun8.spec.ts",
+    "dojo.spec.ts",
+    "ending167.spec.ts",
+    "pad175.spec.ts"
+  ],
+  "6": [
     "gunner214.spec.ts",
     "gunner215.spec.ts",
     "gunner216.spec.ts",
@@ -173,11 +176,10 @@
     "gunner223.spec.ts",
     "gunner224.spec.ts",
     "gunner225.spec.ts",
-    "gunner242.spec.ts",
     "gunner229.spec.ts",
-    "fullrun8.spec.ts",
-    "dojo.spec.ts",
-    "ending167.spec.ts",
-    "pad175.spec.ts"
+    "gunner242.spec.ts",
+    "echo165.spec.ts",
+    "ending166b.spec.ts",
+    "debug.spec.ts"
   ]
 }

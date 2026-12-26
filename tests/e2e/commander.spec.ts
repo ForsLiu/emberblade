@@ -5,7 +5,7 @@ import { collectErrors, press, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // touch key on the phones). Four still skeletons stand in front. 统领降临 opens (亡骑统领沃伦 rises out of a circle behind
 // the hero); 冰魂阵 sets off a 魂爆 (he raises his sword, the screen flashes); 挑天斩 gets his 亡灵版本 (a bigger ghost-blue
 // swing); 亡骑召唤 brings three knights; the 解放 全军冲锋 rides three rows across. The game is frozen and stepped one frame at
-// a time so each screenshot catches its moment. The rules are in tests/unit/commander.test.ts; the screenshots are for looking at.
+// a time so each screenshot catches its moment. The rules are in tests/sim/commander.test.ts; the screenshots are for looking at.
 
 const step = async (page: Page, n = 1): Promise<void> => {
   for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }
