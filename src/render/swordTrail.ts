@@ -1,12 +1,13 @@
 // The light a swing leaves (BACKLOG 238, docs/ART.md 拖影): the very path the point of the sword has just gone, filled from the
 // hand out to the front edge of the hit box (`h.move`, so skill range and longer weapons carry it with them). Worked out
 // from the move's clock alone: it stops with the hit-stop and is the same however often it is drawn. In the hero's own
-// frame, outside his figure: no ink line, no status outline. Laid down pixel by pixel in a few steps of strength.
+// frame, outside his figure: no ink line, no status outline. Laid down pixel by pixel in a few steps of strength, on a sheet of its own.
 import { game, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import { keptWeapon } from '../logic/saintGear';
 import type { Hero } from '../logic/types';
-import { g, px } from './gfx';
+import { g } from './gfx';
+import { pixel } from './pix';
 import { GHOST } from './heroOutfit';
 import { aim, floorOf, handOf, inside, leftOf, middle, swordAt, type Key, type Reach } from './swordCards';
 import { clockOf, keyAt, lineOf, type Stroke } from './swordPose';
@@ -22,7 +23,7 @@ const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, INK 
 /** The bit of a cell behind the body. */
 const FAR = 256;
 /** Steps of strength. */
-const STEPS = 6;
+const STEPS = 12;
 /** How long after the stop it is gone (s of the move's clock). */
 const FADE = 0.1, FADE_HEAVY = 0.16, FADE_THIN = 0.08;
 /** Each cell: 0, or colour * 16 + strength (1 to STEPS), + 256 behind the body. */
@@ -48,11 +49,21 @@ function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
   return { hand: handOf(k, L.r), out: [cx + a[0] * len, Math.min(y, f)], far: inside(k, L.r), back: a[0] < -0.02 };
 }
 
+/** How a weapon's light is laid (BACKLOG 241): how strong at `v` of the way from the hand (0) to the edge (1), and how thick its bright rim is at the head (px). 巨剑 a heavy sheet; 太刀 a slim crescent, the rest a breath; 双刀 a short band; 光剑 bright all through. */
+type Cloth = { rim: number; at: (v: number) => number };
+const outer = (from: number, low: number, top: number) => (v: number): number => low + top * Math.max(0, (v - from) / (1 - from));
+const CLOTHS = {
+  plain: { rim: 2.6, at: (v) => 0.12 + 0.62 * v * v }, heavy: { rim: 4, at: (v) => 0.18 + 0.68 * v * v }, great: { rim: 5, at: (v) => 0.28 + 0.6 * v },
+  tachi: { rim: 2.2, at: outer(0.74, 0.21, 0.6) }, dual: { rim: 2, at: outer(0.55, 0.16, 0.5) }, light: { rim: 3.6, at: (v) => 0.35 + 0.5 * v },
+} satisfies Record<string, Cloth>;
+/** Over so many px the light comes up from nothing at the hero's own shoulder, where it does not go on behind him. */
+const FEATHER = 12;
+
 /** Lays one blow at move time `t`. */
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
   const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
   // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
-  const w = s.w ?? null, thin = w === 'tachi' || w === 'dual' || h.mkey === 'flurry' || h.mkey === 'requiem', sheet = w === 'light', fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
   long = s.left ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
@@ -69,17 +80,17 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
     return;
   }
   const n = s.span ? 32 : 16, low = h.z > 0 && box ? Math.max(0, -box[3]) : 0, at = Array.from({ length: n + 1 }, (_, i) => spoke(at0(tail + (head - tail) * i / n), front, L, low));
-  const jag = save.branch === 'blood', soul = save.branch === 'rune', kept = keptWeapon();
+  const x0 = middle(at0(head))[0], jag = save.branch === 'blood', soul = save.branch === 'rune', kept = keptWeapon();
   for (let i = 0; i < n; i++) {
     const a = at[i], b = at[i + 1]; if (!behind && (a.back || b.back)) continue; // no light behind the back but where the blow reaches there
     const len = Math.hypot(b.out[0] - a.out[0], b.out[1] - a.out[1]), m = Math.max(1, Math.ceil(len / 0.7));
     for (let j = 0; j < m; j++) {
       const q = j / m, age = 1 - (i + q) / n, hx = a.hand[0] + (b.hand[0] - a.hand[0]) * q, hy = a.hand[1] + (b.hand[1] - a.hand[1]) * q, dx = a.out[0] + (b.out[0] - a.out[0]) * q - hx, dy = a.out[1] + (b.out[1] - a.out[1]) * q - hy, R = Math.max(1, Math.hypot(dx, dy)), far = a.far;
       for (let r = 0; r <= R; r += 0.7) {
-        const v = r / R, band = Math.floor(v * 6);
-        if (age > (jag ? 0.6 + 0.35 * Math.abs((v * 4) % 1 - 0.5) * 2 : 0.72) && (jag || band % 2 === 0)) continue; // the tail breaks up: strands, 血刃's teeth
+        const v = r / R, x = hx + dx * v; let k = (1 - age * (behind && !s.span ? 0.45 : 1)) * power * (behind ? 1 : clamp((x - x0) / FEATHER, 0.2, 1)); // thinner and thinner to its tail; one that strikes behind him too stays bright all the way round
+        if (jag) k *= clamp((0.6 + 0.7 * Math.abs((v * 4) % 1 - 0.5) - age) / 0.12, 0, 1); // 血刃's ends in teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < (thin ? 2 : sheet ? 3 : 1.2) && age < (sheet ? 0.9 : 0.7); put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (sheet ? 0.35 + 0.55 * v : (0.2 + 0.65 * v) * (thin ? 0.6 : 1)) * (1 - 0.8 * age) * power * (s.span && !thin && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
+        const rim = R - r < Math.max(1.2, cloth.rim * (1 - age * (behind && !s.span ? 0.45 : 1))); put(x, hy + dy * v, rim ? CORE : col, rim ? Math.min(1, 1.5 * k) : cloth.at(v) * k * (s.span && !thin && !far ? 0.6 : 1), far); // a crescent's edge; 旋刃's near half thin: the legs show through
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away
@@ -96,14 +107,26 @@ export function trailNow(h: Hero): Trail | null {
   return { cells };
 }
 
+/** The light as two pictures, behind the body and before it, each put on in one piece: some 200 rows of blocks a frame otherwise (BACKLOG 188, 241). Made once, before the first fight. */
+interface Sheet { c: HTMLCanvasElement; img: ImageData; data: Uint32Array }
+let sheets: [Sheet, Sheet] | null = null;
+function sheet(): Sheet {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const img = c.getContext('2d')!.createImageData(W, H); return { c, img, data: new Uint32Array(img.data.buffer) };
+}
+/** Puts the cells of one side on its sheet and the sheet on the picture. */
+function lay(T: Trail, far: boolean): void {
+  const { c, img, data } = sheets![far ? 0 : 1]; let x0 = W, x1 = -1, y0 = H, y1 = -1; data.fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W; x++, i++) {
+    const v = T.cells[i]; if (!v || (v >= FAR) !== far) continue;
+    data[i] = ((pixel(COLS[(v >> 4) & 15]) & 0xffffff) | (Math.round((v & 15) / STEPS * 255) << 24)) >>> 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
+  }
+  if (x1 < 0) return; const w = x1 - x0 + 1, h = y1 - y0 + 1, sm = g.imageSmoothingEnabled;
+  c.getContext('2d')!.putImageData(img, 0, 0, x0, y0, w, h); g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, w, h, x0 - OX, y0 - OY, w, h); g.imageSmoothingEnabled = sm;
+}
+
 /** Draws the part of the light behind the body (`far`), or before it, feet at (sx, sy). */
 export function drawTrail(h: Hero, sx: number, sy: number, far: boolean): void {
-  if (!lineOf(h)) return; const T = trailNow(h);
-  g.save(); g.translate(sx, sy); g.scale(h.face, 1); const a0 = g.globalAlpha;
-  if (T) for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W;) {
-    const c = T.cells[i + x]; if (!c || (c >= FAR) !== far) { x++; continue; }
-    let n = 1; while (x + n < W && T.cells[i + x + n] === c) n++;
-    g.globalAlpha = a0 * (c & 15) / STEPS; px(x - OX, y - OY, n, 1, COLS[(c >> 4) & 15]); x += n;
-  }
-  g.globalAlpha = a0; drawMarks(h, far); g.restore();
+  sheets ??= [sheet(), sheet()]; if (!lineOf(h)) return; const T = trailNow(h);
+  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); drawMarks(h, far); g.restore();
 }

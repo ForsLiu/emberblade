@@ -16,6 +16,7 @@ import { heroWeapon } from '../logic/saint';
 import { pointed, sinceSwap, swapOpen } from '../logic/swap';
 import { swordLen } from './swordArm';
 import { ARTS, flurry, wheel, type Run } from './swordArts';
+import { beatsOf } from './swordBeats';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 type At = { t: number; hit: number; key: Key };
@@ -50,7 +51,7 @@ function cardOf(k: string, d: MoveSpec, w: WeaponId | null): string | null {
   return (w && WEAPON_CARDS[w][k]) || RUNS[k] || CARDS[k] || SKILLS[k] || ARTS[k] ? k : null;
 }
 /** The moves that are a run of cuts laid out by the data. */
-const RUNS: Record<string, (d: MoveSpec) => Run> = { flurry, wheel };
+const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wheel };
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
@@ -60,8 +61,8 @@ function moments(d: MoveSpec, k: string, mkey: string): number[] {
   const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t; return t === undefined ? [] : [t];
 }
 /** The card's keys on this move's own clock: every blow at the moment its hit really comes. */
-function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string): Line {
-  if (RUNS[mkey]) return laid(RUNS[mkey](d), d, w, mkey === 'flurry');
+function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string, beats: number[]): Line {
+  if (RUNS[mkey]) return laid(RUNS[mkey](d, beats), d, w, mkey === 'flurry');
   const arm = w ? WEAPON_CARDS[w][mkey] : undefined, c: Card = arm ?? CARDS[mkey] ?? SKILLS[mkey] ?? ARTS[mkey], struck = (d.hits ?? []).filter((h) => h.box), hits: { t: number; box?: Box; heavy?: boolean }[] = struck.length ? struck : moments(d, mkey, was).map((t) => ({ t })), blows = c.keys.filter((o) => o.hit).map((o) => o.t), n = Math.min(blows.length, hits.length || blows.length);
   const at = (i: number): number => hits[i]?.t ?? blows[i], last = blows[n - 1] ?? 0, lastAt = n ? at(n - 1) : 0;
   const when = (t: number): number => { if (!n) return t; if (t >= last) return lastAt + (t - last) * (lastAt / last); let a = 0, A = 0; for (let i = 0; i < n; i++) { if (t <= blows[i]) return A + (t - a) * (at(i) - A) / (blows[i] - a); a = blows[i]; A = at(i); } return t; };
@@ -105,8 +106,8 @@ const lines = new WeakMap<MoveSpec, { id: string; line: Line }>();
 /** The hero's move on its card, or null: no move, or one whose card is not done. */
 export function lineOf(h: Hero): Line | null {
   const d = h.move, w = heroWeapon(), k = h.state === 'move' && d && h.mkey ? cardOf(h.mkey, d, w) : null; if (!d || !k) return null;
-  const id = `${k} ${save.branch} ${w} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)} ${moments(d, k, h.mkey!)} ${isBack(d)} ${d.multi?.box} ${d.slam?.range} ${(d as Partial<SkillSpec>).grab?.ticks}`, had = lines.get(d); if (had?.id === id) return had.line;
-  const line = timeline(d, k, save.branch, w, h.mkey!); lines.set(d, { id, line }); return line;
+  const beats = RUNS[k] ? beatsOf(h) : [], id = `${k} ${beats} ${save.branch} ${w} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)} ${moments(d, k, h.mkey!)} ${isBack(d)} ${d.multi?.box} ${d.slam?.range} ${(d as Partial<SkillSpec>).grab?.ticks}`, had = lines.get(d); if (had?.id === id) return had.line;
+  const line = timeline(d, k, save.branch, w, h.mkey!, beats); lines.set(d, { id, line }); return line;
 }
 
 /** When this leap came down, by the move's clock. */
@@ -165,7 +166,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
   if (s === 'walk') return into({ ...rest(S.walk), ...legs });
   if (s === 'run') return into(rest({ ...S.run, ...legs, far: [2 - p.legA, -20 - Math.round(Math.abs(p.legA) * 0.3)] })); // the empty hand swings against the leg
   if (s === 'jump') {
-    if (h.airAtk && m.was === 'air' && from) return from; // the 空中斩 leaves the sword low until the floor
+    if (h.airAtk && m.was === 'air' && from) { const q = smooth(clamp(t / 0.3, 0, 1)); return { ...from, u: from.u + 0.35 * q, crouch: from.crouch + 2 * q, cy: from.cy + 2 * q, legA: from.legA + 5 * q, legB: from.legB - 2 * q }; } // the 空中斩 leaves the sword low until the floor, the legs reaching for it
     return into(through([S.jump.up, S.jump.top, S.jump.fall].map(rest), h.vz, 150));
   }
   if (s === 'hurt') {
@@ -190,11 +191,13 @@ function still(h: Hero, m: Mem, p: Pose): Key {
     const v = sinceSwap(), end = breath(); return v < SWAP.outTime ? to(from ?? breath(), SWAP.out, smooth(v / SWAP.outTime)) : mix(SWAP.out, { ...end, u: near(end.u, SWAP.out.u) - Math.PI * 2 }, smooth((v - SWAP.outTime) / (SWAP.time - SWAP.outTime)), FLAT);
   }
   if (w === 'tachi' && m.homeAt && s === 'idle' && t < HOME_TIME + 0.1) return t < HOME_TIME ? into(HOME) : to(HOME, breath(), smooth((t - HOME_TIME) / 0.1)); // 太刀 stays home a moment
-  const stop = m.was === 'run' ? S.brake : m.was === 'jump' || m.was === 'air' ? S.jump.land : null, dt = m.was === 'run' ? 0.1 : BLEND; // the feet dug in; the knees giving on landing
+  const stop = m.was === 'run' ? S.brake : m.was === 'jump' || m.was === 'air' ? (from && Math.cos(from.u) > 0 ? S.jump.set : S.jump.land) : null, dt = m.was === 'run' ? 0.1 : BLEND; // the feet dug in; the knees giving on landing
   if (from && stop && t < dt * 2.2) return t < dt ? to(from, rest(stop), smooth(t / dt)) : to(rest(stop), breath(), smooth((t - dt) / (dt * 1.2)));
   return into(breath());
 }
 
+/** How far round (its sine) a turning body shows its back. */
+const AWAY = 0.6;
 /** Fills `p` for the 剑士. */
 export function swordPose(h: Hero, p: Pose): void {
   const L = lineOf(h); if (h.state === 'move' && !L) return; // a move of no card (none of the 剑士's: tests/draw/sword240.test.ts)
@@ -202,7 +205,8 @@ export function swordPose(h: Hero, p: Pose): void {
   const ball = L && h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1], [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
-  if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]); if (Math.cos(q * L.whirl[2] * Math.PI * 2) < 0) p.flip = true; }
+  if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * L.whirl[2] * Math.PI * 2; if (Math.cos(q) < 0) p.flip = true; if (Math.sin(q) > AWAY) p.back = true; }
+  if (k !== k0 && Math.sin(k.u) < -AWAY) p.back = true; // 旋刃 turned away: only his back is seen
   m.home = w === 'tachi' && (L ? L.home !== undefined && t >= L.home : h.state === 'charge' || (h.state === 'idle' && !!m.homeAt && game.atime - m.at < HOME_TIME)); if (m.home) p.home = true;
   if (L) { const e = shine(L, t); if (e) p.ext = e; }
   if (ball) p.ball = true; else delete p.ball;

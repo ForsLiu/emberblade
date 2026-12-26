@@ -38,6 +38,23 @@ export function head(hx: number, hy: number, eye: string): void {
   bitmap(hx - 4, hy - 4, HEAD, { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], S: SKIN[0], s: SKIN[1], d: SKIN[2], e: eye });
 }
 
+/** The same head from behind (BACKLOG 241, 旋刃): hair all over, the nape under it. */
+const NAPE: readonly string[] = [
+  '.....W..H....',
+  '..W.HHWHHHW..',
+  '.HHHHHHHHHHH.',
+  'W.HHLHHHHLHHW',
+  '.HHLLHHLHHLH.',
+  'HHLHLHHLHHLH.',
+  '.LHLLHHLLHHL.',
+  'W.LHLLHLLHLW.',
+  '.LLDLLHLLDLL.',
+  '..D.LLDLL.D..',
+  '.....DsD.....',
+  '......dd.....',
+];
+export function backHead(hx: number, hy: number): void { bitmap(hx - 4, hy - 4, NAPE, { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], s: SKIN[1], d: SKIN[2] }); }
+
 /** Two bones from hip to ankle, the knee forward; the boot flat on the floor, or toe down when lifted. */
 export function leg(hipX: number, hipY: number, footX: number, lift: number, c: Ramp): void {
   const ax = footX, ay = -4 - lift, dx = ax - hipX, dy = Math.max(1, ay - hipY), d = Math.max(1, Math.hypot(dx, dy)), L = 6.6;

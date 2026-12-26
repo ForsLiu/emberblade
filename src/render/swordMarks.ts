@@ -4,6 +4,7 @@
 import { skillSpec } from '../logic/branch';
 import { chargeNow } from '../logic/draw';
 import { heroWeapon } from '../logic/saint';
+import { setFxOf } from '../logic/setMoves';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -11,7 +12,7 @@ import { swordAt } from './swordCards';
 import { swordLen } from './swordArm';
 import { clockOf, keyAt, lineOf, type Line } from './swordPose';
 
-const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', GHOST = '#bcd7ff', GOLD = '#ffe9b0', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', STAR = '#fff6d8', FIRE = ['#ff8a2a', '#ffb347'] as const;
+const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', GHOST = '#bcd7ff', GOLD = '#ffe9b0', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', STAR = '#fff6d8', ASH = '#efe3c8', FIRE = ['#ff8a2a', '#ffb347'] as const;
 /** 0 to 1, the same for one speck of one cast. */
 const spot = (h: Hero, i: number): number => ((i * 37 + h.cast * 11) % 10) / 10;
 
@@ -74,11 +75,33 @@ function crack(h: Hero, L: Line): void {
   const x0 = 34, end = x0 + (f.ahead - x0) * clamp(age / 0.08, 0, 1), a = g.globalAlpha; g.globalAlpha = a * (1 - clamp((age - 0.2) / 0.3, 0, 1));
   for (let x = x0; x < end; x += 3) { const y = Math.round(3 * Math.sin(x * 0.55) * Math.sin(x * 0.17 + 1)); px(x, y - 1, 4, 4, NIGHT); px(x, y, 3, 2, x % 2 ? BLOOD : LIT); } g.globalAlpha = a;
 }
+/** 坠星斩 (BACKLOG 241): the air torn in long streaks over him as he drops, longer the faster. */
+function plunge(h: Hero, L: Line, t: number): void {
+  const at = L.strokes[0]?.at ?? 0, q = clamp((t - at * 0.72) / (at * 0.28), 0, 1); if (h.z <= 0 || q <= 0) return; const a = g.globalAlpha;
+  for (let i = 0; i < 7; i++) { const x = -17 + i * 7 + spot(h, i) * 4, n = Math.round((14 + 26 * spot(h, i + 3)) * q), y = -34 - spot(h, i + 5) * 16; g.globalAlpha = a * 0.85 * q; px(x, y - n * 0.5, i % 2 ? 1 : 2, n * 0.5, STAR); g.globalAlpha = a * 0.4 * q; px(x, y - n, 1, n * 0.5, STAR); }
+  g.globalAlpha = a;
+}
+/** 灰烬 5 件's last cut (BACKLOG 241): ash thrown all the way round, a grain and a longer flake by turns. */
+function ashes(h: Hero, L: Line, t: number): void {
+  const s = L.strokes[0], q = (t - s.at) / 0.22; if (q <= 0 || q >= 1) return; const a = g.globalAlpha; g.globalAlpha = a * (1 - q);
+  for (let i = 0; i < 18; i++) { const u = i / 18 * Math.PI * 2 + spot(h, i), r = 34 + 26 * q * (0.6 + spot(h, i + 4)); px(Math.cos(u) * r, -14 + Math.sin(u) * r * 0.42 - 9 * Math.sin(Math.PI * q) * spot(h, i + 2), i % 3 ? 2 : 3, i % 2 ? 1 : 2, i % 4 ? ASH : DIRT); }
+  g.globalAlpha = a;
+}
+/** 轮斩 (BACKLOG 241): the one done with flashes home at the back, the next out at the hip. */
+function change(L: Line, t: number): void {
+  const a = g.globalAlpha;
+  L.strokes.forEach((s, i) => {
+    if (!i || s.w === L.strokes[i - 1].w) return; const q = (t - s.t0 + 0.05) / 0.1; if (q <= 0 || q >= 1) return; const r = Math.round(5 * Math.sin(Math.PI * q));
+    g.globalAlpha = a * 0.9; for (const [x, y] of [[-17, -38], [-15, -12]]) { px(x - r, y, r * 2 + 1, 1, STAR); px(x, y - r, 1, r * 2 + 1, STAR); px(x - 1, y - 1, 3, 3, GOLD); }
+  });
+  g.globalAlpha = a;
+}
 /** Behind the body (`far`) and before it, in the hero's own frame. */
 export function drawMarks(h: Hero, far: boolean): void {
   const L = lineOf(h); if (!L) return; const t = clockOf(h, L), k = h.mkey;
   if (far) { if (k === 'bloodRush') band(h); if (k === 'bloodStar' && L.strokes.length) crack(h, L); return; }
   dirt(h, L, t); stone(h, L, t); click(L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
+  if (k === 'meteor' && L.lands !== undefined) plunge(h, L, t); if (k === 'wheel') change(L, t); if (k === 'spin' && setFxOf(h.move)?.kind === 'finish') ashes(h, L, t);
 }
 
 /** Light that climbs the blade to its point (BACKLOG 240): 裂空波 gathering, 镇魂斩's runes under the hand, 降灵 going into the sword: [from, there, gone, colour]. */

@@ -50,7 +50,7 @@ describe("灵阵师, 剑圣 and the four weapons on their 动作卡 (BACKLOG 240
       as(b, w); const L = M.P.lineOf(doing(k, d))!, on = L.keys.filter((q) => q.hit >= 0).map((q) => q.t);
       if (BLOWS.includes(k) || name === 'finish') expect(on, name).toEqual(d.hits!.map((h) => h.t)); else if (at[k]) expect(on, name).toEqual([at[k](skill(k))]);
       else if (k === 'draw') expect(on, name).toEqual([w === 'light' ? skill('draw').release!.lunge![0] : skill('draw').release!.cut!.t]);
-      if (k === 'flurry' || k === 'wheel') { const T = L.strokes.map((s) => s.at); for (const h of d.hits!) expect(T, name).toContain(h.t); expect(T.length, name).toBe(d.hits!.length + Math.floor((d.multi!.to - d.multi!.from) / d.multi!.every! + 1e-6) + 1); for (const s of L.strokes) { expect(s.t0, name).toBeLessThan(s.at); expect(s.t1, name).toBeGreaterThan(s.at); } }
+      if (k === 'flurry' || k === 'wheel') { const T = L.strokes.map((s) => s.at); for (const h of d.hits!) expect(T, name).toContain(h.t); expect(T.length, name).toBe(d.hits!.length + (k === 'flurry' ? 9 : 5)) /* as many as the fight strikes: tests/draw/sword241.test.ts */; for (const s of L.strokes) { expect(s.t0, name).toBeLessThan(s.at); expect(s.t1, name).toBeGreaterThan(s.at); } }
     }
   });
 

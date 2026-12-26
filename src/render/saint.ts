@@ -74,6 +74,11 @@ function sheathed(b: Worn): void {
   px(1 + len, y, 2, w, LAMP_EDGE);
 }
 
+/** 太刀 in its sheath held at the hip for a 拔刀术 (BACKLOG 241), in the hand's own frame, the sheath along -x: the hilt out ahead of the fist, a gold guard pushed open by the thumb, a clear azure sheath behind. */
+export function sheathedHeld(): void {
+  px(-22, -2, 21, 4, INK); px(-21, -1, 19, 1, AZURE_LT); px(-21, 0, 19, 1, AZURE); for (const x of [-20, -13, -6]) px(x, -1, 1, 2, LAMP_EDGE); px(-23, -1, 2, 2, LAMP_EDGE);
+  px(-2, -3, 2, 6, LAMP_EDGE); px(0, -1, 2, 2, STAR); px(2, -3, 2, 6, LAMP_EDGE); px(4, -2, 10, 4, INK); px(4, -1, 9, 2, IVORY_DK); for (const x of [6, 9, 12]) px(x, -1, 1, 2, AZURE); px(13, -1, 1, 2, LAMP_EDGE);
+}
 const inHandNow = (hand?: WeaponId): WeaponId => hand ?? heroWeapon() ?? 'great';
 /**
  * The swords not in hand, sheathed on the body (docs/ART.md): 巨剑 on the back, 短剑 at the lower back, its hilt out behind;
@@ -151,13 +156,13 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
     g.strokeStyle = '#ffe9b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(-14, cy, 11, 21, 0, -1.15, 1.15); g.stroke();
   } else if (p.look === 'needle') {
     // 太刀's 剑气斩: a very thin line, the fastest and farthest
-    g.globalAlpha = 0.2; px(-70, -3, 72, 6, STAR); g.globalAlpha = 0.45; px(-70, -1.5, 72, 3, STAR); g.globalAlpha = 1; px(-70, -0.5, 72, 1.5, STAR); px(1, -1, 2, 2, STAR);
+    g.globalAlpha = 0.2; px(-70, -4, 72, 8, STAR); g.globalAlpha = 0.45; px(-70, -2, 72, 4, STAR); g.globalAlpha = 1; px(-70, -0.5, 72, 1.5, STAR); px(-26, -1, 28, 2, STAR); px(1, -1.5, 3, 3, STAR);
   } else if (p.look === 'beam') {
     // 光剑's 剑气斩 and 拔刀术: a straight white-gold beam with a long fading tail
     g.globalAlpha = 0.25; px(-90, -4, 94, 8, STAR); g.globalAlpha = 0.6; px(-90, -2, 94, 4, STAR); g.globalAlpha = 1; px(-60, -1, 66, 2, '#ffe9b0'); px(4, -2, 3, 4, STAR);
   } else {
-    // 'line', 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
-    g.globalAlpha = 0.35; px(-44, -3, 48, 6, STAR); g.globalAlpha = 1; px(-44, -1, 48, 2, STAR); px(2, -1.5, 3, 3, STAR);
+    // 'line', 剑气斩 (BACKLOG 87, docs/ART.md): a straight white-gold line skimming the ground, thickest at its head (BACKLOG 241)
+    g.globalAlpha = 0.18; px(-50, -6, 50, 11, '#ffe9b0'); g.globalAlpha = 0.4; px(-40, -4, 43, 7, STAR); g.globalAlpha = 0.6; px(-50, -1, 26, 1, STAR); g.globalAlpha = 1; px(-28, -2, 32, 3, STAR); px(1, -3, 4, 5, STAR); px(5, -1, 2, 1, STAR);
   }
   g.restore(); return true;
 }

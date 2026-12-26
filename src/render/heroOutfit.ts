@@ -35,6 +35,12 @@ export function longCoat(x: number, by: number, sway: number, back: boolean, kne
   limb(x - 3, -15 + by, x - 4 - sway * 0.6, foot - 1, 5, 5, d); px(x - 6 - sway * 0.6, foot - 1, 5, 1, INDIGO);
   if (!kneel) { limb(x + 4, -15 + by, x + 4 - sway * 0.3, -8 + by, 3, 3, d); px(x + 3 - sway * 0.3, -8 + by, 3, 1, INDIGO); }
 }
+/** The coat from behind (BACKLOG 241): over the front, one seam down the middle, the belt; no clasps, no mark. */
+export function backCoat(x: number, by: number, look: Look): void {
+  x = Math.round(x); const d = DRESS[look ?? 'none'], c = look === 'saint' ? IVORY : d.coat;
+  tone(x - 5, -29 + by, 11, 14, c); px(x, -28 + by, 1, 12, c[2]); px(x - 5, -30 + by, 11, 2, look === 'saint' ? AZURE[1] : d.trim); px(x - 4, -16 + by, 10, 2, LEATHER[1]); px(x - 4, -16 + by, 7, 1, LEATHER[0]);
+  tone(x - 5, -14 + by, 10, 5, c); px(x, -14 + by, 1, 5, c[2]);
+}
 /** 灵阵师's left arm, held out behind so its column of lit runes is seen. */
 export function runeArm(x: number, by: number, sway: number): void {
   x = Math.round(x); const hx = x - 8 - sway * 0.4;
