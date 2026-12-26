@@ -6,9 +6,10 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { swordAt } from './swordCards';
+import { swordLen } from './swordArm';
 import { clockOf, keyAt, lineOf, type Line } from './swordPose';
 
-const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', STAR = '#fff6d8', FIRE = ['#ff8a2a', '#ffb347'] as const;
+const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', GHOST = '#bcd7ff', GOLD = '#ffe9b0', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', STAR = '#fff6d8', FIRE = ['#ff8a2a', '#ffb347'] as const;
 /** 0 to 1, the same for one speck of one cast. */
 const spot = (h: Hero, i: number): number => ((i * 37 + h.cast * 11) % 10) / 10;
 
@@ -17,6 +18,19 @@ function specks(h: Hero, t: number, n: number, x0: number, vx: (i: number) => nu
   const q = t / 0.24; if (q <= 0 || q >= 1) return; const a = g.globalAlpha; g.globalAlpha = a * (1 - q);
   for (let i = 0; i < n; i++) { const up = 34 + spot(h, i) * 50, s = i % 3 ? 2 : 1; px(x0 + vx(i) * t, -Math.max(0, up * t - 190 * t * t) - 1, s, s, i % 2 ? DIRT : DIRT_DK); }
   g.globalAlpha = a;
+}
+/** 巨剑 (BACKLOG 240): chips of stone at every blow, thrown on to the front edge by the 重劈; sparks behind the point dragged along the floor. */
+function stone(h: Hero, L: Line, t: number): void {
+  if (h.z > 0) return;
+  for (const s of L.strokes) if (s.kind === 'swing' && s.w === 'great' && h.mkey !== 'wheel') specks(h, t - s.at, h.mkey === 'atk3' ? 14 : 6, 40, (i) => (h.mkey === 'atk3' ? 10 + i * 9 : (-20 + i * 14) * 1.3));
+  if (h.mkey !== 'atk2' && h.mkey !== 'draw') return; const to = L.strokes[0]?.at ?? 0, a = g.globalAlpha;
+  for (let i = 0; i < 8; i++) { const born = to * (0.25 + 0.6 * i / 8), q = (t - born) / 0.14; if (q < 0 || q >= 1) continue; const { tip } = swordAt(keyAt(L, born, null), L.r, swordLen('great')); g.globalAlpha = a * (1 - q); px(tip[0] - q * 9 - spot(h, i) * 4, Math.min(12, Math.max(-3, tip[1])) - Math.sin(q * Math.PI) * 6, i % 2 ? 2 : 1, 1, FIRE[i % 2]); }
+  g.globalAlpha = a;
+}
+/** 太刀 clicks home: a star of white gold at the mouth of the sheath. */
+function click(L: Line, t: number): void {
+  if (L.home === undefined || L.w !== 'tachi') return; const q = (t - L.home) / 0.12; if (q < 0 || q >= 1) return;
+  const a = g.globalAlpha, r = Math.round(6 * (1 - q)); g.globalAlpha = a * (1 - q * q); px(-r, -15, r * 2 + 1, 1, STAR); px(0, -15 - r, 1, r * 2 + 1, STAR); px(-1, -16, 3, 3, STAR); g.globalAlpha = a;
 }
 /** Both ways from a 坠星斩; where a 重劈, a 裂骨斩, a 断头台 lands, where 冲刺斩 and 饮血突进 dig their feet in, along 挑天斩's scrape. */
 function dirt(h: Hero, L: Line, t: number): void {
@@ -62,11 +76,19 @@ function crack(h: Hero, L: Line): void {
 export function drawMarks(h: Hero, far: boolean): void {
   const L = lineOf(h); if (!L) return; const t = clockOf(h, L), k = h.mkey;
   if (far) { if (k === 'bloodRush') band(h); if (k === 'bloodStar' && L.strokes.length) crack(h, L); return; }
-  dirt(h, L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
+  dirt(h, L, t); stone(h, L, t); click(L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
 }
 
+/** Light that climbs the blade to its point (BACKLOG 240): 裂空波 gathering, 镇魂斩's runes under the hand, 降灵 going into the sword: [from, there, gone, colour]. */
+const CLIMB: Record<string, [number, number, number, string]> = { rift: [0.12, 0.27, 0.36, GOLD], requiem: [0.02, 0.12, 0.3, GHOST], possess: [0.15, 0.24, 0.35, GHOST] };
+function climb(h: Hero, k: string): void {
+  const [from, to, end, col] = CLIMB[k]; if (h.mt < from || h.mt > end) return;
+  const q = clamp((h.mt - from) / (to - from), 0, 1), n = Math.round(26 * q), a = g.globalAlpha; g.globalAlpha = a * (1 - clamp((h.mt - to) / (end - to), 0, 1) ** 2);
+  px(11, -2, n, 3, col); px(11 + Math.max(0, n - 5), -3, Math.min(5, n), 5, STAR); g.globalAlpha = a;
+}
 /** In the sword's own frame (render/heroSprite.ts `weapon`: the blade 11 to 37 px out): 鲜血链接's blood wiped along it, 血星's climbing it to the point. */
 export function bladeBlood(h: Hero): void {
+  if (h.state === 'move' && h.mkey && CLIMB[h.mkey]) { climb(h, h.mkey); return; }
   if (h.state !== 'move' || (h.mkey !== 'bloodLink' && h.mkey !== 'bloodStar')) return; const L = lineOf(h); if (!L || L.strokes.length) return;
   const [from, to, end] = h.mkey === 'bloodLink' ? [0.03, 0.09, 0.2] : [0.1, 0.32, 0.6]; if (h.mt < from || h.mt > end) return;
   const q = clamp((h.mt - from) / (to - from), 0, 1), n = Math.round(26 * q), a = g.globalAlpha; g.globalAlpha = a * (1 - clamp((h.mt - to) / (end - to), 0, 1) ** 2);

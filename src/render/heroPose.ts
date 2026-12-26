@@ -1,7 +1,6 @@
 // How the hero stands in each state of the state machine (split from heroSprite.ts, BACKLOG 176): numbers only, the drawing
 // is render/heroBody.ts. Times, reaches and the sword's angles are the prototype's; only looks were added.
 import { game } from '../logic/state';
-import { wheelTurnT } from '../logic/wheel';
 import { setFxOf } from '../logic/setMoves';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
@@ -9,7 +8,7 @@ import { isGunner } from '../logic/gunner';
 import { gunPose } from './gunner';
 import { inSuit } from './exosuit';
 import type { Key, Reach } from './swordCards';
-import { keepOld, swordPose } from './swordPose';
+import { swordPose } from './swordPose';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
   /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
@@ -17,16 +16,17 @@ export interface Pose { lean: number; bob: number; crouch: number; legA: number;
   /** 双枪客 (BACKLOG 216): the far gun points behind; turned to face the other way for this frame (枪舞). */ farBack?: boolean; flip?: boolean;
   /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean;
   /** The 剑士's 动作卡 (BACKLOG 238, swordPose.ts): the key pose now and the swing's reach; nothing stops the point (`off` the floor); shoulders and hips turned, -1 to 1. */ cut?: Key; reach?: Reach; off?: boolean; twist?: number;
-  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number; /** The head moved this far forward. */ nod?: number }
-/** Sword arm angle [wind-up, follow-through] per move still without a 动作卡 (BACKLOG 240), and the 枪手's base. */
-const SW: Record<string, [number, number]> = { requiem: [0.2, 0.2], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
+  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number; /** The head moved this far forward. */ nod?: number;
+  /** 剑圣 (BACKLOG 240): 太刀 is home in its sheath; 光剑's light this much longer than it stands (below 0: dim). */ home?: boolean; ext?: number }
+/** Sword arm angle [wind-up, follow-through] per move: the 枪手's base (the 剑士's are on 动作卡, BACKLOG 238). */
+const SW: Record<string, [number, number]> = { atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 /** Moves with a drawn wind-up before their first blow. */
-const WINDS = new Set(['atk1', 'atk2', 'atk3', 'rift']);
+const WINDS = new Set(['atk1', 'atk2', 'atk3']);
 /** Frames in a walking and a running step cycle, and in a breath (docs/ART.md M6 统一重画 5). */
 const STEPS = 6, BREATH = 4;
 /** Legs at cycle angle `c`, held for one of STEPS frames: how far each foot is ahead (`reach`) and lifted (`lift`) as it swings forward. */
-function stride(p: Pose, c: number, reach: number, lift: number): void {
+export function stride(p: Pose, c: number, reach: number, lift: number): void {
   const a = (Math.floor(c / (Math.PI * 2) * STEPS) + 0.5) / STEPS * Math.PI * 2;
   p.legA = Math.sin(a) * reach; p.legB = -p.legA; p.liftA = Math.max(0, Math.cos(a)) * lift; p.liftB = Math.max(0, -Math.cos(a)) * lift; p.bob = Math.abs(Math.sin(a)) < 0.6 ? -1 : 0;
 }
@@ -47,17 +47,16 @@ export function heroPose(h: Hero): Pose {
     const d = h.move, k = h.mkey, tt = h.mt;
     const fin = setFxOf(d)?.kind === 'finish'; // 灰烬 5 件's finisher (BACKLOG 131): one cut, not a turn
     const sw = SW[fin ? 'atk3' : (k as string)] || [0.9, 0.9];
-    const ht = (k ? wheelTurnT(h) : null) ?? (d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1); // 轮斩: each turn swings anew (BACKLOG 96)
+    const ht = d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1;
     if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
     p.lean = k === 'dash' ? 5 : k === 'back' ? -4 : (k === 'atk3' && tt > ht) ? 3 : 2;
     if (WINDS.has(k as string) && tt < ht - 0.05 && !fin) { p.lean = -2; p.crouch = 1; p.legA = 3; p.legB = -4; } // the wind-up: weight back, knees bent
-    else if (h.z <= 0 && k !== 'flurry') { p.legA = 5; p.legB = -4; } // the blow: a step into it
+    else if (h.z <= 0) { p.legA = 5; p.legB = -4; } // the blow: a step into it
     if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 4; p.legB = -3; p.liftA = 4; p.liftB = 2; }
     if (k === 'spin' && !fin) p.spin = true;
-    if (k === 'flurry') p.arm = 0.9 + Math.sin(tt * 45) * 1.5; // 流光连斩: the sword flashing back and forth (BACKLOG 96)
     // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
     if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.arm = 1.3; }
   }
@@ -72,7 +71,7 @@ export function heroPose(h: Hero): Pose {
   if ((s === 'idle' || s === 'walk' || s === 'run') && inSuit(h)) { // 天降重装 (BACKLOG 217): no steps, he glides, leaning into it, the feet hanging behind
     glide(h, p); p.bob = Math.sin(t * 5) > 0 ? -1 : 0; p.arm = 0.12;
   }
-  if (!isGunner()) { if (!swordPose(h, p)) keepOld(h, p); return p; } // BACKLOG 238: above is what the 枪手 shares, and the moves with no card yet (239, 240)
+  if (!isGunner()) { swordPose(h, p); return p; } // BACKLOG 238: above is what the 枪手 shares
   gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); });
   return p;
 }

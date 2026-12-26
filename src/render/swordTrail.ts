@@ -8,9 +8,9 @@ import { keptWeapon } from '../logic/saintGear';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { GHOST } from './heroOutfit';
-import { aim, floorOf, handOf, inside, middle, swordAt, type Key, type Reach } from './swordCards';
+import { aim, floorOf, handOf, inside, leftOf, middle, swordAt, type Key, type Reach } from './swordCards';
 import { clockOf, keyAt, lineOf, type Stroke } from './swordPose';
-import { swordLen } from './swordArm';
+import { SHORT, swordLen } from './swordArm';
 import { heroWeapon } from '../logic/saint';
 import { drawMarks } from './swordMarks';
 
@@ -24,7 +24,7 @@ const FAR = 256;
 /** Steps of strength. */
 const STEPS = 6;
 /** How long after the stop it is gone (s of the move's clock). */
-const FADE = 0.1, FADE_HEAVY = 0.16;
+const FADE = 0.1, FADE_HEAVY = 0.16, FADE_THIN = 0.08;
 /** Each cell: 0, or colour * 16 + strength (1 to STEPS), + 256 behind the body. */
 export interface Trail { cells: Uint16Array }
 /** 灵阵师's tail: [how far back, how far out] of three soul sparks. */
@@ -37,10 +37,10 @@ function put(x: number, y: number, col: number, a: number, far: boolean): void {
 }
 
 type Spoke = { hand: [number, number]; out: [number, number]; far: boolean; back: boolean };
-const blade = (): number => swordLen(save.branch === 'saint' ? heroWeapon() : null);
+let long = 30; // from hand to point, of the weapon this stroke is done with
 /** The sword at one moment of a blow, lengthened to the front edge `front` (0: it strikes nothing itself, the light ends at the point); `low`: how far below the feet a blow in the air reaches. */
 function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
-  if (!front) { const s = swordAt(k, L.r, blade(), 0, low > 0); return { hand: s.hand, out: s.tip, far: inside(k, L.r), back: aim(k, L.r)[0] < -0.02 }; }
+  if (!front) { const s = swordAt(k, L.r, long, 0, low > 0); return { hand: s.hand, out: s.tip, far: inside(k, L.r), back: aim(k, L.r)[0] < -0.02 }; }
   const [cx, cy] = middle(k), at = Math.atan2(-aim(k, L.r, Math.PI / 2)[0], aim(k, L.r, 0)[0]); // the angle at which this plane reaches furthest forward
   const far = aim(k, L.r, -at)[0], most = Math.max(Math.abs(far), Math.abs(aim(k, L.r, at)[0])), len = (front - cx) / most, a = aim(k, L.r);
   let y = cy + a[1] * len; const f = low > 0 ? Infinity : floorOf(k, L.r);
@@ -50,21 +50,25 @@ function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
 
 /** Lays one blow at move time `t`. */
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
-  const hit = h.move!.hits?.filter((q) => q.box)[s.hit], box = hit?.box ?? L.box, heavy = !!hit?.heavy || L.heavy, fade = heavy ? FADE_HEAVY : FADE;
+  const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
+  // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
+  const w = s.w ?? null, thin = w === 'tachi' || w === 'dual' || h.mkey === 'flurry', sheet = w === 'light', fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  long = s.left ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
+  const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
-  const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), from = s.span ? Math.max(s.t0, head - s.span) : s.t0, tail = from + (head - from) * gone * 0.8, power = 1 - gone * 0.75, col = L.ink ? INK[L.ink] : heavy ? HEAVY : PLAIN;
+  const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), from = s.span ? Math.max(s.t0, head - s.span) : s.t0, tail = from + (head - from) * gone * 0.8, power = 1 - gone * 0.75, col = s.left ? PLAIN : L.ink ? INK[L.ink] : heavy ? HEAVY : w && w !== 'great' ? INK.gold : PLAIN;
   const front = box ? box[1] : 0, behind = !!box && box[0] < -10; if (head <= tail) return;
   if (s.kind === 'drop') { // the point going straight down (坠星斩, 冰魂阵): a needle of light standing over it
-    const b = swordAt(keyAt(L, head, null), L.r, blade(), 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
+    const b = swordAt(at0(head), L.r, long, 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
     for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 5 : 4) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
     return;
   }
   if (s.kind === 'stab') { // 突刺: a thin spindle, its point at the front edge, left where the thrust was as the sword turns away
-    const till = Math.min(head, s.at), a = keyAt(L, Math.min(tail, till), null), b = keyAt(L, till, null), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, 30, 0, true).tip, x1 = t >= s.at ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
-    for (let x = 0; x < n; x++) { const q = x / n, w = 7 * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(w); j <= w; j++) if (Math.abs(j) <= w) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
+    const till = Math.min(head, s.at), a = at0(Math.min(tail, till)), b = at0(till), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, 30, 0, true).tip, x1 = t >= s.at ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
+    for (let x = 0; x < n; x++) { const q = x / n, wide = (sheet ? 9 : 7) * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(wide); j <= wide; j++) if (Math.abs(j) <= wide) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (wide + 1)), false); }
     return;
   }
-  const n = s.span ? 32 : 16, low = h.z > 0 && box ? Math.max(0, -box[3]) : 0, at = Array.from({ length: n + 1 }, (_, i) => spoke(keyAt(L, tail + (head - tail) * i / n, null), front, L, low));
+  const n = s.span ? 32 : 16, low = h.z > 0 && box ? Math.max(0, -box[3]) : 0, at = Array.from({ length: n + 1 }, (_, i) => spoke(at0(tail + (head - tail) * i / n), front, L, low));
   const jag = save.branch === 'blood', soul = save.branch === 'rune', kept = keptWeapon();
   for (let i = 0; i < n; i++) {
     const a = at[i], b = at[i + 1]; if (!behind && (a.back || b.back)) continue; // no light behind the back but where the blow reaches there
@@ -75,7 +79,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
         const v = r / R, band = Math.floor(v * 6);
         if (age > (jag ? 0.6 + 0.35 * Math.abs((v * 4) % 1 - 0.5) * 2 : 0.72) && (jag || band % 2 === 0)) continue; // the tail breaks up: strands, 血刃's teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < 1.2 && age < 0.7; put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (0.2 + 0.65 * v) * (1 - 0.8 * age) * power * (s.span && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
+        const rim = R - r < (thin ? 2 : sheet ? 3 : 1.2) && age < (sheet ? 0.9 : 0.7); put(hx + dx * v, hy + dy * v, rim ? CORE : col, rim ? power : (sheet ? 0.35 + 0.55 * v : (0.2 + 0.65 * v) * (thin ? 0.6 : 1)) * (1 - 0.8 * age) * power * (s.span && !far ? 0.6 : 1), far); // 旋刃's near half thin: the legs show through
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away
@@ -87,7 +91,7 @@ const last = { h: null as Hero | null, mt: -1, key: '' };
 /** The light of the hero's swing now, or null: none. */
 export function trailNow(h: Hero): Trail | null {
   const L = lineOf(h); if (!L || !L.strokes.length) return null;
-  const t = clockOf(h, L), key = `${h.cast} ${h.mkey} ${save.branch} ${game.atime}`; if (last.h === h && last.mt === t && last.key === key) return { cells };
+  const t = clockOf(h, L), key = `${h.cast} ${h.mkey} ${save.branch} ${L.w} ${game.atime}`; if (last.h === h && last.mt === t && last.key === key) return { cells };
   Object.assign(last, { h, mt: t, key }); cells.fill(0); for (const s of L.strokes) sweep(h, L, s, t);
   return { cells };
 }

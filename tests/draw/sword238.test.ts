@@ -67,13 +67,16 @@ describe('the 剑士 on his 动作卡 (BACKLOG 238)', () => {
     }
   });
 
-  it("剑圣's faster and longer weapons strike on their own hit times, 双刀's second and third blows too", () => {
+  it("剑圣's faster and longer weapons strike on their own hit times, 双刀's second and third blows too", async () => {
+    const { resetSaint, setWeapon } = await import('../../src/logic/saint');
     M.st.save.branch = 'saint'; const W = M.st.W.D.branches.saint!.core!.weapons as unknown as Record<string, Record<string, MoveSpec>>;
-    for (const w of ['tachi', 'dual', 'light']) for (const k of ['atk1', 'atk2', 'atk3', 'dash']) {
+    for (const w of ['tachi', 'dual', 'light'] as const) for (const k of ['atk1', 'atk2', 'atk3', 'dash']) {
+      setWeapon(w);
       const d = W[w][k], L = M.P.lineOf(doing(k, 0, d))!; expect(L.keys.filter((q) => q.hit >= 0).map((q) => q.t), `${w} ${k}`).toEqual(d.hits!.map((h) => h.t));
       for (let i = 1; i < L.keys.length; i++) expect(L.keys[i].t, `${w} ${k} ${i}`).toBeGreaterThan(L.keys[i - 1].t);
       expect(L.keys.at(-1)!.t, `${w} ${k}`).toBeLessThan(d.dur); const h = doing(k, 0, d); d.hits!.forEach((q) => { h.mt = q.t + STEP; M.st.game.atime += STEP; expect(M.T.trailNow(h)!.cells.some((c) => c > 0), `${w} ${k}`).toBe(true); });
     }
+    resetSaint();
   });
 
   it('no light behind the back, none before the wind-up is over, none left a while after the stop; held by a hit-stop, it holds', () => {

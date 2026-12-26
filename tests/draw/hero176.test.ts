@@ -53,8 +53,9 @@ describe('the redrawn hero (BACKLOG 176)', () => {
     const balls = LOOKS.map((b) => paint(b, roll(0.13)).data.join()); expect(new Set(balls).size).toBe(4);
   });
 
-  it('stands as tall as before (head to floor, the hair a few px over 38) with the boots on the floor; on one knee it is lower', () => {
+  it('stands as tall as before (head to floor, the hair a few px over 38) with the boots on the floor; on one knee it is lower', async () => {
     for (const b of LOOKS) {
+      if (b === 'saint') (await import('../../src/logic/saint')).setWeapon('tachi'); // 巨剑 stands up over the shoulder (BACKLOG 240)
       const p = rows(paint(b), [...M.body.HAIR, M.body.TIP]); expect(p.top, `${b}`).toBeGreaterThanOrEqual(38); expect(p.top, `${b}`).toBeLessThanOrEqual(43);
       expect(rows(paint(b), ['#6b4a2f']).low, `${b}`).toBeGreaterThanOrEqual(0);
       const k = rows(paint(b, {}, 1, M.hs.kneelPose()), [M.body.HAIR[0]]); expect(k.top, `${b}`).toBeLessThan(p.top - 6);

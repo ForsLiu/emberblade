@@ -13,7 +13,7 @@ import { fxRandom } from './rng';
 import { inert } from './consts';
 import { W, sfx } from './state';
 import { hitTarget } from './combat';
-import { arcFx, shake } from './fx';
+import { shake } from './fx';
 import { STAR } from './draw';
 import { tierOf } from './afflict';
 import { echoRing } from './commander';
@@ -119,7 +119,7 @@ export function setMoveStep(h: Hero, t: number): void {
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
   P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
-  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big); } else arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, (f.box[1] - f.box[0]) * 0.6 * big, -2.3, 1.3, '#efe3c8', 0.22, 7); shake(4); sfx('heavy'); }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big); } /* the 剑士's is his sword's own light (render/swordTrail.ts, BACKLOG 240) */ shake(4); sfx('heavy'); }
 }
 
 /** 快枪's last shot as the ring (BACKLOG 211): ash thrown out flat along the floor all round, as far as it strikes (behind the hero too). */

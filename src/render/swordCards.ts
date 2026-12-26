@@ -12,7 +12,10 @@ export interface Key {
   /** The empty hand from the chest; `both` 1: it holds the grip too. */ far: [number, number]; both: number;
   /** The whole body turned (thrown, lying). */ rot: number;
   /** 握, 插: the sword hand is here instead. */ grip?: [number, number];
+  /** 刺: the light is a thrust's. */ stab?: boolean; /** The middle of the plane is here, not at the sword arm's shoulder (双刀's other hand). */ mid?: number;
+  /** 左 (BACKLOG 240): the 短剑 in the other hand, about that arm's shoulder. */ left?: Left;
 }
+export interface Left { k: number | null; th: number; u: number; reach: number; cy?: number; grip?: [number, number] }
 /** Every plane: [flat, tilt, height over the floor]. 刺 is upright and only its reach changes; 插 is upright, point down. */
 const PLANES: Record<string, [number | null, number, number]> = { 竖: [1, 0, 26], 平: [null, 0, 18], 斜落: [0.6, 0.4, 26], 斜挑: [0.6, -0.4, 24], 刺: [1, 0, 26], 插: [1, 0, 26] };
 /** Where the empty hand is when a card says nothing: loose in front of the waist. */
@@ -27,7 +30,8 @@ export function pose(card: string, was?: Key): Key {
   let high = keeps ? was.crouch - was.cy : 26, own: number | null = null;
   for (const w of card.trim().split(/\s+/)) {
     const m = /^([^\d.,/-]+)(.*)$/.exec(w)!, name = m[1], v = m[2], n = Number(v);
-    if (PLANES[name]) { [q.k, q.th, high] = PLANES[name]; if (name === '插') { q.u = Math.PI / 2; q.grip = [n, -STUCK]; } else q.u = n; }
+    if (PLANES[name]) { [q.k, q.th, high] = PLANES[name]; if (name === '插') { q.u = Math.PI / 2; q.grip = [n, -STUCK]; } else q.u = n; if (name === '刺') q.stab = true; }
+    else if (name[0] === '左') { const [k, th] = PLANES[name.slice(1)]; q.left = { k, th, u: n, reach: Math.abs(n) < 0.01 ? 14 : 9 }; }
     else if (name === 'k') q.k = n; else if (name === '高') own = n;
     else if (name === '伸') q.reach = n; else if (name === '倾') q.lean = n; else if (name === '沉') q.crouch = n; else if (name === '扭') q.twist = n;
     else if (name === '腿') [q.legA, q.legB] = two(v, '/'); else if (name === '提') [q.liftA, q.liftB] = two(v, '/');
@@ -44,7 +48,7 @@ export interface Card {
   keys: { t: number; hit: boolean; key: Key }[]; /** Holds its last key while in the air. */ air?: boolean;
   /** A branch's own skill: 三派的味道 is in the card already. */ own?: boolean; /** The light's colour, if not a plain blow's or a 重击's. */ ink?: 'blood' | 'soul' | 'gold';
   /** Where the light is, [from key, to key, kind]; without it, round every blow. */ light?: [number, number, LightKind][];
-  /** Its light lingers as a 重击's. */ heavy?: boolean; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
+  /** Its light lingers as a 重击's. */ heavy?: boolean; /** The body whirls round: from, to (s of the card), times. */ whirl?: [number, number, number]; /** 太刀 home in its sheath from here (s of the card). */ home?: number; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
 }
 export function card(...lines: string[]): Card {
   let was: Key | undefined; return { keys: lines.map((l) => { const [t, ...rest] = l.split(' '), key = (was = pose(rest.join(' '), was)); return { t: parseFloat(t), hit: t.endsWith('!'), key }; }) };
@@ -85,7 +89,9 @@ export const FLAT: Reach = { front: 44, depth: 15 };
 const flat = (q: Key, r: Reach): number => q.k ?? r.depth / r.front;
 
 /** The middle of the swing's plane: the sword arm's shoulder, at the plane's height. */
-export const middle = (q: Key): [number, number] => [2 + 0.6 * q.lean + 3 * q.twist, q.cy];
+export const middle = (q: Key): [number, number] => [q.mid ?? 2 + 0.6 * q.lean + 3 * q.twist, q.cy];
+/** 双刀's other hand as a key pose of its own: the same body, its sword and its shoulder. */
+export const leftOf = (q: Key): Key => { const { k, th, u, reach, cy, grip } = q.left!; return { ...q, k, th, u, reach, cy: cy ?? -26 + q.crouch, grip, mid: -2 + 0.6 * q.lean - 3 * q.twist, left: undefined }; };
 /** The way the sword points at angle `u` of `q`'s plane, on the picture; shorter than 1 where it comes at the camera. */
 export function aim(q: Key, r: Reach, u = q.u): [number, number] {
   const x = Math.cos(u), y = flat(q, r) * Math.sin(u), c = Math.cos(q.th), s = Math.sin(q.th); return [x * c - y * s, x * s + y * c];
@@ -106,9 +112,11 @@ export function mix(a: Key, b: Key, q: number, r: Reach): Key {
   if (q <= 0) return a; if (q >= 1) return b;
   const n = (k: 'th' | 'cy' | 'u' | 'reach' | 'lean' | 'crouch' | 'twist' | 'legA' | 'legB' | 'liftA' | 'liftB' | 'both' | 'rot'): number => lerp(a[k], b[k], q);
   const ha = a.grip || b.grip ? handOf(a, r) : null, hb = ha && handOf(b, r);
+  let left = b.left ?? a.left;
+  if (a.left && b.left) { const m = mix(leftOf(a), leftOf(b), q, r); left = { k: m.k, th: m.th, u: m.u, reach: m.reach, cy: m.cy, grip: m.grip }; }
   return {
     k: a.k === b.k ? a.k : lerp(flat(a, r), flat(b, r), q), th: n('th'), cy: n('cy'), u: n('u'), reach: n('reach'), lean: n('lean'), crouch: n('crouch'), twist: n('twist'), legA: n('legA'), legB: n('legB'), liftA: n('liftA'), liftB: n('liftB'),
-    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
+    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(left ? { left } : {}), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
   };
 }
 /** The sword (and its trail) is on the far side of the body: swung into the picture, or carried on the shoulder, past the back of the head. */

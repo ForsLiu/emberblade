@@ -51,32 +51,21 @@ export function wheelWeapon(h: Hero): WeaponId | null {
   let w = ts[0].weapon; for (const u of ts) if (h.mt >= turnStart(u) - 0.06) w = u.weapon;
   return w;
 }
-/** When the turn shown now began (the sword arm swings from there), or null. */
-export function wheelTurnT(h: Hero): number | null {
-  const ts = turnsOf(h); if (!ts) return null;
-  let s = turnStart(ts[0]); for (const u of ts) if (h.mt >= turnStart(u) - 0.06) s = turnStart(u);
-  return s;
-}
 
 const STAR = '#fff6d8';
-/** docs/ART.md 轮斩: 巨剑 smashes the ground (debris), 太刀 one thin long arc, 光剑 one straight white-gold thrust; 双刀's cuts are drawn per cut (multiFx). */
+/** docs/ART.md 轮斩: 巨剑 smashes the ground (debris), 光剑 one straight white-gold thrust; the arcs are the swords' own light (render/swordTrail.ts, BACKLOG 240). */
 function turnFx(h: Hero, u: Turn): void {
   const x = h.x + h.face * u.box[1] * 0.6;
-  if (u.weapon === 'great') { dust(x, h.y, 8); burst(x, h.y, 2, 10, '#8a8290', 110, 0.45, 2); arcFx(h.x + h.face * 6, h.y, h.z + 24, h.face, u.box[1] * 0.6, -2.3, 1.3, STAR, 0.2, 5); }
-  else if (u.weapon === 'tachi') arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, u.box[1] * 0.75, -0.5, 0.35, STAR, 0.2, 2);
+  if (u.weapon === 'great') { dust(x, h.y, 8); burst(x, h.y, 2, 10, '#8a8290', 110, 0.45, 2); }
   else if (u.weapon === 'light') W.parts.push({ t: 'streak', x: h.x + h.face * 10, y: h.y, z: h.z + 22, x1: h.x + h.face * u.box[1], life: 0.2, max: 0.2, col: STAR });
 }
 /**
- * One cut of a multi-hit (logic/hero.ts): 流光连斩 and 轮斩's 双刀 flash white-gold (docs/ART.md: a string of white-gold arcs; a
- * run of short crossing arcs); 旋刃's ring is the sword's own light (render/swordTrail.ts, BACKLOG 239); any other move keeps its warm arc.
+ * One cut of a multi-hit (logic/hero.ts): 旋刃's ring, 流光连斩's cuts and 轮斩's 双刀 are the sword's own light
+ * (render/swordTrail.ts, BACKLOG 239, 240); any other move keeps its warm arc.
  */
 export function multiFx(h: Hero, r: number): void {
-  const saint = h.mkey === 'flurry' || !!turnsOf(h);
-  if (h.mkey === 'spin') return;
-  if (!saint) { arcFx(h.x, h.y, h.z + 20, h.face, r, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); return; }
-  const a = (h.cast * 7 + Math.round(h.mt * 60)) % 2 ? 1 : -1;
-  arcFx(h.x + h.face * 8, h.y, h.z + 22, h.face, r * 0.8, -1.1 * a, 0.9 * a, STAR, 0.14, 3);
-  if (turnsOf(h)) arcFx(h.x + h.face * 10, h.y, h.z + 20, h.face, r * 0.6, 0.9 * a, -1.1 * a, STAR, 0.12, 2);
+  if (h.mkey === 'spin' || h.mkey === 'flurry' || turnsOf(h)) return;
+  arcFx(h.x, h.y, h.z + 20, h.face, r, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3);
 }
 
 /**
