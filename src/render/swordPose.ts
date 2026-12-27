@@ -55,7 +55,7 @@ function flavour(list: At[], b: string | null): void {
 const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'lordCharge', swordField: 'swordRain' };
 /** Which card hero move `d` of key `k` is on (`w`: with that weapon's own); null: no card. */
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null): string | null {
-  if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
+  if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : d.name === skillSpec(k)?.unleash?.name ? `${k}Out` : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind === 'finish' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';
@@ -70,7 +70,7 @@ function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
   if (k === 'spin' && d.multi) return [d.multi.from]; if (k === 'starFall') { const f = skillSpec('bloodStar')?.unleash?.fall; return f ? [f.blast.t] : []; }
-  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.strike?.t ?? s.trade?.t ?? s.chord?.t ?? s.halt?.t ?? s.wall?.t ?? s.cloud?.t ?? s.rain?.t ?? s.portal?.t ?? s.turn?.t ?? s.drift?.t ?? s.spirit?.t ?? s.blink?.t ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
+  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.strike?.t ?? s.trade?.t ?? s.chord?.t ?? s.halt?.t ?? s.wall?.t ?? s.cloud?.t ?? s.rain?.t ?? s.portal?.t ?? s.turn?.t ?? s.drift?.t ?? s.spirit?.t ?? s.blink?.t ?? (k === 'cycleOut' ? skillSpec(mkey)?.unleash?.storm?.t : undefined) ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
 }
 /** The card's keys on this move's own clock: every blow at the moment its hit really comes. */
 function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string, beats: number[]): Line {

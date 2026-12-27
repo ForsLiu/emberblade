@@ -10,7 +10,7 @@ import { addNum, shake } from './fx';
 import { hitTarget } from './combat';
 import { blast } from './blast';
 import { inEllipse } from './zones';
-import { inert } from './consts';
+import { inert, STEP } from './consts';
 import { statusOf } from './status';
 import { afflict, delFx, has, settleBurn, slowLayers } from './afflict';
 import { heroDot } from './damage';
@@ -19,6 +19,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { rangeK } from './pace';
 import { striking } from './machines';
 import { branchTally } from './stats';
+import { borrowed } from './orbs';
 import type { Ailment, ReactCore } from './data';
 import type { Hero, Mon } from './types';
 
@@ -26,7 +27,7 @@ export const MARKS = ['fire', 'ice', 'thunder'] as const;
 export type Mark = (typeof MARKS)[number];
 export type React = 'steam' | 'shatter' | 'overload';
 /** The ailment each mark is put on as. */
-const PUT: Record<Mark, Ailment> = { fire: 'burn', ice: 'slow', thunder: 'shock' };
+export const PUT: Record<Mark, Ailment> = { fire: 'burn', ice: 'slow', thunder: 'shock' };
 const OF = (a: Mark, b: Mark): React => (a !== 'thunder' && b !== 'thunder' ? 'steam' : a !== 'fire' && b !== 'fire' ? 'shatter' : 'overload');
 
 const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOverload' } as const;
@@ -86,9 +87,20 @@ function put(e: Mon, mark: Mark, key: string, one: boolean): void {
   if (mark === 'ice' && one && slowLayers(e) > 0) { const f = e.fx!.slow!; f.layers!.pop(); f.time = Math.max(0, ...f.layers!); }
   afflict(e, PUT[mark], key);
 }
+/** The mark a blow brings itself (BACKLOG 262), and the cast its reactions count under. */
+export interface OwnMark { k: Mark; id: number }
 /** The hero's blow `key` of cast `cast` landed on `m` (combat.hitTarget; its own ailment is on already, unless it `dead`): one of his 元素 skills sets off what is on it. */
-export function markHit(m: Mon, key: string, cast: number, dead: boolean): void {
-  const trig = reactCore() && markOf(key); if (trig && skillSpec(key)?.school === save.branch) queue(m, trig, key, cast, dead);
+export function markHit(m: Mon, key: string, cast: number, dead: boolean, own?: OwnMark): void {
+  if (!reactCore()) return; if (own) { queue(m, own.k, key, own.id, dead); return; } // 元素轮转 (BACKLOG 262): an orb, a wave of 元素天灾, a 大飞弹
+  const trig = markOf(key); if (trig) { if (skillSpec(key)?.school === save.branch) queue(m, trig, key, cast, dead); return; }
+}
+/**
+ * 元素轮转 (BACKLOG 262): a blow of a skill that is no 元素 skill, in the colour of his 飞弹: it sets off what was on `m` before it (so this runs before the blow's own ailment goes on) and
+ * leaves that colour. Each strike of a 精灵 is a cast of its own, or it would set each enemy off once in all its stay.
+ */
+export function lentHit(m: Mon, key: string, cast: number, dead: boolean): void {
+  const lent = reactCore() && !inert(m.kind) ? borrowed(key) : null; if (!lent) return;
+  queue(m, lent, key, isSkillKey(key) && skillSpec(key)?.spirit ? -2e9 - Math.round(game.atime / STEP) : cast, dead); if (!dead) put(m, lent, key, true);
 }
 /** A 飞弹 carrying `mark` struck `m`: it only marks. */
 export function boltMark(m: Mon, mark: Mark | null | undefined, key: string): void { if (mark && reactCore() && !m.dead && !inert(m.kind)) put(m, mark, key, true); }

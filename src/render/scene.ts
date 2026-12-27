@@ -82,6 +82,7 @@ import { drawSwordField } from './swordField';
 import { drawSuitBox } from './exosuit';
 import { drawArcs, drawColossus, drawColossusFist } from './muster';
 import { drawGlue, drawRain } from './chamber';
+import { drawGloom, drawOrbs, drawStorm, drawThrown } from './orbs';
 import { drawGunBack, drawGunFire, drawWeakThrough } from './gunFire';
 import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
@@ -276,7 +277,7 @@ export function render(): void {
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }
   drawDigRise(cam); drawLampPool(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
-  drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
@@ -296,14 +297,14 @@ export function render(): void {
   const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) drawSpirit(q, cam, back.has(q)); else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); drawWallRows(cam, row, y); drawDoors(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
-  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
+  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; drawOrbs(cam, false); } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === hero) drawOrbs(cam, true); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); drawCloud(cam); /* BACKLOG 259 */ drawReacts(cam); drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); drawCloud(cam); /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

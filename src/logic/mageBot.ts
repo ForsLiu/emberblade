@@ -20,7 +20,9 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
-import { lureAt } from './gunBot';
+import { lureAt, openPick } from './gunBot';
+import { cycleNow, lastMark, orbsNow } from './orbs';
+import { awakeNow } from './awake';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
 import { cloudNow, wallAt, wallsNow } from './weather';
@@ -67,6 +69,7 @@ export function magePick(h: Hero): SkillKey | null {
  */
 function elementPick(h: Hero): SkillKey | null | undefined {
   if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle', 'fireRain', 'iceWall'] as const;
+  if (openPick(h, 'cycle') || stormPick(h)) return 'cycle'; const last = lastMark(); // 元素轮转 (BACKLOG 262)
   const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), front = (to: number): Mon[] => near.filter((e) => (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= to);
   if (ready(h, 'stormCloud') && (cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
   const shot = W.projs.some((p) => (p.k === 'orb' || p.k === 'shot' || p.k === 'chain') && !p.dead && (p.x - h.x) * h.face > S.iceWall.wall!.ahead + S.iceWall.wall!.half * 2 && p.vx * h.face < 0); // something on its way it would stop
@@ -79,11 +82,17 @@ function elementPick(h: Hero): SkillKey | null | undefined {
     const m = on[0], B = s.ball.blast; return m ? near.filter((e) => inEllipse({ x: m.x, y: m.y, rx: B.r, ry: B.r * B.yScale }, e.x, e.y)) : [];
   };
   let best: SkillKey | null = null, top = 0;
-  for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top) { top = n; best = k; } }
+  for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top || (n > 0 && n === top && cycleNow() && S[k].mark !== last && S[best!].mark === last)) { top = n; best = k; } }
   if (best) return best;
+  if (cycleNow()) for (const k of KS) if (S[k].mark !== last && ready(h, k) && hits(k).length) return k; // by turns, whether anything goes off or not
   if (ready(h, 'fireRain') && hits('fireRain').length) return 'fireRain';
   for (const k of ['icicle', 'fireball', 'strike'] as const) if (ready(h, k) && hits(k).some((e) => !marksOn(e).length) && KS.some((o) => o !== k && knows(o) && inBar(o) && (h.cds[o] ?? 0) < 1.5)) return k;
   return null;
+}
+/** 元素天灾 (BACKLOG 262): with `orbs` of them about him, or under `left` s of the state left, somebody near. */
+function stormPick(h: Hero): boolean {
+  const a = awakeNow(), B = W.D.skills.cycle.bot!; if (!cycleNow() || !a || a.released || !inBar('cycle')) return false;
+  return (orbsNow().length >= B.orbs || a.left < B.left) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= B.near);
 }
 /** 奇术师 (BACKLOG 254, SPEC M9 自动战斗): a well, the cut into it, then 时停 over whoever is there, a boss or two and more, with something at hand to put in the book. */
 function chronoPick(h: Hero): SkillKey | null {

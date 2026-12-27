@@ -49,6 +49,8 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'halt', 'tick', 'settle', 'past',
   // BACKLOG 261: 传送门 opening, something through it, shut; 逆转 setting off, and there; 时差 laid, and run out
   'portal', 'portalPass', 'portalShut', 'turnBack', 'turned', 'drift', 'driftEnd',
+  // BACKLOG 262: 元素轮转 opened, its orbs sent out; 元素天灾 let loose, its hail
+  'cycle', 'orbs', 'storm', 'hail',
   // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
   'knell'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */

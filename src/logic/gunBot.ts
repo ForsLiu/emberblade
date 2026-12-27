@@ -100,7 +100,7 @@ export function armPick(h: Hero): SkillKey | null {
   if (can('bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot'; return can('flamer') && ahead(h, 0, S.flamer.bot!.to, 16).length ? 'flamer' : null;
 }
 /** 天降重装 (BACKLOG 217), 总动员 (BACKLOG 219), 双弹舱 (BACKLOG 220): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
-function openPick(h: Hero, k: SkillKey): boolean {
+export function openPick(h: Hero, k: SkillKey): boolean {
   if (awakeNow() || !ready(h, k)) return false;
   const B = W.D.skills[k].bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   return on.some((e) => e.kind === 'boss' && e.x >= game.camX && e.x <= game.camX + VW) || on.filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= B.near).length >= B.crowd;

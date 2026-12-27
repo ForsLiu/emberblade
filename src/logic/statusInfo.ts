@@ -15,6 +15,7 @@ import { optionInfo } from './optionInfo';
 import { magNow } from './gunner';
 import { crystalNow } from './crystal';
 import { dyeNow } from './reaction';
+import { orbsNow } from './orbs';
 import { pastsWait } from './past';
 import { ledgerNow } from './ledger';
 import { driftNow, driftOn } from './drift';
@@ -84,7 +85,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     return said(T.name, [m.load === null ? fill(T.now, { 剩余: m.left, 总数: m.n }) : T.load, aceIn() && m.load === null ? T.ace : null], T.how);
   },
   crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
-  dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none], [T.how]); }, // 元素师 (BACKLOG 252)
+  dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none, orbsNow().length ? fill(T.orbs, { 个数: orbsNow().length, 秒: left(Math.min(...orbsNow().map((o) => o.left))) }) : null], [T.how]); }, // 元素师 (BACKLOG 252)
   spirits: () => { // 召唤师 (BACKLOG 253)
     const l = bonded(), T = TXT.status.spirits; if (!l.length) return null; const kinds = [...new Set(l.map((q) => q.src))], next = nextOut();
     return said(T.name, [fill(T.now, { 个数: l.length, 百分比: pct(heldShare()) }), ...kinds.filter((k) => bondOf(k).length > 1).map((k) => fill(T.row, { 精灵名: skillSpec(k as never)?.name ?? '', 个数: bondOf(k).length, 百分比: pct(bondUp(k)) }))], next ? [fill(T.next, { 精灵名: skillSpec(next.src as never)?.name ?? '' })] : []);
