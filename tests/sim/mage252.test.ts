@@ -37,7 +37,7 @@ describe('the bots play the 元素师', () => {
   });
   it('修炼场, 学会全部技能: his skills and the 通用 ones on the bar, 雷击 among them; after his sequence every skill in it was used and has a damage row', () => {
     hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); fixSeed(100); startDojo('town', true); setClass('mage'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('element'); setHeroSw({ noCd: false, infMp: true });
-    expect(save.bar.filter(Boolean)).toEqual(['guard', 'gust', 'blink', 'starcall', 'ray', 'fireball', 'icicle', 'strike']); const seq = DEFAULT_DATA.dojo.seq.element.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 60 * 360 && !out; i++) tick(STEP);
+    expect(save.bar.filter(Boolean)).toEqual(['guard', 'gust', 'blink', 'starcall', 'ray', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain'] /* BACKLOG 259 */); const seq = DEFAULT_DATA.dojo.seq.element.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 60 * 360 && !out; i++) tick(STEP);
     for (const k of new Set(seq.filter((s) => s !== 'atk'))) { expect(runStats().moves[k]?.uses ?? 0, k).toBeGreaterThan(0); expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); } for (const k of ['蒸汽', '冻裂', '过载']) expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0);
   });
   it('a boss alone reacts too; a new room leaves the steam behind', () => {

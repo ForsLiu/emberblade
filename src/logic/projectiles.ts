@@ -28,6 +28,7 @@ import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
 import { updateBall, updateDart } from './element';
+import { updateRain, updateWall, wallStops } from './weather';
 import { updatePit, updateSlit, updateStar } from './arcane';
 import { comesBack, strikeWith, turnBack, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
@@ -113,7 +114,7 @@ export function fireShot(e: Mon, A: AttackData): void {
 function updateShot(p: ShotProj, dt: number): void {
   const hero = W.hero, L = p.lane, x0 = p.x;
   p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
-  if (guardStops(x0, p.x, L.y, L.depth, 21)) { p.dead = true; return; } // 铁卫 (BACKLOG 215)
+  if (guardStops(x0, p.x, L.y, L.depth, 21) || wallStops(x0, p.x, L.y, 21)) { p.dead = true; return; } // 铁卫 (BACKLOG 215)
   if (!p.hitHero && hero && !hero.dead && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
     p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }
@@ -236,6 +237,8 @@ export function updateProjs(dt: number): void {
     else if (p.k === 'slit') updateSlit(p);
     else if (p.k === 'ball') updateBall(p, dt);
     else if (p.k === 'dart') updateDart(p, dt);
+    else if (p.k === 'wall') updateWall(p, dt);
+    else if (p.k === 'rain') updateRain(p);
     else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {

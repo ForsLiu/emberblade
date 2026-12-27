@@ -9,6 +9,7 @@ import { go, hitTarget, meleeHits } from './combat';
 import { swingStates } from './bandits';
 import { approach, cdOf, stepIn } from './walk';
 import { guardStops } from './ironGuard';
+import { wallStops } from './weather';
 import { boxLane, inLane, orbPath } from './zones';
 import type { AttackData } from './data';
 import type { Mon, OrbProj, RewindProj } from './types';
@@ -58,7 +59,7 @@ export function updateOrb(p: OrbProj, dt: number): void {
   const h = W.hero, x0 = p.x;
   p.x = p.vx > 0 ? Math.min(p.to, p.x + p.vx * dt) : Math.max(p.to, p.x + p.vx * dt);
   const r = p.A.radius ?? 0; dbgPush(p.x - r, p.x + r, p.y, r, 0, p.A.top ?? 0, 1, 0.02);
-  if (guardStops(x0, p.x, p.y, r, p.z, r)) { p.dead = true; burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return; } // 铁卫 (BACKLOG 215)
+  if (guardStops(x0, p.x, p.y, r, p.z, r) || wallStops(x0, p.x, p.y, p.z, r)) { p.dead = true; burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return; } // 铁卫 (BACKLOG 215)
   if (h && !h.dead && orbTouches(p, h.x, h.y, h.z, h.w)) {
     p.dead = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
     burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return;

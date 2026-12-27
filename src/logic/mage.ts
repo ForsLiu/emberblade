@@ -14,6 +14,7 @@ import { mage } from './crystal';
 import { isPillar } from './setForms';
 import { boltMark, dyeNow } from './reaction';
 import { boonHeavy } from './boonHits';
+import { cloudStrikes } from './weather';
 import { layTrail, type MageMove } from './mageSets';
 import type { BoltSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -68,7 +69,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
   if (hit) {
     const face = Math.cos(p.dir) < 0 ? -1 : 1;
     const h = s.light && hit.z > 0 ? { ...s, light: undefined } : s; // a small one staggers nobody on their feet (BACKLOG 258); in the air it keeps them up
-    if (hitTarget(W.hero!, hit, h, p.x - Math.cos(p.dir) * 40, p.src, p.cast)) { boltMark(hit, p.mark, p.src); if (p.src === 'atk3') boonHeavy(W.hero!, p.cast, face); } // 追光 on a 大飞弹 (BACKLOG 257)
+    if (hitTarget(W.hero!, hit, h, p.x - Math.cos(p.dir) * 40, p.src, p.cast)) { boltMark(hit, p.mark, p.src); if (p.src === 'atk3') { boonHeavy(W.hero!, p.cast, face); cloudStrikes(W.hero!); /* BACKLOG 259 */ } } // 追光 on a 大飞弹 (BACKLOG 257)
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big) shake(3);
     p.dead = true; return;
   }
