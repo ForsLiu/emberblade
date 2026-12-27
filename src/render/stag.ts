@@ -1,6 +1,6 @@
 // 星灵 (BACKLOG 264, docs/ART.md 星灵骑起来; the rules: logic/stag.ts): a big stag made of starlight. It stands up out of the net, antlers first; the hero gets astride; it gallops, throws up its antlers, and in the
 // end lowers its head and goes to stardust from the tail on. Its body half see-through behind the hero, only neck, head and antlers before him; no outline (he has his own), and no random number is asked for.
-import { HORN_UP, riding, stagSeen } from '../logic/stag';
+import { riding, stagSeen } from '../logic/stag';
 import type { Hero } from '../logic/types';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -21,7 +21,7 @@ function look(): Look | null {
   const leg = Math.floor(((s.ran / 78) % 1) * 10) / 10 * Math.PI * 2, go = clamp(Math.hypot(s.vx, s.vy) / 200, 0, 1);
   if (!K) return since >= 0 && since < GONE ? { x: s.x, y: s.y, face: s.face, rise: 1, gone: since / GONE, leg, go: 0, bob: 0, nod: 0.7, fling: 0 } : null;
   const t = h.mt, end = t - K.mount - K.time, idle = Math.sin(game.atime * 3); let nod = go < 0.2 ? idle * 0.04 : Math.sin(leg) * 0.07, fling = 0;
-  const A = s.horn; if (A) { const w = K.horn.wind; if (A.t < w) nod = smooth(A.t / w); else { const u = (A.t - w) / HORN_UP; nod = u < 0.35 ? mix(1, -0.55, u / 0.35) : mix(-0.55, 0, smooth((u - 0.35) / 0.65)); fling = 1 - u; } }
+  const A = s.horn; if (A) { const w = K.horn.wind; if (A.t < w) nod = smooth(A.t / w); else { const u = (A.t - w) / K.horn.up; nod = u < 0.35 ? mix(1, -0.55, u / 0.35) : mix(-0.55, 0, smooth((u - 0.35) / 0.65)); fling = 1 - u; } }
   if (t < K.mount) nod = mix(0.35, 0, clamp(t / K.mount, 0, 1)); if (end > 0) nod = 0.8 * smooth(clamp(end / 0.2, 0, 1));
   return { x: h.x, y: h.y, face: h.face, rise: smooth(clamp(t / (K.mount - OVER), 0, 1)), gone: 0, leg, go, bob: Math.round(go > 0.2 ? Math.sin(leg + 0.6) * 2.5 : 0) - (fling > 0.3 ? 3 : 0), nod, fling };
 }

@@ -12,7 +12,7 @@ import { BUF_T, inp } from './input';
 import { skillSpec } from './branch';
 import { endMove } from './hero';
 import { heroLocked } from './absorb';
-import { meleeHits } from './combat';
+import { hitTarget, meleeHits } from './combat';
 import { mergedFrom } from './numMerge';
 import { blast } from './blast';
 import { bigBox, bigOf, heroSpeeds } from './pace';
@@ -38,9 +38,11 @@ export function riding(h: Hero | null = W.hero): StagSpec | null {
 export function stagRuns(h: Hero | null = W.hero): StagSpec | null { const K = riding(h); return K && h!.mt >= K.mount && h!.mt < K.mount + K.time ? K : null; }
 /** The blow of the antlers is landing: his own, not a 精灵's (logic/combat.ts). */
 export const hornNow = (): boolean => S.own;
+/** That blow, on a boss that stopped to talk `st` s ago: Infinity — it was begun since, a move of its own (bossPause.struckWhilePausing goes by the numbers of moves, and the ride has only one); null: before, or it is no such blow. */
+export const hornSince = (st: number): number | null => (S.own && S.horn && S.horn.t < st ? Infinity : null);
 /** Where the `i`th 精灵 is drawn along to: three abreast in a widening fan behind it. */
 export function trailAt(h: Hero, K: StagSpec, i: number): { x: number; y: number } {
-  const row = ((i + 1) % 3) - 1, back = Math.floor(i / 3); return { x: clamp(h.x - h.face * (K.trail.from + back * K.trail.gap + Math.abs(row) * 8), 20, ROOM.w - 20), y: clamp(h.y + row * (K.trail.row + back * 3), ROOM.top, ROOM.bot) };
+  const row = ((i + 1) % 3) - 1, back = Math.floor(i / 3); return { x: clamp(h.x - h.face * (K.trail.from + back * K.trail.gap + Math.abs(row) * K.trail.slant), 20, ROOM.w - 20), y: clamp(h.y + row * (K.trail.row + back * K.trail.widen), ROOM.top, ROOM.bot) };
 }
 
 /** Each step of the 解放 (logic/hero.ts moveStep). True: 后跳 was pressed, he comes off. */
@@ -54,14 +56,12 @@ export function stagMove(h: Hero, t: number, dt: number): boolean {
   if (!on) return false; if (inp.ax && !S.horn) h.face = inp.ax > 0 ? 1 : -1;
   if (fresh && inp.buf === 'back') return true;
   S.tread -= dt; S.next -= dt;
-  if (S.tread <= 1e-9) { S.tread += K.tread.every; const { every: _e, ...L } = K.tread; mergedFrom(key, () => blast(h, L, { big: bigOf(h), src: key, cast: h.cast })); dust(h.x, h.y, 2); sfx('hoof'); const r = L.r * bigOf(h); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * 0.5, vr: (r * 0.5) / 0.2, life: 0.2, max: 0.2, col: '#ffe9b0' }); burst(h.x, h.y, 2, 4, STAR, 80, 0.25, 1); }
+  if (S.tread <= 1e-9) { S.tread += K.tread.every; const { every: _e, ...L } = K.tread; mergedFrom(key, () => blast(h, L, { big: bigOf(h), src: key, cast: h.cast, own: false, by: (m, hit, x) => m.kind !== 'prop' && hitTarget(h, m, hit, x, key, h.cast) })) /* it treads by itself: nothing the player has to choose with a blow of his own (an ending, a 残光, a chest) is chosen by it */; dust(h.x, h.y, 2); sfx('hoof'); const r = L.r * bigOf(h); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * 0.5, vr: (r * 0.5) / 0.2, life: 0.2, max: 0.2, col: '#ffe9b0' }); burst(h.x, h.y, 2, 4, STAR, 80, 0.25, 1); }
   if (!S.horn && S.next <= 1e-9 && (hold || (fresh && inp.buf === 'atk'))) { if (inp.buf === 'atk') inp.buf = null; S.horn = { t: 0, done: false }; S.next = K.horn.every; sfx('antler'); }
   const A = S.horn; if (!A) return false; A.t += dt;
   if (!A.done && A.t >= K.horn.wind - 1e-9) { A.done = true; S.own = true; try { if (meleeHits(h, { ...K.horn.hit, box: bigBox(K.horn.hit.box, bigOf(h)) }, false)) burst(h.x + h.face * 50, h.y, 40, 10, GOLD, 150, 0.35, 3); } finally { S.own = false; } }
-  if (A.t >= K.horn.wind + HORN_UP) S.horn = null; return false;
+  if (A.t >= K.horn.wind + K.horn.up) S.horn = null; return false;
 }
-/** How long the antlers stay up after the blow, s. */
-export const HORN_UP = 0.18;
 
 /** Each step, whatever the hero is at (logic/resonate.ts): he is off it, however that came. */
 export function stagTick(h: Hero): void { if (S.was && !riding(h)) { S.was = false; S.horn = null; S.off = h.dead || heroLocked() ? -Infinity : game.atime; burst(S.x, S.y, 30, 18, STAR, 110, 0.6, 2); dust(S.x, S.y, 5); } }

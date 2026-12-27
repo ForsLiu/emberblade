@@ -6,9 +6,10 @@ import { game, hooks, newSave, save, W, type SfxName } from '../../src/logic/sta
 import { awakeNow, awakeStats } from '../../src/logic/awake';
 import { bonded, heldSum, linesNow, mpCap, NET } from '../../src/logic/bond';
 import { barName, setBranch } from '../../src/logic/branch';
-import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
+import { breakable, go, hitTarget, kill, makeMon } from '../../src/logic/combat';
 import { clearPosts, endDojo, setAttrs, setClass, setHeroLv } from '../../src/logic/dojo';
-import { enterRoom, startDojo, tick } from '../../src/logic/flow';
+import { enterRoom, resetRun, skipToRoom, startDojo, tick } from '../../src/logic/flow';
+import { STORY } from '../../src/logic/story';
 import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
 import { magePick, rideBot } from '../../src/logic/mageBot';
@@ -26,7 +27,7 @@ const S = DEFAULT_DATA.skills, N = S.resonate.awaken!.resonate!, heard: SfxName[
 const h = () => W.hero!, steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
 const until = (f: () => boolean, s = 3): void => { for (let n = 0; n < s * 60 && !f(); n++) tick(STEP); expect(f()).toBe(true); };
 const free = (): boolean => ['idle', 'walk', 'run'].includes(h().state);
-function foe(x: number, y = 222, kind: MonKind = 'skeleton'): Mon { const m = makeMon(kind, x, y, 'hawk'); m.inv = 0; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; m.foe = { act: false } as Mon['foe']; go(m, 'idle'); m.cd = 999; W.ents.push(m); return m; }
+function foe(x: number, y = 222, kind: MonKind = 'skeleton', bid = 'hawk'): Mon { const m = makeMon(kind, x, y, bid); m.inv = 0; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; m.foe = { act: false } as Mon['foe']; go(m, 'idle'); m.cd = 999; W.ents.push(m); return m; }
 const cast = (k: string): void => { until(free); h().mp = Math.max(h().mp, mpCap(h())); h().cds[k] = 0; if (!save.bar.includes(k)) save.bar[13] = k; press(k); for (let i = 0; i < 6 && h().mkey !== k; i++) steps(1); expect(h().mkey, k).toBe(k); };
 const call = (k: string): void => { cast(k); until(free); };
 /** The 精灵 stay where they are put and strike nobody of themselves: only the lines are looked at. */
@@ -65,6 +66,11 @@ describe('星灵', () => {
     m.remove = back.remove = true; steps(40); const b = foe(h().x + 64, 222, 'boss'); inp.held.atk = true; for (let i = 0; i < 12 && b.brkCd <= 0; i++) { b.state = 'wind'; b.st = 0; expect(breakable(b)).toBe(true); steps(1); } inp.held.atk = false; expect(b.brkCd).toBeGreaterThan(0);
   });
   it('the hooves alone never keep a boss from its move', () => { open(); const b = foe(320, 222, 'boss'); go(b, 'walk'); b.foe = { act: true } as Mon['foe']; ride(); steps(3); expect(lost(b)).toBeGreaterThan(0); expect(b.state).not.toBe('flinch'); });
+  it('it treads by itself: a statue it runs over is not struck, a statue the antlers reach is; a boss that holds out his hand is struck by the antlers put down since, never by the hooves', () => {
+    open(); const at = (x: number): Mon => { const m = makeMon('prop', x, 222); m.state = 'idle'; m.prop = { kind: 'statue', hits: 0, casts: [], side: 1 } as unknown as Mon['prop']; W.ents.push(m); return m; }, s = at(320); ride(); steps(40); expect(s.prop!.hits).toBe(0); inp.held.atk = true; steps(12); inp.held.atk = false; expect(s.prop!.hits).toBe(1); s.remove = true; steps(40);
+    const b = foe(340, 222, 'boss', 'reynard'); go(b, 'pause' as Mon['state']); b.pc = h().cast; b.struck = false; b.pn = 0; game.dojo = null; game.dungeon = save.cleared = 5; b.st = 0.6; const hp = b.hp; steps(20); expect(b.hp).toBeLessThan(hp); expect(b.struck).toBe(false); inp.held.atk = true; steps(10); inp.held.atk = false; expect(b.struck).toBe(true);
+  });
+  it('the antlers already down as he holds out his hand: no', () => { open(); ride(); const b = foe(340, 222, 'boss', 'reynard'); inp.held.atk = true; steps(5); inp.held.atk = false; go(b, 'pause' as Mon['state']); b.pc = h().cast; b.struck = false; b.pn = 0; game.dojo = null; game.dungeon = save.cleared = 5; steps(12); expect(dealt(U)).toBeGreaterThan(0); expect(b.struck).toBe(false); });
   it('they are drawn along behind and strike nobody of themselves; a 石魔像 stays; whoever the net touches as it goes is swept, × 1.5', () => {
     call('salamander'); call('iceWolf'); call('stoneGolem'); open(); const G = spiritsOut().find((q) => q.M.kind === 'golem')!, gx = G.x; for (const q of spiritsOut()) q.next = 0; const a = dealt('salamander'), w = dealt('iceWolf'), m = foe(560, 224); mount(); go2(1); const n = runStats().branch.sweepHits; until(() => h().x > 700, 4);
     expect(dealt('salamander') + dealt('iceWolf')).toBe(a + w); for (const q of spiritsOut()) if (q !== G) { expect(q.x).toBeLessThan(h().x - 40); expect(q.x).toBeGreaterThan(h().x - 160); } expect(G.x).toBe(gx); expect(runStats().branch.sweepHits).toBeGreaterThan(n); expect(lost(m)).toBeGreaterThan(0);
@@ -81,8 +87,8 @@ describe('off it, whatever comes', () => {
   it('后跳: off at once with the hop, 共鸣核心 as long as ever, not to be had again', () => { open(); ride(); const left = awakeNow()!.left; h().backCd = 0; press('back'); steps(2); expect(h().mkey).toBe('back'); expect(statusOf(h())).toBe('inv'); expect(awakeNow()!.left).toBeCloseTo(left - 2 / 60, 2); until(free); press('resonate'); steps(5); sound(); });
   it('后跳 not ready yet: off all the same', () => { open(); ride(); h().backCd = 2; press('back'); steps(2); sound(); });
   it('another room: on his own feet, they with him', () => { call('salamander'); open(); ride(); enterRoom(0); expect(riding()).toBeNull(); steps(2); expect(spiritsOut().length).toBeGreaterThan(0); expect(linesNow()[0].kind).toBe(NET); sound(); });
-  it('his life gone: no error, nobody rides', () => { call('salamander'); open(); ride(); game.god = false; h().dead = true; h().state = 'dead' as never; steps(30); expect(riding()).toBeNull(); expect(stagSeen().off).toBe(-Infinity); h().dead = false; });
-  it('a scene takes hold of him', () => { open(); ride(); h().state = 'idle'; h().move = null; h().mkey = null; steps(1); sound(); });
+  it('his life gone: no error, nobody rides', () => { call('salamander'); open(); ride(); game.god = false; kill(h(), 1); steps(30); expect(riding()).toBeNull(); expect(stagSeen().off).toBe(-Infinity); h().dead = false; });
+  it('a scene takes hold of him', () => { open(); ride(); game.absorb = { key: 'chord', t: 0, on: false, x0: 340, y0: 222, z0: 30 }; until(() => !!game.absorb?.on || !riding(), 6); steps(2); expect(riding()).toBeNull(); expect(stagSeen().off).toBe(-Infinity); game.absorb = null; steps(2); sound(); });
   it('another branch', () => { open(); ride(); setBranch('element'); steps(3); expect(riding()).toBeNull(); expect(free()).toBe(true); });
   it('共鸣核心 runs out under him: he rides on to the end; those there is no room for go', () => { open(); for (let i = 0; i < 5; i++) call('salamander'); ride(); awakeNow()!.left = 0.01; steps(3); expect(netNow()).toBeNull(); expect(riding()).toEqual(K); expect(heldSum()).toBeLessThanOrEqual(N.keep + 1e-9); go2(1); until(() => !riding(), 7); inp.pad = null; sound(); });
 });
@@ -93,4 +99,10 @@ it('the bots get on it with enough of them to draw along, and it goes to and fro
 it('the words: the skill page, the state on the HUD, the bar', () => {
   const t = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text); expect(skillInfo('resonate')!.parts.map((p) => p.part)).toEqual(['网亮', '收网', '鹿蹄', '鹿角']);
   for (const l of ['星灵：骑 5 秒，拖着网跑。', '拖着的网扫过去，伤害再 ×1.5。', '普攻换成鹿角，能打断首领；后跳提前下来。', '觉醒里再按一次：解放「星灵」。']) expect(t('resonate')).toContain(l); open(); expect(barName('resonate')).toBe('星灵'); const s = (): string => statusInfo({ id: 'awake' })!.lines.map((l) => l.text).join(); const before = s(); expect(before).toContain('星灵'); ride(); expect(s()).not.toBe(before);
+});
+
+it('天洞: ridden through all three spots, the hooves choose no ending', () => {
+  endDojo(); Object.assign(save, newSave('mage'), { started: true, finished: true, lv: 40, branch: 'summon', cleared: 9 }); save.flags.awakened = true; save.flags.seen = Object.keys(STORY.lines); save.flags.shards = ['buck', 'harold', 'foreman', 'baul', 'reynard']; fixSave(); resetRun(); game.dungeon = 10; skipToRoom(2); const e = game.boss!;
+  until(() => e.state !== 'spawn', 5); Object.assign(e, { x: 400, y: 222, z: 0, hp: 1, cd: 99, state: 'idle' }); Object.assign(h(), { x: 366, y: 222, z: 0, state: 'idle', move: null }); hitTarget(h(), e, { mult: 1 }, h().x); until(() => game.choice?.phase === 'lit', 5); steps(40);
+  save.bar[13] = 'resonate'; Object.assign(h(), { x: 720, y: 222, state: 'idle', move: null, mkey: null, mp: h().maxMp }); open(); ride(); go2(-1); steps(110); inp.pad = null; expect(h().x).toBeLessThan(400); expect(game.choice!.end).toBeNull(); game.choice = null;
 });

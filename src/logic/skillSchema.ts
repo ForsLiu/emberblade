@@ -124,8 +124,8 @@ const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.pos
  * 星灵 (BACKLOG 264, logic/stag.ts): up in `mount` s, ridden for `time` s, off in what is left of the move. `speed`, `depth`: px/s along and up and down the room, `turn`: how soon it goes the way held; `tread`: every
  * `every` s on whoever is under it; `horn`: the antlers, `wind` s after the press, `every` s apart; `net`: × what the lines sweep for; `trail`: where the 精灵 are drawn along, px.
  */
-const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.positive(), depth: num.positive(), turn: num.positive(), net: num.min(1), trail: z.object({ from: num.positive(), gap: num.positive(), row: num.positive(), pull: num.positive() }).strict(),
-  tread: BlastSpec.extend({ every: num.positive() }).strict(), horn: z.object({ every: num.positive(), wind: num.positive(), hit: z.object({ box: Box, ...hitFields }).strict() }).strict() }).strict().refine((s) => s.horn.wind < s.horn.every, '星灵要 wind < every');
+const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.positive(), depth: num.positive(), turn: num.positive(), net: num.min(1), trail: z.object({ from: num.positive(), gap: num.positive(), row: num.positive(), /** the outer ones this much farther back; each row this much wider */ slant: num.min(0), widen: num.min(0), pull: num.positive() }).strict(),
+  tread: BlastSpec.extend({ every: num.positive() }).strict(), horn: z.object({ every: num.positive(), wind: num.positive(), /** s the antlers stay up after it */ up: num.positive(), hit: z.object({ box: Box, ...hitFields }).strict() }).strict() }).strict().refine((s) => s.horn.wind + s.horn.up < s.horn.every, '星灵要 wind + up < every');
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),

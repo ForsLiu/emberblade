@@ -58,7 +58,7 @@ import { hitFlash, softHit } from './gunHits';
 import { lentHit, markHit, shockHit, type OwnMark } from './reaction';
 import { cycleGuard } from './orbs';
 import { resonateGuard } from './resonate';
-import { hornNow } from './stag';
+import { hornNow, hornSince } from './stag';
 import { bySpirit } from './bond';
 import { byPast } from './past';
 import { bookOf, enter, halted } from './ledger';
@@ -180,7 +180,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero && !machineAlone(key) && !lone) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero && !machineAlone(key) && !lone) struckWhilePausing(t, punchBy() ?? hornSince(t.st) ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     if (!byPast(key)) t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && !lone && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
