@@ -10,6 +10,7 @@ import { clamp } from './util';
 import { burst, dust, shake } from './fx';
 import { BUF_T, inp } from './input';
 import { skillSpec } from './branch';
+import { endMove } from './hero';
 import { heroLocked } from './absorb';
 import { meleeHits } from './combat';
 import { mergedFrom } from './numMerge';
@@ -25,7 +26,7 @@ const STAR = '#fff6d8', GOLD = '#ffd36b';
  * `was`: he was on it a step ago, `x` … where; `off`: when he came off (the drawing). */
 const S = { cast: -1, vx: 0, vy: 0, ran: 0, tread: 0, next: 0, horn: null as { t: number; done: boolean } | null, own: false, was: false, x: 0, y: 0, face: 1, off: -Infinity };
 /** A new run, 一键复位, another branch or class. */
-export function resetStag(): void { Object.assign(S, { cast: -1, horn: null, own: false, was: false, off: -Infinity }); }
+export function resetStag(): void { const h = W.hero; if (S.was && h && riding(h)) endMove(h); Object.assign(S, { cast: -1, horn: null, own: false, was: false, off: -Infinity }); }
 /** For the drawing. */
 export const stagSeen = (): Readonly<typeof S> => S;
 

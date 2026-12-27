@@ -38,16 +38,16 @@ function headAt(l: Look): [number, number, number] { const n = l.nod; return n >
 /** One leg: from the hip, round its stride `q`, ends in a hoof 2 px off the floor. */
 function leg(c: CanvasRenderingContext2D, x: number, y: number, q: number, l: Look, back: boolean, col: string): void {
   const go = l.go, foot = x + (back ? -3 : 2) + Math.sin(q) * 19 * go, up = -2 - Math.max(0, Math.cos(q)) * 11 * go - (l.fling > 0.3 && !back ? 9 : 0) - (go < 0.2 ? Math.max(0, Math.sin(game.atime * 6 + q)) * 2 : 0), kx = (x + foot) / 2 + (back ? -4 : 4), ky = (y + up) / 2 + 1;
-  c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, y); c.lineTo(kx, ky); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(kx, ky); c.lineTo(foot, up - 2); c.stroke();
+  c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = back ? 9 : 8; c.beginPath(); c.moveTo(x, y); c.lineTo(kx, ky); c.stroke(); c.lineWidth = 4; c.beginPath(); c.moveTo(kx, ky); c.lineTo(foot, up - 2); c.stroke();
   c.fillStyle = GOLD; c.fillRect(Math.round(foot) - 2, Math.round(up) - 3, 5, 3);
 }
 function body(c: CanvasRenderingContext2D, l: Look): void {
   const b = l.bob; leg(c, 18, -36 + b, l.leg + 0.9, l, false, DUSK); leg(c, -23, -37 + b, l.leg + Math.PI + 0.9, l, true, DUSK);
   leg(c, 22, -35 + b, l.leg, l, false, STAR); leg(c, -27, -37 + b, l.leg + Math.PI, l, true, STAR);
-  c.beginPath(); c.moveTo(-35, -46 + b); c.quadraticCurveTo(-28, -56 + b, -12, -52 + b); c.quadraticCurveTo(6, -49 + b, 22, -55 + b); c.quadraticCurveTo(34, -48 + b, 29, -35 + b); c.quadraticCurveTo(18, -27 + b, 2, -30 + b); c.quadraticCurveTo(-14, -34 + b, -24, -30 + b); c.quadraticCurveTo(-38, -34 + b, -35, -46 + b); c.closePath();
-  c.fillStyle = STAR; c.fill(); c.save(); c.clip(); c.fillStyle = DEEP; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(0, -27 + b, 40, 8, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; // the light runs slowly from the chest to the tail
+  const q = new Path2D(); q.moveTo(-35, -46 + b); q.quadraticCurveTo(-28, -56 + b, -12, -52 + b); q.quadraticCurveTo(6, -49 + b, 22, -55 + b); q.quadraticCurveTo(34, -48 + b, 29, -35 + b); q.quadraticCurveTo(18, -27 + b, 2, -30 + b); q.quadraticCurveTo(-14, -34 + b, -24, -30 + b); q.quadraticCurveTo(-38, -34 + b, -35, -46 + b); q.closePath();
+  c.fillStyle = STAR; c.fill(q); c.save(); c.clip(q); c.fillStyle = DEEP; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(0, -27 + b, 40, 8, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; // the light runs slowly from the chest to the tail
   for (let i = 0; i < 9; i++) { const u = (game.atime * 0.35 + i * 0.111) % 1, x = Math.round(30 - 64 * u), y = Math.round(-42 + b + Math.sin(u * 9 + i * 2) * 7); c.fillStyle = i % 3 ? GOLD : '#ffffff'; c.fillRect(x, y, i % 3 ? 3 : 2, 2); } c.restore();
-  c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
+  c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke(q);
   c.fillStyle = STAR; c.beginPath(); c.moveTo(-33, -49 + b); c.lineTo(-43 - 4 * l.go, -51 + b); c.lineTo(-37, -43 + b); c.closePath(); c.fill(); // the tail
 }
 /** A little four-pointed star. */
