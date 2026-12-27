@@ -108,6 +108,13 @@ const Chamber = z.object({ quick: num.positive().max(1), shot: z.object({ speed:
   guard: num.int().min(0), glue: z.object({ fuse: num.min(0), blast: BlastSpec }).strict() }).strict();
 /** 弹雨 (BACKLOG 220): up to `z` px by `from` s, then `rounds` + `per` for each kind of bullet used this 觉醒, one every `every` s, `hit` on everyone in the picture; down again in `fall` s. The 解放's `dur` is that of `rounds`; more take longer. */
 const Rain = z.object({ from: num.positive(), every: num.positive(), rounds: num.int().positive(), per: num.int().min(0), z: num.positive(), fall: num.positive(), /** the last round's hit-stop, s (BACKLOG 242) */ last: num.min(0), hit: z.object(hitFields).strict() }).strict();
+/**
+ * 元素轮转 (BACKLOG 262, logic/orbs.ts): each 元素 skill leaves an orb for `life` s; one of another colour goes on `cd` × its cooldown and sends the others out, `gap` s apart, there
+ * within `fly` s, one each at the enemies within `range` px: `hit`.
+ */
+const Cycle = z.object({ life: num.positive(), cd: num.positive().max(1), range: num.positive(), fly: num.positive(), gap: num.min(0), hit: z.object(hitFields).strict() }).strict();
+/** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
+const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -217,9 +224,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

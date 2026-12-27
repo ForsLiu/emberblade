@@ -543,6 +543,15 @@
       "hit": {"r": 34, "yScale": 0.35, "top": 60, "mult": 1, "knock": 20, "stun": 0.3, "stop": 0.02, "status": "burn"}},
     "bot": {"crowd": 2}
   },
+  "cycle": {
+    "name": "元素轮转", "abbr": "轮转", "desc": "三种颜色从法杖里涌出来。", "school": "element", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct", "dot", "pct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "cycle": {
+      "life": 8, "cd": 0.5, "range": 320, "fly": 0.32, "gap": 0.04, "hit": {"mult": 0.8, "knock": 20, "stop": 0, "flash": 0.04, "light": true}}},
+    "unleash": {"name": "元素天灾", "abbr": "天灾", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "storm": {
+      "t": 0.35, "fall": 0.25, "every": 0.6, "waves": 3, "per": 3, "hit": {"mult": 8, "knock": 20, "stun": 0.4, "stop": 0.03}}},
+    "bot": {"near": 240, "crowd": 3, "orbs": 3, "left": 5}
+  },
   "salamander": {
     "name": "火蜥蜴", "abbr": "蜥蜴", "desc": "召一只火蜥蜴，跟着你咬人。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"level": 6}, "lv": 6, "type": "mag", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 8, "dur": 0.42, "cancel": 0.3,

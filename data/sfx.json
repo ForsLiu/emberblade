@@ -369,6 +369,18 @@
     "bite": { "gap": 0.1, "parts": [
       {"noise": [0.05, 2600, 1200, 0.16], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [1760, 1320, 0.06, 0.05], "wave": "triangle", "at": 0.01}
     ] },
+    "cycle": { "gap": 0.2, "parts": [
+      {"noise": [0.4, 300, 2400, 0.24], "filter": "bandpass", "q": 0.8, "at": 0}, {"tone": [294, 294, 0.3, 0.1], "wave": "triangle", "at": 0.04}, {"tone": [440, 440, 0.3, 0.1], "wave": "triangle", "at": 0.12}, {"tone": [659, 659, 0.4, 0.1], "wave": "triangle", "at": 0.2}
+    ] },
+    "orbs": { "gap": 0.08, "parts": [
+      {"noise": [0.14, 900, 3200, 0.2], "filter": "bandpass", "q": 0.9, "at": 0}, {"tone": [523, 880, 0.12, 0.09], "wave": "triangle", "at": 0}
+    ] },
+    "storm": { "gap": 0.3, "parts": [
+      {"noise": [0.7, 160, 700, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"tone": [98, 49, 0.6, 0.24], "wave": "sine", "at": 0}
+    ] },
+    "hail": { "gap": 0.1, "parts": [
+      {"noise": [0.3, 3800, 900, 0.32], "filter": "bandpass", "q": 0.8, "at": 0}, {"tone": [1976, 1319, 0.1, 0.08], "wave": "triangle", "at": 0.02}, {"tone": [1568, 988, 0.12, 0.08], "wave": "triangle", "at": 0.08}, {"tone": [110, 55, 0.2, 0.2], "wave": "triangle", "at": 0}
+    ] },
     "strike": { "gap": 0.1, "parts": [
       {"noise": [0.05, 6400, 2600, 0.36], "filter": "highpass", "q": 0.7, "at": 0}, {"noise": [0.2, 1500, 220, 0.3], "filter": "lowpass", "q": 0.9, "at": 0.02}
     ] },

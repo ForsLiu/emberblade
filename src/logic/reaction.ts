@@ -19,6 +19,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { rangeK } from './pace';
 import { striking } from './machines';
 import { branchTally } from './stats';
+import { borrowed } from './orbs';
 import type { Ailment, ReactCore } from './data';
 import type { Hero, Mon } from './types';
 
@@ -26,7 +27,7 @@ export const MARKS = ['fire', 'ice', 'thunder'] as const;
 export type Mark = (typeof MARKS)[number];
 export type React = 'steam' | 'shatter' | 'overload';
 /** The ailment each mark is put on as. */
-const PUT: Record<Mark, Ailment> = { fire: 'burn', ice: 'slow', thunder: 'shock' };
+export const PUT: Record<Mark, Ailment> = { fire: 'burn', ice: 'slow', thunder: 'shock' };
 const OF = (a: Mark, b: Mark): React => (a !== 'thunder' && b !== 'thunder' ? 'steam' : a !== 'fire' && b !== 'fire' ? 'shatter' : 'overload');
 
 const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOverload' } as const;
@@ -86,9 +87,13 @@ function put(e: Mon, mark: Mark, key: string, one: boolean): void {
   if (mark === 'ice' && one && slowLayers(e) > 0) { const f = e.fx!.slow!; f.layers!.pop(); f.time = Math.max(0, ...f.layers!); }
   afflict(e, PUT[mark], key);
 }
+/** The mark a blow brings itself (BACKLOG 262), and the cast its reactions count under. */
+export interface OwnMark { k: Mark; id: number }
 /** The hero's blow `key` of cast `cast` landed on `m` (combat.hitTarget; its own ailment is on already, unless it `dead`): one of his 元素 skills sets off what is on it. */
-export function markHit(m: Mon, key: string, cast: number, dead: boolean): void {
-  const trig = reactCore() && markOf(key); if (trig && skillSpec(key)?.school === save.branch) queue(m, trig, key, cast, dead);
+export function markHit(m: Mon, key: string, cast: number, dead: boolean, own?: OwnMark): void {
+  if (!reactCore()) return; if (own) { queue(m, own.k, key, own.id, dead); return; } // 元素轮转 (BACKLOG 262): an orb, a wave of 元素天灾, a 大飞弹
+  const trig = markOf(key); if (trig) { if (skillSpec(key)?.school === save.branch) queue(m, trig, key, cast, dead); return; }
+  const lent = inert(m.kind) ? null : borrowed(key); if (lent) { queue(m, lent, key, cast, dead); if (!dead) put(m, lent, key, true); }
 }
 /** A 飞弹 carrying `mark` struck `m`: it only marks. */
 export function boltMark(m: Mon, mark: Mark | null | undefined, key: string): void { if (mark && reactCore() && !m.dead && !inert(m.kind)) put(m, mark, key, true); }

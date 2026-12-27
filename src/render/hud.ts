@@ -52,7 +52,10 @@ import { booksNow, ledgerNow } from '../logic/ledger';
 import { flyLift } from '../logic/fx';
 import { crystalFree } from '../logic/crystal';
 import { keptForLoad } from '../logic/gunner';
-import { quickFor } from '../logic/chamber';
+import { quickFor as quickGun } from '../logic/chamber';
+import { cycleFor } from '../logic/orbs';
+import { dyeNow } from '../logic/reaction';
+import { drawOrbsHud } from './orbs';
 import { againShare } from '../logic/cannonGear';
 import { drawHeatHud } from './heat';
 import { ammoName } from '../logic/ammo';
@@ -114,7 +117,7 @@ export function drawHUD(): void {
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
   hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   hudInfo.crystal = drawCrystalHud(104, 36); if (hudInfo.crystal) mark('crystal', 98, 29, 12, 13); // 魔法师 (BACKLOG 247, docs/ART.md 水晶): in the same place
-  hudInfo.dye = drawDyeHud(117, 35.5); if (hudInfo.dye) { mark('dye', 112, 30, 26, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
+  const orbs = drawOrbsHud(116, 35.5, (t, x, y) => { T(t, x, y, 5, '#efe6d8', 'left', 800); return cx.measureText(t).width / S; }); /* 法球 (BACKLOG 262) in its place */ hudInfo.dye = orbs === null ? drawDyeHud(117, 35.5) : { mark: dyeNow()?.mark ?? null, end: orbs }; if (hudInfo.dye) { mark('dye', 112, 30, hudInfo.dye.end - 111, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
   const ch = hudInfo.chrono = drawChronoHud(118, 35.5); if (ch) { const both = ch.book && ch.waits > 0; if (ch.waits) mark('past', 112, 30, both ? 6 : 12, 11); if (ch.book) mark('ledger', both ? 118 : 112, 30, both ? 6 : 12, 11); bx = Math.max(bx, ch.end + 5); } // 奇术师 (BACKLOG 254, docs/ART.md 旧我和账)
   const sh = hudInfo.spirits = drawSpiritsHud(113, 31); // 召唤师 (BACKLOG 253, docs/ART.md 精灵): how many past six
   if (sh) { let end = sh.end; if (sh.n > sh.shown) { const t = fmt(TXT.hudCount, { count: sh.n }); T(t, end + 0.5, 35.5, 5, '#efe6d8', 'left', 800); end += cx.measureText(t).width / S + 1; } mark('spirits', 112, 30, end - 112, 10); bx = Math.max(bx, end + 6); }
@@ -125,7 +128,7 @@ export function drawHUD(): void {
   // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
   const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); let end = mh.end; if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; end = bx - 1; } mark('machines', 111, 29, end - 111, 10); }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
-  if (mh || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220)
+  if (mh || hudInfo.dye || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220; of the orbs, 262)
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); const w = 11 + cx.measureText(txt).width / S; mark('awake', bx - 5, 29, w, 10); bx += w + 3; }
   // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
   const icons: [StatusId, (x: number, y: number) => number | null][] = [['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
@@ -231,6 +234,8 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const cut = cutFlash(k); if (cut) { cx.globalAlpha *= cut; R(x, y, w, CELL, 'rgba(232,164,104,.55)'); frame(x, y, w, '#fff6d8', true); cx.globalAlpha = lit || !heldSlots.now ? 1 : 0.5; } // 备件 (BACKLOG 227)
 }
 /** The group of slots held on the gamepad (docs/ART.md 按住 RB、RT、LB、LT). */
+/** On the short cooldown if used now: 双弹舱's after a 换弹, 元素轮转's of another colour (BACKLOG 262). */
+const quickFor = (k: string): boolean => quickGun(k) || cycleFor(k);
 const IVORY = '#efe6d8', LIT_BG = '#2b3258';
 const frame = (x: number, y: number, w: number, col: string, thick = false): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5) * (thick ? 2 : 1); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 

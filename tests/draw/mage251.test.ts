@@ -17,7 +17,7 @@ const STEP = 1 / 60; let cast = 0;
 const hero = (over: Partial<Hero> = {}): Hero => ({ kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, mt: 0, stun: 0, cast: ++cast, airAtk: false, move: null, mkey: null, inv: 0, hp: 100, maxHp: 100, ...over }) as unknown as Hero;
 const spec = (k: string): MoveSpec => (M.hc.heroMoves() as unknown as Record<string, MoveSpec>)[k] ?? (M.st.W.D.skills[k] as unknown as MoveSpec);
 const doing = (k: string, mt: number, over: Partial<Hero> = {}): Hero => hero({ state: 'move', mkey: k, move: spec(k), mt, z: k === 'air' ? 30 : 0, ...over });
-const SKILLS = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'halt', 'portal', 'turnBack', 'drift'], ATTACKS = ['atk1', 'atk2', 'atk3', 'dash', 'air'], ALL = [...ATTACKS, 'back', 'roll', ...SKILLS];
+const SKILLS = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'halt', 'portal', 'turnBack', 'drift', 'cycle'], ATTACKS = ['atk1', 'atk2', 'atk3', 'dash', 'air'], ALL = [...ATTACKS, 'back', 'roll', ...SKILLS];
 const paint = (h: Hero): Pix => { M.gfx.frame.n++; M.hs.drawHero(h, 0, 0); return M.fig.pictureOf(h)!; };
 const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
 const poses = (): [string, Hero][] => [
@@ -41,7 +41,7 @@ describe('the 魔法师 on his 动作卡 (BACKLOG 251)', () => {
   });
   it('strikes at the moments of the data, and is at rest again by the end of the move', () => {
     const at = (k: string): number[] => { const d = spec(k) as unknown as Record<string, { t: number } & { t: number }[]>, h = d.hits ?? d.bolts; if (h) return h.map((q) => q.t); for (const f of ['star', 'pit', 'slit', 'ball', 'darts', 'strike', 'trade', 'chord', 'halt', 'wall', 'cloud', 'rain', 'portal', 'turn', 'drift', 'spirit', 'blink']) if (d[f]) return [d[f].t]; return [(d as unknown as { multi: { from: number } }).multi.from]; };
-    for (const k of ALL.filter((q) => !['air', 'back', 'roll'].includes(q))) { const L = M.P.lineOf(doing(k, 0))!; expect(L.keys.filter((q) => q.hit >= 0).map((q) => q.t), k).toEqual(at(k)); for (let i = 1; i < L.keys.length; i++) expect(L.keys[i].t, k).toBeGreaterThan(L.keys[i - 1].t); expect(L.keys.at(-1)!.t, k).toBeLessThanOrEqual(L.dur); }
+    for (const k of ALL.filter((q) => !['air', 'back', 'roll', 'cycle' /* it strikes nobody, BACKLOG 262 */].includes(q))) { const L = M.P.lineOf(doing(k, 0))!; expect(L.keys.filter((q) => q.hit >= 0).map((q) => q.t), k).toEqual(at(k)); for (let i = 1; i < L.keys.length; i++) expect(L.keys[i].t, k).toBeGreaterThan(L.keys[i - 1].t); expect(L.keys.at(-1)!.t, k).toBeLessThanOrEqual(L.dur); }
   });
   it('坠地 stays head down until the floor is there, then is on one knee and up by the end', () => {
     const h = doing('air', 0.3), L = M.P.lineOf(h)!; expect(M.P.clockOf(h, L)).toBeLessThan(L.lands!); expect(M.hp.heroPose(h).kneel).toBeFalsy(); h.slammed = true; h.z = 0; expect(M.P.clockOf(h, L)).toBe(L.lands); expect(M.hp.heroPose(h).kneel).toBe(true); h.mt = L.dur; expect(M.P.clockOf(h, L)).toBeCloseTo(L.dur, 6);
