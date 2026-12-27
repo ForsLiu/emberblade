@@ -6,7 +6,7 @@ import { ch2Shown, lastCh1 } from '../../src/logic/chapter';
 import { game, newSave, save } from '../../src/logic/state';
 import { resultNext } from '../../src/logic/train';
 import { emptyRoster, roster } from '../../src/logic/roster';
-import { openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
+import { keepsCopy, openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { BACKUP_KEY, BAD_KEY, loadSave, OLD_SAVE_KEY, ROSTER_KEY, storeRoster, stored, writeSaveToStorage, writeSettings } from '../../src/ui/persist';
 import { TXT } from '../../src/logic/text';
 
@@ -137,4 +137,13 @@ it('v1.1.0\'s own (version 20): the 枪手, the 剑士 and the four pieces in �
   const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v20.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave();
   expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], null, null, null, null]);
   expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(4); expect(roster.data.slots.map((s) => s?.bar)).toEqual(was.slots.map((s: { bar: unknown } | null) => s?.bar));
+});
+
+it('BACKLOG 248\'s own (version 22): the 魔法师 who has cleared 黑泥洼 and 旧矿坑 at Lv9 has 引星, 扫光 and 引力井 taught, the new one nothing (BACKLOG 249)', () => {
+  const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v22.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave();
+  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared, s.bag.length])).toEqual([['mage', 1, 0, 1], ['mage', 9, 2, 9], null, null, null, null]); const [a, b] = roster.data.slots;
+  expect([a!.bar.filter(Boolean), a!.fresh]).toEqual([['gust', 'blink'], []]); expect(b!.bar.filter(Boolean)).toEqual(['gust', 'blink', 'starcall', 'ray', 'gravity']); expect(b!.fresh).toEqual(['starcall', 'ray', 'gravity']);
+  for (const [i, s] of [a!, b!].entries()) expect({ ...s, bar: 0, fresh: 0 }).toEqual({ ...was.slots[i], bar: 0, fresh: 0 }); // the rest as it was
+  const one = (o: object): unknown => { const s = { cls: 'mage', lv: 1, cleared: 0, bar: ['gust', 'blink', null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 22).slots as { fresh: string[] }[])[0].fresh; };
+  expect(keepsCopy(22)).toBe(false); expect(one({ cleared: 5, lv: 20 })).toEqual(['starcall', 'ray', 'gravity', 'slit']); expect(one({ cls: 'gunner', cleared: 5, lv: 20 })).toEqual([]);
 });

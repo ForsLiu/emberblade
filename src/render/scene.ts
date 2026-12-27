@@ -2,6 +2,8 @@
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt } from './mage';
+import { drawnIn } from '../logic/arcane';
+import { drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
 import { drawEmbers } from './boonGun';
 import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
@@ -103,10 +105,11 @@ function drawEnt(e: Actor, cam: number): void {
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
+  const pulled = e.kind === 'hero' ? 0 : drawnIn(e); if (pulled) { g.save(); g.translate(sx, sy); g.scale(1 + 0.22 * pulled, 1 - 0.08 * pulled); g.translate(-sx, -sy); } // 引力井 (BACKLOG 249)
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
-  draw(sx, sy);
+  draw(sx, sy); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
   drawing.now = null;
@@ -133,6 +136,8 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
   else if (p.k === 'bolt') drawBolt(p, cam); // the 魔法师's (BACKLOG 247)
+  else if (p.k === 'star') drawStarFall(p, cam); // 引星, 空间切割 (BACKLOG 249); the well lies on the floor
+  else if (p.k === 'slit') drawSlit(p, cam);
   else if (p.k === 'grenade') drawGrenade(p, sx);
   else if (p.k === 'mortar') drawMortar(p, cam);
   else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
@@ -174,7 +179,7 @@ function drawFloorFx(cam: number): void {
   drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
-  for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam);
+  for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam); else if (p.k === 'star') drawStarMark(p, cam); else if (p.k === 'pit') drawPit(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 /** Parts this far off the picture (px) are not drawn: none is wider. */
@@ -273,7 +278,7 @@ export function render(): void {
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawRay(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

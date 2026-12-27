@@ -25,9 +25,11 @@ const ch1Unseen = (s: Stored): Stored => (s.finished === true && !(typeof s.clea
 type New = { k: string; lv?: number; cleared?: number };
 const NEW_204: readonly New[] = [{ k: 'grenade', cleared: 1 }, { k: 'fanfire', cleared: 2 }, { k: 'spinKick', lv: 9 }, { k: 'hover', cleared: 5 }];
 const NEW_205: readonly New[] = [{ k: 'bigShot', lv: 3 }, { k: 'windup', lv: 6 }, { k: 'flamer', cleared: 3 }, { k: 'turret', cleared: 4 }];
-/** 补学 (SPEC M8 4.): what a 枪手 would have learned already goes into the first empty slots (a full bar: only the skill page has it) and into `fresh`. */
-function taught(s: Stored, news: readonly New[]): Stored {
-  if (s.cls !== 'gunner') return {};
+/** What the 魔法师's skills are learned by as each is made (SPEC M9 6.). */
+const NEW_249: readonly New[] = [{ k: 'starcall', cleared: 1 }, { k: 'ray', cleared: 2 }, { k: 'gravity', lv: 9 }, { k: 'slit', cleared: 5 }];
+/** 补学 (SPEC M8 4.): what a hero of class `cls` would have learned already goes into the first empty slots (a full bar: only the skill page has it) and into `fresh`. */
+function taught(s: Stored, news: readonly New[], cls = 'gunner'): Stored {
+  if (s.cls !== cls) return {};
   const n = (v: unknown): number => (typeof v === 'number' ? v : 0), ks = news.filter((x) => n(s.cleared) >= (x.cleared ?? 0) && n(s.lv) >= (x.lv ?? 0)).map((x) => x.k);
   const bar = Array.isArray(s.bar) ? [...(s.bar as unknown[])] : null, fresh = Array.isArray(s.fresh) ? [...(s.fresh as unknown[])] : null;
   for (const k of ks) { if (fresh && !fresh.includes(k)) fresh.push(k); const i = bar && !bar.includes(k) ? bar.indexOf(null) : -1; if (i >= 0) bar![i] = k; }
@@ -58,10 +60,11 @@ export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => ({ ...r, stash: [], rev: 0 }), // 19 → 20: 公会仓库, and the count of writes that tells two pages apart (BACKLOG 226)
   (r) => r, // 20 → 21: only the number: 气浪, 闪现 (BACKLOG 247; no 魔法师 can be made yet)
   (r) => r, // 21 → 22: only the number: the 魔法师, 31 法杖 (BACKLOG 248)
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_249, 'mage') } : s)) }), // 22 → 23: 引星, 扫光, 引力井, 空间切割 (BACKLOG 249)
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept; nor 19 → 20, which stores something new. */
-const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

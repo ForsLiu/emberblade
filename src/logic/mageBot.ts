@@ -11,6 +11,7 @@ import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
 import { bossMove, bossWarning, windLeft } from './boss';
+import { crowdSpot } from './arcane';
 import { blastZone, inEllipse, inLane } from './zones';
 import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
@@ -24,10 +25,23 @@ const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return
 /** 气浪 reaches `t` from where the hero stands, facing it. */
 const gustAt = (h: Hero, t: Mon, dir: number): boolean => { const q = W.D.skills.gust; return (t.x - h.x) * dir - t.w / 2 <= q.bot!.reach && Math.abs(t.y - h.y) <= q.hits![0].box[2] - 4; };
 
-/** The skill to use now, for both bots; null: none. */
+/** 引星 or 引力井 `k` would take in `crowd` (a boss or an elite counts as that many; the well does not draw a boss). */
+function crowdPays(h: Hero, k: 'starcall' | 'gravity'): boolean {
+  const s = W.D.skills[k], R = (s.star ?? s.pit)!, c = crowdSpot(h, R, R.r * 0.8, R.r * R.yScale * 0.8); return c.n >= s.bot!.crowd || (k === 'starcall' && c.big > 0);
+}
+/** Somebody in the row, their near edge from `lo` to `hi` px in front. */
+const inRow = (h: Hero, lo: number, hi: number, depth: number): boolean => W.ents.some((e) => { const d = (e.x - h.x) * h.face; return !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && d - e.w / 2 >= lo && d - e.w / 2 <= hi; });
+/** The skill to use now, for both bots; null: none. The well first, the others into the heap it makes (BACKLOG 249). */
 export function magePick(h: Hero): SkillKey | null {
-  if (!cfg() || h.dead || h.z > 0 || !ready(h, 'gust')) return null;
-  return W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && gustAt(h, e, h.face)) ? 'gust' : null;
+  if (!cfg() || h.dead || h.z > 0) return null; const S = W.D.skills;
+  if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity';
+  if (ready(h, 'starcall') && crowdPays(h, 'starcall')) return 'starcall';
+  if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
+  if (gustPays(h)) return 'gust';
+  return ready(h, 'ray') && inRow(h, 0, S.ray.bot!.to, 8) ? 'ray' : null;
+}
+function gustPays(h: Hero): boolean {
+  return ready(h, 'gust') && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && gustAt(h, e, h.face));
 }
 
 /** What is about to strike the hero where they stand, and in how many s; `key` lasts as long as that blow does. */
@@ -83,6 +97,7 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   if (t.kind === 'prop') { if (edge > B.prop || Math.abs(dy) > B.line) steer(edge > B.prop ? dx : 0, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; } return true; }
   if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > B.stand ? dx : 0, dy, edge > B.far); return true; }
   const gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }
+  const k = free && h.face === dir ? magePick(h) : null; if (k) { act(k, dir); return true; } // BACKLOG 249
   // up to it with 气浪 at hand, or the crystal full; else a little way off
   if (edge > (gust ? W.D.skills.gust.bot!.reach - 8 : B.stand) || h.face !== dir) inp.ax = dir;
   weave(h, dy);
@@ -101,5 +116,7 @@ export const mageBig = (b: Mon): number | null => { const B = cfg(); return B &&
 /** A heavy blow now: 气浪 if it reaches, else on with 普攻 to the third. */
 export function mageHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
-  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
+  const S = W.D.skills.starcall.star!, far = t ? (t.x - h.x) * dir : 0;
+  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
+  else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }

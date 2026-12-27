@@ -33,7 +33,7 @@ export function heroSpeeds(key?: string | null): Speeds {
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
-type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; blink?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
+type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; blink?: { t: number }; star?: { t: number }; pit?: { t: number }; slit?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
 
 /**
  * 出手: the first moment a skill strikes or takes effect (the earliest of hits, multi-hit start, wave, circle, cut,
@@ -41,33 +41,33 @@ type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?
  */
 export function castAt(d: Timed): number {
   if (d.hop) return 0;
-  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.star?.t, d.pit?.t, d.slit?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
   const ok = ts.filter((t): t is number => t !== undefined);
   return ok.length ? Math.min(...ok) : 0;
 }
 
 /**
  * How fast move `key` (data `d`) runs `t` s into it: the attack chain at 1 + attack speed the whole way; a skill at
- * 1 + cast speed before 出手, then 1 + attack speed if it is marked `aspd`, else 1; 后跳, 前滚翻: 1.
+ * 1 + cast speed before 出手, then 1 + attack speed if it is marked `aspd`, 1 + cast speed still if `cspd` (扫光), else 1; 后跳, 前滚翻: 1.
  */
 export function clockRate(key: string | null | undefined, d: Timed, t: number, sp: Speeds): number {
   if (onAspd(key)) return 1 + sp.aspd;
   if (!key || !isSkillKey(key)) return 1;
   if (t < castAt(d)) return 1 + sp.cspd;
-  return d.aspd ? 1 + sp.aspd : 1;
+  return d.aspd ? 1 + sp.aspd : d.cspd ? (1 + sp.cspd) * crystalCast(key) : 1; // (a full 水晶 hurries only what comes before)
 }
 /** The fastest the clock of `key` (data `d`) gets: how many steps logic/hero.ts splits a frame into, so no moment is skipped. */
 export function topRate(key: string | null | undefined, d: Timed, sp: Speeds): number {
   if (onAspd(key)) return 1 + sp.aspd;
   if (!key || !isSkillKey(key)) return 1;
-  return Math.max(castAt(d) > 0 ? 1 + sp.cspd : 1, d.aspd ? 1 + sp.aspd : 1);
+  return Math.max(castAt(d) > 0 ? 1 + sp.cspd : 1, d.aspd ? 1 + sp.aspd : d.cspd ? 1 + sp.cspd : 1);
 }
 
 /** Real seconds from the start of move `key` until `t` s of its own clock (the skill info's 霸体 and 无敌 seconds). */
 export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
   if (!isSkillKey(key)) return t / clockRate(key, d, 0, sp);
   const c = Math.min(t, castAt(d)), pre = 1 + sp.cspd, post = clockRate(key, d, Math.max(t, castAt(d)), sp);
-  return c / pre + Math.max(0, t - c) / post;
+  return pre === post ? t / pre : c / pre + Math.max(0, t - c) / post;
 }
 
 /** Skill range: 1 + range for any skill; the attack chain, 后跳 and 前滚翻 stay 1. */

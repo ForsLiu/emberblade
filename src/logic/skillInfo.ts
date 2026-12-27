@@ -82,6 +82,8 @@ export function multiHits(m: { from: number; to: number; every: number; once?: b
   return n;
 }
 
+/** Small blows of 引力井 before it shuts (logic/arcane.ts updatePit): the first at once. */
+export const pitTicks = (p: { time: number; every: number }): number => Math.ceil(p.time / p.every - 1e-6);
 /** The data of skill `k` (BACKLOG 83: by id, whatever the branch). */
 const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) ? (W.D.skills[k] as unknown as Spec) : undefined);
 
@@ -104,7 +106,8 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
-  if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
+  if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
+  if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
   if (s.blink) add('blast', s.blink.blast.mult); // 闪现 (BACKLOG 247)
@@ -273,6 +276,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
   if (s.blink) { push(T.blinkThrough); push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
+  if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)

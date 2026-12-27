@@ -59,6 +59,7 @@ import { ammoTick } from './ammo';
 import { heatFire, heatLocks, heatTick, ventMove } from './heat';
 import { goesOn, holdStep } from './gatling';
 import { blinkStep, boltsOut, mageFx, plungeStep } from './mage';
+import { arcaneMove, rayTick } from './arcane';
 import { crystalSpend, mage, slipTick } from './crystal';
 import { barrageMove } from './barrage';
 import { shellAgain } from './cannonGear';
@@ -141,7 +142,7 @@ function heroCancel(h: Hero): void {
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots) sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
   if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); swish('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
@@ -185,6 +186,7 @@ function runMove(e: Hero, dt: number): void {
 function walkIn(e: Hero, d: MoveSpec): void {
   if (d.runs) { if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; e.vx = e.face * d.move!; e.vy = inp.ay * d.move! * 0.7; } // 双枪连射 (BACKLOG 216)
   else if (d.move) { e.vx = walkVx(e, d, inp.ax); e.vy = d.hover ? 0 : inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
+  else if (d.moveY) e.vy = inSpan([d.multi!.from, d.multi!.to], e.mt) ? inp.ay * d.moveY : 0; // 扫光 (BACKLOG 249)
   else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; if (inp.ax && (e.mkey === 'reload' || mage())) e.face = inp.ax > 0 ? 1 : -1; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;
 }
@@ -194,13 +196,13 @@ const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax 
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) { e.inv = Math.max(e.inv, 0.03); slipTick(e); }
-  boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); // 魔法师 (BACKLOG 247)
+  boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); // 魔法师 (BACKLOG 247, 249)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover)) sfx('swing'); } }
+  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage()) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam

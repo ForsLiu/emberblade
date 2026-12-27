@@ -74,9 +74,9 @@ export function resetKeys(): void { own = {}; }
 const MOVES: FixedAct[] = ['up', 'left', 'down', 'right'];
 /** The move keys `l` as words: 方向键, or the keys themselves once any of the four was changed. */
 const moves = (l: FixedAct[]): string => (MOVES.some((a) => own[a]) ? ` ${l.map((a) => keyName(mainKey(a))).join(' ')} ` : TXT.settings.arrows);
-/** `tpl` with its {动作} placeholders filled with the keys now ({移动}: all four, {左右}: two). */
+/** `tpl` with its {动作} placeholders filled with the keys now ({移动}: all four, {左右}, {上下}: two). */
 export function fillKeys(tpl: string): string {
-  const v: Record<string, string> = { 移动: moves(MOVES), 左右: moves(['left', 'right']) };
+  const v: Record<string, string> = { 移动: moves(MOVES), 左右: moves(['left', 'right']), 上下: moves(['up', 'down']) };
   for (const a of FIXED_ACTS) v[TXT.settings.acts[a]] = keyName(mainKey(a));
   return fill(tpl, v).trimStart();
 }

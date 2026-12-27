@@ -479,5 +479,28 @@
     "name": "闪现", "desc": "朝按住的方向闪出一小段。", "school": "common", "cls": "mage", "cat": "other", "from": {"start": true}, "lv": 1, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.16], "mp": 25, "cd": 5, "dur": 0.26, "cancel": 0.18,
     "blink": {"t": 0.08, "time": 0.05, "dist": 120, "deep": 40, "at": 0.14, "blast": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 60, "stun": 0.4, "stop": 0.03}}
+  },
+  "starcall": {
+    "name": "引星", "desc": "拽一颗星屑，砸在前面的敌人头上。", "school": "common", "cls": "mage", "cat": "arcane", "from": {"core": "hawk"}, "lv": 1, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 60, "cd": 9, "dur": 0.42, "cancel": 0.3, "move": 70, "lockFace": true,
+    "star": {"t": 0.14, "near": 60, "far": 240, "plain": 150, "land": 0.7, "r": 62, "yScale": 0.35, "top": 90, "mult": 2.5, "knock": 60, "lift": 240, "stun": 0.6, "stop": 0.08, "heavy": true},
+    "bot": {"crowd": 2}
+  },
+  "ray": {
+    "name": "扫光", "desc": "法杖射出一道长光。", "school": "common", "cls": "mage", "cat": "arcane", "from": {"core": "buck"}, "lv": 5, "type": "mag", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 1.2, "cancel": 1.05, "cspd": true, "moveY": 60,
+    "multi": {"from": 0.12, "to": 1.08, "every": 0.097, "box": [0, 200, 12, 0, 60], "mult": 0.46, "knock": 8, "stun": 0.3, "flash": 0.03}, "bot": {"to": 190}
+  },
+  "gravity": {
+    "name": "引力井", "abbr": "引力", "desc": "扔一口井，把周围的敌人吸到一处。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"level": 9}, "lv": 9, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 35, "cd": 8, "dur": 0.42, "cancel": 0.3,
+    "pit": {"t": 0.16, "near": 60, "far": 240, "plain": 130, "time": 1.4, "r": 90, "yScale": 0.35, "speed": 160, "elite": 0.5, "every": 0.35, "hit": {"mult": 0.22, "knock": 1, "stun": 0.4, "stop": 0},
+      "blast": {"r": 50, "yScale": 0.35, "top": 60, "mult": 1.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.05}},
+    "bot": {"crowd": 2}
+  },
+  "slit": {
+    "name": "空间切割", "abbr": "切割", "desc": "隔空划一道线，慢半拍裂开。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "baul"}, "lv": 17, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3,
+    "slit": {"t": 0.1, "after": 0.3, "box": [40, 260, 14, 0, 60], "mult": 2.2, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 40, "to": 250}
   }
 }

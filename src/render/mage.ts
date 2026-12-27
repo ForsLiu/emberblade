@@ -52,6 +52,11 @@ export function magePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'dash') { const u = ease(t, 0.04, 0.18); p.crouch = 7 - 4 * ease(t, 0.26, 0.42); p.lean = 6; p.arm = 2.5 - 2.0 * u; p.legA = 9; p.legB = -8; }
   else if (k === 'air') { p.arm = 1.45; p.lean = 1; if (h.slammed) { p.crouch = Math.round(8 * (1 - ease(t, 0.25, 0.4))); p.legA = 6; p.legB = -5; } else { p.legA = 1; p.legB = -1; p.liftA = 2; p.liftB = 3; } }
   else if (k === 'gust') { const w = ease(t, 0, 0.06), u = ease(t, 0.07, 0.15); p.lean = -2 * w + 5 * u; p.crouch = 3 * w - 3 * u; p.arm = 0.95 + 1.5 * w - 4.1 * u; p.legA = 6; p.legB = -6; } // the butt up from the floor
+  // 引星: the free hand up, then a pull down like a bell rope's; 扫光: the staff level at the hip, pushed back by it; 引力井: thrown from the wrist; 空间切割: one straight line up, held
+  else if (k === 'starcall') { const w = ease(t, 0, 0.09), u = ease(t, 0.11, 0.18), b = ease(t, 0.28, 0.42); p.lean = -2 * w + 4 * u - 2 * b; p.crouch = 6 * u - 5 * b; p.arm = -1.1 - 0.5 * w + 2.1 * u - 0.6 * b; legs(); }
+  else if (k === 'ray') { const u = ease(t, 0.02, 0.1), b = ease(t, 1.08, 1.18), s = t > 0.12 && t < 1.08 ? Math.sin(game.atime * 40) * 0.6 : 0; p.arm = -0.95 + 0.92 * u - 0.8 * b; p.lean = -3 * u + 3 * b + s; p.crouch = 3 * u - 3 * b; p.legA = 8; p.legB = -7; }
+  else if (k === 'gravity') { const w = ease(t, 0, 0.1), u = ease(t, 0.12, 0.18), b = ease(t, 0.24, 0.42); p.lean = -2 * w + 6 * u - 3 * b; p.arm = -1.1 + 0.4 * w - 0.5 * u; p.twist = -0.4 * w + 0.9 * u - 0.5 * b; p.legA = 6; p.legB = -5; }
+  else if (k === 'slit') { const u = ease(t, 0.05, 0.11), b = ease(t, 0.38, 0.44); p.arm = 1.35 - 2.5 * u + 0.2 * b; p.lean = 2 * u; p.legA = 6; p.legB = -6; }
   else if (k === 'blink') { p.arm = 0; p.lean = 5; p.legA = 7; p.legB = -8; }
 }
 

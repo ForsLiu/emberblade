@@ -328,6 +328,27 @@
     ] },
     "blink": { "gap": 0.1, "parts": [
       {"noise": [0.1, 4200, 900, 0.18], "filter": "bandpass", "q": 1.6, "at": 0}, {"tone": [1760, 660, 0.1, 0.07], "wave": "sine", "at": 0}
+    ] },
+    "starfall": { "gap": 0.1, "parts": [
+      {"tone": [2400, 520, 0.54, 0.08], "wave": "sine", "at": 0}, {"tone": [2424, 530, 0.54, 0.05], "wave": "sine", "at": 0.01}
+    ] },
+    "starhit": { "gap": 0.08, "parts": [
+      {"tone": [120, 42, 0.32, 0.36], "wave": "triangle", "at": 0}, {"noise": [0.24, 900, 160, 0.3], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [1568, 1568, 0.3, 0.04], "wave": "sine", "at": 0.02}
+    ] },
+    "ray": { "gap": 0.05, "scale": [1, 1.12, 1.26, 1.41, 1.59], "parts": [
+      {"tone": [392, 392, 0.17, 0.07], "wave": "triangle", "at": 0}, {"tone": [788, 788, 0.17, 0.04], "wave": "sine", "at": 0}
+    ] },
+    "pit": { "gap": 0.1, "rev": true, "parts": [
+      {"tone": [130, 48, 0.8, 0.26], "wave": "triangle", "at": 0}, {"noise": [0.7, 500, 120, 0.14], "filter": "lowpass", "q": 1, "at": 0}
+    ] },
+    "pitShut": { "gap": 0.1, "parts": [
+      {"tone": [180, 40, 0.24, 0.3], "wave": "triangle", "at": 0}, {"noise": [0.16, 1200, 240, 0.2], "filter": "lowpass", "q": 1, "at": 0}
+    ] },
+    "slit": { "gap": 0.1, "parts": [
+      {"tone": [2960, 3100, 0.14, 0.05], "wave": "sine", "at": 0}
+    ] },
+    "slitOpen": { "gap": 0.1, "parts": [
+      {"noise": [0.12, 5200, 1400, 0.24], "filter": "bandpass", "q": 1.2, "at": 0}, {"tone": [1480, 370, 0.14, 0.09], "wave": "sine", "at": 0}
     ] }
   }
 }

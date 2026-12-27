@@ -183,6 +183,7 @@
     "debug.spec.ts",
     "mage246.spec.ts",
     "mage247.spec.ts",
-    "mage248.spec.ts"
+    "mage248.spec.ts",
+    "mage249.spec.ts"
   ]
 }
