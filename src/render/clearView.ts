@@ -135,6 +135,7 @@ export function crowd<T extends Piled>(all: readonly T[], size: (q: T) => readon
 const EASE = 0.15, eased = new WeakMap<object, { at: number; k: number }>();
 /** How solid `q` is drawn now, stepping back or not. */
 export function stepBack(q: object, back: boolean): number {
+  if (dbg.noClear) return 1;
   const to = back ? W.D.view.clear.own : 1, t = game.atime, l = eased.get(q), step = l ? Math.max(0, t - l.at) / EASE * (1 - W.D.view.clear.own) : 1;
   const k = !l ? to : l.k < to ? Math.min(to, l.k + step) : Math.max(to, l.k - step); eased.set(q, { at: t, k }); return k;
 }
