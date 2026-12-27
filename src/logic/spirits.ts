@@ -182,7 +182,7 @@ export function spiritTick(h: Hero, dt: number): void {
     q.target = m; if (q.M.blows && blowsNow() - q.blows >= q.M.blows) { q.blows += q.M.blows; q.due = true; } // one owed at a time
     if (tradedWith(q)) return; if (q.fall) { falling(q, dt); return; } if (q.act) { acting(q, h, dt); return; }
     const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
-    if (q.M.kind === 'golem') return; const to = sentAt(q); if (q.M.high) flutter(q, to ?? m, dt);
+    if (q.M.kind === 'golem') return; const to = sentAt(q) ?? (q.again ? m : null); /* a blow asked of it: straight there */ if (q.M.high) flutter(q, to ?? m, dt);
     if (to) { q.rest = false; walk(q, { x: clamp(to.x + (Math.sign(q.x - to.x) || -h.face) * (to.w / 2 + Math.min(q.M.stand, q.M.reach * q.big - 10)), WALL, ROOM.w - WALL), y: to.y }, dt); return; }
     walk(q, place(q, m ? k : i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });

@@ -69,7 +69,7 @@ describe('觉醒技 data (BACKLOG 113)', () => {
     const o = DEFAULT_DATA.skillbar.order;
     expect(o.indexOf('bloodStar')).toBe(o.indexOf('guillotine') + 1); expect(o.indexOf('commander')).toBe(o.indexOf('plagueCircle') + 1); expect(o.indexOf('swordField')).toBe(o.indexOf('wheel') + 1);
     // every skill with `awaken` has `unleash` and the other way round
-    for (const [k, s] of Object.entries(S)) expect(!!s.awaken, k).toBe(!!s.unleash);
+    for (const [k, s] of Object.entries(S)) if (k !== 'resonate' /* 星灵: BACKLOG 264 */) expect(!!s.awaken, k).toBe(!!s.unleash);
   });
 });
 

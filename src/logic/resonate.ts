@@ -12,7 +12,7 @@ import { skillSpec } from './branch';
 import { hitTarget } from './combat';
 import { foe, striking } from './machines';
 import { mergedFrom } from './numMerge';
-import { bonded, bondCore, heldSum, linesNow, linesOver } from './bond';
+import { bonded, bondCore, heldSum, linesNow, linesOver, piecesOver } from './bond';
 import { spiritsAgain, spiritsPart, type Spirit } from './spirits';
 import type { SkillSpec } from './data';
 import type { Attacker, Hero, Mon } from './types';
@@ -21,14 +21,15 @@ export type Net = NonNullable<NonNullable<SkillSpec['awaken']>['resonate']>;
 type End = Hero | Spirit;
 type Pt = { x: number; y: number };
 
-/** `flare`: when the net flared last; `pull`: whom it drew in on, when, and from where (the drawing). */
-const S = { state: null as Awake | null, at: -Infinity, flare: -Infinity, pull: null as { m: Mon; at: number; from: Pt[] } | null };
+/** `over`: when the state was over; `flare`: when the net flared last, `lit`: the pieces somebody was on; `pull`: whom it drew in on, when, and from where (the drawing). */
+const S = { state: null as Awake | null, at: -Infinity, over: -Infinity, flare: -Infinity, lit: [] as { a: End; b: End; u: number }[], pull: null as { m: Mon; at: number; from: Pt[] } | null };
 /** A new run, 一键复位, another branch or class. */
-export function resetResonate(): void { Object.assign(S, { state: null, at: -Infinity, flare: -Infinity, pull: null }); }
+export function resetResonate(): void { Object.assign(S, { state: null, at: -Infinity, over: -Infinity, flare: -Infinity, lit: [], pull: null }); }
 /** A new room: what was seen stays in the last one. */
 export function resonateLeaves(): void { S.pull = null; S.flare = -Infinity; }
 /** For the drawing. */
 export const resonateSeen = (): Readonly<typeof S> => S;
+export const litNow = (): readonly { a: End; b: End; u: number }[] => S.lit;
 
 /** The state's data while it is on, else null. */
 export const netNow = (): Net | null => { const a = awakeNow(), s = a && skillSpec(a.key); return s && s.school === save.branch && bondCore() ? s.awaken?.resonate ?? null : null; };
@@ -57,8 +58,8 @@ export function netWays(h: Hero, all: readonly Spirit[], near: number): [End, En
 /** The hero used skill `k` (logic/hero.ts). */
 export function resonateReact(h: Hero, k: string): void {
   const N = netNow(); if (!N || skillSpec(k)?.awaken || !bonded().length) return; recordReact(k); spiritsAgain(N.again, N.wait);
-  S.flare = game.atime; sfx('netFlare'); const key = awakeNow()!.key, C = bondCore()!, L = linesNow(), seen = game.focus;
-  striking(() => mergedFrom(key, () => { for (const m of [...W.ents]) if (foe(m) && m.z < C.top && linesOver(m, 1, L) > 0) { hitTarget(h, m, N.flare, h.x, key, h.cast); burst(m.x, m.y, m.z + 16, 3, LEAF, 80, 0.25, 2); } }));
+  S.flare = game.atime; S.lit = []; sfx('netFlare'); const key = awakeNow()!.key, C = bondCore()!, L = linesNow(), seen = game.focus;
+  striking(() => mergedFrom(key, () => { for (const m of [...W.ents]) if (foe(m) && m.z < C.top && linesOver(m, 1, L) > 0) { S.lit.push(...piecesOver(m, L).slice(0, 3)); hitTarget(h, m, N.flare, h.x, key, h.cast); burst(m.x, m.y, m.z + 16, 3, LEAF, 80, 0.25, 2); } }));
   if (seen && !seen.dead) game.focus = seen;
 }
 /** A 完美格挡 stopped a hit from `by` (combat.hitTarget). Nobody known (a bullet's): nothing. */
@@ -68,10 +69,10 @@ export function resonateGuard(by: Attacker): void {
   spiritsAgain(1, N.wait, (q) => near.includes(q), m); striking(() => mergedFrom(key, () => hitTarget(h, m, N.guard.hit, h.x, key, h.cast))); burst(m.x, m.y, m.z + m.h * 0.5, 12, LEAF, 130, 0.35, 3); shake(3); sfx('netPull'); recordReact('guard');
 }
 
-/** Each step, whatever the hero is at (logic/hero.ts). */
+/** Each step, right after the state's own clock (logic/flow.ts). */
 export function resonateTick(h: Hero): void {
   const a = netNow() ? awakeNow() : null; if (h.dead) { resetResonate(); return; }
   if (a && S.state !== a) { S.state = a; S.at = game.atime; sfx('resonate'); for (const q of bonded()) burst(q.x, q.y, q.z + 10, 5, LEAF, 60, 0.4, 2); }
-  else if (!a && S.state) { S.state = null; S.pull = null; while (heldSum() > 1 + 1e-9 && spiritsPart()); }
+  else if (!a && S.state) { S.state = null; S.over = game.atime; S.pull = null; while (heldSum() > 1 + 1e-9 && spiritsPart()); }
 }
 const LEAF = '#3fcf6e';

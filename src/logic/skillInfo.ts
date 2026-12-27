@@ -41,6 +41,7 @@ import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
 import { rainRounds } from './chamber';
 import { stormWaves } from './orbs';
+import { netNow } from './resonate';
 import { machinesOut } from './machines';
 import { burns } from './cannonGear';
 import { springK } from './clockGear';
@@ -66,7 +67,7 @@ type Timed = { mult?: number; t: number };
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm'] };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle'] };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate'] };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -135,6 +136,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const co = s.unleash?.colossus; if (co) add('colossus', punchMult(co, colossusNow()?.n ?? machinesOut().filter((q) => q.M.kind !== 'windup').length)); // 总装巨像: of as many as are out now
   const db = s.awaken?.chamber; if (db) { add('extra', db.extra.mult, db.extra.n); add('bullet', db.ring.mult, db.ring.n); add('blast', db.glue.blast.mult); } // 双弹舱 (BACKLOG 220)
   const rn = s.unleash?.rain; if (rn) add('rain', rn.hit.mult, rainRounds(rn)); // 弹雨: as many rounds as it would be now
+  if (s.awaken?.resonate) { add('netFlare', s.awaken.resonate.flare.mult); add('netPull', s.awaken.resonate.guard.hit.mult); } // 共鸣核心 (BACKLOG 263)
   if (s.awaken?.cycle) add('orb', s.awaken.cycle.hit.mult); const sm = s.unleash?.storm; if (sm) add('storm', sm.hit.mult, stormWaves(sm)); // 元素轮转, 元素天灾 (BACKLOG 262): as many waves as with the orbs about him now
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
@@ -294,7 +296,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.halt) { push(fill(T.haltBook, { 秒: num(s.halt.book), 百分比: num((s.halt.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
   if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
-  if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); push(fill(T.chordBack, { 秒: num(s.chord.off) })); push(T.tradeNone); } // BACKLOG 260
+  if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
   if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
@@ -362,7 +364,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
   const free = mine && trialFree(k), mp = free ? 0 : mine ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
   if (mp) push(fill(s.hold ? T.holdMp : T.mp, { 数字: mp }), 'mp');
-  if (s.spirit && b === data.school) push(fill(T.held, { 百分比: num(s.spirit.hold * 100) }), 'mp'); // 立约 (BACKLOG 253)
+  if (s.spirit && b === data.school && !(mine && netNow())) push(fill(T.held, { 百分比: num(s.spirit.hold * 100) }), 'mp'); // 立约 (BACKLOG 253)
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
   const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);

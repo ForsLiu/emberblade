@@ -2,7 +2,8 @@
 // in the ring of a tuning fork; a cord of light round the left wrist, where the lines begin, dark while no 精灵 is with him. And on the
 // HUD the 精灵 by his side and the part of the MP bar they hold.
 import { game } from '../logic/state';
-import { bonded, heldShare, nextOut } from '../logic/bond';
+import { bonded, heldShare, heldSum, nextOut } from '../logic/bond';
+import { netNow, resonateSeen } from '../logic/resonate';
 import { bitmap, type Ramp } from './figure';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
@@ -49,11 +50,11 @@ export function drawSpiritsHud(x: number, y: number): { n: number; shown: number
 }
 /** The part of the MP bar (logical px) the 精灵 hold: emerald hatching, from the right end on. */
 export function drawHeld(x: number, y: number, w: number, h: number): void {
-  const s = heldShare(); if (!s) return; const W0 = w * s, x0 = x + w - W0;
-  cx.save(); cx.beginPath(); cx.rect(x0 * S, y * S, W0 * S, h * S); cx.clip(); cx.fillStyle = '#143522'; cx.fillRect(x0 * S, y * S, W0 * S, h * S);
+  const t = game.atime - resonateSeen().at, melt = netNow() && t < 0.6 ? 1 - t / 0.6 : 1, s = heldShare() || (melt < 1 ? Math.min(1, heldSum()) : 0); if (!s) return; const W0 = w * s, x0 = x + w - W0;
+  cx.save(); cx.globalAlpha *= melt; /* 共鸣核心: it melts away */ cx.beginPath(); cx.rect(x0 * S, y * S, W0 * S, h * S); cx.clip(); cx.fillStyle = '#143522'; cx.fillRect(x0 * S, y * S, W0 * S, h * S);
   cx.strokeStyle = LEAF; cx.lineWidth = 0.9 * S; cx.beginPath(); for (let u = x0 - h; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke();
   const G = w * Math.min(s, bonded().reduce((n, q) => n + (q.M.kind === 'golem' ? q.M.hold : 0), 0)); if (G > 0) { cx.beginPath(); cx.rect((x + w - G) * S, y * S, G * S, h * S); cx.clip(); cx.beginPath(); for (let u = x0 - h + 1.5; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke(); } // 石魔像's share twice as dense (BACKLOG 260)
-  cx.restore();
+  cx.restore(); if (melt < 1) return;
   cx.fillStyle = LEAF_LT; cx.fillRect(x0 * S, y * S, Math.max(1, 0.4 * S), h * S);
 }
 /** The portrait (docs/ART.md 对话头像): a leaf behind the ear, half a 火蜥蜴 looking out by the neck. */

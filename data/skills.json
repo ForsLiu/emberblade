@@ -552,14 +552,6 @@
       "t": 0.35, "fall": 0.25, "every": 0.6, "waves": 3, "per": 3, "hit": {"mult": 8, "knock": 20, "stun": 0.4, "stop": 0.08}}},
     "bot": {"near": 240, "crowd": 3, "orbs": 3, "left": 5}
   },
-  "resonate": {
-    "name": "共鸣核心", "abbr": "核心", "desc": "你的精灵都不占魔力了。", "school": "summon", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
-    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
-    "awaken": {"time": 25, "resonate": {
-      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.6, "wait": 1, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
-      "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
-    "bot": {"near": 240, "crowd": 3}
-  },
   "salamander": {
     "name": "火蜥蜴", "abbr": "蜥蜴", "desc": "召一只火蜥蜴，跟着你咬人。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"level": 6}, "lv": 6, "type": "mag", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 8, "dur": 0.42, "cancel": 0.3,
@@ -599,6 +591,14 @@
     "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
     "chord": {"t": 0.2, "more": 0.4, "again": 2, "wait": 1, "off": 1, "top": 60, "mult": 3.6, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
     "bot": {"crowd": 2}
+  },
+  "resonate": {
+    "name": "共鸣核心", "abbr": "核心", "desc": "你的精灵都不占魔力了。", "school": "summon", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "resonate": {
+      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.6, "wait": 1.5, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
+      "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
+    "bot": {"near": 240, "crowd": 3}
   },
   "halt": {
     "name": "时停", "desc": "身前的敌人停住，伤害先记账。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"master": "cyrus"}, "lv": 20, "type": "mag", "ways": ["direct"],

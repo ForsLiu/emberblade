@@ -3,7 +3,7 @@
 // rolls through it as it lands (擦过去). Any other class: every function here says no, and draws no random number. Numbers: `moves.mage.bot`.
 import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
-import { bondOf, heldShare, linesOver, partner } from './bond';
+import { bonded, bondOf, heldShare, linesOver, partner } from './bond';
 import { booksNow } from './ledger';
 import { driftNow } from './drift';
 import { doorsAt, portalNow } from './portal';
@@ -22,6 +22,7 @@ import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
 import { lureAt, openPick } from './gunBot';
 import { cycleNow, lastMark, orbsNow } from './orbs';
+import { netNow, resonateCd } from './resonate';
 import { awakeNow } from './awake';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
@@ -118,20 +119,21 @@ const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null
 type BondBot = NonNullable<ReturnType<typeof bondBot>>;
 /** 召唤师 (BACKLOG 253): two 火蜥蜴 and a 冰狼 first, then whichever is ready, until `held` of the MP is held; 替身 as soon as somebody stands between him and the one he would change with. */
 function bondPick(h: Hero, B: BondBot): SkillKey | null {
+  if (openPick(h, 'resonate')) return 'resonate'; // 共鸣核心 (BACKLOG 263): in it they hold nothing, so it calls on and on
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
   if (near && heldShare() < B.held - 1e-9) {
     const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
     for (const k of ['thunderbird', 'stoneGolem'] as const) if (ready(h, k) && !bondOf(k).length && (k !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))) return k;
     const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
   if (ready(h, 'chord') && chordPays(1)) return 'chord';
-  const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd) return null; // kept for the next wind-up that can be broken off
+  const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd * resonateCd('trade')) return null; // kept for the next wind-up that can be broken off
   return tradePays(h, B) ? 'trade' : null;
 }
 /** 共鸣爆发 would strike as many as it is worth, or somebody big (BACKLOG 260). */
 function chordPays(big: number): boolean { const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && linesOver(e) > 0); return on.length >= W.D.skills.chord.bot!.crowd || on.filter((e) => tierOf(e) !== 'mob').length >= big; }
 function tradePays(h: Hero, B: BondBot, t?: Mon): boolean {
   const q = ready(h, 'trade') ? partner(h) : null; if (!q || Math.abs(q.x - h.x) < B.trade) return false;
-  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale; });
+  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && ((netNow() && linesOver(e) > 0) /* 共鸣核心: the whole net */ || u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale); });
 }
 /** The side of whom he fights he means to be on, and since when: he runs to and fro past it, so the lines sweep. */
 let ground = { side: 1, at: -Infinity };
@@ -195,7 +197,7 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   const k = free && h.face === dir ? magePick(h) : null; if (k) { act(k, dir); return true; } // BACKLOG 249
   // 奇术师 (BACKLOG 254): the well thrown and nothing more to put into it, he goes `out` px farther off, never with his back to a wall
   const out = save.branch && W.D.branches[save.branch].bot?.out; if (out && t.kind !== 'boss' && edge < stand + out && W.projs.some((p) => p.k === 'pit' && !p.past && !p.dead) && h.x - dir * out > 24 && h.x - dir * out < ROOM.w - 24) { steer(-dx, 0, true); return true; }
-  const bond = bondBot(); if (bond && heldShare() > 0) {
+  const bond = bondBot(); if (bond && bonded().length) {
     if (game.atime - ground.at >= bond.side || ground.at > game.atime) ground = { side: Math.sign(dx) || h.face, at: game.atime };
     const x = t.x + ground.side * (t.w / 2 + bond.off); if ((h.x - t.x) * ground.side < t.w / 2 + bond.off / 2 && x > 24 && x < ROOM.w - 24) { steer(x - h.x, 0, true); weave(h, dy); return true; }
   }

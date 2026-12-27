@@ -2,17 +2,16 @@
 // kind, sagging a little, straight as he runs; the piece that sweeps somebody a bright ear-of-wheat blade; dark while he strikes nobody, dashed
 // where it is slack. 替身: he is a streak of green on the way, then the line stands tight for a moment, a leaf of light going out at each
 // end. The hero's side: no ink line, no cold cyan. No random number is asked for.
-import { linesNow, snapNow, tradeNow, trading, TIGHT, type Line } from '../logic/bond';
+import { BLADE, linesNow, NET, snapNow, tradeNow, trading, TIGHT, type Line } from '../logic/bond';
 import type { Spirit } from '../logic/spirits';
 import type { Hero } from '../logic/types';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g, px } from './gfx';
+import { drawNetTight } from './net';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', GOLD = '#ffd36b', DIM = '#1f6b3c';
-/** How long the piece that swept somebody is a blade of light, s. */
-const BLADE = 0.16;
 /** His left hand on the canvas as last drawn (render/heroSprite.ts), and when: the lines begin there. */
 const hand = { x: 0, y: 0, at: -1 };
 export function noteCord(u: number, v: number): void { const m = g.getTransform?.(); if (!m || m.a === undefined) return; hand.x = m.a * u + m.c * v + m.e; hand.y = m.b * u + m.d * v + m.f; hand.at = game.atime; }
@@ -55,20 +54,24 @@ function mends(pts: P[]): void {
 /** 共鸣爆发: every line jagged for an instant, then in pieces flying apart; a small star hops off each 精灵. */
 function drawSnap(cam: number): void {
   const s = snapNow(), t = game.atime - s.at; if (t < 0 || t >= PIECES || !s.ways.length) return; const A = g.globalAlpha, u = t / PIECES;
+  const wide = new Path2D(), core = new Path2D(), cross = new Path2D(), heart = new Path2D(), on = new Set<string>(); // a path a colour: a net has dozens of pieces (BACKLOG 263)
   s.ways.forEach((l) => l.slice(1).forEach((b, i) => {
-    const a = l[i], n = Math.max(3, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 13)), jag = 7 + 5 * u; let x0 = a.x - cam, y0 = a.y - 16; g.lineCap = 'butt';
+    const a = l[i], n = Math.max(3, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 13)), jag = 7 + 5 * u; let x0 = a.x - cam, y0 = a.y - 16; 
     for (let k = 1; k <= n; k++) {
       const v = k / n, side = k % 2 ? 1 : -1, x1 = a.x + (b.x - a.x) * v - cam, y1 = a.y + (b.y - a.y) * v - 12 + (k < n ? side * jag : 0), d = u * u * 26, dx = side * d * 0.5, dy = side * d - 10 * u + 34 * u * u;
-      for (const [q, c] of t < 0.06 ? [[6, LEAF], [3, '#ffffff']] as const : [[3, LEAF], [1, STAR]] as const) { g.globalAlpha = A * (1 - u * u); g.strokeStyle = c; g.lineWidth = q; g.beginPath(); g.moveTo(x0 + dx, y0 + dy); g.lineTo(x1 + dx, y1 + dy); g.stroke(); } x0 = x1; y0 = y1;
+      for (const q of [wide, core]) { q.moveTo(x0 + dx, y0 + dy); q.lineTo(x1 + dx, y1 + dy); } x0 = x1; y0 = y1;
     }
-    const h = 30 + 16 * Math.sin(Math.PI * Math.min(1, u * 1.1)), X = Math.round(b.x - cam), Y = Math.round(b.y - h); g.globalAlpha = A * (1 - u * u); px(X - 3, Y, 7, 1, GOLD); px(X, Y - 3, 1, 7, GOLD); px(X - 1, Y - 1, 3, 3, STAR);
-  })); g.globalAlpha = A;
+    const id = `${b.x} ${b.y}`; if (on.has(id)) return; on.add(id);
+    const h = 30 + 16 * Math.sin(Math.PI * Math.min(1, u * 1.1)), X = Math.round(b.x - cam), Y = Math.round(b.y - h); cross.rect(X - 3, Y, 7, 1); cross.rect(X, Y - 3, 1, 7); heart.rect(X - 1, Y - 1, 3, 3);
+  }));
+  g.lineCap = 'butt'; g.globalAlpha = A * (1 - u * u); for (const [q, w, c] of t < 0.06 ? [[wide, 6, LEAF], [core, 3, '#ffffff']] as const : [[wide, 3, LEAF], [core, 1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); }
+  g.fillStyle = GOLD; g.fill(cross); g.fillStyle = STAR; g.fill(heart); g.globalAlpha = A;
 }
 /** Over the actors. */
 export function drawBonds(cam: number): void {
   const h = W.hero; if (!h) return; const m = g.getTransform?.(), T = tradeNow();
   const from: P = hand.at === game.atime && m && m.a !== undefined ? [hand.x - m.e, hand.y - m.f] : [Math.round(h.x - cam) + h.face * 6, Math.round(h.y - h.z) - 17];
-  if (!trading(h)) for (const L of linesNow()) thread(L, cam, from); drawSnap(cam);
+  if (!trading(h)) for (const L of linesNow()) if (L.kind !== NET /* on the floor: render/net.ts */) thread(L, cam, from); drawSnap(cam); drawNetTight(cam);
   const t = T ? game.atime - T.at : -1; if (!T || t < 0 || t > 0.5) return; const A = g.globalAlpha, a: P = [T.x0 - cam, T.y0 - 16], b: P = [T.x1 - cam, T.y1 - 16];
   if (t < TIGHT) { const k = 1 - t / TIGHT; g.lineCap = 'butt'; for (const [w, c, f] of [[7, LEAF, 0.8], [4, LEAF_LT, 0.9], [2, '#ffffff', 1]] as const) { g.globalAlpha = A * f; g.strokeStyle = c; g.lineWidth = Math.max(1, w * (0.5 + 0.5 * k)); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
   const u = t / 0.5; g.globalAlpha = A * (1 - u); for (const [x, y] of [a, b]) for (let i = 0; i < 5; i++) { const q = i * 1.257 + 0.4, r = 5 + 13 * u, X = Math.round(x + Math.cos(q) * r), Y = Math.round(y + Math.sin(q) * r * 0.7 - 6 * u); px(X - 1, Y, 4, 1, LEAF); px(X, Y - 1, 2, 3, i % 2 ? LEAF_LT : GOLD); } g.globalAlpha = A;

@@ -130,7 +130,7 @@ export function partner(h: Hero): Spirit | null {
 /** Each step of 替身: he is pulled along the line, there at `t`; the 精灵 stands where he was, and whoever is on the way between takes the blow. */
 export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   const K = d.trade; if (!K) return; const T = S.trade;
-  if (T.cast !== e.cast) { const q = partner(e); if (!q) return; Object.assign(T, { cast: e.cast, q, x0: e.x, y0: e.y, x1: roomX(q.x), y1: q.y, at: -Infinity, done: false, net: [] }); q.act = null; q.z = 0; }
+  if (T.cast !== e.cast) { const q = partner(e); if (!q) return; Object.assign(T, { cast: e.cast, q, x0: e.x, y0: e.y, x1: roomX(q.x), y1: q.y, at: -Infinity, done: false, net: [] }); const N = netNow(); if (N && q.act && !q.act.done) q.again = { k: q.act.k, until: game.atime + N.wait, at: null }; /* pulled out of its blow: it still owes it (BACKLOG 263) */ q.act = null; q.z = 0; }
   if (T.done || !T.q) return; e.vx = 0; e.vy = 0;
   const u = clamp((t - K.from) / (K.t - K.from), 0, 1); e.x = T.x0 + (T.x1 - T.x0) * u; e.y = T.y0 + (T.y1 - T.y0) * u; if (t < K.t) return;
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
@@ -142,6 +142,8 @@ export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   let n = 0; for (const m of met.sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
   strikeSpots((s) => taut(s), { heavy: K.heavy, cast: e.cast, key }); burst(b.x, b.y, 16, 6, LEAF, 70, 0.4, 2); burst(a.x, a.y, 10, 6, GOLD, 60, 0.4, 2); shake(n ? 4 : 2); sfx('trade');
 }
+/** The pieces `m` is on, and how far along each (共鸣核心's flare). */
+export const piecesOver = (m: Pt & { w: number }, all: readonly Line[]): { a: End; b: End; u: number }[] => { const ys = bondCore()?.yScale ?? 1; return all.flatMap((L) => L.ways.map(([a, b]) => ({ a, b, half: L.half, ...off(a, b, m, ys) }))).filter((q) => q.d <= q.half + m.w / 2).map(({ a, b, u }) => ({ a, b, u })); };
 // ---- 共鸣爆发
 /** How they went off last, for the drawing. */
 export const snapNow = (): Readonly<typeof S.snap> => S.snap;
