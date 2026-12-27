@@ -60,6 +60,7 @@ import { heatFire, heatLocks, heatTick, ventMove } from './heat';
 import { goesOn, holdStep } from './gatling';
 import { blinkStep, boltsOut, mageFx, plungeStep } from './mage';
 import { arcaneMove, rayTick } from './arcane';
+import { hoardHolds, sweepStep, type MageMove } from './mageSets';
 import { elementMove } from './element';
 import { spiritMove, spiritTick } from './spirits';
 import { reactTick } from './reaction';
@@ -202,13 +203,15 @@ const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax 
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) { e.inv = Math.max(e.inv, 0.03); slipTick(e); }
+  if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); haltMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage()) sfx('swing'); } }
+  sweepStep(e, d, t); // 灰烬 5 件 (BACKLOG 256)
+  if (d.multi && !(d as MageMove).sweep && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage()) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam

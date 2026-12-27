@@ -305,7 +305,7 @@ export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];
 export { WAYS };
-export type { Bomblets, Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind, Stomp, Finish, Fan, Burst, Pillar, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, Back } from './gearSchema';
+export type { Bomblets, Hoard, Sweep, Trail, Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind, Stomp, Finish, Fan, Burst, Pillar, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, Back } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;

@@ -42,6 +42,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
         const t0 = await page.evaluate(() => window.__game.game.atime); await page.waitForTimeout(500);
         const dt = (await page.evaluate(() => window.__game.game.atime)) - t0; expect(dt).toBeGreaterThan(0.05); expect(dt).toBeLessThan(0.25);
         await page.screenshot({ path: `${SHOTS}/${tag}_swap_panel.png` });
+        // nothing picked, it shuts by itself after 1.2 s of real time, which a slow picture can use up: the pick is made on a panel just opened
+        await expect.poll(async () => (await st(page)).open).toBe(false); expect((await st(page)).weapon).toBe('great');
+        await key('swap'); await expect.poll(async () => (await st(page)).open).toBe(true);
       }
       if (tag === 'd') await page.keyboard.press(code); else await page.locator(`#swapPad [data-w="${id}"]`).tap();
       await expect.poll(async () => (await st(page)).weapon).toBe(id);

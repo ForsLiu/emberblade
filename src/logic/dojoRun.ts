@@ -20,6 +20,7 @@ import type { Hero, Mon } from './types';
 import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
 import { backPick, chargeNow, isCharge } from './draw';
+import { aimHoard, hoardOf } from './mageSets';
 import { endsInFinish, stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
 import { castable } from './possess';
@@ -50,7 +51,7 @@ export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
   const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
-  if (c && (isCharge(c[1]) || isHold(c[1]))) return `${c[1]}:${Number(c[2])}`;
+  if (c && (isCharge(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star)) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
   if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
@@ -86,7 +87,9 @@ const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 const fits = (r: Runner, h: Hero, p: Mon): boolean => { const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
 
 function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; }
-function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = newestCast(h); r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; press(a); }
+function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = newestCast(h); r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; aimed(a, hold); press(a); }
+/** 引星 for so long (巡夜者 5 件 on a 魔法师, BACKLOG 256); without the set it is a tap whatever is asked. */
+function aimed(a: Action, hold: number): void { const H = hold > 0 ? hoardOf(a) : null; if (H) aimHoard(Math.min(1, hold / H.full)); }
 
 /** One step of the bot (updateDojo calls it before the hero moves). */
 export function runStep(dt: number): void {
@@ -111,7 +114,7 @@ export function runStep(dt: number): void {
       // 换剑's pick is asked again every step, as the branch bots do: a pick not taken by the end of a frame goes stale
       // (swap.swapReal), and a press that came a frame early (sped up) opens the panel a frame later
       if (r.want) aimSwap(r.want);
-      r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
+      r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; aimed(r.act, r.hold); press(r.act); }
       return;
     case 'walk': {
       if (!FREE.includes(h.state)) return;

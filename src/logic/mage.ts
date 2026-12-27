@@ -11,7 +11,9 @@ import { strikable } from './props';
 import { roomX } from './physics';
 import { bigOf } from './pace';
 import { mage } from './crystal';
+import { isPillar } from './setForms';
 import { boltMark, dyeNow } from './reaction';
+import { layTrail, type MageMove } from './mageSets';
 import type { BoltSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BoltProj, Hero, Mon } from './types';
@@ -84,6 +86,8 @@ export function plungeLand(e: Hero): boolean {
 const B = { cast: -1, x: 0, y: 0, z: 0, dx: 0, dy: 0, face: 1, gone: 0, at: -Infinity, burst: false };
 /** A new run, 一键复位, another branch or class: no 闪现 under way (casts are counted from 0 again, so the last one's number may come back). */
 export function resetBlink(): void { B.cast = -1; }
+/** Another room in the middle of one: where it set off is not in here, so nothing goes off there (BACKLOG 256). */
+export function blinkLeaves(): void { B.burst = true; }
 /** 闪现, each step of a move with `blink`: off the way held (none: the way faced), the height kept; then the burst where it began. */
 export function blinkStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.blink; if (!K) return;
@@ -94,7 +98,7 @@ export function blinkStep(e: Hero, d: MoveSpec, t: number): void {
   e.vx = 0; e.vy = 0; if (e.z > 0) e.vz = 0;
   const u = clamp((t - K.t) / K.time, 0, 1); if (u > B.gone) { e.x = roomX(e.x + B.dx * (u - B.gone)); e.y = clamp(e.y + B.dy * (u - B.gone), ROOM.top, ROOM.bot); B.gone = u; }
   if (t < K.at || B.burst) return;
-  B.burst = true; const big = bigOf(e); blast({ x: B.x, y: B.y }, K.blast, { big, src: e.mkey ?? 'other', cast: e.cast });
+  B.burst = true; const big = bigOf(e), T = (d as MageMove).trail; if (T) { layTrail(e, T, B.x, B.y, big); return; } /* BACKLOG 256 */ blast({ x: B.x, y: B.y }, K.blast, { big, src: e.mkey ?? 'other', cast: e.cast });
   W.parts.push({ t: 'ringfx', x: B.x, y: B.y, z: 0, r: 4, vr: (K.blast.r * big) / 0.2, life: 0.22, max: 0.22, col: GOLD }); burst(B.x, B.y, B.z + 20, 14, STAR, 110, 0.4, 2);
 }
 /** The figure of light where the 闪现 under way began (the drawing), until it bursts; how far along the hero is. Null: none. */
@@ -103,6 +107,7 @@ export function blinkFrom(h: Hero | null): { x: number; y: number; z: number; fa
 /** What a 魔法师's blow with a box looks and sounds like as it lands (no sword's trail): 气浪's wave of light up off the floor, 杖扫's low arc. */
 export function mageFx(e: Hero, key: string | null, h: MeleeHit): void {
   if (key === 'gust') {
+    if (isPillar(e.move)) return; // 晨曦 5 件 (BACKLOG 256): the pillar is drawn on its own
     for (let i = 0; i < 16; i++) W.parts.push({ t: 'spark', x: e.x + e.face * rnd(0, h.box[1]), y: e.y + rnd(-10, 10), z: rnd(0, 6), vx: e.face * rnd(30, 110), vz: rnd(140, 300), life: 0.35, max: 0.35, size: i % 3 ? 2 : 3, col: i % 3 ? GOLD : STAR, g: 420 });
     // (the wave itself: render/staffMarks.ts)
     dust(e.x + e.face * 20, e.y, 8); shake(3); sfx('gust');

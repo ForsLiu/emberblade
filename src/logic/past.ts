@@ -38,6 +38,8 @@ function later(h: Hero, run: (q: Past) => void): void {
   if (!q) S.all.push(q = { key: h.mkey!, move: h.move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, fire: at, mt0: h.mt, last: at, deeds: [] });
   q.last = at; q.deeds.push({ at, y: h.y, run });
 }
+/** The hero's skill has just done something of its own making (a set's, BACKLOG 256): the 旧我 of that cast does `run` in his turn. */
+export const pastDoes = later;
 const weaker = <T extends HitSpec>(s: T, k: number): T => ({ ...s, mult: (s.mult ?? 1) * k, stop: 0 });
 /** 气浪 or one strike of 扫光 went out (logic/hero.ts moveStep). */
 export function pastHit(h: Hero, hit: HitSpec & { box: Box }): void {

@@ -7,6 +7,8 @@ import { clamp } from '../logic/util';
 import type { Hero, PitProj, SlitProj, StarProj } from '../logic/types';
 import { buf, frameCtx, g, px } from './gfx';
 import { drawLight } from './clearView';
+import { heldStar, starHigh, starSize } from './mageSets';
+import type { MageMove } from '../logic/mageSets';
 import { faded, pale, paleRing } from './pastFx';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', TIME = '#9b6bff', TIME_LT = '#cdb5ff', DARK = '#140c22', STONE = '#8d8496', GRASS = '#6f7a58';
@@ -21,11 +23,19 @@ export function drawStarMark(p: StarProj, cam: number): void {
 }
 /** The star itself, a fist of light with a long tail, down from the top of the picture. */
 export function drawStarFall(p: StarProj, cam: number): void {
-  if (p.down) return;
+  if (p.down) return; if (p.hung) { hungFall(p, cam); return; }
   const u = clamp(p.t / p.T, 0, 1), q = u * u, x = Math.round(p.x - cam - p.face * 46 * (1 - q)), z = 250 * (1 - q), y = Math.round(p.y - z - 6), a = g.globalAlpha;
   for (let i = 14; i > 0; i--) { const s = Math.max(1, Math.round(6 - i * 0.38)); g.globalAlpha = a * (1 - i / 15) * 0.9; px(x - p.face * i * 1.5 - (s >> 1), y - i * 6 - (s >> 1), s, 7, i < 4 ? STAR : i < 9 ? GOLD : GOLD_DK); }
   g.globalAlpha = a * 0.35; px(x - 7, y - 4, 14, 8, GOLD); px(x - 4, y - 7, 8, 14, GOLD); g.globalAlpha = a;
   px(x - 4, y - 2, 8, 5, GOLD); px(x - 2, y - 4, 5, 8, GOLD); px(x - 2, y - 2, 4, 4, '#ffffff');
+}
+
+/** Let go from overhead (巡夜者 5 件, BACKLOG 256): the rope snapped, up a little, over and down, a tail of light the way it came. */
+function hungFall(p: StarProj, cam: number): void {
+  const H = p.hung!, at = (u: number): [number, number] => [H.x + (p.x - H.x) * u - cam, H.y + (p.y - H.y) * u - starHigh(H.p) * (1 - u) - 70 * Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.05)) * (1 - u)], u = clamp(p.t / p.T, 0, 1) ** 1.6, r = starSize(H.p), a = g.globalAlpha;
+  for (let i = 9; i > 0; i--) { const [X, Y] = at(Math.max(0, u - i * 0.035)), s = Math.max(2, Math.round(r * (1.7 - i * 0.16))); g.globalAlpha = a * (1 - i / 10) * 0.8; px(X - s / 2, Y - s / 2, s, s, i < 3 ? STAR : i < 6 ? GOLD : GOLD_DK); }
+  g.globalAlpha = a; const [x, y] = at(u); heldStar(Math.round(x), Math.round(y), r, p.t);
+  if (p.t < 0.12) for (let i = 0; i < 5; i++) px(H.x - cam + p.face * (8 - i * 2) + p.t * 60 * (i % 2 ? 1 : -1), H.y - 40 - i * 4 + p.t * p.t * 900, 2, 3, i % 2 ? STAR : GOLD); // the rope in bits
 }
 
 /** The well on the floor: a hole of 12 px, a ring of 奇术紫, stones and blades of grass turning in; at the end it draws to a point. */
@@ -48,7 +58,7 @@ function pit(p: PitProj, cam: number): void {
 /** 引星 down, over whoever it struck (they stand white for a moment themselves, so its heart has a gold edge): a white core, four long points of light, then a ring flat along the floor and chips of star. */
 function starBurst(p: StarProj, cam: number): void {
   const t = p.t - p.T, u = clamp(t / FLARE, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - 8), r = p.S.r * p.big, a = g.globalAlpha, core = Math.max(0, 1 - t / 0.16);
-  const wide = r * Math.min(1, 0.3 + 1.5 * u); for (const [w, c, k] of [[7, GOLD_DK, 0.35], [4, GOLD, 0.75], [2, STAR, 1]] as const) { g.globalAlpha = a * k * (1 - u * u); hoop(x, p.y, wide, wide * p.S.yScale, c, w * (1 - 0.5 * u)); }
+  const wide = r * Math.min(1, 0.3 + 1.5 * u); for (const [w, c, k] of [[7, GOLD_DK, 0.35], [4, GOLD, 0.75], [2, STAR, 1]] as const) { g.globalAlpha = a * k * (1 - u * u); hoop(x, p.y, wide, wide * p.S.yScale, c, w * (1 - 0.5 * u) * (1 + (p.hung?.p ?? 0))); } // (gathered full: twice as thick)
   g.globalAlpha = a; if (core > 0) drawLight(t, () => {
     const R = Math.round(6 + 15 * core), q = Math.max(1, Math.round(5 * core));
     for (const [d, w, c] of [[R * 1.9, q + 4, GOLD_DK], [R * 1.75, q + 2, GOLD], [R * 1.5, q, '#ffffff']] as const) { const h = w / 2 + 1; g.fillStyle = c; g.beginPath(); g.moveTo(x - d * 1.15, y); g.lineTo(x, y - h); g.lineTo(x + d * 1.15, y); g.lineTo(x, y + h); g.closePath(); g.moveTo(x, y - d * 1.6); g.lineTo(x + h, y); g.lineTo(x, y + d * 0.4); g.lineTo(x - h, y); g.closePath(); g.fill(); } // four long points, thin at their ends
@@ -92,7 +102,7 @@ const trail: { x: number; y: number; face: number; l: number; at: number }[] = [
 const TRAIL = 0.5;
 /** 扫光: from the head of the 法杖 to the floor at its end, 6 px, white between gold; the end lags behind as the hero goes up or down, and leaves a pale trace. */
 export function drawRay(cam: number): void {
-  const h: Hero | null = W.hero, m = h?.state === 'move' && h.move?.moveY ? h.move.multi : undefined, now = game.atime, a = g.globalAlpha;
+  const h: Hero | null = W.hero, m = h?.state === 'move' && h.move?.moveY && !(h.move as MageMove).sweep ? h.move.multi : undefined, now = game.atime, a = g.globalAlpha;
   while (trail.length && (now - trail[0].at > TRAIL || trail[0].at > now)) trail.shift();
   /** `x`, `y`: where the hero stands (or stood); `end`: the row its far end is on. */
   const beam = (x: number, y: number, face: number, l: number, end: number, w: number, col: string): void => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x + face * 27 - cam, y - 20); g.lineTo(x + face * l - cam, end - 5); g.stroke(); };

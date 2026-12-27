@@ -191,6 +191,7 @@
     "mage252.spec.ts",
     "mage253.spec.ts",
     "mage254.spec.ts",
-    "mage255.spec.ts"
+    "mage255.spec.ts",
+    "mage256.spec.ts"
   ]
 }
