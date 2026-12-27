@@ -23,7 +23,7 @@ export function awakenLines(data: SkillSpec, mine = true): string[] {
   const mu = data.awaken?.muster; if (mu) for (const l of [T.musterSpring, T.musterLoose, fill(T.musterFast, { 百分比: num(mu.cd * 100, 1) }), T.musterArc, T.musterLit, T.musterSmall, T.musterGuard, T.musterColossus]) push(l); // 总动员 (BACKLOG 219)
   const db = data.awaken?.chamber; if (db) { for (const l of [T.chamberTwo, T.chamberGlue, fill(T.chamberQuick, { 百分比: num(db.quick * 100, 1) }), T.chamberRing]) push(l); push(fill(T.chamberGuard, { 个数: db.guard })); push(T.chamberRain); } // 双弹舱 (BACKLOG 220)
   const cy = data.awaken?.cycle; if (cy) for (const l of [T.cycleOrb, T.cycleThrow, fill(T.cycleCd, { 百分比: num(cy.cd * 100, 1) }), T.cycleLent, T.cycleGuard, fill(T.cycleStorm, { 个数: data.unleash?.storm?.per ?? 0 })]) push(l); // 元素轮转 (BACKLOG 262)
-  const rs = data.awaken?.resonate; if (rs) for (const l of [T.netPays, T.netPair, T.netOne, fill(T.netAgain, { 倍数: num(rs.again) }), T.netLit, fill(T.netCd, { 百分比: num(rs.cd * 100, 1) }), T.netTight, T.netGuard, T.netOver]) push(l); // 共鸣核心 (BACKLOG 263; 星灵's line: 264)
+  const rs = data.awaken?.resonate; if (rs) for (const l of [T.netPays, T.netPair, T.netOne, fill(T.netAgain, { 倍数: num(rs.again) }), T.netLit, fill(T.netCd, { 百分比: num(rs.cd * 100, 1) }), T.netTight, T.netGuard, fill(T.netOver, { 百分比: num(rs.keep * 100, 1) })]) push(l); // 共鸣核心 (BACKLOG 263; 星灵's line: 264)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

@@ -24,7 +24,7 @@ import type { Hero, Mon } from './types';
 const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', ICE = '#bcd7ff', BOLT = '#e6d98a', STONE = '#8b8794';
 /** `left`: s it still stays; `next`: s until it may strike again; `t`: s since it was called; `ran`: px it has gone (its legs); `row`: which of those about the hero (looks and place); `rest`: it is where it belongs;
  * `act`: striking at `m`, `t` s into it, `from` where it leapt off, `done`: it has struck; `prints`: where a 冰狼 last trod. */
-export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
+export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** on its way out at the end of 共鸣核心 */ parts?: true; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
 
 const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1, /** which side of `m` they keep to, and for how long the hero has been on that same side */ side: { m: null as Mon | null, dir: 1, wrong: 0 } };
 /** A new run, 一键复位, another branch or class: none. */
@@ -64,10 +64,10 @@ export function lendSpirits(h: Hero, src: SkillKey, n: number): void {
 }
 
 /** One goes: a puff of light. */
-function leaves(q: Spirit): void { burst(q.x, q.y, q.z + 8, 10, GOLD, 60, 0.45, 2); if (q.bound) { burst(q.x, q.y, q.z + 6, 6, GREEN, 60, 0.4, 2); sfx('partWays'); } }
+function leaves(q: Spirit): void { burst(q.x, q.y, q.z + 8, 10, GOLD, 60, 0.45, 2); if (q.bound || q.parts) { burst(q.x, q.y, q.z + 6, 6, GREEN, 60, 0.4, 2); sfx('partWays'); } }
 
-/** The first come of those that hold some of his MP goes (the end of 共鸣核心). False: there is none. */
-export function spiritsPart(): boolean { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) return false; leaves(o); S.all = S.all.filter((q) => q !== o); return true; }
+/** The first come of those that hold some of his MP gives it back at once and goes `wait` s later (the end of 共鸣核心). False: there is none. */
+export function spiritsPart(wait: number): boolean { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) return false; o.bound = false; o.parts = true; o.again = null; o.left = wait + 0.05; return true; }
 
 /** Whom they fight now: the one the hero's own hand struck last, for a while after. */
 function fought(h: Hero): Mon | null {

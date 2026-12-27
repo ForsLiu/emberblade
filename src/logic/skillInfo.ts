@@ -362,7 +362,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
-  const free = mine && trialFree(k), mp = free ? 0 : mine ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
+  const free = mine && trialFree(k), mp = free ? 0 : mine && !s.awaken?.resonate /* what they hold may pay: its own line says so */ ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
   if (mp) push(fill(s.hold ? T.holdMp : T.mp, { 数字: mp }), 'mp');
   if (s.spirit && b === data.school && !(mine && netNow())) push(fill(T.held, { 百分比: num(s.spirit.hold * 100) }), 'mp'); // 立约 (BACKLOG 253)
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }

@@ -596,7 +596,7 @@
     "name": "共鸣核心", "abbr": "核心", "desc": "你的精灵都不占魔力了。", "school": "summon", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "resonate": {
-      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.6, "wait": 1.5, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
+      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.6, "wait": 1.5, "keep": 0.6, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
       "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
     "bot": {"near": 240, "crowd": 3}
   },

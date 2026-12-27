@@ -52,6 +52,7 @@ function draw(L: Line, cam: number, h: Hero, A: number): void {
   const s = resonateSeen(), t = game.atime - s.at, all = bonded(), n = all.length, main = new Path2D(), thin = new Path2D(), loose = new Path2D(), pool = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), fl = (game.atime - s.flare) / FLARE, pulled = pulls(cam);
   const grown = (q: End): number => clamp((t - 0.06 - (GROW * all.indexOf(q as Spirit)) / n) / 0.1, 0, 1), web = clamp((t - GROW - 0.12) / WEB, 0, 1);
   for (const q of all) { const x = q.x - cam; pool.moveTo(x + 13, q.y); pool.ellipse(x, q.y, 13, 4, 0, 0, Math.PI * 2); }
+  for (const q of all) if (q.M.kind === 'bird' && q.z > 16) { const x = Math.round(q.x - cam); thin.moveTo(x, q.y - 14); thin.lineTo(x, q.y - q.z - 2); } // up from the floor to the bird itself
   last = L.ways.filter(([a]) => a !== h);
   for (const [ways, out] of [[L.ways, null], [L.loose, loose]] as const) for (const [a, b] of ways) {
     const mine = a === h, u = mine ? grown(b) : web; if (!u || (mine && pulled.some((q) => q.b === b))) continue; const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)); run(out ?? (mine ? main : thin), p, r, sag, 0, u);
@@ -75,7 +76,7 @@ export function drawNetTight(cam: number): void {
     const q = new Path2D(), k = new Path2D(), m = resonateSeen().pull!.m, x = Math.round(m.x - cam), y = Math.round(m.y - m.z - m.h * 0.55); for (const o of l) { q.moveTo(...o.a); q.quadraticCurveTo(...o.c, ...o.b0); }
     g.lineCap = 'round'; ink(q, LEAF, 4, A * 0.7); ink(q, LEAF_LT, 1.5, A); k.rect(x - 4, y - 2, 9, 5); k.rect(x - 2, y - 4, 5, 9); fill(k, LEAF, A); const c = new Path2D(); c.rect(x - 1, y - 1, 3, 3); fill(c, STAR, A);
   }
-  if (T?.net.length && t >= 0 && t < TIGHT) { const q = new Path2D(); for (const [a, b] of T.net) { q.moveTo(a.x - cam, a.y - 14); q.lineTo(b.x - cam, b.y - 14); } g.lineCap = 'butt'; ink(q, LEAF, 5, A * 0.7); ink(q, LEAF_LT, 2.5, A * 0.9); ink(q, '#ffffff', 1, A); }
+  if (T?.net.length && t >= 0 && t < TIGHT) { const q = new Path2D(), web = new Path2D(); for (const [a, b] of T.net) { const o = a.x === T.x1 && a.y === T.y1 ? q : web; o.moveTo(a.x - cam, a.y - 14); o.lineTo(b.x - cam, b.y - 14); } g.lineCap = 'butt'; ink(web, LEAF, 1, A * 0.45); ink(q, LEAF, 5, A * 0.7); ink(q, LEAF_LT, 2.5, A * 0.9); ink(q, '#ffffff', 1, A); }
   g.globalAlpha = A;
 }
 /** The 觉醒 icon (docs/ART.md): a grain of starlight, three threads out of it, a green dot on each; the dots light up as the net flares. */

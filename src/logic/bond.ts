@@ -157,7 +157,7 @@ export function chordMove(e: Hero, d: MoveSpec, t: number): void {
   const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < top).map((m) => ({ m, n: linesOver(m, big, all) })).filter((q) => q.n > 0).sort((a, b) => Number(breakable(b.m)) - Number(breakable(a.m)));
   met.forEach(({ m, n }, i) => { const h: HitSpec = { ...hit, mult: hit.mult! + more * (n - 1), ...(i ? { stop: 0 } : {}) }; hitTarget(e, m, h, e.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8 + n * 2, LEAF, 140, 0.35, 3); });
   strikeSpots((s) => linesOver(s, big, all) > 0, { heavy: K.heavy, cast: e.cast, key }); for (const L of all) for (const [a, b] of L.ways) { dbgPush(Math.min(a.x, b.x), Math.max(a.x, b.x), (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + L.half * big * bondCore()!.yScale, 0, top, 0, 0.12); }
-  Object.assign(S.snap, { at: game.atime, until: netNow() ? -Infinity /* whole again at once */ : game.atime + gone, ways: all.flatMap((L) => L.ways.map((w) => w.map((q) => ({ x: q.x, y: q.y })))) }); spiritsAgain(again, wait); shake(met.length ? 5 : 3); sfx('chord');
+  Object.assign(S.snap, { at: game.atime, until: netNow() ? -Infinity /* whole again at once */ : game.atime + gone, ways: all.flatMap((L) => L.ways.filter(([a]) => L.kind !== NET || a === e /* of a net, those from him: all of them would be a fence */).map((w) => w.map((q) => ({ x: q.x, y: q.y })))) }); spiritsAgain(again, wait); shake(met.length ? 5 : 3); sfx('chord');
 }
 /** How long the line is seen drawn tight, s (the drawing). */
 export const TIGHT = 0.12 + STEP;
