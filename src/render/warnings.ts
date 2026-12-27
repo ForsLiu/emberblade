@@ -72,9 +72,10 @@ function pullWarning(w: PullWarning, cam: number, ink: boolean): void {
   frame(0.6 + 0.4 * k, L, cam, k > 0.8 ? 2 : 1); g.globalAlpha = 1;
 }
 
-/** A charge's strip (石像鬼's horns, 晶甲虫's ram, 墨影's 影跃). */
 /** Strip `L` of something coming from `from`, no farther than a 冰墙 in its way (BACKLOG 259). */
 const upTo = (L: Lane, from: number): Lane => { const c = wallLine(L, from); return c === null ? L : from > c ? { ...L, x0: c } : { ...L, x1: c }; };
+
+/** A charge's strip (石像鬼's horns, 晶甲虫's ram, 墨影's 影跃). */
 function band(L: Lane, k: number, cam: number): void {
   fill(0.1 + 0.18 * k, L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
   bar(0.5 + 0.4 * k, L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); frame(0.5 + 0.4 * k, L, cam); g.globalAlpha = 1;
