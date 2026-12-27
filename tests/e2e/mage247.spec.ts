@@ -26,7 +26,7 @@ test('d: 魔法师, three blows and a 气浪 for nothing, through a blow with a 
   const at = await page.evaluate(() => window.__game.bar().indexOf('gust')); expect(at).toBe(0); // on A
   expect(await page.evaluate(() => window.__game.hudKeys.gust.mp)).toBe('0');
   await page.evaluate(() => { window.__game.hero.mp = 3; }); await stand(page, 14); const was = await mp(page);
-  await page.keyboard.press('KeyA'); await shot(page, `h.mkey === 'gust' && h.mt > 0.13`, 'gust'); expect(await lit(page)).toBe(0); expect(await mp(page)).toBeGreaterThanOrEqual(was); expect((await branch(page)).freeCasts).toBe(1);
+  await page.keyboard.press('KeyA'); await shot(page, `h.mkey === 'gust' && h.mt > 0.16`, 'gust'); expect(await lit(page)).toBe(0); expect(await mp(page)).toBeGreaterThanOrEqual(was); expect((await branch(page)).freeCasts).toBe(1);
   // the post hits back: a roll through it as it lands, and the crystal is full from nothing
   await idle(page); await page.click('#dkToggle'); await page.locator('#dkHit').check(); await page.click('#dkToggle'); await page.evaluate(() => window.__game.lights(0));
   await expect.poll(async () => {

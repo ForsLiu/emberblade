@@ -25,7 +25,7 @@ export function drawStaff(): void {
 export function staffLight(): void {
   const c = crystalNow(); if (!c?.full) return;
   const a = g.globalAlpha, t = game.atime, i = Math.floor(t * 6) % 3;
-  g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.3; px(HEAD - 5, -5, 10, 10, GOLD_DK); px(HEAD - 7, -3, 14, 6, GOLD_DK); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+  g.globalAlpha = a * 0.22; px(HEAD - 5, -5, 10, 10, STAR); px(HEAD - 7, -3, 14, 6, STAR); g.globalAlpha = a;
   px(HEAD + [-2, -1, 2][i], [1, -3, -1][i], 1, 1, '#ffffff');
   for (let k = 0; k < 3; k++) { const u = (t * 0.9 + k / 3) % 1; g.globalAlpha = a * (1 - u); px(HEAD + 2 + u * 9, Math.round(Math.sin(k * 2.4 + t) * 4) - 1, 1, 1, STAR); } g.globalAlpha = a;
 }
@@ -58,12 +58,13 @@ export function magePose(h: Hero, p: Pose, walk: () => void): void {
 /** 闪现 (docs/ART.md): between its two ends the hero is one bright line; true: that is drawn, and nothing else of the hero. */
 export function drawBlinking(h: Hero, sx: number, sy: number): boolean {
   const b = blinkFrom(h); if (!b || b.gone <= 0 || b.gone >= 1) return false;
-  const x0 = Math.round(sx - (h.x - b.x) * 0.6), lo = Math.min(x0, sx), w = Math.max(10, Math.abs(sx - x0)); px(lo, sy - 23, w, 4, GOLD); px(lo, sy - 22, w, 2, STAR); px(sx - 2, sy - 25, 4, 8, '#ffffff'); return true;
+  const x0 = Math.round(sx - (h.x - b.x) * 0.6), lo = Math.min(x0, sx), w = Math.max(10, Math.abs(sx - x0)); const f = Math.sign(sx - x0) || h.face;
+  for (const [k, t, c] of [[1, 1, GOLD], [0.8, 3, GOLD], [0.6, 1, STAR], [0.45, 3, '#ffffff'], [0.2, 5, '#ffffff']] as const) px(f > 0 ? sx - w * k : lo, sy - 22 - (t >> 1), w * k, t, c); return true; // thin behind, thick where the hero is
 }
 /** The figure of light left where it began, until it bursts into stardust. */
 export function drawBlinkGhost(cam: number): void {
   const b = blinkFrom(W.hero); if (!b || b.gone <= 0) return;
-  const x = Math.round(b.x - cam), y = Math.round(b.y - b.z), a = g.globalAlpha; g.globalAlpha = a * 0.75;
+  const x = Math.round(b.x - cam), y = Math.round(b.y - b.z), a = g.globalAlpha; g.globalAlpha = a * 0.9;
   px(x - 3, y - 39, 6, 7, STAR); px(x - 5, y - 32, 10, 14, GOLD); px(x - 4, y - 31, 7, 12, STAR); px(x - 5, y - 18, 4, 18, GOLD); px(x + 1, y - 18, 4, 18, GOLD); px(x + b.face * 7 - 1, y - 38, 2, 30, GOLD); g.globalAlpha = a;
 }
 
