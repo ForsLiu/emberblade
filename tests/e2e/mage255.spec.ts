@@ -34,7 +34,7 @@ for (const [tag, pick] of [['d', 'element'], ['d2', 'summon'], ['d3', 'chrono']]
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick');
     await go('#bTrain'); await expect.poll(() => shown(page)).toBe('m9.ready'); expect((await train(page)).sign).toBe(false);
     await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 30_000 }); await page.keyboard.up('ArrowRight');
-    for (const [b, words] of [['element', ['元素师', '师父：伊莎贝拉', '留下一种印，换一种法术引爆', '学会：雷击', '被动：元素反应', '两种印碰到一起就炸']], ['summon', ['召唤师', '师父：卢恩', '学会：替身', '被动：立约、共鸣', '每只精灵占 15% 的魔力，同一种多一只，加 12%。']], ['chrono', ['奇术师', '师父：赛勒斯', '学会：时停', '被动：旧我', '每一招 2 秒后再放一遍，力道 40%。']]] as const)
+    for (const [b, words] of [['element', ['元素师', '师父：伊莎贝拉', '留下一种印，换一种法术引爆', '学会：雷击', '被动：元素反应', '两种印碰到一起就炸']], ['summon', ['召唤师', '师父：卢恩', '学会：替身', '被动：立约、共鸣', '每只精灵占 15% 的魔力，同一种多一只，加 12%。']], ['chrono', ['奇术师', '师父：赛勒斯', '学会：时停', '被动：旧我', '每一招 2 秒后再放一遍，力道 80%。']]] as const)
       for (const w of words) await expect(page.locator(`#pkCards .pcard[data-branch="${b}"]`)).toContainText(w);
     await expect(page.locator('#pkCards button')).toHaveText(['拜伊莎贝拉为师', '拜卢恩为师', '拜赛勒斯为师']); await pic('panel'); await go('#pkBack');
     await pickMaster(page, pick, false, `255_${tag}`);

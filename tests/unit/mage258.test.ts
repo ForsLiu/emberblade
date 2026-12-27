@@ -23,9 +23,9 @@ function foe(dx: number, kind: Mon['kind'] = 'skeleton'): Mon { const m = makeMo
 function struck(m: Mon, n: 1 | 3): string { W.projs = []; if (n === 1) press('atk'); else inp.held.atk = true; const hp = m.hp; let last = hp; for (let i = 0; i < 240; i++) { steps(1); if (n === 3 && h().mkey === 'atk3') inp.held.atk = false; if (m.hp < last) { last = m.hp; if (n === 1 || W.projs.length === 0 && h().mkey === 'atk3') break; } } expect(m.hp).toBeLessThan(hp); return m.state; }
 
 describe('飞弹', () => {
-  it('a small one takes HP and no more: a 骷髅兵 on its feet and a boss go on with what they do; the big one staggers', () => {
-    const m = foe(60); m.state = 'wind'; expect(struck(m, 1)).toBe('wind'); W.ents = []; steps(60);
-    const b = foe(70, 'boss'), x = b.x; expect(struck(b, 1)).not.toBe('flinch'); expect(b.kb).toBe(0); expect(Math.abs(b.x - x)).toBeLessThan(8); W.ents = []; steps(60);
+  it('a small one takes HP and moves them a little, no more: a 骷髅兵 on its feet and a boss go on with what they do; the big one staggers', () => {
+    const m = foe(60); m.state = 'wind'; const mx = m.x; expect(struck(m, 1)).toBe('wind'); expect(m.x - mx).toBeCloseTo(DEFAULT_DATA.moves.mage.nudge.mob, 0); W.ents = []; steps(60);
+    const b = foe(70, 'boss'), x = b.x; expect(struck(b, 1)).not.toBe('flinch'); steps(10); expect(b.x).toBeGreaterThan(x); expect(b.x - x).toBeLessThan(12); W.ents = []; steps(60);
     const n = foe(60); expect(struck(n, 3)).toBe('hurt');
   });
   it('one in the air is kept up by it', () => { const m = foe(60); Object.assign(m, { state: 'air', z: 40, vz: 0 }); press('atk'); let up = false; for (let i = 0; i < 30; i++) { steps(1); up ||= m.vz > 0; } expect(up).toBe(true); });

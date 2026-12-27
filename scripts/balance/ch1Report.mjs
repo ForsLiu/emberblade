@@ -86,7 +86,7 @@ export function report({ sword, cls, runs: gun, wells }) {
     const every = (runs, bs) => runs.flatMap((r) => [...r.rows, ...bs.flatMap((b) => r.after[b] ?? [])]), hurt = (rs) => mean([0, 1, 2, 3, 4].map((d) => mean(rs.filter((r) => r.d === d).map((r) => r.dmgTaken / r.maxHp / r.attempts)))), still = (rs) => sum(rs.map((r) => r.branch.still)) / sum(rs.map((r) => r.branch.fightT));
     const G = every(gun, of), S = every(sword, sb), first = (runs) => runs.flatMap((r) => r.rows), raw = (runs) => mean(first(runs).map((r) => r.dmgTaken));
     console.log(`每座受到伤害（首通）：${NAME} ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：${NAME} ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：${NAME} ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：${NAME} ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
-    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), 0.5, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
+    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), cls === 'mage' ? 0.25 : 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
   }
   if (cls === 'mage') for (let d = 0; d < 5; d++) { // not a turret (SPEC M9)
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.grazes)), c = mean(rs.map((r) => r.branch.crystals));

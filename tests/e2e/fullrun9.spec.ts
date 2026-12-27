@@ -88,7 +88,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     await expect.poll(() => page.evaluate(() => window.__game.ents.filter((e: E) => e.prop?.kind === 'boon').length), { timeout: 240_000 }).toBe(3);
     await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state); }), { timeout: 10_000 }).toBe(true);
     { const s = await page.evaluate(() => { const l = window.__game.ents.filter((e: E) => e.prop?.kind === 'boon'); return { x: l[1].x, y: l[1].y }; });
-      await walkTo(page, s.x - 40, s.y); await page.evaluate(() => { window.__game.hero.face = 1; }); await pic('shard');
+      await walkTo(page, s.x - 26, s.y); await page.evaluate(() => { window.__game.hero.face = 1; }); await pic('shard');
       if (tap) await page.locator('.b[data-a="atk"]').tap(); else await page.keyboard.press('KeyX', { delay: 60 }); }
     await expect.poll(async () => (await st(page)).well.boons.length).toBe(1); await pic('well');
     await fastFights(page); await page.evaluate(() => window.__game.auto(true, { style: 'walk' }));

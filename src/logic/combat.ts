@@ -59,6 +59,7 @@ import { markHit, shockHit } from './reaction';
 import { bySpirit } from './bond';
 import { byPast } from './past';
 import { bookOf, enter, halted } from './ledger';
+import { roomX } from './physics';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -166,7 +167,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
   const lone = fromHero && (bySpirit(key) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
-  if (fromHero && h.light) { if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) struckWhilePausing(t, cast ?? hero?.cast ?? 0); } return true; } // a small 飞弹, a line that only lies there (BACKLOG 258)
+  if (fromHero && h.light) {
+    const N = W.D.moves.mage.nudge;
+    if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) { struckWhilePausing(t, cast ?? hero?.cast ?? 0); t.kb = dir * bossOf(t).push * N.boss; } }
+    else if (!lone && status !== 'armor') t.x = roomX(t.x + dir * N.mob);
+    return true;
+  } // a small 飞弹, a line that only lies there (BACKLOG 258)
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)

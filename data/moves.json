@@ -85,7 +85,7 @@
     "reload": { "name": "装弹", "ways": [], "dur": 0.65, "cancel": 0, "walk": 0.6 }
   },
   "mage": {
-    "moveAtk": 0.6, "keep": 0.5, "aim": [220, 60],
+    "moveAtk": 0.6, "keep": 0.5, "aim": [220, 60], "nudge": { "boss": 0.5, "mob": 2 },
     "crystal": { "n": 3, "mp": 5, "cast": 0.5, "guard": 0.5 },
     "spirits": { "active": 2, "gap": 16, "row": 8, "far": 110, "hurry": 2, "slant": 4, "past": 14, "stays": 0.35 },
     "bot": { "far": 200, "stand": 60, "big": 80, "row": 40, "line": 10, "prop": 60, "slip": 0.5, "lead": 0.1, "still": 0.4, "wall": 90, "jump": 0.006 },
