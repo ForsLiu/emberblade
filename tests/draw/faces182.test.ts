@@ -92,7 +92,7 @@ describe('对话头像', () => {
   });
 
   it('诺瓦 follows the branch, 血刃\'s eyes red in 血怒; 你的影子 has the same outline and nothing of a face but the eyes', () => {
-    const looks = (['none', 'blood', 'rune', 'saint', 'gunner', 'cannon', 'clock', 'pistol', 'mage', 'element', 'summon'] as const).map((l) => F.paintFace('hero', l).data.join()); expect(new Set(looks).size).toBe(11);
+    const looks = (['none', 'blood', 'rune', 'saint', 'gunner', 'cannon', 'clock', 'pistol', 'mage', 'element', 'summon', 'chrono'] as const).map((l) => F.paintFace('hero', l).data.join()); expect(new Set(looks).size).toBe(12);
     const red = pixel('#e02834'); expect(F.paintFace('hero', 'blood', true).data.includes(red)).toBe(true); expect(F.paintFace('hero', 'blood').data.includes(red)).toBe(false);
     for (const l of ['none', 'saint'] as const) {
       const h = F.paintFace('hero', l), s = F.paintFace('shadow', l), ground = ['#232a4a', '#1a2040'].map(pixel); let differ = 0;

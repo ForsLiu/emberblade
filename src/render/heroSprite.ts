@@ -42,7 +42,8 @@ import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
 import { ballHem, GLOVES, grains, HEM, palmFire } from './elementOutfit';
 import { ballCord, cordCol, cordHand, forkRing, LEAF_HEM, SHORT } from './summonOutfit';
 import { drawTraded, noteCord } from './bondFx';
-import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeFront } from './mageOutfit';
+import { ballGlass, CHRONO_DRESS, CLOAK, hourglass, TICKS } from './chronoOutfit';
+import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeCloth, robeFront } from './mageOutfit';
 export { kneelPose, type Pose } from './heroPose';
 
 /** The edge of a 魔法师 lit by the full crystal (BACKLOG 251). */
@@ -101,11 +102,11 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   if (!as && h === W.hero && (drawBlinking(h, sx, sy) || drawTraded(h, sx, sy))) return; // 闪现 (BACKLOG 247)
   rifle = as?.rifle ?? 0;
-  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', wand = perClass(ARMS) === 'staff', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', adept = wand && lb === 'element', bond = wand && lb === 'summon', hem = adept ? HEM : bond ? LEAF_HEM : undefined, cut0 = bond ? SHORT : 0, look: Look = lb === 'element' || lb === 'summon' || lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
+  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', wand = perClass(ARMS) === 'staff', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', adept = wand && lb === 'element', bond = wand && lb === 'summon', chrono = wand && lb === 'chrono', hem = adept ? HEM : bond ? LEAF_HEM : chrono ? TICKS : undefined, cut0 = bond ? SHORT : 0, look: Look = lb === 'element' || lb === 'summon' || lb === 'chrono' || lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
-  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : wand ? MAGE_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
+  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : chrono ? CHRONO_DRESS : wand ? MAGE_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
   const cut = heldAt(p, swordLen(blade === 'saint' ? held(as?.hand) : null)), lit = red || bloodFlare() ? TIP : SCARF[0]; // the sword on its 动作卡 (BACKLOG 238), or null: only the arm turned
   const off = blade === 'saint' && cut && held(as?.hand) === 'dual' ? leftHeld(p) : null; // 双刀's 短剑, swung by the other hand (BACKLOG 240)
   if (iron) heatPlate(hero && !as);
@@ -133,10 +134,11 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.restore();
 
   figure(own, (pix: Pix) => {
+    robeCloth(chrono ? CLOAK : undefined);
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
-      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : undefined); else ball(look, red > 0); return;
+      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : chrono ? ballGlass : undefined); else ball(look, red > 0); return;
     }
     if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
@@ -144,6 +146,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
     if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
+    if (chrono && !lying) { pix.cloth = false; hourglass(hx, hy, sway); pix.cloth = true; } // (BACKLOG 254)
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
     if (suited) { suitBack(x, by, h); scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }

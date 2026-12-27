@@ -3,9 +3,11 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawnIn } from '../logic/arcane';
+import { pastCore } from '../logic/past';
 import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
 import { drawBall as drawFireball, drawDart, drawScorch } from './element';
 import { drawBonds } from './bondFx';
+import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
 import { drawReactFloor, drawReacts } from './reactFx';
 import { drawPrints, drawSpirit, spiritRows, spiritSize } from './spirits';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
@@ -112,12 +114,13 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
   const pulled = e.kind === 'hero' ? 0 : drawnIn(e); if (pulled) { g.save(); g.translate(sx, sy); g.scale(1 + 0.22 * pulled, 1 - 0.08 * pulled); g.translate(-sx, -sy); } // 引力井 (BACKLOG 249)
+  if (e.kind === 'hero' && pastCore()) drawWake(e, sx, sy); // 奇术师 (BACKLOG 254)
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
-  draw(sx, sy); if (pulled) g.restore();
+  stilled(e, () => draw(sx, sy)); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
+  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */
@@ -144,8 +147,8 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
   else if (p.k === 'bolt') drawBolt(p, cam); // the 魔法师's (BACKLOG 247)
-  else if (p.k === 'star') drawStarFall(p, cam); // 引星, 空间切割 (BACKLOG 249); the well lies on the floor
-  else if (p.k === 'slit') drawSlit(p, cam);
+  else if (p.k === 'star') pale(p, () => drawStarFall(p, cam)); // 引星, 空间切割 (BACKLOG 249); the well lies on the floor
+  else if (p.k === 'slit') pale(p, () => drawSlit(p, cam));
   else if (p.k === 'ball') drawFireball(p, cam); // 火球, 冰锥 (BACKLOG 250)
   else if (p.k === 'dart') drawDart(p, cam);
   else if (p.k === 'grenade') drawGrenade(p, sx);
@@ -283,6 +286,7 @@ export function render(): void {
   drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
   drawGunBack(cam); drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
+  drawPasts(cam); // 旧我 (BACKLOG 254): behind everybody, the hero's head and the enemies in sight
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
   const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) drawSpirit(q, cam, back.has(q)); else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero

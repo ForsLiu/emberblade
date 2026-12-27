@@ -45,6 +45,7 @@ describe('skill info numbers (BACKLOG 77)', () => {
     for (const [b, k] of KEYS) {
       if (!hasEffect(W.D.skills[k]) || !W.D.skills[k].ways.length) continue; // 夺血, 炎魂阵, 剑气斩 strike nothing before BACKLOG 86–88; 降灵 hurts nobody (BACKLOG 91)
       if (W.D.skills[k].ways.every((w) => w === 'transfer')) continue; // 鲜血链接 (BACKLOG 94) only moves HP: no damage part (docs/STORY.md: 不写倍率)
+      if (W.D.skills[k].halt) continue; // 时停 (BACKLOG 254): what it settles is what others did, no number of its own
       save.branch = b; resetRun();
       const info = skillInfo(k)!; expect(info, k).toBeTruthy();
       expect(info.parts.length, k).toBeGreaterThan(0);

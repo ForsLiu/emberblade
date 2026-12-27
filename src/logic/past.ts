@@ -1,0 +1,66 @@
+// 旧我 (BACKLOG 254, SPEC M9 9., docs/CLASS.md 奇术师): whatever an 奇术师's skill does that hurts is done once more `after` s later, from the same place, the same
+// way, × `mult`, by the self he was then, who stands there meanwhile. No actor: nothing strikes him, he blocks nobody, he has no
+// outline, and he strikes a place, not somebody. He leaves none himself, lights no 水晶, stops and shakes nothing. How many there are has no
+// limit. A new room, a fall, another branch: gone. Which skills leave one: `past` in data/skills.json; the numbers: `past` in data/branches.json.
+import { game, save, sfx, W } from './state';
+import { dbgPush } from './fx';
+import { boxHit, hitTarget } from './combat';
+import { mergedFrom } from './numMerge';
+import { striking } from './machines';
+import { skillSpec } from './branch';
+import { branchTally } from './stats';
+import type { Box, HitSpec, MoveSpec, PastCore } from './data';
+import type { Hero, PitProj, SlitProj, StarProj } from './types';
+
+type Thrown = StarProj | PitProj | SlitProj;
+/** One who was: move `key` of cast `cast` from (`x`, `y`); `fire`: game time he does the first of it, `mt0` s into the move then; `last`: the last of it; `deeds`: what is still to do. */
+export interface Past { key: string; move: MoveSpec; cast: number; x: number; y: number; z: number; face: number; born: number; fire: number; mt0: number; last: number; deeds: { at: number; y: number; run: (q: Past) => void }[] }
+const S = { all: [] as Past[] };
+/** How long he is still seen after the last of it, s (the drawing). */
+export const FADE = 0.45;
+
+export const pastCore = (): PastCore | null => (save.branch ? W.D.branches[save.branch]?.core?.past ?? null : null);
+/** What his blows are counted under. */
+export const pastName = (): string => W.D.branches.chrono.passives[0];
+/** A blow of his: on a boss it is no more than its number (and a 重击 a 重击), or he would never let it begin a move. */
+export const byPast = (key: string): boolean => key === pastName() && !!pastCore();
+/** Skill `k` leaves one behind now. */
+export const leavesPast = (k: string | null | undefined): boolean => !!k && !!pastCore() && !!skillSpec(k as never)?.past;
+/** A new run or room, 一键复位, a fall, another branch or class. */
+export function resetPast(): void { S.all = []; }
+export const pastsNow = (): readonly Past[] => S.all;
+/** Those who have not begun yet, the soonest first: s left, of how many. */
+export const pastsWait = (): { left: number; of: number }[] => { const C = pastCore(); return C ? S.all.filter((q) => q.fire > game.atime).map((q) => ({ left: q.fire - game.atime, of: C.after })).sort((a, b) => a.left - b.left) : []; };
+
+/** The hero's skill has just done something: the one of that cast will do `run` when his time comes. */
+function later(h: Hero, run: (q: Past) => void): void {
+  const C = pastCore(); if (!C || !leavesPast(h.mkey) || !h.move) return; const at = game.atime + C.after; let q = S.all.find((o) => o.cast === h.cast);
+  if (!q) S.all.push(q = { key: h.mkey!, move: h.move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, fire: at, mt0: h.mt, last: at, deeds: [] });
+  q.last = at; q.deeds.push({ at, y: h.y, run });
+}
+const weaker = <T extends HitSpec>(s: T, k: number): T => ({ ...s, mult: (s.mult ?? 1) * k, stop: 0 });
+/** 气浪 or one strike of 扫光 went out (logic/hero.ts moveStep). */
+export function pastHit(h: Hero, hit: HitSpec & { box: Box }): void {
+  if (!leavesPast(h.mkey)) return; const spec = weaker(hit, pastCore()!.mult), b = hit.box;
+  later(h, (q) => {
+    const now = W.hero; if (!now) return; const lo = q.x + (q.face > 0 ? b[0] : -b[1]); dbgPush(lo, lo + b[1] - b[0], q.y, b[2], q.z + b[3], q.z + b[4], 0, 0.1);
+    for (const m of W.ents) if (!m.dead && !m.remove && boxHit(q, b, m)) byHim(() => hitTarget(now, m, spec, q.x, pastName(), q.cast));
+  });
+}
+/** 引星, 引力井 or 空间切割 `p` is out (logic/arcane.ts): his goes to the same place. */
+export function pastThrow(h: Hero, p: Thrown): void {
+  if (!leavesPast(h.mkey)) return; const k = pastCore()!.mult, own = { ...p, t: 0, past: true as const, src: pastName() };
+  if (own.k === 'star') own.S = weaker(own.S, k); else if (own.k === 'slit') own.L = weaker(own.L, k); else own.P = { ...own.P, hit: weaker(own.P.hit, k), blast: weaker(own.P.blast, k) };
+  later(h, () => { W.projs.push({ ...own }); });
+}
+/** The hero's own of cast `cast` came to nothing (空间切割, struck before it split): so does his. */
+export function pastBroken(cast: number): void { S.all = S.all.filter((q) => q.cast !== cast); }
+/** `f` is a blow of his: not of the hero's own hand (whom he fights, whom the 精灵 go for, stay as they are), its numbers run into one. */
+export const byHim = <T>(f: () => T): T => striking(() => mergedFrom(pastName(), f));
+
+/** Each step (game time; logic/hero.ts). */
+export function pastTick(h: Hero): void {
+  if (!S.all.length) return; if (h.dead) { resetPast(); return; }
+  for (const q of S.all) while (q.deeds.length && game.atime >= q.deeds[0].at - 1e-9) { const d = q.deeds.shift()!; if (d.at === q.fire) { branchTally.echoes++; sfx('past'); } q.y = d.y; d.run(q); }
+  S.all = S.all.filter((q) => q.deeds.length || game.atime < q.last + FADE);
+}

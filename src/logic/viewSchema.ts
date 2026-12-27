@@ -8,7 +8,7 @@ import { num, prob } from './schemaBase';
  * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time;
  * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字); a 枪手's many-hit skills turn one enemy white at most every `flashGap` s (BACKLOG 242, logic/gunHits.ts).
  */
-export const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(), flashGap: num.positive(),
+export const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(), /** 结账 (BACKLOG 254): its number × `scale` a direct hit's, still for `hold` s before it floats up */ settle: z.object({ scale: num.positive(), hold: num.min(0) }).strict(), flashGap: num.positive(),
   slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(), // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
   epicFlash: num.positive(), pillarWait: num.positive(), // SPEC M5.5 1b: a 史诗 landing flashes the screen (the 完美格挡 flash) for this long (real s); its pillar is hidden while this much of a fallen boss's white flash (game.flashT) is left, then rises (BACKLOG 227)
   epicRing: z.object({ r: num.positive(), time: num.positive() }).strict(), // the 史诗金 ring on the floor: radius, real s to spread

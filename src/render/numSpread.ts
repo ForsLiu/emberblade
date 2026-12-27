@@ -13,7 +13,7 @@ const STEPS = 4;
 /** One this old (s) is going out: nobody makes way for it. */
 const OLD = 0.5;
 /** Those that are a loss of HP; the words (打断！, 闪避…) have their own places. */
-const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer'];
+const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'settle'];
 
 /** Where a number stands: its middle, its half width with what it keeps free, its size (logical px). */
 export interface Stand { x: number; y: number; half: number; size: number }

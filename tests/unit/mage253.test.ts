@@ -20,7 +20,7 @@ import { skillInfo } from '../../src/logic/skillInfo';
 import { statusInfo } from '../../src/logic/statusInfo';
 import { statusOf } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
-import { upgrade } from '../../src/logic/saveVersion';
+import { SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { castable } from '../../src/logic/possess';
 import { magePick } from '../../src/logic/mageBot';
 import type { Mon } from '../../src/logic/types';
@@ -146,5 +146,5 @@ describe('what is said of it, the bot, the save', () => {
     const m = foe(380), got: string[] = []; for (let i = 0; i < 8; i++) { h().mp = mpCap(h()); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 0; h().cds.trade = 9; const k = magePick(h()); if (k !== 'salamander' && k !== 'iceWolf') break; got.push(k); call(k); } expect(got.slice(0, 3)).toEqual(['salamander', 'salamander', 'iceWolf']); expect(got).toHaveLength(4);
     h().mp = mpCap(h()); h().cds.trade = 0; pin([460, 222], [440, 222], [450, 222], [430, 222]); expect(magePick(h())).toBe('trade'); m.x = 520; expect(magePick(h())).not.toBe('trade');
   });
-  it('version 25 goes up unchanged but for its number', () => { const r = { v: 25, slots: [{ cls: 'mage', branch: 'element' }], rev: 3 }; expect(upgrade(r, 25)).toEqual({ ...r, v: 26 }); });
+  it('version 25 goes up unchanged but for its number', () => { const r = { v: 25, slots: [{ cls: 'mage', branch: 'element' }], rev: 3 }; expect(upgrade(r, 25)).toEqual({ ...r, v: SAVE_VERSION }); });
 });

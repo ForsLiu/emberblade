@@ -56,7 +56,7 @@ describe('法杖 and 魔法攻击', () => {
       const at = (cls: string) => itemStats({ name: 'x', slot: 'weapon', cls, lv, tier }, 50), s = at(SWORD), m = at('mage');
       expect(m, `${lv}/${tier}`).toEqual({ matk: s.patk, int: s.str }); expect(at('gunner')).toEqual(s);
     }
-    expect(DEFAULT_DATA.growth.cls.mage).toEqual({ base: { str: 8, int: 20, agi: 10, fai: 12 }, perLv: { str: 1, int: 4, agi: 1, fai: 2 }, branch: { element: { int: 1 }, summon: { fai: 2 } } }); // SPEC M9 4.
+    expect(DEFAULT_DATA.growth.cls.mage).toEqual({ base: { str: 8, int: 20, agi: 10, fai: 12 }, perLv: { str: 1, int: 4, agi: 1, fai: 2 }, branch: { element: { int: 1 }, summon: { fai: 2 }, chrono: { agi: 2 } } }); // SPEC M9 4.
   });
   it('every term of a magic hit is the physical one\'s: multiplier, attack, main stat, crit, deal more, defense', () => {
     overrideRandom(() => 0.99);

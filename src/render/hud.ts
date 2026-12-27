@@ -47,6 +47,9 @@ import { drawCrystalHud, freeMark } from './mage';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
+import { drawChronoHud } from './chronoOutfit';
+import { booksNow, ledgerNow } from '../logic/ledger';
+import { flyLift } from '../logic/fx';
 import { crystalFree } from '../logic/crystal';
 import { keptForLoad } from '../logic/gunner';
 import { quickFor } from '../logic/chamber';
@@ -112,6 +115,7 @@ export function drawHUD(): void {
   hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   hudInfo.crystal = drawCrystalHud(104, 36); if (hudInfo.crystal) mark('crystal', 98, 29, 12, 13); // 魔法师 (BACKLOG 247, docs/ART.md 水晶): in the same place
   hudInfo.dye = drawDyeHud(117, 35.5); if (hudInfo.dye) { mark('dye', 112, 30, 26, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
+  const ch = hudInfo.chrono = drawChronoHud(118, 35.5); if (ch) { const both = ch.book && ch.waits > 0; if (ch.waits) mark('past', 112, 30, both ? 6 : 12, 11); if (ch.book) mark('ledger', both ? 118 : 112, 30, both ? 6 : 12, 11); bx = Math.max(bx, ch.end + 5); } // 奇术师 (BACKLOG 254, docs/ART.md 旧我和账)
   const sh = hudInfo.spirits = drawSpiritsHud(113, 31); // 召唤师 (BACKLOG 253, docs/ART.md 精灵): how many past six
   if (sh) { let end = sh.end; if (sh.n > sh.shown) { const t = fmt(TXT.hudCount, { count: sh.n }); T(t, end + 0.5, 35.5, 5, '#efe6d8', 'left', 800); end += cx.measureText(t).width / S + 1; } mark('spirits', 112, 30, end - 112, 10); bx = Math.max(bx, end + 6); }
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
@@ -207,7 +211,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k) || (sk.halt ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
   frame(x, y, w, aw ? aw.col : lit || kept || ag || quickFor(k) ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quickFor(k)); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
@@ -247,7 +251,18 @@ function expBar(x: number, y: number, w: number): void {
   hudInfo.exp = k;
 }
 
+/** Over whoever is in a book, its sum so far, larger the more there is, up to half as large again (BACKLOG 254, docs/ART.md 时停). */
+function drawBooks(): void {
+  const put: [number, number, number][] = []; // side by side they would read as one: the next one stands higher
+  for (const b of booksNow()) {
+    if (b.sum <= 0) continue; const k = 1 + 0.5 * clamp(b.sum / Math.max(1, b.m.kind === 'post' || b.m.kind === 'boss' ? b.m.maxHp * 0.1 : b.m.maxHp), 0, 1), size = 8 * k * (game.atime - b.at < 0.08 ? 1.2 : 1);
+    const t = TXT.hudBook + ' ' + Math.round(b.sum), w = 8 * k * (1.4 + String(Math.round(b.sum)).length * 0.62), x = clamp(b.m.x - game.camX - view.x0, 24, view.w - 24); let y = view.top + b.m.y - b.m.z - flyLift(b.m) - b.m.h - 14;
+    for (let i = 0; i < 6; i++) { const o = put.find((p) => Math.abs(p[0] - x) < (p[2] + w) / 2 && Math.abs(p[1] - y) < 11); if (!o) break; y = o[1] - 11; } put.push([x, y, w]);
+    T(t, x, y, size, '#cdb5ff', 'center', 900, '#231540');
+  }
+}
 export function drawNums(): void {
+  drawBooks();
   const ups = numUps(); // side by side they would read as one (BACKLOG 249b)
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
@@ -311,7 +326,7 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
-  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** the 精灵 of a 召唤师 as last drawn (BACKLOG 253) */ spirits: null as { n: number; shown: number; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
+  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** the 精灵 of a 召唤师 as last drawn (BACKLOG 253) */ spirits: null as { n: number; shown: number; end: number } | null, /** 奇术师's clock as last drawn (BACKLOG 254) */ chrono: null as { waits: number; book: boolean; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean; red: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */

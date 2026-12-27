@@ -25,6 +25,7 @@ import { chainWay } from './boonMoves';
 import { castable } from './possess';
 import { aimSwap, pickNow, type PickId } from './swap';
 import { AMMO, WEAPONS } from './data';
+import { booked } from './ledger';
 import { aimLob, lobOf } from './grenade';
 import { aimHold, botHolds, isHold } from './gatling';
 import { awakeNow, awakeOn } from './awake';
@@ -143,6 +144,7 @@ export function runStep(dt: number): void {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
     // a 觉醒技 in its state (BACKLOG 117): the 解放 once (no cost or cooldown), skipped after it (awake.awakePress)
+    if (sk?.halt && booked()) { press(k as Action); next(r); return; } // 时停 again: the book is settled, no move starts (BACKLOG 254)
     const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
     if (!sk || !knows(k) || !inBar(k) || cool || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;

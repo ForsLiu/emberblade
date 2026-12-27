@@ -30,8 +30,8 @@ export const sweepsOf = (parts: SfxData['sounds'][SfxName]['parts'], k = 1): Not
 
 /** The notes of sound `n`: `step` picks the pitch of its `scale` (the last one from then on), `copy` halves the pitch and turns it round. */
 export function notesOf(D: SfxData, n: SfxName, o: SfxOpts = {}): Note[] {
-  const S = D.sounds[n], up = S.scale ? S.scale[Math.min(S.scale.length - 1, Math.max(0, o.step ?? 0))] : 1, k = up * (o.copy ? D.copy.pitch : 1);
-  const out = sweepsOf(S.parts, k);
+  const S = D.sounds[n], up = S.scale ? S.scale[Math.min(S.scale.length - 1, Math.max(0, o.step ?? 0))] : 1, k = up * (o.copy ? D.copy.pitch : 1) * (o.past ? D.past.pitch : 1);
+  const all = sweepsOf(S.parts, k), out = o.past ? all.map((p) => ({ ...p, v0: p.v0 * D.past.vol, v1: p.v1 * D.past.vol })) : all;
   if (!!S.rev === !!o.copy) return out; // (turned round twice is the right way again)
   const T = lengthOf(out);
   return out.map((p) => ({ ...p, at: T - p.at - p.dur, f0: p.f1, f1: p.f0, v0: p.v1, v1: p.v0 }));

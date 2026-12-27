@@ -1,6 +1,7 @@
 // 诺瓦's 对话头像 (BACKLOG 182, docs/ART.md): messy star-white hair, the red scarf, a point of starlight in the eyes; 血刃 red
 // eyes in 血怒 and the torn cloak, 灵阵师 a soul fire by the face, 剑圣 the high ponytail. 你的影子 (`ink`) is the same outline.
 import { summonFace } from './summonOutfit';
+import { chronoFace, CLOAK } from './chronoOutfit';
 import type { BranchId } from '../logic/data';
 import { px } from './gfx';
 import { bitmap } from './figure';
@@ -18,9 +19,11 @@ export type HeroLook = 'none' | 'gunner' | /** the 魔法师 of no branch (BACKL
 const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
-  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : look === 'mage' || look === 'element' || look === 'summon' ? ROBE : DRESS[look].coat);
+  const wand = look === 'mage' || look === 'element' || look === 'summon' || look === 'chrono', robe = look === 'chrono' ? CLOAK : ROBE;
+  if (look === 'chrono' && !ink) chronoFace(); // behind him (BACKLOG 254)
+  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : wand ? robe : DRESS[look].coat);
   // 魔法师: the big hood lying back round the neck, its lining dark; two silver stars on the robe
-  if (look === 'mage' || look === 'element' || look === 'summon') { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: ROBE[0], b: ROBE[1], c: ROBE[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
+  if (wand) { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: robe[0], b: robe[1], c: robe[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
   // 双枪客 (BACKLOG 209): no hat on: it hangs behind the shoulder; the cape's collar turned up
   if (look === 'pistol') bitmap(1, 11, ['..aaa.', '.aabb.', 'aabbbb', 'abBbbb', 'abBbbb', 'abBbbb', 'aabbbc', '.abbc.', '..cc..'], { a: HIDE[0], b: HIDE[1], c: HIDE[2], B: '#b08d57' });
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });

@@ -40,13 +40,15 @@ const LOOK: Record<NumKind, NumLook> = {
   copy: { col: '#5fd0e0', size: 12, edge: '#0b0d18', life: 1.2 },
   // 连锁 (BACKLOG 252): which reaction of the cast it is, right of and above the damage
   chain: { col: '#fff6d8', size: 9, dx: 12 },
+  // 结账 (BACKLOG 254): the whole book in one, a direct hit's edged in deep violet, larger and held (data/view.json `settle`)
+  settle: { col: '#ffd23f', size: DIRECT, edge: '#3a2470' },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
 /**
  * The numbers that step back while a 史诗's slow-down runs (docs/ART.md 史诗掉落让位): merged ones, 升级, the green ones of
  * healing and every number over an enemy (BACKLOG 161b). What the hero loses, 打断！, 格挡！ and 闪避 stay as they are.
  */
-const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain'];
+const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain', 'settle'];
 export const yields = (n: Pick<Num, 'kind' | 'n'>): boolean => (n.n ?? 1) >= 2 || YIELD.includes(n.kind);
 /** How fast a number floats up, logical px a second. */
 const RISE = 30;
@@ -55,10 +57,11 @@ const RISE = 30;
  * that look (a crit's orange stays) × `scale`, the gash `mark` px long, alive `hold` s longer.
  */
 export function numLookOf(n: Num): NumLook {
-  const L = LOOK[n.kind]; if (!n.gash) return L;
+  const L = LOOK[n.kind]; if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
+  if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
 }
 /** Where "暴击" sits off a number's middle (logical px): 12 above it, but under a 重创 ("打断！" takes the room above it, docs/ART.md 重创). */
 export const critLabelDy = (n: Num, size: number): number => (n.gash ? size / 2 + 4 : -12);
 /** How far number `n` has floated up (logical px): a 重创's holds still for `hold` s first. */
-export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : 0)) * RISE;
+export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : n.kind === 'settle' ? W.D.view.settle.hold : 0)) * RISE;

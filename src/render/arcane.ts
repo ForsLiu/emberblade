@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import type { Hero, PitProj, SlitProj, StarProj } from '../logic/types';
 import { buf, frameCtx, g, px } from './gfx';
 import { drawLight } from './clearView';
+import { faded, pale, paleRing } from './pastFx';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', TIME = '#9b6bff', TIME_LT = '#cdb5ff', DARK = '#140c22', STONE = '#8d8496', GRASS = '#6f7a58';
 /** An ellipse of the floor, outlined. */
@@ -14,7 +15,7 @@ function hoop(x: number, y: number, rx: number, ry: number, col: string, w = 1):
 
 /** Where the star comes down: one very thin ring of gold, and another closing on the middle (an enemy's warning is filled, and red). */
 export function drawStarMark(p: StarProj, cam: number): void {
-  if (p.down) return;
+  if (p.down) return; if (p.past) { paleRing(p.x - cam, p.y, p.S.r * p.big, p.S.r * p.big * p.S.yScale); return; }
   const x = p.x - cam, r = p.S.r * p.big, k = clamp(p.t / p.T, 0, 1), a = g.globalAlpha;
   g.globalAlpha = a * (0.45 + 0.4 * k); hoop(x, p.y, r, r * p.S.yScale, GOLD); g.globalAlpha = a * 0.5 * k; hoop(x, p.y, r * (1 - k), r * p.S.yScale * (1 - k), STAR); g.globalAlpha = a;
 }
@@ -28,7 +29,8 @@ export function drawStarFall(p: StarProj, cam: number): void {
 }
 
 /** The well on the floor: a hole of 12 px, a ring of 奇术紫, stones and blades of grass turning in; at the end it draws to a point. */
-export function drawPit(p: PitProj, cam: number): void {
+export function drawPit(p: PitProj, cam: number): void { if (p.past) paleRing(p.x - cam, p.y, 10, 5.5); pale(p, () => pit(p, cam)); }
+function pit(p: PitProj, cam: number): void {
   const x = Math.round(p.x - cam), y = Math.round(p.y), t = p.t, P = p.P, a = g.globalAlpha, fly = 0.12;
   if (t < fly) { const u = t / fly, X = p.x0 + (p.x - p.x0) * u - cam, Y = p.y0 + (p.y - p.y0) * u - 26 * (1 - u) - 14 * Math.sin(Math.PI * u); px(X - 2, Y - 2, 5, 5, TIME); px(X - 1, Y - 1, 3, 3, DARK); return; }
   const shut = clamp((P.time - t) / 0.14, 0, 1), open = Math.min(1, (t - fly) / 0.1) * shut, r = P.r * p.big;
@@ -83,7 +85,7 @@ function cutPaper(p: SlitProj, cam: number): void {
   g.globalAlpha = a;
 }
 /** What 引星 and 空间切割 do to the picture at their moment, over everybody (render/scene.ts). */
-export function drawArcaneBursts(cam: number): void { for (const p of W.projs) if (p.k === 'star' && p.down) starBurst(p, cam); else if (p.k === 'slit' && p.split) cutPaper(p, cam); }
+export function drawArcaneBursts(cam: number): void { for (const p of W.projs) if (p.k === 'star' && p.down) pale(p, () => starBurst(p, cam)); else if (p.k === 'slit' && p.split) faded(p, () => cutPaper(p, cam)); }
 
 /** The rows 扫光 lay on in the last half second. */
 const trail: { x: number; y: number; face: number; l: number; at: number }[] = [];

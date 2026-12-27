@@ -17,15 +17,16 @@ import { pointed, sinceSwap, swapOpen } from '../logic/swap';
 import { swordLen } from './swordArm';
 import { ARTS, flurry, wheel, type Run } from './swordArts';
 import { beatsOf } from './swordBeats';
-import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
+import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
 import { perClass } from '../logic/heroClass';
+import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
 const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, Deck> = { swordsman: BLADE, gunner: BLADE, mage: { cards: STAFF_CARDS, still: STAFF_STILL, guard: STAFF_GUARD } };
-const SUMMONER: Deck = { ...DECKS.mage, still: SUMMON_STILL };
-const deck = (): Deck => (save.cls === 'mage' && lookBranch() === 'summon' ? SUMMONER : perClass(DECKS)), staff = (): boolean => save.cls === 'mage';
+const SUMMONER: Deck = { ...DECKS.mage, still: SUMMON_STILL }, CHRONO: Deck = { ...DECKS.mage, still: CHRONO_STILL }, BOOKED: Deck = { ...DECKS.mage, still: BOOK_STILL };
+const deck = (): Deck => { const b = save.cls === 'mage' ? lookBranch() : null; return b === 'summon' ? SUMMONER : b === 'chrono' ? (booked() ? BOOKED : CHRONO) : perClass(DECKS); }, staff = (): boolean => save.cls === 'mage';
 
 type At = { t: number; hit: number; key: Key };
 /** One blow drawn with a trail: from the wind-up's end `t0` to the stop `t1`; which hit it is, struck at `at`; `span`: only so much of it is lit at once (旋刃, s). */
@@ -68,7 +69,7 @@ function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
   if (k === 'spin' && d.multi) return [d.multi.from]; if (k === 'starFall') { const f = skillSpec('bloodStar')?.unleash?.fall; return f ? [f.blast.t] : []; }
-  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.strike?.t ?? s.trade?.t ?? s.spirit?.t ?? s.blink?.t ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
+  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.strike?.t ?? s.trade?.t ?? s.halt?.t ?? s.spirit?.t ?? s.blink?.t ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
 }
 /** The card's keys on this move's own clock: every blow at the moment its hit really comes. */
 function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string, beats: number[]): Line {

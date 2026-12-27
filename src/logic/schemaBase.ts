@@ -119,6 +119,11 @@ export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf']), t: nu
 export const StrikeSpec = z.object({ t: num.min(0), n: num.int().positive(), range: num.positive(), plain: num.positive(), ...hitFields }).strict();
 /** 替身 (BACKLOG 253, logic/bond.ts): the hero goes along the line from `from` s on and is there at `t` s, the 精灵 where he was; whoever is within `half` px of the way, under `top` px, takes the blow. */
 export const TradeSpec = z.object({ t: num.positive(), from: num.min(0), half: num.positive(), top: num.positive(), ...hitFields }).strict();
+/**
+ * 时停 (BACKLOG 254, logic/ledger.ts): at `t` s whoever is in `box` stands still for `stop` s (an elite × `elite`, a boss not at all) and what the hero does to them goes into a book for `book` s;
+ * settled, `hit` takes the sum × `more` off at once, no more than `cap` in one blow.
+ */
+export const HaltSpec = z.object({ t: num.min(0), box: Box, stop: num.positive(), elite: prob, book: num.positive(), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.stop <= s.book, '时停要 stop ≤ book');
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -153,7 +158,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), halt: HaltSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

@@ -67,7 +67,7 @@ export function updateParts(dt: number): void {
   W.parts = W.parts.filter((p) => p.life > 0);
   if (W.parts.length > 420) W.parts.splice(0, W.parts.length - 420);
 }
-export function updateNums(dt: number): void { for (const n of W.nums) n.t += dt; W.nums = W.nums.filter((n) => n.t < 0.95); }
+export function updateNums(dt: number): void { for (const n of W.nums) n.t += dt; W.nums = W.nums.filter((n) => n.t < 0.95 + (n.kind === 'settle' ? W.D.view.settle.hold : 0)); }
 
 /**
  * How high a flying monster (data `fly`, 夜蝠, BACKLOG 106) is drawn above its ground spot: the full height while it flies,
