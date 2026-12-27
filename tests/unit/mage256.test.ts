@@ -6,10 +6,10 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { inp, press } from '../../src/logic/input';
-import { startDojo, tick } from '../../src/logic/flow';
-import { go, makeMon } from '../../src/logic/combat';
+import { enterRoom, startDojo, tick } from '../../src/logic/flow';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { setCrystal } from '../../src/logic/crystal';
 import { setSpec, setsNow, skillBonus, skillCd } from '../../src/logic/sets';
@@ -99,7 +99,7 @@ describe('巡夜者: 引星', () => {
   });
   it('struck, or by 后跳 or 前滚翻, it comes to nothing, the mana and the cooldown gone; the next one starts from nothing', () => {
     for (const how of ['back', 'roll', 'hurt'] as const) {
-      fresh('nightwatch', 5); const mp = h().mp; inp.held.starcall = true; press('starcall'); for (let i = 0; i < 40; i++) tick(STEP); expect(hoardNow()!.p).toBeGreaterThan(0.3); if (how === 'hurt') Object.assign(h(), { state: 'hurt', stun: 0.2, move: null, mkey: null }); else press(how);
+      fresh('nightwatch', 5); const mp = h().mp; inp.held.starcall = true; press('starcall'); for (let i = 0; i < 40; i++) tick(STEP); expect(hoardNow()!.p).toBeGreaterThan(0.3); if (how === 'hurt') { hitTarget(mon(30), h(), { mult: 1, knock: 10, stun: 0.2 }, h().x + 30); expect(h().state).toBe('hurt'); W.ents = []; } else press(how);
       for (let i = 0; i < 60; i++) { if (i === 5) inp.held.starcall = false; tick(STEP); expect(stars()).toHaveLength(0); } expect(hoardNow()).toBeNull(); expect(h().mp).toBeLessThan(mp); expect(h().cds.starcall).toBeGreaterThan(4);
       Object.assign(h(), { state: 'idle', move: null, mkey: null }); h().cds.starcall = 0; h().mp = 1e5; expect(held(0).S.mult).toBeCloseTo(2.5, 1);
     }
@@ -127,7 +127,7 @@ describe('灰烬: 扫光', () => {
   });
   it('a press meanwhile does not lose the finisher; cast speed runs all of it; each is still struck four times', () => {
     const d = one(), fin = 2.4 / 1.15; fresh('ash', 5); const m = mon(-30); cast('ray', 2, (t) => { if (Math.abs(t - 0.5) < STEP || Math.abs(t - 0.9) < STEP) press('jump'); }); expect(rays(m, d)).toBeCloseTo(4 + fin, 0);
-    fresh('ash', 5); setHeroSw({ sp: { cspd: 300 } } as never); const k = mon(-120), q = mon(100); cast('ray', 1.4); expect(rays(k, d)).toBe(4); expect(rays(q, d)).toBe(4);
+    fresh('ash', 5); setAttrs({ cspd: 3 }); expect(heroSpeeds('ray').cspd).toBeGreaterThan(2.9); const k = mon(-120), q = mon(100); cast('ray', 1.4); expect(rays(k, d)).toBe(4); expect(rays(q, d)).toBe(4);
   });
 });
 
@@ -158,6 +158,25 @@ describe('奇术师\'s 旧我 does what the set made of the skill', () => {
     fresh('nightwatch', 5, 'mage', 'chrono'); const s = held(1.5); expect(s.S.mult).toBeCloseTo(5.5); let again: StarProj | undefined; for (let i = 0; i < 150 && !again; i++) { tick(STEP); again = stars().find((p) => p.past); } expect(again!.S.mult).toBeCloseTo(5.5 * 0.4); expect(again!.S.r).toBeCloseTo(s.S.r); expect([again!.x, again!.y]).toEqual([s.x, s.y]);
     fresh('ash', 5, 'mage', 'chrono'); const m = mon(-120); cast('ray', 1.7); const own = lost(m); expect(pastsNow().length).toBe(2); expect(by()).toBe(0); for (let i = 0; i < 160; i++) { Object.assign(m, { x: 280, y: 222, z: 0, state: 'idle' }); h().x = 700; tick(STEP); } expect((lost(m) - own) / own).toBeCloseTo(0.4, 1); expect(pastsNow()).toHaveLength(0);
     fresh('dawn', 5, 'mage', 'chrono'); const p = mon(40); cast('gust', 2.6); expect(lost(p) - by()).toBeCloseTo(by() / 0.4, -1); expect(by()).toBeGreaterThan(0);
+  });
+});
+
+describe('one piece fewer, a wider reach, another room', () => {
+  it('4 件: nothing of the fifth', () => {
+    fresh('nightwatch', 4); expect(held(1).S.mult).toBeCloseTo(2.5); fresh('ash', 4); const b = mon(-120); cast('ray', 1.4); expect(lost(b)).toBe(0);
+    fresh('brass', 4); let n = 0; cast('blink', 0.4, () => { n = Math.max(n, firesNow().length); }); expect(n).toBe(0); fresh('dawn', 4); press('gust'); for (let i = 0; i < 8; i++) tick(STEP); expect(pillarNow()).toBeNull();
+  });
+  it('技能范围 +100%: the star, the round and the fires twice as wide', () => {
+    fresh('nightwatch', 5); setAttrs({ range: 1 }); const p = held(3); expect(p.S.r * p.big).toBeGreaterThan(80.6 * 1.6 * 1.95);
+    const at = (id: 'ash' | 'brass', dx: number, wide: boolean): boolean => { fresh(id, 5); if (wide) setAttrs({ range: 1 }); const m = mon(dx); cast(SETS[id], id === 'ash' ? 1.2 : 0.2); return lost(m) > 0; };
+    expect([at('ash', -350, false), at('ash', -350, true), at('brass', -70, false), at('brass', -70, true)]).toEqual([false, true, false, true]);
+  });
+  it('through a door half-way: no fires lie in the new room, the ones left stay behind; the light goes on from where it was, a held star keeps what it has', () => {
+    const leave = (): void => { game.dojo = null; enterRoom(1); W.ents = []; };
+    fresh('brass', 5); press('blink'); for (let i = 0; i < 6; i++) tick(STEP); expect(h().mkey).toBe('blink'); leave(); for (let i = 0; i < 20; i++) { tick(STEP); expect(firesNow()).toHaveLength(0); }
+    fresh('brass', 5); press('blink'); for (let i = 0; i < 10; i++) tick(STEP); expect(firesNow().length).toBeGreaterThan(0); leave(); expect(firesNow()).toHaveLength(0);
+    fresh('ash', 5); press('ray'); for (let i = 0; i < 55; i++) tick(STEP); leave(); expect(h().mkey).toBe('ray'); const m = mon(60); const d0 = lost(m); tick(STEP); expect(lost(m)).toBe(d0);
+    fresh('nightwatch', 5); inp.held.starcall = true; press('starcall'); for (let i = 0; i < 45; i++) tick(STEP); const was = hoardNow()!.p; leave(); expect(h().mkey).toBe('starcall'); tick(STEP); expect(hoardNow()!.p).toBeGreaterThanOrEqual(was);
   });
 });
 

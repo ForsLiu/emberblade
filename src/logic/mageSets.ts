@@ -17,6 +17,7 @@ import { crowdSpot } from './arcane';
 import { noteBurst } from './setForms';
 import { byHim, pastCore, pastDoes, pastName, type Past } from './past';
 import { lerp } from './blade';
+import { skillBonus } from './sets';
 import type { Hoard, MoveSpec, StarSpec, Sweep, Trail } from './data';
 import type { Hero, Mon } from './types';
 
@@ -43,6 +44,8 @@ export function mageForm(b: Record<string, unknown>, d: MoveSpec): MoveSpec {
 const G = { cast: -1, p: 0, x: 0, y: 0, own: false, out: false, goal: null as number | null, cd: 0, at: 0, seen: 0 };
 /** A bot is about to press it and will hold it until `p` full. */
 let wish: { p: number; at: number } | null = null;
+/** Skill `k` can be held as the hero is dressed now (the 修炼场's sequence: for so many seconds). */
+export const hoardOf = (k: string): Hoard | null => (skillBonus(k).hoard as Hoard | undefined) ?? null;
 export function aimHoard(p: number): void { wish = { p, at: game.atime }; }
 /** How often, s, the spot looks for the crowd again until it is moved by hand. */
 const LOOK = 0.1;
@@ -119,5 +122,7 @@ export function firesTick(): void {
     burst(f.x, f.y, 14, 10 + f.i * 4, FIRE, 130, 0.35, 3); burst(f.x, f.y, 14, 8, LAMP, 90, 0.4, 2); burst(f.x, f.y, 16, 4, f.i % 2 ? GOLD : STAR, 70, 0.25, 2);
   }
 }
-/** A new run or room, 一键复位, another branch or class. */
+/** Another room: the fires stay behind; a star held, a light half-way round go on with him. */
+export function firesOut(): void { fires = []; }
+/** A new run, 一键复位, another branch or class. */
 export function resetMageSets(): void { Object.assign(G, { cast: -1, out: false, seen: -Infinity }); wish = null; L.cast = -1; L.got = new Map(); fires = []; }

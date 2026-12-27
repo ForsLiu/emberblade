@@ -5,7 +5,7 @@
 import { FADE, pastsNow, type Past } from '../logic/past';
 import { halted } from '../logic/ledger';
 import { isPillar } from '../logic/setForms';
-import { sweepAt, type MageMove } from '../logic/mageSets';
+import type { MageMove } from '../logic/mageSets';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -56,7 +56,7 @@ function gustAgain(q: Past, t: number, cam: number): void {
 function rayAgain(q: Past, cam: number): void {
   const m = q.move.multi; if (!q.move.moveY || !m || game.atime < q.fire || game.atime > q.last + 0.08) return; const a = g.globalAlpha, x0 = q.x + q.face * 27 - cam, x1 = q.x + q.face * m.box[1] - cam;
   const M = q.move as MageMove; if (M.sweep) { // 灰烬 5 件 (BACKLOG 256): his goes round as well
-    const u = sweepAt(M, M.multi!.from + game.atime - q.fire), X = q.x + Math.cos(u) * m.box[1] * q.face - cam, Y = q.y + Math.sin(u) * m.box[2] - 3; for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.4], [1, '#fffaf0', 0.7]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(q.x + q.face * 5 - cam, q.y - 46); g.lineTo(X, Y); g.stroke(); } g.globalAlpha = a; return;
+    const u = Math.PI * 2 * clamp((game.atime - q.fire) / Math.max(0.05, q.last - q.fire), 0, 1), X = q.x + Math.cos(u) * m.box[1] * q.face - cam, Y = q.y + Math.sin(u) * m.box[2] - 3; for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.4], [1, '#fffaf0', 0.7]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(q.x + q.face * 5 - cam, q.y - 46); g.lineTo(X, Y); g.stroke(); } g.globalAlpha = a; return;
   }
   for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.45], [1, '#fffaf0', 0.8]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, q.y - 20); g.lineTo(x1, q.y - 5); g.stroke(); } g.globalAlpha = a;
 }
