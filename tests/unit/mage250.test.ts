@@ -87,9 +87,9 @@ describe('精灵', () => {
     const a = foe(100); a.state = 'hurt'; a.stun = 0.9; q.act = null; q.next = 0; q.x = a.x + 30; q.y = a.y; poke(a, { mult: 0.01, stun: 0.9, knock: 0, stop: 0 }); const was = dealt('iceWolf'); until(() => dealt('iceWolf') > was, 0.8); expect(a.state).toBe('hurt'); expect(a.stun).toBeGreaterThan(0.2);
     const b = foe(140, 0, 'boss'); poke(b); b.kb = 0; const x = b.x; let most = 0; for (let i = 0; i < 100; i++) { steps(1); most = Math.max(most, Math.abs(b.kb)); } expect(b.hp).toBeLessThan(b.maxHp); expect(most).toBe(0); expect(Math.abs(b.x - x)).toBeLessThan(6);
   });
-  it('twelve seconds, then gone; any number at once; none of them takes 魔力 for staying', () => {
+  it('their seconds up, gone; any number at once; none of them takes 魔力 for staying', () => {
     const mp = h().maxMp; for (let i = 0; i < 10; i++) { call(i % 2 ? 'iceWolf' : 'salamander'); spiritsOut().forEach((q) => { q.left = 12; }); } expect(spiritsOut()).toHaveLength(10); expect(h().maxMp).toBe(mp);
-    expect(S.salamander.spirit!.life).toBe(12); steps(12 * 60 - 60); expect(spiritsOut()).toHaveLength(10); steps(62); expect(spiritsOut()).toHaveLength(0);
+    expect([S.salamander.spirit!.life, S.iceWolf.spirit!.life]).toEqual([9, 12]); steps(12 * 60 - 60); expect(spiritsOut()).toHaveLength(10); steps(62); expect(spiritsOut()).toHaveLength(0);
   });
   it('they come along into the next room and forget whom they fought; not into a new run; the hero fallen, they stop', () => {
     endDojo(); Object.assign(save, newSave('mage'), { started: true, lv: 20, cleared: 5 }); fixSave(); setAttrs({}); game.dungeon = 0; startDojo('town', true); setHeroLv(20); clearPosts(); steps(2); const m = foe(80); call('salamander'); poke(m); steps(20); expect(spiritsOut()[0].target).toBe(m);
@@ -117,9 +117,9 @@ describe('learned, said, played', () => {
   });
   it('the info: school, parts and lines as docs/STORY.md writes them, the numbers those of the fight', () => {
     const of = (k: string): { head: string; parts: [string, number, number][]; text: string[] } => { const i = skillInfo(k)!; return { head: i.lines[0].text, parts: i.parts.map((p) => [p.part, p.mult, p.n]), text: i.lines.map((l) => l.text) }; }, has = (k: string, ...t: (string | RegExp)[]): void => { for (const x of t) expect(of(k).text.some((l) => (typeof x === 'string' ? l === x : x.test(l))), `${k}: ${x}`).toBe(true); };
-    expect(of('fireball')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['火球', 2.4, 1]] }); has('fireball', /^灼烧：每跳 \d+，跳 \d+ 次$/);
+    expect(of('fireball')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['火球', 2.1, 1]] }); has('fireball', /^灼烧：每跳 \d+，跳 \d+ 次$/);
     expect(of('icicle')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['冰锥', 0.85, 3]] }); has('icicle', '每中一根，叠一层减速。', /^每层减速/); expect(of('icicle').text.some((t) => t.includes('阵里'))).toBe(false);
-    expect(of('salamander')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['喷火', 0.3, 1]] }); has('salamander', '你不动手，它不动手。', '留 12 秒。', /^灼烧：/);
+    expect(of('salamander')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['喷火', 0.3, 1]] }); has('salamander', '你不动手，它不动手。', '留 9 秒。', /^灼烧：/);
     expect(of('iceWolf')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['扑咬', 0.55, 1]] }); has('iceWolf', '你不动手，它不动手。', '扑中叠一层减速。', '留 12 秒。');
     // the first blow of each, as the info says; the burn's ticks too
     overrideRandom(() => 0.99); const one = (k: string): number => skillInfo(k)!.parts[0].dmg; const m = foe(110);

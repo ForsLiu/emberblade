@@ -133,7 +133,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
-  const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) { if (b && isGunner()) inp.buf = null; return false; } // a press gone stale lets go: kept (快枪 waiting for a 装弹 a roll had done), it held 普攻 back for good (BACKLOG 213)
+  const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) { if (b && (isGunner() || mage())) inp.buf = null; return false; } // a press gone stale lets go: kept (快枪 waiting for a 装弹 a roll had done), it held 普攻 back for good (BACKLOG 213)
   if (b === 'atk') { if (magEmpty()) return false; inp.buf = null; startAtk(h); return true; } // 枪手 (BACKLOG 202): once the 弹巢 is full again
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
   if (b === 'back' || b === 'roll') { if (h.backCd > 0) return false; evade(h, b); return true; }

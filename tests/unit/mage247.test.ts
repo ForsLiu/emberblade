@@ -101,7 +101,7 @@ describe('杖扫, 坠地, 气浪, 闪现', () => {
     expect(skillInfo(k)!.armor).toBeNull(); expect(!!skillInfo(k)!.inv).toBe(!!S[k].inv);
   });
   it('the skill info: school, 法术, 魔法, the numbers from the data; what 闪现 does in three lines', () => {
-    setAttrs({ matk: 100 }); const g = skillInfo('gust')!, b = skillInfo('blink')!; expect(g.lines[0].text).toBe('通用 · 法术 · 魔法'); expect(g.parts).toEqual([{ part: '伤害', mult: 1.6, n: 1, dmg: expect.any(Number) }]); expect([g.mp, g.cd]).toEqual([20, 3.5]);
+    setAttrs({ matk: 100 }); const g = skillInfo('gust')!, b = skillInfo('blink')!; expect(g.lines[0].text).toBe('通用 · 法术 · 魔法'); expect(g.parts).toEqual([{ part: '伤害', mult: 1.4, n: 1, dmg: expect.any(Number) }]); expect([g.mp, g.cd]).toEqual([20, 3.5]);
     expect(b.parts[0]).toMatchObject({ part: '炸开', mult: 0.8 }); for (const t of ['穿过敌人和子弹，闪的时候无敌。', '原来站的地方炸开一小圈。', '在空中也能放。']) expect(b.lines.map((l) => l.text)).toContain(t);
     const e = post(30), was = runStats().moves.gust?.dmg ?? 0; e.pdef = e.mdef = 0; overrideRandom(() => 0.99); press('gust'); until(() => e.z > 0, 1); expect(runStats().moves.gust.dmg - was).toBe(g.parts[0].dmg);
   });

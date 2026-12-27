@@ -140,8 +140,9 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   // BACKLOG 87: stored slashes add up; the mean charge is weighted by the draws
   a.stored += b.stored; a.drains += b.drains; // BACKLOG 88
   a.frenzyT += b.frenzyT; a.rageDmg += b.rageDmg; a.linked += b.linked; a.summons += b.summons; // BACKLOG 90, 94, 95
-  for (const k of ['reloads', 'rollLoads', 'butts', 'still', 'fightT', 'heatT', 'overheats', 'vents', 'ventHeat', 'winds', 'rallies', 'machineDmg', 'ammoSwaps', 'nearDmg', 'chains', 'primes', 'spiritT', 'heldT', 'lineHits', 'sweepHits', 'lineDmg', 'trades', 'echoes', 'echoDmg', 'settles', 'settleDmg', 'haltT'] as const) a[k] += b[k]; for (const k of ['steam', 'shatter', 'overload'] as const) a.reacts[k] += b.reacts[k]; // 枪手 (BACKLOG 202, 207, 208, 209)
+  for (const k of ['reloads', 'rollLoads', 'butts', 'still', 'fightT', 'heatT', 'overheats', 'vents', 'ventHeat', 'winds', 'rallies', 'machineDmg', 'ammoSwaps', 'nearDmg', 'chains', 'primes', 'spiritT', 'heldT', 'lineHits', 'sweepHits', 'lineDmg', 'trades', 'echoes', 'echoDmg', 'settles', 'settleDmg', 'haltT', 'crystals', 'grazes', 'freeCasts', 'shields'] as const) a[k] += b[k]; for (const k of ['steam', 'shatter', 'overload'] as const) a.reacts[k] += b.reacts[k]; // 枪手 (BACKLOG 202, 207, 208, 209)
   for (const k of Object.keys(a.ammoT) as (keyof BranchStats['ammoT'])[]) a.ammoT[k] += b.ammoT[k];
+  a.spirits = a.fightT ? a.spiritT / a.fightT : 0; a.held = a.fightT ? a.heldT / a.fightT : 0; // 召唤师 (BACKLOG 258)
   { const t = a.machineT + b.machineT; a.machines = t ? (a.machines * a.machineT + b.machines * b.machineT) / t : 0; a.machineT = t; }
    const n = a.draws.n + b.draws.n; a.draws.avg = n ? (a.draws.avg * a.draws.n + b.draws.avg * b.draws.n) / n : 0; a.draws.n = n;
   for (const k of Object.keys(a.weapons) as (keyof BranchStats['weapons'])[]) a.weapons[k] += b.weapons[k];

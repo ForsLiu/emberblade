@@ -21,5 +21,5 @@ const flashed = new WeakMap<Actor, number>();
 export function hitFlash(h: HitSpec, t: Actor, fromHero: boolean, key: string): number {
   const small = traits().small; if (!fromHero || !small || (small === 'attack' && !isAttack(key))) return h.flash ?? FLASH;
   if (h.flash !== undefined && h.flash < FLASH && game.atime - (flashed.get(t) ?? -Infinity) < W.D.view.flashGap - 1e-9) return Math.max(t.flash, h.flash); // the white of the one before runs out by itself
-  flashed.set(t, game.atime); return FLASH;
+  flashed.set(t, game.atime); return h.light && t.kind === 'boss' && h.flash ? h.flash : FLASH; // a small 飞弹 leaves the weak spot to be seen (BACKLOG 258)
 }
