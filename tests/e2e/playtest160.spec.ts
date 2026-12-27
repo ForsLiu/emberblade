@@ -103,12 +103,14 @@ for (const [tag, vp, mobile, branch, dpr] of [['d', VIEWPORTS.desktop, false, 'b
     // the floor cleared and the hero by the 井口: the lamp off the left has its line there
     await page.evaluate(() => { const G = window.__game; G.items.length = 0; G.game.frozen = false; });
     await clearFloor(page);
-    await walkTo(page, 860, 215, 10);
+    // put there, not walked: a key held on a busy machine goes on too long, and 56 px farther is the 井口, the next floor (BACKLOG 263)
+    await page.evaluate(() => { const G = window.__game; Object.assign(G.hero, { x: 860, y: 215, vx: 0, vy: 0 }); });
+    await page.waitForFunction(() => { const G = window.__game; return G.D.well.gear.lampX - G.game.camX - G.view.x0 < 0; });
     await drawn(page);
     const x = await page.evaluate(() => { const G = window.__game; return G.D.well.gear.lampX - G.game.camX - G.view.x0; });
     expect(x, 'the lamp is off the view').toBeLessThan(0);
     await page.screenshot({ path: `${SHOTS}/${tag}_160_lamp.png` });
-    expect(await page.evaluate(() => window.__game.lampFar)).toBe('← 向左走，回落星镇');
+    expect(await page.evaluate(() => window.__game.lampFar), JSON.stringify(await page.evaluate(() => { const G = window.__game, w = G.state().well; return [G.hero.x, G.game.mode, w?.d, w?.lit, w?.sink]; }))).toBe('← 向左走，回落星镇');
     expect(errors).toEqual([]);
     await ctx.close();
   });
