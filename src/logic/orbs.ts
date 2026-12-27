@@ -64,21 +64,21 @@ export function orbAt(i: number, n: number): { x: number; y: number; z: number }
   const ring = Math.floor(i / 9), on = Math.min(9, n - ring * 9), q = game.atime * (ring % 2 ? -2.2 : 2.6) + ((i % 9) / on) * Math.PI * 2; return { x: Math.cos(q) * (19 + 9 * ring), y: Math.sin(q) * (6 + 3 * ring), z: 19 + Math.sin(q * 2 + ring) * 2 };
 }
 /** `l` go out at `to`, one each and over again; one cast for them all. */
-function send(h: Hero, l: { mark: Mark; at: { x: number; y: number; z: number } }[], to: Mon[], C: Cycle): void {
+function send(h: Hero, l: { mark: Mark; at: { x: number; y: number; z: number } }[], to: Mon[], C: Cycle, cast: number): void {
   const id = newId(), k = rangeK(S.state!.key);
-  l.forEach((o, i) => { const m = to[i % to.length]; S.out.push({ mark: o.mark, m, x: h.x + o.at.x, y: h.y + o.at.y, z: h.z + o.at.z, t: -i * C.gap, T: C.fly * (0.5 + 0.5 * Math.min(1, far(h, m) / (C.range * k))), id, cast: h.cast, seed: i }); }); sfx('orbs');
+  l.forEach((o, i) => { const m = to[i % to.length]; S.out.push({ mark: o.mark, m, x: h.x + o.at.x, y: h.y + o.at.y, z: h.z + o.at.z, t: -i * C.gap, T: C.fly * (0.5 + 0.5 * Math.min(1, far(h, m) / (C.range * k))), id, cast, seed: i }); }); sfx('orbs');
 }
 /** The hero used skill `k` (logic/hero.ts; its cooldown is set). */
 export function cycleReact(h: Hero, k: SkillKey): void {
   const C = cycleNow(); if (!C || skillSpec(k)?.awaken) return; const mark = ownMark(k); if (!mark) { if (borrowed(k)) recordReact(k); return; }
   recordReact(k); const go = cycleFor(k) ? S.orbs.filter((o) => o.mark !== mark) : [], to = go.length ? about(h, C) : [];
-  if (to.length) { send(h, S.orbs.flatMap((o, i) => (o.mark !== mark ? [{ mark: o.mark, at: orbAt(i, S.orbs.length) }] : [])), to, C); S.orbs = S.orbs.filter((o) => o.mark === mark); }
+  if (to.length) { send(h, S.orbs.flatMap((o, i) => (o.mark !== mark ? [{ mark: o.mark, at: orbAt(i, S.orbs.length) }] : [])), to, C, h.cast); S.orbs = S.orbs.filter((o) => o.mark === mark); }
   S.orbs.push({ mark, left: C.life, t: 0 }); S.last = mark;
 }
 /** A 完美格挡 stopped a hit from `by` (combat.hitTarget): one of each colour at it. Nobody known (a bullet's): none. */
 export function cycleGuard(by: Attacker): void {
   const C = cycleNow(), h = W.hero, m = by as Mon; if (!C || !h || !S.state || !W.ents.includes(m) || !foe(m)) return;
-  send(h, MARKS.map((mark, i) => ({ mark, at: { x: h.face * (6 + i * 4), y: (i - 1) * 5, z: 26 + (i % 2) * 8 } })), [m], C); recordReact('guard');
+  send(h, MARKS.map((mark, i) => ({ mark, at: { x: h.face * (6 + i * 4), y: (i - 1) * 5, z: 26 + (i % 2) * 8 } })), [m], C, -1 /* no move of his: the last one's may be 元素天灾 */); recordReact('guard');
 }
 
 /** How many waves 元素天灾 comes to with `n` orbs about him. */
