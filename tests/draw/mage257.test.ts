@@ -27,10 +27,14 @@ describe('the four 史诗 法杖', () => {
   });
   it('哑钟\'s bell hangs down the screen however the staff is held, all inside the sprite\'s own picture', () => {
     wield('哑钟'); for (const face of [1, -1]) for (const deg of [-90, -60, 0, 45, 90, 180]) { const p = new M.P.Pix(136, 124, 68, 62); M.g.drawTo(p as unknown as CanvasRenderingContext2D, () => { p.scale(face, 1); p.rotate((deg * Math.PI) / 180); M.m.drawStaff(); });
-      const a = (deg * Math.PI) / 180, hx = 68 + face * Math.cos(a) * 27, hy = 62 + Math.sin(a) * 27, near = (dy: number): number => { let n = 0; for (let x = -9; x <= 9; x++) if (p.data[Math.round(hy + dy) * 136 + Math.round(hx) + x]) n++; return n; }; expect(near(8), `${face} ${deg}`).toBeGreaterThanOrEqual(5); }
+      const a = (deg * Math.PI) / 180, hx = 68 + face * Math.cos(a) * 27, hy = 62 + Math.sin(a) * 27, near = (dy: number): number => { let n = 0; for (let x = -14; x <= 14; x++) if (p.data[Math.round(hy + dy) * 136 + Math.round(hx) + x]) n++; return n; }; expect(near(8), `${face} ${deg}`).toBeGreaterThanOrEqual(5); }
   });
   it('three lights that come on one after another', () => {
     for (const n of NAMES) { wield(n); const dark = [0, 1, 2, 3].map((lit) => { M.c.setCrystal(lit); return drawn(() => M.m.drawStaff()).filter(([c]) => c === '#2d3f7c').length; }); expect(dark, n).toEqual([3, 2, 1, 0]); } M.c.setCrystal(0);
+  });
+  it('nothing drawn later hides them: in the sprite, the staff held upright as he stands, each light more changes the picture and a full one shows three', () => {
+    for (const n of NAMES) for (const face of [1, -1]) for (const deg of [-95, -85, -60, 0, 150, 170, 180]) { wield(n); const pics = [0, 1, 2, 3].map((lit) => { M.c.setCrystal(lit); const p = new M.P.Pix(136, 124, 68, 62); M.g.drawTo(p as unknown as CanvasRenderingContext2D, () => { p.scale(face, 1); p.rotate((deg * Math.PI) / 180); M.m.drawStaff(); }); return p.data.slice(); });
+      for (const k of [1, 2, 3]) { let d = 0; pics[k].forEach((v, i) => { if (v !== pics[k - 1][i]) d++; }); expect(d, `${n} ${face} ${deg} ${k}`).toBeGreaterThanOrEqual(3); } } M.c.setCrystal(0);
   });
   it('as icons: twelve by twelve, each its own; a plain 法杖 as before', () => {
     for (const L of Object.values(M.S.STAFF_LOOK)) { expect(L.head).toHaveLength(6); for (const r of L.head) { expect(r).toHaveLength(12); for (const c of r) if (c !== '.') expect(Object.keys(L.col)).toContain(c); } }

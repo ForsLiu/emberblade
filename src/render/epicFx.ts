@@ -103,7 +103,7 @@ function specks(cam: number): void {
 }
 /** The floor lit where one lands, as wide as it strikes. */
 function speckGlow(cam: number): void {
-  for (const s of epicsNow().rain) { const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue; g.globalAlpha = 0.3 * (1 - k); g.fillStyle = GOLD; g.beginPath(); g.ellipse(s.x - cam, s.y, s.r, s.r, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.7 * (1 - k); g.strokeStyle = STAR_WG; g.lineWidth = 1; g.stroke(); }
+  for (const s of epicsNow().rain) { const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue; g.globalAlpha = 0.16 * (1 - k); g.fillStyle = GOLD; g.beginPath(); g.ellipse(s.x - cam, s.y, s.r, s.r, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.5 * (1 - k); g.strokeStyle = STAR_WG; g.lineWidth = 1; g.stroke(); }
   g.globalAlpha = 1;
 }
 /** 行星 (BACKLOG 257): a little stone with a ring going round the hero, turning as it goes, its shadow under it. */
@@ -113,7 +113,7 @@ function planets(cam: number): void {
     const fade = clamp((b.lap * b.laps - b.age) / 0.1, 0, 1), at = (a: number): [number, number] => [b.x - cam + Math.cos(a) * b.r, b.y + Math.sin(a) * b.depth], [x, fy] = at(b.a), y = Math.round(fy - (h.z + 18)), X = Math.round(x);
     g.globalAlpha = 0.3 * fade; g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(X, fy, 7, 3, 0, 0, Math.PI * 2); g.fill();
     for (let i = 7; i > 0; i--) { const [u, v] = at(b.a - b.dir * i * 0.1); g.globalAlpha = fade * (0.6 - i * 0.075); px(u - 1, v - (h.z + 18) - 1 + (i % 3) - 1, 2, 2, i % 2 ? GOLD : '#9494a4'); }
-    g.globalAlpha = fade; ring(X, y, b.age, false, 11); stone(X, y, 6, b.age * 7 * b.dir); ring(X, y, b.age, true, 11);
+    g.globalAlpha = fade; ring(X, y, b.age, false, 11); stone(X, y, 6, b.age * 7 * b.dir); ring(X, y, b.age, true, 11, GOLD);
   }
   g.globalAlpha = 1;
 }

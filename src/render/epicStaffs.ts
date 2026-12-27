@@ -8,6 +8,8 @@ import { thunderFlawNow } from '../logic/thunderFlaw';
 import { g, px } from './gfx';
 import type { Pix } from './pix';
 
+/** Star gold a shade darker than a light that is on, for what lies next to the lights. */
+const HEAP = '#c08a3a';
 const IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', COPPER = '#c9a24a', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048', OFF = '#2d3f7c', INK = '#10142a', CLOTH = '#cfc8cc';
 /** How long 哑钟 flares when an interrupt lands (s). */
 const FLARE = 0.15;
@@ -26,7 +28,7 @@ const LOOKS: Record<string, (t: number) => void> = {
   // 星尘: slender and ivory, a small open bowl heaped with stardust that spills as it goes, more of it in a swing
   meteorRain: (t) => {
     shaft(IVORY, '#ffffff', IVORY_DK, '#d8ccb0'); px(22, -2, 2, 4, GOLD_DK);
-    px(24, -4, 3, 8, IVORY_DK); px(24, -4, 2, 8, IVORY); px(26, -6, 3, 2, IVORY); px(26, 4, 3, 2, IVORY_DK); px(27, -4, 2, 8, GOLD); px(29, -2, 1, 4, GOLD); lights([[27, -4], [28, -1], [27, 2]]);
+    px(24, -4, 3, 8, IVORY_DK); px(24, -4, 2, 8, IVORY); px(26, -6, 3, 2, IVORY); px(26, 4, 3, 2, IVORY_DK); px(27, -4, 2, 8, HEAP); px(29, -2, 1, 4, HEAP); lights([[27, -4], [28, -1], [27, 2]]);
     const a = g.globalAlpha, n = W.hero?.state === 'move' ? 7 : 3; for (let i = 0; i < n; i++) { const u = (t * 1.3 + i / n) % 1; g.globalAlpha = a * (1 - u); px(29 + u * 6 - (i % 3) * 5 * u, Math.round(Math.sin(i * 2.4) * 5 * (0.5 + u)) - 1, i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 2 ? STAR : GOLD); } g.globalAlpha = a;
   },
   // 晴雷: grey, copper wire wound along it, two prongs and an arc that never stops jumping between them
@@ -41,11 +43,12 @@ const LOOKS: Record<string, (t: number) => void> = {
     shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); px(22, -3, 3, 6, WOOD_DK); px(23, -5, 4, 2, WOOD); px(23, 3, 4, 2, WOOD_DK);
     ring(29, 0, t, false); stone(29, 0, 4, t * 0.8); ring(29, 0, t, true); lights([[24, -1], [28, -6], [28, 5]]);
   },
-  // 哑钟: near black without a shine, a cracked bell with no clapper on wine-red straps; an interrupt flares all of it once
+  // 哑钟: near black without a shine, a cracked bell with no clapper on wine-red straps, held out on an arm so that it never hides the wood and the lights on it; an interrupt flares all of it once
   flaw: (t) => {
-    shaft(NIGHT, DULL, INK, WINE); px(8, -1, 1, 2, WINE_LT); px(10, -1, 1, 2, WINE_LT); px(23, -2, 6, 1, DULL); px(23, -1, 6, 2, NIGHT); lights([[15, -1], [18, -1], [21, -1]]);
+    shaft(NIGHT, DULL, INK, WINE); px(8, -1, 1, 2, WINE_LT); px(10, -1, 1, 2, WINE_LT); px(23, -2, 6, 1, DULL); px(23, -1, 6, 2, NIGHT);
     const f = thunderFlawNow().flare, lit = f >= 0 && f < FLARE, s = Math.round(Math.sin(t * 2.2));
-    hang(27, () => { px(-2, -1, 1, 4, WINE_LT); px(1, -1, 1, 4, WINE); const x = s; bell(x, 3, lit ? STAR : NIGHT, lit ? '#ffffff' : DULL, lit ? GOLD : INK); });
+    hang(27, () => { px(-1, -2, 9, 2, NIGHT); px(-1, -2, 9, 1, DULL); px(5, 0, 1, 3, WINE_LT); px(8, 0, 1, 3, WINE); bell(7 + s, 3, lit ? STAR : NIGHT, lit ? '#ffffff' : DULL, lit ? GOLD : INK); });
+    lights([[15, -1], [18, -1], [21, -1]]); // last: the staff pointing back, as he runs, the arm lies along it
   },
 };
 /** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
@@ -56,8 +59,8 @@ export function stone(x: number, y: number, r: number, a: number): void {
   for (let i = 0; i < 4; i++) { const q = a + i * 1.7, k = Math.cos(q); if (k > 0) px(x + Math.sin(q) * (r - 1) - 0.5, y + ((i * 5) % (r + 1)) - r / 2, k > 0.6 && r > 3 ? 2 : 1, 1, i % 2 ? INK : STONE_DK); }
 }
 /** Its ring, tilted: the half behind the stone or the one before it; a glint runs round it. */
-export function ring(x: number, y: number, t: number, front: boolean, r = 7): void {
-  for (let i = 0; i < 24; i++) { const q = (i / 24) * Math.PI * 2, s = Math.sin(q); if (s > 0 !== front) continue; const X = Math.cos(q) * r; px(x + X - 0.5, y + s * r * 0.32 - X * 0.3, 1, 1, Math.floor(t * 8) % 24 === i ? '#ffffff' : front ? GOLD : GOLD_DK); }
+export function ring(x: number, y: number, t: number, front: boolean, r = 7, col = HEAP): void {
+  for (let i = 0; i < 24; i++) { const q = (i / 24) * Math.PI * 2, s = Math.sin(q); if (s > 0 !== front) continue; const X = Math.cos(q) * r; px(x + X - 0.5, y + s * r * 0.32 - X * 0.3, 1, 1, Math.floor(t * 8) % 24 === i ? '#ffffff' : front ? col : GOLD_DK); }
 }
 
 const worn = (): ((t: number) => void) | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'mage' ? LOOKS[epicHeld() ?? ''] : undefined; };
@@ -69,5 +72,5 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   meteorRain: { col: { W: IVORY, D: IVORY_DK, C: '#d8ccb0', G: GOLD_DK, a: IVORY, b: GOLD, c: STAR }, head: ['.......c..b.', '.....a.bb.c.', '.....abbbb..', '......abbba.', '......aaaa..', '......GGa...'] },
   thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
   orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD }, head: ['.........cc.', '.......aac.c', '......aabbc.', '.....caabb..', '.....c.cb...', '......ccG...'] },
-  flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#4a5078', b: '#2a3050', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
+  flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
 };
