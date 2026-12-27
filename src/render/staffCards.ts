@@ -35,12 +35,12 @@ export const STAFF_STILL = {
   idle: ['握11,-15 竖-1.50 倾0 沉0 腿4/-4 手5,-17', '握11,-14 竖-1.48 沉1 扭-0.3 腿4/-4 手5,-17', '握11,-14 竖-1.46 沉1 扭-0.4 腿4/-4 手4,-17', '握11,-14 竖-1.48 沉1 扭-0.3 腿4/-4 手5,-17'].map((l) => pose(l)),
   walk: pose('握11,-14 竖-1.40 倾2 手-6,-18'), run: pose('握-8,-17 竖2.95 倾7 沉2 扭-0.6'), brake: pose('握13,-13 竖-1.95 倾-4 沉4 腿10/-6 手-9,-24'),
   jump: { up: pose('握11,-21 竖-1.2 倾3 腿5/-7 提10/2 手-9,-31'), top: pose('握9,-22 竖-0.8 沉-1 腿3/0 提9/9 手-10,-28'), fall: pose('握10,-25 竖-1.8 倾2 腿6/-5 提3/5 手-12,-33'), land, set: land },
-  hurt: [pose('握9,-24 竖-0.15 倾-7 沉1 扭-1 腿6/-5 手12,-29'), pose('握11,-19 竖0.25 倾-4 沉4 扭-0.5 腿7/-7 手5,-20'), pose('握11,-15 竖-1.2 倾1 沉2 腿5/-5 手5,-18')],
+  hurt: [pose('握-7,-25 竖2.95 倾-7 沉1 扭-1 腿6/-5 手12,-29'), pose('握-7,-19 竖2.6 倾-4 沉4 扭-0.5 腿7/-7 手5,-20'), pose('握11,-15 竖-1.2 倾1 沉2 腿5/-5 手5,-18')],
   air: [pose('竖2.2 伸11 倾-3 腿10/6 提9/6 手13,-30'), pose('竖2.0 伸11 腿7/2 提7/3 手12,-27'), pose('竖2.4 伸12 倾-2 腿8/3 提10/6 手12,-31')],
   down: pose('握-9,-21 竖1.82 腿3/-2 手6,-16'), getup: [pose('握13,-14 竖-1.5 倾6 沉9 腿9/-6 双'), pose('握12,-15 竖-1.5 倾3 沉4 腿7/-7 双')],
 };
 /** 格挡: the staff across in front, a hand near each end of the grip; a 完美格挡 knocks it away. */
-export const STAFF_GUARD = { up: pose('握7,-16 竖-0.5 倾2 沉2 腿5/-5 手12,-22'), hold: pose('握10,-14 竖-1.35 倾-1 沉3 扭-0.3 腿7/-6 手13,-27'), hit: pose('握7,-15 竖-1.45 倾-5 沉4 腿9/-9 手11,-28'), perfect: pose('竖-1.9 伸13 倾3 沉1 扭1 腿9/-6 手-9,-24') };
+export const STAFF_GUARD = { up: pose('握6,-13 竖-0.1 倾2 沉2 腿5/-5 手13,-18'), hold: pose('握8,-13 竖-0.85 倾-1 沉3 扭-0.3 腿8/-7 手16,-24'), hit: pose('握5,-14 竖-1.0 倾-5 沉4 腿9/-9 手14,-26'), perfect: pose('竖-1.9 伸13 倾3 沉1 扭1 腿9/-6 手-9,-24') };
 /** Moves in which the feet go on stepping while the hero is moved by the way held. */
 export const TREADS: ReadonlySet<string> = new Set(['starcall', 'ray']);
 /** Walking, the staff is a walking stick: carried on with the near foot, set down with it. */

@@ -32,8 +32,8 @@ export function robe(x: number, by: number, p: Pose, sway: number, vz: number, b
 export function robeFront(x: number, by: number, turn: number): void { x = Math.round(x + turn); px(x - 3, -20 + by, 1, 1, SILVER); px(x + 1, -23 + by, 1, 1, SILVER); }
 /** The hood lying on the back of the shoulders, its mouth open upwards: it lags behind a run and lifts in a fall. */
 export function hood(hx: number, hy: number, sway: number, vz: number): void {
-  const x = Math.round(hx - 7 - Math.max(0, sway) * 0.35), y = Math.round(hy + 5 - Math.max(0, Math.min(4, -vz / 70)));
-  bitmap(x, y, ['...aaa.......', '.aabccba.....', 'aabccccba....', 'abbccccccba..', 'abbbccccccba.', 'abbbbcccccbb.', '.bbbbbbbbbbc.', '..bbbbbbbcc..', '...cbbbcc....'], { a: ROBE[0], b: ROBE[1], c: ROBE[2] });
+  const x = Math.round(hx - 10 - Math.max(0, sway) * 0.35), y = Math.round(hy + 4 - Math.max(0, Math.min(4, -vz / 70)));
+  bitmap(x, y, ['...SSSS......', '..SaccccS....', '.SacccccaS...', '.abcccccbaS..', 'aabbcccbbbaS.', 'abbbbbbbbbbb.', 'abbbbbbbbbbc.', 'abbbbbbbbcc..', '.abbbbbcc....', '.abbbcc......', '.abbc........', '..bc.........'], { S: SILVER, a: ROBE[0], b: ROBE[1], c: ROBE[2] }); // a bright edge round its dark mouth, its peak hanging down the back
 }
 
 /** An arm in the wide sleeve, shoulder to hand; the hand above the elbow, the sleeve hangs open from the elbow and the forearm is bare but for its wrapping. `far`: the one behind the body. */

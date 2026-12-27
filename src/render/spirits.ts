@@ -27,7 +27,7 @@ function salamander(q: Spirit, puff: number): void {
   px(-15, -7 + wag - (f % 2), 4, 5, FIRE); px(-14, -8 + wag - ((f + 1) % 2), 2, 4, LAMP); px(-14, -5 + wag, 2, 2, GOLD);
   ell(-1, -5, 7, 4, COAL); px(-6, -3, 11, 2, WINE_LT); px(-5, -8, 9, 2, BACK); px(-4, -9, 7, 1, WINE); for (const x of [-4, 0]) px(x, -6, 2, 1, BACK); // the body, its warm belly
   for (let i = 0; i < 4; i++) { const h = 2 + ((f + i * 3) % 3); px(-6 + i * 3, -8 - h, 2, h + 1, i % 2 ? FIRE : LAMP); } // the little flames along its back
-  const c = Math.round(puff * 3); ell(7 + c * 0.3, -6, 4 + c * 0.7, 3.5 + c * 0.7, COAL); if (c) { ell(7 + c * 0.4, -4.5, 2 + c * 0.9, 1 + c * 0.75, FIRE); px(6, -5, 2 + c, 1 + (c >> 1), LAMP); if (c > 2) px(8, -5, 2, 2, GOLD); } else px(6, -5, 4, 2, WINE); px(8, -8, 2, 2, GOLD); px(9, -8, 1, 1, DARK); // the head, the cheeks, an eye
+  const c = Math.round(puff * 4); ell(7 + c * 0.6, -6 - c * 0.5, 4 + c * 0.6, 3.5 + c * 0.6, COAL); if (c) { ell(8 + c * 0.7, -4 - c * 0.5, 2 + c * 1.1, 1 + c * 0.95, WINE); ell(8 + c * 0.7, -4 - c * 0.5, 1 + c, c * 0.85, FIRE); ell(8 + c * 0.7, -4 - c * 0.5, c * 0.7, c * 0.55, LAMP); if (c > 2) px(9 + c * 0.5, -5 - c * 0.5, 2, 2, GOLD); } else px(6, -5, 4, 2, WINE); px(8 + c * 0.5, -8 - c, 2, 2, GOLD); px(9 + c * 0.5, -8 - c, 1, 1, DARK); // the head, the cheeks, an eye
   px(1, -5, 2, 2, GOLD); px(1, -5, 1, 1, STAR); // the light it has on loan
 }
 /** 冰狼, 26 px long, 18 high; `crouch` 0 to 1 before it leaps; `leap`: in the air, stretched out. */

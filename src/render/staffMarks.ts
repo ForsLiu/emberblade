@@ -4,7 +4,9 @@
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { ell, g, px } from './gfx';
-import { clockOf, lineOf } from './swordPose';
+import { STAFF } from './staffCards';
+import { swordAt } from './swordCards';
+import { clockOf, keyAt, lineOf, type Line } from './swordPose';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', DIRT = '#8a7a78', DIRT_DK = '#5d4e57', SMOKE = '#8d8496', FROST = '#eef5ff', LEAF = '#3fcf6e';
 /** `f` at a strength of its own. */
@@ -33,17 +35,23 @@ function wisp(t: number, x: number, y: number, c: string, n = 4): void {
   for (let i = 0; i < n; i++) { const u = (t - i * 0.05) / 0.3; if (u <= 0 || u >= 1) continue; const s = 2 + Math.round(u * 2); faint(0.6 * (1 - u), () => px(x + Math.sin(i * 2 + u * 5) * 3 - 1, y - u * 16, s, s, c)); }
 }
 
+/** 大飞弹 gathering at the crystal (`u` 0 to 1): a ball of light, bigger and bigger, motes drawn into it from all sides. */
+function gather(L: Line, u: number, t: number): void {
+  if (u <= 0) return; const { tip } = swordAt(keyAt(L, t, null), L.r, STAFF.head), [x, y] = tip, r = 2 + 5 * u;
+  faint(0.35, () => ell(x, y, r * 1.8, r * 1.8, GOLD)); faint(0.95, () => { ell(x, y, r, r, GOLD); ell(x, y, r * 0.65, r * 0.65, STAR); });
+  for (let i = 0; i < 8; i++) { const v = (t * 7 + i * 0.37) % 1, d = r + 15 * (1 - v), q = i * 2.4; faint(v * u * 1.4, () => px(x + Math.cos(q) * d - 1, y + Math.sin(q) * d - 1, 2, 2, i % 2 ? STAR : GOLD)); }
+}
 export function drawStaffMarks(h: Hero): void {
   const L = lineOf(h), d = h.move; if (!L || !d) return; const t = clockOf(h, L), k = h.mkey, at = L.keys.find((q) => q.hit >= 0)?.t ?? 0;
   if (k === 'gust') { const b = d.hits?.[0]?.box; if (b) wave(t - at + 0.03, b[1], b[2]); puff(t - at + 0.02, -4, 16); }
-  else if (k === 'atk3') puff(t - 0.32, 13, 12);
+  else if (k === 'atk3') { if (t < at) gather(L, clamp((t - 0.03) / (at - 0.05), 0, 1), t); puff(t - 0.32, 13, 12); }
   else if (k === 'dash') { const q = t - at; if (q > 0 && q < 0.24) faint(1 - q / 0.24, () => { for (let i = 0; i < 9; i++) { const up = 26 + (i * 37 % 10) * 5; px(6 + i * 4 + (20 + i * 12) * q, -Math.max(0, up * q - 190 * q * q) - 1, i % 3 ? 2 : 1, i % 3 ? 2 : 1, i % 2 ? DIRT : DIRT_DK); } }); }
   else if (k === 'air' && h.slammed && d.plunge) { // the ring opens to where it strikes
     const u = (t - at) / 0.24, B = d.plunge.blast, r = B.r * Math.min(1, 0.25 + 1.1 * u); if (u >= 0 && u < 1) for (const [w, c, f] of [[4, GOLD, 0.45], [1.5, STAR, 1]] as const) faint(f * (1 - u * u), () => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, r, r * B.yScale, 0, 0, Math.PI * 2); g.stroke(); });
     puff(t - at, 4, 30, 12);
   } else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
   else if (k === 'ray' && d.multi) { // pushed back by it: the feet scrape two lines the light runs away from
-    const on = clamp((t - at) / 0.5, 0, 1), off = clamp((t - d.multi.to) / 0.12, 0, 1); if (on > 0) faint(0.75 * (1 - off), () => { for (const [x, y] of [[15, 0], [-8, -2]]) { px(x, y, 4 + 11 * on, 1, DIRT_DK); px(x, y - 1, 3 + 8 * on, 1, DIRT); } });
+    const on = clamp((t - at) / 0.5, 0, 1), off = clamp((t - d.multi.to) / 0.12, 0, 1); if (on > 0) faint(0.75 * (1 - off), () => { for (const [x, y] of [[16, 0], [-9, 3]]) { px(x, y, 5 + 13 * on, 2, DIRT_DK); px(x + 1, y - 1, 3 + 11 * on, 1, DIRT); } px(-20, 0, 5, 2, DIRT); px(-19, -1, 3, 1, DIRT_DK); });
     if (on > 0 && off < 1) for (let i = 0; i < 4; i++) { const u = (t * 3 + i / 4) % 1; faint(0.6 * (1 - u) * (1 - off), () => px(-12 - u * 12 + (i % 2) * 14, -1 - u * 6 - (i % 3), 2, 2, i % 2 ? DIRT : DIRT_DK)); }
     wisp(t - d.multi.to - 0.02, 19, -36, SMOKE);
   } else if (k === 'fireball') wisp(t - at - 0.05, 17, -24, SMOKE, 3);
