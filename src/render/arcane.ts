@@ -49,7 +49,7 @@ function starBurst(p: StarProj, cam: number): void {
   const wide = r * Math.min(1, 0.3 + 1.5 * u); for (const [w, c, k] of [[7, GOLD_DK, 0.35], [4, GOLD, 0.75], [2, STAR, 1]] as const) { g.globalAlpha = a * k * (1 - u * u); hoop(x, p.y, wide, wide * p.S.yScale, c, w * (1 - 0.5 * u)); }
   g.globalAlpha = a; if (core > 0) {
     const R = Math.round(6 + 15 * core), q = Math.max(1, Math.round(5 * core));
-    for (const [d, w, c] of [[R * 1.9, q + 4, GOLD_DK], [R * 1.75, q + 2, GOLD], [R * 1.5, q, '#ffffff']] as const) { px(x - d, y - (w >> 1), d * 2, w, c); px(x - (w >> 1), y - d * 1.3, w, d * 1.3 + 8, c); }
+    for (const [d, w, c] of [[R * 1.9, q + 4, GOLD_DK], [R * 1.75, q + 2, GOLD], [R * 1.5, q, '#ffffff']] as const) { const h = w / 2 + 1; g.fillStyle = c; g.beginPath(); g.moveTo(x - d * 1.15, y); g.lineTo(x, y - h); g.lineTo(x + d * 1.15, y); g.lineTo(x, y + h); g.closePath(); g.moveTo(x, y - d * 1.6); g.lineTo(x + h, y); g.lineTo(x, y + d * 0.4); g.lineTo(x - h, y); g.closePath(); g.fill(); } // four long points, thin at their ends
     for (const [k, c] of [[1, GOLD_DK], [0.86, GOLD], [0.7, STAR], [0.5, '#ffffff']] as const) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, R * k, R * k * 0.85, 0, 0, Math.PI * 2); g.fill(); }
   }
   for (let i = 0; i < 12; i++) { const q = i * 2.4 + p.cast, d = r * 0.9 * Math.sqrt(u) * (0.5 + (i % 4) / 6), up = 30 * u * (1 + (i % 3)) - 80 * u * u; g.globalAlpha = a * (1 - u); px(x + Math.cos(q) * d - 1, p.y + Math.sin(q) * d * 0.4 - Math.max(0, up) - 2, i % 3 ? 3 : 2, i % 3 ? 3 : 2, i % 2 ? GOLD : STAR); }

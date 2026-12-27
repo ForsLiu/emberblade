@@ -15,7 +15,7 @@ function wave(t: number, front: number, deep: number): void {
   const tall = (x: number): number => { const q = x / front, u = (t - q * 0.05) / 0.21; return u <= 0 || u >= 1 ? 0 : (14 + 30 * q) * Math.sin(Math.PI * Math.min(1, u * 1.2 + 0.08)) * (0.94 + 0.06 * Math.sin(x * 0.7)); };
   const k = 1 - clamp((t - 0.12) / 0.16, 0, 1) ** 2;
   for (let x = -4; x <= front; x += 2) {
-    const h = tall(Math.max(0, x)); if (h < 2) continue; const lean = h * 0.18, y = deep * 0.22 * Math.sin(x * 0.12);
+    const h = Math.round(tall(Math.max(0, x))); if (h < 2) continue; const lean = h * 0.18, y = Math.round(deep * 0.22 * Math.sin(x * 0.12));
     for (let v = 0; v < h; v += 4) faint(k * (0.22 + 0.5 * (v / h) ** 1.5), () => px(x + lean * (v / h) ** 2, y - v - 4, 2, 4, v > h * 0.55 ? GOLD : GOLD_DK)); // thin at the foot, thicker to the crest
     faint(k, () => { px(x + lean, y - h - 1, 3, 2, STAR); px(x + lean, y - h + 1, 2, 2, GOLD); }); if (x % 8 === 0) faint(0.55 * k, () => px(x + lean * 0.4, y - h * 0.7, 1, h * 0.45, STAR)); // streaks going up in it
   }

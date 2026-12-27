@@ -59,7 +59,7 @@ test('d: over the enemies: 引星 down, 空间切割 split, 气浪, the figure a
   }, { timeout: 30_000 }).toBe(true);
   await page.waitForTimeout(60); await page.screenshot({ path: `${SHOTS}/251_d_graze.png` }); await page.evaluate(() => { window.__game.game.frozen = false; });
   // 黑泥洼's dark floor
-  await page.evaluate(() => { const E = window.__game; E.goto('play', 0); E.game.god = true; }); await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play'); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
-  await page.evaluate(() => { const h = window.__game.hero; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; }); await page.keyboard.press(key('salamander')); await expect.poll(() => page.evaluate(() => window.__game.state().spirits.length)).toBeGreaterThan(0); await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/251_d_mire.png` });
+  await page.evaluate(() => { const E = window.__game; E.goto('title'); E.save.cls = 'mage'; E.level(10); E.goto('play', 0); E.game.god = true; }); await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play'); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
+  await page.evaluate(() => { const h = window.__game.hero; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; }); const now = (await page.evaluate(() => window.__game.bar())) as (string | null)[]; await page.keyboard.press(KEYS[now.indexOf('salamander')]); await expect.poll(() => page.evaluate(() => window.__game.state().spirits.length)).toBeGreaterThan(0); await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/251_d_mire.png` });
   expect(errors).toEqual([]); await ctx.close();
 });
