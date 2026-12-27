@@ -23,6 +23,7 @@ import { extraHit } from './extraHit';
 import { boonScrap, tightNow } from './boonGun';
 import { boonTally } from './boons';
 import { clockGearKey, crumbBig, farWound, hatch, heartDue, heartNext, mitesFollow, mitesNow, miteTick, resetClockGear, spill, springK, stroll, volleyHit, windFar, type Crumbs } from './clockGear';
+import { spiritsOut } from './spirits';
 import type { BlastSpec, HitSpec, MachineSpec, MoveSpec, RallySpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -57,8 +58,10 @@ const rank = (m: Mon): number => (m.kind === 'boss' ? 0 : isElite(m) ? 1e4 : 2e4
 /** Every hit of the hero's side on an enemy (logic/combat.ts): one of the hero's own is what the machines wait for, not one a set or a 史诗 brings (`extra`): a machine's hit could set that off, and they would go on by themselves. False: a machine's, or not the one of this blow to follow (the HP bar stays too). */
 export function foeStruck(m: Mon, extra: boolean): boolean { if (S.mine) return false; if (extra) return true;
   // one blow on several: the boss or the elite among them, else the nearest to the hero, is the one being fought
-  if ((S.all.length || mitesNow().length) && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
+  if ((S.all.length || mitesNow().length || spiritsOut().length) && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
   S.foe = m; S.hit = m; S.at = game.atime; return true; }
+/** Whom the hero's own hand struck last, and when, whatever the class (the 精灵 go by it, BACKLOG 250). */
+export const lastStruck = (): { m: Mon | null; at: number } => ({ m: S.foe, at: S.at });
 /** The hero has struck an enemy within the last `active` s. */
 export const machinesActive = (): boolean => game.atime - S.at <= W.D.moves.gunner.active;
 
@@ -75,7 +78,7 @@ export function nearest(q: { x: number; y: number; face: number }, reach: number
   return W.ents.filter((m) => foe(m) && only(m) && gap(q, m) <= reach && (!ahead || (m.x - q.x) * q.face + m.w / 2 >= 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0] ?? null;
 }
 /** The blow being dealt with skill `key` is a machine's going about its own work: no order of the hero's to strike (齐射, 超载, a 发条兵 sent out) and not the hero's hand. A boss that has stopped to talk does not take it as an answer (BACKLOG 216). */
-export const machineAlone = (key: string): boolean => S.mine && (clockGearKey(key) || ['turret', 'bee', 'guard'].includes(skillSpec(key)?.machine?.kind ?? ''));
+export const machineAlone = (key: string): boolean => S.mine && (clockGearKey(key) || !!skillSpec(key)?.spirit || ['turret', 'bee', 'guard'].includes(skillSpec(key)?.machine?.kind ?? ''));
 /** A machine is striking at this moment. */
 export const strikingNow = (): boolean => S.mine;
 /** What a machine strikes counts as its own, not as the hero's hand. */

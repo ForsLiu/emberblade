@@ -107,6 +107,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
+  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -157,7 +158,7 @@ export function fromLine(s: SkillSpec): string | null {
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
   // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
-  const sts = new Set([s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
+  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.spirit?.hit.status, s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -167,7 +168,7 @@ function ailmentLines(s: Spec, key: SkillKey | null): string[] {
     }
     if (st === 'burn') out.push(fill(T.breakAt, { 次数: S.burn.breakAt, 百分比: num(Math.min(1, S.break.def * pow) * 100, 1) }));
     if (st === 'slow') {
-      out.push(fill(T.slowTick, { 秒: num(W.D.circles.tick) }));
+      if (s.circle) out.push(fill(T.slowTick, { 秒: num(W.D.circles.tick) }));
       out.push(fill(T.slowLayer, { 百分比: num(S.slow.amt * pow * 100, 1), 秒: num(faithTime(S.slow.life, fai)) }));
       out.push(fill(T.freezeAt, { 层数: S.slow.freezeAt }));
     }
@@ -277,9 +278,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
   if (s.blink) { push(T.blinkThrough); push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
+  if (s.darts) push(T.icicleSlow); if (s.spirit) { push(T.spiritWait); if (s.spirit.kind === 'wolf') push(T.wolfSlow); } // BACKLOG 250
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
+  if (s.spirit) push(fill(T.spiritStay, { 秒: num(s.spirit.life) }));
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }

@@ -113,7 +113,7 @@ describe('learned, said, played', () => {
     for (const k of ['starcall', 'ray', 'gravity', 'slit']) { W.ents = []; W.projs = []; until(free); steps(60); foe(110); const was = uses(k); overrideRandom(() => 0.99); cast(k); steps(150); expect(uses(k) - was, k).toBe(skillInfo(k)!.parts.reduce((a, p) => a + p.dmg * p.n, 0)); }
   });
   it('the bots: the well for a crowd, the star for one or a boss, the line along the row, 扫光 for want of anything else', () => {
-    const no = (...ks: string[]): void => { for (const k of ks) h().cds[k] = 9; }; h().mp = 999; expect(magePick(h())).toBeNull(); foe(90); foe(130); expect(magePick(h())).toBe('gravity'); no('gravity'); expect(magePick(h())).toBe('starcall'); no('starcall'); expect(magePick(h())).toBe('slit'); no('slit'); expect(magePick(h())).toBe('ray');
+    const no = (...ks: string[]): void => { for (const k of ks) h().cds[k] = 9; }; h().mp = 999; no('fireball', 'icicle', 'salamander', 'iceWolf') /* BACKLOG 250's come first or in between: mage250 */; expect(magePick(h())).toBeNull(); foe(90); foe(130); expect(magePick(h())).toBe('gravity'); no('gravity'); expect(magePick(h())).toBe('starcall'); no('starcall'); expect(magePick(h())).toBe('slit'); no('slit'); expect(magePick(h())).toBe('ray');
     W.ents = []; h().cds.starcall = h().cds.gravity = 0; foe(120, 0, 'boss'); expect(magePick(h())).toBe('starcall'); addPost({ size: 'mob' }); expect(selPost()).not.toBeNull();
   });
 });

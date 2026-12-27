@@ -27,6 +27,7 @@ import { snipeTrail } from './twin';
 import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
+import { updateBall, updateDart } from './element';
 import { updatePit, updateSlit, updateStar } from './arcane';
 import { comesBack, strikeWith, turnBack, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
@@ -233,6 +234,8 @@ export function updateProjs(dt: number): void {
     else if (p.k === 'star') updateStar(p);
     else if (p.k === 'pit') updatePit(p, dt);
     else if (p.k === 'slit') updateSlit(p);
+    else if (p.k === 'ball') updateBall(p, dt);
+    else if (p.k === 'dart') updateDart(p, dt);
     else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {

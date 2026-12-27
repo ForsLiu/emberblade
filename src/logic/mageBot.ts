@@ -30,14 +30,17 @@ function crowdPays(h: Hero, k: 'starcall' | 'gravity'): boolean {
   const s = W.D.skills[k], R = (s.star ?? s.pit)!, c = crowdSpot(h, R, R.r * 0.8, R.r * R.yScale * 0.8); return c.n >= s.bot!.crowd || (k === 'starcall' && c.big > 0);
 }
 /** Somebody in the row, their near edge from `lo` to `hi` px in front. */
-const inRow = (h: Hero, lo: number, hi: number, depth: number): boolean => W.ents.some((e) => { const d = (e.x - h.x) * h.face; return !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && d - e.w / 2 >= lo && d - e.w / 2 <= hi; });
+const inRow = (h: Hero, lo: number, hi: number, depth: number): boolean => rowOf(h, lo, hi, depth) > 0;
+const rowOf = (h: Hero, lo: number, hi: number, depth: number): number => W.ents.filter((e) => { const d = (e.x - h.x) * h.face; return !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && d - e.w / 2 >= lo && d - e.w / 2 <= hi; }).length;
 /** The skill to use now, for both bots; null: none. The well first, the others into the heap it makes (BACKLOG 249). */
 export function magePick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null; const S = W.D.skills;
+  for (const k of ['salamander', 'iceWolf']) if (ready(h, k) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= S[k].bot!.to)) return k; // BACKLOG 250
   if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity';
   if (ready(h, 'starcall') && crowdPays(h, 'starcall')) return 'starcall';
   if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
   if (gustPays(h)) return 'gust';
+  if (ready(h, 'icicle') && rowOf(h, 0, S.icicle.bot!.to, 10) > 1) return 'icicle'; if (ready(h, 'fireball') && inRow(h, 0, S.fireball.bot!.to, 10)) return 'fireball'; if (ready(h, 'icicle') && inRow(h, 0, S.icicle.bot!.to, 8)) return 'icicle';
   return ready(h, 'ray') && inRow(h, 0, S.ray.bot!.to, 8) ? 'ray' : null;
 }
 function gustPays(h: Hero): boolean {
@@ -116,7 +119,7 @@ export const mageBig = (b: Mon): number | null => { const B = cfg(); return B &&
 /** A heavy blow now: 气浪 if it reaches, else on with 普攻 to the third. */
 export function mageHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
-  const S = W.D.skills.starcall.star!, far = t ? (t.x - h.x) * dir : 0;
-  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
+  const S = W.D.skills.starcall.star!, B = W.D.skills.fireball.ball!, far = t ? (t.x - h.x) * dir : 0;
+  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
   else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }

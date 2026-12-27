@@ -502,5 +502,32 @@
     "name": "空间切割", "abbr": "切割", "desc": "隔空划一道线，慢半拍裂开。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "baul"}, "lv": 17, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3,
     "slit": {"t": 0.1, "after": 0.3, "box": [40, 260, 14, 0, 60], "mult": 2.2, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 40, "to": 250}
+  },
+  "fireball": {
+    "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "type": "mag", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 35, "cd": 5, "dur": 0.5, "cancel": 0.36,
+    "ball": {"t": 0.16, "speed": 260, "range": 300, "r": 7, "depth": 14, "top": 60,
+      "blast": {"r": 48, "yScale": 0.35, "top": 60, "mult": 2.4, "knock": 120, "stun": 0.5, "stop": 0.08, "heavy": true, "status": "burn"}},
+    "bot": {"to": 240}
+  },
+  "icicle": {
+    "name": "冰锥", "desc": "三根冰锥成扇形飞出去，穿过一排。", "school": "element", "cls": "mage", "cat": "element", "from": {"core": "harold"}, "lv": 9, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 7, "dur": 0.46, "cancel": 0.32,
+    "darts": {"t": 0.12, "n": 3, "spread": 0.22, "speed": 420, "range": 240, "depth": 10, "top": 50, "mult": 0.85, "knock": 30, "stun": 0.35, "stop": 0.03, "status": "slow"},
+    "bot": {"to": 200}
+  },
+  "salamander": {
+    "name": "火蜥蜴", "abbr": "蜥蜴", "desc": "召一只火蜥蜴，跟着你咬人。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"level": 6}, "lv": 6, "type": "mag", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.42, "cancel": 0.3,
+    "spirit": {"kind": "salamander", "t": 0.2, "ahead": 30, "life": 12, "speed": 120, "every": 1.2, "wind": 0.2, "stand": 16, "reach": 40, "deep": 14, "top": 40,
+      "hit": {"mult": 0.3, "knock": 4, "stun": 0.1, "stop": 0, "flash": 0.03, "status": "burn"}},
+    "bot": {"to": 260}
+  },
+  "iceWolf": {
+    "name": "冰狼", "desc": "召一只冰狼，扑得远。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "foreman"}, "lv": 13, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 40, "cd": 8, "dur": 0.42, "cancel": 0.3,
+    "spirit": {"kind": "wolf", "t": 0.2, "ahead": 30, "life": 12, "speed": 200, "every": 1.4, "wind": 0.16, "stand": 44, "reach": 90, "deep": 30, "top": 50, "leap": 0.26,
+      "hit": {"mult": 0.55, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03, "status": "slow"}},
+    "bot": {"to": 260}
   }
 }
