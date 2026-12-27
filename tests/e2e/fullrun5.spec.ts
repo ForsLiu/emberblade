@@ -139,11 +139,14 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     // leg 4 (BACKLOG 140): in the slow-down real arrow keys still walk the hero, and the longest lock does not grow
     const lock0 = (await page.evaluate(() => window.__game.stats())).maxLock;
     await page.evaluate(() => {
-      const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }, x0 = G.hero.x as number; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
+      // __slowFree: game time, s, the hero stood free to walk from one look to the next; __slowWalk: px he went meanwhile
+      const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
+      let was: { t: number; x: number } | null = null;
       const look = () => {
-        const s = G.state(), on = s.slowmo.left > 0 && !G.game.frozen;
-        if (on && !(G.game.freeze > 0) && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on) w.__slowFree++; // frames the hero stood free to walk (a move, guard or the star core's absorb it was in when the 史诗 landed has to end first; in a hit-stop, the boss's last blow's, nobody moves: CI, BACKLOG 235)
-        if (on && Math.abs(G.hero.x - x0) > 1) w.__slowWalk = Math.abs(G.hero.x - x0);
+        // a move, guard or the star core's absorb he was in when the 史诗 landed has to end first; in a hit-stop (the boss's last blow's) or a hold for a picture the game's clock stands still, so it adds nothing
+        const s = G.state(), free = s.slowmo.left > 0 && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on, now = { t: G.game.atime as number, x: G.hero.x as number };
+        if (free && was) { w.__slowFree += now.t - was.t; w.__slowWalk += Math.abs(now.x - was.x); }
+        was = free ? now : null;
         if (s.slowmo.left > 0 || G.game.frozen) requestAnimationFrame(look);
       };
       look();
@@ -163,9 +166,10 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await page.keyboard.up(toPillar);
     await page.screenshot({ path: `${SHOTS}/${tag}_142_after.png` }); // 0.3 s on: the pillar stands, the words coming back
     // the slow-down is 0.3 s of real time (0.09 s of game time): the hero still in a move from before the 史诗 landed cannot walk
-    // in it, and that says nothing about the slow-down (dropShow.test covers that case); a hero standing free for a few frames must walk
-    const slow = await page.evaluate(() => { const w = window as unknown as { __slowWalk: number; __slowFree: number }; return { walk: w.__slowWalk, free: w.__slowFree }; });
-    if (slow.free >= 4) expect(slow.walk, `the hero walked in the slow-down (${JSON.stringify(slow)})`).toBeGreaterThan(1);
+    // in it, and that says nothing about the slow-down (dropShow.test covers that case); a hero standing free must walk, as fast as ever by the game's own
+    // clock. Not so many px in so many frames: at 0.2 a step is 0.3 px, five free frames were not yet one (CI, BACKLOG 254)
+    const slow = await page.evaluate(() => { const w = window as unknown as { __slowWalk: number; __slowFree: number }; return { walk: w.__slowWalk, free: w.__slowFree, speed: window.__game.D.hero.walk as number }; });
+    if (slow.free >= 0.012) expect(slow.walk / slow.free, `the hero walked in the slow-down (${JSON.stringify(slow)})`).toBeGreaterThan(slow.speed * 0.5);
     else test.info().annotations.push({ type: 'slow-walk', description: `the hero was in a move all through the slow-down (${JSON.stringify(slow)})` });
     expect((await page.evaluate(() => window.__game.stats())).maxLock, 'the slow-down locks nothing').toBe(lock0);
     await page.evaluate(() => window.__game.auto(true, { style: 'fast' }));
