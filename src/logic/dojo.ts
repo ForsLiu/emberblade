@@ -4,6 +4,7 @@
 // Posts come in three sizes (docs/ART.md 木桩), with unlimited or set HP (at 0 they topple until 一键复位), super armor
 // (the same statusOf as everyone), 浮空倒地 (launched and knocked down like a small monster, then they walk home) and
 // 还手 (an arm sweep every few seconds while the hero is near; the boss-size one shows its weak spot and can be interrupted).
+import { mpCap } from './bond';
 import { boons } from './boons';
 import { endAwake } from './awake';
 import { game, W, save, sfx } from './state';
@@ -156,7 +157,7 @@ export function setHeroLv(lv: number): void {
   const lv0 = heroLv();
   save.lv = clamp(Math.round(lv), 1, maxLv()); save.exp = 0;
   for (let L = lv0 + 1; L <= save.lv; L++) for (const k of levelSkills(L)) placeNew(k);
-  syncHero(); if (h) { h.hp = h.maxHp; h.mp = h.maxMp; }
+  syncHero(); if (h) { h.hp = h.maxHp; h.mp = mpCap(h); }
   for (const e of posts()) if (e.post!.lv === null) { const hp = e.hp; shape(e); if (e.dead) e.hp = hp; }
   if (game.dojo.foes.length) resetFoes(); // the monsters put down come back at the new level (SPEC M3.5 14.)
 }
@@ -195,7 +196,7 @@ export function setLv(lv: number): void {
 /** 一键复位: the hero back at the start with full HP and MP and no cooldowns; posts and spawned foes stand up on their spots; projectiles gone. Stats stay. */
 export function resetDojo(): void {
   const h = W.hero; if (!game.dojo || !h) return;
-  Object.assign(h, { x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, jvx: 0, jvy: 0, face: 1, state: 'idle', st: 0, move: null, mkey: null, stun: 0, inv: 0, dead: false, hp: h.maxHp, mp: h.maxMp, backCd: 0, juggle: 0 });
+  Object.assign(h, { x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, jvx: 0, jvy: 0, face: 1, state: 'idle', st: 0, move: null, mkey: null, stun: 0, inv: 0, dead: false, hp: h.maxHp, mp: mpCap(h), backCd: 0, juggle: 0 });
   h.hitDone.clear();
   for (const k in h.cds) h.cds[k as keyof Hero['cds']] = 0;
   for (const e of posts()) standUp(e);
@@ -256,7 +257,7 @@ export function updatePost(e: Mon, dt: number): void {
 /** One step of the 修炼场 (flow.update calls it): the hero switches. */
 export function updateDojo(): void {
   const run = game.dojo, h = W.hero; if (!run || !h) return;
-  if (run.hero.infMp) h.mp = h.maxMp;
+  if (run.hero.infMp) h.mp = mpCap(h);
   if (run.hero.noCd) for (const k in h.cds) h.cds[k as keyof Hero['cds']] = 0;
 }
 

@@ -13,6 +13,7 @@ import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { heatUp } from './heat';
 import { legionUp } from './machines';
+import { bondUp } from './bond';
 import { nearUp } from './ammo';
 import { takesPassives } from './branch';
 import { heroMoves } from './heroClass';
@@ -69,7 +70,7 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
   const own = takesPassives(key);
   // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
-  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + nearUp(t) : 0) + frenzyUp();
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) : 0) + frenzyUp();
 }
 
 /**

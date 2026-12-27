@@ -3,9 +3,12 @@
 // rolls through it as it lands (擦过去). Any other class: every function here says no, and draws no random number. Numbers: `moves.mage.bot`.
 import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
+import { bondOf, heldShare, partner } from './bond';
+import { game } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { inert, ROOM } from './consts';
+import { breakable } from './combat';
 import { mage } from './crystal';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
@@ -36,7 +39,8 @@ const rowOf = (h: Hero, lo: number, hi: number, depth: number): number => W.ents
 /** The skill to use now, for both bots; null: none. The well first, the others into the heap it makes (BACKLOG 249). */
 export function magePick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null; const S = W.D.skills;
-  for (const k of ['salamander', 'iceWolf']) if (ready(h, k) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= S[k].bot!.to)) return k; // BACKLOG 250
+  const bond = bondBot(); if (bond) { const k = bondPick(h, bond); if (k) return k; } // 召唤师 (BACKLOG 253)
+  else for (const k of ['salamander', 'iceWolf']) if (ready(h, k) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= S[k].bot!.to)) return k; // BACKLOG 250
   if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity';
   const el = elementPick(h); if (el) return el; // 元素师 (BACKLOG 252)
   if (ready(h, 'starcall') && crowdPays(h, 'starcall')) return 'starcall';
@@ -62,6 +66,21 @@ function elementPick(h: Hero): SkillKey | null | undefined {
   for (const k of ['icicle', 'fireball', 'strike'] as const) if (ready(h, k) && hits(k).some((e) => !marksOn(e).length) && KS.some((o) => o !== k && knows(o) && inBar(o) && (h.cds[o] ?? 0) < 1.5)) return k;
   return null;
 }
+const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null : null);
+type BondBot = NonNullable<ReturnType<typeof bondBot>>;
+/** 召唤师 (BACKLOG 253): two 火蜥蜴 and a 冰狼 first, then whichever is ready, until `held` of the MP is held; 替身 as soon as somebody stands between him and the one he would change with. */
+function bondPick(h: Hero, B: BondBot): SkillKey | null {
+  const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
+  if (near && heldShare() < B.held - 1e-9) { const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
+  const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd) return null; // kept for the next wind-up that can be broken off
+  return tradePays(h, B) ? 'trade' : null;
+}
+function tradePays(h: Hero, B: BondBot, t?: Mon): boolean {
+  const q = ready(h, 'trade') ? partner(h) : null; if (!q || Math.abs(q.x - h.x) < B.trade) return false;
+  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < W.D.skills.trade.trade!.half * 0.35 + e.w * 0.15; });
+}
+/** The side of whom he fights he means to be on, and since when: he runs to and fro past it, so the lines sweep. */
+let ground = { side: 1, at: -Infinity };
 function gustPays(h: Hero): boolean {
   return ready(h, 'gust') && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && gustAt(h, e, h.face));
 }
@@ -70,7 +89,7 @@ function gustPays(h: Hero): boolean {
 interface Coming { key: object; left: number; from: number }
 /** An enemy's wind-up decided on: how far in it was (less: another one). */
 let winds = new WeakMap<Mon, { st: number; key: object }>(), chosen = new WeakMap<object, boolean>();
-export function resetMageBot(): void { winds = new WeakMap(); chosen = new WeakMap(); side = 1; }
+export function resetMageBot(): void { winds = new WeakMap(); chosen = new WeakMap(); side = 1; ground = { side: 1, at: -Infinity }; }
 /** It keeps on its feet as it shoots: up and down across the row of whom it fights, `dy` px off it (a 飞弹 finds its own way). */
 let side = 1;
 function weave(h: Hero, dy: number): void { if (Math.abs(dy) > cfg()!.line) side = Math.sign(dy); else if (h.y <= ROOM.top + 1) side = 1; else if (h.y >= ROOM.bot - 1) side = -1; inp.ay = side; }
@@ -120,6 +139,10 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > ((save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand) ? dx : 0, dy, edge > B.far); return true; }
   const stand = (save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand, gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }
   const k = free && h.face === dir ? magePick(h) : null; if (k) { act(k, dir); return true; } // BACKLOG 249
+  const bond = bondBot(); if (bond && heldShare() > 0) {
+    if (game.atime - ground.at >= bond.side || ground.at > game.atime) ground = { side: Math.sign(dx) || h.face, at: game.atime };
+    const x = t.x + ground.side * (t.w / 2 + bond.off); if ((h.x - t.x) * ground.side < t.w / 2 + bond.off / 2 && x > 24 && x < ROOM.w - 24) { steer(x - h.x, 0, true); weave(h, dy); return true; }
+  }
   // up to it with 气浪 at hand, or the crystal full; else a little way off
   if (edge > (gust && !save.branch ? W.D.skills.gust.bot!.reach - 8 : stand) || h.face !== dir) inp.ax = dir;
   weave(h, dy);
@@ -140,6 +163,6 @@ export const mageBig = (b: Mon): number | null => { const B = cfg(); return B &&
 export function mageHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
   const S = W.D.skills.starcall.star!, B = W.D.skills.fireball.ball!, far = t ? (t.x - h.x) * dir : 0;
-  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'strike') && far > 0 && far - t.w / 2 < W.D.skills.strike.strike!.range) act('strike', dir); /* BACKLOG 252 */ else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
+  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && bondBot() && tradePays(h, bondBot()!, t)) act('trade', dir); /* BACKLOG 253 */ else if (t && ready(h, 'strike') && far > 0 && far - t.w / 2 < W.D.skills.strike.strike!.range) act('strike', dir); /* BACKLOG 252 */ else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
   else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }

@@ -110,13 +110,15 @@ export const DartsSpec = z.object({ t: num.min(0), n: num.int().positive(), spre
  * fighting, `stand` px off its edge, and every `every` s, after `wind` s of getting ready, strikes from up to `reach` px away and `deep` px off the row: a 火蜥蜴 spits fire over that
  * box, `top` px high; a 冰狼 leaps that far in `leap` s, at the one alone.
  */
-export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf']), t: num.min(0), ahead: num.min(0), life: num.positive(), speed: num.positive(), every: num.positive(), wind: num.min(0), stand: num.min(0), reach: num.positive(), deep: num.positive(), top: num.positive(), leap: num.positive().optional(), hit: z.object(hitFields).strict() }).strict()
+export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf']), t: num.min(0), ahead: num.min(0), life: num.positive(), speed: num.positive(), every: num.positive(), wind: num.min(0), stand: num.min(0), reach: num.positive(), deep: num.positive(), top: num.positive(), leap: num.positive().optional(), /** The share of a 召唤师's MP it holds while it stays (立约, BACKLOG 253). */ hold: prob, /** Beside one another at whom they fight: px off the row, and behind the row before. */ row: num.min(0), behind: num.min(0), hit: z.object(hitFields).strict() }).strict()
   .refine((s) => s.stand < s.reach && s.wind + (s.leap ?? 0) < s.every && (s.kind === 'wolf') === (s.leap !== undefined), '精灵要 stand < reach，出手（wind + leap）比 every 短，只有冰狼有 leap');
 /**
  * 雷击 (BACKLOG 252, logic/element.ts): at `t` s a bolt on each of the `n` nearest in front (a boss or an elite whose wind-up can be broken first), up to `range` px off; nobody there: one on the
  * floor `plain` px in front. Only the first is `heavy`.
  */
 export const StrikeSpec = z.object({ t: num.min(0), n: num.int().positive(), range: num.positive(), plain: num.positive(), ...hitFields }).strict();
+/** 替身 (BACKLOG 253, logic/bond.ts): the hero goes along the line from `from` s on and is there at `t` s, the 精灵 where he was; whoever is within `half` px of the way takes the blow. */
+export const TradeSpec = z.object({ t: num.positive(), from: num.min(0), half: num.positive(), ...hitFields }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -151,7 +153,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

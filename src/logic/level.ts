@@ -1,5 +1,6 @@
 // Levels and EXP (BACKLOG 61, SPEC M3.5 1., docs/GROWTH.md): the hero's level and EXP bar, EXP for kills and first
 // clears, levelling up, monster levels, and what a level gates (dungeons, skills).
+import { mpCap } from './bond';
 import { game, W, save, sfx } from './state';
 import { addNum, burst, msg } from './fx';
 import { gearLv, newlyWearable, syncHero, wornGear } from './heroStats';
@@ -74,7 +75,7 @@ function levelUp(): void {
   if (!quiet) sfx('lvup');
   if (!h) return;
   syncHero(); // the new level's HP and MP (BACKLOG 63)
-  if (!h.dead) { h.hp = h.maxHp; h.mp = h.maxMp; }
+  if (!h.dead) { h.hp = h.maxHp; h.mp = mpCap(h); }
   if (quiet) return;
   W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: 27, life: 0.6, max: 0.6, col: STAR });
   burst(h.x, h.y, h.z + h.h * 0.6, 8, GOLD, 70, 0.4, 2);

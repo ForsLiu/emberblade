@@ -1,6 +1,7 @@
 // 水晶 (BACKLOG 247, SPEC M9 5., docs/CLASS.md 水晶): the crystal on the 魔法师's 法杖. A blow of 普攻 that lands lights one of its lights;
 // full, the next skill costs no MP and comes out quicker, or it takes half of the next blow. A blow gone through in the
 // 无敌 of a 后跳, a 前滚翻 or a 闪现 (擦过去) fills it at once. Numbers: `moves.mage.crystal`. Any other class: nothing here does anything.
+import { mpCap } from './bond';
 import { game, save, sfx, W } from './state';
 import { burst } from './fx';
 import { isAttack } from './pace';
@@ -32,7 +33,7 @@ function fill(): void { branchTally.crystals++; }
 /** The hero's own blow `key` of cast `cast` landed: 普攻's gives MP back and lights one, however many it struck. */
 export function crystalHit(h: Hero, key: string, cast: number): void {
   const C = mage()?.crystal; if (!C || !isAttack(key) || S.casts.includes(cast)) return;
-  S.casts.push(cast); if (S.casts.length > KEPT) S.casts.shift(); h.mp = Math.min(h.maxMp, h.mp + C.mp); if (S.lit >= C.n) return;
+  S.casts.push(cast); if (S.casts.length > KEPT) S.casts.shift(); h.mp = Math.min(mpCap(h), h.mp + C.mp); if (S.lit >= C.n) return;
   S.lit++; if (S.lit < C.n) { sfx('crystal', { step: S.lit - 1 }); return; }
   fill(); sfx('crystalFull'); burst(h.x + h.face * 14, h.y, h.z + 36, 5, GOLD, 60, 0.35, 2);
 }

@@ -6,6 +6,8 @@
 // (docs/GROWTH.md). It is a buff, not a passive: every sword skill takes it, another branch's too (SPEC M3.6 6.).
 // "Sword skills" are the attack chain and the skills whose `cat` is `sword` (data/skills.json, docs/CLASS.md).
 // Every number comes from data/skills.json `absorb`.
+import { mpCap } from './bond';
+import { spiritsOut } from './spirits';
 import { fxRandom } from './rng';
 import { game, W, sfx } from './state';
 import { afflict } from './afflict';
@@ -73,7 +75,7 @@ export const tookNow = (): { age: number; x: number; y: number; kind: CircleKind
 };
 
 /** Whether skill `k` can be cast now: a skill that takes a circle in needs one on the ground (SPEC M3.6 8.), a 重火器 must not be locked by 过热 (BACKLOG 207), 齐射 and 超载 need a machine out (BACKLOG 208, 215); every other skill can. */
-export const castable = (k: SkillKey): boolean => (!skillSpec(k)?.absorb || circles.length > 0) && !heatLocks(k) && (!(skillSpec(k)?.rally || skillSpec(k)?.overload) || machinesUp().length > 0);
+export const castable = (k: SkillKey): boolean => (!skillSpec(k)?.absorb || circles.length > 0) && !heatLocks(k) && (!(skillSpec(k)?.rally || skillSpec(k)?.overload) || machinesUp().length > 0) && (!skillSpec(k)?.trade || spiritsOut().length > 0);
 
 /** Whether hero move `key` is a sword skill (docs/CLASS.md 技能分两类): the attack chain, or a skill whose `cat` is `sword`. */
 export function isSwordMove(key: string | null | undefined): boolean {
@@ -137,5 +139,5 @@ export function possessHit(t: Mon, key: string): void {
 /** 瘟: a sword-skill hit from hero move `key` gives MP back (combat.hitTarget, before the kill check: the killing hit counts too). */
 export function possessMp(key: string): void {
   const mp = lives().reduce((a, o) => a + o.b.mp, 0), h = W.hero; if (!h || mp <= 0 || !isSwordMove(key)) return;
-  h.mp = Math.min(h.maxMp, h.mp + mp);
+  h.mp = Math.min(mpCap(h), h.mp + mp);
 }

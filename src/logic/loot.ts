@@ -1,4 +1,5 @@
 // Drops and pickups (gold, potions, equipment into the bag).
+import { mpCap } from './bond';
 import { runDiff } from './difficulty';
 import { random } from './rng';
 import { G, ROOM, TIER_COL, type MobKind } from './consts';
@@ -110,7 +111,7 @@ export function pickup(it: Item): void {
   it.got = true;
   if (it.k === 'gold') { save.gold += it.v; game.stats.gold += it.v; sfx('coin'); if (!game.choice) addNum(hero, '+' + it.v, 'gold'); } // no numbers from 你的影子 kneeling on (BACKLOG 182): the result has the gold
   else if (it.k === 'hp') { const v = Math.round(hero.maxHp * 0.3); hero.hp = Math.min(hero.maxHp, hero.hp + v); if (!game.choice) addNum(hero, '+' + v, 'heal'); sfx('pick'); }
-  else if (it.k === 'mp') { const v = Math.round(hero.maxMp * 0.4); hero.mp = Math.min(hero.maxMp, hero.mp + v); if (!game.choice) addNum(hero, '+' + v, 'mp'); sfx('pick'); }
+  else if (it.k === 'mp') { const v = Math.round(mpCap(hero) * 0.4); hero.mp = Math.min(mpCap(hero), hero.mp + v); if (!game.choice) addNum(hero, '+' + v, 'mp'); sfx('pick'); }
   else if (it.k === 'eq') {
     // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;

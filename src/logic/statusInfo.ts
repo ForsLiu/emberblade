@@ -15,6 +15,7 @@ import { optionInfo } from './optionInfo';
 import { magNow } from './gunner';
 import { crystalNow } from './crystal';
 import { dyeNow } from './reaction';
+import { bondOf, bonded, bondUp, heldShare, nextOut } from './bond';
 import { ammoName, kindsNow } from './ammo';
 import { aceIn } from './pistolGear';
 import { heatNow, heatUp, lockSecs } from './heat';
@@ -33,7 +34,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'spirits', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -81,6 +82,10 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
   dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none], [T.how]); }, // 元素师 (BACKLOG 252)
+  spirits: () => { // 召唤师 (BACKLOG 253)
+    const l = bonded(), T = TXT.status.spirits; if (!l.length) return null; const kinds = [...new Set(l.map((q) => q.src))], next = nextOut();
+    return said(T.name, [fill(T.now, { 个数: l.length, 百分比: pct(heldShare()) }), ...kinds.map((k) => fill(T.row, { 精灵名: skillSpec(k as never)?.name ?? '', 个数: bondOf(k).length, 百分比: pct(bondUp(k)) }))], next ? [fill(T.next, { 精灵名: skillSpec(next.src as never)?.name ?? '' })] : []);
+  },
   ammo: () => {
     const l = kindsNow().map((a) => optionInfo(a)); if (!l.length) return null;
     const note: InfoLine = { text: TXT.tip.note, col: 'dim' }; if (l.length < 2) return { name: l[0].name, lines: [{ text: l[0].short, col: 'say' }, ...l[0].lines, note] };

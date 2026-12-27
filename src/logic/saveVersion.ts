@@ -64,10 +64,11 @@ export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_249, 'mage') } : s)) }), // 22 → 23: 引星, 扫光, 引力井, 空间切割 (BACKLOG 249)
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_250, 'mage') } : s)) }), // 23 → 24: 火球, 冰锥, 火蜥蜴, 冰狼 (BACKLOG 250)
   (r) => r, // 24 → 25: only the number: 元素师, 雷击 (BACKLOG 252; the 训练场 is still shut for the 魔法师)
+  (r) => r, // 25 → 26: only the number: 召唤师, 替身 (BACKLOG 253; still shut)
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept; nor 19 → 20, which stores something new. */
-const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

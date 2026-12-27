@@ -53,5 +53,9 @@
       "steam": { "r": 56, "time": 2.5, "every": 0.5, "mult": 0.4, "top": 60 },
       "shatter": { "r": 80, "frozen": 2, "own": { "mult": 1.8, "knock": 40, "stun": 0.45, "stop": 0.06 }, "near": { "mult": 0.7, "knock": 20, "stun": 0.2 } },
       "overload": { "r": 64, "yScale": 0.35, "top": 70, "mult": 1.8, "knock": 60, "lift": 220, "stun": 0.5, "stop": 0.08, "heavy": true } } },
-    "bot": { "stand": 110 } }
+    "bot": { "stand": 110 } },
+  "summon": { "name": "召唤师", "master": "luen", "line": "和精灵拉起光线，从敌人堆里扫过去", "col": "#3fcf6e", "sig": "trade", "passives": ["立约", "共鸣"],
+    "core": { "bond": { "half": 8, "more": 2, "up": 0.12, "every": 0.35, "sweep": 2, "fast": 60, "far": 260, "yScale": 0.35, "top": 60,
+      "hit": { "mult": 0.14, "knock": 0, "stun": 0.15, "stop": 0, "flash": 0.03 } } },
+    "bot": { "stand": 40, "bond": { "held": 0.6, "side": 2, "off": 40, "trade": 60 } } }
 }

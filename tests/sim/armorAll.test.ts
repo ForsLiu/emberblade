@@ -42,7 +42,7 @@ beforeEach(() => overrideRandom(() => 0.5)); // no crit, no dodge
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'summon' || s === 'chrono' ? null : s; /* (two of the 魔法师's are not made yet, BACKLOG 253, 254) */ };
+const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'chrono' ? null : s; /* (奇术师 is not made yet, BACKLOG 254) */ };
 function foe(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; W.ents.push(m); return m; }
 
 /** A skill's 霸体 and 无敌 windows in move time: 拔刀术's from its release, 夺血's invincibility from the press (it holds someone). */
@@ -67,6 +67,7 @@ function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
   const h = hero();
   if (k === 'possess') { press('iceCircle'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); }
   if (k === 'rally' || k === 'overload') { press('turret'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 齐射 (BACKLOG 208) and 超载 (BACKLOG 215) need a machine out
+  if (k === 'trade') { press('salamander'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 替身 (BACKLOG 253) needs a 精灵 out
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
   h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.inv = 0;
   press(k); tick(STEP);
@@ -102,12 +103,12 @@ const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor |
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
   it('all 26 of the 剑士\'s, and the 枪手\'s 25, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
-    expect(SKILLS.filter((k) => !['gunner', 'mage'].includes(DEFAULT_DATA.skills[k].cls!))).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'mage')).toEqual(['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'salamander', 'iceWolf']); // the 魔法师's, BACKLOG 247 on
+    expect(SKILLS.filter((k) => !['gunner', 'mage'].includes(DEFAULT_DATA.skills[k].cls!))).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'mage')).toEqual(['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'salamander', 'iceWolf', 'trade']); // the 魔法师's, BACKLOG 247 on
     expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret', 'vent', 'rally', 'ammo', 'gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload', 'gunDance', 'twinRun', 'deadeye', 'exosuit', 'muster', 'twinChamber']); // BACKLOG 217; BACKLOG 214, 215; BACKLOG 207, 208, 209; BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hover', 'ironGuard', 'meteor', 'muster', 'overload', 'ray', 'requiem', 'rift', 'spin', 'starCannon', 'swordField', 'twinChamber', 'vent', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hover', 'ironGuard', 'meteor', 'muster', 'overload', 'ray', 'requiem', 'rift', 'spin', 'starCannon', 'swordField', 'trade', 'twinChamber', 'vent', 'wheel']);
   });
 });
 

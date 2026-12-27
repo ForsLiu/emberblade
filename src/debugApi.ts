@@ -49,7 +49,7 @@ import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
 import { linkNow } from './logic/bloodLink';
 import { drinkerNow } from './logic/drinker';
-import { machinesOut, rallyMark } from './logic/machines'; import { spiritsOut } from './logic/spirits'; import { cloudsNow, dyeNow, hopsNow, popsNow } from './logic/reaction';
+import { machinesOut, rallyMark } from './logic/machines'; import { spiritsOut } from './logic/spirits'; import { heldShare, linesNow, mpCap } from './logic/bond'; import { cloudsNow, dyeNow, hopsNow, popsNow } from './logic/reaction';
 import { heatNow, setHeat } from './logic/heat';
 import { flamesNow, loadNow } from './logic/cannonGear'; import { mitesNow } from './logic/clockGear';
 import { suitLook } from './logic/exosuit';
@@ -132,7 +132,7 @@ function state() {
     gearHud: gearHudNow(), // BACKLOG 141: the HUD's gear row (cell id, pieces counted, counts lit, dimmed, last going off)
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
     slowmo: slowmoNow(), epicShow: epicShowNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView(), drinker: drinkerNow(), requiem: requiemNow().all.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), left: q.left })), saint: { ...saintGearNow(), back: backNow()?.left ?? 0 } }, // BACKLOG 137: 换剑's next move, 白冠's kept mark, 剑术院's cut-back window // BACKLOG 136: 镇魂's small ghosts // BACKLOG 135: 饮血者's heals counted and rings // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
-    hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
+    hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, mpCap: mpCap(h), state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); wlv: the worn weapon's enhance level; atk / maxHp / crit: stats with gear
@@ -177,7 +177,7 @@ function state() {
     // BACKLOG 205: 发条师's machines, oldest first: which, where, seconds of spring left, the target's index or -1, seconds since its last shot
     heat: heatNow(), // BACKLOG 207: 重炮手's (null for others)
     cannon: { fire: flamesNow().length, load: loadNow() }, // BACKLOG 221: 焚城's floor, 闷雷's barrel
-    react: { dye: dyeNow()?.mark ?? null, clouds: cloudsNow().length, hops: hopsNow().length, pops: popsNow().map((p) => ({ k: p.k, t: p.t })) }, /* BACKLOG 252 */ mites: mitesNow().length, /* BACKLOG 222: 蜂后's little ones */ machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, gear: !!q.gear, walk: !!q.walk, loose: q.loose, again: q.again?.left ?? null, joined: !!q.joined, arms: !!q.grab })), spirits: spiritsOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, target: q.target ? W.ents.indexOf(q.target) : -1, act: q.act?.t ?? null })), // BACKLOG 250
+    held: heldShare(), lines: linesNow().map((l) => ({ kind: l.kind, n: l.n, half: l.half, len: l.len, lit: l.lit, slack: l.slack })), /* BACKLOG 253 */ react: { dye: dyeNow()?.mark ?? null, clouds: cloudsNow().length, hops: hopsNow().length, pops: popsNow().map((p) => ({ k: p.k, t: p.t })) }, /* BACKLOG 252 */ mites: mitesNow().length, /* BACKLOG 222: 蜂后's little ones */ machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, gear: !!q.gear, walk: !!q.walk, loose: q.loose, again: q.again?.left ?? null, joined: !!q.joined, arms: !!q.grab })), spirits: spiritsOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, target: q.target ? W.ents.indexOf(q.target) : -1, act: q.act?.t ?? null })), // BACKLOG 250
     rallyAt: ((k) => (k ? { i: W.ents.indexOf(k.m), left: k.left } : null))(rallyMark()), // BACKLOG 208: whom 齐射 points at
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     boonGun: { embers: boonGn.embers.length, cogs: boonGn.cogs.length, at: boonGn.cogs[0]?.x ?? null }, // BACKLOG 224: 余温's floor, 备件's cogs

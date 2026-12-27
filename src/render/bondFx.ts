@@ -1,0 +1,59 @@
+// The lines of 共鸣 and 替身 (BACKLOG 253, docs/ART.md 共鸣线, 替身绷紧; the rules: logic/bond.ts): a thread of emerald light from his left hand through the 精灵 of a
+// kind, sagging a little, straight as he runs; the piece that sweeps somebody a bright ear-of-wheat blade; dark while he strikes nobody, dashed
+// where it is slack. 替身: he is a streak of green on the way, then the line stands tight for a moment, a leaf of light going out at each
+// end. The hero's side: no ink line, no cold cyan. No random number is asked for.
+import { linesNow, tradeNow, trading, TIGHT, type Line } from '../logic/bond';
+import type { Spirit } from '../logic/spirits';
+import type { Hero } from '../logic/types';
+import { VW } from '../logic/consts';
+import { game, W } from '../logic/state';
+import { clamp } from '../logic/util';
+import { g, px } from './gfx';
+
+const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', GOLD = '#ffd36b', DIM = '#1f6b3c';
+/** How long the piece that swept somebody is a blade of light, s. */
+const BLADE = 0.16;
+/** His left hand on the canvas as last drawn (render/heroSprite.ts), and when: the lines begin there. */
+const hand = { x: 0, y: 0, at: -1 };
+export function noteCord(u: number, v: number): void { const m = g.getTransform?.(); if (!m || m.a === undefined) return; hand.x = m.a * u + m.c * v + m.e; hand.y = m.b * u + m.d * v + m.f; hand.at = game.atime; }
+
+type P = [number, number];
+/** The point `u` of the way from `a` to `b`, sagging `sag` px in the middle. */
+const at = (a: P, b: P, sag: number, u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * sag * u * (1 - u)];
+function way(pts: P[], sag: number): void { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * sag, b[0], b[1]); } }
+/** A blade like an ear of wheat from `a` to `b`: broad in the middle, awns standing off it, an edge of light. */
+function wheat(a: P, b: P, k: number): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 6) return; const ux = dx / l, uy = dy / l, w = Math.min(7, l / 6) * k, A = g.globalAlpha;
+  const leaf = (r: number): void => { g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(a[0] + dx * 0.55 - uy * r * 2, a[1] + dy * 0.55 + ux * r * 2, b[0], b[1]); g.quadraticCurveTo(a[0] + dx * 0.55 + uy * r * 2, a[1] + dy * 0.55 - ux * r * 2, a[0], a[1]); g.fill(); };
+  g.fillStyle = LEAF; g.globalAlpha = A * 0.75 * k; leaf(w); g.strokeStyle = LEAF_LT; g.lineWidth = 1.5; g.beginPath();
+  for (let i = 2; i < l / 9; i++) { const q = i * 9 / l; if (q > 0.94) break; const r = w * 4 * q * (1 - q) + 3, s = i % 2 ? 1 : -1, x = a[0] + dx * q, y = a[1] + dy * q; g.moveTo(x, y); g.lineTo(x + ux * 6 - uy * r * s, y + uy * 6 + ux * r * s); }
+  g.stroke(); g.fillStyle = STAR; g.globalAlpha = A * k; leaf(w * 0.4); g.globalAlpha = A;
+}
+function thread(L: Line, cam: number, from: P): void {
+  const h = W.hero!, pts: P[] = [from, ...(L.on.slice(1) as Spirit[]).map((q): P => [Math.round(q.x - cam), Math.round(q.y - q.z) - 7])]; if (pts.every((p) => p[0] < -20) || pts.every((p) => p[0] > VW + 20)) return;
+  const A = g.globalAlpha, sag = 5 * (1 - clamp(Math.hypot(h.vx, h.vy) / 120, 0, 1)), wide = Math.min(5, 2 + L.n);
+  g.lineJoin = 'round'; g.lineCap = 'round'; way(pts, sag);
+  if (!L.lit) { g.globalAlpha = A * 0.55; g.strokeStyle = DIM; g.lineWidth = 2; if (L.slack) g.setLineDash([3, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
+  if (L.slack) { g.setLineDash([4, 5]); g.globalAlpha = A * 0.6; g.strokeStyle = LEAF; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
+  g.globalAlpha = A * 0.5; g.strokeStyle = LEAF; g.lineWidth = wide; g.stroke(); g.globalAlpha = A * 0.95; g.strokeStyle = LEAF_LT; g.lineWidth = 1; g.stroke();
+  for (let i = 1; i < pts.length; i++) { // motes running out along it: more of them, the more there are on it
+    for (let k = 0; k < Math.max(1, L.n - 2); k++) { const [x, y] = at(pts[i - 1], pts[i], sag, (game.atime * 1.3 + i * 0.37 + k / Math.max(1, L.n - 2)) % 1); px(Math.round(x) - 1, Math.round(y) - 1, 2, 2, STAR); }
+    const u = (game.atime - (L.on[i] as Spirit).swept) / BLADE; if (u >= 0 && u < 1) wheat(pts[i - 1], pts[i], 1 - u * u);
+  }
+  g.globalAlpha = A;
+}
+/** Over the actors. */
+export function drawBonds(cam: number): void {
+  const h = W.hero; if (!h) return; const m = g.getTransform?.(), T = tradeNow();
+  const from: P = hand.at === game.atime && m && m.a !== undefined ? [hand.x - m.e, hand.y - m.f] : [Math.round(h.x - cam) + h.face * 6, Math.round(h.y - h.z) - 17];
+  if (!trading(h)) for (const L of linesNow()) thread(L, cam, from);
+  const t = T ? game.atime - T.at : -1; if (!T || t < 0 || t > 0.5) return; const A = g.globalAlpha, a: P = [T.x0 - cam, T.y0 - 16], b: P = [T.x1 - cam, T.y1 - 16];
+  if (t < TIGHT) { const k = 1 - t / TIGHT; g.lineCap = 'butt'; for (const [w, c, f] of [[7, LEAF, 0.8], [4, LEAF_LT, 0.9], [2, '#ffffff', 1]] as const) { g.globalAlpha = A * f; g.strokeStyle = c; g.lineWidth = Math.max(1, w * (0.5 + 0.5 * k)); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
+  const u = t / 0.5; g.globalAlpha = A * (1 - u); for (const [x, y] of [a, b]) for (let i = 0; i < 5; i++) { const q = i * 1.257 + 0.4, r = 5 + 13 * u, X = Math.round(x + Math.cos(q) * r), Y = Math.round(y + Math.sin(q) * r * 0.7 - 6 * u); px(X - 1, Y, 4, 1, LEAF); px(X, Y - 1, 2, 3, i % 2 ? LEAF_LT : GOLD); } g.globalAlpha = A;
+}
+/** Between the two ends he is one streak of green, thin behind; true: that is drawn, and nothing else of him. */
+export function drawTraded(h: Hero, sx: number, sy: number): boolean {
+  const T = tradeNow(), K = h.move?.trade; if (!T || !K || !trading(h) || h.mt < K.from) return false; const x0 = sx - (h.x - T.x0), y0 = sy - (h.y - T.y0), A = g.globalAlpha; if (Math.hypot(sx - x0, sy - y0) < 6) return false;
+  g.lineCap = 'round'; for (const [q, w, c] of [[1, 2, LEAF], [0.7, 6, LEAF], [0.45, 5, LEAF_LT], [0.25, 4, STAR]] as const) { g.globalAlpha = A * 0.9; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(sx + (x0 - sx) * q, sy + (y0 - sy) * q - 18); g.lineTo(sx, sy - 18); g.stroke(); }
+  g.globalAlpha = A; return true;
+}

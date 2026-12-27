@@ -144,4 +144,15 @@ function isabella(): void {
   bitmap(10, 18, ['.BBb..', 'BgBBb.', '.BBkBb', '..bBBb'], { B: BRASS[0], b: BRASS[2], g: '#e0c088', k: DARK }); // the badge, folded over by hand
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella };
+/** 卢恩 (BACKLOG 253): a long thin face held to one side, listening; the light 精灵 on the shoulder; a beard in one thin plait, a small tuning fork at its end. */
+function luen(): void {
+  const M: Ramp = ['#7f9a78', '#56704f', '#34482f'], H: Ramp = ['#d8d2c0', '#a8a08c', '#6e6858'], L = '#3fcf6e';
+  bust(M, 19); for (const [x, y] of [[6, 21], [8, 20], [17, 21]]) px(x, y, 1, 2, M[2]); // scratches
+  px(9, 16, 5, 4, SKIN[2]); bitmap(8, 4, ['...aaaaa...', '..aaaaaab..', '..aaaaaabb.', '..aaaaaabb.', '.aaaaaaabb.', '.aaaaaabbb.', '.baaaaabbb.', '..aaaaabb..', '..baaaabb..', '..baaabbc..', '...baabbc..', '...babbc...', '....bbc....'], abc(SKIN)); // bent toward the shoulder
+  bitmap(6, 2, ['.....aaaab...', '...aaaaabbb..', '..aaabbbbbbc.', '.aab.....bbc.', '.ab.......bc.', 'aab.......bc.', 'ab.........c.', 'ab.........c.', '.b.........c.'], abc(H));
+  px(11, 9, 1, 1, H[2]); px(10, 8, 2, 1, H[1]); px(15, 8, 3, 1, H[1]); px(10, 10, 3, 1, DARK); px(15, 10, 2, 1, DARK); nose(11, SKIN[1]); px(12, 14, 3, 1, '#8a5a48'); // the eyes nearly shut
+  for (let i = 0; i < 4; i++) { px(12 - (i % 2), 16 + i, 2, 1, H[0]); px(13 - (i % 2), 16 + i, 1, 1, H[1]); } px(11, 20, 1, 3, BRASS[0]); px(13, 20, 1, 3, BRASS[0]); px(11, 20, 3, 1, BRASS[0]);
+  bitmap(1, 11, ['.w...w.', 'wWw.wWw', '.wWWWw.', '..WYW..', '.WYkYW.', '..WWW..', '...W...'], { w: '#d8d0b8', W: '#efe3c8', Y: '#fffaf0', k: DARK }); px(3, 19, 4, 1, L);
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen };
