@@ -47,8 +47,9 @@ export function updateBall(p: BallProj, dt: number): void {
 function fireball(x: number, y: number, r: number): void {
   for (let i = 0; i < 7; i++) W.parts.push({ t: 'smoke', x: x + rnd(-16, 16), y, z: rnd(18, 38), vx: rnd(-24, 24), vz: rnd(18, 40), life: 0.6, max: 0.6, size: rnd(4, 7), col: SMOKE });
   W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: (r - 6) / 0.18, life: 0.2, max: 0.2, col: LAMP });
-  for (const [n, col, size, out, life] of [[14, FIRE, 9, 0.5, 0.2], [10, LAMP, 8, 0.3, 0.17], [6, GOLD, 6, 0.12, 0.12]] as const)
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * r * out, y, z: 18 + Math.sin(a) * r * out * 0.6, vx: Math.cos(a) * 40, vz: 24, life, max: life, size, col }); }
+  // a solid lump: laid out like the seeds of a sunflower, the outer fire first, its heart last
+  for (const [n, col, size, out, life] of [[26, FIRE, 12, 0.56, 0.2], [16, LAMP, 11, 0.38, 0.17], [7, GOLD, 9, 0.2, 0.13]] as const)
+    for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / n) * r * out; W.parts.push({ t: 'spark', x: x + Math.cos(a) * q, y, z: 20 + Math.sin(a) * q * 0.7, vx: Math.cos(a) * 40, vz: 24 + Math.sin(a) * 20, life, max: life, size, col }); }
   for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x, y, z: 8, vx: rnd(-r * 2.4, r * 2.4), vz: rnd(50, 190), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 ? FIRE : LAMP, g: 460 });
   dust(x, y, 6);
 }

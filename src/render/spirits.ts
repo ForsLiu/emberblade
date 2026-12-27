@@ -35,11 +35,11 @@ function wolf(q: Spirit, crouch: number, leap: boolean): void {
   const go = !q.rest && !q.act, s = go ? Math.floor(q.ran / 9) % 4 : 0, d = Math.round(crouch * 3), up = go && s % 2 ? 1 : 0, y = d - up, t = Math.sin(game.atime * 5 + q.cast);
   if (leap) { px(-13, -6, 7, 2, FUR_DK); px(-11, -4, 6, 2, FUR); px(6, -6, 8, 2, FUR); px(5, -4, 7, 2, FUR_DK); }
   else for (const [x, k, c] of [[-8, 0, FUR_DK], [-5, 2, FUR], [3, 2, FUR_DK], [6, 0, FUR]] as const) { const a = !go ? 0 : s === k ? 3 : s === (k + 2) % 4 ? -3 : 0; px(x + a, -6 + d, 2, 6 - d, c); px(x + a, -1, 3, 1, ICE); }
-  px(-14, -13 + y + Math.round(t), 6, 2, ICE_DK); px(-13, -12 + y + Math.round(t), 6, 2, ICE); px(-10, -11 + y, 3, 3, FUR); // the tail
+  const w = Math.round(t); px(-15, -10 + y + w, 7, 4, FUR); px(-16, -9 + y + w, 3, 3, ICE); px(-14, -11 + y + w, 5, 2, ICE_DK); px(-11, -11 + y, 4, 4, FUR); // the tail
   px(-9, -12 + y, 16, 6, FUR); px(-9, -12 + y, 16, 1, FUR_LT); px(-7, -7 + y, 12, 1, FUR_DK); // the body
   for (let i = 0; i < 5; i++) { const x = -8 + i * 3; px(x - 3, -15 + y, 3, 1, FROST); px(x - 2, -14 + y, 3, 1, ICE); px(x - 1, -13 + y, 3, 1, ICE_DK); } // ice shards, lying back
   const h = y + d; px(5, -15 + h, 8, 6, FUR); px(5, -15 + h, 8, 1, FUR_LT); px(12, -12 + h, 4, 3, FUR_LT); px(15, -12 + h, 1, 1, DARK); if (q.act && !crouch) px(12, -9 + h, 3, 1, FROST); // the head, the muzzle, its teeth
-  px(4, -20 + h, 3, 6, FUR); px(5, -19 + h, 1, 4, ICE); px(8, -21 + h, 3, 7, FUR_LT); px(9, -19 + h, 1, 4, ICE); // ears too big for it
+  for (const [x, c] of [[2, FUR_DK], [7, FUR_LT]] as const) { px(x - 1, -20 + h, 2, 2, c); px(x - 1, -18 + h, 4, 2, c); px(x, -16 + h, 5, 2, c); px(x + 1, -17 + h, 2, 2, ICE); } // two wide pointed ears, too big for it, tipped back
   px(11, -13 + h, 1, 2, ICE_DK); px(1, -10 + y, 2, 2, GOLD); px(1, -10 + y, 1, 1, STAR); // an eye; the light it has on loan
 }
 /** The fire it spits: lumps of flame over all that it burns. */

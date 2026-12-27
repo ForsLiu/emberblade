@@ -95,6 +95,9 @@ describe('精灵', () => {
     const left = spiritsOut()[0].left; h().dead = true; steps(1); expect(spiritsOut()[0].target).toBeNull(); h().dead = false; game.dojo = null; enterRoom(1); expect(spiritsOut()).toHaveLength(1); const q = spiritsOut()[0]; expect(q.target).toBeNull(); expect(q.left).toBeCloseTo(left, 1); expect(Math.abs(q.x - h().x)).toBeLessThan(60); expect(q.x).toBeGreaterThanOrEqual(20);
     startDojo('town', true); expect(spiritsOut()).toHaveLength(0);
   });
+  it('ten of them round one enemy: every one gets its blow in, the last come too', () => {
+    const m = foe(120, 0, 'boss'); for (let i = 0; i < 10; i++) { call(i < 8 ? 'salamander' : 'iceWolf'); spiritsOut().forEach((q) => { q.left = 60; }); } const did = new Set<object>(); for (let i = 0; i < 300; i++) { if (i % 60 === 0) poke(m); steps(1); for (const q of spiritsOut()) if (q.act?.done) did.add(q); } expect(did.size).toBe(10);
+  });
   it('by a wall they stay in the room, and get at it all the same', () => { h().x = ROOM.w - 90; const m = foe(60); m.x = ROOM.w - 24; call('salamander'); call('iceWolf'); for (let i = 0; i < 3; i++) { poke(m); steps(60); for (const q of spiritsOut()) { expect(q.x).toBeGreaterThanOrEqual(20); expect(q.x).toBeLessThanOrEqual(ROOM.w - 20); expect(q.y).toBeGreaterThanOrEqual(ROOM.top); expect(q.y).toBeLessThanOrEqual(ROOM.bot); } } expect(dealt('salamander')).toBeGreaterThan(0); expect(dealt('iceWolf')).toBeGreaterThan(0); });
   it('one that is 无敌 is not struck at', () => { const m = foe(80); call('salamander'); poke(m); m.inv = 9; steps(100); expect(statusOf(m)).toBe('inv'); expect(dealt('salamander')).toBe(0); });
 });

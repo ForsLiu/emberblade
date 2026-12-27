@@ -17,7 +17,7 @@ import type { Hero, Mon } from './types';
 const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', ICE = '#bcd7ff';
 /** `left`: s it still stays; `next`: s until it may strike again; `t`: s since it was called; `ran`: px it has gone (its legs); `row`: which of those about the hero (looks and place); `rest`: it is where it belongs;
  * `act`: striking at `m`, `t` s into it, `from` where it leapt off, `done`: it has struck; `prints`: where a 冰狼 last trod. */
-export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean } | null; prints: { x: number; y: number; at: number }[] }
+export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[] }
 
 const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1 };
 /** A new run, 一键复位, another branch or class: none. */
@@ -45,12 +45,14 @@ export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
 function fought(h: Hero): Mon | null {
   const { m, at } = lastStruck(); return !h.dead && m && game.atime - at <= W.D.moves.mage.spirits.active && !m.dead && !m.remove && W.ents.includes(m) ? m : null;
 }
+/** Which of three rows the `i`th keeps to: its middle, before it, behind it. */
+const rowOf = (i: number): number => ((i + 1) % ABREAST) - 1;
 /** Its place: beyond whom it fights, seen from the hero; with nobody to fight, behind the hero (on the side it is on already). */
 function place(q: Spirit, i: number, h: Hero, m: Mon | null): { x: number; y: number } {
-  const P = W.D.moves.mage.spirits, row = ((i + 1) % ABREAST) - 1, back = Math.floor(i / ABREAST); let x: number, y: number;
+  const P = W.D.moves.mage.spirits, row = rowOf(i), back = Math.floor(i / ABREAST); let x: number, y: number;
   if (m) {
     const side = Math.sign(m.x - h.x) || h.face, half = m.w / 2, near = (q.x - m.x) * side < 0 && Math.abs(q.x - m.x) < half + 30;
-    x = m.x + side * (half + q.M.stand + back * BEHIND); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * P.row);
+    x = m.x + side * (half + Math.min(q.M.stand + back * BEHIND, q.M.reach * q.big - 10) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * P.row);
     if (x < WALL || x > ROOM.w - WALL) x = clamp(x, WALL, ROOM.w - WALL);
   } else { const side = Math.sign(q.x - h.x) || -h.face; x = h.x + side * (20 + (i + 1) * P.gap); if (x < WALL || x > ROOM.w - WALL) x = h.x - side * (20 + (i + 1) * P.gap); x = clamp(x, WALL, ROOM.w - WALL); y = h.y + (i % 2 ? P.row : -P.row); }
   return { x, y: clamp(y, ROOM.top, ROOM.bot) };
@@ -83,7 +85,7 @@ function acting(q: Spirit, h: Hero, dt: number): void {
     if (A.t >= M.wind + SPIT) q.act = null; return;
   }
   // the leap: at it, as far as `reach`; there it bites, once, and lands
-  const T = M.leap!, u = clamp((A.t - M.wind) / T, 0, 1), step = (M.reach / T) * dt, dx = m.x - q.x, dy = m.y - q.y, off = gap(q, m);
+  const T = M.leap!, u = clamp((A.t - M.wind) / T, 0, 1), step = (M.reach / T) * dt, dx = m.x - q.x, dy = clamp(m.y + A.off, ROOM.top, ROOM.bot) - q.y, off = Math.max(0, gap(q, m) - Math.abs(A.off) / 2);
   q.z = Math.sin(u * Math.PI) * 14;
   if (!A.done && A.gone < M.reach) {
     const d = Math.hypot(off, dy), go = Math.min(step, d); if (d > 0) { q.x = clamp(q.x + Math.sign(dx) * (off / d) * go, WALL, ROOM.w - WALL); q.y = clamp(q.y + (dy / d) * go, ROOM.top, ROOM.bot); } A.gone += step;
@@ -99,7 +101,7 @@ export function spiritTick(h: Hero, dt: number): void {
     q.t += dt; q.left -= dt; q.next = Math.max(0, q.next - dt); if (q.left <= 0) { burst(q.x, q.y, q.z + 8, 10, GOLD, 60, 0.45, 2); return; }
     if (h.dead) { q.act = null; q.z = 0; q.target = null; return; }
     q.target = m; if (q.act) { acting(q, h, dt); return; }
-    if (m && q.next <= 1e-9 && reaches(q, m)) { q.act = { m, t: 0, gone: 0, done: false }; q.next = q.M.every; return; }
+    if (m && q.next <= 1e-9 && reaches(q, m)) { q.act = { m, t: 0, gone: 0, done: false, off: rowOf(i) * W.D.moves.mage.spirits.row }; q.next = q.M.every; return; }
     walk(q, place(q, i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });
   S.all = S.all.filter((q) => q.left > 0);
