@@ -7,7 +7,7 @@
       "branch": { "blood": { "str": 1 }, "rune": { "fai": 2 }, "saint": { "agi": 2 } } },
     "gunner": { "base": { "str": 14, "int": 10, "agi": 20, "fai": 8 }, "perLv": { "str": 2, "int": 1, "agi": 4, "fai": 1 },
       "branch": { "cannon": { "str": 1 }, "clock": { "agi": 2 }, "pistol": { "agi": 2 } } },
-    "mage": { "base": { "str": 8, "int": 20, "agi": 10, "fai": 12 }, "perLv": { "str": 1, "int": 4, "agi": 1, "fai": 2 }, "branch": { "element": { "int": 1 }, "summon": { "fai": 2 } } }
+    "mage": { "base": { "str": 8, "int": 20, "agi": 10, "fai": 12 }, "perLv": { "str": 1, "int": 4, "agi": 1, "fai": 2 }, "branch": { "element": { "int": 1 }, "summon": { "fai": 2 }, "chrono": { "agi": 2 } } }
   },
   "derive": {
     "hp": { "base": 280, "perLv": 12, "str": 0.6 },

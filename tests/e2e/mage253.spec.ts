@@ -16,7 +16,7 @@ test('d: 转职 to 召唤师 in 落星镇 (?dev)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), go = (sel: string) => press(page, sel, false);
   await openGame(page, '?dev'); await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await go('#ovName button[data-act="nameOk"]'); await go('#clsCards [data-cls="mage"]'); await go('#clsOk'); for (let n = 0; n < 3; n++) await go('#ovStory');
   await expect.poll(() => page.evaluate(() => !!window.__game.state().yard)).toBe(true); await openGame(page, '?dev'); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await go('#ovTown button[data-act="change"]');
-  await expect(page.locator('#chCards .pcard')).toHaveCount(3); await expect(page.locator('#chCards')).toContainText('和精灵拉起光线，从敌人堆里扫过去'); await expect(page.locator('#chCards')).toContainText('卢恩'); await page.screenshot({ path: `${SHOTS}/253_d_change.png` });
+  await expect(page.locator('#chCards .pcard')).toHaveCount(4); /* and 奇术师 (BACKLOG 254) */ await expect(page.locator('#chCards')).toContainText('和精灵拉起光线，从敌人堆里扫过去'); await expect(page.locator('#chCards')).toContainText('卢恩'); await page.screenshot({ path: `${SHOTS}/253_d_change.png` });
   await go('#chCards [data-change="summon"]'); await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('summon'); expect(errors).toEqual([]); await ctx.close();
 });
 

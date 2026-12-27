@@ -108,7 +108,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
-  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.trade) add('taut', s.trade.mult); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
+  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.trade) add('taut', s.trade.mult);  if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -285,6 +285,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
   if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? T.spiritBound : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
+  if (s.halt) { push(fill(T.haltBook, { 秒: num(s.halt.book), 百分比: num((s.halt.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
   if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
@@ -343,6 +344,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   for (const l of awakenLines(data, mine)) push(l); // 觉醒技 (its own lines: the status info shows them too, BACKLOG 236)
   // 元素师 (BACKLOG 252): only on their own 元素 skills
   const mk = data.mark; if (mk && b === data.school) push(fill(T.react, { 印名: [T.marks[mk], ...MARKS.filter((x) => x !== mk).map((x) => T.marks[x])] }));
+  const pc = data.past && b ? W.D.branches[b]?.core?.past : undefined; if (pc) push(fill(T.past, { 秒: num(pc.after), 百分比: num(pc.mult * 100) })); // 旧我 (BACKLOG 254)
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)

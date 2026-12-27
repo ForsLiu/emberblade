@@ -191,7 +191,7 @@ export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x
 /** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
 export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; was: [number, number, number][]; dead?: boolean }
 /** What the three of logic/arcane.ts have in common (BACKLOG 249). */
-interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean }
+interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean; /** 旧我's (BACKLOG 254, logic/past.ts) */ past?: true }
 /** 引星's, down `T` s after it was called. */
 export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec; /** It has landed: only its light is left (the drawing). */ down?: boolean }
 /** 引力井: thrown from (`x0`, `y0`); `n` small blows so far. */
@@ -227,7 +227,7 @@ export type Part = BeamFx | Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx |
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */
-export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy' | 'chain';
+export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy' | 'chain' | /** 时停 settled (BACKLOG 254) */ 'settle';
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */

@@ -57,6 +57,8 @@ import { foeStruck, machineAlone, strikingNow } from './machines';
 import { hitFlash, softHit } from './gunHits';
 import { markHit, shockHit } from './reaction';
 import { bySpirit } from './bond';
+import { byPast } from './past';
+import { bookOf, enter, halted } from './ledger';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -102,7 +104,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -121,21 +123,22 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (mark) h = { ...h, ...mark };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1 && h.fix === undefined;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
-  const dmg = block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
-  if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  const dmg = h.fix !== undefined ? h.fix : block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
+  const book = fromHero && bookOf(t) ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP
+  if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
   const hp0 = t.hp; lastHit.dmg = lost;
-  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (!endless && !book) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
-  addNum(t, lost, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
+  if (!book) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra); if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) heroFoe.m = t as Mon; } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {
     game.stats.dmgTaken += lost; sfx('hurt');
@@ -161,13 +164,15 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
+  if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
+  const lone = fromHero && (bySpirit(key) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero && !machineAlone(key) && !bySpirit(key)) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
-    t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
+    if (fromHero && !machineAlone(key) && !lone) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (!byPast(key)) t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
-    else if (status !== 'armor' && !(fromHero && bySpirit(key)) && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
+    else if (status !== 'armor' && !lone && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
     return true;
   }
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds

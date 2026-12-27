@@ -40,7 +40,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 252: 雷击, 感电 taking its share, 蒸汽, 冻裂, 过载 (each next of a cast a note higher)
   'strike', 'zap', 'reactSteam', 'reactShatter', 'reactOverload',
   // BACKLOG 253: 替身's line drawn tight, a line sweeping somebody, a 精灵 giving its place up
-  'trade', 'pluck', 'partWays'] as const;
+  'trade', 'pluck', 'partWays',
+  // BACKLOG 254: 时停's snap, a second hand while a book is open, the book settled, a 旧我 at his skill
+  'halt', 'tick', 'settle', 'past'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
@@ -62,6 +64,7 @@ export const SfxData = z.strictObject({
   gap: num.min(0),
   /** 影子学招: the hero's own sound at `pitch` × its pitch, backwards. */
   copy: z.strictObject({ pitch: num.positive() }),
+  /** A 旧我's (BACKLOG 254): × these. */ past: z.strictObject({ pitch: num.positive(), vol: num.positive().max(1) }),
   held: z.record(z.enum(HELD_NAMES), Held),
   sounds: z.record(z.enum(SFX_NAMES), Sound),
 });
@@ -70,5 +73,5 @@ export type SfxName = (typeof SFX_NAMES)[number];
 export type HeldName = (typeof HELD_NAMES)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type Volumes = Record<Channel, number>;
-/** `step`: the nth of a row, from 0 (`scale`); `copy`: 你的影子 doing the hero's. */
-export interface SfxOpts { step?: number; copy?: boolean }
+/** `step`: the nth of a row, from 0 (`scale`); `copy`: 你的影子 doing the hero's; `past`: a 旧我. */
+export interface SfxOpts { step?: number; copy?: boolean; past?: boolean }

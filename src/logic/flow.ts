@@ -22,6 +22,8 @@ import { makeHero, makeMon, START_X } from './combat';
 import { resetGunner } from './gunner';
 import { machinesFollow } from './machines';
 import { spiritsFollow } from './spirits';
+import { resetPast } from './past';
+import { halted, resetLedger } from './ledger';
 import { reactLeaves } from './reaction';
 import { colossusFollow } from './colossus';
 import { pickup, updateItems } from './loot';
@@ -142,7 +144,7 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
-  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); spiritsFollow(h); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
+  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); spiritsFollow(h); resetPast(); resetLedger(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
   // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner (not even the last
   // room's 清场 one still up), sound or post (no hint of any kind)
@@ -344,7 +346,7 @@ export function update(dt: number): void {
   updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
-  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
+  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
   updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));

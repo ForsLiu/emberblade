@@ -29,6 +29,7 @@ export const STAFF_CARDS: Record<string, Card> = {
   strike: lit([[1, 3, 'swing']], card('0.04 握5,-29 竖-1.3 倾-2 沉0 扭-0.3 腿4/-4 手-7,-20', '0.08 握4,-33 竖-1.57 倾-4 沉-2 扭-0.4 腿5/-3 手-9,-17', '0.12! 竖0.5 伸14 倾8 沉5 扭0.5 腿12/-9 手-11,-27', '0.16 竖1.05 伸12 倾9 沉7 扭0.6 腿12/-10 手-12,-26', '0.27 握12,-16 竖0.9 倾3 沉3 腿9/-7 手-8,-20'), { ink: 'bolt' }),
   salamander: call, iceWolf: call,
   trade: { ...lit([], card('0.03 握9,-15 竖-1.3 倾-5 沉4 扭-0.9 腿8/-7 手-3,-21', '0.10! 握-7,-20 竖2.95 倾13 沉5 扭1 腿-3/-14 提5/3 手18,-24', '0.14 握12,-13 竖-1.75 倾-6 沉6 扭-0.6 腿11/-9 手-9,-24', '0.20 握12,-13 竖-1.6 倾-2 沉4 腿8/-7 手-7,-22')), own: true },
+  halt: { ...lit([], card('0.05 握-8,-15 竖-1.55 倾-1 沉0 扭-0.3 腿3/-4 手8,-29 换', '0.12! 倾2 沉1 扭0.5 腿8/-6 手17,-33', '0.15 倾1 手17,-31', '0.30 倾0 沉0 扭0.3 腿5/-5 手16,-31')), own: true },
 };
 
 const land = pose('握13,-13 竖-1.7 倾3 沉6 腿8/-8 手-9,-20');
@@ -45,6 +46,9 @@ export const STAFF_STILL = {
 export const SUMMON_STILL: typeof STAFF_STILL = { ...STAFF_STILL,
   idle: ['握11,-13 竖-1.50 倾3 沉4 腿7/-6 手6,-18', '握11,-12 竖-1.48 倾3 沉5 扭-0.3 腿7/-6 手7,-17', '握11,-12 竖-1.46 倾3 沉5 扭-0.4 腿7/-6 手5,-16', '握11,-12 竖-1.48 倾3 沉5 扭-0.3 腿7/-6 手4,-18'].map((l) => pose(l)),
   run: pose('握7,-13 竖-0.35 倾11 沉5 扭0.5 手-14,-17') };
+/** 奇术师 (BACKLOG 254): bolt upright, the free hand behind his back; he hardly leans as he runs. With a book open the hand that snapped stays up. */
+export const CHRONO_STILL: typeof STAFF_STILL = { ...STAFF_STILL, idle: ['握11,-17 竖-1.55 腿3/-3 手-7,-19', '握11,-17 竖-1.55 腿3/-3 手-7,-19', '握11,-16 竖-1.55 腿3/-3 手-7,-18', '握11,-16 竖-1.55 腿3/-3 手-7,-18'].map((l) => pose(l)), run: pose('握-8,-19 竖2.95 倾4 沉1 扭-0.6') };
+export const BOOK_STILL: typeof STAFF_STILL = { ...CHRONO_STILL, idle: [0, 1, 2, 3].map(() => pose('握-8,-15 竖-1.55 扭0.3 腿5/-5 手16,-31 换')) };
 /** 格挡: the staff across in front, a hand near each end of the grip; a 完美格挡 knocks it away. */
 export const STAFF_GUARD = { up: pose('握6,-13 竖-0.1 倾2 沉2 腿5/-5 手13,-18'), hold: pose('握8,-13 竖-0.85 倾-1 沉3 扭-0.3 腿8/-7 手16,-24'), hit: pose('握5,-14 竖-1.0 倾-5 沉4 腿9/-9 手14,-26'), perfect: pose('竖-1.9 伸13 倾3 沉1 扭1 腿9/-6 手-9,-24') };
 /** Moves in which the feet go on stepping while the hero is moved by the way held. */

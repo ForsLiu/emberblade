@@ -13,7 +13,7 @@ const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', DIRT = '#8a7a78',
 function faint(k: number, f: () => void): void { if (k <= 0) return; const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, k); f(); g.globalAlpha = a; }
 
 /** 气浪: a wave of light welling up out of the floor, running outward as far as it strikes, higher and higher; its crest breaks forward at the height of a chest, foam flying off it, and it sinks back. */
-function wave(t: number, front: number, deep: number): void {
+export function wave(t: number, front: number, deep: number): void {
   const tall = (x: number): number => { const q = x / front, u = (t - q * 0.05) / 0.21; return u <= 0 || u >= 1 ? 0 : (14 + 30 * q) * Math.sin(Math.PI * Math.min(1, u * 1.2 + 0.08)) * (0.94 + 0.06 * Math.sin(x * 0.7)); };
   const k = 1 - clamp((t - 0.12) / 0.16, 0, 1) ** 2;
   for (let x = -4; x <= front; x += 2) {

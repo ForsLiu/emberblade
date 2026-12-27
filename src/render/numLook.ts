@@ -40,13 +40,15 @@ const LOOK: Record<NumKind, NumLook> = {
   copy: { col: '#5fd0e0', size: 12, edge: '#0b0d18', life: 1.2 },
   // 连锁 (BACKLOG 252): which reaction of the cast it is, right of and above the damage
   chain: { col: '#fff6d8', size: 9, dx: 12 },
+  // 结账 (BACKLOG 254): the whole book in one, as large as 打断！, star white edged in deep violet
+  settle: { col: '#fff6d8', size: 14, edge: '#3a2470' },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
 /**
  * The numbers that step back while a 史诗's slow-down runs (docs/ART.md 史诗掉落让位): merged ones, 升级, the green ones of
  * healing and every number over an enemy (BACKLOG 161b). What the hero loses, 打断！, 格挡！ and 闪避 stay as they are.
  */
-const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain'];
+const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain', 'settle'];
 export const yields = (n: Pick<Num, 'kind' | 'n'>): boolean => (n.n ?? 1) >= 2 || YIELD.includes(n.kind);
 /** How fast a number floats up, logical px a second. */
 const RISE = 30;

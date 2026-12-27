@@ -20,6 +20,7 @@ import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
 import type { Mon } from './types';
 import { aiK, tickAilments } from './afflict';
+import { halted } from './ledger';
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
@@ -82,6 +83,7 @@ export function updateMon(e: Mon, dt: number): void {
   // ailments (BACKLOG 45): damage ticks run in real time; slow / freeze / bind run the monster's own clock (its AI state
   // timers, attack cooldown, walking) at `k`; hit reactions keep full speed
   tickAilments(e, dt);
+  if (halted(e)) { if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.brkCd > 0) e.brkCd -= dt; return; } // 时停 (BACKLOG 254): as it stood, in the air too
   const k = aiK(e), kdt = dt * k;
   e.anim += kdt; e.st += kdt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= kdt;
   if (e.brkCd > 0) e.brkCd -= dt;

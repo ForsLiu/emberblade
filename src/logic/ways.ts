@@ -13,6 +13,7 @@ import { fixedDmg, heroPctCap, pctDmg } from './damage';
 import { tierOf } from './afflict';
 import { noteNear } from './ammo';
 import { linkShare } from './bloodLink';
+import { enter } from './ledger';
 import { starStore } from './bloodStar';
 import type { Way } from './data';
 import type { Hero, Mon, NumKind } from './types';
@@ -23,6 +24,7 @@ const endless = (e: Mon): boolean => e.kind === 'post' && e.post?.hp === null;
 /** Takes `v` (already worked out) off `e` by `way` for hero move `src`, no hit reaction; returns the HP taken. Does not kill. */
 function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: NumKind): number {
   if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
+  if (enter(e, v, way, src)) return v; // 时停 (BACKLOG 254): into the book
   const got = endless(e) ? v : Math.min(v, Math.max(0, e.hp));
   if (e.kind !== 'dummy') { recordDmg(src, got, way); noteNear(e, got); }
   if (!endless(e) && e.kind !== 'dummy') { e.hp -= v; pauseFloor(e); }
