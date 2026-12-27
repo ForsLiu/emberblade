@@ -61,7 +61,7 @@ describe('enemy colors (docs/ART.md)', () => {
     const look = readFileSync('src/render/numLook.ts', 'utf8').toLowerCase();
     const art = readFileSync('docs/ART.md', 'utf8').toLowerCase(), table = /ail_col[^=]*= \{([^}]*)\}/.exec(look)![1];
     const cols = new Set([...table.matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]));
-    expect(cols.size).toBe(5);
+    expect(cols.size).toBe(6); // 感电 (BACKLOG 252)
     for (const c of cols) expect(art).toContain('`' + c + '`');
   });
 

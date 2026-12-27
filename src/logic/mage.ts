@@ -11,6 +11,7 @@ import { strikable } from './props';
 import { roomX } from './physics';
 import { bigOf } from './pace';
 import { mage } from './crystal';
+import { boltMark, dyeNow } from './reaction';
 import type { BoltSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BoltProj, Hero, Mon } from './types';
@@ -42,7 +43,7 @@ export function boltsOut(e: Hero, d: MoveSpec, t: number): void {
   d.bolts?.forEach((s, i) => {
     const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; e.hitDone.add(id);
     const big = !!s.heavy, side = (s.side ?? 0) * RAD, x = e.x + e.face * TIP.x;
-    W.projs.push({ isProj: true, k: 'bolt', x, y: e.y, z: e.z + TIP.z, dir: e.face > 0 ? side : Math.PI - side, from: e.x, aim: aimAt(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, big, was: [] });
+    W.projs.push({ isProj: true, k: 'bolt', x, y: e.y, z: e.z + TIP.z, dir: e.face > 0 ? side : Math.PI - side, from: e.x, aim: aimAt(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, big, mark: dyeNow()?.mark, was: [] });
     burst(x, e.y, e.z + TIP.z, big ? 7 : 3, GOLD, big ? 90 : 50, 0.2, 2); sfx(big ? 'boltBig' : i || e.mkey === 'atk2' ? 'bolt2' : 'bolt');
   });
 }
@@ -62,7 +63,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
     const d = Math.abs(e.x - x0); if (d < d0) { d0 = d; hit = e; }
   }
   if (hit) {
-    hitTarget(W.hero!, hit, s, p.x - Math.cos(p.dir) * 40, p.src, p.cast);
+    if (hitTarget(W.hero!, hit, s, p.x - Math.cos(p.dir) * 40, p.src, p.cast)) boltMark(hit, p.mark, p.src);
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big) shake(3);
     p.dead = true; return;
   }

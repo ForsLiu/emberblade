@@ -44,6 +44,8 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   // 双枪, 五种子弹 (BACKLOG 209)
   if (C.twin && name === B.passives[0]) { out.个数.push(String(C.twin.mag)); out.百分比.push(pct(C.twin.up)); }
   if (C.ammo && name === B.passives[1]) { out.层数.push(String(C.ammo.glue.full)); out.百分比.push(...[S.burn.mult, S.slow.amt * faithPower(fai), C.ammo.burst.blast.mult ?? 1, C.ammo.pierce.pct, C.ammo.bounce.mult].map(pct)); out.秒.push(num(faithTime(S.burn.time, fai)), num(S.burn.tick), num(faithTime(S.bind.time, fai))); }
+  // 元素反应 (BACKLOG 252): 蒸汽, 冻裂, 过载
+  if (C.react && name === B.passives[0]) { const { steam: a, shatter: b, overload: c } = C.react; out.秒.push(num(a.time), num(a.every)); out.百分比.push(pct(a.mult), pct(b.own.mult ?? 1), pct(b.near.mult ?? 1), pct(c.mult ?? 1)); out.数字.push(num(b.frozen)); }
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));
   return out;
 }

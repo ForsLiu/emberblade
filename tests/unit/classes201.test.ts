@@ -39,7 +39,7 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 'title'; Object.assign(inp, { ax: 0, ay: 0, buf: null }); });
 
 /** The 枪手's skills so far, in data order. */
-const WAND = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'salamander', 'iceWolf'];
+const WAND = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'salamander', 'iceWolf'];
 const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'], LENT = ['vent', 'rally', 'ammo'], CH2 = ['gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload', 'gunDance', 'twinRun', 'deadeye'], WOKE = ['exosuit', 'muster', 'twinChamber']; // (`WOKE`: a 觉醒技, BACKLOG 217; `LENT`: a master's, BACKLOG 207–209; `CH2`: a chapter two core's, by branch, BACKLOG 214–216)
 
 describe('the data says whose it is', () => {

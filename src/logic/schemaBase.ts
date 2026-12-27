@@ -10,7 +10,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 /** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
 /** `pct` (BACKLOG 68, SPEC M3.5 4.): besides the direct damage, take that share of the target's current HP (百分比掉血). */
 /** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
-export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
+export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
 export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
@@ -112,6 +112,11 @@ export const DartsSpec = z.object({ t: num.min(0), n: num.int().positive(), spre
  */
 export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf']), t: num.min(0), ahead: num.min(0), life: num.positive(), speed: num.positive(), every: num.positive(), wind: num.min(0), stand: num.min(0), reach: num.positive(), deep: num.positive(), top: num.positive(), leap: num.positive().optional(), hit: z.object(hitFields).strict() }).strict()
   .refine((s) => s.stand < s.reach && s.wind + (s.leap ?? 0) < s.every && (s.kind === 'wolf') === (s.leap !== undefined), '精灵要 stand < reach，出手（wind + leap）比 every 短，只有冰狼有 leap');
+/**
+ * 雷击 (BACKLOG 252, logic/element.ts): at `t` s a bolt on each of the `n` nearest in front (a boss or an elite whose wind-up can be broken first), up to `range` px off; nobody there: one on the
+ * floor `plain` px in front. Only the first is `heavy`.
+ */
+export const StrikeSpec = z.object({ t: num.min(0), n: num.int().positive(), range: num.positive(), plain: num.positive(), ...hitFields }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -146,7 +151,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

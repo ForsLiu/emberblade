@@ -6,5 +6,6 @@
   "burn":   { "time": 2, "tick": 0.5, "mult": 0.45, "breakAt": 6 },
   "poison": { "time": 3, "tick": 0.5, "mult": 0.5, "vuln": 0.15 },
   "break":  { "time": 8, "def": 0.5 },
+  "shock":  { "time": 5, "pct": 0.006, "gap": 0.25 },
   "icons": 3
 }

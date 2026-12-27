@@ -168,13 +168,13 @@ describe('stats().ways and __game.deal', () => {
 describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
   type S = { name: string; dur?: number; hp?: number; ways?: string[]; hits?: { mult?: number; pct?: number }[]; multi?: { mult?: number; pct?: number; status?: string }; wave?: { mult?: number; pct?: number }; shots?: { mult?: number; pct?: number }[];
     slam?: { mult: number }; circle?: { status: string; erupt: { mult?: number; pct?: number } }; detonate?: { mult?: number; pct?: number }; cut?: { mult?: number; pct?: number };
-    turns?: { weapon: 'great' | 'tachi' | 'dual' | 'light'; mult?: number }[]; link?: unknown; machine?: { kind: string; mult?: number; blast?: { mult?: number }; grab?: { hit: { mult?: number } } }; overload?: { blast: { mult?: number } }; ball?: { blast: { mult?: number; status?: string } }; darts?: { mult?: number }; spirit?: { hit: { mult?: number; status?: string } } };
+    turns?: { weapon: 'great' | 'tachi' | 'dual' | 'light'; mult?: number }[]; link?: unknown; machine?: { kind: string; mult?: number; blast?: { mult?: number }; grab?: { hit: { mult?: number } } }; overload?: { blast: { mult?: number } }; ball?: { blast: { mult?: number; status?: string } }; darts?: { mult?: number }; strike?: { mult?: number; status?: string }; spirit?: { hit: { mult?: number; status?: string } } };
   const all = (): S[] => [
     ...Object.values(W.D.moves as unknown as Record<string, S>).filter((m) => m.name), ...Object.values(W.D.moves.gunner as unknown as Record<string, S>).filter((m) => m.name), ...Object.values(W.D.skills as Record<string, S>),
   ];
   // 轮斩's turns (BACKLOG 96) carry their weapon's marks: 光剑 → pct, 太刀 → a crit bleeds (dot)
   const turnHits = (s: S) => (s.turns ?? []).map((u) => ({ ...u, ...turnMarks(u.weapon) }));
-  const hitsOf = (s: S) => [...(s.hits ?? []), ...(s.shots ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut, ...(s.machine ? [s.machine.blast ?? s.machine.grab?.hit ?? s.machine] : []), s.overload?.blast, s.ball?.blast, s.darts, s.spirit?.hit, ...turnHits(s)].filter((x): x is { mult?: number; pct?: number } => !!x);
+  const hitsOf = (s: S) => [...(s.hits ?? []), ...(s.shots ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut, ...(s.machine ? [s.machine.blast ?? s.machine.grab?.hit ?? s.machine] : []), s.overload?.blast, s.ball?.blast, s.darts, s.strike, s.spirit?.hit, ...turnHits(s)].filter((x): x is { mult?: number; pct?: number } => !!x);
 
   it('every move and skill writes `ways`', () => { for (const s of all()) expect(s.ways, s.name).toBeDefined(); });
   it('鲜血链接 is the one skill that 转嫁 (SPEC M3.6)', () => {
@@ -188,7 +188,7 @@ describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
       expect(w.has('transfer'), s.name).toBe(!!s.link);
       if (!hits.length) continue; // 夺血, 剑气斩: their effect fields come in BACKLOG 87, 88
       expect(w.has('cost'), s.name).toBe(!!s.hp);
-      expect(w.has('pct'), s.name).toBe(hits.some((h) => !!h.pct));
+      expect(w.has('pct'), s.name).toBe(hits.some((h) => !!h.pct) || s.strike?.status === 'shock' /* 感电 takes a share (BACKLOG 252) */);
       const sts = [s.ball?.blast.status, s.spirit?.hit.status, s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((h) => (h as { status?: string }).status), ...turnHits(s).map((h) => h.critStatus)]; // 裂骨斩's hit bleeds (BACKLOG 86)
       expect(w.has('dot'), s.name).toBe(sts.some((x) => ['bleed', 'burn', 'poison'].includes(x ?? '')));
       expect(w.has('direct'), s.name).toBe(hits.some((h) => (h.mult ?? 0) > 0));

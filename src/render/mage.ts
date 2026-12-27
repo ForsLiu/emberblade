@@ -8,13 +8,14 @@ import { g, px, setShades, shadesNow } from './gfx';
 import { heroPose } from './heroPose';
 import { drawHero } from './heroSprite';
 import { STAFF } from './staffCards';
+import { MARK_COL } from './elementOutfit';
 import { heldAt } from './swordArm';
 import { FLAT, pose } from './swordCards';
 import { cx, S } from './screen';
 
 const WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', TOWER = '#4a78c8', TOWER_LT = '#8fb4ff', TOWER_DK = '#2d3f7c', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STAR = '#fff6d8', INK = '#0b0d18';
 /** The staff along +x from the shoulder: the hand at 9, the butt behind it, the crystal's middle this far out. */
-const HEAD = 27;
+export const HEAD = 27;
 
 /** The 法杖 along +x (the caller turns it): 24 px of wood, a cloth round the grip, a gold band, a crystal of three faces, one gold for each light. */
 export function drawStaff(): void {
@@ -71,11 +72,12 @@ const GRAZE = 0.36;
 
 /** One 飞弹: a ball of star gold with a tail bent the way it came; 大飞弹 a size bigger, dropping ever smaller points of light. */
 export function drawBolt(p: BoltProj, cam: number): void {
-  const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha; // off the crystal, which is further out than the shot begins
-  p.was.forEach(([wx, wy, wz], i) => { if (p.big && i % 2 === 0) return; const r = p.big ? 5 - i * 0.7 : 2.4 - i * 0.35, X = Math.round(wx - cam), Y = Math.round(wy - wz), q = Math.max(1, Math.round(r)); g.globalAlpha = a * (0.8 - i * 0.12); px(X - (q >> 1), Y - (q >> 1), q, q, i < 2 ? GOLD : GOLD_DK); });
+  const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha, col = p.mark ? MARK_COL[p.mark] : null; // off the crystal, which is further out than the shot begins; `col`: 元素师's colour round a heart of star gold (BACKLOG 252)
+  p.was.forEach(([wx, wy, wz], i) => { if (p.big && i % 2 === 0) return; const r = p.big ? 5 - i * 0.7 : 2.4 - i * 0.35, X = Math.round(wx - cam), Y = Math.round(wy - wz), q = Math.max(1, Math.round(r)); g.globalAlpha = a * (0.8 - i * 0.12); px(X - (q >> 1), Y - (q >> 1), q, q, col ?? (i < 2 ? GOLD : GOLD_DK)); });
   g.globalAlpha = a;
+  if (col && !p.big) { px(x - 3, y - 2, 6, 4, col); px(x - 2, y - 3, 4, 6, col); }
   if (!p.big) { px(x - 2, y - 1, 4, 2, GOLD); px(x - 1, y - 2, 2, 4, GOLD); px(x - 1, y - 1, 2, 2, STAR); return; }
-  const w = Math.floor(p.t * 12) % 2; g.globalAlpha = a * 0.3; px(x - 7, y - 4 - w, 14, 8 + 2 * w, GOLD_DK); px(x - 4 - w, y - 7, 8 + 2 * w, 14, GOLD_DK); g.globalAlpha = a;
+  const w = Math.floor(p.t * 12) % 2; g.globalAlpha = a * (col ? 0.75 : 0.3); px(x - 7, y - 4 - w, 14, 8 + 2 * w, col ?? GOLD_DK); px(x - 4 - w, y - 7, 8 + 2 * w, 14, col ?? GOLD_DK); g.globalAlpha = a;
   for (const [R, c] of [[5.5, GOLD], [3.5, STAR], [1.5, '#ffffff']] as const) for (let v = -Math.floor(R); v <= Math.floor(R); v++) { const u = Math.round(Math.sqrt(Math.max(0, R * R - v * v))); if (u) px(x - u, y + v, u * 2, 1, c); }
 }
 

@@ -12,6 +12,13 @@ describe('shipped data (data/*.json)', () => {
     expect(checkData(DEFAULT_DATA)).toBe('');
   });
 
+  it('no name twice in one block: JSON would quietly keep only the last (BACKLOG 252)', () => {
+    for (const f of fs.readdirSync('data').filter((q) => q.endsWith('.json'))) {
+      const text = fs.readFileSync(`data/${f}`, 'utf8'), open: Set<string>[] = [];
+      for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"(\s*:)?|[{}]/g)) { if (m[0] === '{') open.push(new Set()); else if (m[0] === '}') open.pop(); else if (m[2]) { const at = open.at(-1)!; expect(at.has(m[1]), `${f}: ${m[1]}`).toBe(false); at.add(m[1]); } }
+    }
+  });
+
   it('every data file is part of the game data (or a text file), and every top-level key has its file', () => {
     // data/text.json holds the player-facing sentences, story.json and people.json the bubble lines and speakers (BACKLOG 25);
     // they are not editable game data (tests/unit/text.test.ts, story.test.ts); classes.json is the class panel's names

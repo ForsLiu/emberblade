@@ -17,9 +17,9 @@ export type HeroLook = 'none' | 'gunner' | /** the 魔法师 of no branch (BACKL
 const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
-  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : look === 'mage' ? ROBE : DRESS[look].coat);
+  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : look === 'mage' || look === 'element' ? ROBE : DRESS[look].coat);
   // 魔法师: the big hood lying back round the neck, its lining dark; two silver stars on the robe
-  if (look === 'mage') { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: ROBE[0], b: ROBE[1], c: ROBE[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
+  if (look === 'mage' || look === 'element') { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: ROBE[0], b: ROBE[1], c: ROBE[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
   // 双枪客 (BACKLOG 209): no hat on: it hangs behind the shoulder; the cape's collar turned up
   if (look === 'pistol') bitmap(1, 11, ['..aaa.', '.aabb.', 'aabbbb', 'abBbbb', 'abBbbb', 'abBbbb', 'aabbbc', '.abbc.', '..cc..'], { a: HIDE[0], b: HIDE[1], c: HIDE[2], B: '#b08d57' });
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });
@@ -63,6 +63,8 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
     bitmap(1, 15, ['.GBB..', 'GBBBb.', 'BiiBb.', 'BiWBb.', 'BBBBb.'], { G: '#e0c088', B: '#b08d57', b: '#6b4a2f', i: INK_LINE, W: TIP });
   }
   if (look === 'pistol') for (const [x, r] of [[4, ['RR...', 'RrRR.', 'rrrrq', 'rrrqq', '.qqq.']], [15, ['...RR', '.RRrr', 'Rrrrq', 'rrrqq', '.qqq.']]] as const) bitmap(x, 15, r, { R: CAPE[0], r: CAPE[1], q: CAPE[2] });
+  // 元素师 (BACKLOG 252): three small lights about the head, fire, ice, thunder
+  if (look === 'element') { bitmap(1, 5, ['.f.', 'fF.', 'fFf', '.f.'], { f: '#ff8a2a', F: '#ffd36b' }); bitmap(20, 3, ['..i..', '.iWi.', 'iWWWi', '.iWi.', '..i..'].map((l) => l.slice(0, 4)), { i: '#bcd7ff', W: '#ffffff' }); bitmap(18, 0, ['.tt', 'tt.', 'ttt', '.t.'], { t: '#e6d98a' }); }
   if (look === 'blood') px(18, 19, 2, 1, WINE);
   if (look === 'rune') { bitmap(18, 6, ['..g..', '.gg..', '.gGg.', 'gGWGg', 'gWWWg', '.gWg.'], { g: '#7a9ce0', G: GHOST, W: '#f2f8ff' }); px(17, 11, 1, 3, GHOST); }
 }

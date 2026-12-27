@@ -189,7 +189,7 @@ export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number;
 /** One of 迫击炮's shells (BACKLOG 214, logic/barrage.ts), the `i`th: out of the tube at (x0, y0), down on (x, y) after `T` s. 天降重装's too (BACKLOG 218): `drop`, a bomb of 地毯轰炸, straight down out of the sky (`big` the last); `at`: the shoulder gun's, over in an arc from `z0` px up at whoever it was sent after. */
 export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BlastSpec; cast: number; src: string; big: number; dead?: boolean; drop?: 'small' | 'big'; at?: Mon; z0?: number; /** 炮匠 3 件's (BACKLOG 221): hopping on in a low arc */ skip?: true }
 /** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
-export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; was: [number, number, number][]; dead?: boolean }
+export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; was: [number, number, number][]; dead?: boolean }
 /** What the three of logic/arcane.ts have in common (BACKLOG 249). */
 interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean }
 /** 引星's, down `T` s after it was called. */
@@ -227,7 +227,7 @@ export type Part = BeamFx | Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx |
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */
-export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy';
+export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy' | 'chain';
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */

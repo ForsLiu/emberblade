@@ -1,9 +1,9 @@
 // Branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
+import { num, prob, hitFields, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 /** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
@@ -71,7 +71,14 @@ const round = { name: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}
  */
 export const AmmoCore = z.object({ start: z.enum(AMMO), fire: z.object({ ...side, /** `aim` of each: what 致命一枪 aimed full makes of it (BACKLOG 216): every tick of the burn × `tick`; a blast of `r` × `mult`; `pct` instead; on to `n`, one after another. 黏胶弹 holds at once. */ aim: z.object({ tick: num.min(1) }).strict() }).strict(), glue: z.object({ ...side, every: num.positive(), full: num.int().min(2) }).strict(), burst: z.object({ ...side, blast: BlastSpec, aim: z.object({ r: num.positive(), mult: num.positive() }).strict() }).strict(),
   pierce: z.object({ ...side, pct: prob, every: num.positive(), aim: z.object({ pct: prob }).strict() }).strict(), bounce: z.object({ ...round, dir: z.literal('mid'), reach: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), aim: z.object({ n: num.int().min(1) }).strict() }).strict() }).strict();
-export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
+/**
+ * 元素反应 (BACKLOG 252, logic/reaction.ts). Every radius is an ellipse on the floor, its depth × `yScale`. The mark that set one off goes to those within `throw` px, about `hop` s on its way; at most `each`
+ * go off a step. `steam`: every `every` s for `time` s, `mult` of damage over time to those in it, under `top` px. `shatter`: `own` for itself (frozen: × `frozen`), `near` for those within `r` px. `overload`: a blast.
+ */
+export const ReactCore = z.object({ throw: num.positive(), yScale: num.positive(), hop: num.positive(), each: num.int().positive(),
+  steam: z.object({ r: num.positive(), time: num.positive(), every: num.positive(), mult: num.positive(), top: num.positive() }).strict(),
+  shatter: z.object({ r: num.positive(), frozen: num.min(1), own: z.object(hitFields).strict(), near: z.object(hitFields).strict() }).strict(), overload: BlastSpec }).strict();
+export const BranchCore = z.object({ react: ReactCore.optional(),  rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own

@@ -44,6 +44,7 @@ import { drawGearRow, gearRowInfo } from './gearHud';
 import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner';
 import { drawCrystalHud, freeMark } from './mage';
+import { drawDyeHud } from './elementOutfit';
 import { crystalFree } from '../logic/crystal';
 import { keptForLoad } from '../logic/gunner';
 import { quickFor } from '../logic/chamber';
@@ -108,6 +109,7 @@ export function drawHUD(): void {
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
   hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   hudInfo.crystal = drawCrystalHud(104, 36); if (hudInfo.crystal) mark('crystal', 98, 29, 12, 13); // 魔法师 (BACKLOG 247, docs/ART.md 水晶): in the same place
+  hudInfo.dye = drawDyeHud(117, 35.5); if (hudInfo.dye) { mark('dye', 112, 30, 26, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
   hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); const w = cx.measureText(hudInfo.ammo).width / S; bx = Math.max(bx, 128 + w); mark('ammo', 125, 30, w + 2, 9); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
@@ -305,7 +307,7 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
-  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
+  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean; red: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */

@@ -35,6 +35,7 @@ import { fanMove, magSize } from './gunner';
 import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
+import { MARKS } from './reaction';
 import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
@@ -107,7 +108,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
-  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
+  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -200,7 +201,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.machine?.kind === 'bee' ? s.machine.n : 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? s.strike?.n ?? (s.machine?.kind === 'bee' ? s.machine.n : 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -279,6 +280,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.blink) { push(T.blinkThrough); push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.darts) push(T.icicleSlow); if (s.spirit) { push(T.spiritWait); if (s.spirit.kind === 'wolf') push(T.wolfSlow); } // BACKLOG 250
+  if (s.strike) { const S = W.D.status.shock, fai = heroStats().fai; push(T.strikeHeavy); push(fill(T.shock, { 秒: num(faithTime(S.time, fai)), 百分比: num(S.pct * faithPower(fai) * 100) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } // 雷击 (BACKLOG 252)
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
@@ -338,6 +340,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
   for (const l of awakenLines(data, mine)) push(l); // 觉醒技 (its own lines: the status info shows them too, BACKLOG 236)
+  // 元素师 (BACKLOG 252): only on their own 元素 skills
+  const mk = data.mark; if (mk && b === data.school) push(fill(T.react, { 印名: [T.marks[mk], ...MARKS.filter((x) => x !== mk).map((x) => T.marks[x])] }));
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)

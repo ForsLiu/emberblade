@@ -6,7 +6,7 @@ import type { Num, NumKind } from '../logic/types';
 import type { Ailment, Flaw } from '../logic/data';
 
 /** docs/ART.md 异常状态 colours: the icons and particles (render/ailments.ts) and the damage-over-time numbers. */
-export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57' };
+export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a' };
 
 /**
  * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血);
@@ -38,13 +38,15 @@ const LOOK: Record<NumKind, NumLook> = {
   guard: { col: '#e8c872', size: 13, edge: '#232a4a' },
   // 你的影子 about to do a skill of the hero's (BACKLOG 165, docs/ART.md 影子学招): its name, cold cyan edged in night ink
   copy: { col: '#5fd0e0', size: 12, edge: '#0b0d18', life: 1.2 },
+  // 连锁 (BACKLOG 252): which reaction of the cast it is, right of and above the damage
+  chain: { col: '#fff6d8', size: 9, dx: 12 },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
 /**
  * The numbers that step back while a 史诗's slow-down runs (docs/ART.md 史诗掉落让位): merged ones, 升级, the green ones of
  * healing and every number over an enemy (BACKLOG 161b). What the hero loses, 打断！, 格挡！ and 闪避 stay as they are.
  */
-const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison'];
+const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain'];
 export const yields = (n: Pick<Num, 'kind' | 'n'>): boolean => (n.n ?? 1) >= 2 || YIELD.includes(n.kind);
 /** How fast a number floats up, logical px a second. */
 const RISE = 30;

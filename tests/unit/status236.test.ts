@@ -49,7 +49,7 @@ const ON: Record<StatusId, () => void> = {
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
-  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); },
+  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; },
   ammo: () => fresh('pistol'),
   heat: () => { fresh('cannon'); setHeat(60); },
   machines: () => { fresh('clock'); cast('turret'); cast('turret'); },

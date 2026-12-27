@@ -4,7 +4,7 @@
 import { dbg, W, writeSave } from '../logic/state';
 import { pickClass } from '../logic/roster';
 import { fill, TXT } from '../logic/text';
-import { canPick, CLASSES, type ClassInfo } from '../logic/classes';
+import { canPick, CLASSES, type ClassInfo, isShut } from '../logic/classes';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { isKey } from '../logic/keys';
@@ -29,7 +29,7 @@ function sync(): void {
 function classFx(c: ClassInfo): string[] {
   const start = Object.values(W.D.skills).filter((s) => 'start' in s.from && (s.cls === undefined || s.cls === c.id)).map((s) => s.name);
   const own = fill(TXT.classStart, { 技能: start.join('、') });
-  return !c.branches.length ? [own] : [own, fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
+  return !c.branches.length || isShut(c.id, 'train') /* no 拜师 there yet (BACKLOG 252) */ ? [own] : [own, fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
 }
 
 /** Builds the cards (first time) and shows the panel through `show`; `done` runs once a class is confirmed. */

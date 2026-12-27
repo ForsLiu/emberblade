@@ -6,7 +6,7 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS, 'element', 'summon', 'chrono'] as const; // the 魔法师's basic skills come before the branches themselves (BACKLOG 249, 250; the branches: 252–254)
+export const SCHOOLS = ['common', ...BRANCH_IDS, 'summon', 'chrono'] as const; // two of the 魔法师's branches come after their basic skills (BACKLOG 249, 250; the branches: 253, 254)
 export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'element', 'spirit', 'time', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
@@ -114,6 +114,7 @@ export const Skill = SkillSpec.extend({
   /** The class it belongs to (classes.json id, BACKLOG 201); 格挡, everyone's, writes none. */
   cls: z.string().optional(),
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
+  /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */
