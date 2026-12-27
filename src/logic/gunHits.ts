@@ -6,6 +6,7 @@
 import { game, W } from './state';
 import { traits } from './heroClass';
 import { strikingNow } from './machines';
+import { isAttack } from './pace';
 import type { HitSpec } from './data';
 import type { Actor } from './types';
 
@@ -16,9 +17,9 @@ export const softHit = (h: HitSpec, key: string, extra: boolean): boolean => tra
 
 /** When each enemy last flashed, game time. */
 const flashed = new WeakMap<Actor, number>();
-/** How long the blow `h` of the hero's turns `t` white. */
-export function hitFlash(h: HitSpec, t: Actor, fromHero: boolean): number {
-  if (!fromHero || !traits().small) return h.flash ?? FLASH;
+/** How long the blow `h` of the hero's (move or skill `key`) turns `t` white. */
+export function hitFlash(h: HitSpec, t: Actor, fromHero: boolean, key: string): number {
+  const small = traits().small; if (!fromHero || !small || (small === 'attack' && !isAttack(key))) return h.flash ?? FLASH;
   if (h.flash !== undefined && h.flash < FLASH && game.atime - (flashed.get(t) ?? -Infinity) < W.D.view.flashGap - 1e-9) return Math.max(t.flash, h.flash); // the white of the one before runs out by itself
   flashed.set(t, game.atime); return FLASH;
 }

@@ -50,12 +50,12 @@ function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {
  * Draws a figure with its feet at the origin of `g`: `paint` (px, g.rotate … as usual) runs once a drawn frame for each `of`.
  * Under a tint (status outline, hit flash) the whole silhouette, ink line included, comes out in that one colour.
  */
-export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size = HERO_FRAME): void {
+export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size = HERO_FRAME, rim?: string): void {
   const { k, fresh } = slot(of, size), tint = tintColor();
   if (fresh) {
     k.pix.clear(); setTint(null);
     drawTo(k.pix as unknown as CanvasRenderingContext2D, () => paint(k.pix));
-    k.pix.finish(shadeOf(ink), k.shades ? null : rimNow()); const [x, y, w, h] = k.pix.box(); if (w > 0) k.c.getContext('2d')!.putImageData(k.img, 0, 0, x, y, w, h); setTint(tint); // only the painted part: nothing else of it is ever drawn
+    k.pix.finish(shadeOf(ink), k.shades ? null : rim ?? rimNow()); const [x, y, w, h] = k.pix.box(); if (w > 0) k.c.getContext('2d')!.putImageData(k.img, 0, 0, x, y, w, h); setTint(tint); // only the painted part: nothing else of it is ever drawn
   }
   const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return; if (drawing.now) { k.at = g.getTransform?.() ?? null; k.owner = drawing.now; } // (drawn once more out of their turn, render/behind.ts: where it stood stays, BACKLOG 249b)
   if (tint) {

@@ -9,14 +9,17 @@ import { HIDE } from './gunnerOutfit';
 import { PLATE } from './cannonOutfit';
 import { CANVAS } from './clockOutfit';
 import { CAPE } from './pistolOutfit';
+import { ROBE } from './mageOutfit';
 import { abc, bust, INK_LINE, nose, skull } from './faceKit';
 
 /** `gunner`: the 枪手 of no branch (BACKLOG 206). */
-export type HeroLook = 'none' | 'gunner' | BranchId;
+export type HeroLook = 'none' | 'gunner' | /** the 魔法师 of no branch (BACKLOG 251) */ 'mage' | BranchId;
 const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
-  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : DRESS[look].coat);
+  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : look === 'mage' ? ROBE : DRESS[look].coat);
+  // 魔法师: the big hood lying back round the neck, its lining dark; two silver stars on the robe
+  if (look === 'mage') { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: ROBE[0], b: ROBE[1], c: ROBE[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
   // 双枪客 (BACKLOG 209): no hat on: it hangs behind the shoulder; the cape's collar turned up
   if (look === 'pistol') bitmap(1, 11, ['..aaa.', '.aabb.', 'aabbbb', 'abBbbb', 'abBbbb', 'abBbbb', 'aabbbc', '.abbc.', '..cc..'], { a: HIDE[0], b: HIDE[1], c: HIDE[2], B: '#b08d57' });
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });

@@ -14,12 +14,13 @@ import { clockOf, keyAt, lineOf, type Stroke } from './swordPose';
 import { SHORT, swordLen } from './swordArm';
 import { heroWeapon } from '../logic/saint';
 import { drawMarks } from './swordMarks';
+import { drawStaffMarks } from './staffMarks';
 
 /** The grid the light is laid on, (0, 0) the hero's feet. */
 export const W = 200, H = 180, OX = 60, OY = 110;
 /** Colours: the core, a plain blow, a 重击, 灵阵师's (his scattered tail, his circles), 白冠 3 件's shadow (and 光剑's), 血刃's skills, 剑圣's. */
-const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0', '#20141a'] as const;
-const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, /** the dark line outside a rim */ LINE = 9, INK = { blood: 7, soul: SOUL, gold: 8 } as const;
+const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0', '#20141a', /* 魔法师 (BACKLOG 251): what cuts space, what is on fire */ '#cdb5ff', '#ffb347'] as const;
+const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, /** the dark line outside a rim */ LINE = 9, INK = { blood: 7, soul: SOUL, gold: 8, time: 10, fire: 11 } as const;
 /** The bit of a cell behind the body. */
 const FAR = 256;
 /** Steps of strength. */
@@ -68,15 +69,15 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
   const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), from = s.span ? Math.max(s.t0, head - s.span) : s.t0, tail = from + (head - from) * gone * 0.8, power = 1 - gone * 0.75, col = s.left ? PLAIN : L.ink ? INK[L.ink] : heavy ? HEAVY : w && w !== 'great' ? INK.gold : PLAIN;
-  const front = box ? box[1] : 0, behind = !!box && box[0] < -10; if (head <= tail) return;
+  const front = box ? box[1] : 0, staff = save.cls === 'mage', behind = (!!box && box[0] < -10) || s.kind === 'round'; if (head <= tail) return;
   if (s.kind === 'drop') { // the point going straight down (坠星斩, 冰魂阵): a needle of light standing over it
     const b = swordAt(at0(head), L.r, long, 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
     for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 5 : 4) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
     return;
   }
   if (s.kind === 'stab') { // 突刺: a thin spindle, its point at the front edge, left where the thrust was as the sword turns away
-    const till = Math.min(head, s.at), a = at0(Math.min(tail, till)), b = at0(till), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, 30, 0, true).tip, x1 = t >= s.at ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
-    for (let x = 0; x < n; x++) { const q = x / n, wide = (sheet ? 9 : 7) * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(wide); j <= wide; j++) if (Math.abs(j) <= wide) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (wide + 1)), false); }
+    const till = Math.min(head, s.at), a = at0(Math.min(tail, till)), b = at0(till), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, staff ? long : 30, 0, true).tip, x1 = !box && staff ? pt[0] + 5 : t >= s.at ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
+    for (let x = 0; x < n; x++) { const q = x / n, wide = (sheet ? 9 : staff ? 4 : 7) * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(wide); j <= wide; j++) if (Math.abs(j) <= wide) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (wide + 1)), false); }
     return;
   }
   const n = s.span ? 32 : 16, low = h.z > 0 && box ? Math.max(0, -box[3]) : 0, at = Array.from({ length: n + 1 }, (_, i) => spoke(at0(tail + (head - tail) * i / n), front, L, low));
@@ -129,5 +130,5 @@ function lay(T: Trail, far: boolean): void {
 /** Draws the part of the light behind the body (`far`), or before it, feet at (sx, sy). */
 export function drawTrail(h: Hero, sx: number, sy: number, far: boolean): void {
   sheets ??= [sheet(), sheet()]; if (!lineOf(h)) return; const T = trailNow(h);
-  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); drawMarks(h, far); g.restore();
+  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); if (save.cls === 'mage') { if (!far) drawStaffMarks(h); } else drawMarks(h, far); g.restore();
 }

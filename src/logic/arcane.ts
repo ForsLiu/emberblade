@@ -24,6 +24,8 @@ const WALL = 20;
 const HEAP = 7;
 /** How long the line that has split is still seen, s (the drawing). */
 export const SPLIT = 0.26;
+/** How long 引星's light stands where it came down, s (the drawing). */
+export const FLARE = 0.34;
 
 /** Whom a skill that looks for a crowd counts: anyone a 飞弹 would go after. */
 const foes = (): Mon[] => W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m));
@@ -56,7 +58,8 @@ export function arcaneMove(e: Hero, d: MoveSpec, t: number): void {
 
 /** 引星: down where it was called to, whoever is there by now. */
 export function updateStar(p: StarProj): void {
-  if (p.t < p.T) return; p.dead = true; const r = p.S.r * p.big;
+  if (p.down) { if (p.t >= p.T + FLARE) p.dead = true; return; }
+  if (p.t < p.T) return; p.down = true; const r = p.S.r * p.big;
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 8, vr: (r - 8) / 0.2, life: 0.24, max: 0.24, col: STAR }, { t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: (r - 4) / 0.32, life: 0.32, max: 0.32, col: GOLD });
   burst(p.x, p.y, 8, 14, '#ffffff', 90, 0.16, 5); burst(p.x, p.y, 6, 20, GOLD, 170, 0.45, 3); burst(p.x, p.y, 10, 10, STAR, 120, 0.5, 2); dust(p.x, p.y, 10); shake(5); sfx('starhit');
   blast(p, p.S, { big: p.big, src: p.src, cast: p.cast });

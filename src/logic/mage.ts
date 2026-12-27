@@ -4,7 +4,7 @@ import { sfx, W } from './state';
 import { inp } from './input';
 import { ROOM } from './consts';
 import { clamp, rnd } from './util';
-import { arcFx, burst, dbgPush, dust, shake } from './fx';
+import { burst, dbgPush, dust, shake } from './fx';
 import { hitTarget } from './combat';
 import { blast } from './blast';
 import { strikable } from './props';
@@ -103,8 +103,7 @@ export function blinkFrom(h: Hero | null): { x: number; y: number; z: number; fa
 export function mageFx(e: Hero, key: string | null, h: MeleeHit): void {
   if (key === 'gust') {
     for (let i = 0; i < 16; i++) W.parts.push({ t: 'spark', x: e.x + e.face * rnd(0, h.box[1]), y: e.y + rnd(-10, 10), z: rnd(0, 6), vx: e.face * rnd(30, 110), vz: rnd(140, 300), life: 0.35, max: 0.35, size: i % 3 ? 2 : 3, col: i % 3 ? GOLD : STAR, g: 420 });
-    // the wave itself, off the floor and over at the height of a chest
-    for (const [d, r, w, c] of [[4, 40, 6, GOLD], [0, 32, 4, STAR], [10, 24, 3, GOLD]] as const) arcFx(e.x + e.face * d, e.y, e.z + 10, e.face, r, 0.75, -1.25, c, 0.2, w);
+    // (the wave itself: render/staffMarks.ts)
     dust(e.x + e.face * 20, e.y, 8); shake(3); sfx('gust');
-  } else if (key === 'dash') { for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (12 + i * 6), y: e.y + rnd(-4, 4), z: rnd(2, 8), vx: e.face * rnd(120, 220), vz: rnd(20, 80), life: 0.2, max: 0.2, size: 2, col: i % 2 ? GOLD : STAR, g: 200 }); dust(e.x + e.face * 14, e.y, 6); arcFx(e.x + e.face * 6, e.y, e.z + 8, e.face, 34, 0.55, -0.5, GOLD, 0.16, 4); sfx('swing'); }
+  } else if (key === 'dash') { for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (12 + i * 6), y: e.y + rnd(-4, 4), z: rnd(2, 8), vx: e.face * rnd(120, 220), vz: rnd(20, 80), life: 0.2, max: 0.2, size: 2, col: i % 2 ? GOLD : STAR, g: 200 }); dust(e.x + e.face * 14, e.y, 6); sfx('swing'); }
 }

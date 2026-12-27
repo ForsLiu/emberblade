@@ -1,21 +1,24 @@
 // 魔法师's looks so far (BACKLOG 247, docs/ART.md M9 落地, 魔法师的技能特效): the 法杖 in hand with its crystal, how the arms hold it, the 飞弹,
-// 闪现's light, the thin shield of a full crystal, the crystal on the HUD. The robe and the full 动作卡 come with BACKLOG 251.
+// 闪现's light, the thin shield of a full crystal, the crystal on the HUD. The robe is mageOutfit.ts, how he moves staffCards.ts (BACKLOG 251).
 import { game, W } from '../logic/state';
 import { crystalNow } from '../logic/crystal';
 import { blinkFrom } from '../logic/mage';
-import { clamp } from '../logic/util';
 import type { BoltProj, Hero } from '../logic/types';
-import type { Pose } from './heroPose';
-import { g, px } from './gfx';
+import { g, px, setShades, shadesNow } from './gfx';
+import { heroPose } from './heroPose';
+import { drawHero } from './heroSprite';
+import { STAFF } from './staffCards';
+import { heldAt } from './swordArm';
+import { FLAT, pose } from './swordCards';
 import { cx, S } from './screen';
 
-const WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', TOWER = '#4a78c8', TOWER_LT = '#8fb4ff', TOWER_DK = '#2c4a86', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', STAR = '#fff6d8', INK = '#0b0d18';
+const WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', TOWER = '#4a78c8', TOWER_LT = '#8fb4ff', TOWER_DK = '#2d3f7c', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STAR = '#fff6d8', INK = '#0b0d18';
 /** The staff along +x from the shoulder: the hand at 9, the butt behind it, the crystal's middle this far out. */
 const HEAD = 27;
 
 /** The 法杖 along +x (the caller turns it): 24 px of wood, a cloth round the grip, a gold band, a crystal of three faces, one gold for each light. */
 export function drawStaff(): void {
-  px(-2, -1, 26, 2, WOOD); px(-2, -1, 26, 1, WOOD_LT); px(-3, -1, 1, 2, WOOD_DK); px(7, -1, 5, 2, '#cbbfa8'); px(8, 0, 1, 1, WOOD_DK); px(22, -2, 2, 4, GOLD_DK);
+  px(-2, -1, 26, 2, WOOD); px(-2, -1, 26, 1, WOOD_LT); px(-3, -1, 1, 2, WOOD_DK); px(7, -1, 5, 2, '#cfc8cc'); px(8, 0, 1, 1, WOOD_DK); px(22, -2, 2, 4, GOLD_DK);
   const lit = crystalNow()?.lit ?? 0, C = (i: number, on: string, off: string): string => (lit > i ? on : off);
   px(HEAD - 3, -1, 2, 3, C(0, GOLD_DK, TOWER_DK)); px(HEAD - 2, 1, 4, 2, C(0, GOLD, TOWER_DK)); // the lower face
   px(HEAD - 2, -3, 3, 4, C(1, GOLD, TOWER)); px(HEAD - 1, -4, 2, 1, C(1, GOLD, TOWER)); // the one behind
@@ -40,46 +43,35 @@ export function drawShield(): void {
   g.lineWidth = lw; g.globalAlpha = a;
 }
 
-const ease = (t: number, a: number, b: number): number => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
-/** The body's own poses with a staff in the right hand, until its 动作卡 (BACKLOG 251); `walk`: steps, while it walks as it shoots. */
-export function magePose(h: Hero, p: Pose, walk: () => void): void {
-  const s = h.state; if (s === 'idle') { p.arm = -0.95 + 0.03 * Math.sin(game.atime * 3); return; } if (s === 'walk') { p.arm = -0.8; return; } if (s === 'run') { p.arm = 2.75; return; }
-  if (s === 'guard') { p.arm = -1.15; return; } if (s !== 'move' || !h.move) return;
-  const k = h.mkey, t = h.mt, legs = (): void => { if (Math.abs(h.vx) + Math.abs(h.vy) > 12) walk(); else { p.legA = 4; p.legB = -4; } };
-  if (k === 'atk1') { const u = ease(t, 0, 0.07), b = ease(t, 0.16, 0.3); p.crouch = 0; p.lean = 1 + u; p.arm = -1.1 + 1.05 * u - 0.45 * b; legs(); } // a jab, as at a door
-  else if (k === 'atk2') { const u = ease(t, 0.02, 0.14), b = ease(t, 0.2, 0.32); p.crouch = 0; p.twist = -0.6 + 1.2 * u; p.lean = 1; p.arm = 1.25 - 1.85 * u + 0.3 * b; legs(); } // round from below
-  else if (k === 'atk3') { const w = ease(t, 0, 0.12), u = ease(t, 0.15, 0.22), b = ease(t, 0.36, 0.52); p.lean = -4 * w + 9 * u - 4 * b; p.crouch = 3 * u - 2 * b; p.arm = -0.6 - 1.5 * w + 2.3 * u - 0.5 * b; p.legA = 3 + 5 * u; p.legB = -4 - 3 * u; } // both hands up over the head, down
-  else if (k === 'dash') { const u = ease(t, 0.04, 0.18); p.crouch = 7 - 4 * ease(t, 0.26, 0.42); p.lean = 6; p.arm = 2.5 - 2.0 * u; p.legA = 9; p.legB = -8; }
-  else if (k === 'air') { p.arm = 1.45; p.lean = 1; if (h.slammed) { p.crouch = Math.round(8 * (1 - ease(t, 0.25, 0.4))); p.legA = 6; p.legB = -5; } else { p.legA = 1; p.legB = -1; p.liftA = 2; p.liftB = 3; } }
-  else if (k === 'gust') { const w = ease(t, 0, 0.06), u = ease(t, 0.07, 0.15); p.lean = -2 * w + 5 * u; p.crouch = 3 * w - 3 * u; p.arm = 0.95 + 1.5 * w - 4.1 * u; p.legA = 6; p.legB = -6; } // the butt up from the floor
-  // 引星: the free hand up, then a pull down like a bell rope's; 扫光: the staff level at the hip, pushed back by it; 引力井: thrown from the wrist; 空间切割: one straight line up, held
-  else if (k === 'starcall') { const w = ease(t, 0, 0.09), u = ease(t, 0.11, 0.18), b = ease(t, 0.28, 0.42); p.lean = -2 * w + 4 * u - 2 * b; p.crouch = 6 * u - 5 * b; p.arm = -1.1 - 0.5 * w + 2.1 * u - 0.6 * b; legs(); }
-  else if (k === 'ray') { const u = ease(t, 0.02, 0.1), b = ease(t, 1.08, 1.18), s = t > 0.12 && t < 1.08 ? Math.sin(game.atime * 40) * 0.6 : 0; p.arm = -0.95 + 0.92 * u - 0.8 * b; p.lean = -3 * u + 3 * b + s; p.crouch = 3 * u - 3 * b; p.legA = 8; p.legB = -7; }
-  else if (k === 'gravity') { const w = ease(t, 0, 0.1), u = ease(t, 0.12, 0.18), b = ease(t, 0.24, 0.42); p.lean = -2 * w + 6 * u - 3 * b; p.arm = -1.1 + 0.4 * w - 0.5 * u; p.twist = -0.4 * w + 0.9 * u - 0.5 * b; p.legA = 6; p.legB = -5; }
-  else if (k === 'slit') { const u = ease(t, 0.05, 0.11), b = ease(t, 0.38, 0.44); p.arm = 1.35 - 2.5 * u + 0.2 * b; p.lean = 2 * u; p.legA = 6; p.legB = -6; }
-  // 火球: the fire stirred in front, then thrown from the shoulder; 冰锥: the staff across the chest, flung outward; a 精灵: down on one knee, then drawn up out of the floor
-  else if (k === 'fireball') { const w = ease(t, 0, 0.12), u = ease(t, 0.13, 0.2), b = ease(t, 0.3, 0.5); p.lean = -3 * w + 8 * u - 4 * b; p.twist = -0.5 * w + 1.1 * u - 0.5 * b; p.arm = -0.6 - 0.5 * Math.sin(w * Math.PI * 2) - 1.1 * w + 1.6 * u - 0.5 * b; p.crouch = 2 * w - 2 * u; p.legA = 4 + 4 * u; p.legB = -6; }
-  else if (k === 'icicle') { const w = ease(t, 0, 0.08), u = ease(t, 0.09, 0.15), b = ease(t, 0.26, 0.44); p.twist = -0.8 * w + 1.6 * u - 0.7 * b; p.lean = -1 * w + 3 * u - 2 * b; p.arm = -1.1 + 0.9 * w + 0.2 * u + 2.2 * b; p.legA = 6; p.legB = -5; }
-  else if (k === 'salamander' || k === 'iceWolf') { const w = ease(t, 0, 0.12), u = ease(t, 0.18, 0.26), b = ease(t, 0.28, 0.42); p.crouch = 9 * w - 5 * u - 3 * b; p.lean = 6 * w - 6 * u; p.arm = -1.3 - 0.2 * w; p.legA = 7 - 3 * b; p.legB = -7 + 3 * b; }
-  else if (k === 'blink') { p.arm = 0; p.lean = 5; p.legA = 7; p.legB = -8; }
-}
-
 /** 闪现 (docs/ART.md): between its two ends the hero is one bright line; true: that is drawn, and nothing else of the hero. */
 export function drawBlinking(h: Hero, sx: number, sy: number): boolean {
   const b = blinkFrom(h); if (!b || b.gone <= 0 || b.gone >= 1) return false;
   const x0 = Math.round(sx - (h.x - b.x) * 0.6), lo = Math.min(x0, sx), w = Math.max(10, Math.abs(sx - x0)); const f = Math.sign(sx - x0) || h.face;
   for (const [k, t, c] of [[1, 1, GOLD], [0.8, 3, GOLD], [0.6, 1, STAR], [0.45, 3, '#ffffff'], [0.2, 5, '#ffffff']] as const) px(f > 0 ? sx - w * k : lo, sy - 22 - (t >> 1), w * k, t, c); return true; // thin behind, thick where the hero is
 }
-/** The figure of light left where it began, until it bursts into stardust. */
+/** How it stood as it went. */
+const GONE = pose('握11,-22 竖-1.1 倾3 沉1 扭0.3 腿9/-8 手-10,-24');
+/** All of the hero in light: dark cloth gold, the pale parts nearly white. */
+const LIGHT = (c: string): string => { const n = parseInt(c.slice(1), 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; return l > 0.62 ? '#fffaf0' : l > 0.36 ? STAR : l > 0.2 ? '#ffe9b0' : l > 0.11 ? GOLD : '#e0b050'; };
+const ghost = { is: {} as object, cast: -1 };
+/** The figure of light left where it began, the hero's own outline in light, until it bursts into stardust. */
 export function drawBlinkGhost(cam: number): void {
-  const b = blinkFrom(W.hero); if (!b || b.gone <= 0) return;
-  const x = Math.round(b.x - cam), y = Math.round(b.y - b.z), a = g.globalAlpha; g.globalAlpha = a * 0.9;
-  px(x - 3, y - 39, 6, 7, STAR); px(x - 5, y - 32, 10, 14, GOLD); px(x - 4, y - 31, 7, 12, STAR); px(x - 5, y - 18, 4, 18, GOLD); px(x + 1, y - 18, 4, 18, GOLD); px(x + b.face * 7 - 1, y - 38, 2, 30, GOLD); g.globalAlpha = a;
+  const h = W.hero, b = blinkFrom(h); if (!h || !b || b.gone <= 0) return; if (ghost.cast !== h.cast) Object.assign(ghost, { is: {}, cast: h.cast });
+  const was = shadesNow(); setShades(LIGHT);
+  try { drawHero({ ...h, face: b.face, state: 'idle', move: null, mkey: null, flash: 0 }, Math.round(b.x - cam), Math.round(b.y - b.z), undefined, { pose: { lean: 3, bob: 0, crouch: 1, legA: 9, legB: -8, arm: 0, rot: 0, spin: false, speed: 1, twist: 0.3, far: GONE.far, cut: GONE, reach: FLAT }, hand: 'great', scarf: true, of: ghost.is }, true); } finally { setShades(was); }
 }
+/** 擦过去: for a moment a ring of stardust thrown off the head of the staff, a star where it is; of a hero rolled up, off the middle of him. Drawn once he is done (render/scene.ts): his 无敌 outline takes none of it in, his head shows through it. */
+export function drawGraze(h: Hero, sx: number, sy: number): void {
+  const c = crystalNow(); if (!c || c.sinceGraze >= GRAZE) return; const p = heroPose(h), s = p.ball ? null : heldAt(p, STAFF.head), x = Math.round(sx + h.face * (s ? s.hand[0] + Math.cos(s.angle) * STAFF.head : 2)), y = Math.round(sy + (s ? s.hand[1] + Math.sin(s.angle) * STAFF.head : -8)), u = c.sinceGraze / GRAZE, a = g.globalAlpha, r = 7 + 27 * (1 - (1 - u) ** 2), k = 1 - u * u;
+  g.globalAlpha = a * k * 0.9; g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r * 0.8, r * 0.8, 0, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8 + u * 2.2, d = r * (i % 2 ? 1 : 1.25), s = i % 4 ? 2 : 3; g.globalAlpha = a * k; px(x + Math.cos(q) * d - 1, y + Math.sin(q) * d - 1, s, s, i % 3 ? STAR : GOLD); }
+  const l = Math.round(13 * (1 - u)); if (l > 0) { px(x - l, y - 1, l * 2 + 1, 2, STAR); px(x - 1, y - l, 2, l * 2 + 1, STAR); px(x - 2, y - 2, 5, 5, '#ffffff'); } g.globalAlpha = a;
+}
+const GRAZE = 0.36;
 
 /** One 飞弹: a ball of star gold with a tail bent the way it came; 大飞弹 a size bigger, dropping ever smaller points of light. */
 export function drawBolt(p: BoltProj, cam: number): void {
-  const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha;
+  const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha; // off the crystal, which is further out than the shot begins
   p.was.forEach(([wx, wy, wz], i) => { if (p.big && i % 2 === 0) return; const r = p.big ? 5 - i * 0.7 : 2.4 - i * 0.35, X = Math.round(wx - cam), Y = Math.round(wy - wz), q = Math.max(1, Math.round(r)); g.globalAlpha = a * (0.8 - i * 0.12); px(X - (q >> 1), Y - (q >> 1), q, q, i < 2 ? GOLD : GOLD_DK); });
   g.globalAlpha = a;
   if (!p.big) { px(x - 2, y - 1, 4, 2, GOLD); px(x - 1, y - 2, 2, 4, GOLD); px(x - 1, y - 1, 2, 2, STAR); return; }
