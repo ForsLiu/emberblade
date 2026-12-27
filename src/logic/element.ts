@@ -1,18 +1,20 @@
 // 火球 and 冰锥 (BACKLOG 250, SPEC M9 7., docs/CLASS.md 元素师): what the two skills have in the air, each going on by itself once it is
-// out (logic/projectiles.ts steps them). No 元素反应 yet (BACKLOG 252). Numbers: `ball` and `darts` in data/skills.json.
-import { sfx, W } from './state';
+// out (logic/projectiles.ts steps them); 雷击 (BACKLOG 252), which is there at once. What their marks do: logic/reaction.ts. Numbers: `ball`, `darts`
+// and `strike` in data/skills.json.
+import { game, sfx, W } from './state';
 import { ROOM } from './consts';
-import { rnd } from './util';
+import { clamp, rnd } from './util';
 import { burst, dbgPush, dust, shake } from './fx';
-import { hitTarget } from './combat';
+import { dye } from './reaction';
+import { breakable, hitTarget } from './combat';
 import { blast } from './blast';
 import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { bigOf } from './pace';
-import type { MoveSpec } from './data';
+import type { MoveSpec, StrikeSpec } from './data';
 import type { BallProj, DartProj, Hero, Mon } from './types';
 
-const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', SMOKE = '#3b3340', ICE = '#bcd7ff';
+const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', SMOKE = '#3b3340', ICE = '#bcd7ff', THUNDER = '#e6d98a';
 /** Where they leave the 法杖, px in front; how high the ball and the icicles fly. */
 const TIP = 16, BALL_Z = 24, DART_Z = 22;
 /** How long the floor stays scorched where a 火球 went off, s (the drawing). */
@@ -22,10 +24,29 @@ const BEHIND = 40;
 
 /** Each step of a move with either: its time come, it is out. */
 export function elementMove(e: Hero, d: MoveSpec, t: number): void {
-  const { ball: B, darts: D } = d; if ((!B && !D) || e.hitDone.has(-1) || t < (B ?? D)!.t) return;
-  e.hitDone.add(-1); const by = { isProj: true, x: e.x + e.face * TIP, y: e.y, x0: e.x, from: e.x, face: e.face, t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e) } as const;
+  const { ball: B, darts: D, strike: K } = d; if ((!B && !D && !K) || e.hitDone.has(-1) || t < (B ?? D ?? K)!.t) return;
+  e.hitDone.add(-1); dye(e.mkey ?? ''); const by = { isProj: true, x: e.x + e.face * TIP, y: e.y, x0: e.x, from: e.x, face: e.face, t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e) } as const;
   if (B) { W.projs.push({ ...by, k: 'ball', z: e.z + BALL_Z, B, out: null }); burst(by.x, e.y, e.z + BALL_Z, 6, LAMP, 70, 0.25, 2); sfx('fireball'); }
   if (D) { for (let i = 0; i < D.n; i++) W.projs.push({ ...by, k: 'dart', z: e.z + DART_Z, vy: (i - (D.n - 1) / 2) * D.spread * D.speed, D, hit: new Set() }); burst(by.x, e.y, e.z + DART_Z, 6, ICE, 80, 0.25, 2); sfx('icicle'); }
+  if (K) strikeDown(e, K);
+}
+
+/** A bolt of 雷击 as it came down, `at` (game time), the `i`th of its cast (the drawing). */
+export interface Bolt { x: number; y: number; top: number; i: number; at: number; seed: number }
+const bolts: Bolt[] = [];
+/** How long what it burnt into the floor is seen, s. */
+export const FORK = 0.9;
+export const boltsNow = (): readonly Bolt[] => bolts;
+export function resetStrike(): void { bolts.length = 0; }
+/** 雷击: one bolt each on the nearest in front, whoever can be broken off first; nobody there: one on the floor. */
+function strikeDown(e: Hero, K: StrikeSpec): void {
+  const range = K.range * bigOf(e), ahead = (m: { x: number }): number => (m.x - e.x) * e.face, key = e.mkey ?? 'other', far = (m: Mon): number => Math.hypot(m.x - e.x, m.y - e.y);
+  const on = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && ahead(m) + m.w / 2 >= 0 && ahead(m) - m.w / 2 <= range).sort((a, b) => Number(breakable(b)) - Number(breakable(a)) || far(a) - far(b)).slice(0, K.n);
+  while (bolts.length && game.atime - bolts[0].at > FORK) bolts.shift();
+  const down = (x: number, y: number, top: number, i: number): void => { bolts.push({ x, y, top, i, at: game.atime, seed: e.cast * 7 + i }); for (let q = 0; q < (i ? 6 : 12); q++) W.parts.push({ t: 'spark', x: x + rnd(-4, 4), y, z: 2, vx: rnd(-110, 110), vz: rnd(40, i ? 130 : 200), life: 0.3, max: 0.3, size: i ? 2 : 3, col: q % 3 ? THUNDER : STAR, g: 460 }); };
+  on.forEach((m, i) => { down(m.x, m.y, m.z + m.h, i); dbgPush(m.x - m.w / 2, m.x + m.w / 2, m.y, 10, 0, 60, 0, 0.12); hitTarget(e, m, i ? { ...K, heavy: false, stop: 0 } : K, e.x, key, e.cast); });
+  if (!on.length) down(clamp(e.x + e.face * K.plain, 10, ROOM.w - 10), e.y, 0, 0);
+  strikeSpots((s) => ahead(s) >= 0 && ahead(s) <= range, { heavy: K.heavy, cast: e.cast, key }); shake(4); game.flashT = Math.max(game.flashT, 0.07); sfx('strike');
 }
 
 /** Those `p` touches between `x0` (where it was) and where it is now, within `r` px, `depth` px off its row, lower than `top`: the nearest to where it was first. */

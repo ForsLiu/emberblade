@@ -10,6 +10,7 @@ import { burst } from './fx';
 import { branchTally, recordGear } from './stats';
 import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
+import { reactCore } from './reaction';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -23,11 +24,12 @@ export interface FxEntry {
   time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison's "deal more", break's defense cut; BACKLOG 69) */ pow: number;
   /** Slow only (BACKLOG 86): the age at which each layer drops, oldest first; the entry's `time` is the last of them. */
   layers?: number[];
+  /** 感电 (BACKLOG 252): when it last took its share, game time. */ last?: number;
   /** 致命一枪's 燃烧弹 aimed full (BACKLOG 216): each tick × `k` up to that age, whatever puts it on again meanwhile. */ hot?: { k: number; to: number };
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
-export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'];
+export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock'];
 const DOTS = ['bleed', 'burn', 'poison'] as const;
 export type DotKind = (typeof DOTS)[number];
 const EPS = 1e-6;
@@ -38,7 +40,7 @@ export function tierOf(e: Mon): 'mob' | 'elite' | 'boss' {
   if (e.kind === 'post') return e.post!.size;
   return isElite(e) ? 'elite' : 'mob';
 }
-const tierMult = (e: Mon, k: Ailment): number => { const t = tierOf(e), c = W.D.status[k]; return t === 'mob' ? 1 : (t === 'elite' ? c.elite : c.boss) ?? 1; };
+const tierMult = (e: Mon, k: Ailment): number => { const t = tierOf(e), c = W.D.status[k] as { elite?: number; boss?: number }; return t === 'mob' ? 1 : (t === 'elite' ? c.elite : c.boss) ?? 1; };
 
 /**
  * Puts ailment `k` on `e`, cast by hero move `src`; `secs` overrides the data time (slow: one layer's `life`). The same
@@ -61,7 +63,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   // damage over time put on again (a circle every tick, BACKLOG 86) runs on from where it is, so its ticks keep coming
   const old = dot ? e.fx?.[k] : undefined;
   if (old) { Object.assign(old, { time: old.age + time, src, per: tickDmg(e, k as DotKind, src), pow: faithPower(fai) }); return true; }
-  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai) };
+  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai), ...(k === 'shock' && e.fx?.shock ? { last: e.fx.shock.last } : {}) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   if (k === 'freeze') branchTally.freezes++; else if (k === 'break') branchTally.breaks++; // BACKLOG 91
   return !!e.fx[k];
@@ -75,6 +77,7 @@ function addLayer(e: Mon, time: number, src: string, pow: number): boolean {
   const S = W.D.status.slow, fx = (e.fx ??= {}), f = fx.slow;
   const layers = f ? f.layers!.map((a) => a - f.age) : [];
   layers.push(time);
+  if (layers.length >= S.freezeAt && tierMult(e, 'freeze') <= 0 && reactCore()) layers.shift(); // 元素师 (BACKLOG 252): on whoever never freezes 冰's mark stays
   if (layers.length >= S.freezeAt) { delete fx.slow; afflict(e, 'freeze', src); return true; }
   fx.slow = { time: Math.max(...layers), age: 0, n: 0, src, per: 0, pow, layers };
   return true;
@@ -86,6 +89,12 @@ export function floorBurn(e: Mon, src: string): void {
 }
 /** The burn on `e` now ticks × `k` for the time it has left. */
 export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) f.hot = { k, to: f.time }; }
+/** What the burn on `e` would still deal, dealt at once, and it is off (元素反应, BACKLOG 252). Its ticks count toward 破甲 as ever. */
+export function settleBurn(e: Mon): void {
+  const f = e.fx?.burn; if (!f) return; const n = Math.max(0, Math.floor((f.time + EPS) / W.D.status.burn.tick) - f.n); delete e.fx!.burn; if (!n || e.dead) return;
+  fixedHit(e, f.per * n, 'dot', f.src, 'burn'); if (e.dead) return;
+  e.burns = (e.burns ?? 0) + n; if (e.burns >= W.D.status.burn.breakAt) { e.burns -= W.D.status.burn.breakAt; if (afflict(e, 'break', f.src)) burst(e.x, e.y, e.z + e.h * 0.6, 14, '#b08d57', 110, 0.7, 3); }
+}
 /** How many slow layers `e` has (0 when not slowed). */
 export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 

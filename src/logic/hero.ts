@@ -62,6 +62,7 @@ import { blinkStep, boltsOut, mageFx, plungeStep } from './mage';
 import { arcaneMove, rayTick } from './arcane';
 import { elementMove } from './element';
 import { spiritMove, spiritTick } from './spirits';
+import { reactTick } from './reaction';
 import { crystalSpend, mage, slipTick } from './crystal';
 import { barrageMove } from './barrage';
 import { shellAgain } from './cannonGear';
@@ -144,7 +145,7 @@ function heroCancel(h: Hero): void {
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots) sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'salamander', 'iceWolf'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'salamander', 'iceWolf'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
   if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); swish('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
@@ -219,7 +220,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate(); // 碎星 (BACKLOG 153): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); reactTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

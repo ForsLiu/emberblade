@@ -31,6 +31,7 @@ const ICONS: Record<Icon, string[]> = {
   burn: ['..#..', '.##..', '.###.', '#####', '.###.'],
   poison: ['..##.', '..##.', '#....', '##.#.', '##...'],
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
+  shock: ['#.#.#', '.###.', '#####', '.###.', '#.#.#'], // 感电 (BACKLOG 252): a round burr, eight short spikes
 };
 
 /** 3×5 digits for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
@@ -74,6 +75,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
   if (marked(e)) markArc(e, sx, sy, t);
+  if (fx.shock) bristle(e, sx, sy, t);
   motes(e, sx, sy, t);
   icons(e, sx, sy);
 }
@@ -83,6 +85,13 @@ function markArc(e: Mon, sx: number, sy: number, t: number): void {
   const f = Math.floor(t * 8); if (f % 3) return;
   const x = sx + (hash(f, 3) - 0.5) * e.w, y = sy - e.h * (0.3 + 0.5 * hash(f, 5));
   for (let i = 0; i < 4; i++) px(x + i, y + (i % 2 ? 1 : 0) - (i > 1 ? 1 : 0), 1, 1, MARK_COL);
+}
+
+/** 感电 (BACKLOG 252): hair and hems stand on end, twitching now and then; a flash of them each time it takes its share. */
+function bristle(e: Mon, sx: number, sy: number, t: number): void {
+  const lit = t - (e.fx!.shock!.last ?? -Infinity) < 0.12, f = Math.floor(t * 9), twitch = f % 4 === 0 ? 1 : 0, l = (lit ? 5 : 3) + twitch, w = e.w / 2, h = e.h;
+  for (let i = 0; i < 4; i++) { const x = sx + (i - 1.5) * e.w * 0.22; for (let k = 0; k < l; k++) px(x + (i < 2 ? -k * 0.5 : k * 0.5), sy - h - 1 - k, 1, 1, lit ? '#fff6d8' : AIL_COL.shock); }
+  for (const s of [-1, 1]) for (const u of [0.35, 0.65]) for (let k = 0; k < l; k++) px(sx + s * (w + k), sy - h * u - (k >> 1), 1, 1, lit ? '#fff6d8' : AIL_COL.shock);
 }
 
 function motes(e: Mon, sx: number, sy: number, t: number): void {

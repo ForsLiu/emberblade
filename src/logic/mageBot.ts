@@ -1,7 +1,8 @@
 // How the bots play the 魔法师 (BACKLOG 247; logic/walkBot.ts and logic/branchBot.ts ask): 飞弹 from a little way off, walking as they
 // go; 气浪 on whoever comes close; near a boss whose weak spot is lit, a heavy blow; and now and then it lets a blow come and
 // rolls through it as it lands (擦过去). Any other class: every function here says no, and draws no random number. Numbers: `moves.mage.bot`.
-import { W } from './state';
+import { save, W } from './state';
+import { marksOn, reactCore } from './reaction';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { inert, ROOM } from './consts';
@@ -37,11 +38,29 @@ export function magePick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null; const S = W.D.skills;
   for (const k of ['salamander', 'iceWolf']) if (ready(h, k) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= S[k].bot!.to)) return k; // BACKLOG 250
   if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity';
+  const el = elementPick(h); if (el) return el; // 元素师 (BACKLOG 252)
   if (ready(h, 'starcall') && crowdPays(h, 'starcall')) return 'starcall';
   if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
   if (gustPays(h)) return 'gust';
-  if (ready(h, 'icicle') && rowOf(h, 0, S.icicle.bot!.to, 10) > 1) return 'icicle'; if (ready(h, 'fireball') && inRow(h, 0, S.fireball.bot!.to, 10)) return 'fireball'; if (ready(h, 'icicle') && inRow(h, 0, S.icicle.bot!.to, 8)) return 'icicle';
+  if (el === undefined) { if (ready(h, 'icicle') && rowOf(h, 0, S.icicle.bot!.to, 10) > 1) return 'icicle'; if (ready(h, 'fireball') && inRow(h, 0, S.fireball.bot!.to, 10)) return 'fireball'; if (ready(h, 'icicle') && inRow(h, 0, S.icicle.bot!.to, 8)) return 'icicle'; }
   return ready(h, 'ray') && inRow(h, 0, S.ray.bot!.to, 8) ? 'ray' : null;
+}
+/**
+ * 元素师 (BACKLOG 252, SPEC M9 自动战斗): the 元素 skill that sets off the most of whom it would strike; nobody carries another mark: one that puts its own on (冰锥 first, a row of them best), as long as another is
+ * ready, or soon, to set it off. Null: none now; undefined: not an 元素师.
+ */
+function elementPick(h: Hero): SkillKey | null | undefined {
+  if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle'] as const;
+  const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), hits = (k: (typeof KS)[number]): Mon[] => {
+    const s = S[k], row = near.filter((e) => (e.x - h.x) * h.face + e.w / 2 >= 0 && (e.x - h.x) * h.face - e.w / 2 <= s.bot!.to).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+    if (s.strike) return row.slice(0, s.strike.n); const on = row.filter((e) => Math.abs(e.y - h.y) <= 10); if (!s.ball) return on;
+    const m = on[0], B = s.ball.blast; return m ? near.filter((e) => inEllipse({ x: m.x, y: m.y, rx: B.r, ry: B.r * B.yScale }, e.x, e.y)) : [];
+  };
+  let best: SkillKey | null = null, top = 0;
+  for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top) { top = n; best = k; } }
+  if (best) return best;
+  for (const k of ['icicle', 'fireball', 'strike'] as const) if (ready(h, k) && hits(k).some((e) => !marksOn(e).length) && KS.some((o) => o !== k && knows(o) && inBar(o) && (h.cds[o] ?? 0) < 1.5)) return k;
+  return null;
 }
 function gustPays(h: Hero): boolean {
   return ready(h, 'gust') && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && gustAt(h, e, h.face));
@@ -98,11 +117,11 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   const B = cfg(); if (!B) return false;
   const dx = t.x - h.x, dy = t.y - h.y, dir = Math.sign(dx) || h.face, edge = Math.abs(dx) - t.w / 2, free = FREE.includes(h.state);
   if (t.kind === 'prop') { if (edge > B.prop || Math.abs(dy) > B.line) steer(edge > B.prop ? dx : 0, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; } return true; }
-  if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > B.stand ? dx : 0, dy, edge > B.far); return true; }
-  const gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }
+  if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > ((save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand) ? dx : 0, dy, edge > B.far); return true; }
+  const stand = (save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand, gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }
   const k = free && h.face === dir ? magePick(h) : null; if (k) { act(k, dir); return true; } // BACKLOG 249
   // up to it with 气浪 at hand, or the crystal full; else a little way off
-  if (edge > (gust ? W.D.skills.gust.bot!.reach - 8 : B.stand) || h.face !== dir) inp.ax = dir;
+  if (edge > (gust && !save.branch ? W.D.skills.gust.bot!.reach - 8 : stand) || h.face !== dir) inp.ax = dir;
   weave(h, dy);
   inp.held.atk = true; if (free && edge < B.stand && random() < B.jump) act('jump', dir);
   return true;
@@ -120,6 +139,6 @@ export const mageBig = (b: Mon): number | null => { const B = cfg(); return B &&
 export function mageHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
   const S = W.D.skills.starcall.star!, B = W.D.skills.fireball.ball!, far = t ? (t.x - h.x) * dir : 0;
-  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
+  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && ready(h, 'strike') && far > 0 && far - t.w / 2 < W.D.skills.strike.strike!.range) act('strike', dir); /* BACKLOG 252 */ else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
   else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }

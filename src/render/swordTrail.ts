@@ -19,8 +19,8 @@ import { drawStaffMarks } from './staffMarks';
 /** The grid the light is laid on, (0, 0) the hero's feet. */
 export const W = 200, H = 180, OX = 60, OY = 110;
 /** Colours: the core, a plain blow, a 重击, 灵阵师's (his scattered tail, his circles), 白冠 3 件's shadow (and 光剑's), 血刃's skills, 剑圣's. */
-const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0', '#20141a', /* 魔法师 (BACKLOG 251): what cuts space, what is on fire */ '#cdb5ff', '#ffb347'] as const;
-const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, /** the dark line outside a rim */ LINE = 9, INK = { blood: 7, soul: SOUL, gold: 8, time: 10, fire: 11 } as const;
+const COLS = ['', '#fff6d8', '#efe3c8', '#ffcf8a', GHOST, '#9c927e', '#e8dcb8', '#b3202a', '#ffe9b0', '#20141a', /* 魔法师 (BACKLOG 251): what cuts space, what is on fire, 雷击 (252) */ '#cdb5ff', '#ffb347', '#e6d98a'] as const;
+const CORE = 1, PLAIN = 2, HEAVY = 3, SOUL = 4, SHADE = 5, SHADE_LIGHT = 6, /** the dark line outside a rim */ LINE = 9, INK = { blood: 7, soul: SOUL, gold: 8, time: 10, fire: 11, bolt: 12 } as const;
 /** The bit of a cell behind the body. */
 const FAR = 256;
 /** Steps of strength. */

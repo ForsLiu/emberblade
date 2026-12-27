@@ -504,17 +504,23 @@
     "slit": {"t": 0.1, "after": 0.3, "box": [40, 260, 14, 0, 60], "mult": 2.2, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 40, "to": 250}
   },
   "fireball": {
-    "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "type": "mag", "ways": ["direct", "dot"],
+    "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 35, "cd": 5, "dur": 0.5, "cancel": 0.36,
     "ball": {"t": 0.16, "speed": 260, "range": 300, "r": 7, "depth": 14, "top": 60,
       "blast": {"r": 48, "yScale": 0.35, "top": 60, "mult": 2.4, "knock": 120, "stun": 0.5, "stop": 0.08, "heavy": true, "status": "burn"}},
     "bot": {"to": 240}
   },
   "icicle": {
-    "name": "冰锥", "desc": "三根冰锥成扇形飞出去，穿过一排。", "school": "element", "cls": "mage", "cat": "element", "from": {"core": "harold"}, "lv": 9, "type": "mag", "ways": ["direct"],
+    "name": "冰锥", "desc": "三根冰锥成扇形飞出去，穿过一排。", "school": "element", "cls": "mage", "cat": "element", "from": {"core": "harold"}, "lv": 9, "mark": "ice", "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 45, "cd": 7, "dur": 0.46, "cancel": 0.32,
     "darts": {"t": 0.12, "n": 3, "spread": 0.22, "speed": 420, "range": 240, "depth": 10, "top": 50, "mult": 0.85, "knock": 30, "stun": 0.35, "stop": 0.03, "status": "slow"},
     "bot": {"to": 200}
+  },
+  "strike": {
+    "name": "雷击", "desc": "朝前面最近的 {个数} 个敌人各劈一道雷。", "school": "element", "cls": "mage", "cat": "element", "from": {"master": "isabella"}, "lv": 20, "mark": "thunder", "type": "mag", "ways": ["direct", "pct"],
+    "armor": false, "inv": null, "mp": 15, "cd": 4, "dur": 0.36, "cancel": 0.24,
+    "strike": {"t": 0.12, "n": 3, "range": 240, "plain": 110, "mult": 1.2, "knock": 20, "stun": 0.35, "stop": 0.05, "heavy": true, "status": "shock"},
+    "bot": {"to": 220}
   },
   "salamander": {
     "name": "火蜥蜴", "abbr": "蜥蜴", "desc": "召一只火蜥蜴，跟着你咬人。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"level": 6}, "lv": 6, "type": "mag", "ways": ["direct", "dot"],

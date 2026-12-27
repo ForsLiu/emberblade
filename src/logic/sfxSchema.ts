@@ -36,7 +36,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 249: 引星 coming down and landing, 扫光 (higher up the room, a higher note), 引力井 and its shutting, 空间切割 drawn and split
   'starfall', 'starhit', 'ray', 'pit', 'pitShut', 'slit', 'slitOpen',
   // BACKLOG 250: 火球's bellows, 冰锥's three, a 火蜥蜴 and a 冰狼 called up, its small fire, its bite
-  'fireball', 'icicle', 'lizard', 'wolf', 'spit', 'bite'] as const;
+  'fireball', 'icicle', 'lizard', 'wolf', 'spit', 'bite',
+  // BACKLOG 252: 雷击, 感电 taking its share, 蒸汽, 冻裂, 过载 (each next of a cast a note higher)
+  'strike', 'zap', 'steam', 'shatter', 'overload'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

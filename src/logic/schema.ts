@@ -1,9 +1,9 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, gearChecks } from './gearSchema';
-import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
+import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, ReactCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
 import { SfxData } from './sfxSchema';
@@ -56,7 +56,7 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }),
-  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1) }), seqLv: z.number().int().min(1),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1) }), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
   seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
@@ -80,6 +80,7 @@ export const StatusData = z.object({
   slow: z.object({ amt: num.min(0).max(1), life: num.positive(), freezeAt: z.number().int().min(1), minClock: num.positive().max(1), ...Tier }),
   freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
   bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
+  /** 感电 (BACKLOG 252): each blow of the hero's own takes `pct` of what is left as well, every `gap` s at most. */ shock: z.object({ time: num.positive(), pct: prob, gap: num.min(0) }).strict(),
   icons: z.number().int().min(1),
 });
 /** `lvCost`: the gold price × (1 + lvCost × the weapon's level) (SPEC M5 2.). `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
@@ -249,7 +250,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   sfx: SfxData, music: MusicData,
   dojo: DojoData,
-  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch }),
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch }),
   status: StatusData,
   growth: GrowthData,
   view: ViewData,
@@ -296,9 +297,9 @@ export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type LobSpec = z.infer<typeof LobSpec>; export type BlastSpec = z.infer<typeof BlastSpec>; export type BoltSpec = z.infer<typeof BoltSpec>;
-export type StarSpec = z.infer<typeof StarSpec>; export type PitSpec = z.infer<typeof PitSpec>; export type SlitSpec = z.infer<typeof SlitSpec>; export type BallSpec = z.infer<typeof BallSpec>; export type DartsSpec = z.infer<typeof DartsSpec>; export type SpiritSpec = z.infer<typeof SpiritSpec>;
+export type StarSpec = z.infer<typeof StarSpec>; export type PitSpec = z.infer<typeof PitSpec>; export type SlitSpec = z.infer<typeof SlitSpec>; export type BallSpec = z.infer<typeof BallSpec>; export type DartsSpec = z.infer<typeof DartsSpec>; export type SpiritSpec = z.infer<typeof SpiritSpec>; export type StrikeSpec = z.infer<typeof StrikeSpec>;
 export type RallySpec = z.infer<typeof RallySpec>; export type OverloadSpec = z.infer<typeof OverloadSpec>; export type BarrageSpec = z.infer<typeof BarrageSpec>; export type RingSpec = z.infer<typeof RingSpec>;
-export type HeatCore = z.infer<typeof HeatCore>;
+export type HeatCore = z.infer<typeof HeatCore>; export type ReactCore = z.infer<typeof ReactCore>;
 export type MachineSpec = z.infer<typeof MachineSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
