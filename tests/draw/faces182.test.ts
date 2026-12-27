@@ -82,7 +82,7 @@ describe('对话头像', () => {
       otto: [['soot', ['#4a3c38', '#33262a'], 40, [6, 18, 5, 17]], ['cotton in the ears', ['#f0ece0'], 6], ['pipe', ['#8a6440', '#6b4a2f'], 14, [13, 22, 12, 20]], ['clean round the eyes', ['#e6b48c'], 6, [7, 17, 8, 12]]],
       gilly: [['goggles over half the face', ['#9cb4c4', '#5a7890', '#f4f0e0'], 20, [6, 18, 9, 14]], ['grey curls', ['#c8c4cc', '#96929e'], 35], ['flier on top', ['#c9a24a', '#e0c088'], 12, [6, 18, 1, 4]]],
       jesse: [['wide sand hat', ['#c8a878', '#94744c', '#5e4630'], 60, [1, 22, 1, 10]], ['straw in the mouth', ['#d9c45c', '#f0e08a'], 7, [14, 22, 12, 17]], ['a week\'s beard', ['#8a5a40'], 12]],
-      wendy: [['hat with its point fallen in', ['#7684b0', '#4a5680', '#2c3452'], 70, [1, 22, 1, 8]], ['one eyebrow', ['#4a3626'], 5, [8, 11, 9, 10]], ['the scorch where the other was', ['#8a5a48'], 3, [13, 16, 8, 10]], ['cork and its smoke', ['#b08a5c', '#a9b86a', '#8d8f99'], 10, [14, 22, 5, 16]]],
+      wendy: [['hat with its point fallen in', ['#7684b0', '#4a5680', '#2c3452'], 70, [1, 22, 1, 8]], ['one eyebrow', ['#4a3626'], 5, [8, 11, 9, 10]], ['the scorch where the other was', ['#c86a50'], 3, [13, 16, 8, 10]], ['cork and its smoke', ['#b08a5c', '#a9b86a', '#8d8f99'], 10, [14, 22, 5, 16]]],
       shadow: [['two cold eyes', ['#5fd0e0'], 8, [8, 16, 10, 13]]],
     };
     expect(Object.keys(marks).sort()).toEqual([...WHO].sort());

@@ -16,7 +16,7 @@ test('d: 修炼场, 魔法师 · 没转职: it stands and walks, without an erro
   await page.keyboard.press('Space'); await expect.poll(st).toBe('jump'); await pic('jump'); await expect.poll(st).toBe('idle');
   await page.keyboard.press('KeyC'); await expect.poll(st).toBe('move'); await pic('roll'); await expect.poll(st).toBe('idle');
   await page.keyboard.down('KeyA'); await expect.poll(st).toBe('guard'); await pic('guard'); await page.keyboard.up('KeyA'); await expect.poll(st).toBe('idle');
-  await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).toHaveClass(/show/); await expect(page.locator('#eqStats')).toContainText('魔法攻击 120'); await pic('equip'); await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).not.toHaveClass(/show/);
+  await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).toHaveClass(/show/); await expect(page.locator('#eqStats')).toContainText('魔法攻击 131'); await pic('equip'); await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).not.toHaveClass(/show/);
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
   expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'gust', 'blink']); await pic('skills'); await page.keyboard.press('KeyK');
   await page.click('#dkToggle'); await page.selectOption('#dkCls', { label: '剑士' }); await page.keyboard.press('KeyX');

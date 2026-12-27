@@ -244,7 +244,7 @@
     "start": [250, 224], "wendy": [150, 214], "body": [16, 36],
     "bubbles": [[350, 212, 36], [392, 240, 42], [430, 206, 33]], "bubble": [12, 12], "bob": [3, 3], "shy": { "near": 60, "speed": 14, "most": 8 },
     "gap": { "lines": 2, "idle": 6, "none": 4 },
-    "vial": { "ready": 1.8, "wind": 0.5, "fly": 1, "zone": [36, 17], "top": 40, "catch": 0.1, "live": 0.3, "smoke": 0.8, "again": 3, "max": 6, "soot": 1 }
+    "vial": { "ready": 1.8, "wind": 0.5, "fly": 1, "zone": [80, 28], "top": 40, "catch": 0.2, "live": 0.3, "smoke": 0.8, "again": 3, "max": 6, "soot": 1 }
   },
   "guide2": {
     "steps": [

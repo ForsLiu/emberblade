@@ -35,7 +35,7 @@ export function wendy(up = 0): void {
   else { limb(4, -24 + b, 7, -18 + b, 3, 3, CLOAK); limb(7, -18 + b, 3, -14 + b, 3, 3, CLOAK); }
   // hair like straw, the face tipped back, one brow, a sooty patch where the other was
   for (const [x, y, w, h] of [[-6, -31, 4, 7], [-7, -28, 3, 6], [-4, -26, 2, 3]] as const) px(x, y + b, w, h, HAIR); px(-7, -24 + b, 2, 3, HAIR_D); px(5, -28 + b, 1, 4, HAIR_D);
-  ell(1, -29 + b, 4, 4, SKIN); px(-3, -27 + b, 2, 3, SKIN_D); px(0, -30 + b, 1, yawn ? 1 : 2, INK); px(4, -30 + b, 1, yawn ? 1 : 2, INK); px(-1, -32 + b, 3, 1, HAIR_D); px(3, -32 + b, 2, 1, '#6e4a3a');
+  ell(1, -29 + b, 4, 4, SKIN); px(-3, -27 + b, 2, 3, SKIN_D); px(0, -30 + b, 1, yawn ? 1 : 2, INK); px(4, -30 + b, 1, yawn ? 1 : 2, INK); px(-2, -32 + b, 4, 1, HAIR_D); px(3, -32 + b, 3, 1, '#e8b890'); px(4, -31 + b, 1, 1, '#c86a50');
   if (yawn) px(2, -28 + b, 2, 3, '#5a2422'); else px(2, -26 + b, 2, 1, '#8a4a40');
   // the hat: a wide torn brim, the crown caved in, the point hanging down behind
   px(-10, -34 + b, 21, 2, HAT[1]); px(-10, -34 + b, 15, 1, HAT[0]); px(-8, -32 + b, 6, 1, HAT[2]); px(8, -32 + b, 3, 1, HAT[1]); px(5, -34 + b, 1, 1, SKIN_D);
@@ -45,7 +45,7 @@ export function wendy(up = 0): void {
 function vialPic(x: number, y: number): void { px(x - 1, y - 3, 2, 2, CORK); px(x - 2, y - 1, 4, 4, '#5f8a4c'); px(x - 2, y - 1, 1, 3, '#b8d08a'); px(x + 1, y + 2, 1, 1, '#3f5f34'); }
 /** Thin smoke off two of her pockets (outside the ink line). */
 function pocketSmoke(x: number, y: number, f: number): void {
-  const t = now(), a = g.globalAlpha; for (const [dx, dy, o] of [[2, -20, 0], [-5, -15, 0.5], [6, -16, 0.8]] as const) for (let i = 0; i < 2; i++) { const u = (t * 0.45 + o + i * 0.5) % 1; g.globalAlpha = a * 0.6 * (1 - u); px(x + f * dx + Math.round(Math.sin(u * 6 + o * 9) * 2), y + dy - Math.round(u * 16), u > 0.5 ? 2 : 1, 2, o ? SMOKE : GREEN); } g.globalAlpha = a;
+  const t = now(), a = g.globalAlpha; for (const [dx, dy, o] of [[2, -20, 0], [-5, -15, 0.5], [6, -16, 0.8]] as const) for (let i = 0; i < 4; i++) { const u = (t * 0.45 + o + i * 0.25) % 1; g.globalAlpha = a * 0.95 * (1 - u * u); px(x + f * dx + Math.round(Math.sin(u * 6 + o * 9) * 2), y + dy - Math.round(u * 16), u > 0.3 ? 3 : 2, 2, o ? '#b4b6c0' : '#c4d47c'); } g.globalAlpha = a;
 }
 const her = {}, hay = {};
 function bubble(e: Mon, x: number, y: number): void {
@@ -79,7 +79,7 @@ export function drawVial(cam: number): void {
     g.globalAlpha = a; const [x, y] = arcAt(v, k); g.save(); g.translate(Math.round(x - cam), Math.round(y)); g.rotate(v.t * 11); vialPic(0, 0); g.restore(); return;
   }
   const u = v.t / V.smoke, z = vialZone(v), grow = Math.min(1, v.t / 0.12), x = Math.round(z.x - cam); if (x < -80 || x > VW + 80 || z.y > VH + 80) return;
-  for (let i = 0; i < 14; i++) { const q = i * 2.4, r = (0.25 + 0.75 * ((i * 7) % 13) / 13) * grow, s = 5 + (i % 4) * 2; g.globalAlpha = a * 0.55 * (1 - u); ell(x + Math.round(Math.cos(q) * z.rx * 0.8 * r), z.y - 8 - (i % 5) * 6 * grow - u * 10 + Math.round(Math.sin(q) * z.ry * 0.5 * r), s * grow + 1, s * grow, [SMOKE, SMOKE_D, GREEN, SMOKE][i % 4]); }
+  for (let i = 0; i < 26; i++) { const q = i * 2.4, r = (0.25 + 0.75 * ((i * 7) % 13) / 13) * grow, s = 7 + (i % 4) * 2; g.globalAlpha = a * 0.55 * (1 - u); ell(x + Math.round(Math.cos(q) * z.rx * 0.8 * r), z.y - 8 - (i % 5) * 6 * grow - u * 10 + Math.round(Math.sin(q) * z.ry * 0.5 * r), s * grow + 1, s * grow, [SMOKE, SMOKE_D, GREEN, SMOKE][i % 4]); }
   g.globalAlpha = a;
 }
 

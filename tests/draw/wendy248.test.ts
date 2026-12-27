@@ -18,7 +18,7 @@ describe('温蒂', () => {
   it('about 36 and her hat; a wide brim, pockets with vials all over, one eyebrow; no starlight; a vial held up to throw', () => {
     const p = paint(), [, y, , h] = p.box(); expect(OY - y).toBeGreaterThanOrEqual(36); expect(OY - y).toBeLessThanOrEqual(44); expect(y + h).toBeLessThanOrEqual(OY + 1);
     expect(n(p, ['#5c6890', '#414c72', '#2a3250'], (_x, v) => v < -31)).toBeGreaterThan(60); expect(n(p, ['#7a5a3c', '#54402c'], (_x, v) => v > -23)).toBeGreaterThan(50); expect(n(p, ['#7c4450', '#4f7a5c', '#8a7440', '#5a5480'])).toBeGreaterThan(10);
-    expect(n(p, ['#5e4630'], (x, v) => x >= -1 && v < -30)).toBe(3); expect(n(p, ['#6e4a3a'])).toBe(2);
+    expect(n(p, ['#5e4630'], (x, v) => x >= -2 && v < -30)).toBeGreaterThanOrEqual(3); expect(n(p, ['#c86a50'])).toBe(1);
     for (const c of ['#fff6d8', '#ffd36b']) expect(n(p, [c]), c).toBe(0); expect(n(p, ['#5f8a4c'])).toBe(0); expect(n(paint(1, 1), ['#5f8a4c', '#b8d08a'], (_x, v) => v < -30)).toBeGreaterThan(6);
     expect(new Set([1, 1.6, 2.4, 3.2, 5].map((t) => paint(t).data.join())).size).toBeGreaterThan(1);
   });

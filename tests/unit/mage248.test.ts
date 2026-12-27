@@ -127,6 +127,11 @@ describe('「温蒂的课」', () => {
     vials(); for (let i = 1; i <= V.max; i++) { until(() => vial()?.at === 'fly' && wandInfo()!.thrown === i, 8); h().x = h().x > 400 ? 300 : 500; until(() => vial() === null, 3); expect(sootNow()).toBe(0); }
     expect(said()).toEqual(['wand.start', 'wand.dodge', 'wand.go', 'wand.reply']); steps(600); expect(wandInfo()).toMatchObject({ phase: 'done', thrown: V.max, vial: null });
   });
+  it('a roll too early ends inside the smoke: a black face, so that it shows; a little late still counts', () => {
+    const at = (left: number): boolean => { save.flags.seen = []; startYard(); for (const b of wandBubbles()) b.remove = true; falls(left); press('roll'); until(() => sootNow() > 0 || said().includes('wand.good'), 1); return sootNow() === 0; };
+    for (const left of [0.6, 0.45, 0.35]) expect(at(left), `${left}`).toBe(false); expect([0.2, 0.1, 0.02].map(at)).toEqual([true, true, true]);
+    save.flags.seen = []; startYard(); for (const b of wandBubbles()) b.remove = true; until(() => vial()?.at === 'smoke', 10); steps(6); press('roll'); until(() => said().includes('wand.good'), 0.3); expect(sootNow()).toBe(0);
+  });
   it('without a shot, straight out of the door: 落星镇, at once; the auto-fighter stays off', () => {
     let out = 0; hooks.yardDone = () => { out++; }; setBot(true); startYard(); expect(bot.on).toBe(false); inp.pad = { x: 1, y: 0, run: true };
     until(() => out === 1, 12); expect(game.yard).toBeNull(); steps(30); expect(out).toBe(1); expect(said()).toEqual(['wand.start']); expect(runStats().maxLock).toBe(0);
