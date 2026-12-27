@@ -56,6 +56,7 @@ import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone, strikingNow } from './machines';
 import { hitFlash, softHit } from './gunHits';
 import { markHit, shockHit } from './reaction';
+import { bySpirit } from './bond';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -163,10 +164,10 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero && !machineAlone(key)) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero && !machineAlone(key) && !bySpirit(key)) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
-    else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
+    else if (status !== 'armor' && !(fromHero && bySpirit(key)) && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
     return true;
   }
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds

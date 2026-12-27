@@ -110,4 +110,4 @@ export function miteTick(h: Hero, hit: Mon | null, dt: number): void {
 export function mitesFollow(h: Hero): void { for (const q of mites) Object.assign(q, { x: h.x, y: h.y, shot: null }); }
 export function resetClockGear(): void { mites.length = 0; hatched = 0; beat.at = -Infinity; }
 /** The little 发条兵's blast is as big as any 跟出来的 one. */
-export const crumbBig = extraBig;
+export const crumbBig = (): number => extraBig(); // (looked up when asked: the modules import one another in a ring)

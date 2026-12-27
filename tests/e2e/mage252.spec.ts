@@ -17,7 +17,7 @@ test('d: 转职 to 元素师 in 落星镇 (?dev): one card and 没转职', async
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), go = (sel: string) => press(page, sel, false);
   await openGame(page, '?dev'); await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await go('#ovName button[data-act="nameOk"]'); await go('#clsCards [data-cls="mage"]'); await go('#clsOk'); for (let n = 0; n < 3; n++) await go('#ovStory');
   await expect.poll(() => page.evaluate(() => !!window.__game.state().yard)).toBe(true); await openGame(page, '?dev'); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await go('#ovTown button[data-act="change"]');
-  await expect(page.locator('#chCards .pcard')).toHaveCount(2); await expect(page.locator('#chCards')).toContainText('留下一种印，换一种法术引爆'); await expect(page.locator('#chCards')).toContainText('伊莎贝拉'); await page.screenshot({ path: `${SHOTS}/252_d_change.png` });
+  await expect(page.locator('#chCards .pcard')).toHaveCount(3); /* and 召唤师 (BACKLOG 253) */ await expect(page.locator('#chCards')).toContainText('留下一种印，换一种法术引爆'); await expect(page.locator('#chCards')).toContainText('伊莎贝拉'); await page.screenshot({ path: `${SHOTS}/252_d_change.png` });
   await go('#chCards [data-change="element"]'); await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('element'); expect(errors).toEqual([]); await ctx.close();
 });
 

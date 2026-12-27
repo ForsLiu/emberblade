@@ -28,6 +28,7 @@ export const STAFF_CARDS: Record<string, Card> = {
   icicle: lit([[1, 3, 'swing']], card('0.04 握8,-21 竖-0.4 倾-1 沉2 扭-0.6 腿5/-5 手10,-24', '0.08 平-1.9 高23 伸8 倾-2 沉2 扭-1 腿5/-6 手14,-28', '0.12! 平0 高22 伸14 倾4 沉2 扭0.3 腿11/-8 手4,-25', '0.16 平1.8 高20 伸13 倾5 沉3 扭0.8 腿11/-8 手-9,-24', '0.27 握-7,-17 竖2.8 倾2 沉1 扭-0.3 腿8/-6 手7,-27'), { ink: 'soul' }),
   strike: lit([[1, 3, 'swing']], card('0.04 握5,-29 竖-1.3 倾-2 沉0 扭-0.3 腿4/-4 手-7,-20', '0.08 握4,-33 竖-1.57 倾-4 沉-2 扭-0.4 腿5/-3 手-9,-17', '0.12! 竖0.5 伸14 倾8 沉5 扭0.5 腿12/-9 手-11,-27', '0.16 竖1.05 伸12 倾9 沉7 扭0.6 腿12/-10 手-12,-26', '0.27 握12,-16 竖0.9 倾3 沉3 腿9/-7 手-8,-20'), { ink: 'bolt' }),
   salamander: call, iceWolf: call,
+  trade: { ...lit([], card('0.03 握9,-15 竖-1.3 倾-5 沉4 扭-0.9 腿8/-7 手-3,-21', '0.10! 握-7,-20 竖2.95 倾13 沉5 扭1 腿-3/-14 提5/3 手18,-24', '0.14 握12,-13 竖-1.75 倾-6 沉6 扭-0.6 腿11/-9 手-9,-24', '0.20 握12,-13 竖-1.6 倾-2 沉4 腿8/-7 手-7,-22')), own: true },
 };
 
 const land = pose('握13,-13 竖-1.7 倾3 沉6 腿8/-8 手-9,-20');
@@ -40,6 +41,10 @@ export const STAFF_STILL = {
   air: [pose('竖2.2 伸11 倾-3 腿10/6 提9/6 手13,-30'), pose('竖2.0 伸11 腿7/2 提7/3 手12,-27'), pose('竖2.4 伸12 倾-2 腿8/3 提10/6 手12,-31')],
   down: pose('握-9,-21 竖1.82 腿3/-2 手6,-16'), getup: [pose('握13,-14 竖-1.5 倾6 沉9 腿9/-6 双'), pose('握12,-15 竖-1.5 倾3 沉4 腿7/-7 双')],
 };
+/** 召唤师 (BACKLOG 253): half crouched, a finger winding the cord; he runs lowest of the three, the line trailing from the left hand. */
+export const SUMMON_STILL: typeof STAFF_STILL = { ...STAFF_STILL,
+  idle: ['握11,-13 竖-1.50 倾3 沉4 腿7/-6 手6,-18', '握11,-12 竖-1.48 倾3 沉5 扭-0.3 腿7/-6 手7,-17', '握11,-12 竖-1.46 倾3 沉5 扭-0.4 腿7/-6 手5,-16', '握11,-12 竖-1.48 倾3 沉5 扭-0.3 腿7/-6 手4,-18'].map((l) => pose(l)),
+  run: pose('握7,-13 竖-0.35 倾11 沉5 扭0.5 手-14,-17') };
 /** 格挡: the staff across in front, a hand near each end of the grip; a 完美格挡 knocks it away. */
 export const STAFF_GUARD = { up: pose('握6,-13 竖-0.1 倾2 沉2 腿5/-5 手13,-18'), hold: pose('握8,-13 竖-0.85 倾-1 沉3 扭-0.3 腿8/-7 手16,-24'), hit: pose('握5,-14 竖-1.0 倾-5 沉4 腿9/-9 手14,-26'), perfect: pose('竖-1.9 伸13 倾3 沉1 扭1 腿9/-6 手-9,-24') };
 /** Moves in which the feet go on stepping while the hero is moved by the way held. */

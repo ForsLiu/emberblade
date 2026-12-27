@@ -108,7 +108,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
-  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
+  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.trade) add('taut', s.trade.mult); if (s.spirit) add(s.spirit.kind === 'wolf' ? 'pounce' : 'spit', s.spirit.hit.mult); // BACKLOG 250
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -284,7 +284,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
-  if (s.spirit) push(fill(T.spiritStay, { 秒: num(s.spirit.life) }));
+  if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? T.spiritBound : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
+  if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
@@ -350,6 +351,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
   const free = mine && trialFree(k), mp = free ? 0 : mine ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
   if (mp) push(fill(s.hold ? T.holdMp : T.mp, { 数字: mp }), 'mp');
+  if (s.spirit && b === data.school) push(fill(T.held, { 百分比: num(s.spirit.hold * 100) }), 'mp'); // 立约 (BACKLOG 253)
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
   const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);

@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, and the fixed-step tick.
+import { mpCap } from './bond';
 import { foldTime } from './playTime';
 import { inOneStep } from './stepMemo';
 import { resetThunderFlaw } from './thunderFlaw';
@@ -337,7 +338,7 @@ export function update(dt: number): void {
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { recordComboEnd(game.combo); game.combo = 0; } }
   if (game.comboPop > 0) game.comboPop = Math.max(0, game.comboPop - dt * 5);
   if (game.flashT > 0) game.flashT -= dt;
-  if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
+  if (game.freeSkills && hero) { hero.mp = mpCap(hero); const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train && !game.yard) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
   updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)

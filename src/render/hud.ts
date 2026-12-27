@@ -44,6 +44,8 @@ import { drawGearRow, gearRowInfo } from './gearHud';
 import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner';
 import { drawCrystalHud, freeMark } from './mage';
+import { drawHeld, drawSpiritsHud } from './summonOutfit';
+import { mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
 import { crystalFree } from '../logic/crystal';
 import { keptForLoad } from '../logic/gunner';
@@ -86,7 +88,7 @@ export function drawHUD(): void {
   let nx = 30 + cx.measureText(nm).width / S + 4; const lvT = fill(TXT.level.lv, { 等级: heroLv() }); T(lvT, nx, 9, 5.5, STAR_GOLD, 'left', 800);
   nx += cx.measureText(lvT).width / S + 4; T(branchName(), nx, 9, 5, '#cbbfd6', 'left', 700);
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
-  bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
+  bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); drawHeld(30, 22, 112, 3); T(Math.floor(hero.mp) + ' / ' + mpCap(hero), 145, 23.5, 5, '#cfe0ff', 'left', 700);
   expBar(30, 26.5, 112);
   if (branchData()?.core?.rage) mark('rage', 29, 13, 160, 8); // 血怒 goes by this bar: 血刃 has no mark of its own (docs/ART.md 分支的 HUD)
   hudInfo.bars = { x: view.left + 29 * view.css, y: view.topPx + 13 * view.css, w: 160 * view.css, h: 17 * view.css };
@@ -110,6 +112,8 @@ export function drawHUD(): void {
   hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   hudInfo.crystal = drawCrystalHud(104, 36); if (hudInfo.crystal) mark('crystal', 98, 29, 12, 13); // 魔法师 (BACKLOG 247, docs/ART.md 水晶): in the same place
   hudInfo.dye = drawDyeHud(117, 35.5); if (hudInfo.dye) { mark('dye', 112, 30, 26, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
+  const sh = hudInfo.spirits = drawSpiritsHud(113, 31); // 召唤师 (BACKLOG 253, docs/ART.md 精灵): how many past six
+  if (sh) { let end = sh.end; if (sh.n > sh.shown) { const t = fmt(TXT.hudCount, { count: sh.n }); T(t, end + 0.5, 35.5, 5, '#efe6d8', 'left', 800); end += cx.measureText(t).width / S + 1; } mark('spirits', 112, 30, end - 112, 10); bx = Math.max(bx, end + 6); }
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
   hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); const w = cx.measureText(hudInfo.ammo).width / S; bx = Math.max(bx, 128 + w); mark('ammo', 125, 30, w + 2, 9); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
@@ -307,7 +311,7 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
-  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
+  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** the 精灵 of a 召唤师 as last drawn (BACKLOG 253) */ spirits: null as { n: number; shown: number; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean; red: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */

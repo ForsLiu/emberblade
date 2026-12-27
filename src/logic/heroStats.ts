@@ -1,6 +1,7 @@
 // The hero's stats (BACKLOG 63, SPEC M3.5 2., docs/GROWTH.md 主属性 / 结果属性): the one place they are worked out.
 // Class growth + branch growth + gear (slot formula × grade, fixed affixes, the weapon's enhance) → main stats → result
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
+import { mpCap } from './bond';
 import { W, save, game } from './state';
 import { atkType, classOf } from './classes';
 import { heroLv } from './level';
@@ -106,7 +107,7 @@ export function syncHero(): void {
   const h = W.hero; if (!h) return;
   const s = heroStats();
   h.maxHp = s.hp; h.hp = Math.min(h.hp, h.maxHp);
-  h.maxMp = s.mp; h.mp = Math.min(h.mp, h.maxMp);
+  h.maxMp = s.mp; h.mp = Math.min(h.mp, mpCap(h));
 }
 
 /** Pieces in the bag the hero can put on now and could not at level `before` (for 有能穿的装备了。 after a level up). */

@@ -22,8 +22,8 @@ const pct = (v: number): string => num(v * 100);
  * The numbers each passive's lines take, in order ({百分比}, {秒}, {数字} and {个数} filled left to right). Keyed by the passive's name
  * as data/branches.json writes it; a passive whose numbers are not in the branch's core gets none (its lines are plain).
  */
-function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[]; 数字: string[]; 个数: string[]; 层数: string[] } {
-  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[], 数字: [] as string[], 个数: [] as string[], 层数: [] as string[] };
+function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[]; 数字: string[]; 个数: string[]; 层数: string[]; 倍数: string[] } {
+  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[], 数字: [] as string[], 个数: [] as string[], 层数: [] as string[], 倍数: [] as string[] };
   // 血怒: each tier's "deal more" and speed; 饮血: the share healed and the cap per cast
   if (name === B.passives[0] && C.rage) for (const r of C.rage) out.百分比.push(pct(r.dmg - 1), pct(r.spd));
   if (C.leech !== undefined && name === B.passives[1]) out.百分比.push(pct(C.leech), pct(C.leechCap ?? 1));
@@ -46,6 +46,9 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.ammo && name === B.passives[1]) { out.层数.push(String(C.ammo.glue.full)); out.百分比.push(...[S.burn.mult, S.slow.amt * faithPower(fai), C.ammo.burst.blast.mult ?? 1, C.ammo.pierce.pct, C.ammo.bounce.mult].map(pct)); out.秒.push(num(faithTime(S.burn.time, fai)), num(S.burn.tick), num(faithTime(S.bind.time, fai))); }
   // 元素反应 (BACKLOG 252): 蒸汽, 冻裂, 过载
   if (C.react && name === B.passives[0]) { const { steam: a, shatter: b, overload: c } = C.react; out.秒.push(num(a.time), num(a.every)); out.百分比.push(pct(a.mult), pct(b.own.mult ?? 1), pct(b.near.mult ?? 1), pct(c.mult ?? 1)); out.数字.push(num(b.frozen)); }
+  // 立约, 共鸣 (BACKLOG 253)
+  if (C.bond && name === B.passives[0]) out.百分比.push(pct(W.D.skills.salamander.spirit!.hold));
+  if (C.bond && name === B.passives[1]) { out.倍数.push(num(C.bond.sweep)); out.百分比.push(pct(C.bond.up)); out.秒.push(num(W.D.moves.mage.spirits.active)); }
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));
   return out;
 }
@@ -54,11 +57,11 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
 export function passiveInfo(b: BranchId, name: string): PassiveInfo | null {
   const B = W.D.branches[b], T = TXT.passive, lines = T.lines[name];
   if (!B || !lines || !B.passives.includes(name)) return null;
-  const v = numbers(B, name), at = { 百分比: 0, 秒: 0, 数字: 0, 个数: 0, 层数: 0 };
+  const v = numbers(B, name), at = { 百分比: 0, 秒: 0, 数字: 0, 个数: 0, 层数: 0, 倍数: 0 };
   // the numbers run on from line to line: each line takes the next ones for its placeholders
   const take = (l: string): string => {
     const vars: Record<string, string[]> = {};
-    for (const k of ['百分比', '秒', '数字', '个数', '层数'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
+    for (const k of ['百分比', '秒', '数字', '个数', '层数', '倍数'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
     return fill(l, vars);
   };
   // 五种子弹 (BACKLOG 209): the kind loaded now is marked

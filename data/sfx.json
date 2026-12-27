@@ -374,6 +374,15 @@
     "zap": { "gap": 0.12, "parts": [
       {"noise": [0.04, 4600, 3200, 0.14], "filter": "bandpass", "q": 1.4, "at": 0}
     ] },
+    "trade": { "gap": 0.1, "parts": [
+      {"tone": [1175, 1760, 0.05, 0.16], "wave": "triangle", "at": 0}, {"tone": [1760, 1568, 0.3, 0.14], "wave": "triangle", "at": 0.05}, {"noise": [0.07, 900, 3600, 0.14], "filter": "bandpass", "q": 0.9, "at": 0}
+    ] },
+    "pluck": { "gap": 0.05, "scale": [1, 1.122, 1.26, 1.498, 1.682], "parts": [
+      {"tone": [587, 580, 0.16, 0.1], "wave": "triangle", "at": 0}, {"tone": [1175, 1160, 0.07, 0.05], "wave": "triangle", "at": 0}
+    ] },
+    "partWays": { "gap": 0.1, "parts": [
+      {"tone": [784, 523, 0.22, 0.08], "wave": "triangle", "at": 0}, {"tone": [1047, 698, 0.18, 0.05], "wave": "triangle", "at": 0.06}
+    ] },
     "reactSteam": { "gap": 0.05, "scale": [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2], "parts": [
       {"noise": [0.42, 2400, 5200, 0.2], "filter": "bandpass", "q": 0.7, "at": 0}, {"tone": [294, 330, 0.12, 0.08], "wave": "triangle", "at": 0}
     ] },

@@ -1,5 +1,6 @@
 // BACKLOG 236: the mouse over a status on the HUD says what it is (logic/statusInfo.ts). Every status there is has its words, its
 // numbers are the ones the fight reads, and one that is not on says nothing. Where the HUD draws them: tests/e2e/status236.spec.ts.
+import { spiritMove } from '../../src/logic/spirits';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks, newSave, save, W } from '../../src/logic/state';
@@ -49,7 +50,7 @@ const ON: Record<StatusId, () => void> = {
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
-  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; },
+  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   ammo: () => fresh('pistol'),
   heat: () => { fresh('cannon'); setHeat(60); },
   machines: () => { fresh('clock'); cast('turret'); cast('turret'); },
