@@ -11,6 +11,7 @@ import { blast } from './blast';
 import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { bigOf } from './pace';
+import { goesThrough } from './portal';
 import type { MoveSpec, StrikeSpec } from './data';
 import type { BallProj, DartProj, Hero, Mon } from './types';
 
@@ -59,8 +60,8 @@ const spent = (p: BallProj | DartProj, range: number): boolean => Math.abs(p.x -
 /** 火球, slow along its row: it goes off on the first it meets, or where its way ends; then only the scorched floor is left. */
 export function updateBall(p: BallProj, dt: number): void {
   if (p.out !== null) { p.out += dt; if (p.out >= SCORCH) p.dead = true; return; }
-  const B = p.B, x0 = p.from ?? p.x; p.from = undefined; p.x += p.face * B.speed * dt;
-  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && !spent(p, B.range)) return;
+  const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt;
+  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
   p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); shake(4); sfx('boom');
   blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) });
 }
@@ -77,7 +78,7 @@ function fireball(x: number, y: number, r: number): void {
 
 /** 冰锥, one of them: through everybody on its way, once each; it breaks a little shorter each time. */
 export function updateDart(p: DartProj, dt: number): void {
-  const D = p.D, x0 = p.from ?? p.x; p.from = undefined; p.x += p.face * D.speed * dt; p.y += p.vy * dt;
+  const D = p.D, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * D.speed * dt; p.y += p.vy * dt;
   const depth = D.depth * p.big, top = D.top * p.big;
   for (const m of met(p, x0, 6, depth, top)) {
     if (p.hit.has(m)) continue; p.hit.add(m); hitTarget(W.hero!, m, p.hit.size > 1 ? { ...D, stop: 0 } : D /* one stop a dart */, p.x - p.face * BEHIND, p.src, p.cast);
@@ -85,5 +86,6 @@ export function updateDart(p: DartProj, dt: number): void {
     burst(p.x, p.y, p.z, 4, ICE, 90, 0.3, 2);
   }
   strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
+  if (goesThrough(p, was)) return; // 传送门 (BACKLOG 261)
   if (spent(p, D.range) || p.y < ROOM.top - 6 || p.y > ROOM.bot + 6) { p.dead = true; burst(p.x, p.y, p.z, 5, ICE, 60, 0.25, 2); }
 }

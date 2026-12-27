@@ -97,6 +97,8 @@ export function drawWake(h: Hero, sx: number, sy: number): void {
   if (h.state !== 'walk' && h.state !== 'run') return; const a = g.globalAlpha;
   for (const [lag, k] of LAG) { const q = trail.find((p) => now - p.at <= lag + 1e-6); if (!q || q.face !== h.face || Math.abs(q.x - h.x) > 60 || Math.abs(q.x - h.x) + Math.abs(q.y - h.y) < 4) continue; g.globalAlpha = a * k; withoutGlass(() => shaded(FADED, () => drawHero(h, Math.round(sx + q.x - h.x), Math.round(sy + q.y - h.y), undefined, undefined, true))); } g.globalAlpha = a;
 }
+/** The hero as `h` says, washed out, without his hourglass (逆转's ribbon, BACKLOG 261). */
+export const fadedHero = (h: Hero, x: number, y: number, draw: typeof drawHero): void => withoutGlass(() => shaded(FADED, () => draw(h, x, y, undefined, undefined, true)));
 /** The picture cut by his 空间切割: solid, its edges and stars ivory. */
 export const faded = (p: { past?: true }, f: () => void): void => { if (p.past) shaded(FADED, f); else f(); };
 /** What a 旧我's skill throws, a shade paler, an ivory ring where it works. */

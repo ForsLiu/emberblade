@@ -4,6 +4,7 @@
 import { game } from '../logic/state';
 import { booked, ledgerNow } from '../logic/ledger';
 import { pastsWait } from '../logic/past';
+import { driftNow, driftOn } from '../logic/drift';
 import { bitmap, type Ramp } from './figure';
 import type { Dress } from './heroBody';
 import { px } from './gfx';
@@ -37,6 +38,11 @@ export function chronoFace(): void {
   bitmap(12, 2, ['...wwHHw..', '.HHHHHHHHw', 'HHHLHHLHHH', 'HHLHHHHLHw', 'HHHHLHLHHH', 'HLHHHLSSLw', 'HHHLSSSSLH', 'HHHSSiSSiS', 'HHLSSiSSiS', 'HHHSSSSSSS', 'HLHSSSSsS.', 'HHLSSSSSs.', '.HLsSSSs..', '..rrrssrr.', '.rrrrrrrrr', 'cccqqqqccc', 'ccccccccca', 'cccccccaaa', 'ccccccaaaa', 'cccccaaaaa'], { w: '#e9e2cf', H: '#cfc6b2', L: '#aaa190', S: '#c9b496', s: '#a8947a', i: '#6e6478', r: '#b98a78', q: '#96705f', c: '#7d728c', a: '#9488a4' });
 }
 
+/** In his own 时差 (BACKLOG 261, docs/ART.md 时差的图标): a clock face lying flat, its hand flying, among the buffs; whole seconds left, or null. */
+export function drawDriftHud(x: number, y: number): number | null {
+  const D = driftNow(); if (!D || !driftOn()) return null; const X = x * S, Y = y * S, oval = (r: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(X, Y, r * S, r * 0.72 * S, 0, 0, Math.PI * 2); cx.fill(); };
+  oval(4.4, INK); oval(3.8, TIME_COL); oval(2.9, '#2f2358'); const q = D.turned * Math.PI / 2; cx.strokeStyle = GOLD; cx.lineWidth = 0.8 * S; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(q) * 2.4 * S, Y + Math.sin(q) * 1.7 * S); cx.stroke(); return Math.ceil(D.left);
+}
 /** The clock on the HUD (docs/ART.md 旧我和账), 9 px across, its middle at (`x`, `y`), logical px: how many wait, whether a book is open. Null: nothing to show. */
 export function drawChronoHud(x: number, y: number): { waits: number; book: boolean; end: number } | null {
   const l = pastsWait(), b = ledgerNow(); if (!l.length && !b) return null; const X = x * S, Y = y * S, disc = (r: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.arc(X, Y, r * S, 0, Math.PI * 2); cx.fill(); };

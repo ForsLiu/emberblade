@@ -1,5 +1,6 @@
 // Ailments (BACKLOG 45, SPEC M3 4., data/status.json): slow, freeze, bind, bleed, burn, poison, break on monsters.
 // They change how a monster's own clock runs and how much the hero's hits deal; they never touch statusOf (no outline).
+import { driftClock } from './drift';
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
@@ -106,9 +107,9 @@ export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind');
 
 /** How fast a monster's own clock runs (its AI, attack timers and walking): 0 held, below 1 slowed. Slow only makes wind-ups longer. */
 export function clockK(e: Mon): number {
-  if (held(e)) return 0;
+  if (held(e)) return 0; const k = driftClock(e); // 时差 (BACKLOG 261)
   const S = W.D.status.slow, f = e.fx?.slow;
-  return f ? Math.max(S.minClock, 1 - S.amt * slowLayers(e) * f.pow * tierMult(e, 'slow')) : 1;
+  return f ? k * Math.max(S.minClock, 1 - S.amt * slowLayers(e) * f.pow * tierMult(e, 'slow')) : k;
 }
 
 /** States where a monster is reacting to hits (or spawning, dying) rather than acting: its clock runs at full speed there. */

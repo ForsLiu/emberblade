@@ -57,6 +57,7 @@ import { drawOutline } from './outline';
 import { drawBehind, inFront } from './behind';
 import { beginView, crowd, forgetHead, keepBoss, keepHead, noteHead, onHead, overBoss, overHead, showBoss, showHead, showLines } from './clearView';
 import { flush, rect } from './batch';
+import { drawBack, drawDoors, drawDrift, drawRibbon, drawSmear, drawTurnEdge, playedBack } from './fold';
 import { drawing } from './figure';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
@@ -111,12 +112,13 @@ function drawEnt(e: Actor, cam: number): void {
   if (blinked(e)) return;
   drawing.now = e; // the pictures from here on are theirs (render/behind.ts)
   const soot = e.kind === 'hero' ? sootOver() : undefined; if (e.kind === 'hero') forgetHead();
-  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y, (hx, hy) => { noteHead(hx, hy); soot?.(hx, hy); }); else DRAW_MON[e.kind](e, x, y); };
+  const draw = (x: number, y: number) => { if (e.kind === 'hero') playedBack(e, () => drawHero(e, x, y, (hx, hy) => { noteHead(hx, hy); soot?.(hx, hy); })); /* 逆转 (BACKLOG 261) */ else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
   const pulled = e.kind === 'hero' ? 0 : drawnIn(e); if (pulled) { g.save(); g.translate(sx, sy); g.scale(1 + 0.22 * pulled, 1 - 0.08 * pulled); g.translate(-sx, -sy); } // 引力井 (BACKLOG 249)
-  if (e.kind === 'hero' && pastCore()) drawWake(e, sx, sy); // 奇术师 (BACKLOG 254)
+  if (e.kind === 'hero' && pastCore()) { drawWake(e, sx, sy); drawRibbon(e, cam); } // 奇术师 (BACKLOG 254, 261)
+  if (e.kind !== 'hero') drawSmear(e, sx, sy, draw); // 时差 (BACKLOG 261)
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
@@ -126,7 +128,7 @@ function drawEnt(e: Actor, cam: number): void {
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */
-const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain']);
+const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back']);
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true };
 /** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
@@ -153,6 +155,7 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'slit') pale(p, () => drawSlit(p, cam));
   else if (p.k === 'ball') drawFireball(p, cam); // 火球, 冰锥 (BACKLOG 250)
   else if (p.k === 'dart') drawDart(p, cam);
+  else if (p.k === 'back') drawBack(p, cam); // 传送门 (BACKLOG 261)
   else if (p.k === 'grenade') drawGrenade(p, sx);
   else if (p.k === 'mortar') drawMortar(p, cam);
   else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
@@ -195,6 +198,7 @@ function drawFloorFx(cam: number): void {
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam); else if (p.k === 'star') drawStarMark(p, cam); else if (p.k === 'pit') drawPit(p, cam); else if (p.k === 'ball') drawScorch(p, cam); else if (p.k === 'rain') drawRainFloor(p, cam);
+  drawDrift(cam); // 时差 (BACKLOG 261)
   drawPrints(cam); // a 冰狼's (BACKLOG 250)
   drawReactFloor(cam); // 元素师 (BACKLOG 252)
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
@@ -290,7 +294,7 @@ export function render(): void {
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawPasts(cam); // 旧我 (BACKLOG 254): behind everybody, the hero's head and the enemies in sight
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
-  const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) drawSpirit(q, cam, back.has(q)); else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); drawWallRows(cam, row, y); row = y; }; // BACKLOG 205: each in its row
+  const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) drawSpirit(q, cam, back.has(q)); else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); drawWallRows(cam, row, y); drawDoors(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
@@ -315,6 +319,7 @@ export function render(): void {
   if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   drawCore(cam);
+  drawTurnEdge(); // 逆转 (BACKLOG 261)
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)
   if (game.showBoxes) drawDebug(cam);
   g.setTransform(1, 0, 0, 1, 0, 0);

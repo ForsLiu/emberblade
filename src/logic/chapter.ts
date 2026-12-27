@@ -35,7 +35,7 @@ export function unmetNeed(i: number, s: Save = liveSave): 'later' | 'ch1End' | '
   if (!n) return null;
   if (n.ch1End && !s.finished) return 'ch1End';
   if (n.branch && !s.branch) return 'branch';
-  if (n.awakened && !s.flags.awakened) return 'awakened';
+  if (n.awakened && !s.flags.awakened) return isShut(s.cls, 'lake') ? 'later' : 'awakened'; // (nowhere to awaken yet, BACKLOG 261)
   if (n.beat && !s.beat) return 'beat';
   return null;
 }

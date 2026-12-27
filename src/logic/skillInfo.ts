@@ -108,7 +108,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.rally) { add('bee', s.rally.bee.mult); add('ironGuard', s.rally.guard.blast.mult); } // each of the others (BACKLOG 215)
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
-  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.wall) { add('wall', s.wall.hit.mult); add('shards', s.wall.burst.mult); } if (s.cloud) add('cloud', s.cloud.hit.mult); if (s.rain) add('fireRain', s.rain.hit.mult, s.rain.n); /* BACKLOG 259 */ if (s.trade) add('taut', s.trade.mult);  if (s.chord) add('snap', s.chord.mult); if (s.spirit) { add(({ wolf: 'pounce', salamander: 'spit', bird: 'swoop', golem: 'smash' } as const)[s.spirit.kind], s.spirit.hit.mult); if (s.spirit.land) add('drop', s.spirit.land.mult); } // BACKLOG 250
+  if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.wall) { add('wall', s.wall.hit.mult); add('shards', s.wall.burst.mult); } if (s.cloud) add('cloud', s.cloud.hit.mult); if (s.rain) add('fireRain', s.rain.hit.mult, s.rain.n); /* BACKLOG 259 */ if (s.portal) add('door', s.portal.back.hit.mult); if (s.turn) add('hits', s.turn.mult); /* BACKLOG 261 */ if (s.trade) add('taut', s.trade.mult);  if (s.chord) add('snap', s.chord.mult); if (s.spirit) { add(({ wolf: 'pounce', salamander: 'spit', bird: 'swoop', golem: 'smash' } as const)[s.spirit.kind], s.spirit.hit.mult); if (s.spirit.land) add('drop', s.spirit.land.mult); } // BACKLOG 250
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -201,7 +201,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? s.strike?.n ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? s.strike?.n ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -290,6 +290,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
   if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? (s.spirit.kind === 'golem' ? T.golemStays : T.spiritBound) : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
   if (s.halt) { push(fill(T.haltBook, { 秒: num(s.halt.book), 百分比: num((s.halt.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
+  if (s.portal) { push(T.portalWalk); push(T.portalShots); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
+  if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
   if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); push(fill(T.chordBack, { 秒: num(s.chord.off) })); push(T.tradeNone); } // BACKLOG 260
   if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;

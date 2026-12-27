@@ -47,6 +47,8 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'trade', 'pluck', 'partWays',
   // BACKLOG 254: 时停's snap, a second hand while a book is open, the book settled, a 旧我 at his skill
   'halt', 'tick', 'settle', 'past',
+  // BACKLOG 261: 传送门 opening, something through it, shut; 逆转 setting off, and there; 时差 laid, and run out
+  'portal', 'portalPass', 'portalShut', 'turnBack', 'turned', 'drift', 'driftEnd',
   // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
   'knell'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */

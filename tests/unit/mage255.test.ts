@@ -4,6 +4,7 @@
 // of the three branches, and to nobody else.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
+import { coreSkill } from '../../src/logic/chapter';
 import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
 import { CLASSES } from '../../src/logic/classes';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
@@ -42,11 +43,11 @@ beforeEach(() => fresh());
 afterEach(() => { game.train = null; game.mode = 'title'; hooks.trainDone = () => {}; hooks.showPick = () => {}; fixSeed(null); fresh('swordsman'); });
 
 describe('the way there', () => {
-  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; chapter two is still shut after 拜师', () => {
+  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; chapter two next after 拜师 (BACKLOG 261)', () => {
     game.first = true; game.dungeon = 2; expect([needsTraining(), resultNext(), guideKey(save)]).toEqual([true, 'train', 'town.masters']);
     startTrain(); expect(guideKey(save)).toBe('town.d3'); game.train = null;
     for (const [lv, next, key] of [[19, 'gate', 'town.lv'], [20, 'trainGate', 'town.pick']] as const) { fresh('mage', { lv, cleared: 5 }); game.first = true; game.dungeon = 4; expect(resultNext()).toBe(next); save.finished = true; expect(guideKey(save)).toBe(key); }
-    save.branch = 'chrono'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.done']);
+    save.branch = 'chrono'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.ch2']);
   });
   it('伊莎贝拉 left, 卢恩 in the middle, 赛勒斯 right, where the 剑士\'s three stand; coming in, 卢恩 says to wait, 伊莎贝拉 that it is time, each once', () => {
     yard(); expect(Object.keys(myMasters()!.at)).toEqual(['isabella', 'luen', 'cyrus']); expect(Object.values(myMasters()!.at)).toEqual(Object.values(CLASSES[0].masters!.at));
@@ -126,14 +127,12 @@ describe('what the bosses say to a 魔法师', () => {
     expect(enters('foreman', 'mage', null)).toEqual(['d4.help']); for (const [c, k] of [['mage', 'd4.gun'], ['gunner', 'd4.gun'], ['swordsman', 'd4.help']] as const) { const i = W.D.dungeons.findIndex((d) => d.boss === 'foreman'); fresh(c, { lv: 40, cleared: i }); seen().push('d4.help'); game.dungeon = i; resetRun(); skipToRoom(rooms().length - 1); expect(said(), c).toEqual([k]); }
   });
   /** `boss` beaten by hand on a first clear. */
-  function beat(boss: string, b: BranchId, till: () => boolean, before = (): void => {}): Mon { enters(boss, 'mage', b); before(); const e = game.boss!; run(3); game.talk = []; Object.assign(e, { hp: 1, state: 'idle', inv: 0, z: 0 }); game.god = true; for (let i = 0; i < 60 * 20 && !till(); i++) { if (!e.dead) { Object.assign(h(), { x: e.x - 24 * e.face, y: e.y, face: e.face }); if (h().state === 'idle') press('atk'); } tick(STEP); } return e; }
+  function beat(boss: string, b: BranchId, till: () => boolean): Mon { enters(boss, 'mage', b); const e = game.boss!; run(3); game.talk = []; Object.assign(e, { hp: 1, state: 'idle', inv: 0, z: 0 }); game.god = true; for (let i = 0; i < 60 * 20 && !till(); i++) { if (!e.dead) { Object.assign(h(), { x: e.x - 24 * e.face, y: e.y, face: e.face }); if (h().state === 'idle') press('atk'); } tick(STEP); } return e; }
   it('赛勒斯, beaten by his own pupil, has one more word, and the star core waits for it', () => {
     for (const b of ['chrono', 'element'] as const) {
-      // what his star core teaches a 魔法师 comes with BACKLOG 259–261: one is put in here, or there would be none to wait
-      const core = (): void => { const slit = clone(DEFAULT_DATA).skills.slit; (W.D.skills as Record<string, unknown>).probe = { ...slit, school: b, from: { core: 'cyrus' } }; (W.D.bosses.cyrus.skill as Record<string, string>)[b] = 'probe'; };
-      const e = beat('cyrus', b, () => said().includes('d7.reply'), core); expect(e.end).toBe('sit'); expect(said()).toEqual(['d7.yield', 'd7.reply', ...(b === 'chrono' ? ['d7.chronoAfter'] : [])]); expect(game.talk.at(-1)!.ent.kind).toBe(b === 'chrono' ? 'boss' : 'hero');
+      const e = beat('cyrus', b, () => said().includes('d7.reply')); expect(e.end).toBe('sit'); expect(said()).toEqual(['d7.yield', 'd7.reply', ...(b === 'chrono' ? ['d7.chronoAfter'] : [])]); expect(game.talk.at(-1)!.ent.kind).toBe(b === 'chrono' ? 'boss' : 'hero');
       let i = 0; for (; i < 60 * 15 && said().length; i++) { expect(game.absorb, b).not.toBeNull(); expect(game.absorb!.on, b).toBe(false); tick(STEP); }
-      expect(said()).toEqual([]); for (let k = 0; k < 30 && !game.absorb?.on; k++) tick(STEP); expect(game.absorb?.on, b).toBe(true); game.god = false;
+      expect(said()).toEqual([]); for (let k = 0; k < 30 && !game.absorb?.on; k++) tick(STEP); expect(game.absorb?.on, b).toBe(true); expect(coreSkill(W.D.bosses.cyrus, b, 'mage')).toBe(b === 'chrono' ? 'turnBack' : 'stormCloud'); game.god = false; // BACKLOG 261
     }
   });
   it('赛琳娜, lit: a 召唤师 hears of the small ones', () => { for (const b of ['summon', 'chrono'] as const) { beat('selene', b, () => said().includes('d9.reply')); expect(said().slice(-1)).toEqual([b === 'summon' ? 'd9.summon' : 'd9.reply']); game.god = false; } });

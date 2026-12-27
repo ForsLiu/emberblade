@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, BallSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PortalSpec, BallSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -189,7 +189,7 @@ export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number;
 /** One of 迫击炮's shells (BACKLOG 214, logic/barrage.ts), the `i`th: out of the tube at (x0, y0), down on (x, y) after `T` s. 天降重装's too (BACKLOG 218): `drop`, a bomb of 地毯轰炸, straight down out of the sky (`big` the last); `at`: the shoulder gun's, over in an arc from `z0` px up at whoever it was sent after. */
 export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BlastSpec; cast: number; src: string; big: number; dead?: boolean; drop?: 'small' | 'big'; at?: Mon; z0?: number; /** 炮匠 3 件's (BACKLOG 221): hopping on in a low arc */ skip?: true }
 /** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
-export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; was: [number, number, number][]; dead?: boolean }
+export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** been through a 传送门 (BACKLOG 261) */ ported?: true; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; was: [number, number, number][]; dead?: boolean }
 /** What the three of logic/arcane.ts have in common (BACKLOG 249). */
 interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean; /** 旧我's (BACKLOG 254, logic/past.ts) */ past?: true }
 /** 引星's, down `T` s after it was called. */
@@ -199,14 +199,16 @@ export interface PitProj extends Arcane { k: 'pit'; x0: number; y0: number; n: n
 /** 空间切割: along `box` in front of where the hero stood; `split`: it has gone off. */
 export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean }
 /** 火球 (BACKLOG 250, logic/element.ts): from `x0` on along its row; `out`: s since it went off (the floor is scorched a while), null before. */
-export interface BallProj extends Arcane { k: 'ball'; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
+export interface BallProj extends Arcane { k: 'ball'; ported?: true; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
 /** One of 冰锥's: `vy` px/s across the room; `hit`: whom it has gone through. */
-export interface DartProj extends Arcane { k: 'dart'; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
+export interface DartProj extends Arcane { k: 'dart'; ported?: true; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
 /** 冰墙 (BACKLOG 259, logic/weather.ts), its middle at `x`; `n`: how often it has chilled; `seen`: where each small monster stood last, and on which side of it; `rang`: when and on which row it last stopped something (the drawing). */
 export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; seen: Map<Mon, { x: number; side: number }>; rang?: { at: number; y: number } }
 /** 火雨: its middle; `n` of them are down. */
 export interface RainProj extends Arcane { k: 'rain'; R: RainSpec; n: number }
-export type Proj = WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** What an enemy shot into a 传送门, out of the other door (BACKLOG 261, logic/portal.ts): the hero's now. */
+export interface BackProj { isProj: true; k: 'back'; x: number; y: number; z: number; x0: number; face: number; vx: number; look: 'orb' | 'shot'; B: PortalSpec['back']; cast: number; t: number; dead?: boolean }
+export type Proj = BackProj | WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

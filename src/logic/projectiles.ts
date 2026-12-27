@@ -28,6 +28,8 @@ import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
 import { updateBall, updateDart } from './element';
+import { doorOn, sendBack, updateBack } from './portal';
+import { driftShot } from './drift';
 import { updateRain, updateWall, wallStops } from './weather';
 import { updatePit, updateSlit, updateStar } from './arcane';
 import { comesBack, strikeWith, turnBack, volleyOver } from './ammo';
@@ -115,9 +117,11 @@ function updateShot(p: ShotProj, dt: number): void {
   const hero = W.hero, L = p.lane, x0 = p.x;
   p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
   if (guardStops(x0, p.x, L.y, L.depth, 21) || wallStops(x0, p.x, L.y, 21)) { p.dead = true; return; } // 铁卫 (BACKLOG 215)
-  if (!p.hitHero && hero && !hero.dead && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
+  const door = doorOn(x0, p.x, L.y); if (door !== null) p.x = door; // 传送门 (BACKLOG 261): whoever stands at it is not struck
+  if (!p.hitHero && hero && !hero.dead && (door === null || Math.abs(hero.x - door) > hero.w / 2) && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
     p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }
+  if (door !== null) { p.dead = true; if (!p.hitHero) sendBack(door, L.y, 21, p.vx, 'shot'); }
   if (p.x <= L.x0 || p.x >= L.x1) p.dead = true;
 }
 /** Boss `roller` (BACKLOG 33): an empty ore cart is pushed out from behind the boss along the strip it aimed. */
@@ -196,9 +200,9 @@ function waveSpots(p: WaveProj): boolean {
   for (const s of got) p.hit.add(s);
   return p.h.pierce === false || !!p.burst;
 }
-export function updateProjs(dt: number): void {
+export function updateProjs(real: number): void {
   for (const p of W.projs) {
-    p.t += dt;
+    const dt = real * driftShot(p); p.t += dt; // 时差 (BACKLOG 261): an enemy's, slower inside it
     if (p.k === 'wave' || p.k === 'gwave') {
       if (p.k === 'wave' && p.look === 'home' && !homeStep(p)) continue; // 回头客 (BACKLOG 223)
       p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
@@ -239,6 +243,7 @@ export function updateProjs(dt: number): void {
     else if (p.k === 'dart') updateDart(p, dt);
     else if (p.k === 'wall') updateWall(p, dt);
     else if (p.k === 'rain') updateRain(p);
+    else if (p.k === 'back') updateBack(p, dt);
     else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {

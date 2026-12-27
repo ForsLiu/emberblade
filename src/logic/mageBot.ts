@@ -5,6 +5,9 @@ import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
 import { bondOf, heldShare, linesOver, partner } from './bond';
 import { booksNow } from './ledger';
+import { driftNow } from './drift';
+import { doorsAt, portalNow } from './portal';
+import { turnTo } from './turnBack';
 import { pastCore } from './past';
 import { game } from './state';
 import { inp, press, type Action } from './input';
@@ -84,9 +87,19 @@ function elementPick(h: Hero): SkillKey | null | undefined {
 }
 /** 奇术师 (BACKLOG 254, SPEC M9 自动战斗): a well, the cut into it, then 时停 over whoever is there, a boss or two and more, with something at hand to put in the book. */
 function chronoPick(h: Hero): SkillKey | null {
-  const S = W.D.skills; if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity'; if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, S.slit.slit!.box[2] as number)) return 'slit';
+  const S = W.D.skills, late = chronoLate(h); if (late) return late; if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity'; if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, S.slit.slit!.box[2] as number)) return 'slit';
   if (!ready(h, 'halt')) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= S.halt.bot!.to && Math.abs(e.y - h.y) <= (S.halt.halt!.box[2] as number));
   return on.length > 1 || on.some((e) => tierOf(e) !== 'mob') ? 'halt' : null;
+}
+/**
+ * His three of chapter two (BACKLOG 261): 逆转 once a good share of the HP has gone in the last seconds; 传送门 when something is on its way that the far door would take before it is
+ * at him; 时差 with a boss, an elite or two more within reach of the circle.
+ */
+function chronoLate(h: Hero): SkillKey | null {
+  const S = W.D.skills, P = S.portal, back = turnTo(); if (ready(h, 'turnBack') && back && back.hp - h.hp > h.maxHp * S.turnBack.bot!.hurt) return 'turnBack';
+  if (ready(h, 'portal') && !portalNow()) { const far = doorsAt(h, P.portal!)[1]; if (W.projs.some((p) => (p.k === 'orb' || p.k === 'shot') && !p.dead && p.vx * h.face < 0 && (p.x - far) * h.face > 0 && Math.abs(p.x - h.x) <= P.bot!.to && Math.abs(p.y - h.y) < P.portal!.deep)) return 'portal'; }
+  if (!ready(h, 'drift') || driftNow()) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) - e.w / 2 <= S.drift.bot!.to);
+  return on.length >= S.drift.bot!.crowd || on.some((e) => tierOf(e) !== 'mob') ? 'drift' : null;
 }
 /** The book open: settled once it is nearly full, or when a boss in it winds up something a heavy blow breaks off. */
 function settles(): void {

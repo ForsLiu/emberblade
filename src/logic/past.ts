@@ -9,12 +9,13 @@ import { mergedFrom } from './numMerge';
 import { striking } from './machines';
 import { skillSpec } from './branch';
 import { branchTally } from './stats';
+import { driftOn } from './drift';
 import type { Box, HitSpec, MoveSpec, PastCore } from './data';
 import type { Hero, PitProj, SlitProj, StarProj } from './types';
 
 type Thrown = StarProj | PitProj | SlitProj;
 /** One who was: move `key` of cast `cast` from (`x`, `y`); `fire`: game time he does the first of it, `mt0` s into the move then; `last`: the last of it; `deeds`: what is still to do. */
-export interface Past { key: string; move: MoveSpec; cast: number; x: number; y: number; z: number; face: number; born: number; fire: number; mt0: number; last: number; deeds: { at: number; y: number; run: (q: Past) => void }[] }
+export interface Past { key: string; move: MoveSpec; cast: number; x: number; y: number; z: number; face: number; born: number; /** s from his skill to his turn: sooner in a 时差 (BACKLOG 261) */ wait: number; fire: number; mt0: number; last: number; deeds: { at: number; y: number; run: (q: Past) => void }[] }
 const S = { all: [] as Past[] };
 /** How long he is still seen after the last of it, s (the drawing). */
 export const FADE = 0.45;
@@ -30,12 +31,12 @@ export const leavesPast = (k: string | null | undefined): boolean => !!k && !!pa
 export function resetPast(): void { S.all = []; }
 export const pastsNow = (): readonly Past[] => S.all;
 /** Those who have not begun yet, the soonest first: s left, of how many. */
-export const pastsWait = (): { left: number; of: number }[] => { const C = pastCore(); return C ? S.all.filter((q) => q.fire > game.atime).map((q) => ({ left: q.fire - game.atime, of: C.after })).sort((a, b) => a.left - b.left) : []; };
+export const pastsWait = (): { left: number; of: number }[] => { const C = pastCore(); return C ? S.all.filter((q) => q.fire > game.atime).map((q) => ({ left: q.fire - game.atime, of: q.wait })).sort((a, b) => a.left - b.left) : []; };
 
 /** The hero's skill has just done something: the one of that cast will do `run` when his time comes. */
 function later(h: Hero, run: (q: Past) => void): void {
-  const C = pastCore(); if (!C || !leavesPast(h.mkey) || !h.move) return; const at = game.atime + C.after; let q = S.all.find((o) => o.cast === h.cast);
-  if (!q) S.all.push(q = { key: h.mkey!, move: h.move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, fire: at, mt0: h.mt, last: at, deeds: [] });
+  const C = pastCore(); if (!C || !leavesPast(h.mkey) || !h.move) return; let q = S.all.find((o) => o.cast === h.cast); const wait = q?.wait ?? Math.min(C.after, driftOn()?.past ?? Infinity), at = game.atime + wait;
+  if (!q) S.all.push(q = { key: h.mkey!, move: h.move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, wait, fire: at, mt0: h.mt, last: at, deeds: [] });
   q.last = at; q.deeds.push({ at, y: h.y, run });
 }
 /** The hero's skill has just done something of its own making (a set's, BACKLOG 256): the 旧我 of that cast does `run` in his turn. */
@@ -57,6 +58,8 @@ export function pastThrow(h: Hero, p: Thrown): void {
 }
 /** The hero's own of cast `cast` came to nothing (空间切割, struck before it split): so does his. */
 export function pastBroken(cast: number): void { S.all = S.all.filter((q) => q.cast !== cast); }
+/** 逆转 (BACKLOG 261): everyone still waiting begins now, each as he would have, only at once. */
+export function hurryPasts(): void { for (const q of S.all) { const by = q.fire - game.atime; if (by <= 0) continue; q.fire -= by; q.last -= by; for (const d of q.deeds) d.at -= by; } }
 /** `f` is a blow of his: not of the hero's own hand (whom he fights, whom the 精灵 go for, stay as they are), its numbers run into one. */
 export const byHim = <T>(f: () => T): T => striking(() => mergedFrom(pastName(), f));
 
