@@ -13,7 +13,7 @@
     "pistol": "ammo:fire,deadeye:1,gunDance,scatter,atk,atk,atk,fanfire,spinKick,hover,ammo:pierce,twinRun,atk,atk,atk,kick,grenade,atk,atk,atk",
     "element": "stormCloud,icicle,atk,atk,atk,fireRain,strike,atk,atk,atk,iceWall,fireball,gust,atk,atk,atk,strike,icicle,starcall,atk,atk,atk,fireball,strike,ray",
     "summon": "thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,atk,atk,atk,trade,starcall,atk,atk,atk,trade,atk,atk,atk,ray,trade",
-    "chrono": "gravity,slit,halt,gust,atk,atk,atk,halt,starcall,atk,atk,atk,slit,atk,atk,atk,ray,gust,atk,atk,atk"
+    "chrono": "drift,gravity,slit,halt,gust,atk,atk,atk,halt,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,ray,turnBack"
   },
   "seqStill": { "clock": "bees,ironGuard,turret,windup,rally,atk,atk,atk,fanfire,overload,turret,windup,rally,atk,atk,atk,kick,scatter,bees,turret,windup,rally,grenade,atk,atk,atk" },
   "seqLv": 30,

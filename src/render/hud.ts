@@ -47,7 +47,7 @@ import { drawCrystalHud, freeMark } from './mage';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
-import { drawChronoHud } from './chronoOutfit';
+import { drawDriftHud, drawChronoHud } from './chronoOutfit';
 import { booksNow, ledgerNow } from '../logic/ledger';
 import { flyLift } from '../logic/fx';
 import { crystalFree } from '../logic/crystal';
@@ -128,7 +128,7 @@ export function drawHUD(): void {
   if (mh || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220)
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); const w = 11 + cx.measureText(txt).width / S; mark('awake', bx - 5, 29, w, 10); bx += w + 3; }
   // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
-  const icons: [StatusId, (x: number, y: number) => number | null][] = [['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
+  const icons: [StatusId, (x: number, y: number) => number | null][] = [['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
   for (const [id, icon] of icons) {
     const bs = icon(bx, 34), x0 = bx - 4.5; if (bs === null) continue;
     // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it

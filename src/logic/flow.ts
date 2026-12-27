@@ -23,6 +23,9 @@ import { resetGunner } from './gunner';
 import { machinesFollow } from './machines';
 import { spiritsFollow } from './spirits';
 import { resetPast } from './past';
+import { resetPortal } from './portal';
+import { resetTurn, turnLeaves } from './turnBack';
+import { resetDrift } from './drift';
 import { firesOut } from './mageSets';
 import { blinkLeaves } from './mage';
 import { halted, resetLedger } from './ledger';
@@ -146,7 +149,7 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
-  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); spiritsFollow(h); resetPast(); resetLedger(); firesOut(); blinkLeaves(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
+  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); spiritsFollow(h); resetPast(); resetPortal(); turnLeaves(h); resetDrift(); resetLedger(); firesOut(); blinkLeaves(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
   // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner (not even the last
   // room's 清场 one still up), sound or post (no hint of any kind)
@@ -162,7 +165,7 @@ export function beforeSeat(): void {
   enterRoom(game.room);
   game.roomStart = s; // still the values of first entering the room, however often the hero sits (review 34)
   Object.assign(h, { state: 'idle', st: 0, z: 0, vz: 0, jvx: 0, jvy: 0, move: null, mkey: null, stun: 0, inv: 0, ...(s ?? {}) });
-  h.hitDone.clear();
+  h.hitDone.clear(); resetTurn(); // (the fight before it did not happen: nothing to go back to)
   Object.assign(game, { mode: 'play', talk: [], absorb: null, slow: 0, freeze: 0, combo: 0, comboT: 0 });
   inp.buf = null;
 }

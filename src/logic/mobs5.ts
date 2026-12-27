@@ -10,6 +10,7 @@ import { swingStates } from './bandits';
 import { approach, cdOf, stepIn } from './walk';
 import { guardStops } from './ironGuard';
 import { wallStops } from './weather';
+import { doorOn, sendBack } from './portal';
 import { boxLane, inLane, orbPath } from './zones';
 import type { AttackData } from './data';
 import type { Mon, OrbProj, RewindProj } from './types';
@@ -46,7 +47,7 @@ export function construct(e: Mon): void {
 /** The orb leaves the crystal (or 赛勒斯's hand: `muzzle`) along the row it was aimed at (`cdir`). */
 export function fireOrb(e: Mon, A: AttackData): void {
   const { from, to } = orbPath(e, A), z = A.muzzle?.[1] ?? ORB_Z;
-  W.projs.push({ isProj: true, k: 'orb', x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A, ...(e.bid ? { tag: moveTag(e) } : {}) });
+  W.projs.push({ isProj: true, k: 'orb', from: e.x, x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A, ...(e.bid ? { tag: moveTag(e) } : {}) });
   burst(from, e.y, z, 5, ARCANE, 50, 0.25, 1); sfx('skill');
 }
 
@@ -56,10 +57,11 @@ export const orbTouches = (p: OrbProj, hx: number, hy: number, hz: number, hw: n
 
 /** The orb flies on until it touches the hero (one magic hit, then gone) or reaches its end. */
 export function updateOrb(p: OrbProj, dt: number): void {
-  const h = W.hero, x0 = p.x;
+  const h = W.hero, x0 = p.x, out = p.from ?? x0; p.from = undefined;
   p.x = p.vx > 0 ? Math.min(p.to, p.x + p.vx * dt) : Math.max(p.to, p.x + p.vx * dt);
   const r = p.A.radius ?? 0; dbgPush(p.x - r, p.x + r, p.y, r, 0, p.A.top ?? 0, 1, 0.02);
   if (guardStops(x0, p.x, p.y, r, p.z, r) || wallStops(x0, p.x, p.y, p.z, r)) { p.dead = true; burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return; } // 铁卫 (BACKLOG 215)
+  const door = doorOn(out, p.x, p.y, r); if (door !== null) { p.dead = true; sendBack(door, p.y, p.z, p.vx, 'orb'); return; } // 传送门 (BACKLOG 261)
   if (h && !h.dead && orbTouches(p, h.x, h.y, h.z, h.w)) {
     p.dead = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
     burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return;

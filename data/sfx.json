@@ -429,6 +429,27 @@
     "settle": { "gap": 0.08, "parts": [
       {"tone": [82, 392, 0.12, 0.16], "wave": "triangle", "at": 0}, {"tone": [98, 42, 0.36, 0.34], "wave": "sine", "at": 0.1}, {"noise": [0.16, 1800, 260, 0.26], "filter": "lowpass", "q": 0.7, "at": 0.1}, {"tone": [784, 523, 0.3, 0.12], "wave": "triangle", "at": 0.1}
     ] },
+    "portal": { "gap": 0.2, "parts": [
+      {"tone": [147, 294, 0.28, 0.16], "wave": "triangle", "at": 0}, {"tone": [440, 659, 0.2, 0.08], "wave": "triangle", "at": 0.08}, {"noise": [0.2, 700, 2600, 0.14], "filter": "bandpass", "q": 0.9, "at": 0.02}
+    ] },
+    "portalPass": { "gap": 0.05, "parts": [
+      {"noise": [0.1, 2600, 700, 0.18], "filter": "bandpass", "q": 0.9, "at": 0}, {"tone": [659, 392, 0.1, 0.1], "wave": "triangle", "at": 0}
+    ] },
+    "portalShut": { "gap": 0.2, "parts": [
+      {"tone": [294, 131, 0.22, 0.1], "wave": "triangle", "at": 0}, {"noise": [0.1, 1800, 500, 0.1], "filter": "bandpass", "q": 0.9, "at": 0.04}
+    ] },
+    "turnBack": { "gap": 0.1, "parts": [
+      {"tone": [196, 784, 0.26, 0.14], "wave": "triangle", "at": 0}, {"noise": [0.26, 500, 4200, 0.18], "filter": "bandpass", "q": 0.8, "at": 0}
+    ] },
+    "turned": { "gap": 0.1, "parts": [
+      {"noise": [0.03, 2600, 1800, 0.24], "filter": "bandpass", "q": 1.6, "at": 0}, {"tone": [523, 523, 0.12, 0.1], "wave": "triangle", "at": 0.01}, {"tone": [784, 784, 0.2, 0.09], "wave": "triangle", "at": 0.06}
+    ] },
+    "drift": { "gap": 0.2, "parts": [
+      {"tone": [110, 73, 0.5, 0.2], "wave": "sine", "at": 0}, {"tone": [330, 220, 0.36, 0.1], "wave": "triangle", "at": 0.02}, {"noise": [0.02, 3800, 3000, 0.16], "filter": "bandpass", "q": 3, "at": 0.12}, {"noise": [0.02, 3800, 3000, 0.14], "filter": "bandpass", "q": 3, "at": 0.32}
+    ] },
+    "driftEnd": { "gap": 0.2, "parts": [
+      {"tone": [220, 330, 0.24, 0.09], "wave": "triangle", "at": 0}, {"noise": [0.02, 3800, 3000, 0.14], "filter": "bandpass", "q": 3, "at": 0.2}
+    ] },
     "knell": { "gap": 0.1, "parts": [
       {"tone": [131, 123, 0.7, 0.3], "wave": "sine", "at": 0}, {"tone": [196, 185, 0.34, 0.12], "wave": "triangle", "at": 0}, {"noise": [0.07, 700, 240, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}
     ] },

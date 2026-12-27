@@ -116,7 +116,7 @@ describe('what is said of it, the bot, the save', () => {
     const m = foe(350); cast('gust'); until(free, 1); expect(statusInfo({ id: 'past' })!.lines[0].text).toBe('1 个还没放，最快的还差 2 秒。'); cast('halt'); until(() => booksNow().length > 0, 0.3); hit(m); expect(statusInfo({ id: 'ledger' })!.lines.map((l) => l.text)).toEqual([`记了 ${bookOf(m)!.sum}，还剩 3 秒。`, '再按一次时停，马上结账。']);
   });
   it('the bot: the well, the cut, then 时停', () => {
-    foe(380); foe(400); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 9; expect(magePick(h())).toBe('gravity'); h().cds.gravity = 9; expect(magePick(h())).toBe('slit'); h().cds.slit = 9; expect(magePick(h())).toBe('halt'); h().cds.halt = 9; expect(magePick(h())).not.toBe('halt');
+    foe(380); foe(400); for (const k of ['salamander', 'iceWolf', 'portal', 'turnBack', 'drift' /* BACKLOG 261 */]) h().cds[k] = 9; expect(magePick(h())).toBe('gravity'); h().cds.gravity = 9; expect(magePick(h())).toBe('slit'); h().cds.slit = 9; expect(magePick(h())).toBe('halt'); h().cds.halt = 9; expect(magePick(h())).not.toBe('halt');
   });
   it('version 26 goes up unchanged but for its number', () => { const r = { v: 26, slots: [{ cls: 'mage', branch: 'summon' }], rev: 3 }; expect(upgrade(r, 26)).toEqual({ ...r, v: SAVE_VERSION }); });
 });

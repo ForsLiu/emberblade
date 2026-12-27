@@ -17,6 +17,7 @@ import { crystalNow } from './crystal';
 import { dyeNow } from './reaction';
 import { pastsWait } from './past';
 import { ledgerNow } from './ledger';
+import { driftNow, driftOn } from './drift';
 import { bondOf, bonded, bondUp, heldShare, nextOut } from './bond';
 import { ammoName, kindsNow } from './ammo';
 import { aceIn } from './pistolGear';
@@ -36,7 +37,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'spirits', 'past', 'ledger', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'spirits', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -90,6 +91,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   past: () => { const l = pastsWait(), T = TXT.status.past; return l.length ? said(T.name, [fill(T.now, { 个数: l.length, 秒: left(l[0].left) })], [T.how]) : null; }, // 奇术师 (BACKLOG 254)
   ledger: () => { const b = ledgerNow(), T = TXT.status.ledger; return b && said(T.name, [fill(T.now, { 数字: b.sum, 秒: left(b.left) })], [T.how]); },
+  drift: () => { const D = driftOn(), T = TXT.status.drift; return D && said(T.name, [fill(T.now, { 秒: [left(driftNow()!.left), num(D.past)], 倍数: num(D.cd) })], [TXT.tip.driftFoes]); }, // BACKLOG 261
   ammo: () => {
     const l = kindsNow().map((a) => optionInfo(a)); if (!l.length) return null;
     const note: InfoLine = { text: TXT.tip.note, col: 'dim' }; if (l.length < 2) return { name: l[0].name, lines: [{ text: l[0].short, col: 'say' }, ...l[0].lines, note] };

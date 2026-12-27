@@ -588,5 +588,24 @@
     "armor": false, "inv": null, "mp": 20, "cd": 5, "dur": 0.36, "cancel": 0.24,
     "halt": {"t": 0.12, "box": [0, 130, 40, 0, 80], "stop": 1.6, "elite": 0.5, "book": 3, "more": 1.75, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true}},
     "bot": {"to": 120, "settle": 0.6, "wind": 0.2}
+  },
+  "portal": {
+    "name": "传送门", "abbr": "传送", "desc": "脚下一扇，前面一扇，留 {秒} 秒。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 12, "dur": 0.42, "cancel": 0.3,
+    "portal": {"t": 0.16, "ahead": 170, "least": 60, "time": 10, "half": 8, "deep": 16, "top": 60, "lock": 0.4,
+      "back": {"speed": 240, "range": 420, "r": 8, "deep": 16, "top": 60, "hit": {"mult": 2, "knock": 100, "stun": 0.4, "stop": 0.04}}},
+    "bot": {"to": 260}
+  },
+  "turnBack": {
+    "name": "逆转", "desc": "回到 {秒} 秒前站的地方。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "cyrus"}, "lv": 25, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.3], "mp": 40, "cd": 20, "dur": 0.4, "cancel": 0.3,
+    "turn": {"t": 0.06, "to": 0.3, "back": 3, "half": 14, "deep": 16, "top": 60, "mult": 1.5, "knock": 40, "stun": 0.4, "stop": 0.05},
+    "bot": {"hurt": 0.3}
+  },
+  "drift": {
+    "name": "时差", "desc": "脚下铺开一圈，留 {秒} 秒。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "victor"}, "lv": 30, "ways": [],
+    "armor": false, "inv": null, "mp": 55, "cd": 16, "dur": 0.5, "cancel": 0.4,
+    "drift": {"t": 0.24, "r": 90, "yScale": 0.35, "time": 8, "foe": 0.5, "boss": 0.8, "shot": 0.4, "cd": 2, "cast": 0.4, "past": 1},
+    "bot": {"to": 110, "crowd": 2}
   }
 }

@@ -14,6 +14,7 @@ import { mage } from './crystal';
 import { isPillar } from './setForms';
 import { boltMark, dyeNow } from './reaction';
 import { boonHeavy } from './boonHits';
+import { goesThrough } from './portal';
 import { cloudStrikes } from './weather';
 import { layTrail, type MageMove } from './mageSets';
 import type { BoltSpec, MeleeHit, MoveSpec } from './data';
@@ -32,7 +33,7 @@ export function mageAttack(key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | null {
 }
 
 /** Whom a 飞弹 leaving `h` goes after: the nearest in front within `aim`; nobody: null, straight on. */
-function aimAt(h: Hero): Mon | null {
+function aimAt(h: { x: number; y: number; face: number }): Mon | null {
   const [far, deep] = mage()!.aim; let best: Mon | null = null, d0 = Infinity;
   for (const m of W.ents) {
     if (m.dead || m.remove || m.state === 'spawn' || !strikable(m)) continue;
@@ -59,7 +60,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
   p.was.unshift([p.x, p.y, p.z]); if (p.was.length > TAIL) p.was.length = TAIL;
   if (p.aim) { const w = s.turn * RAD * dt; p.dir += clamp(turnTo(p.dir, Math.atan2(p.aim.y - p.y, p.aim.x - p.x)), -w, w); }
   p.z += clamp((p.aim ? p.aim.z + p.aim.h * 0.5 : p.z) - p.z, -90 * dt, 90 * dt);
-  const x0 = p.from ?? p.x; p.from = undefined; p.x += Math.cos(p.dir) * s.speed * dt; p.y += Math.sin(p.dir) * s.speed * dt;
+  const was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += Math.cos(p.dir) * s.speed * dt; p.y += Math.sin(p.dir) * s.speed * dt;
   const lo = Math.min(x0, p.x) - s.r, hi = Math.max(x0, p.x) + s.r; dbgPush(lo, hi, p.y, s.depth, 0, s.top, 0, 0.04);
   let hit: Mon | null = null, d0 = Infinity;
   for (const e of W.ents) {
@@ -73,6 +74,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big) shake(3);
     p.dead = true; return;
   }
+  if (goesThrough(p, was)) { p.aim ??= aimAt({ x: p.x, y: p.y, face: Math.cos(p.dir) < 0 ? -1 : 1 }); return; } // 传送门 (BACKLOG 261)
   if (p.t >= s.life || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 3, GOLD, 40, 0.25, 2); }
 }
 
