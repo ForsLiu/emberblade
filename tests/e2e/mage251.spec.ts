@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 import { hold, strip, tap, yard, type Act } from './strips';
@@ -45,7 +46,7 @@ test('d: over the enemies: 引星 down, 空间切割 split, 气浪, the figure a
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page); await page.goto('./?dev&dojo&learn=all'); await page.waitForFunction(() => !!window.__game?.hero); await page.click('#dkToggle');
   await page.evaluate(() => window.__game.cls('mage')); const bar = (await page.evaluate(() => window.__game.bar())) as (string | null)[], key = (k: string): string => KEYS[bar.indexOf(k)];
   const ready = async (): Promise<void> => { await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await page.evaluate(() => { const E = window.__game, h = E.hero, e = E.ents.find((q: any) => q.kind === 'post'); h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; h.x = e.x - 90; h.y = e.y; h.face = 1; }); };
-  await ready(); await page.keyboard.press(key('starcall')); await shot(page, `p('star') && p('star').down && p('star').t > p('star').T + 0.02`, 'star1'); await shot(page, `!p('star') || p('star').t > p('star').T + 0.12`, 'star2');
+  await ready(); await page.keyboard.press(key('starcall')); await shot(page, `p('star') && p('star').down && p('star').t > p('star').T + 0.02`, 'star1'); await shot(page, `p('star') && p('star').t > p('star').T + 0.12`, 'star2');
   await ready(); await page.keyboard.press(key('slit')); await shot(page, `p('slit') && p('slit').split && p('slit').t > p('slit').L.after + 0.06`, 'slit');
   await ready(); await page.keyboard.press(key('gust')); await shot(page, `h.mkey === 'gust' && h.mt > 0.17`, 'gust');
   await ready(); await page.keyboard.press(key('blink')); await shot(page, `h.mkey === 'blink' && h.mt > 0.11`, 'blink');
@@ -62,4 +63,16 @@ test('d: over the enemies: 引星 down, 空间切割 split, 气浪, the figure a
   await page.evaluate(() => { const E = window.__game; E.goto('title'); E.save.cls = 'mage'; E.level(10); E.goto('play', 0); E.game.god = true; }); await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play'); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
   await page.evaluate(() => { const h = window.__game.hero; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; }); const now = (await page.evaluate(() => window.__game.bar())) as (string | null)[]; await page.keyboard.press(KEYS[now.indexOf('salamander')]); await expect.poll(() => page.evaluate(() => window.__game.state().spirits.length)).toBeGreaterThan(0); await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/251_d_mire.png` });
   expect(errors).toEqual([]); await ctx.close();
+});
+test('d: beside a 星塔傀儡 and 赛勒斯 in one picture; 艾米 in 落星镇', async ({ browser }) => {
+  const { page, errors } = await yard(browser, '&learn=all'); await page.evaluate(() => window.__game.cls('mage'));
+  const url = await page.evaluate(async () => {
+    const E = window.__game, puppet = Object.keys(E.D.monsters).find((k) => E.D.monsters[k].name === '星塔傀儡')!; E.dojo.spawn(puppet, { act: false }); E.dojo.spawn('cyrus', { act: false }); await new Promise((r) => setTimeout(r, 1200)); E.game.frozen = true;
+    const h = E.hero, all = E.ents.filter((e: any) => e.kind === puppet || e.kind === 'boss'); h.x = 240; h.y = 224; h.face = 1; E.ents.filter((e: any) => !all.includes(e)).forEach((e: any) => { e.x = 700; }); all.forEach((e: any, i: number) => { e.x = 290 + i * 60; e.y = 224; e.z = 0; }); await new Promise((r) => setTimeout(r, 150));
+    const v = document.querySelector('canvas')!, S = v.width / 480, w = 220, tall = 110, x0 = (200 - Math.round(E.game.camX)) * S, y0 = 130 * S + v.height - 270 * S, c = document.createElement('canvas'); c.width = w * 4; c.height = tall * 8; const q = c.getContext('2d')!; q.imageSmoothingEnabled = false;
+    q.drawImage(v, x0, y0, w * S, tall * S, 0, 0, w * 4, tall * 4); q.drawImage(v, x0, y0, w * S, tall * S, 0, tall * 4, w, tall); q.drawImage(v, x0, y0, w * S, tall * S, w, tall * 4, w * 2, tall * 2); return { url: c.toDataURL('image/png'), n: all.length };
+  });
+  expect(url.n).toBe(2); fs.writeFileSync(`${SHOTS}/251_beside.png`, Buffer.from(url.url.split(',')[1], 'base64'));
+  await page.evaluate(() => { const E = window.__game; E.game.frozen = false; E.goto('title'); E.save.cls = 'mage'; E.save.cleared = 8; E.save.flags.rescued.amy = true; E.goto('town'); }); await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/251_town.png` });
+  expect(errors).toEqual([]); await page.context().close();
 });

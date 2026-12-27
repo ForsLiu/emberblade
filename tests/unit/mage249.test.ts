@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROOM, ROOM_EDGE, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W, type SfxName } from '../../src/logic/state';
-import { crowdSpot, drawnIn } from '../../src/logic/arcane';
+import { crowdSpot, drawnIn, FLARE } from '../../src/logic/arcane';
 import { setCrystal } from '../../src/logic/crystal';
 import { addPost, clearPosts, endDojo, selPost, setAttrs, setClass, setHeroLv } from '../../src/logic/dojo';
 import { startDojo, tick } from '../../src/logic/flow';
@@ -51,6 +51,7 @@ describe('引星', () => {
     const a = foe(120), b = foe(150, 10), c = foe(290, 0); cast('starcall'); const t = until(() => a.hp < a.maxHp, 1) + STEP; until(() => a.z > 0, 0.3); expect(t).toBeGreaterThan(0.66); expect(t).toBeLessThan(0.74); expect(b.z).toBeGreaterThan(0); expect(c.flash).toBe(0); expect(heard).toContain('starfall'); expect(heard).toContain('starhit');
     W.ents = []; until(free); steps(60); const e = foe(120); cast('starcall'); until(() => !!out('star')); e.x += 140; until(() => !out('star')); steps(2); expect(e.hp).toBe(e.maxHp);
   });
+  it('strikes once as it comes down; the light it leaves does nothing and is gone after FLARE s', () => { W.ents = []; until(free); steps(60); const e = foe(120); cast('starcall'); until(() => !!(out('star') as { down?: boolean } | undefined)?.down, 1); const hp = e.hp; expect(hp).toBeLessThan(e.maxHp); const t = until(() => !out('star'), 1); expect(t).toBeGreaterThan(FLARE - STEP); expect(t).toBeLessThan(FLARE + 0.1); /* the hit-stop is in it */ expect(e.hp).toBe(hp); });
   it('walking on meanwhile, slowly, without turning', () => { inp.pad = { x: -1, y: 0, run: false }; h().face = 1; steps(1); inp.pad = null; h().face = 1; cast('starcall'); inp.pad = { x: -1, y: 0, run: false }; steps(4); expect(h().face).toBe(1); expect(h().vx).toBeLessThan(0); expect(Math.abs(h().vx)).toBeLessThanOrEqual(70); });
   it('a 重击: it breaks a boss\'s wind-up as it lands', () => { const b = foe(120, 0, 'boss'); b.foe = { act: true } as Mon['foe']; cast('starcall'); until(() => (out('star')?.t ?? 0) > 0.5); go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; until(() => !out('star')); steps(1); expect(b.state).toBe('interrupted'); });
 });

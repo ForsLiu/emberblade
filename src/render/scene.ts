@@ -1,7 +1,7 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
-import { drawBlinkGhost, drawBolt } from './mage';
+import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawnIn } from '../logic/arcane';
 import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
 import { drawBall as drawFireball, drawDart, drawScorch } from './element';
@@ -115,7 +115,7 @@ function drawEnt(e: Actor, cam: number): void {
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
+  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */

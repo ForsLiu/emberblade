@@ -5,7 +5,10 @@ import { crystalNow } from '../logic/crystal';
 import { blinkFrom } from '../logic/mage';
 import type { BoltProj, Hero } from '../logic/types';
 import { g, px, setShades, shadesNow } from './gfx';
+import { heroPose } from './heroPose';
 import { drawHero } from './heroSprite';
+import { STAFF } from './staffCards';
+import { heldAt } from './swordArm';
 import { FLAT, pose } from './swordCards';
 import { cx, S } from './screen';
 
@@ -57,9 +60,9 @@ export function drawBlinkGhost(cam: number): void {
   const was = shadesNow(); setShades(LIGHT);
   try { drawHero({ ...h, face: b.face, state: 'idle', move: null, mkey: null, flash: 0 }, Math.round(b.x - cam), Math.round(b.y - b.z), undefined, { pose: { lean: 3, bob: 0, crouch: 1, legA: 9, legB: -8, arm: 0, rot: 0, spin: false, speed: 1, twist: 0.3, far: GONE.far, cut: GONE, reach: FLAT }, hand: 'great', scarf: true, of: ghost.is }, true); } finally { setShades(was); }
 }
-/** 擦过去: for a moment a ring of stardust thrown off the head of the staff, a star where it is, and the light runs round the hero. (`x`, `y`): the crystal, in the hero's own space. */
-export function drawGraze(x: number, y: number): void {
-  const c = crystalNow(); if (!c || c.sinceGraze >= GRAZE) return; const u = c.sinceGraze / GRAZE, a = g.globalAlpha, r = 7 + 27 * (1 - (1 - u) ** 2), k = 1 - u * u;
+/** 擦过去: for a moment a ring of stardust thrown off the head of the staff, a star where it is; of a hero rolled up, off the middle of him. Drawn once he is done (render/scene.ts): his 无敌 outline takes none of it in, his head shows through it. */
+export function drawGraze(h: Hero, sx: number, sy: number): void {
+  const c = crystalNow(); if (!c || c.sinceGraze >= GRAZE) return; const p = heroPose(h), s = p.ball ? null : heldAt(p, STAFF.head), x = Math.round(sx + h.face * (s ? s.hand[0] + Math.cos(s.angle) * STAFF.head : 2)), y = Math.round(sy + (s ? s.hand[1] + Math.sin(s.angle) * STAFF.head : -8)), u = c.sinceGraze / GRAZE, a = g.globalAlpha, r = 7 + 27 * (1 - (1 - u) ** 2), k = 1 - u * u;
   g.globalAlpha = a * k * 0.9; g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r * 0.8, r * 0.8, 0, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8 + u * 2.2, d = r * (i % 2 ? 1 : 1.25), s = i % 4 ? 2 : 3; g.globalAlpha = a * k; px(x + Math.cos(q) * d - 1, y + Math.sin(q) * d - 1, s, s, i % 3 ? STAR : GOLD); }
   const l = Math.round(13 * (1 - u)); if (l > 0) { px(x - l, y - 1, l * 2 + 1, 2, STAR); px(x - 1, y - l, 2, l * 2 + 1, STAR); px(x - 2, y - 2, 5, 5, '#ffffff'); } g.globalAlpha = a;

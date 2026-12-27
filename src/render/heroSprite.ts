@@ -38,7 +38,7 @@ import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, 
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 import { bladeBlood } from './swordMarks';
 import { emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
-import { drawBlinking, drawGraze, drawShield, drawStaff, staffLight } from './mage';
+import { drawBlinking, drawShield, drawStaff, staffLight } from './mage';
 import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeFront } from './mageOutfit';
 export { kneelPose, type Pose } from './heroPose';
 
@@ -188,7 +188,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
-  if (hero && !as && !p.ball) drawShield(); if (hero && !as && wand) { const s = cut?.hand; drawGraze(p.ball || !cut ? 2 : s![0] + Math.cos(cut.angle) * 18, p.ball || !cut ? -8 : s![1] + Math.sin(cut.angle) * 18); } // 水晶 full (BACKLOG 247)
+  if (hero && !as && !p.ball) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

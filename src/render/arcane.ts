@@ -47,11 +47,11 @@ export function drawPit(p: PitProj, cam: number): void {
 function starBurst(p: StarProj, cam: number): void {
   const t = p.t - p.T, u = clamp(t / FLARE, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - 8), r = p.S.r * p.big, a = g.globalAlpha, core = Math.max(0, 1 - t / 0.16);
   const wide = r * Math.min(1, 0.3 + 1.5 * u); for (const [w, c, k] of [[7, GOLD_DK, 0.35], [4, GOLD, 0.75], [2, STAR, 1]] as const) { g.globalAlpha = a * k * (1 - u * u); hoop(x, p.y, wide, wide * p.S.yScale, c, w * (1 - 0.5 * u)); }
-  g.globalAlpha = a; if (core > 0) {
+  g.globalAlpha = a; if (core > 0) drawLight(t, () => {
     const R = Math.round(6 + 15 * core), q = Math.max(1, Math.round(5 * core));
     for (const [d, w, c] of [[R * 1.9, q + 4, GOLD_DK], [R * 1.75, q + 2, GOLD], [R * 1.5, q, '#ffffff']] as const) { const h = w / 2 + 1; g.fillStyle = c; g.beginPath(); g.moveTo(x - d * 1.15, y); g.lineTo(x, y - h); g.lineTo(x + d * 1.15, y); g.lineTo(x, y + h); g.closePath(); g.moveTo(x, y - d * 1.6); g.lineTo(x + h, y); g.lineTo(x, y + d * 0.4); g.lineTo(x - h, y); g.closePath(); g.fill(); } // four long points, thin at their ends
     for (const [k, c] of [[1, GOLD_DK], [0.86, GOLD], [0.7, STAR], [0.5, '#ffffff']] as const) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, R * k, R * k * 0.85, 0, 0, Math.PI * 2); g.fill(); }
-  }
+  });
   for (let i = 0; i < 12; i++) { const q = i * 2.4 + p.cast, d = r * 0.9 * Math.sqrt(u) * (0.5 + (i % 4) / 6), up = 30 * u * (1 + (i % 3)) - 80 * u * u; g.globalAlpha = a * (1 - u); px(x + Math.cos(q) * d - 1, p.y + Math.sin(q) * d * 0.4 - Math.max(0, up) - 2, i % 3 ? 3 : 2, i % 3 ? 3 : 2, i % 2 ? GOLD : STAR); }
   g.globalAlpha = a;
 }
@@ -71,10 +71,10 @@ let sheet: CanvasRenderingContext2D | null = null;
  */
 function cutPaper(p: SlitProj, cam: number): void {
   const { lo, w, y } = slitAt(p, cam), u = clamp((p.t - p.L.after) / SPLIT, 0, 1), k = Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.22)); if (k <= 0.02) return;
-  const a = g.globalAlpha, slip = 3 * k, gape = 3.2 * k, x0 = Math.max(0, lo), x1 = Math.min(buf.width, lo + w), W0 = x1 - x0, top = y - FLAP; if (W0 < 4 || top < 0 || y + FLAP > buf.height) return;
+  const a = g.globalAlpha, slip = 3 * k, gape = 3.2 * k, x0 = Math.max(0, lo), x1 = Math.min(buf.width, lo + w), W0 = x1 - x0, top = y - FLAP, off = Math.round(g.getTransform().f || 0); if (W0 < 4 || top + off < 0 || y + FLAP + off > buf.height) return; // `off`: the picture shaken
   const half = (x: number): number => Math.max(0, Math.round(gape * Math.sqrt(Math.max(0, 1 - (2 * (x - lo) / w - 1) ** 2)) + (((x >> 2) * 7) % 3 === 0 ? 0.4 : 0)));
   if (!sheet) { const c = document.createElement('canvas'); c.width = buf.width; c.height = FLAP * 2; sheet = frameCtx(c, false); }
-  sheet.clearRect(0, 0, W0, FLAP * 2); sheet.drawImage(buf, x0, top, W0, FLAP * 2, 0, 0, W0, FLAP * 2);
+  sheet.clearRect(0, 0, W0, FLAP * 2); sheet.drawImage(buf, x0, top + off, W0, FLAP * 2, 0, 0, W0, FLAP * 2);
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
   for (let i = 0; i < FLAP; i += 3) { const q = Math.round(slip * (i + 3) / FLAP), v = FLAP * 2 - 3 - i; g.drawImage(sheet.canvas, 0, i, W0, 3, x0 + q, top + i, W0, 3); g.drawImage(sheet.canvas, 0, v, W0, 3, x0 - q, top + v, W0, 3); } // most at the cut, none at the far edge
   g.imageSmoothingEnabled = sm;
