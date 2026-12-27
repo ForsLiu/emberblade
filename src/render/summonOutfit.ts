@@ -33,6 +33,8 @@ export function ballCord(): void { const on = bonded().length > 0; for (let i = 
 const ICON: Record<Spirit['M']['kind'], { rows: string[]; col: string; low: string }> = {
   salamander: { rows: ['.#.#...', '#.#.#..', '.####..', '#######', '######.', '#.##.#.', '.......'], col: '#ff8a2a', low: '#c4684a' },
   wolf: { rows: ['....#.#', '....###', '.##.###', '#######', '#####..', '#.#.#..', '#.#.#..'], col: '#dfeaff', low: '#9aa3b4' },
+  bird: { rows: ['..#.#..', '#..#..#', '##.#.##', '.#####.', '..####.', '..###..', '...#...'], col: '#e6d98a', low: '#a8915a' },
+  golem: { rows: ['..###..', '.#####.', '##.#.##', '##.####', '##.#.##', '..#.#..', '.##.##.'], col: '#a9a5b0', low: '#7c7885' },
 };
 const SHOWN = 6;
 /** The 精灵 by his side, one picture each up to six, the first come first; a line under it once the next one called takes its place. Null: none, or no 召唤师. */
@@ -49,7 +51,9 @@ export function drawSpiritsHud(x: number, y: number): { n: number; shown: number
 export function drawHeld(x: number, y: number, w: number, h: number): void {
   const s = heldShare(); if (!s) return; const W0 = w * s, x0 = x + w - W0;
   cx.save(); cx.beginPath(); cx.rect(x0 * S, y * S, W0 * S, h * S); cx.clip(); cx.fillStyle = '#143522'; cx.fillRect(x0 * S, y * S, W0 * S, h * S);
-  cx.strokeStyle = LEAF; cx.lineWidth = 0.9 * S; cx.beginPath(); for (let u = x0 - h; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke(); cx.restore();
+  cx.strokeStyle = LEAF; cx.lineWidth = 0.9 * S; cx.beginPath(); for (let u = x0 - h; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke();
+  const G = w * Math.min(s, bonded().reduce((n, q) => n + (q.M.kind === 'golem' ? q.M.hold : 0), 0)); if (G > 0) { cx.beginPath(); cx.rect((x + w - G) * S, y * S, G * S, h * S); cx.clip(); cx.beginPath(); for (let u = x0 - h + 1.5; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke(); } // 石魔像's share twice as dense (BACKLOG 260)
+  cx.restore();
   cx.fillStyle = LEAF_LT; cx.fillRect(x0 * S, y * S, Math.max(1, 0.4 * S), h * S);
 }
 /** The portrait (docs/ART.md 对话头像): a leaf behind the ear, half a 火蜥蜴 looking out by the neck. */

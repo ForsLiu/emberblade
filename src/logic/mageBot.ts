@@ -3,7 +3,7 @@
 // rolls through it as it lands (擦过去). Any other class: every function here says no, and draws no random number. Numbers: `moves.mage.bot`.
 import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
-import { bondOf, heldShare, partner } from './bond';
+import { bondOf, heldShare, linesOver, partner } from './bond';
 import { booksNow } from './ledger';
 import { pastCore } from './past';
 import { game } from './state';
@@ -97,10 +97,16 @@ type BondBot = NonNullable<ReturnType<typeof bondBot>>;
 /** 召唤师 (BACKLOG 253): two 火蜥蜴 and a 冰狼 first, then whichever is ready, until `held` of the MP is held; 替身 as soon as somebody stands between him and the one he would change with. */
 function bondPick(h: Hero, B: BondBot): SkillKey | null {
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
-  if (near && heldShare() < B.held - 1e-9) { const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
+  if (near && heldShare() < B.held - 1e-9) {
+    const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
+    for (const k of ['thunderbird', 'stoneGolem'] as const) if (ready(h, k) && !bondOf(k).length && (k !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))) return k;
+    const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
+  if (ready(h, 'chord') && chordPays(1)) return 'chord';
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd) return null; // kept for the next wind-up that can be broken off
   return tradePays(h, B) ? 'trade' : null;
 }
+/** 共鸣爆发 would strike as many as it is worth, or somebody big (BACKLOG 260). */
+function chordPays(big: number): boolean { const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && linesOver(e) > 0); return on.length >= W.D.skills.chord.bot!.crowd || on.filter((e) => tierOf(e) !== 'mob').length >= big; }
 function tradePays(h: Hero, B: BondBot, t?: Mon): boolean {
   const q = ready(h, 'trade') ? partner(h) : null; if (!q || Math.abs(q.x - h.x) < B.trade) return false;
   return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale; });
@@ -194,6 +200,6 @@ export const mageBig = (b: Mon): number | null => { const B = cfg(); return B &&
 export function mageHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
   const S = W.D.skills.starcall.star!, B = W.D.skills.fireball.ball!, far = t ? (t.x - h.x) * dir : 0;
-  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && bondBot() && tradePays(h, bondBot()!, t)) act('trade', dir); /* BACKLOG 253 */ else if (t && ready(h, 'strike') && far > 0 && far - t.w / 2 < W.D.skills.strike.strike!.range) act('strike', dir); /* BACKLOG 252 */ else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
+  if (ready(h, 'gust') && (!t || gustAt(h, t, dir))) act('gust', dir); else if (t && bondBot() && tradePays(h, bondBot()!, t)) act('trade', dir); /* BACKLOG 253 */ else if (t && bondBot() && ready(h, 'chord') && linesOver(t) > 0) act('chord', dir); /* BACKLOG 260 */ else if (t && ready(h, 'strike') && far > 0 && far - t.w / 2 < W.D.skills.strike.strike!.range) act('strike', dir); /* BACKLOG 252 */ else if (t && ready(h, 'fireball') && Math.abs(t.y - h.y) < B.depth && far > 0 && far - t.w / 2 < B.range && windLeft(t) < Infinity && windLeft(t) > B.t + Math.max(0, far - t.w / 2 - 16) / B.speed + 0.05) act('fireball', dir); /* BACKLOG 250 */ else if (t && ready(h, 'starcall') && far > 0 && far < S.far && windLeft(t) < Infinity && windLeft(t) > S.land + 0.05) act('starcall', dir); // down before the wind-up is over
   else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }

@@ -143,7 +143,7 @@ describe('what is said of it, the bot, the save', () => {
     expect(statusInfo({ id: 'spirits' })).toBeNull(); for (let i = 0; i < 5; i++) call('salamander'); call('iceWolf'); expect(statusInfo({ id: 'spirits' })!.lines.map((l) => l.text)).toEqual(['身边 6 只，占着 90% 的魔力。', '火蜥蜴 5 只：伤害 +48%。', '再召，最早来的火蜥蜴会让位。']);
   });
   it('the bot calls two 火蜥蜴 and a 冰狼, goes on to 60% and stops; it changes places when somebody stands between', () => {
-    const m = foe(380), got: string[] = []; for (let i = 0; i < 8; i++) { h().mp = mpCap(h()); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 0; h().cds.trade = 9; const k = magePick(h()); if (k !== 'salamander' && k !== 'iceWolf') break; got.push(k); call(k); } expect(got.slice(0, 3)).toEqual(['salamander', 'salamander', 'iceWolf']); expect(got).toHaveLength(4);
+    const m = foe(380), got: string[] = [], later = (): void => { for (const k of ['thunderbird', 'stoneGolem', 'chord']) h().cds[k] = 9; }; /* BACKLOG 260 */ for (let i = 0; i < 8; i++) { later(); h().mp = mpCap(h()); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 0; h().cds.trade = 9; const k = magePick(h()); if (k !== 'salamander' && k !== 'iceWolf') break; got.push(k); call(k); } expect(got.slice(0, 3)).toEqual(['salamander', 'salamander', 'iceWolf']); expect(got).toHaveLength(4);
     h().mp = mpCap(h()); h().cds.trade = 0; pin([460, 222], [440, 222], [450, 222], [430, 222]); expect(magePick(h())).toBe('trade'); m.x = 520; expect(magePick(h())).not.toBe('trade');
   });
   it('version 25 goes up unchanged but for its number', () => { const r = { v: 25, slots: [{ cls: 'mage', branch: 'element' }], rev: 3 }; expect(upgrade(r, 25)).toEqual({ ...r, v: SAVE_VERSION }); });

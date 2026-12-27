@@ -41,6 +41,8 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'strike', 'zap', 'reactSteam', 'reactShatter', 'reactOverload',
   // BACKLOG 259: 冰墙 up, and broken; 雷云 gathering, a bolt out of it; 火雨 called, each of it down
   'wall', 'wallBreak', 'cloud', 'cloudZap', 'rain', 'fireDrop',
+  // BACKLOG 260: a 雷鸟 called, its dive; a 石魔像 out of the floor, its fists; the lines let go, and whole again
+  'bird', 'dive', 'golemUp', 'golemSlam', 'chord', 'chordBack',
   // BACKLOG 253: 替身's line drawn tight, a line sweeping somebody, a 精灵 giving its place up
   'trade', 'pluck', 'partWays',
   // BACKLOG 254: 时停's snap, a second hand while a book is open, the book settled, a 旧我 at his skill

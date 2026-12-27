@@ -47,7 +47,7 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   // 元素反应 (BACKLOG 252): 蒸汽, 冻裂, 过载
   if (C.react && name === B.passives[0]) { const { steam: a, shatter: b, overload: c } = C.react; out.秒.push(num(a.time), num(a.every)); out.百分比.push(pct(a.mult), pct(b.own.mult ?? 1), pct(b.near.mult ?? 1), pct(c.mult ?? 1)); out.数字.push(num(b.frozen)); }
   // 立约, 共鸣 (BACKLOG 253)
-  if (C.bond && name === B.passives[0]) out.百分比.push(pct(W.D.skills.salamander.spirit!.hold));
+  if (C.bond && name === B.passives[0]) out.百分比.push(pct(W.D.skills.salamander.spirit!.hold), pct(W.D.skills.stoneGolem.spirit!.hold));
   if (C.bond && name === B.passives[1]) { out.倍数.push(num(C.bond.sweep)); out.百分比.push(pct(C.bond.up)); out.秒.push(num(W.D.moves.mage.spirits.active)); }
   if (C.past && name === B.passives[0]) { out.秒.push(num(C.past.after)); out.百分比.push(pct(C.past.mult)); } // 旧我 (BACKLOG 254)
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));

@@ -562,6 +562,27 @@
     "armor": false, "inv": [0, 0.2], "mp": 10, "cd": 3, "dur": 0.3, "cancel": 0.2,
     "trade": {"t": 0.1, "from": 0.04, "half": 14, "top": 60, "mult": 2, "knock": 60, "stun": 0.45, "stop": 0.07, "heavy": true}
   },
+  "thunderbird": {
+    "name": "雷鸟", "desc": "召一只雷鸟，在天上跟着你。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct", "pct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.4, "cancel": 0.3,
+    "spirit": {"kind": "bird", "t": 0.16, "ahead": 10, "life": 12, "speed": 240, "every": 0.5, "wind": 0.1, "stand": 4, "reach": 90, "deep": 60, "top": 400, "leap": 0.14, "hold": 0.15, "row": 12, "behind": 18, "high": 40, "blows": 3,
+      "hit": {"mult": 0.45, "pct": 0.015, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
+    "bot": {"to": 260}
+  },
+  "stoneGolem": {
+    "name": "石魔像", "abbr": "石像", "desc": "立一尊石魔像，它不跟着你走。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "cyrus"}, "lv": 25, "type": "mag", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 60, "cd": 16, "dur": 0.6, "cancel": 0.5,
+    "spirit": {"kind": "golem", "t": 0.36, "ahead": 34, "life": 12, "speed": 1, "every": 2, "wind": 0.3, "stand": 0, "reach": 50, "deep": 17.5, "top": 60, "hold": 0.25, "row": 0, "behind": 0, "fall": 0.1,
+      "land": {"r": 60, "yScale": 0.35, "top": 60, "mult": 2.4, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.07, "heavy": true},
+      "hit": {"mult": 1.4, "knock": 50, "stun": 0.35, "stop": 0, "flash": 0.05}},
+    "bot": {"to": 90}
+  },
+  "chord": {
+    "name": "共鸣爆发", "abbr": "绷断", "desc": "所有的线一起绷断。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "victor"}, "lv": 30, "type": "mag", "ways": ["direct"],
+    "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
+    "chord": {"t": 0.2, "more": 0.4, "again": 1.5, "off": 1.5, "top": 60, "mult": 2.4, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
+    "bot": {"crowd": 2}
+  },
   "halt": {
     "name": "时停", "desc": "身前的敌人停住，伤害先记账。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"master": "cyrus"}, "lv": 20, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 20, "cd": 5, "dur": 0.36, "cancel": 0.24,

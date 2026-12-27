@@ -1,12 +1,12 @@
 // The 精灵 (BACKLOG 250, docs/ART.md 精灵; the rules: logic/spirits.ts): a plump 火蜥蜴 low on the floor, flames along its back and at its
 // tail; a half-grown 冰狼, ears too big, its coat of ice shards blown back. Each one picture a frame through render/figure.ts, so ten of them
 // cost the canvas little. No status outline: nothing strikes them. Over the hero, or a pile on a boss: render/clearView.ts's rules.
-import { SPIT, spiritsOut, type Spirit } from '../logic/spirits';
+import { SLAM, SPIT, spiritsOut, type Spirit } from '../logic/spirits';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { stepBack } from './clearView';
-import { figure, INK_LINE, WARM_LINE, type Frame } from './figure';
+import { figure, INK_LINE, tone, WARM_LINE, type Frame, type Ramp } from './figure';
 import { ell, g, px } from './gfx';
 import { solidity } from './summons';
 
@@ -14,7 +14,10 @@ const COAL = '#6b3a3c', BACK = '#4a2a33', WINE = '#94403c', WINE_LT = '#c4684a',
 const FUR = '#9aa3b4', FUR_LT = '#c5ccd8', FUR_DK = '#6b7488', ICE = '#bcd7ff', ICE_DK = '#7fa3dc', FROST = '#eef5ff', DARK = '#1b1720';
 const FRAME: Frame = { w: 56, h: 44, ox: 28, oy: 36 };
 /** How wide and high each is drawn (render/clearView.ts crowd). */
-const SIZE: Record<Spirit['M']['kind'], readonly [number, number]> = { salamander: [24, 14], wolf: [28, 20] };
+const SIZE: Record<Spirit['M']['kind'], readonly [number, number]> = { salamander: [24, 14], wolf: [28, 20], bird: [24, 14], golem: [38, 40] };
+/** Room for a 石魔像 with its fists over its head. */
+const BIG: Frame = { w: 80, h: 84, ox: 40, oy: 72 };
+const CORN = '#e6d98a', CORN_LT = '#fff3b8', CORN_DK = '#a8915a', INDIGO = '#2b2f63', STONE: Ramp = ['#a9a5b0', '#7c7885', '#504c5c'], MOSS = '#5f7f4a', LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8';
 export const spiritSize = (q: Spirit): readonly [number, number] => SIZE[q.M.kind];
 /** From the back row to the front, for render/scene.ts to put between the actors. */
 export const spiritRows = (): Spirit[] => [...spiritsOut()].sort((a, b) => a.y - b.y);
@@ -42,6 +45,30 @@ function wolf(q: Spirit, crouch: number, leap: boolean): void {
   for (const [x, c] of [[3, FUR_DK], [8, FUR_LT]] as const) { px(x - 1, -23 + h, 2, 3, c); px(x - 1, -20 + h, 4, 3, c); px(x, -17 + h, 5, 3, c); px(x + 1, -19 + h, 1, 3, ICE); } // two wide pointed ears, too big for it, tipped back
   px(11, -13 + h, 1, 2, ICE_DK); px(1, -10 + y, 2, 2, GOLD); px(1, -10 + y, 1, 1, STAR); // an eye; the light it has on loan
 }
+/** 雷鸟, 24 px from wing to wing: a round little body, wings bent like lightning, three feathers up on its head. `back`: wings drawn up before the dive. */
+function bird(q: Spirit, back: number): void {
+  const f = back ? 1 : Math.sin(game.atime * 13 + q.cast), up = Math.round(f * 5);
+  for (const s of [-1, 1]) { const c = s < 0 ? CORN_DK : CORN, at = (x: number, w: number): number => (s < 0 ? -x - w : x); px(at(3, 4), -8 - (up >> 1), 4, 3, c); px(at(6, 3), -10 - up, 3, 4, c); px(at(8, 3), -7 - up, 3, 3, c); px(at(10, 3), -10 - Math.round(up * 1.5), 3, 4, INDIGO); px(at(6, 3), -11 - up, 3, 1, CORN_LT); } // each wing up, down and up again, like lightning
+  px(-9, -5, 4, 2, CORN_DK); px(-11, -4, 3, 2, INDIGO); ell(0, -6, 5, 4.6, CORN); px(-3, -3, 7, 2, CORN_LT); px(-4, -10, 6, 1, CORN_LT);
+  for (const [x, h] of [[-2, 4], [1, 5], [4, 4]] as const) { px(x, -11 - h, 1, h + 1, CORN); px(x, -12 - h, 1, 2, INDIGO); }
+  px(2, -8, 2, 2, DARK); px(2, -8, 1, 1, STAR); px(5, -6, 3, 2, LAMP); px(-1, -6, 2, 2, GOLD); px(-1, -6, 1, 1, STAR);
+}
+/** A dive: the whole bird one jagged bolt, from where it was to where it is. */
+function dive(q: Spirit, u: number, cam: number): void {
+  const A = q.act!, x0 = A.from.x - cam, y0 = A.from.y - A.from.z - 6, x1 = q.x - cam, y1 = q.y - q.z - 4, a = g.globalAlpha; g.lineJoin = 'miter';
+  for (const [w, c, k] of [[5, INDIGO, 0.6], [3, CORN, 1], [1, STAR, 1]] as const) { g.globalAlpha = a * k * (0.5 + 0.5 * u); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i < 5; i++) { const v = i / 5; g.lineTo(Math.round(x0 + (x1 - x0) * v + (i % 2 ? 6 : -6)), Math.round(y0 + (y1 - y0) * v + (i % 2 ? 3 : -3))); } g.lineTo(x1, y1); g.stroke(); } g.globalAlpha = a;
+}
+/** 石魔像, 40 px high: boundary stones piled up, no neck, fists bigger than its head. `lift` 0 to 1: the fists over its head; `down`: on the floor in front, hard; `sq`: how far it has come together, 0 to 1. */
+function golem(lift: number, down: number, sq: number): void {
+  const b = Math.round(Math.sin(game.atime * 2) * 0.6 + down * 4), off = (i: number): number => Math.round((1 - sq) * (6 + i * 7)), glow = 0.5 + 0.5 * Math.sin(game.atime * 3) + lift + down;
+  const arm = (x: number, far: boolean): void => { const y = Math.round(-9 - lift * 42), X = Math.round(x + (far ? 2 : 0) * lift + down * 4 - lift * x * 0.25), c: Ramp = far ? [STONE[1], STONE[2], '#3a3746'] : STONE; if (sq < 0.7) return; const top = -27 + b; tone(X - 3 + (x > 0 ? -2 : 2), Math.min(top, y + 6), 6, Math.max(6, Math.abs(y - top)), c); tone(X - 7, y - 3, 14, 12, c); px(X - 4, y + 5, 2, 3, STONE[2]); px(X + 1, y + 5, 2, 3, STONE[2]); if (!far) px(X - 7, y - 3, 8, 2, MOSS); };
+  arm(-15, true);
+  tone(-9, -8, 8, 8, STONE); tone(2, -8, 8, 8, STONE); // two blocks to stand on
+  tone(-11, -20 + b - off(1), 22, 13, STONE); tone(-13, -32 + b - off(2), 27, 13, STONE); px(-13, -32 + b - off(2), 10, 2, MOSS); px(-12, -30 + b - off(2), 4, 2, MOSS); px(5, -9 + b - off(1), 5, 2, MOSS);
+  tone(-3, -40 + b - off(3), 13, 9, STONE); px(-3, -40 + b - off(3), 7, 2, MOSS); px(3, -36 + b - off(3), 2, 2, LEAF_LT); px(7, -36 + b - off(3), 2, 2, LEAF_LT); // its head, straight on its shoulders
+  if (sq > 0.8) { const c = glow > 1 ? LEAF_LT : LEAF; px(1, -30 + b, 2, 4, c); px(-1, -27 + b, 2, 4, c); px(1, -24 + b, 2, 5, c); px(3, -20 + b, 2, 4, LEAF); px(0, -26 + b, 2, 2, GOLD); px(0, -26 + b, 1, 1, STAR); } // the crack, and the light it has on loan
+  arm(16, false);
+}
 /** The fire it spits: lumps of flame over all that it burns. */
 function fire(q: Spirit, u: number): void {
   const far = q.M.reach * q.big, a = g.globalAlpha; g.globalAlpha = a * (u > 0.6 ? (1 - u) / 0.4 : 1);
@@ -61,6 +88,8 @@ export function drawSpirit(q: Spirit, cam: number, back = false): void {
   g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, stepBack(q, back)) * (q.left < 1.5 && Math.floor(q.left * 8) % 2 ? 0.55 : 1); // its last second and a half: it flickers
   g.save(); g.translate(x, Math.round(q.y - q.z)); g.scale(q.face * q.big, q.big * rise);
   if (q.M.kind === 'salamander') { const f = Math.floor(game.atime * 8 + q.cast) % 2, o = g.globalAlpha; for (const [r, k] of [[19 + f, 0.1], [13, 0.14], [8, 0.16]] as const) { g.globalAlpha = o * k * (1 + w); ell(-1, 0, r, r * 0.3, FIRE); } g.globalAlpha = o; } // its own fire lights the floor about it, so it reads on a dark one
+  if (q.M.kind === 'golem') { const up = q.fall ? 1 : on ? 0 : w, v = on ? clamp((A!.t - wind) / SLAM, 0, 1) : 1, sq = clamp(q.t / 0.24, 0, 1); g.scale(1, 1 / rise); figure(q, () => golem(up, on ? 1 - v * v : 0, sq), INK_LINE, BIG); g.restore(); g.globalAlpha = a; return; }
+  if (q.M.kind === 'bird') { if (!on) figure(q, () => bird(q, A ? w : 0), INK_LINE, FRAME); g.restore(); if (on) dive(q, clamp((A!.t - wind) / q.M.leap!, 0, 1), cam); g.globalAlpha = a; return; }
   if (q.M.kind === 'wolf') figure(q, () => wolf(q, on ? 0 : w, on), INK_LINE, FRAME); else { figure(q, () => salamander(q, on ? 0 : w), WARM_LINE, FRAME); if (on) { g.scale(1 / q.big, 1 / q.big); fire(q, clamp((A!.t - wind) / SPIT, 0, 1)); } }
   g.restore(); g.globalAlpha = a;
 }
