@@ -20,6 +20,7 @@ const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   const wand = look === 'mage' || look === 'element' || look === 'summon' || look === 'chrono', robe = look === 'chrono' ? CLOAK : ROBE;
+  if (look === 'chrono' && !ink) chronoFace(); // behind him (BACKLOG 254)
   bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : wand ? robe : DRESS[look].coat);
   // 魔法师: the big hood lying back round the neck, its lining dark; two silver stars on the robe
   if (wand) { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: robe[0], b: robe[1], c: robe[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
@@ -67,7 +68,6 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   }
   if (look === 'pistol') for (const [x, r] of [[4, ['RR...', 'RrRR.', 'rrrrq', 'rrrqq', '.qqq.']], [15, ['...RR', '.RRrr', 'Rrrrq', 'rrrqq', '.qqq.']]] as const) bitmap(x, 15, r, { R: CAPE[0], r: CAPE[1], q: CAPE[2] });
   if (look === 'summon') summonFace(); // (BACKLOG 253)
-  if (look === 'chrono') chronoFace(); // (BACKLOG 254)
   // 元素师 (BACKLOG 252): three small lights about the head, fire, ice, thunder
   if (look === 'element') { bitmap(1, 5, ['.f.', 'fF.', 'fFf', '.f.'], { f: '#ff8a2a', F: '#ffd36b' }); bitmap(20, 3, ['..i..', '.iWi.', 'iWWWi', '.iWi.', '..i..'].map((l) => l.slice(0, 4)), { i: '#bcd7ff', W: '#ffffff' }); bitmap(18, 0, ['.tt', 'tt.', 'ttt', '.t.'], { t: '#e6d98a' }); }
   if (look === 'blood') px(18, 19, 2, 1, WINE);

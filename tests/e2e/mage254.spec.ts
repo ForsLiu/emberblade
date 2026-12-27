@@ -28,7 +28,7 @@ test('d: a well and a cut done again by his 旧我, then 时停, a book and its 
   await page.click('#dkToggle'); await idle(page); await ready(mid.x - 120, mid.y); await shot(page, `h.state === 'idle'`, 'idle');
   await key('gravity'); await shot(page, `h.mkey === 'gravity' && h.mt > 0.2`, 'well'); await idle(page); await key('slit'); await expect.poll(() => page.evaluate(() => window.__game.state().pasts.length)).toBe(2); await idle(page);
   await page.keyboard.down('ArrowDown'); await page.waitForTimeout(450); await page.keyboard.up('ArrowDown'); await shot(page, `s.pasts.length === 2 && s.pasts[0].left > 0.1`, 'wait');
-  await shot(page, `s.pasts.some((q) => q.key === 'gravity' && q.left < -0.05)`, 'again'); await shot(page, `s.pasts.some((q) => q.key === 'slit' && q.left < -0.32)`, 'cut'); await expect.poll(() => page.evaluate(() => window.__game.stats().branch.pasts)).toBe(2);
+  await shot(page, `s.pasts.some((q) => q.key === 'gravity' && q.left < -0.05)`, 'again'); await shot(page, `s.pasts.some((q) => q.key === 'slit' && q.left < -0.32)`, 'cut'); await expect.poll(() => page.evaluate(() => window.__game.stats().branch.echoes)).toBe(2);
   expect(await page.evaluate(() => (Object.values(window.__game.stats().moves as Record<string, { dmg: number; name: string }>)).find((q) => q.name === '旧我')!.dmg)).toBeGreaterThan(0);
   // 时停
   await idle(page); await page.waitForTimeout(500); await ready(mid.x - 70, mid.y); await key('halt'); await shot(page, `h.mkey === 'halt' && h.mt > 0.13`, 'halt'); await key('gust'); await shot(page, `s.books.some((q) => q.sum > 0 && q.stop > 0) && h.mt > 0.2`, 'held'); await idle(page);

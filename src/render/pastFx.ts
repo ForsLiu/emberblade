@@ -12,6 +12,7 @@ import { drawTo, g, px, setShades, shadesNow } from './gfx';
 import { HERO_FRAME } from './figure';
 import { drawHero } from './heroSprite';
 import { wave } from './staffMarks';
+import { withoutGlass } from './chronoOutfit';
 
 const IVORY = '#efe3c8', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a', GOLD = '#ffd36b';
 /** How many are drawn at most, the nearest (what they do is done all the same). */
@@ -52,15 +53,24 @@ function rayAgain(q: Past, cam: number): void {
   const m = q.move.multi; if (!q.move.moveY || !m || game.atime < q.fire || game.atime > q.last + 0.08) return; const a = g.globalAlpha, x0 = q.x + q.face * 27 - cam, x1 = q.x + q.face * m.box[1] - cam;
   for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.45], [1, '#fffaf0', 0.8]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, q.y - 20); g.lineTo(x1, q.y - 5); g.stroke(); } g.globalAlpha = a;
 }
+/** So near one another two would be one heap, px. */
+const CLOSE = 26;
+/** The moment he strikes: a ring of ivory thrown out along the floor, short rays round him. */
+function flare(x: number, y: number, u: number, a: number): void {
+  const k = 1 - u * u; g.globalAlpha = a * k; g.strokeStyle = IVORY; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 9 + 20 * u, 3.6 + 7 * u, 0, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4 + 0.39, r = 21 + 12 * u; px(x + Math.cos(q) * r - 1, y - 19 + Math.sin(q) * r - 1, 3, 3, i % 2 ? GOLD : IVORY); }
+}
 /** Behind everybody (render/scene.ts). */
 export function drawPasts(cam: number): void {
   const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime;
   for (const q of l) {
     const x = Math.round(q.x - cam), y = Math.round(q.y - q.z); if (x < -80 || x > VW + 80) continue; const k = bodyOf(q, h), t = now - q.fire, gone = clamp((now - q.last - 0.1) / (FADE - 0.1), 0, 1);
     if (!gone) dial(x, Math.round(q.y), clamp((now - q.born) / (q.fire - q.born), 0, 1), a);
+    // several on one spot would be one grey heap: the next to strike is drawn, of the others the clock
+    if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && o.fire < q.fire && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
     if (t < -q.mt0) { g.globalAlpha = a * 0.5 * clamp((now - q.born) / 0.12, 0, 1); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const back = t >= 0 && t < 0.1; g.globalAlpha = a * (back ? 0.85 : 0.5) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x, y, undefined, undefined, true)); g.restore();
+    const back = t >= 0 && t < 0.18; if (t >= 0 && t < 0.26) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.9 : 0.5) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x, y, undefined, undefined, true)); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }
@@ -73,12 +83,12 @@ export function drawStillDust(m: Mon, sx: number, sy: number): void {
 
 /** Where he was a moment ago, for the two of himself behind him on the move. */
 const trail: { x: number; y: number; face: number; at: number }[] = [];
-const LAG = [[0.2, 0.15], [0.1, 0.3]] as const;
+const LAG = [[0.2, 0.1], [0.1, 0.2]] as const;
 /** An 奇术师 walking or running: two of himself behind him, faded, the farther the paler. Before he is drawn. */
 export function drawWake(h: Hero, sx: number, sy: number): void {
   const now = game.atime; while (trail.length && (trail[0].at > now || now - trail[0].at > 0.3)) trail.shift(); if (trail.at(-1)?.at !== now) trail.push({ x: h.x, y: h.y, face: h.face, at: now });
   if (h.state !== 'walk' && h.state !== 'run') return; const a = g.globalAlpha;
-  for (const [lag, k] of LAG) { const q = trail.find((p) => now - p.at <= lag + 1e-6); if (!q || q.face !== h.face || Math.abs(q.x - h.x) > 60 || Math.abs(q.x - h.x) + Math.abs(q.y - h.y) < 4) continue; g.globalAlpha = a * k; shaded(FADED, () => drawHero(h, Math.round(sx + q.x - h.x), Math.round(sy + q.y - h.y), undefined, undefined, true)); } g.globalAlpha = a;
+  for (const [lag, k] of LAG) { const q = trail.find((p) => now - p.at <= lag + 1e-6); if (!q || q.face !== h.face || Math.abs(q.x - h.x) > 60 || Math.abs(q.x - h.x) + Math.abs(q.y - h.y) < 4) continue; g.globalAlpha = a * k; withoutGlass(() => shaded(FADED, () => drawHero(h, Math.round(sx + q.x - h.x), Math.round(sy + q.y - h.y), undefined, undefined, true))); } g.globalAlpha = a;
 }
 /** The picture cut by his 空间切割: solid, its edges and stars ivory. */
 export const faded = (p: { past?: true }, f: () => void): void => { if (p.past) shaded(FADED, f); else f(); };

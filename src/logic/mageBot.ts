@@ -11,6 +11,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { inert, ROOM } from './consts';
 import { breakable } from './combat';
+import { tierOf } from './afflict';
 import { mage } from './crystal';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
@@ -71,13 +72,13 @@ function elementPick(h: Hero): SkillKey | null | undefined {
 }
 /** 奇术师 (BACKLOG 254, SPEC M9 自动战斗): a well, the cut into it, then 时停 over whoever is there, a boss or two and more, with something at hand to put in the book. */
 function chronoPick(h: Hero): SkillKey | null {
-  const S = W.D.skills; if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity'; if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
+  const S = W.D.skills; if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity'; if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, S.slit.slit!.box[2] as number)) return 'slit';
   if (!ready(h, 'halt')) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= S.halt.bot!.to && Math.abs(e.y - h.y) <= (S.halt.halt!.box[2] as number));
-  return on.length > 1 || on.some((e) => e.kind === 'boss' || e.kind === 'post' || e.maxHp > h.maxHp * 2) ? 'halt' : null;
+  return on.length > 1 || on.some((e) => tierOf(e) !== 'mob') ? 'halt' : null;
 }
 /** The book open: settled once it is nearly full, or when a boss in it winds up something a heavy blow breaks off. */
 function settles(): void {
-  const l = booksNow(); if (l.length && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.moves.mage.bot.lead * 2) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
+  const l = booksNow(); if (l.length && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.skills.halt.bot!.wind) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
 }
 const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null : null);
 type BondBot = NonNullable<ReturnType<typeof bondBot>>;
@@ -136,8 +137,8 @@ function wants(key: object): boolean { let y = chosen.get(key); if (y === undefi
 export const slipRoom = (b: Mon): boolean => !!cfg() && !!winds.get(b) && chosen.get(winds.get(b)!.key) === true;
 /** One step: 'go' — it stands ready for a blow it means to go through, or has just set off; 'wait' — one is on its way, it fights on where it is; null: none. */
 export function mageSlips(h: Hero, boss: Mon | undefined, act: Act): 'go' | 'wait' | null {
-  const B = cfg(); if (!B || h.z > 0 || (h.backCd > B.lead && !ready(h, 'blink'))) return null;
-  settles(); const c = coming(h, boss).filter((q) => wants(q.key)).sort((a, b) => a.left - b.left)[0]; if (!c) return null;
+  const B = cfg(); if (B) settles(); if (!B || h.z > 0 || (h.backCd > B.lead && !ready(h, 'blink'))) return null;
+  const c = coming(h, boss).filter((q) => wants(q.key)).sort((a, b) => a.left - b.left)[0]; if (!c) return null;
   if (c.left > B.still) return 'wait';
   if (c.left > B.lead) return 'go';
   const dir = Math.sign(c.from - h.x) || h.face, wall = h.x + dir * B.wall < 30 || h.x + dir * B.wall > ROOM.w - 30;
@@ -152,6 +153,8 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > ((save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand) ? dx : 0, dy, edge > B.far); return true; }
   const stand = (save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand, gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }
   const k = free && h.face === dir ? magePick(h) : null; if (k) { act(k, dir); return true; } // BACKLOG 249
+  // 奇术师 (BACKLOG 254): the well thrown and nothing more to put into it, he goes `out` px farther off, never with his back to a wall
+  const out = save.branch && W.D.branches[save.branch].bot?.out; if (out && t.kind !== 'boss' && edge < stand + out && W.projs.some((p) => p.k === 'pit' && !p.past && !p.dead) && h.x - dir * out > 24 && h.x - dir * out < ROOM.w - 24) { steer(-dx, 0, true); return true; }
   const bond = bondBot(); if (bond && heldShare() > 0) {
     if (game.atime - ground.at >= bond.side || ground.at > game.atime) ground = { side: Math.sign(dx) || h.face, at: game.atime };
     const x = t.x + ground.side * (t.w / 2 + bond.off); if ((h.x - t.x) * ground.side < t.w / 2 + bond.off / 2 && x > 24 && x < ROOM.w - 24) { steer(x - h.x, 0, true); weave(h, dy); return true; }

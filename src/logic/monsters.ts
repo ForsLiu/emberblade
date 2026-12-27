@@ -116,8 +116,8 @@ export function updateMon(e: Mon, dt: number): void {
   const f = AI[e.kind]; if (f) f(e, kdt);
 }
 
-/** Not pushed by the crowd: the boss, the training post and the 修炼场 posts. */
-const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post';
+/** Not pushed by the crowd: whoever 时停 holds (BACKLOG 254), the boss, the training post and the 修炼场 posts. */
+const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post' || halted(e);
 /** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
 export function separate(): void {
   const ents = W.ents;

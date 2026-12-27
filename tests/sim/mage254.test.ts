@@ -22,20 +22,20 @@ const step = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
 function run(seed: number): void { hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave('mage'), { started: true, lv: 20, branch: 'chrono', cleared: 5 }); save.bag[0].id = W.D.equipment.findIndex((q) => q.cls === 'mage' && q.lv === 20 && q.tier === 2); fixSave(); fixSeed(seed); resetRun(); bot.guard = true; W.ents = []; }
 const foes = (...xs: number[]): void => { for (const x of xs) { const m = makeMon('skeleton', x, 230); m.inv = 0; m.hp = m.maxHp = 2e5; go(m, 'idle'); W.ents.push(m); } };
 afterEach(() => { setBot(false); endDojo(); fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null }); inp.held.atk = false; W.D = clone(DEFAULT_DATA); game.mode = 'title'; });
-const told = (what: string): void => { const s = runStats(), b = s.branch; console.log(`[254] ${what}: 旧我 ${b.pasts}, 结账 ${b.settles} (${(b.settled / Math.max(1, s.dmgDealt) * 100).toFixed(0)}%), ${Object.entries(s.moves).filter(([, m]) => m.share > 0.02).map(([k, m]) => `${k} ${(m.share * 100).toFixed(0)}%`).join(' ')}, 每秒 ${(s.dmgDealt / 60).toFixed(0)}, 打断 ${s.bossInterrupts}`); };
+const told = (what: string): void => { const s = runStats(), b = s.branch; console.log(`[254] ${what}: 旧我 ${b.echoes}, 结账 ${b.settles} (${(b.settleDmg / Math.max(1, s.dmgDealt) * 100).toFixed(0)}%), ${Object.entries(s.moves).filter(([, m]) => m.share > 0.02).map(([k, m]) => `${k} ${(m.share * 100).toFixed(0)}%`).join(' ')}, 每秒 ${(s.dmgDealt / 60).toFixed(0)}, 打断 ${s.bossInterrupts}`); };
 
 describe('the bots play the 奇术师', () => {
   it.each(['walk', 'fast'] as const)('%s: on a pack 旧我 do their skill again and strike, books are settled', (style) => {
     run(4); foes(430, 470, 520, 560); setBot(true, style); step(60 * 60); told(`${style}, 4`); const s = runStats();
-    expect(s.branch.pasts).toBeGreaterThan(12); expect(s.branch.settles).toBeGreaterThan(6); expect(s.moves[pastName()].share).toBeGreaterThan(0.05);
+    expect(s.branch.echoes).toBeGreaterThan(12); expect(s.branch.settles).toBeGreaterThan(6); expect(s.moves[pastName()].share).toBeGreaterThan(0.05);
   });
   it('a boss alone; a new room: nothing is left of either', () => {
     run(5); const e = makeMon('boss', 560, 222, 'hawk'); e.state = 'idle'; e.inv = 0; e.hp = e.maxHp = 2e6; e.lv = 1; W.ents.push(e); game.boss = e; setBot(true, 'walk'); step(60 * 60); told('老霍克'); const s = runStats();
-    expect(s.branch.pasts).toBeGreaterThan(8); expect(s.branch.settles).toBeGreaterThan(3); expect(s.bossInterrupts).toBeGreaterThan(0); enterRoom(1); expect(pastsNow()).toEqual([]); expect(booksNow()).toEqual([]); step(120);
+    expect(s.branch.echoes).toBeGreaterThan(8); expect(s.branch.settles).toBeGreaterThan(3); expect(s.bossInterrupts).toBeGreaterThan(0); enterRoom(1); expect(pastsNow()).toEqual([]); expect(booksNow()).toEqual([]); step(120);
   });
   it('修炼场, 学会全部技能: after his sequence every skill in it was used and has a damage row, 旧我 one of its own', () => {
     hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); fixSeed(100); startDojo('town', true); setClass('mage'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('chrono'); setHeroSw({ noCd: false, infMp: true });
     const seq = DEFAULT_DATA.dojo.seq.chrono.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 60 * 360 && !out; i++) tick(STEP);
-    for (const k of new Set(seq.filter((s) => s !== 'atk'))) { expect(runStats().moves[k]?.uses ?? 0, k).toBeGreaterThan(0); expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); } expect(out!.moves[pastName()]?.dmg ?? 0).toBeGreaterThan(0);
+    for (const k of new Set(seq.filter((s) => s !== 'atk'))) { expect(runStats().moves[k]?.uses ?? 0, k).toBeGreaterThan(0); if (k !== 'halt') expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); } expect(out!.moves['结账']?.dmg ?? 0).toBeGreaterThan(0); expect(out!.moves[pastName()]?.dmg ?? 0).toBeGreaterThan(0);
   });
 });

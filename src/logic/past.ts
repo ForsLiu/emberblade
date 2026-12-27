@@ -53,12 +53,14 @@ export function pastThrow(h: Hero, p: Thrown): void {
   if (own.k === 'star') own.S = weaker(own.S, k); else if (own.k === 'slit') own.L = weaker(own.L, k); else own.P = { ...own.P, hit: weaker(own.P.hit, k), blast: weaker(own.P.blast, k) };
   later(h, () => { W.projs.push({ ...own }); });
 }
+/** The hero's own of cast `cast` came to nothing (空间切割, struck before it split): so does his. */
+export function pastBroken(cast: number): void { S.all = S.all.filter((q) => q.cast !== cast); }
 /** `f` is a blow of his: not of the hero's own hand (whom he fights, whom the 精灵 go for, stay as they are), its numbers run into one. */
 export const byHim = <T>(f: () => T): T => striking(() => mergedFrom(pastName(), f));
 
 /** Each step (game time; logic/hero.ts). */
 export function pastTick(h: Hero): void {
   if (!S.all.length) return; if (h.dead) { resetPast(); return; }
-  for (const q of S.all) while (q.deeds.length && game.atime >= q.deeds[0].at - 1e-9) { const d = q.deeds.shift()!; if (d.at === q.fire) { branchTally.pasts++; sfx('past'); } q.y = d.y; d.run(q); }
+  for (const q of S.all) while (q.deeds.length && game.atime >= q.deeds[0].at - 1e-9) { const d = q.deeds.shift()!; if (d.at === q.fire) { branchTally.echoes++; sfx('past'); } q.y = d.y; d.run(q); }
   S.all = S.all.filter((q) => q.deeds.length || game.atime < q.last + FADE);
 }

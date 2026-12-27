@@ -14,7 +14,7 @@ import { bigOf } from './pace';
 import { inEllipse } from './zones';
 import { tierOf } from './afflict';
 import { statusOf } from './status';
-import { byHim, pastThrow } from './past';
+import { byHim, pastBroken, pastThrow } from './past';
 import { halted } from './ledger';
 import type { Box, MoveSpec, PitSpec } from './data';
 import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
@@ -102,7 +102,7 @@ const BROKEN = ['hurt', 'air', 'down', 'dead'];
 export function updateSlit(p: SlitProj): void {
   const h = W.hero, L = p.L; if (!h) return;
   if (p.split) { if (p.t >= L.after + SPLIT) p.dead = true; return; }
-  if (h.dead || (!p.past && BROKEN.includes(h.state))) { p.dead = true; for (let i = 0; i < 8; i++) burst(p.x + p.face * rnd(p.box[0], p.box[1]), p.y, p.z + 22, 1, TIME, 30, 0.3, 1); return; }
+  if (h.dead || (!p.past && BROKEN.includes(h.state))) { p.dead = true; pastBroken(p.cast); for (let i = 0; i < 8; i++) burst(p.x + p.face * rnd(p.box[0], p.box[1]), p.y, p.z + 22, 1, TIME, 30, 0.3, 1); return; }
   if (p.t < L.after) return;
   p.split = true; if (!p.past) shake(3); sfx('slitOpen', { past: p.past }); const b = p.box, lo = p.x + p.face * b[0], hi = p.x + p.face * b[1];
   dbgPush(Math.min(lo, hi), Math.max(lo, hi), p.y, b[2], b[3], b[4], 0, 0.16);

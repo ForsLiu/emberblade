@@ -65,7 +65,7 @@ import { spiritMove, spiritTick } from './spirits';
 import { reactTick } from './reaction';
 import { bondTick, mpCap, tradeMove } from './bond';
 import { pastHit, pastTick } from './past';
-import { booked, callIn, haltMove, ledgerTick } from './ledger';
+import { booked, callIn, calls, haltMove, ledgerTick } from './ledger';
 import { crystalSpend, mage, slipTick } from './crystal';
 import { barrageMove } from './barrage';
 import { shellAgain } from './cannonGear';
@@ -239,7 +239,7 @@ export function updateHero(h: Hero, dt: number): void {
     else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) panelAgain(); return; }
   }
   // 时停 pressed again while a book is open (BACKLOG 254): settled there and then, whatever he is at unless struck
-  if (booked() && !STRUCK.includes(h.state) && inp.buf && isSkillKey(inp.buf) && skillSpec(inp.buf)?.halt && game.atime - inp.bufT < BUF_T) { inp.buf = null; callIn(h); }
+  if (booked() && !STRUCK.includes(h.state) && inp.buf && isSkillKey(inp.buf) && skillSpec(inp.buf)?.halt && game.atime - inp.bufT < BUF_T) { if (calls(inp.bufT)) callIn(h); inp.buf = null; }
   for (const k of armPresses(h)) trySkill(h, k); // 天降重装's arms, whatever the hero is at (BACKLOG 217)
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
