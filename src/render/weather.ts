@@ -12,8 +12,11 @@ import { g, px } from './gfx';
 const ICE = MARK_COL.ice, ICE_DK = '#7fa3dc', FROST = '#eef5ff', THUNDER = MARK_COL.thunder, STAR = '#fff6d8', FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b';
 const CLOUD = ['#3f3b49', '#565162', '#77728a'] as const;
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 91.7 + s * 47.3) * 43758.5453; return v - Math.floor(v); };
-const line = (pts: readonly (readonly [number, number])[], w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
-const shape = (pts: readonly (readonly [number, number])[], c: string): void => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+type Pts = readonly (readonly [number, number])[];
+/** One path a call: a wall is many small shapes, the canvas is asked once for each. */
+const path = (pts: Pts): Path2D => { const q = new Path2D(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); return q; };
+const line = (pts: Pts, w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.stroke(path(pts)); };
+const shape = (pts: Pts, c: string): void => { const q = path(pts); q.closePath(); g.fillStyle = c; g.fill(q); };
 
 // ---- 冰墙
 /** How many pillars of ice there are from the back of the room to the front. */
