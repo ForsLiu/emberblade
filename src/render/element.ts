@@ -5,7 +5,7 @@ import { clamp } from '../logic/util';
 import type { BallProj, DartProj } from '../logic/types';
 import { g, px } from './gfx';
 
-const FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', SMOKE = '#3b3340', CHAR = '#1c1416', ICE = '#bcd7ff', ICE_DK = '#7fa3dc', FROST = '#eef5ff';
+const FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', SMOKE = '#6a5f6c', CHAR = '#1c1416', ICE = '#bcd7ff', ICE_DK = '#7fa3dc', FROST = '#eef5ff';
 /** A disc of whole pixels. */
 function disc(x: number, y: number, r: number, c: string): void { for (let v = -Math.floor(r); v <= Math.floor(r); v++) { const u = Math.round(Math.sqrt(Math.max(0, r * r - v * v))); if (u) px(x - u, y + v, u * 2, 1, c); } }
 
@@ -26,7 +26,9 @@ export function drawScorch(p: BallProj, cam: number): void {
 }
 /** 冰锥, one of three: long, see-through, frost at its tail; a piece shorter for each it went through. */
 export function drawDart(p: DartProj, cam: number): void {
-  const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, f = p.face, l = Math.max(9, 20 - p.hit.size * 3), at = (d: number, w: number): number => (f > 0 ? x - d - w : x + d);
+  const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, f = p.face, l = Math.max(13, 24 - p.hit.size * 3), at = (d: number, w: number): number => (f > 0 ? x - d - w : x + d);
   g.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) px(at(l + 2 + i * 5, 3), y - 1 + ((i + Math.floor(p.t * 20)) % 3) - 1, 3 - (i >> 1), 1, i % 2 ? ICE : FROST);
-  g.globalAlpha = a * 0.8; px(at(4, l - 4), y - 2, l - 4, 5, ICE_DK); px(at(2, l - 3), y - 1, l - 3, 3, ICE); g.globalAlpha = a; px(at(0, l - 1), y, l - 1, 1, FROST); px(at(l - 4, 2), y - 1, 2, 1, FROST);
+  // a cone: broad and broken off behind, running out to a point; each `d` px back from the tip
+  for (let d = 0; d < l; d++) { const w = Math.min(7, 1 + 2 * Math.floor(d / 4)), t = w >> 1; g.globalAlpha = a * 0.85; px(at(d, 1), y - t, 1, w, ICE_DK); if (w > 2) px(at(d, 1), y - t, 1, w - 2, ICE); g.globalAlpha = a; px(at(d, 1), y - (t >> 1), 1, 1, FROST); }
+  g.globalAlpha = a * 0.85; px(at(l, 2), y - 3, 2, 2, ICE); px(at(l, 3), y + 1, 3, 2, ICE_DK); g.globalAlpha = a;
 }

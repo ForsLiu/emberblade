@@ -37,9 +37,9 @@ function wolf(q: Spirit, crouch: number, leap: boolean): void {
   else for (const [x, k, c] of [[-8, 0, FUR_DK], [-5, 2, FUR], [3, 2, FUR_DK], [6, 0, FUR]] as const) { const a = !go ? 0 : s === k ? 3 : s === (k + 2) % 4 ? -3 : 0; px(x + a, -6 + d, 2, 6 - d, c); px(x + a, -1, 3, 1, ICE); }
   const w = Math.round(t); px(-15, -10 + y + w, 7, 4, FUR); px(-16, -9 + y + w, 3, 3, ICE); px(-14, -11 + y + w, 5, 2, ICE_DK); px(-11, -11 + y, 4, 4, FUR); // the tail
   px(-9, -12 + y, 16, 6, FUR); px(-9, -12 + y, 16, 1, FUR_LT); px(-7, -7 + y, 12, 1, FUR_DK); // the body
-  for (let i = 0; i < 5; i++) { const x = -8 + i * 3; px(x - 3, -15 + y, 3, 1, FROST); px(x - 2, -14 + y, 3, 1, ICE); px(x - 1, -13 + y, 3, 1, ICE_DK); } // ice shards, lying back
+  px(-10, -13 + y, 14, 1, ICE_DK); for (const x of [-7, -2, 3]) for (let k = 0; k < 5; k++) { const w = k < 2 ? 4 : k < 4 ? 3 : 2; px(x - 2 - k * 1.5, -14 - k + y, w, 1, k > 2 ? FROST : ICE); } // three big ice shards standing out of its back, blown backwards
   const h = y + d; px(5, -15 + h, 8, 6, FUR); px(5, -15 + h, 8, 1, FUR_LT); px(12, -12 + h, 4, 3, FUR_LT); px(15, -12 + h, 1, 1, DARK); if (q.act && !crouch) px(12, -9 + h, 3, 1, FROST); // the head, the muzzle, its teeth
-  for (const [x, c] of [[2, FUR_DK], [7, FUR_LT]] as const) { px(x - 1, -20 + h, 2, 2, c); px(x - 1, -18 + h, 4, 2, c); px(x, -16 + h, 5, 2, c); px(x + 1, -17 + h, 2, 2, ICE); } // two wide pointed ears, too big for it, tipped back
+  for (const [x, c] of [[3, FUR_DK], [8, FUR_LT]] as const) { px(x - 1, -23 + h, 2, 3, c); px(x - 1, -20 + h, 4, 3, c); px(x, -17 + h, 5, 3, c); px(x + 1, -19 + h, 1, 3, ICE); } // two wide pointed ears, too big for it, tipped back
   px(11, -13 + h, 1, 2, ICE_DK); px(1, -10 + y, 2, 2, GOLD); px(1, -10 + y, 1, 1, STAR); // an eye; the light it has on loan
 }
 /** The fire it spits: lumps of flame over all that it burns. */
