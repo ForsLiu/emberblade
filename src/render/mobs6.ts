@@ -5,8 +5,7 @@
 // flight and the inquisitor's aim band on the floor.
 import { clamp } from '../logic/util';
 import { W } from '../logic/state';
-import { WARN_RED } from '../logic/consts';
-import { blastZone, shotLane } from '../logic/zones';
+import { blastZone, shotLane, type Lane } from '../logic/zones';
 import { statusOf } from '../logic/status';
 import type { BombProj, ChainProj, Mon } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
@@ -88,11 +87,9 @@ export function drawChain(p: ChainProj, cam: number): void {
 }
 
 /** 审判官's chain aim band (docs/ART.md: 地上先画瞄准带): the exact strip the chain hits (logic/zones.ts shotLane), from the first frame of the wind-up until the chain flies. */
-export function drawChainBand(e: Mon, cam: number): void {
-  if (e.kind !== 'inquisitor' || e.state !== 'aim' || e.hitDone || e.dead) return;
-  const A = W.D.monsters.inquisitor.attacks.chain, L = shotLane(e, A), k = clamp(e.st / A.wind, 0, 1);
-  g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = WARN_RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
-  g.globalAlpha = 0.5 + 0.5 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); g.globalAlpha = 1;
+export function chainBand(e: Mon): { lane: Lane; k: number } | null {
+  if (e.kind !== 'inquisitor' || e.state !== 'aim' || e.hitDone || e.dead) return null;
+  const A = W.D.monsters.inquisitor.attacks.chain; return { lane: shotLane(e, A), k: clamp(e.st / A.wind, 0, 1) };
 }
 
 /** One shadow claw from the body at (x, y): an arm of murk `out` px forward and `up`, a wrist, three hooked talons, cold cyan along the top and at the tips. */

@@ -43,7 +43,7 @@ function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {
   // all of a size are made the first time one is wanted, none in the middle of a fight (BACKLOG 188)
   if (!kept.some((q) => q.size === size)) for (let i = 0; i < KEEP; i++) kept.push(blank(size));
   const k = kept.reduce<Kept | null>((a, b) => (b.size === size && (!a || b.used < a.used) ? b : a), null)!;
-  k.of = of; k.frame = frame.n; k.shades = shades; k.flatCol = null; k.used = ++clock;
+  k.of = of; k.frame = frame.n; k.shades = shades; k.flatCol = null; k.owner = null; k.at = null; k.used = ++clock;
   return { k, fresh: true };
 }
 /**
@@ -57,7 +57,7 @@ export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size
     drawTo(k.pix as unknown as CanvasRenderingContext2D, () => paint(k.pix));
     k.pix.finish(shadeOf(ink), k.shades ? null : rimNow()); const [x, y, w, h] = k.pix.box(); if (w > 0) k.c.getContext('2d')!.putImageData(k.img, 0, 0, x, y, w, h); setTint(tint); // only the painted part: nothing else of it is ever drawn
   }
-  const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return; k.at = g.getTransform?.() ?? null; k.owner = drawing.now;
+  const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return; if (drawing.now) { k.at = g.getTransform?.() ?? null; k.owner = drawing.now; } // (drawn once more out of their turn, render/behind.ts: where it stood stays, BACKLOG 249b)
   if (tint) {
     src = k.flat;
     if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(bw, bh), out = new Uint32Array(im.data.buffer), v = pixel(tint), all = k.pix.data; for (let y = 0; y < bh; y++) for (let x = 0, i = (by + y) * size.w + bx; x < bw; x++, i++) if (all[i]) out[y * bw + x] = v; f.putImageData(im, bx, by); k.flatCol = tint; }

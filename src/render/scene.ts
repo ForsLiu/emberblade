@@ -6,7 +6,7 @@ import { drawnIn } from '../logic/arcane';
 import { drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
 import { drawEmbers } from './boonGun';
-import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
+import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows, sizeOf } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -48,6 +48,7 @@ import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawBehind, inFront } from './behind';
+import { beginView, crowd, forgetHead, keepBoss, keepHead, noteHead, onHead, overBoss, overHead, showBoss, showHead, showLines } from './clearView';
 import { flush, rect } from './batch';
 import { drawing } from './figure';
 import { drawShardRim } from './shadeKid';
@@ -101,7 +102,8 @@ function drawEnt(e: Actor, cam: number): void {
   if (sx < -out || sx > VW + out) return;
   if (blinked(e)) return;
   drawing.now = e; // the pictures from here on are theirs (render/behind.ts)
-  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y, sootOver()); else DRAW_MON[e.kind](e, x, y); };
+  const soot = e.kind === 'hero' ? sootOver() : undefined; if (e.kind === 'hero') forgetHead();
+  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y, (hx, hy) => { noteHead(hx, hy); soot?.(hx, hy); }); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
@@ -110,10 +112,12 @@ function drawEnt(e: Actor, cam: number): void {
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy); if (pulled) g.restore();
-  setTint(null); g.globalAlpha = 1; drawWeakThrough(e, sx, sy);
+  setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
-  drawing.now = null;
+  drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
+/** The hero's own things among what flies (the rest is an enemy's). */
+const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit']);
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: false };
 /** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
@@ -182,12 +186,14 @@ function drawFloorFx(cam: number): void {
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam); else if (p.k === 'star') drawStarMark(p, cam); else if (p.k === 'pit') drawPit(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
+/** Bits that go out where the hero's head is (BACKLOG 249b), as sparks do; how far down the picture is shaken. */
+const CRUMBS: ReadonlySet<Part['t']> = new Set(['shell', 'ember', 'chip', 'key']); let shakeY = 0;
 /** Parts this far off the picture (px) are not drawn: none is wider. */
 const OUT: Partial<Record<Part['t'], number>> = { ember: 9, smoke: 40, dust: 40, shell: 12 };
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
-  if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
-  if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
+  if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (onHead(sx, sy + shakeY)) return; if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
+  if (CRUMBS.has(p.t) && onHead(sx, sy + shakeY)) return; if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
   if (p.t === 'key') drawKeyLight(sx, sy, k);
   else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
   else if (p.t === 'smoke' || p.t === 'dust') { const q = new Path2D(); q.ellipse(sx, sy, Math.max(0.5, p.size), Math.max(0.5, p.size * 0.7), 0, 0, Math.PI * 2); g.globalAlpha = k * 0.6; g.fillStyle = p.col; g.fill(q); g.globalAlpha = 1; }
@@ -243,7 +249,7 @@ export function render(): void {
   townInfo.cur = null;
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
-  g.setTransform(1, 0, 0, 1, 0, oy);
+  g.setTransform(1, 0, 0, 1, 0, oy); shakeY = oy; beginView(cam);
   if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
   else if (game.dojo) drawYard(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else if (game.train || game.yard) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
@@ -269,9 +275,10 @@ export function render(): void {
   drawGunBack(cam); drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
-  const mech = machineRows(); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
+  const mech = machineRows(), back = crowd(mech, sizeOf); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
-  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
+  let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
+  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
@@ -287,10 +294,11 @@ export function render(): void {
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
-  drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   const hole = (p: Part): boolean => p.t === 'gash' && !!p.hole; // 冷枪's over the light of the blow (BACKLOG 212)
   for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
+  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
+  drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   drawCore(cam);
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)
   if (game.showBoxes) drawDebug(cam);
