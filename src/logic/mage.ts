@@ -63,7 +63,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
     const d = Math.abs(e.x - x0); if (d < d0) { d0 = d; hit = e; }
   }
   if (hit) {
-    hitTarget(W.hero!, hit, s, p.x - Math.cos(p.dir) * 40, p.src, p.cast); boltMark(hit, p.mark, p.src);
+    if (hitTarget(W.hero!, hit, s, p.x - Math.cos(p.dir) * 40, p.src, p.cast)) boltMark(hit, p.mark, p.src);
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big) shake(3);
     p.dead = true; return;
   }

@@ -7,7 +7,7 @@ test('d: 修炼场, 魔法师 · 没转职: it stands and walks, without an erro
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   const st = (): Promise<string> => page.evaluate(() => window.__game.hero.state), pic = (n: string): Promise<Buffer> => page.screenshot({ path: `${SHOTS}/246_d_${n}.png` });
   await page.goto('./?dev&dojo&learn=all'); await expect(page.locator('#dojo')).toBeVisible();
-  await page.selectOption('#dkCls', { label: '魔法师' }); await expect(page.locator('#dkBranch')).toHaveValue(''); await expect(page.locator('#dkBranch option')).toHaveText(['没转职']);
+  await page.selectOption('#dkCls', { label: '魔法师' }); await expect(page.locator('#dkBranch')).toHaveValue(''); await expect(page.locator('#dkBranch option')).toHaveText(['没转职', '元素师'] /* BACKLOG 252 */);
   await page.fill('#dkAdd_matk', '120'); await page.locator('#dkAdd_matk').press('Enter'); await page.locator('#dkAdd_matk').blur();
   expect(await page.evaluate(() => [window.__game.state().atk, window.__game.state().stats.patk])).toEqual([131, 0]); // 11 of them the 法杖 in hand (BACKLOG 248)
   await page.click('#dkToggle');

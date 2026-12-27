@@ -58,7 +58,7 @@ describe('元素反应', () => {
   it('蒸汽: 灼烧 and 减速; both gone, what the burn had left paid at once; hot steam where it stood, five ticks, on who is in it', () => {
     const m = foe(100), by = foe(130, 5), far = foe(230); afflict(m, 'burn', 'fireball'); steps(40); const f = m.fx!.burn!, left = Math.floor((f.time + 1e-6) / 0.5) - f.n, tick1 = f.per; expect(left).toBeGreaterThan(1);
     const hp = m.hp; blow(m, 'icicle', 900, 'slow'); steps(1); expect(marksOn(m)).toEqual([]); expect(hp - m.hp).toBeGreaterThanOrEqual(left * tick1); expect(hp - m.hp).toBeLessThanOrEqual(left * tick1 + 2);
-    expect(b().reacts).toEqual({ steam: 1, shatter: 0, overload: 0 }); expect(cloudsNow()).toHaveLength(1); expect(heard).toContain('steam');
+    expect(b().reacts).toEqual({ steam: 1, shatter: 0, overload: 0 }); expect(cloudsNow()).toHaveLength(1); expect(heard).toContain('reactSteam');
     const m0 = m.hp, one = heroDot(m, R.steam.mult, '蒸汽'); steps(160); expect(cloudsNow()).toHaveLength(0); expect(m0 - m.hp).toBe(one * 5); expect(far.hp).toBe(far.maxHp);
     expect(by.maxHp - by.hp).toBe(one * 5); expect(dealt('蒸汽')).toBe(one * 10); expect(marksOn(by)).toEqual(['ice']) /* handed on */; expect(runStats().ways.dot).toBeGreaterThan(0);
   });
@@ -68,7 +68,7 @@ describe('元素反应', () => {
       const m = foe(100); afflict(m, frozen ? 'freeze' : 'slow', 'icicle'); const hp = m.hp; blow(m, 'strike', frozen ? 901 : 900, 'shock'); const at = m.hp; until(() => !marksOn(m).length, 0.5); expect(hp).toBeGreaterThan(at); const v = at - m.hp; m.remove = true; steps(20); return v;
     };
     const plain = own(false); expect(plain).toBe(plainDmg(1.8, 'mag', 0)); expect(own(true) / plain).toBeCloseTo(2, 2);
-    const m = foe(100), by = foe(150), out = foe(200); afflict(m, 'slow', 'icicle'); blow(m, 'strike', 902, 'shock'); until(() => by.hp < by.maxHp, 0.5); expect(by.maxHp - by.hp).toBe(plainDmg(0.7, 'mag', 0)); expect(out.hp).toBe(out.maxHp); expect(b().reacts.shatter).toBe(3); expect(heard).toContain('shatter');
+    const m = foe(100), by = foe(150), out = foe(200); afflict(m, 'slow', 'icicle'); blow(m, 'strike', 902, 'shock'); until(() => by.hp < by.maxHp, 0.5); expect(by.maxHp - by.hp).toBe(plainDmg(0.7, 'mag', 0)); expect(out.hp).toBe(out.maxHp); expect(b().reacts.shatter).toBe(3); expect(heard).toContain('reactShatter');
   });
   it('过载: a blast on everybody within 64 px, up into the air, a 重击: it breaks a boss\'s wind-up', () => {
     const m = foe(100), by = foe(140), out = foe(190); afflict(m, 'burn', 'fireball'); blow(m, 'strike', 900, 'shock'); steps(1); for (const e of [m, by]) { expect(e.state).toBe('air'); expect(e.maxHp - e.hp).toBeGreaterThanOrEqual(plainDmg(1.8, 'mag', 0)); } expect(out.hp).toBe(out.maxHp); expect(b().reacts.overload).toBe(1);
@@ -80,6 +80,12 @@ describe('元素反应', () => {
   });
   it('one that falls to the blow still goes off where it stood', () => { const m = foe(100, 0, 'skeleton', 1), by = foe(130); afflict(m, 'burn', 'fireball'); hitTarget(h(), m, { mult: 5, status: 'shock' }, h().x, 'strike', 900); expect(m.dead).toBe(true); until(() => b().reacts.overload === 1, 0.5); expect(by.hp).toBeLessThan(by.maxHp); });
   it('with two other marks on it, the one that would run out first is used; the third stays', () => { const m = foe(100); afflict(m, 'slow', 'icicle'); afflict(m, 'shock', 'strike'); blow(m, 'fireball', 900, 'burn'); steps(1); expect(b().reacts.steam).toBe(1); expect(marksOn(m)).toEqual(['thunder']); });
+  it('one mark is used once: another cast that comes while the first waits its turn finds nothing', () => {
+    const m = foe(100); afflict(m, 'slow', 'icicle'); blow(m, 'strike', 900, 'shock'); blow(m, 'fireball', 901, 'burn'); steps(3); expect(b().reacts).toEqual({ steam: 0, shatter: 1, overload: 0 });
+  });
+  it('steam leaves a stone figure be: it can still be lit; the HP bar stays with whom the hero fights', () => {
+    const m = foe(100), by = foe(130), st = foe(110); Object.assign(st, { kind: 'prop', hp: 1, maxHp: 1, prop: { kind: 'statue', hits: 0, casts: [], side: 1 } }); game.focus = by; afflict(m, 'burn', 'fireball'); hitTarget(h(), m, { mult: 0.0001, status: 'slow' }, h().x, 'icicle', 900); game.focus = by; until(() => cloudsNow().length > 0, 1); steps(170); expect([st.hp, st.state, st.dead]).toEqual([1, 'idle', st.dead]); expect(st.dead).toBeFalsy(); expect(by.hp).toBeLessThan(by.maxHp); expect(game.focus).toBe(by);
+  });
   it('not the same mark twice; not 普攻, nor 气浪, nor a 精灵; not without the branch, nor for another\'s', () => {
     const m = foe(100); afflict(m, 'burn', 'fireball'); blow(m, 'fireball', 900, 'burn'); for (const k of ['atk1', 'gust', 'salamander', 'iceWolf']) blow(m, k, 901, 'slow'); steps(2); expect(Object.values(b().reacts)).toEqual([0, 0, 0]); expect(marksOn(m)).toEqual(['fire', 'ice']);
     setBranch(null); const n = foe(120); afflict(n, 'burn', 'fireball'); blow(n, 'icicle', 902, 'slow'); steps(2); expect(marksOn(n)).toEqual(['fire', 'ice']); expect(Object.values(b().reacts)).toEqual([0, 0, 0]); expect(dyeNow()).toBeNull();
@@ -95,10 +101,10 @@ describe('连锁', () => {
     const l = [foe(100), foe(150)]; for (const m of l) afflict(m, 'slow', 'icicle'); blow(l[0], 'fireball', 900, 'burn'); steps(30); expect(b().reacts.steam).toBe(2); expect(marksOn(l[0])).toEqual(['fire']);
     blow(l[0], 'strike', 901, 'shock'); steps(2); expect(b().reacts.overload).toBe(1);
   });
-  it('fifty in one heap: each once, it ends, no step over 4 ms on the whole', () => {
+  it('fifty in one heap: each once, no more than `each` a step, and it ends (how long a step takes: tests/sim/mage252.test.ts)', () => {
     const all = Array.from({ length: 50 }, (_, i) => foe(80 + (i % 10) * 6, (i % 5) * 4 - 8)); for (const m of all) afflict(m, 'burn', 'fireball'); steps(2); for (const m of all) blow(m, 'strike', 900, 'shock');
-    const took: number[] = []; for (let i = 0; i < 60; i++) { const t = performance.now(); tick(STEP); took.push(performance.now() - t); }
-    expect(b().reacts.overload).toBe(50); expect(b().chains).toBe(1); expect(hopsNow()).toHaveLength(0); took.sort((x, y) => x - y); expect(took[Math.floor(took.length * 0.9)]).toBeLessThan(4);
+    let was = 0, most = 0; for (let i = 0; i < 90; i++) { tick(STEP); const n = b().reacts.overload; most = Math.max(most, n - was); was = n; }
+    expect(was).toBe(50); expect(most).toBe(R.each); expect(b().chains).toBe(1); expect(hopsNow()).toHaveLength(0);
   });
 });
 
@@ -109,6 +115,7 @@ describe('飞弹 take a colour', () => {
     for (const [k, mark] of [['fireball', 'fire'], ['icicle', 'ice'], ['strike', 'thunder']] as const) { cast(k); until(() => dyeNow()!.mark === mark, 1); }
     until(() => !W.projs.length, 2); steps(60); const n = foe(60); afflict(n, 'burn', 'fireball'); expect(shoot().mark).toBe('thunder'); until(() => has(n, 'shock'), 1); steps(5); expect(marksOn(n)).toEqual(['fire', 'thunder']); expect(Object.values(b().reacts)).toEqual([0, 0, 0]);
   });
+  it('nothing on one nobody can strike', () => { cast('fireball'); until(() => dyeNow()!.mark === 'fire', 1); until(() => !W.projs.length, 2); until(free); const m = foe(60); m.inv = 5; press('atk'); steps(50); expect(m.hp).toBe(m.maxHp); expect(marksOn(m)).toEqual([]); });
   it('ice: one layer however many strike, so 普攻 alone never freezes; the skill\'s layers stay', () => {
     cast('icicle'); until(() => dyeNow()!.mark === 'ice', 1); until(() => !W.projs.length, 2); const m = foe(60); inp.held.atk = true; let most = 0; for (let i = 0; i < 300; i++) { tick(STEP); most = Math.max(most, slowLayers(m)); expect(has(m, 'freeze')).toBe(false); } inp.held.atk = false; expect(most).toBe(1);
     for (let i = 0; i < 2; i++) afflict(m, 'slow', 'icicle'); inp.held.atk = true; steps(20); inp.held.atk = false; expect(slowLayers(m)).toBe(3);

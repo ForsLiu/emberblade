@@ -29,6 +29,8 @@ export type React = 'steam' | 'shatter' | 'overload';
 const PUT: Record<Mark, Ailment> = { fire: 'burn', ice: 'slow', thunder: 'shock' };
 const OF = (a: Mark, b: Mark): React => (a !== 'thunder' && b !== 'thunder' ? 'steam' : a !== 'fire' && b !== 'fire' ? 'shatter' : 'overload');
 
+const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOverload' } as const;
+
 /** One that is to react: `trig` struck it, `other` was on it; struck dead by it (`dead`), it still goes off where it fell. */
 interface Due { m: Mon; x: number; y: number; trig: Mark; other: Mark; frozen: boolean; dead: boolean; key: string; cast: number }
 /** A mark on its way from one to the next, there at `T`. */
@@ -104,7 +106,8 @@ function about(x: number, y: number, r: number, ry: number, skip?: Mon): Mon[] {
 }
 /** One goes off. */
 function goOff(h: Hero, C: ReactCore, d: Due): void {
-  const m = d.m, k = OF(d.trig, d.other), c = castOf(d.cast), n = ++c.n, big = rangeK(d.key), name = TXT.react[k]; branchTally.reacts[k]++; if (n === 2) branchTally.chains++;
+  const m = d.m, k = OF(d.trig, d.other), c = castOf(d.cast); if (!d.dead && !m.dead && !marked(m, d.other)) { c.done.delete(m); return; } // another cast has used it up while this one waited its turn
+  const n = ++c.n, big = rangeK(d.key), name = TXT.react[k]; branchTally.reacts[k]++; if (n === 2) branchTally.chains++;
   if (!m.dead) { // both marks are used up; what the fire had left is paid at once
     for (const q of [d.trig, d.other]) { if (q === 'fire') settleBurn(m); else if (q === 'ice') { delFx(m, 'slow'); delFx(m, 'freeze'); } else delFx(m, 'shock'); }
   }
@@ -118,22 +121,24 @@ function goOff(h: Hero, C: ReactCore, d: Due): void {
     for (const e of about(x, y, r, r * C.yScale, m)) hit(e, { ...T.near, stop: 0 });
   } else { r = C.overload.r * big; striking(() => blast({ x, y }, { ...C.overload, ...still }, { big, src: name, cast: d.cast, own: false })); shake(n > 1 ? 2 : 5); }
   S.pops.push({ k, x, y, h: m.h, r, t: 0, seed: (Math.round(x * 7 + y * 13) + n) % 97 });
-  sfx(k, { step: Math.min(n, W.D.sfx.sounds[k].scale!.length) - 1 }); if (n > 1) addNum({ x: x + 14, y, z: 14, h: m.h }, '×' + n, 'chain');
+  const heard = HEARD[k]; sfx(heard, { step: Math.min(n, W.D.sfx.sounds[heard].scale!.length) - 1 }); if (n > 1) addNum({ x: x + 14, y, z: 14, h: m.h }, '×' + n, 'chain');
   // on to those about: each is handed one a cast
   const reach = C.throw * big, w = C.hop;
   for (const e of about(x, y, reach, reach * C.yScale, m)) if (!c.sent.has(e) && !inert(e.kind)) { c.sent.add(e); S.hops.push({ m: e, x, y, z: m.h * 0.5, mark: d.trig, key: d.key, cast: d.cast, t: 0, T: w * (0.6 + 0.8 * Math.min(1, Math.abs(e.x - x) / reach)) }); }
 }
 
+const keep = (m: typeof game.focus): void => { if (m && !m.dead) game.focus = m; };
 /** Each step (game time; logic/hero.ts): marks arrive, a few reactions go off, the steam burns. */
 export function reactTick(h: Hero, dt: number): void {
   const C = reactCore(); if (!C) return;
   for (const p of S.pops) p.t += dt; if (S.pops.length) S.pops = S.pops.filter((p) => p.t < POP);
-  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; put(q.m, q.mark, q.key, false); queue(q.m, q.mark, q.key, q.cast, false); }
+  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; if (statusOf(q.m) === 'inv') continue; put(q.m, q.mark, q.key, false); queue(q.m, q.mark, q.key, q.cast, false); }
   if (S.hops.length) S.hops = S.hops.filter((q) => q.t < q.T && !q.m.dead && !q.m.remove);
+  const seen = game.focus; // the HP bar stays with whom the hero fights
   for (const d of S.due.splice(0, C.each)) if (!d.m.remove || d.dead) goOff(h, C, d);
-  if (!S.clouds.length) return;
+  if (!S.clouds.length) { keep(seen); return; }
   const due = new Map<Mon, number>(); // several clouds on one: one number
-  for (const c of S.clouds) { c.t += dt; if (c.t < (c.n + 1) * C.steam.every - 1e-9) continue; c.n++; for (const e of about(c.x, c.y, c.r, c.ry)) if (e.z < C.steam.top) due.set(e, (due.get(e) ?? 0) + 1); }
+  for (const c of S.clouds) { c.t += dt; if (c.t < (c.n + 1) * C.steam.every - 1e-9) continue; c.n++; for (const e of about(c.x, c.y, c.r, c.ry)) if (!inert(e.kind) && e.z < C.steam.top) due.set(e, (due.get(e) ?? 0) + 1); }
   for (const [e, n] of due) fixedHit(e, heroDot(e, C.steam.mult, TXT.react.steam) * n, 'dot', TXT.react.steam, 'burn');
-  S.clouds = S.clouds.filter((c) => c.t < c.time - 1e-9);
+  S.clouds = S.clouds.filter((c) => c.t < c.time - 1e-9); keep(seen);
 }
