@@ -3099,6 +3099,6 @@
 - 怎么验证的：
   - `check`、`check:sim`、`check:draw` 全过；`balance:same` 两个职业八张表逐行相同（之后只改了魔法师的井和扫光的白闪，相关的单元和模拟重跑过）；新单元 `mage249`，`saveVersion189` 加一条；新 e2e `mage249` 用真实按键各放一遍，截图逐张看过，相关 e2e 本机全过，整套由这个 PR 的 CI 跑。
   - 审查提的三条都改了（两处测试太松、井会拽走无敌的敌人）。试玩 `reports/249-引星扫光引力井切割.md`：没有必修；扫光把首领刷白当场改了。
-- 改了的旧测试：数技能、星核、简称、存档版本的清单加上新的（`barName`、`baul`、`branch`、`classes201`、`mage246`、`text`、`skillinfo`、`carry195`、`armorAll`、e2e `mage246`、`saves189`）。断言没有放宽。
+- 改了的旧测试：数技能、星核、简称、存档版本的清单加上新的（音效总数 76 → 83：e2e `sfx172`；`barName`、`baul`、`branch`、`classes201`、`mage246`、`text`、`skillinfo`、`carry195`、`armorAll`、e2e `mage246`、`saves189`）。断言没有放宽。
 - 玩家能看到的变化：`?dev` 的魔法师多四招；不加 `?dev` 没有变化。
 - 遗留问题 / 下一步：引星打断首领多半赶不上、井接切割会落空，排进 258；几处画面排进 251。`schema.ts` 399 行，下次加东西先拆。下一步 249b。
