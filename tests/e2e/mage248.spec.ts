@@ -15,7 +15,7 @@ async function make(page: Page): Promise<void> {
 
 test('d: ?dev: the 魔法师 from the class card through 温蒂\'s lesson to 黑泥洼', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
-  await make(page); const card = page.locator('#clsCards [data-cls="mage"]'); await expect(card).toContainText('远程，法杖，靠魔力和法术组合。'); await expect(card).toContainText('气浪、闪现'); await expect(card).not.toContainText('能拜师'); await shot(page, 'class');
+  await make(page); const card = page.locator('#clsCards [data-cls="mage"]'); await expect(card).toContainText('远程，法杖，靠魔力和法术组合。'); await expect(card).toContainText('气浪、闪现'); await expect(card).toContainText('能拜师：元素师、召唤师、奇术师'); /* the 训练场: BACKLOG 255 */ await shot(page, 'class');
   await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory');
   await expect.poll(async () => (await wand(page))?.left).toBe(3); await page.waitForTimeout(400); await shot(page, 'yard'); expect(await page.evaluate(() => [window.__game.stored().started, window.__game.state().bubble?.key])).toEqual([true, 'wand.start']);
   await page.keyboard.down('KeyX'); await when(page, 'w.left < 3'); await shot(page, 'pop'); await when(page, 'w.left === 0'); await page.keyboard.up('KeyX');
@@ -39,7 +39,7 @@ test('d: ?dev: the 魔法师 from the class card through 温蒂\'s lesson to 黑
 test('d: straight to the door without a shot; the doors not made yet say 后续版本; without ?dev the card does nothing', async ({ page }) => {
   const errors = collectErrors(page); await make(page); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory'); await expect.poll(async () => (await wand(page))?.left).toBe(3);
   await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 }); await page.keyboard.up('ArrowRight'); expect(await seen(page)).toEqual(['wand.start']);
-  await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); await expect(page.locator('#bTrain')).toBeHidden();
+  await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick'); await expect(page.locator('#bTrain')).toBeVisible(); // the 训练场 is open (BACKLOG 255)
   await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4); /* 元素师, 召唤师, 奇术师 (BACKLOG 252, 253, 254) */ await expect(page.locator('#chCards')).toContainText('不拜师，只用魔法师自己的技能，没有被动。'); await page.click('#ovChange button[data-act="town"]');
   await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
   await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="mage"]'); await expect(card.locator('.lk')).toHaveText('后续版本');
