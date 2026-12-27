@@ -393,6 +393,24 @@
     "fireDrop": { "gap": 0.05, "parts": [
       {"noise": [0.16, 800, 160, 0.26], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [130, 60, 0.14, 0.16], "wave": "triangle", "at": 0}
     ] },
+    "bird": { "gap": 0.2, "parts": [
+      {"tone": [1319, 1976, 0.07, 0.1], "wave": "triangle", "at": 0}, {"tone": [1976, 1568, 0.1, 0.09], "wave": "triangle", "at": 0.08}, {"noise": [0.05, 5200, 3000, 0.12], "filter": "bandpass", "q": 1.2, "at": 0.16}
+    ] },
+    "dive": { "gap": 0.08, "parts": [
+      {"tone": [2093, 880, 0.09, 0.07], "wave": "triangle", "at": 0}, {"noise": [0.06, 5000, 2200, 0.2], "filter": "highpass", "q": 0.7, "at": 0.05}
+    ] },
+    "golemUp": { "gap": 0.2, "parts": [
+      {"noise": [0.3, 260, 110, 0.34], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [98, 55, 0.24, 0.2], "wave": "triangle", "at": 0}, {"noise": [0.08, 700, 240, 0.2], "filter": "lowpass", "q": 0.9, "at": 0.2}, {"noise": [0.08, 800, 260, 0.18], "filter": "lowpass", "q": 0.9, "at": 0.32}
+    ] },
+    "golemSlam": { "gap": 0.1, "parts": [
+      {"noise": [0.18, 420, 90, 0.36], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [82, 41, 0.22, 0.22], "wave": "triangle", "at": 0}
+    ] },
+    "chord": { "gap": 0.1, "parts": [
+      {"tone": [1760, 1720, 0.05, 0.16], "wave": "triangle", "at": 0}, {"tone": [880, 440, 0.3, 0.14], "wave": "triangle", "at": 0.02}, {"tone": [1175, 587, 0.26, 0.12], "wave": "triangle", "at": 0.04}, {"noise": [0.08, 4200, 1200, 0.22], "filter": "bandpass", "q": 0.9, "at": 0}
+    ] },
+    "chordBack": { "gap": 0.2, "parts": [
+      {"tone": [587, 587, 0.09, 0.08], "wave": "triangle", "at": 0}, {"tone": [659, 659, 0.09, 0.08], "wave": "triangle", "at": 0.08}, {"tone": [880, 880, 0.09, 0.09], "wave": "triangle", "at": 0.16}, {"tone": [1175, 1175, 0.2, 0.1], "wave": "triangle", "at": 0.24}
+    ] },
     "trade": { "gap": 0.1, "parts": [
       {"tone": [1175, 1760, 0.05, 0.16], "wave": "triangle", "at": 0}, {"tone": [1760, 1568, 0.3, 0.14], "wave": "triangle", "at": 0.05}, {"noise": [0.07, 900, 3600, 0.14], "filter": "bandpass", "q": 0.9, "at": 0}
     ] },

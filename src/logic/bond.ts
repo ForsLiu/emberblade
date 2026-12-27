@@ -1,6 +1,6 @@
 // 召唤师 (BACKLOG 253, SPEC M9 9., docs/CLASS.md 召唤师). 立约: the 精灵 he calls stay, each holding a share of his MP; no room for another, the first come
 // gives its place up. 共鸣: those of one kind hang on a line that begins in his hand; whoever is on it keeps taking small blows, twice as hard where it
-// sweeps over them. 替身: he and one of them change places, the line between them drawn tight. The 精灵 themselves: logic/spirits.ts. Another
+// sweeps over them. 替身: he and one of them change places, the line between them drawn tight. The 精灵 themselves: logic/spirits.ts. 共鸣爆发 (BACKLOG 260): all the lines go off at once and are gone for a moment. Another
 // branch: they stay a while, hold nothing, no line. Numbers: `bond` in data/branches.json, `hold` and `trade` in data/skills.json.
 import { game, save, sfx, W } from './state';
 import { STEP } from './consts';
@@ -13,9 +13,9 @@ import { strikable } from './props';
 import { bigOf } from './pace';
 import { roomX } from './physics';
 import { foe, lastStruck, striking } from './machines';
-import { spiritsOut, type Spirit } from './spirits';
+import { spiritFalls, spiritsAgain, spiritsOut, type Spirit } from './spirits';
 import { branchTally, fighting } from './stats';
-import type { BondCore, MoveSpec } from './data';
+import type { BondCore, HitSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
 const LEAF = '#3fcf6e', GOLD = '#ffd36b';
@@ -40,11 +40,11 @@ export const crowded = (hold: number): boolean => heldShare() + hold > 1 + 1e-9;
 export const nextOut = (): Spirit | null => (crowded(W.D.skills.salamander.spirit!.hold) ? bonded().find((q) => q.M.hold > 0) ?? null : null);
 
 /** `next`: when each may be struck again by the line of a kind; `was`: where those on the lines were a step ago; `n`: how many are on the line striking now. */
-const S = { next: new Map<string, WeakMap<Mon, number>>(), was: new WeakMap<object, Pt>(), n: 0, trade: { cast: -1, q: null as Spirit | null, x0: 0, y0: 0, x1: 0, y1: 0, at: -Infinity, done: true } };
+const S = { next: new Map<string, WeakMap<Mon, number>>(), was: new WeakMap<object, Pt>(), n: 0, trade: { cast: -1, q: null as Spirit | null, x0: 0, y0: 0, x1: 0, y1: 0, at: -Infinity, done: true }, /** 共鸣爆发: when they went off, until when they are gone, where they were (the drawing) */ snap: { at: -Infinity, until: -Infinity, ways: [] as Pt[][] } };
 /** A new run, 一键复位, another branch or class. */
-export function resetBond(): void { S.next.clear(); S.was = new WeakMap(); S.n = 0; Object.assign(S.trade, { cast: -1, q: null, at: -Infinity, done: true }); }
+export function resetBond(): void { S.next.clear(); S.was = new WeakMap(); S.n = 0; Object.assign(S.trade, { cast: -1, q: null, at: -Infinity, done: true }); Object.assign(S.snap, { at: -Infinity, until: -Infinity, ways: [] }); }
 /** Everybody stands somewhere else at once (a new room): that is no sweep. */
-export function bondMoved(): void { S.was = new WeakMap(); S.trade.at = -Infinity; }
+export function bondMoved(): void { S.was = new WeakMap(); S.trade.at = -Infinity; S.snap.ways = []; }
 
 /** 共鸣, "deal more" (logic/damage.ts): for the 精灵 of skill `key`, and for the line striking now, by how many of the kind there are after the first. */
 export function bondUp(key: string | null | undefined): number {
@@ -52,13 +52,13 @@ export function bondUp(key: string | null | undefined): number {
 }
 
 /** One line: the hero, then the 精灵 of the kind, the nearest first. `half`: px it reaches to either side; `len`: px in all. */
-export interface Line { kind: string; on: (Hero | Spirit)[]; n: number; half: number; len: number; slack: boolean; lit: boolean }
+export interface Line { kind: string; on: (Hero | Spirit)[]; n: number; half: number; len: number; slack: boolean; lit: boolean; /** gone for now (共鸣爆发) */ cut: boolean }
 export function linesNow(): Line[] {
   const C = bondCore(), h = W.hero; if (!C || !h || h.dead) return []; const all = bonded(); if (!all.length) return [];
   const lit = game.atime - lastStruck().at <= W.D.moves.mage.spirits.active, far = (q: Pt): number => Math.hypot(q.x - h.x, q.y - h.y);
   return [...new Set(all.map((q) => q.src))].map((kind) => {
     const on = [h, ...all.filter((q) => q.src === kind).sort((a, b) => far(a) - far(b))], n = on.length - 1; let len = 0; for (let i = 1; i <= n; i++) len += Math.hypot(on[i].x - on[i - 1].x, on[i].y - on[i - 1].y);
-    return { kind, on, n, half: C.half + (n - 1) * C.more, len, slack: len > C.far, lit };
+    return { kind, on, n, half: C.half + (n - 1) * C.more, len, slack: len > C.far, lit, cut: game.atime < S.snap.until - 1e-9 };
   });
 }
 /** How far (x, y) is from the way from `a` to `b`, and how far along it the nearest point is (0 to 1); the depth of the room counts × 1 / `ys`. */
@@ -77,9 +77,10 @@ const LOOK = 12;
 export function bondTick(h: Hero, dt: number): void {
   const C = bondCore(); if (!C || dt <= 0) return; const all = bonded(); if (!all.length) return;
   if (fighting()) { branchTally.spiritT += all.length * dt; branchTally.heldT += heldShare() * dt; }
+  if (S.snap.until > -Infinity && game.atime >= S.snap.until - 1e-9) { S.snap.until = -Infinity; sfx('chordBack'); }
   const at = (q: Pt): Pt => S.was.get(q) ?? q, runs = Math.hypot(h.x - at(h).x, (h.y - at(h).y) / C.yScale) / dt > C.fast /* he is on the move: standing still, the line only lies there, however the 精灵 leap about */, seen = game.focus, name = bondName(); let swept = 0;
   if (!trading(h)) for (const L of linesNow()) {
-    if (!L.lit || L.slack) continue; const next = S.next.get(L.kind) ?? new WeakMap<Mon, number>(); S.next.set(L.kind, next); S.n = L.n;
+    if (!L.lit || L.slack || L.cut) continue; const next = S.next.get(L.kind) ?? new WeakMap<Mon, number>(); S.next.set(L.kind, next); S.n = L.n;
     const go = Math.max(...L.on.map((q) => Math.hypot(q.x - at(q).x, q.y - at(q).y))), looks = Math.max(1, Math.ceil(go / LOOK));
     for (const m of W.ents) {
       if (!foe(m) || m.z >= C.top || (next.get(m) ?? -Infinity) > game.atime + 1e-9) continue;
@@ -117,12 +118,27 @@ export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   if (T.done || !T.q) return; e.vx = 0; e.vy = 0;
   const u = clamp((t - K.from) / (K.t - K.from), 0, 1); e.x = T.x0 + (T.x1 - T.x0) * u; e.y = T.y0 + (T.y1 - T.y0) * u; if (t < K.t) return;
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
-  Object.assign(q, { ...a, rest: false, prints: [] }); T.done = true; T.at = game.atime; branchTally.trades++; S.was = new WeakMap();
+  Object.assign(q, { ...a, rest: false, prints: [] }); spiritFalls(q, e.cast); T.done = true; T.at = game.atime; branchTally.trades++; S.was = new WeakMap();
   dbgPush(Math.min(a.x, b.x) - half, Math.max(a.x, b.x) + half, (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + half * ys, 0, K.top, 0, 0.12);
   const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < K.top && on(o)); if (met.some((o) => (o.x - a.x) * (o.x - b.x) < 0)) e.face = a.x > b.x ? 1 : -1; // he comes out facing whom he went through (BACKLOG 258)
   // whoever can be broken off first: the one stop and the 重击 are the same for all
   let n = 0; for (const m of met.sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
   strikeSpots((s) => on(s), { heavy: K.heavy, cast: e.cast, key }); burst(b.x, b.y, 16, 6, LEAF, 70, 0.4, 2); burst(a.x, a.y, 10, 6, GOLD, 60, 0.4, 2); shake(n ? 4 : 2); sfx('trade');
+}
+// ---- 共鸣爆发
+/** How they went off last, for the drawing. */
+export const snapNow = (): Readonly<typeof S.snap> => S.snap;
+/** The lines `m` is on where all stand now (the slack ones strike nobody); × `big` as wide. */
+export const linesOver = (m: Pt & { w: number }, big = 1): number => {
+  const ys = bondCore()?.yScale ?? 1; return linesNow().filter((L) => !L.slack && !L.cut && L.on.some((q, i) => i > 0 && off(L.on[i - 1], q, m, ys).d <= L.half * big + m.w / 2)).length;
+};
+/** Each step of 共鸣爆发: at `t` every line goes off, dark or not; each enemy once, harder for each further line over it; every 精灵 strikes again; then the lines are gone for `off` s. */
+export function chordMove(e: Hero, d: MoveSpec, t: number): void {
+  const K = d.chord; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const big = bigOf(e), key = e.mkey ?? 'other', all = linesNow(), { more, again, wait, off: gone, t: _t, top, ...hit } = K;
+  const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < top).map((m) => ({ m, n: linesOver(m, big) })).filter((q) => q.n > 0).sort((a, b) => Number(breakable(b.m)) - Number(breakable(a.m)));
+  met.forEach(({ m, n }, i) => { const h: HitSpec = { ...hit, mult: hit.mult! + more * (n - 1), ...(i ? { stop: 0 } : {}) }; hitTarget(e, m, h, e.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8 + n * 2, LEAF, 140, 0.35, 3); });
+  strikeSpots((s) => linesOver(s, big) > 0, { heavy: K.heavy, cast: e.cast, key }); for (const L of all) if (!L.slack) for (let i = 1; i < L.on.length; i++) { const a = L.on[i - 1], b = L.on[i]; dbgPush(Math.min(a.x, b.x), Math.max(a.x, b.x), (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + L.half * big * bondCore()!.yScale, 0, top, 0, 0.12); }
+  Object.assign(S.snap, { at: game.atime, until: game.atime + gone, ways: all.filter((L) => !L.slack).map((L) => L.on.map((q) => ({ x: q.x, y: q.y }))) }); spiritsAgain(again, wait); shake(met.length ? 5 : 3); sfx('chord');
 }
 /** How long the line is seen drawn tight, s (the drawing). */
 export const TIGHT = 0.12 + STEP;
