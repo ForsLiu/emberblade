@@ -120,6 +120,12 @@ const Cycle = z.object({ life: num.positive(), cd: num.positive().max(1), range:
 const Resonate = z.object({ pair: num.int().positive(), near: num.int().positive(), wide: num.min(1), cd: num.positive().max(1), again: num.positive(), wait: num.positive(), /** the share of his MP they may hold once it is over */ keep: num.positive().max(1), flare: z.object(hitFields).strict(), guard: z.object({ near: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict();
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
+/**
+ * 星灵 (BACKLOG 264, logic/stag.ts): up in `mount` s, ridden for `time` s, off in what is left of the move. `speed`, `depth`: px/s along and up and down the room, `turn`: how soon it goes the way held; `tread`: every
+ * `every` s on whoever is under it; `horn`: the antlers, `wind` s after the press, `every` s apart; `net`: × what the lines sweep for; `trail`: where the 精灵 are drawn along, px.
+ */
+const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.positive(), depth: num.positive(), turn: num.positive(), net: num.min(1), trail: z.object({ from: num.positive(), gap: num.positive(), row: num.positive(), pull: num.positive() }).strict(),
+  tread: BlastSpec.extend({ every: num.positive() }).strict(), horn: z.object({ every: num.positive(), wind: num.positive(), hit: z.object({ box: Box, ...hitFields }).strict() }).strict() }).strict().refine((s) => s.horn.wind < s.horn.every, '星灵要 wind < every');
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -231,7 +237,7 @@ export const Skill = SkillSpec.extend({
    */
   awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

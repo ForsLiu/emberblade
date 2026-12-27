@@ -1,6 +1,7 @@
 // The hero sprite: an original pixel swordsman drawn in code, posed from the state machine (render/heroPose.ts). Redrawn for M6
 // (BACKLOG 176, docs/ART.md M6 统一重画): the body, outfit and weapon are one figure with an ink line, three shades and a rim
 // light (render/figure.ts); light, soul fires and anything see-through are drawn round it, with no ink line.
+import { seatOf } from './stag';
 import { game, save, W } from '../logic/state';
 import { perClass } from '../logic/heroClass';
 import { bloodFlare, rageTier } from '../logic/blood';
@@ -123,7 +124,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
   const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball ? Math.max(0, LIFT - h.z) : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
-  g.save(); g.translate(sx, sy - up - (p.hop ?? 0));
+  g.save(); g.translate(sx, sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h)));
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);

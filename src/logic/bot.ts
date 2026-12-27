@@ -7,6 +7,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakAll, heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
+import { rideBot } from './mageBot';
 import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
@@ -55,6 +56,7 @@ export function botStep(): void {
   // 雷纳德 holds out his hand (BACKLOG 107): the bot holds back (bot.story false: it strikes on); the fast bot steps
   // well away facing off, so a move still under way (a 拔刀术 charge lets go by itself) cannot reach him
   const held = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead && holdsBack(e));
+  if (rideBot(h, null, !!held)) return; // 星灵 (BACKLOG 264)
   if (held) {
     inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
     if (bot.style === 'fast') { const d = held.x - HOLD_OFF >= 30 ? -1 : 1; h.x = held.x + d * HOLD_OFF; h.face = d; }

@@ -58,6 +58,7 @@ import { hitFlash, softHit } from './gunHits';
 import { lentHit, markHit, shockHit, type OwnMark } from './reaction';
 import { cycleGuard } from './orbs';
 import { resonateGuard } from './resonate';
+import { hornNow } from './stag';
 import { bySpirit } from './bond';
 import { byPast } from './past';
 import { bookOf, enter, halted } from './ledger';
@@ -169,7 +170,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
-  const lone = fromHero && (bySpirit(key) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
+  const lone = fromHero && ((bySpirit(key) && !hornNow() /* 星灵's antlers are his own blow (BACKLOG 264) */) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
   if (fromHero && h.light) {
     const N = W.D.moves.mage.nudge;
     if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) { struckWhilePausing(t, cast ?? hero?.cast ?? 0); t.kb = dir * bossOf(t).push * N.boss; } }

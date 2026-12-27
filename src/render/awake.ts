@@ -57,7 +57,7 @@ export function drawAwakeHud(x0: number, y0: number): number | null {
     }
   }
   // the 解放 still to come: dots of the branch colour blink round it
-  if (!a.released && skillSpec(a.key)?.unleash /* 星灵: BACKLOG 264 */ && Math.floor(game.atime * 4) % 2 === 0) {
+  if (!a.released && Math.floor(game.atime * 4) % 2 === 0) {
     cx.fillStyle = col;
     for (let i = 0; i < 6; i++) { const t = (i * Math.PI) / 3 + game.atime; if (school === 'element') cx.fillStyle = MARK_COL[MARKS[i % 3]]; cx.fillRect(x + Math.cos(t) * 6 * u - 0.5 * u, y + Math.sin(t) * 6 * u - 0.5 * u, u, u); }
   }

@@ -6,14 +6,16 @@ import { litNow, netNow, resonateSeen } from '../logic/resonate';
 import type { Spirit } from '../logic/spirits';
 import type { Hero } from '../logic/types';
 import { game, W } from '../logic/state';
+import { riding } from '../logic/stag';
 import { clamp } from '../logic/util';
+import { rootOf } from './stag';
 import { cx } from './screen';
 import { g } from './gfx';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', INK = '#141a33';
 type P = [number, number];
 type End = Hero | Spirit;
-const on = (q: End, cam: number): P => ('kind' in q && q.kind === 'hero' ? [q.x - cam, q.y - q.z - 19] : [q.x - cam, q.y - ((q as Spirit).M.kind === 'golem' ? 24 : (q as Spirit).M.kind === 'bird' && q.z > 16 ? 14 : q.z + 7)]);
+const on = (q: End, cam: number): P => ('kind' in q && q.kind === 'hero' ? (q === W.hero && riding() ? rootOf(cam) : [q.x - cam, q.y - q.z - 19]) : [q.x - cam, q.y - ((q as Spirit).M.kind === 'golem' ? 24 : (q as Spirit).M.kind === 'bird' && q.z > 16 ? 14 : q.z + 7)]);
 /** A number of its own for each 精灵, 0 to 1. */
 const own = new WeakMap<object, number>(); let made = 0;
 const hash = (a: End, b: End): number => { const c = (q: End): number => { let v = own.get(q); if (v === undefined) own.set(q, v = (++made * 0.618) % 1); return v; }; return (c(a) + c(b)) % 1; };

@@ -23,6 +23,7 @@ import { closeWind, inReach } from './guardBot';
 import { lureAt, openPick } from './gunBot';
 import { cycleNow, lastMark, orbsNow } from './orbs';
 import { netNow, resonateCd } from './resonate';
+import { riding, stagRuns } from './stag';
 import { awakeNow } from './awake';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
@@ -119,7 +120,7 @@ const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null
 type BondBot = NonNullable<ReturnType<typeof bondBot>>;
 /** 召唤师 (BACKLOG 253): two 火蜥蜴 and a 冰狼 first, then whichever is ready, until `held` of the MP is held; 替身 as soon as somebody stands between him and the one he would change with. */
 function bondPick(h: Hero, B: BondBot): SkillKey | null {
-  if (openPick(h, 'resonate')) return 'resonate'; // 共鸣核心 (BACKLOG 263): in it they hold nothing, so it calls on and on
+  if (openPick(h, 'resonate') || stagPick(h)) return 'resonate'; // 共鸣核心 (BACKLOG 263): in it they hold nothing, so it calls on and on
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
   if (near && heldShare() < B.held - 1e-9) {
     const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
@@ -128,6 +129,18 @@ function bondPick(h: Hero, B: BondBot): SkillKey | null {
   if (ready(h, 'chord') && chordPays(1)) return 'chord';
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd * resonateCd('trade')) return null; // kept for the next wind-up that can be broken off
   return tradePays(h, B) ? 'trade' : null;
+}
+/** 星灵 (BACKLOG 264): with `out` 精灵 to draw along, or under `left` s of the state left, somebody near. */
+function stagPick(h: Hero): boolean {
+  const a = awakeNow(), B = W.D.skills.resonate.bot!; if (!netNow() || !a || a.released || !inBar('resonate')) return false;
+  return (bonded().length >= B.out || a.left < B.left) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= B.near);
+}
+/** On 星灵 it runs to and fro over `t` (none: the nearest), antlers down all the while; `off`: somebody holds out his hand, it gets down. True: it was riding. */
+let way = 1;
+export function rideBot(h: Hero, t: Mon | null = null, off = false): boolean {
+  const K = riding(h); if (!K) return false; inp.ax = inp.ay = 0; inp.run = false; inp.held.atk = false; if (!stagRuns(h)) return true; if (off) { press('back'); return true; }
+  const m = t ?? W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!m) return false;
+  const past = m.w / 2 + 70, dx = (h.x - m.x) * way; if (dx > past || (way > 0 ? h.x > ROOM.w - 40 : h.x < 40)) way = -way; inp.ax = way; inp.ay = Math.abs(m.y - h.y) > 4 ? Math.sign(m.y - h.y) : 0; inp.held.atk = true; return true;
 }
 /** 共鸣爆发 would strike as many as it is worth, or somebody big (BACKLOG 260). */
 function chordPays(big: number): boolean { const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && linesOver(e) > 0); return on.length >= W.D.skills.chord.bot!.crowd || on.filter((e) => tierOf(e) !== 'mob').length >= big; }
@@ -145,7 +158,7 @@ function gustPays(h: Hero): boolean {
 interface Coming { key: object; left: number; from: number }
 /** An enemy's wind-up decided on: how far in it was (less: another one). */
 let winds = new WeakMap<Mon, { st: number; key: object }>(), chosen = new WeakMap<object, boolean>();
-export function resetMageBot(): void { winds = new WeakMap(); chosen = new WeakMap(); side = 1; ground = { side: 1, at: -Infinity }; }
+export function resetMageBot(): void { winds = new WeakMap(); chosen = new WeakMap(); side = way = 1; ground = { side: 1, at: -Infinity }; }
 /** It keeps on its feet as it shoots: up and down across the row of whom it fights, `dy` px off it (a 飞弹 finds its own way). */
 let side = 1;
 function weave(h: Hero, dy: number): void { if (Math.abs(dy) > cfg()!.line) side = Math.sign(dy); else if (h.y <= ROOM.top + 1) side = 1; else if (h.y >= ROOM.bot - 1) side = -1; inp.ay = side; }
