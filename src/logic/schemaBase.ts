@@ -180,7 +180,7 @@ export const GunMoves = z.object({ mag: z.number().int().positive(), /** The thi
  * The 魔法师's own moves (BACKLOG 247, SPEC M9 5., docs/CLASS.md 水晶): `moveAtk` and `keep` as the 枪手's; a 飞弹 goes after the nearest within `aim` ([px ahead, px off the row]).
  * `crystal`: `n` lights fill it, one for each blow of 普攻 that lands, with `mp` back; full, the next skill costs none and what comes before it strikes takes × `cast`; a hit then
  * does × `guard` and puts it out. `spirits` (BACKLOG 250): they fight for `active` s after the hero's own last hit; else they stay about the hero, the next `gap` px behind the one before, `row` px off the row by turns (each row `slant` px beyond the next, so nobody stands in one column); they change sides once the hero is `past` px beyond the edge of whom they fight, or beyond its middle for `stays` s (a step to and fro does not set them all running),
- * `nudge` (BACKLOG 258): a small 飞弹 (`light`) staggers nobody, but moves a boss × `boss` of its `push`, a small enemy `mob` px. And farther than `far` px from where they belong they run × `hurry`. `bot`: the walking bot's distances (logic/mageBot.ts).
+ * and farther than `far` px from where they belong run × `hurry`. `nudge` (BACKLOG 258): a small 飞弹 (`light`) staggers nobody, but moves a boss × `boss` of its `push`, a small enemy `mob` px. `bot`: the walking bot's distances (logic/mageBot.ts).
  */
 export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tuple([num.positive(), num.positive()]),
   crystal: z.object({ n: num.int().positive(), mp: num.min(0), cast: num.positive().max(1), guard: prob }).strict(),

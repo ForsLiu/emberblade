@@ -8,6 +8,8 @@ import { endDojo, setAttrs, setClass, setHeroLv, clearPosts } from '../../src/lo
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSave } from '../../src/logic/gear';
 import { go, makeMon } from '../../src/logic/combat';
+import { setBranch } from '../../src/logic/branch';
+import { spiritsOut } from '../../src/logic/spirits';
 import { inp, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import type { Mon } from '../../src/logic/types';
@@ -30,5 +32,11 @@ describe('飞弹', () => {
   });
   it('one in the air is kept up by it', () => { const m = foe(60); Object.assign(m, { state: 'air', z: 40, vz: 0 }); press('atk'); let up = false; for (let i = 0; i < 30; i++) { steps(1); up ||= m.vz > 0; } expect(up).toBe(true); });
   it('a skill pressed too early to go off does not hold 普攻 back while the key is held', () => { h().cds.gust = 9; inp.buf = 'gust'; inp.bufT = game.atime - 5; inp.held.atk = true; steps(10); expect(h().mkey).toBe('atk1'); });
+});
+describe('替身', () => {
+  /** Changes places with a 精灵 160 px ahead; one enemy `dx` px from where he sets off: which way he faces after. */
+  const after = (dx: number): number => { setBranch('summon'); h().mp = h().maxMp; press('salamander'); steps(60); const q = spiritsOut()[0], m = foe(dx); Object.assign(q, { x: h().x + 160, y: h().y }); h().cds.trade = 0; press('trade'); steps(14); expect(m.hp).toBeLessThan(m.maxHp); return h().face; };
+  it('round to whom he went through', () => { expect(after(80)).toBe(-1); });
+  it('one just beyond where he lands is struck too, and still in front of him', () => { expect(after(175)).toBe(1); });
 });
 describe('open', () => { it('to everybody', () => { expect(canPick('mage')).toBe(true); expect([canPick('assassin', true), canPick('knight', true)]).toEqual([false, false]); }); });

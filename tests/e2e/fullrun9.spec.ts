@@ -57,7 +57,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     await levelFor(1); await clear(1, '旧矿坑'); await home();
     await levelFor(2); await clear(2, '灰烬林');
     await go('#rNext'); await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain('m9.wait'); await leaveTrain(page); await wearBest(page, tap);
-    // a reload in between: 继续, the same 枪手
+    // a reload in between: 继续, the same 魔法师
     const kept = await page.evaluate(() => { const s = window.__game.save; return JSON.stringify([s.cls, s.lv, s.exp, s.gold, s.bag.length, s.worn, s.bar]); });
     await page.reload(); await expect(page.locator('#ovTitle')).toHaveClass(/show/); await fastFights(page); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(await page.evaluate(() => { const s = window.__game.save; return JSON.stringify([s.cls, s.lv, s.exp, s.gold, s.bag.length, s.worn, s.bar]); })).toBe(kept);

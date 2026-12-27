@@ -170,7 +170,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && h.light) {
     const N = W.D.moves.mage.nudge;
     if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) { struckWhilePausing(t, cast ?? hero?.cast ?? 0); t.kb = dir * bossOf(t).push * N.boss; } }
-    else if (!lone && status !== 'armor') t.x = roomX(t.x + dir * N.mob);
+    else if (!lone && status !== 'armor' && t.km !== 0 && !has(t as Mon, 'bind')) t.x = roomX(t.x + dir * N.mob);
     return true;
   } // a small 飞弹, a line that only lies there (BACKLOG 258)
   if (t.kind === 'boss') {
