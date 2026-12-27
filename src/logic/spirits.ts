@@ -33,8 +33,6 @@ export const SPIT = 0.25;
 const WALL = 20;
 /** Three abreast, then the next row behind. */
 const ABREAST = 3;
-/** They go round to the other side once the hero is this far past whom they fight (px off its edge), or past its middle for this long (s): a step to and fro does not set them all running. */
-const PAST = 14, STAYS = 0.35;
 /** px of its way between two prints; how many stay. */
 const STRIDE = 22, PRINTS = 3;
 
@@ -58,8 +56,8 @@ function fought(h: Hero): Mon | null {
 const rowOf = (i: number): number => ((i + 1) % ABREAST) - 1;
 /** Which side of `m` they belong on: the one the hero is not. */
 function sideOf(h: Hero, m: Mon, dt: number): void {
-  const s = S.side, to = Math.sign(m.x - h.x) || h.face; if (s.m !== m) { s.m = m; s.dir = to; s.wrong = 0; return; }
-  if (to === s.dir) { s.wrong = 0; return; } s.wrong += dt; if (s.wrong >= STAYS || Math.abs(m.x - h.x) - m.w / 2 > PAST) { s.dir = to; s.wrong = 0; }
+  const s = S.side, P = W.D.moves.mage.spirits, to = Math.sign(m.x - h.x) || h.face; if (s.m !== m) { s.m = m; s.dir = to; s.wrong = 0; return; }
+  if (to === s.dir) { s.wrong = 0; return; } s.wrong += dt; if (s.wrong >= P.stays || Math.abs(m.x - h.x) - m.w / 2 > P.past) { s.dir = to; s.wrong = 0; }
 }
 /** Its place (the `i`th of its kind; of all, with nobody to fight): beyond whom it fights, seen from the hero; with nobody to fight, behind the hero (on the side it is on already). */
 function place(q: Spirit, i: number, h: Hero, m: Mon | null): { x: number; y: number } {

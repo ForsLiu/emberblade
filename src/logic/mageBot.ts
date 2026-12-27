@@ -77,7 +77,7 @@ function bondPick(h: Hero, B: BondBot): SkillKey | null {
 }
 function tradePays(h: Hero, B: BondBot, t?: Mon): boolean {
   const q = ready(h, 'trade') ? partner(h) : null; if (!q || Math.abs(q.x - h.x) < B.trade) return false;
-  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < W.D.skills.trade.trade!.half * 0.35 + e.w * 0.15; });
+  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale; });
 }
 /** The side of whom he fights he means to be on, and since when: he runs to and fro past it, so the lines sweep. */
 let ground = { side: 1, at: -Infinity };

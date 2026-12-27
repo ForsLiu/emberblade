@@ -92,7 +92,25 @@ describe('共鸣', () => {
     const b = foe(360, 222, 'boss'); call('salamander'); pin([430, 222]); b.foe = { act: true } as Mon['foe']; poke(b); go(b, 'wind'); b.mv = 'sweep'; b.kb = 0; const hp = b.hp, x = b.x; steps(4); expect(b.hp).toBeLessThan(hp); expect(b.state).toBe('wind'); expect(b.kb).toBeFalsy(); expect(Math.abs(b.x - x)).toBeLessThan(1);
     W.ents = []; const m = foe(360); m.z = C.top + 5; m.vz = 0; poke(m); const was = m.hp; m.state = 'idle'; steps(1); expect(m.hp).toBe(was);
   });
+  it('a boss standing about is not made to flinch by it, nor by the 精灵: his next move is no later for it; the hero\'s own hand does', () => {
+    const b = foe(360, 222, 'boss'); call('salamander'); call('iceWolf'); poke(b); go(b, 'idle'); b.foe = { act: false } as Mon['foe']; b.cd = 0.2; const hp = b.hp; let flinched = false; for (let i = 0; i < 100; i++) { steps(1); flinched ||= b.state === 'flinch' || b.cd > 0.2; } expect(b.hp).toBeLessThan(hp); expect(runStats().moves.salamander.dmg + line()).toBeGreaterThan(0); expect(flinched).toBe(false); poke(b); expect(b.state).toBe('flinch');
+  });
+  it('a boss who holds his hand out is not answered by the line, whatever the hero steps out of the way with; by the hero\'s own hand he is', () => {
+    const b = foe(360, 222, 'boss', 'reynard'); call('salamander'); pin([420, 222]); poke(b); go(b, 'pause' as Mon['state']); b.pc = h().cast; b.struck = false; b.pn = 0; b.st = 0.6; /* past the grace */ game.dojo = null; game.dungeon = save.cleared = 5; h().cast += 2; const hp = b.hp; steps(4); expect(b.hp).toBeLessThan(hp); expect(b.struck).toBe(false); poke(b); expect(b.struck).toBe(true);
+  });
   it('off the picture and at the walls it is a line like any other', () => { for (const x of [ROOM.w - 22, 22]) { h().x = x; call('salamander'); const m = foe(x); poke(m); steps(90); for (const L of linesNow()) for (const q of L.on) { expect(q.x).toBeGreaterThan(0); expect(q.x).toBeLessThan(ROOM.w); } expect(Number.isFinite(m.hp)).toBe(true); W.ents = []; } });
+});
+
+describe('where they stand', () => {
+  it('three of a kind beside one another, more behind; the two kinds apart; all beyond whom he fights', () => {
+    const m = foe(380); for (let i = 0; i < 6; i++) { setCrystal(3); call(i % 2 ? 'iceWolf' : 'salamander'); } for (let i = 0; i < 4; i++) { poke(m); steps(30); } const at = spiritsOut().map((q) => (q.act ? null : [q.x, q.y])).filter((p) => !!p); expect(at.length).toBeGreaterThan(2);
+    for (const [i, a] of at.entries()) { expect(a[0]).toBeGreaterThan(m.x); for (const b of at.slice(i + 1)) expect(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])).toBeGreaterThan(5); }
+  });
+  it('a step past his middle and back sets nobody running; well past, or for a while, they change sides', () => {
+    const m = foe(380); call('salamander'); poke(m); steps(80); const q = spiritsOut()[0]; expect(q.x).toBeGreaterThan(m.x); q.next = 99; const x = q.x;
+    h().x = m.x + m.w / 2 + 8; steps(15); expect(q.x).toBeCloseTo(x, 0); h().x = 330; steps(10); expect(q.x).toBeCloseTo(x, 0); // to and fro
+    h().x = m.x + m.w / 2 + 8; poke(m); steps(80); expect(q.x).toBeLessThan(m.x); h().x = 330; poke(m); steps(60); expect(q.x).toBeGreaterThan(m.x);
+  });
 });
 
 describe('替身', () => {
@@ -119,7 +137,7 @@ describe('what is said of it, the bot, the save', () => {
   });
   it('the passives and the HUD\'s status, with their numbers', () => {
     expect(passiveInfo('summon', '立约')!.lines.map((l) => l.text)).toContain('精灵一直跟着你，每只占 15% 魔力。'); expect(passiveInfo('summon', '共鸣')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['线扫过去，伤害 ×2。', '同一种多一只，伤害 +12%。', '你 2 秒没打中人，线就暗下去。']));
-    expect(statusInfo({ id: 'spirits' })).toBeNull(); for (let i = 0; i < 5; i++) call('salamander'); call('iceWolf'); expect(statusInfo({ id: 'spirits' })!.lines.map((l) => l.text)).toEqual(['身边 6 只，占着 90% 的魔力。', '火蜥蜴 5 只：伤害 +48%。', '冰狼 1 只：伤害 +0%。', '再召，最早来的火蜥蜴会让位。']);
+    expect(statusInfo({ id: 'spirits' })).toBeNull(); for (let i = 0; i < 5; i++) call('salamander'); call('iceWolf'); expect(statusInfo({ id: 'spirits' })!.lines.map((l) => l.text)).toEqual(['身边 6 只，占着 90% 的魔力。', '火蜥蜴 5 只：伤害 +48%。', '再召，最早来的火蜥蜴会让位。']);
   });
   it('the bot calls two 火蜥蜴 and a 冰狼, goes on to 60% and stops; it changes places when somebody stands between', () => {
     const m = foe(380), got: string[] = []; for (let i = 0; i < 8; i++) { h().mp = mpCap(h()); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 0; h().cds.trade = 9; const k = magePick(h()); if (k !== 'salamander' && k !== 'iceWolf') break; got.push(k); call(k); } expect(got.slice(0, 3)).toEqual(['salamander', 'salamander', 'iceWolf']); expect(got).toHaveLength(4);

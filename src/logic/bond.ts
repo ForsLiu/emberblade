@@ -118,9 +118,9 @@ export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   const u = clamp((t - K.from) / (K.t - K.from), 0, 1); e.x = T.x0 + (T.x1 - T.x0) * u; e.y = T.y0 + (T.y1 - T.y0) * u; if (t < K.t) return;
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
   Object.assign(q, { ...a, rest: false, prints: [] }); T.done = true; T.at = game.atime; branchTally.trades++; S.was = new WeakMap();
-  dbgPush(Math.min(a.x, b.x) - half, Math.max(a.x, b.x) + half, (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + half * ys, 0, 60, 0, 0.12);
+  dbgPush(Math.min(a.x, b.x) - half, Math.max(a.x, b.x) + half, (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + half * ys, 0, K.top, 0, 0.12);
   // whoever can be broken off first: the one stop and the 重击 are the same for all
-  let n = 0; for (const m of W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < 60 && on(o)).sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
+  let n = 0; for (const m of W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < K.top && on(o)).sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
   strikeSpots((s) => on(s), { heavy: K.heavy, cast: e.cast, key }); burst(b.x, b.y, 16, 6, LEAF, 70, 0.4, 2); burst(a.x, a.y, 10, 6, GOLD, 60, 0.4, 2); shake(n ? 4 : 2); sfx('trade');
 }
 /** How long the line is seen drawn tight, s (the drawing). */
