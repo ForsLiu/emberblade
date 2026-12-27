@@ -36,9 +36,9 @@ export function portalMove(e: Hero, d: MoveSpec, t: number): void {
 const deep = (q: Door, y: number): boolean => Math.abs(y - q.y) < S.K!.deep;
 const puff = (...l: Door[]): void => { for (const q of l) { q.puff = game.atime; burst(q.x, q.y, 24, 7, TIME, 80, 0.3, 2); } sfx('portalPass'); };
 const other = (q: Door): Door => S.doors[q === S.doors[0] ? 1 : 0];
-/** The door in row `y` met first on the way from `x0` to `x1` (its middle passed, or within `r` of it), or undefined. */
+/** The door in row `y` met first on the way from `x0` to `x1` (its middle passed; something `r` px round: as it touches whoever stands in the door), or undefined. */
 function inWay(x0: number, x1: number, y: number, r = 0): Door | undefined {
-  if (S.left <= 0 || x0 === x1) return undefined; const s = Math.sign(x1 - x0), to = x1 + s * r;
+  if (S.left <= 0 || x0 === x1) return undefined; const s = Math.sign(x1 - x0), to = x1 + s * (r && r + S.K!.half * 2);
   return S.doors.filter((q) => deep(q, y) && (q.x - x0) * s > 0 && (to - q.x) * s >= 0).sort((a, b) => (a.x - b.x) * s)[0];
 }
 

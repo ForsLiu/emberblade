@@ -42,6 +42,7 @@ test('d: straight to the door without a shot; the doors not made yet say 后续�
   await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick'); await expect(page.locator('#bTrain')).toBeVisible(); // the 训练场 is open (BACKLOG 255)
   // 转职 is a button of ?dev's
   await openGame(page, '?dev'); await page.click('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4); /* 元素师, 召唤师, 奇术师 (BACKLOG 252, 253, 254) */ await expect(page.locator('#chCards')).toContainText('不拜师，只用魔法师自己的技能，没有被动。'); await page.click('#ovChange button[data-act="town"]');
-  await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
+  await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '先去训练场拜师'); // chapter two is open (BACKLOG 261)
+  await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 8 }); G.branch('element'); G.goto('town'); }); await page.click('#ovTown button[data-act="depart"]'); await expect(page.locator('#dgList button[data-dg="5"]')).toBeEnabled(); await expect(page.locator('#dgList button[data-dg="8"]')).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
   expect(errors).toEqual([]);
 });

@@ -146,7 +146,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
     if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
-    if (chrono && !lying) { pix.cloth = false; hourglass(hx, hy, sway); pix.cloth = true; } // (BACKLOG 254)
+    if (chrono && !lying && h.mkey !== 'turnBack' /* in front of him, render/staffMarks.ts */) { pix.cloth = false; hourglass(hx, hy, sway); pix.cloth = true; } // (BACKLOG 254)
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
     if (suited) { suitBack(x, by, h); scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }

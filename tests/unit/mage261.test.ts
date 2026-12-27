@@ -89,6 +89,9 @@ describe('传送门', () => {
     until(() => lost(e) > 0, 3); expect(lost(e)).toBe(plainDmg(P.back.hit.mult!, 'mag', 0)); expect(dealt('portal')).toBe(lost(e)); expect(h().hp).toBe(hp); steps(2); expect(W.projs).toHaveLength(0);
     e.remove = true; steps(1); const behind = foe(a - 90), src = foe(b + 120, 222, 'construct'); src.cdir = -1; fireOrb(src, W.D.monsters.construct.attacks.orb); until(() => lost(behind) > 0, 4); expect(lost(src)).toBe(0); expect(h().hp).toBe(hp); // on the way it went, if one of them is there
   });
+  it.each([100, 150])('standing in the door at his feet he is not struck by one %i px off, wherever in it he stands', (d) => {
+    for (const off of [-P.half, 0, P.half]) { W.ents = []; W.projs = []; const [a] = doors(), e = foe(a + d, 222, 'construct'), hp = h().hp; at(a + off); e.cdir = e.face = -1; fireOrb(e, W.D.monsters.construct.attacks.orb); steps(120); expect(h().hp, `${off}`).toBe(hp); expect(lost(e), `${off}`).toBeGreaterThan(0); until(free, 1); setBranch('chrono'); }
+  });
   it('a bullet too; the line on the floor ends at the door; in another row it flies on', () => {
     const [a, b] = doors(), g = foe(b + 80, 222, 'gunner'), A = W.D.monsters.gunner.attacks.shot, hp = h().hp; at(b - 40); g.cdir = -1; expect(doorOn(g.x, g.x - 200, 222)).toBe(b); expect(doorOn(g.x, g.x - 200, 222 + P.deep)).toBeNull(); fireShot(g, A); until(() => W.projs.some((p) => p.k === 'back'), 1); steps(40); expect(h().hp).toBe(hp); expect(dealt('portal')).toBeGreaterThan(0);
     at(b - 40, 222 + P.deep + 2); g.y = h().y; fireShot(g, A); steps(40); expect(h().hp).toBeLessThan(hp); expect(a).toBeLessThan(b);
@@ -142,7 +145,7 @@ describe('时差', () => {
 describe('what is said, learned and stored', () => {
   const t = (k: string): string[] => skillInfo(k as never, 'chrono')!.lines.map((l) => l.text);
   it('the words of docs/STORY.md with the numbers of the fight', () => {
-    expect(t('portal')).toEqual(expect.arrayContaining(['脚下一扇，前面一扇，留 10 秒。', '走进一扇，从另一扇出来。', '飞的东西也一样，敌人的也是。'])); expect(t('portal').some((l) => l.startsWith('门：200%'))).toBe(true);
+    expect(t('portal')).toEqual(expect.arrayContaining(['脚下一扇，前面一扇，留 10 秒。', '走进一扇，从另一扇出来。', '飞弹、火球、冰锥也能穿过去。', '敌人的光弹、子弹进了门，打他们自己人。'])); expect(t('portal').some((l) => l.startsWith('门：200%'))).toBe(true);
     expect(t('turnBack')).toEqual(expect.arrayContaining(['回到 3 秒前站的地方。', '这 3 秒掉的血，也回来。', '回去的路上无敌。', '没放的旧我，马上放出来。'])); expect(t('drift')).toEqual(expect.arrayContaining(['脚下铺开一圈，留 8 秒。', '里面的敌人和子弹慢一半，首领慢一点。', '你在里面，冷却快 2 倍。', '旧我 1 秒就到。']));
     for (const k of ['portal', 'turnBack', 'drift']) expect(t(k).join('')).not.toMatch(/[{}]|NaN|undefined/); expect(t('gust').some((l) => l.includes('旧我再放一遍'))).toBe(true); expect(t('portal').some((l) => l.includes('旧我再放一遍'))).toBe(false);
   });

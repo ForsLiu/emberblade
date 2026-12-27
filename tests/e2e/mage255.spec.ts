@@ -40,7 +40,7 @@ for (const [tag, pick] of [['d', 'element'], ['d2', 'summon'], ['d3', 'chrono']]
     await pickMaster(page, pick, false, `255_${tag}`);
     const s = await seen(page); expect(s).toContain(`m9.pick.${WHO.find((w) => w[1] === pick)![0]}`); expect(s.filter((k) => /^m(3|36|8)\./.test(k))).toEqual(['m3.reply']);
     expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick); await expect(page.locator('#bTrain')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); // chapter two is not open to a 魔法师 yet (BACKLOG 261)
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.ch2'); // 王道关 next (BACKLOG 261)
     // 鲍尔, on a first clear, struck by a real press
     await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 4, finished: false }); G.goto('play', 4); G.game.god = true; G.room(2); });
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state)).toBe('seated'); await page.evaluate(() => { const G = window.__game, b = G.game.boss; Object.assign(G.hero, { x: b.x - 60, y: b.y, face: 1 }); });
