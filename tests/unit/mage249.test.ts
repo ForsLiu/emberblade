@@ -81,6 +81,7 @@ describe('引力井', () => {
     const mob = far('skeleton'), elite = far('golem'), boss = far('boss'); expect(mob).toBeGreaterThan(38); expect(elite).toBeGreaterThan(15); expect(elite).toBeLessThan(mob * 0.62); expect(Math.abs(boss)).toBeLessThan(2); // (the step back of a flinch)
   });
   it('is the drawing\'s too: who is drawn is stretched, in the heap no more', () => { const a = foe(90), b = foe(200); cast('gravity'); until(() => !!pit()); steps(2); expect(drawnIn(a)).toBe(1); until(() => pit().t > 1.3, 2); expect(drawnIn(b)).toBe(0); });
+  it('one that is 无敌, getting up, is not drawn', () => { const a = foe(90), b = foe(180); b.inv = 9; cast('gravity'); until(() => !!pit()); until(() => pit().t > 0.6); expect(b.x).toBe(580); expect(b.hp).toBe(b.maxHp); expect(a.x).not.toBe(490); });
   it('by the wall nobody ends up in it', () => { h().x = ROOM.w - 90; const m = foe(60), n = foe(70, 10); m.x = ROOM.w - ROOM_EDGE; n.x = ROOM.w - 40; cast('gravity'); for (let i = 0; i < 130; i++) { steps(1); for (const e of [m, n]) { expect(e.x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); expect(e.y).toBeGreaterThanOrEqual(ROOM.top); expect(e.y).toBeLessThanOrEqual(ROOM.bot); } } expect(m.hp).toBeLessThan(m.maxHp); });
 });
 

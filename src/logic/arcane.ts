@@ -13,6 +13,7 @@ import { roomX } from './physics';
 import { bigOf } from './pace';
 import { inEllipse } from './zones';
 import { tierOf } from './afflict';
+import { statusOf } from './status';
 import type { Box, MoveSpec, PitSpec } from './data';
 import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
 
@@ -75,7 +76,7 @@ export function updatePit(p: PitProj, dt: number): void {
   }
   const v = P.speed * dt, m0 = foes().filter((m) => inPit(p, m));
   for (const m of m0) {
-    const k = pitPull(m, P), dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (k <= 0) continue;
+    const k = pitPull(m, P), dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (k <= 0 || statusOf(m) === 'inv') continue; // (one getting up is let be, as by every pull)
     if (m.state === 'hurt' || m.state === 'air' || m.state === 'down') { m.vx = 0; m.vy = 0; } // struck, it goes where the well takes it
     const go = Math.min(v * k, Math.max(0, d - HEAP)); if (go > 0) { m.x = roomX(m.x + (dx / d) * go); m.y = clamp(m.y + (dy / d) * go, ROOM.top, ROOM.bot); }
   }

@@ -6,7 +6,7 @@ import { ch2Shown, lastCh1 } from '../../src/logic/chapter';
 import { game, newSave, save } from '../../src/logic/state';
 import { resultNext } from '../../src/logic/train';
 import { emptyRoster, roster } from '../../src/logic/roster';
-import { openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
+import { keepsCopy, openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { BACKUP_KEY, BAD_KEY, loadSave, OLD_SAVE_KEY, ROSTER_KEY, storeRoster, stored, writeSaveToStorage, writeSettings } from '../../src/ui/persist';
 import { TXT } from '../../src/logic/text';
 
@@ -145,5 +145,5 @@ it('BACKLOG 248\'s own (version 22): the 魔法师 who has cleared 黑泥洼 and
   expect([a!.bar.filter(Boolean), a!.fresh]).toEqual([['gust', 'blink'], []]); expect(b!.bar.filter(Boolean)).toEqual(['gust', 'blink', 'starcall', 'ray', 'gravity']); expect(b!.fresh).toEqual(['starcall', 'ray', 'gravity']);
   for (const [i, s] of [a!, b!].entries()) expect({ ...s, bar: 0, fresh: 0 }).toEqual({ ...was.slots[i], bar: 0, fresh: 0 }); // the rest as it was
   const one = (o: object): unknown => { const s = { cls: 'mage', lv: 1, cleared: 0, bar: ['gust', 'blink', null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 22).slots as { fresh: string[] }[])[0].fresh; };
-  expect(one({ cleared: 5, lv: 20 })).toEqual(['starcall', 'ray', 'gravity', 'slit']); expect(one({ cls: 'gunner', cleared: 5, lv: 20 })).toEqual([]);
+  expect(keepsCopy(22)).toBe(false); expect(one({ cleared: 5, lv: 20 })).toEqual(['starcall', 'ray', 'gravity', 'slit']); expect(one({ cls: 'gunner', cleared: 5, lv: 20 })).toEqual([]);
 });

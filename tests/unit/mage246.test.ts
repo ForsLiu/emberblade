@@ -95,7 +95,7 @@ describe('the 魔法师 with no 师父', () => {
     const x = h.x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h.state).toBe('walk'); expect(h.x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h.state).toBe('run');
     inp.pad = null; run(0.1); press('jump'); run(0.2); expect([h.state, h.mkey]).toEqual(['jump', null]); run(1.5); // (普攻: mage247.test.ts)
     press('roll'); run(0.1); expect(h.mkey).toBe('roll'); run(1); press('back'); run(0.05); expect(h.mkey).toBe('back'); run(1.5);
-    expect(branchPick(h)).not.toBeNull(); expect(skillInfo('guard')).not.toBeNull();
+    expect(branchPick(h)).toBe('gust'); expect(skillInfo('guard')).not.toBeNull();
     setClass(SWORD); expect(wornEquip('weapon')).toMatchObject({ cls: SWORD }); press('atk'); run(0.05); expect(h.mkey).toBe('atk1');
   });
   it('its bots walk the 修炼场 without an error; a boss that copies the hero has nothing of the 剑士\'s to copy', () => {
