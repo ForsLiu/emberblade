@@ -3,7 +3,7 @@
 // nothing and comes out quicker, or half of a blow; a blow gone through by an evade fills it; 气浪, 闪现, 坠地.
 // The kinds of enemy attacks and the bots: tests/sim/mage247.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STEP } from '../../src/logic/consts';
+import { ROOM, ROOM_EDGE, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W, type SfxName } from '../../src/logic/state';
 import { crystalNow, setCrystal } from '../../src/logic/crystal';
@@ -52,8 +52,9 @@ describe('飞弹', () => {
     const a = post(110), b = post(170); press('atk'); until(() => bolts().length > 0); expect(bolts()[0].aim).toBe(a); a.remove = true; steps(1); expect(bolts()[0].aim).toBeNull(); until(() => b.flash > 0, 1);
   });
   it('双飞弹: two, apart and together again on one enemy; 大飞弹 slow, a 重击, stopping the game', () => {
-    const e = post(130); inp.held.atk = true; until(() => bolts().filter((p) => p.src === 'atk2').length === 2); const [p, q] = bolts().filter((x) => x.src === 'atk2'); expect(p.y).not.toBeCloseTo(q.y, 1);
-    until(() => bolts().some((x) => x.big)); inp.held.atk = false; expect([p.dead, q.dead]).toEqual([true, true]); expect(e.flash).toBeGreaterThanOrEqual(0);
+    post(130); inp.held.atk = true; until(() => bolts().filter((p) => p.src === 'atk2').length === 2); const [p, q] = bolts().filter((x) => x.src === 'atk2'); expect(p.y).not.toBeCloseTo(q.y, 1);
+    until(() => bolts().some((x) => x.big)); inp.held.atk = false; expect([p.dead, q.dead]).toEqual([true, true]); expect(p.t).toBeLessThan(p.h.life); expect(q.t).toBeLessThan(q.h.life); // both struck, neither ran out
+   
     expect(M.atk3.bolts![0]).toMatchObject({ heavy: true, speed: 220, turn: 140 }); game.freeze = 0; until(() => !bolts().length); expect(game.freeze).toBeGreaterThan(0.05);
   });
   it('大飞弹 from 60 px off is there before a wind-up of 0.6 s is over, from 150 px it is not; lit, a boss is interrupted by it', () => {
@@ -80,8 +81,10 @@ describe('杖扫, 坠地, 气浪, 闪现', () => {
   });
   it('气浪: up they go, a 重击; not what is behind', () => { const e = post(30), b = post(-60); press('gust'); until(() => e.z > 20, 1); expect(b.flash).toBe(0); expect(S.gust.hits![0].heavy).toBe(true); });
   it('闪现: the way held (none: the way faced), through enemies, never out of the room; a burst where it began', () => {
-    const go = (x: number, y: number): [number, number] => { until(free); steps(40); h().cds.blink = 0; h().mp = h().maxMp; h().face = 1; const a = [h().x, h().y]; way(x, y); press('blink'); steps(1); way(0); until(() => h().mt > 0.12); const d: [number, number] = [h().x - a[0], h().y - a[1]]; return [Math.round(d[0]), Math.round(d[1])]; };
-    h().y = 210; const e = post(80); expect(go(0, 0)).toEqual([120, 0]); expect(e.flash).toBe(0); const l = go(-1, 0); expect(Math.abs(l[0] + 120)).toBeLessThanOrEqual(2); expect(l[1]).toBe(0); // (a step's walk with it) h().y = 210; expect(go(0, 1)[0]).toBe(0); h().x = 60; expect(go(-1, 0)[0]).toBeGreaterThan(-60);
+    const go = (x: number, y: number): [number, number] => { until(free); steps(40); h().cds.blink = 0; h().mp = h().maxMp; h().face = 1; const a = [h().x, h().y]; way(x, y); press('blink'); steps(3); way(0); until(() => h().mt > 0.12); const d: [number, number] = [h().x - a[0], h().y - a[1]]; return [Math.round(d[0]), Math.round(d[1])]; };
+    h().y = 210; const e = post(80); expect(go(0, 0)).toEqual([120, 0]); expect(e.flash).toBe(0); const l = go(-1, 0); expect(Math.abs(l[0] + 120)).toBeLessThanOrEqual(2); expect(l[1]).toBe(0); // (a step's walk with it)
+    h().y = 195; const d = go(0, 1); expect(d[0]).toBe(0); expect(Math.abs(d[1] - 40)).toBeLessThanOrEqual(2); h().y = 195; h().x = 400; const q = go(1, 1); expect(Math.abs(q[0] - 120)).toBeLessThanOrEqual(2); expect(Math.abs(q[1] - 40)).toBeLessThanOrEqual(2);
+    h().x = 60; expect(go(-1, 0)[0]).toBeGreaterThan(-60); expect(h().x).toBeGreaterThanOrEqual(ROOM_EDGE); h().y = ROOM.bot - 5; go(0, 1); expect(h().y).toBeLessThanOrEqual(ROOM.bot);
     until(free); h().x = 400; clearPosts(); steps(60); const n = post(20), hp = n.flash; expect(hp).toBe(0); h().cds.blink = 0; h().mp = 100; press('blink'); until(() => n.flash > 0, 0.4); expect(runStats().moves.blink.dmg).toBeGreaterThan(0);
   });
   it('闪现 in the air too, at the height it was; 气浪 waits for the floor', () => {
@@ -109,6 +112,10 @@ describe('水晶', () => {
     until(free); steps(40); inp.held.atk = true; until(() => h().mkey === 'atk2'); inp.held.atk = false; until(() => bolts().length === 0 && free()); expect(lit()).toBe(3); expect(heard.filter((s) => s === 'crystal')).toHaveLength(2); expect(heard.filter((s) => s === 'crystalFull')).toHaveLength(1); expect(B().crystals).toBe(1);
     setCrystal(0); clearPosts(); steps(60); Object.assign(h(), { x: 300, face: 1 }); post(30); post(40); h().mp = 100; press('gust'); until(free); expect(lit()).toBe(0); // no light for a skill
     const a = post(-20), b = post(24); press('jump'); steps(16); a.x = h().x - 20; b.x = h().x + 24; press('atk'); until(free); expect(lit()).toBe(1); // two at once
+  });
+  it('双飞弹 is one however late its second lands: with another blow of 普攻 in between, still one light', () => {
+    h().mp = 50; const hits = (cast: number, src: string): void => { hitTarget(h(), e, { mult: 0.1 }, h().x, src, cast); }, e = post(60);
+    hits(501, 'atk2'); expect(lit()).toBe(1); hits(502, 'atk3'); expect(lit()).toBe(2); const mp = h().mp; hits(501, 'atk2'); expect(lit()).toBe(2); expect(h().mp).toBe(mp); hits(503, 'atk1'); expect(lit()).toBe(3);
   });
   it('full, the next skill costs nothing, whatever MP is left, and strikes in half the time; it goes dark the moment it goes out', () => {
     const at = (): number => { const e = post(30); press('gust'); const t = until(() => e.flash > 0, 1); until(free); clearPosts(); steps(60); h().cds.gust = 0; return t; };

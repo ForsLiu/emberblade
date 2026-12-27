@@ -11,13 +11,15 @@ import type { GameData } from './data';
 import type { Attacker, Hero } from './types';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', BLUE = '#8fb4ff';
-/** `lit`: lights on; `cast`: the blow (its cast) that lit the last one; `quick`: the cast the full crystal quickened; `slipAt`: game time an evade's 无敌 last held the hero; `by`: whom this evade (its cast) already went through; `fullAt`, `broke`: when it last filled by a graze and last took half a blow (the drawing). */
-const S = { lit: 0, cast: -1, quick: -1, slipAt: -Infinity, by: { cast: -1, of: new Set<object>() }, fullAt: -Infinity, broke: -Infinity };
+/** How many of the last blows it remembers. */
+const KEPT = 12;
+/** `lit`: lights on; `casts`: the last blows (their casts) that have lit one, `KEPT` of them: a slow 飞弹 may land after the blows that followed it; `quick`: the cast the full crystal quickened; `slipAt`: game time an evade's 无敌 last held the hero; `by`: whom this evade (its cast) already went through; `fullAt`, `broke`: when it last filled by a graze and last took half a blow (the drawing). */
+const S = { lit: 0, casts: [] as number[], quick: -1, slipAt: -Infinity, by: { cast: -1, of: new Set<object>() }, fullAt: -Infinity, broke: -Infinity };
 
 /** The 魔法师's moves; null for any other class. */
 export const mage = (): GameData['moves']['mage'] | null => (save.cls === 'mage' ? W.D.moves.mage : null);
 /** A new run, 一键复位, another branch or class: dark. (Not a new room.) */
-export function resetCrystal(): void { Object.assign(S, { lit: 0, cast: -1, quick: -1, slipAt: -Infinity, by: { cast: -1, of: new Set() }, fullAt: -Infinity, broke: -Infinity }); }
+export function resetCrystal(): void { Object.assign(S, { lit: 0, casts: [], quick: -1, slipAt: -Infinity, by: { cast: -1, of: new Set() }, fullAt: -Infinity, broke: -Infinity }); }
 /** Lights on, of how many (the HUD, the staff, the bots, the tests); null for any other class. */
 export const crystalNow = (): { lit: number; n: number; full: boolean; sinceGraze: number; sinceBroke: number } | null => {
   const C = mage()?.crystal; return C ? { lit: S.lit, n: C.n, full: S.lit >= C.n, sinceGraze: game.atime - S.fullAt, sinceBroke: game.atime - S.broke } : null;
@@ -29,8 +31,8 @@ export function setCrystal(n: number): void { const C = mage()?.crystal; if (C) 
 function fill(): void { branchTally.crystals++; }
 /** The hero's own blow `key` of cast `cast` landed: 普攻's gives MP back and lights one, however many it struck. */
 export function crystalHit(h: Hero, key: string, cast: number): void {
-  const C = mage()?.crystal; if (!C || !isAttack(key) || S.cast === cast) return;
-  S.cast = cast; h.mp = Math.min(h.maxMp, h.mp + C.mp); if (S.lit >= C.n) return;
+  const C = mage()?.crystal; if (!C || !isAttack(key) || S.casts.includes(cast)) return;
+  S.casts.push(cast); if (S.casts.length > KEPT) S.casts.shift(); h.mp = Math.min(h.maxMp, h.mp + C.mp); if (S.lit >= C.n) return;
   S.lit++; if (S.lit < C.n) { sfx('crystal', { step: S.lit - 1 }); return; }
   fill(); sfx('crystalFull'); burst(h.x + h.face * 14, h.y, h.z + 36, 5, GOLD, 60, 0.35, 2);
 }
