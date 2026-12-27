@@ -8,6 +8,7 @@ import { g, px, setShades, shadesNow } from './gfx';
 import { heroPose } from './heroPose';
 import { drawHero } from './heroSprite';
 import { STAFF } from './staffCards';
+import { drawEpicStaff } from './epicStaffs';
 import { MARK_COL } from './elementOutfit';
 import { heldAt } from './swordArm';
 import { FLAT, pose } from './swordCards';
@@ -19,6 +20,7 @@ export const HEAD = 27;
 
 /** The 法杖 along +x (the caller turns it): 24 px of wood, a cloth round the grip, a gold band, a crystal of three faces, one gold for each light. */
 export function drawStaff(): void {
+  if (drawEpicStaff()) return; // a 史诗 (BACKLOG 257)
   px(-2, -1, 26, 2, WOOD); px(-2, -1, 26, 1, WOOD_LT); px(-3, -1, 1, 2, WOOD_DK); px(7, -1, 5, 2, '#cfc8cc'); px(8, 0, 1, 1, WOOD_DK); px(22, -2, 2, 4, GOLD_DK);
   const lit = crystalNow()?.lit ?? 0, C = (i: number, on: string, off: string): string => (lit > i ? on : off);
   px(HEAD - 3, -1, 2, 3, C(0, GOLD_DK, TOWER_DK)); px(HEAD - 2, 1, 4, 2, C(0, GOLD, TOWER_DK)); // the lower face

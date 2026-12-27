@@ -1,0 +1,76 @@
+// The 魔法师's 史诗 in hand (BACKLOG 257, docs/ART.md 魔法师的史诗武器): each about 26 px, in the plain 法杖's place (render/mage.ts drawStaff:
+// +x along the wood, the hand at 7 to 12, the head round 27). The head is another shape, so the crystal's three lights are three points on it.
+// And their pictures as equipment icons (render/gearIcons.ts). Only a worn 史诗 is drawn.
+import { W, game, save } from '../logic/state';
+import { epicHeld } from '../logic/sets';
+import { crystalNow } from '../logic/crystal';
+import { thunderFlawNow } from '../logic/thunderFlaw';
+import { g, px } from './gfx';
+import type { Pix } from './pix';
+
+/** Star gold a shade darker than a light that is on, for what lies next to the lights. */
+const HEAP = '#c08a3a';
+const IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', COPPER = '#c9a24a', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048', OFF = '#2d3f7c', INK = '#10142a', CLOTH = '#cfc8cc';
+/** How long 哑钟 flares when an interrupt lands (s). */
+const FLARE = 0.15;
+
+/** The wood of it: lit above, dark at the butt, `grip` round the hand. */
+function shaft(c: string, lt: string, dk: string, grip: string): void { px(-2, -1, 26, 2, c); px(-2, -1, 26, 1, lt); px(-3, -1, 1, 2, dk); px(7, -1, 5, 2, grip); px(8, 0, 1, 1, dk); }
+/** The crystal's three lights, at `at`: dark blue until they are lit. */
+function lights(at: readonly (readonly [number, number])[]): void { const n = crystalNow()?.lit ?? 0; at.forEach(([x, y], i) => { px(x, y, 2, 2, n > i ? (i === 2 ? STAR : GOLD) : OFF); if (n > i) px(x, y, 1, 1, '#ffffff'); }); }
+/** Turns the drawing, a quarter at a time, so that +y is as near to down on the screen as it gets; `f` draws round (0, 0) at `x` along the staff. */
+function hang(x: number, f: () => void): void {
+  const [b, d] = (g as unknown as Partial<Pix>).fall?.() ?? [0, 1], turns = [0, 1, 2, 3].map((q) => (q * Math.PI) / 2), down = (q: number): number => d * Math.cos(q) - b * Math.sin(q);
+  g.save(); g.translate(x, 0); g.rotate(turns.reduce((p, q) => (down(q) > down(p) + 1e-6 ? q : p))); f(); g.restore();
+}
+
+const LOOKS: Record<string, (t: number) => void> = {
+  // 星尘: slender and ivory, a small open bowl heaped with stardust that spills as it goes, more of it in a swing
+  meteorRain: (t) => {
+    shaft(IVORY, '#ffffff', IVORY_DK, '#d8ccb0'); px(22, -2, 2, 4, GOLD_DK);
+    px(24, -4, 3, 8, IVORY_DK); px(24, -4, 2, 8, IVORY); px(26, -6, 3, 2, IVORY); px(26, 4, 3, 2, IVORY_DK); px(27, -4, 2, 8, HEAP); px(29, -2, 1, 4, HEAP); lights([[27, -4], [28, -1], [27, 2]]);
+    const a = g.globalAlpha, n = W.hero?.state === 'move' ? 7 : 3; for (let i = 0; i < n; i++) { const u = (t * 1.3 + i / n) % 1; g.globalAlpha = a * (1 - u); px(29 + u * 6 - (i % 3) * 5 * u, Math.round(Math.sin(i * 2.4) * 5 * (0.5 + u)) - 1, i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 2 ? STAR : GOLD); } g.globalAlpha = a;
+  },
+  // 晴雷: grey, copper wire wound along it, two prongs and an arc that never stops jumping between them
+  thunder: (t) => {
+    shaft(STONE, STONE_LT, STONE_DK, STONE_DK); for (const x of [1, 4, 14, 17, 20]) { px(x, -1, 1, 2, COPPER); px(x + 1, 0, 1, 1, '#7a5a22'); }
+    px(22, -2, 3, 4, STONE_DK); px(23, -5, 3, 4, STONE); px(23, 1, 3, 4, STONE_DK); px(25, -6, 7, 2, STONE_LT); px(25, 4, 7, 2, STONE);
+    const f = Math.floor(t * 14); for (let i = 0; i < 8; i++) { const j = (f * 7 + i * 5) % 4; px(27 + j, -4 + i, 2, 1, i % 3 ? IVORY : '#ffffff'); }
+    lights([[23, -1], [31, -6], [31, 4]]);
+  },
+  // 行星: a wooden cradle with a small pitted stone in it, its golden ring slowly going round
+  orbit: (t) => {
+    shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); px(22, -3, 3, 6, WOOD_DK); px(23, -5, 4, 2, WOOD); px(23, 3, 4, 2, WOOD_DK);
+    ring(29, 0, t, false); stone(29, 0, 4, t * 0.8); ring(29, 0, t, true); lights([[24, -1], [28, -6], [28, 5]]);
+  },
+  // 哑钟: near black without a shine, a cracked bell with no clapper on wine-red straps, held out on an arm so that it never hides the wood and the lights on it; an interrupt flares all of it once
+  flaw: (t) => {
+    shaft(NIGHT, DULL, INK, WINE); px(8, -1, 1, 2, WINE_LT); px(10, -1, 1, 2, WINE_LT); px(23, -2, 6, 1, DULL); px(23, -1, 6, 2, NIGHT);
+    const f = thunderFlawNow().flare, lit = f >= 0 && f < FLARE, s = Math.round(Math.sin(t * 2.2));
+    hang(27, () => { px(-1, -2, 9, 2, NIGHT); px(-1, -2, 9, 1, DULL); px(5, 0, 1, 3, WINE_LT); px(8, 0, 1, 3, WINE); bell(7 + s, 3, lit ? STAR : NIGHT, lit ? '#ffffff' : DULL, lit ? GOLD : INK); });
+    lights([[15, -1], [18, -1], [21, -1]]); // last: the staff pointing back, as he runs, the arm lies along it
+  },
+};
+/** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
+function bell(x: number, y: number, c: string, lt: string, dk: string): void { px(x - 2, y, 4, 1, c); px(x - 3, y + 1, 6, 5, c); px(x - 3, y + 1, 1, 5, lt); px(x - 4, y + 6, 8, 2, c); px(x - 4, y + 6, 8, 1, lt); px(x - 3, y + 8, 6, 1, dk); px(x + 1, y + 7, 1, 1, dk); px(x, y + 5, 1, 2, dk); px(x + 1, y + 3, 1, 2, dk); }
+/** A little stone, `r` px round, turned by `a`: its pits go by. */
+export function stone(x: number, y: number, r: number, a: number): void {
+  for (let v = -r; v < r; v++) { const u = Math.round(Math.sqrt(r * r - (v + 0.5) ** 2)); px(x - u, y + v, u * 2, 1, v < -r / 3 ? STONE_LT : v < r / 3 ? STONE : STONE_DK); }
+  for (let i = 0; i < 4; i++) { const q = a + i * 1.7, k = Math.cos(q); if (k > 0) px(x + Math.sin(q) * (r - 1) - 0.5, y + ((i * 5) % (r + 1)) - r / 2, k > 0.6 && r > 3 ? 2 : 1, 1, i % 2 ? INK : STONE_DK); }
+}
+/** Its ring, tilted: the half behind the stone or the one before it; a glint runs round it. */
+export function ring(x: number, y: number, t: number, front: boolean, r = 7, col = HEAP): void {
+  for (let i = 0; i < 24; i++) { const q = (i / 24) * Math.PI * 2, s = Math.sin(q); if (s > 0 !== front) continue; const X = Math.cos(q) * r; px(x + X - 0.5, y + s * r * 0.32 - X * 0.3, 1, 1, Math.floor(t * 8) % 24 === i ? '#ffffff' : front ? col : GOLD_DK); }
+}
+
+const worn = (): ((t: number) => void) | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'mage' ? LOOKS[epicHeld() ?? ''] : undefined; };
+/** Draws the 史诗 staff in the hero's hand; false when they wear none (the caller draws the plain one). */
+export function drawEpicStaff(): boolean { const f = worn(); if (!f) return false; f(game.atime); return true; }
+
+/** As an equipment icon, 12×12: the plain one's wood in other colours, a head of its own (rows from the top, up to six). `W` `D` `C` `G`: as render/gearIcons.ts has them. */
+export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: readonly string[] }> = {
+  meteorRain: { col: { W: IVORY, D: IVORY_DK, C: '#d8ccb0', G: GOLD_DK, a: IVORY, b: GOLD, c: STAR }, head: ['.......c..b.', '.....a.bb.c.', '.....abbbb..', '......abbba.', '......aaaa..', '......GGa...'] },
+  thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
+  orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD }, head: ['.........cc.', '.......aac.c', '......aabbc.', '.....caabb..', '.....c.cb...', '......ccG...'] },
+  flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
+};

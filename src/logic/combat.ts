@@ -119,7 +119,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
   // 雷印 (BACKLOG 134, 雷鸣): the hero's own next hit launches it, or on a boss is a 重击
-  const mark = fromHero && !extra && t.kind !== 'hero' ? takeMark(t as Mon) : null;
+  const mark = fromHero && !extra && t.kind !== 'hero' && !halted(t) ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
@@ -128,7 +128,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
   const dmg = h.fix !== undefined ? h.fix : block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
-  const book = fromHero && bookOf(t) ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP
+  const book = fromHero && !extra && bookOf(t) ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP (a 跟出来的伤害 is not booked: docs/CLASS.md, BACKLOG 257)
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest

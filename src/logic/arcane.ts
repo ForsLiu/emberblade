@@ -17,6 +17,7 @@ import { statusOf } from './status';
 import { byHim, pastBroken, pastThrow } from './past';
 import { halted } from './ledger';
 import { hoarded } from './mageSets';
+import { thunderBlast } from './thunderFlaw';
 import type { Box, MoveSpec, PitSpec } from './data';
 import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
 
@@ -68,6 +69,7 @@ export function updateStar(p: StarProj): void {
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 8, vr: (r - 8) / 0.2, life: 0.24, max: 0.24, col: STAR }, { t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: (r - 4) / 0.32, life: 0.32, max: 0.32, col: GOLD });
   burst(p.x, p.y, 8, 14, '#ffffff', 90, 0.16, 5); burst(p.x, p.y, 6, 20, GOLD, 170, 0.45, 3); burst(p.x, p.y, 10, 10, STAR, 120, 0.5, 2); dust(p.x, p.y, 10); if (!p.past) shake(5); sfx('starhit', { past: p.past });
   dealt(p, () => blast(p, p.S, { big: p.big, src: p.src, cast: p.cast, own: !p.past }));
+  if (!p.past) thunderBlast(p.src, p.x, p.y, r, r * p.S.yScale); // 晴雷 (BACKLOG 257): after the blow, so its mark is for the next
 }
 
 /** How much of the well's pull enemy `m` feels: a mob all of it, an elite `elite`, a boss, a training post and what stands in a story none. */

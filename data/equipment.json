@@ -427,5 +427,9 @@
   {"name": "星核钢法杖", "slot": "weapon", "cls": "mage", "lv": 45, "tier": 2, "affix": {"critDmg": 0.04}, "desc": "井底星影碎下来的渣，掺进钢里会跳。"},
   {"name": "暗钢头杖", "slot": "weapon", "cls": "mage", "lv": 50, "tier": 0, "desc": "井底才炼得出的暗钢，不反光。"},
   {"name": "灯节灯笼杖", "slot": "weapon", "cls": "mage", "lv": 50, "tier": 1, "affix": {"int": 6}, "desc": "点灯节那一夜掉进井里的，还挂着彩纸。"},
-  {"name": "坠星钢法杖", "slot": "weapon", "cls": "mage", "lv": 50, "tier": 2, "affix": {"range": 0.02}, "desc": "最深处的星屑熔的钢，亮得像那一夜。"}
+  {"name": "坠星钢法杖", "slot": "weapon", "cls": "mage", "lv": 50, "tier": 2, "affix": {"range": 0.02}, "desc": "最深处的星屑熔的钢，亮得像那一夜。"},
+  {"name": "星尘", "slot": "weapon", "cls": "mage", "lv": 20, "tier": 4, "fx": "meteorRain", "affix": {"int": 10, "crit": 0.03}, "desc": "抖一抖，掉下来的都是星星。"},
+  {"name": "晴雷", "slot": "weapon", "cls": "mage", "lv": 25, "tier": 4, "fx": "thunder", "affix": {"int": 12, "crit": 0.03}, "desc": "大晴天也劈。它不看天气。"},
+  {"name": "行星", "slot": "weapon", "cls": "mage", "lv": 30, "tier": 4, "fx": "orbit", "affix": {"int": 12, "cspd": 0.03}, "desc": "捡来的小石头，赖着不走。"},
+  {"name": "哑钟", "slot": "weapon", "cls": "mage", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"int": 16, "critDmg": 0.1}, "desc": "平时敲不响。等别人先动手。"}
 ]

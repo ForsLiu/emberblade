@@ -7,7 +7,8 @@
 //   each within ±`depth` of the row; each strikes every enemy within a round of radius `r` once.
 // - 回旋: a blade goes round the hero (an ellipse of radius `r` and depth `depth`, `lap` s a lap) `laps` times; each lap it
 //   strikes each enemy it passes once. Several go round at once.
-// A 枪手's 礼花 and 流萤 (BACKLOG 212) are the same two, drawn as fireworks and as a bullet of light going round.
+// A 枪手's 礼花 and 流萤 (BACKLOG 212) are the same two, drawn as fireworks and as a bullet of light going round; a 魔法师's 星尘 and
+// 行星 (BACKLOG 257) as specks of stardust shaken off the staff and as a little stone with a ring.
 // Both are 跟出来的伤害 (logic/extraHit.ts): their reach grows with 技能范围. Every number comes from data/epics.json.
 import { W, sfx } from './state';
 import { random, fxRandom } from './rng';
@@ -31,8 +32,10 @@ interface Blade { age: number; a0: number; dir: number; r: number; depth: number
 let cur: { k: string; charge: boolean } | null = null;
 /** How many 收招 brought the worn 史诗's effect since the reset (tests, state().epics). */
 let ends = 0;
-/** 流星雨's landing by class: 礼花 (BACKLOG 212) is drawn by its age, render/epicFx.ts; a 魔法师's comes with its 史诗 (BACKLOG 257). */
-const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop') };
+/** 流星雨's landing by class: 礼花 (BACKLOG 212) is drawn by its age, render/epicFx.ts; a 魔法师's 星尘 (BACKLOG 257) likewise, a small light where each speck lands. */
+const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop'), mage: () => sfx('ting') };
+/** What an 回旋 breaks up into after its last lap: motes of light, a 魔法师's 行星 (BACKLOG 257) sand. */
+const DUST: Record<string, string> = { swordsman: STAR, gunner: STAR, mage: '#b9a58a' };
 const S: Shower[] = [];
 const B: Blade[] = [];
 /** How long after its last sword a 流星雨 stays drawn (its ground flash). */
@@ -121,7 +124,7 @@ export function epicTick(dt: number): void {
     }
     if (b.age >= O.lap * O.laps - 1e-9) {
       B.splice(B.indexOf(b), 1);
-      const a = bladeAngle(b, O); for (let i = 0; i < 10; i++) W.parts.push({ t: 'spark', x: h.x + Math.cos(a) * b.r + (fxRandom() - 0.5) * 16, y: h.y + Math.sin(a) * b.depth, z: h.z + 18, vx: (fxRandom() - 0.5) * 40, vy: 0, vz: 10 + fxRandom() * 30, life: 0.45, max: 0.45, size: 2, col: STAR, g: 20 });
+      const a = bladeAngle(b, O); for (let i = 0; i < 10; i++) W.parts.push({ t: 'spark', x: h.x + Math.cos(a) * b.r + (fxRandom() - 0.5) * 16, y: h.y + Math.sin(a) * b.depth, z: h.z + 18, vx: (fxRandom() - 0.5) * 40, vy: 0, vz: 10 + fxRandom() * 30, life: 0.45, max: 0.45, size: 2, col: perClass(DUST), g: 20 });
     }
   }
 }

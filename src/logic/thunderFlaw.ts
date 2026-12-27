@@ -4,6 +4,7 @@
 //   skill; never a 跟出来的伤害) launches it (`mark.lift`), whatever its weight; a boss (or a boss-size 修炼场 post), which no
 //   hit launches, takes that hit as a 重击 instead (a 修炼场 post with 浮空倒地 off keeps its setting), so its wind-up can be interrupted. Used once, it is gone.
 //   A 枪手's 惊雷 (BACKLOG 212) is the same bolt and mark, where a 手雷 goes off (logic/grenade.ts; not 巡夜者's small ones); 冷枪 is 破绽.
+//   A 魔法师's 晴雷 (BACKLOG 257) comes down where 引星 lands (logic/arcane.ts; not his 旧我's); 哑钟 is 破绽.
 // - 破绽: the attack chain deals × `atk` (combat's one formula, logic/damage.ts heroTerms); when a wind-up is interrupted
 //   (logic/combat.ts interrupt: a boss's, an elite's armored one, a boss-size post's; by any heavy hit that may interrupt,
 //   剑域's 巨剑 swords and a 雷印 hit included; the boss's interrupt cooldown holds as ever), the one interrupted takes a
@@ -84,8 +85,10 @@ export function takeMark(t: Mon): { lift: number } | { heavy: true } | null {
 /** The attack chain's multiplier with 破绽 worn (logic/damage.ts heroTerms): × `atk`; anything else × 1. */
 export const flawAtk = (key: string | null | undefined): number => (isAttack(key) && epicNow() === 'flaw' ? (W.D.epics.flaw as Flaw).atk : 1);
 
-/** How the 重创 marks its enemy by class: a gash, a 枪手's bullet hole; a 魔法师's comes with its 史诗 (BACKLOG 257). */
-const MARKS: Record<string, (F: Flaw) => { hole?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }) };
+/** How the 重创 marks its enemy by class: a gash, a 枪手's bullet hole; a 魔法师's (哑钟, BACKLOG 257) no mark on it but the ripples of a bell. */
+const MARKS: Record<string, (F: Flaw) => { hole?: true; bell?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }), mage: (F) => ({ bell: true, life: F.hole, max: F.hole }) };
+/** What is heard of it. */
+const HEARD: Record<string, 'crit' | 'knell'> = { swordsman: 'crit', gunner: 'crit', mage: 'knell' };
 /**
  * A wind-up of `t` was interrupted (logic/combat.ts interrupt, before `t` goes into its interrupted state): with 破绽 worn,
  * `t` takes the 重创 and the ring bursts round it on every other enemy.
@@ -102,7 +105,7 @@ export function flawBreak(t: Mon): void {
   // a boss keeps the 重击's push; the number is the 重创's own (docs/ART.md 伤害数字 重创, BACKLOG 145)
   const kb = t.kb; gashFrom(() => extraHit(t, { mult: F.mult, knock: 0, stun: F.stun }, h.x, name)); t.kb = kb;
   for (const m of others) extraHit(m, { mult: R.mult, knock: R.knock, stun: R.stun }, t.x, name);
-  shake(6); sfx('crit');
+  shake(6); sfx(perClass(HEARD));
 }
 
 /** What the tests, the drawing and state().epics read: the marks (time left), the bolts, the 破绽 flare. */

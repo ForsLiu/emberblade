@@ -12,9 +12,10 @@ import { VW } from '../logic/consts';
 import type { FireTrail } from '../logic/data';
 import { g, px } from './gfx';
 import { drawThunderFx } from './thunderFx';
+import { ring, stone } from './epicStaffs';
 
 /** The hero's white-gold (docs/ART.md 剑士分支的技能特效) and its pale core. */
-const STAR_WG = '#ffe9b0', CORE = '#fffbe8';
+const STAR_WG = '#ffe9b0', CORE = '#fffbe8', GOLD = '#ffd36b';
 /** How long a sword falls (s), and from how far up and to the side (px). */
 const FALL = 0.16, UP = 150, SIDE = 70;
 /** How long a landed sword stands, and its ring flashes (s). */
@@ -24,8 +25,8 @@ const STICK = 0.08, FLASH = 0.25;
 export function drawEpicFloor(cam: number): void {
   perClass(FLOORS)(cam);
 }
-/** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); a 魔法师's comes with its 史诗 (BACKLOG 257). */
-const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: () => {} };
+/** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); under 星尘 (BACKLOG 257) it lights up for a moment. */
+const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow };
 function swordRings(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
@@ -87,12 +88,41 @@ function fireflies(cam: number): void {
   }
   g.globalAlpha = 1;
 }
+/** 星尘 (BACKLOG 257, docs/ART.md): specks of stardust thrown off the staff one after another, each over in a low bow with a few grains behind it; no blade, lighter than 流星雨. */
+const THROW = 0.24, TWINKLE = 0.22;
+function specks(cam: number): void {
+  const h = W.hero; if (!h) return;
+  epicsNow().rain.forEach((s, i) => {
+    const t = s.age - s.at, x = s.x - cam; if (t < -THROW || t > TWINKLE) return;
+    if (t >= 0) { const u = t / TWINKLE, l = Math.round(9 * (1 - u)) + 1; g.globalAlpha = 1 - u * u; px(x - l, s.y - 4, l * 2 + 1, 1, CORE); px(x, s.y - 4 - l, 1, l * 2 + 1, CORE); px(x - 2, s.y - 6, 5, 5, GOLD); px(x - 1, s.y - 5, 3, 3, '#ffffff'); for (let k = 0; k < 6; k++) px(x + Math.cos(k * 1.05 + i) * s.r * 0.7 * u, s.y - 3 + Math.sin(k * 1.05 + i) * s.r * 0.3 * u - 8 * u * (1 - u), 2, 2, k % 2 ? GOLD : CORE); return; }
+    const x0 = h.x - cam + s.face * 16, y0 = h.y - h.z - 44, at = (u: number): [number, number] => [x0 + (x - x0) * u, y0 + (s.y - 4 - y0) * u * u - 14 * Math.sin(Math.PI * u)], u = 1 + t / THROW;
+    for (let k = 6; k > 0; k--) { const [X, Y] = at(Math.max(0, u - k * 0.06)); g.globalAlpha = 1 - k / 7; px(X - 1, Y - 1 + (k % 3), k < 3 ? 3 : 2, k < 3 ? 3 : 2, k % 2 ? GOLD : STAR_WG); }
+    const [X, Y] = at(u); g.globalAlpha = 1; px(X - 4, Y, 9, 1, STAR_WG); px(X, Y - 4, 1, 9, STAR_WG); px(X - 2, Y - 2, 5, 5, GOLD); px(X - 1, Y - 1, 3, 3, '#ffffff');
+  });
+  g.globalAlpha = 1;
+}
+/** The floor lit where one lands, as wide as it strikes. */
+function speckGlow(cam: number): void {
+  for (const s of epicsNow().rain) { const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue; g.globalAlpha = 0.16 * (1 - k); g.fillStyle = GOLD; g.beginPath(); g.ellipse(s.x - cam, s.y, s.r, s.r, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.5 * (1 - k); g.strokeStyle = STAR_WG; g.lineWidth = 1; g.stroke(); }
+  g.globalAlpha = 1;
+}
+/** 行星 (BACKLOG 257): a little stone with a ring going round the hero, turning as it goes, its shadow under it. */
+function planets(cam: number): void {
+  const h = W.hero; if (!h) return;
+  for (const b of epicsNow().orbit) {
+    const fade = clamp((b.lap * b.laps - b.age) / 0.1, 0, 1), at = (a: number): [number, number] => [b.x - cam + Math.cos(a) * b.r, b.y + Math.sin(a) * b.depth], [x, fy] = at(b.a), y = Math.round(fy - (h.z + 18)), X = Math.round(x);
+    g.globalAlpha = 0.3 * fade; g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(X, fy, 7, 3, 0, 0, Math.PI * 2); g.fill();
+    for (let i = 7; i > 0; i--) { const [u, v] = at(b.a - b.dir * i * 0.1); g.globalAlpha = fade * (0.6 - i * 0.075); px(u - 1, v - (h.z + 18) - 1 + (i % 3) - 1, 2, 2, i % 2 ? GOLD : '#9494a4'); }
+    g.globalAlpha = fade; ring(X, y, b.age, false, 11); stone(X, y, 6, b.age * 7 * b.dir); ring(X, y, b.age, true, 11, GOLD);
+  }
+  g.globalAlpha = 1;
+}
 /** Over the crowd: 流星雨's falling and landed swords; 回旋's blades going round. */
 export function drawEpicFx(cam: number): void {
   drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
   perClass(OVER)(cam);
 }
-const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: () => {} };
+const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: (cam) => { specks(cam); planets(cam); } };
 function swords(cam: number): void {
   const E = epicsNow();
   for (const s of E.rain) {
