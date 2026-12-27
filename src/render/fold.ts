@@ -11,6 +11,7 @@ import type { BackProj, Hero, Mon } from '../logic/types';
 import { buf, frameCtx, g, px } from './gfx';
 import { drawHero } from './heroSprite';
 import { fadedHero } from './pastFx';
+import { withoutGlass } from './chronoOutfit';
 
 const TIME = '#9b6bff', TIME_LT = '#cdb5ff', TIME_DK = '#5b3f9e', DARK = '#140c22', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a', SAND = '#efe3c8';
 const ring = (x: number, y: number, rx: number, ry: number, col: string, w: number): void => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.stroke(); };
@@ -56,7 +57,7 @@ const RIBBON = 7;
 const as = (h: Hero, q: Was): Hero => ({ ...h, x: q.x, y: q.y, z: 0, face: q.face, state: q.state === 'dead' ? 'idle' : q.state, st: q.st, move: q.move, mkey: q.mkey, mt: q.mt, anim: q.anim, flash: 0 } as Hero);
 /** Draws the hero with `f`: on his way back as he was there, so what he did runs backwards. */
 export function playedBack(h: Hero, f: () => void): void {
-  const T = turning(h); if (!T) { f(); return; } const { state, st, move, mkey, mt, anim } = h, q = T.was; Object.assign(h, { state: q.state, st: q.st, move: q.move, mkey: q.mkey, mt: q.mt, anim: q.anim }); try { f(); } finally { Object.assign(h, { state, st, move, mkey, mt, anim }); }
+  const T = turning(h); if (!T) { f(); return; } const { state, st, move, mkey, mt, anim } = h, q = T.was; Object.assign(h, { state: q.state, st: q.st, move: q.move, mkey: q.mkey, mt: q.mt, anim: q.anim }); try { withoutGlass(f); /* it is in front of him, turned over */ } finally { Object.assign(h, { state, st, move, mkey, mt, anim }); }
 }
 /** Behind him: himself along the way he has come back already. */
 export function drawRibbon(h: Hero, cam: number): void {
