@@ -126,12 +126,14 @@ describe('what the bosses say to a 魔法师', () => {
     expect(enters('foreman', 'mage', null)).toEqual(['d4.help']); for (const [c, k] of [['mage', 'd4.gun'], ['gunner', 'd4.gun'], ['swordsman', 'd4.help']] as const) { const i = W.D.dungeons.findIndex((d) => d.boss === 'foreman'); fresh(c, { lv: 40, cleared: i }); seen().push('d4.help'); game.dungeon = i; resetRun(); skipToRoom(rooms().length - 1); expect(said(), c).toEqual([k]); }
   });
   /** `boss` beaten by hand on a first clear. */
-  function beat(boss: string, b: BranchId, till: () => boolean): Mon { enters(boss, 'mage', b); const e = game.boss!; run(3); game.talk = []; Object.assign(e, { hp: 1, state: 'idle', inv: 0, z: 0 }); game.god = true; for (let i = 0; i < 60 * 20 && !till(); i++) { if (!e.dead) { Object.assign(h(), { x: e.x - 24 * e.face, y: e.y, face: e.face }); if (h().state === 'idle') press('atk'); } tick(STEP); } return e; }
+  function beat(boss: string, b: BranchId, till: () => boolean, before = (): void => {}): Mon { enters(boss, 'mage', b); before(); const e = game.boss!; run(3); game.talk = []; Object.assign(e, { hp: 1, state: 'idle', inv: 0, z: 0 }); game.god = true; for (let i = 0; i < 60 * 20 && !till(); i++) { if (!e.dead) { Object.assign(h(), { x: e.x - 24 * e.face, y: e.y, face: e.face }); if (h().state === 'idle') press('atk'); } tick(STEP); } return e; }
   it('赛勒斯, beaten by his own pupil, has one more word, and the star core waits for it', () => {
     for (const b of ['chrono', 'element'] as const) {
-      const e = beat('cyrus', b, () => said().includes('d7.reply')); expect(e.end).toBe('sit'); expect(said()).toEqual(['d7.yield', 'd7.reply', ...(b === 'chrono' ? ['d7.chronoAfter'] : [])]);
-      if (b === 'chrono') { expect(game.talk.at(-1)!.ent).toBe(e); for (let i = 0; i < 60 * 15 && said().length; i++) { expect(game.absorb?.on ?? false).toBe(false); tick(STEP); } expect(said()).toEqual([]); }
-      game.god = false;
+      // what his star core teaches a 魔法师 comes with BACKLOG 259–261: one is put in here, or there would be none to wait
+      const core = (): void => { const slit = clone(DEFAULT_DATA).skills.slit; (W.D.skills as Record<string, unknown>).probe = { ...slit, school: b, from: { core: 'cyrus' } }; (W.D.bosses.cyrus.skill as Record<string, string>)[b] = 'probe'; };
+      const e = beat('cyrus', b, () => said().includes('d7.reply'), core); expect(e.end).toBe('sit'); expect(said()).toEqual(['d7.yield', 'd7.reply', ...(b === 'chrono' ? ['d7.chronoAfter'] : [])]); expect(game.talk.at(-1)!.ent.kind).toBe(b === 'chrono' ? 'boss' : 'hero');
+      let i = 0; for (; i < 60 * 15 && said().length; i++) { expect(game.absorb, b).not.toBeNull(); expect(game.absorb!.on, b).toBe(false); tick(STEP); }
+      expect(said()).toEqual([]); for (let k = 0; k < 30 && !game.absorb?.on; k++) tick(STEP); expect(game.absorb?.on, b).toBe(true); game.god = false;
     }
   });
   it('赛琳娜, lit: a 召唤师 hears of the small ones', () => { for (const b of ['summon', 'chrono'] as const) { beat('selene', b, () => said().includes('d9.reply')); expect(said().slice(-1)).toEqual([b === 'summon' ? 'd9.summon' : 'd9.reply']); game.god = false; } });
