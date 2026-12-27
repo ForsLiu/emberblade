@@ -78,7 +78,7 @@ function chronoPick(h: Hero): SkillKey | null {
 }
 /** The book open: settled once it is nearly full, or when a boss in it winds up something a heavy blow breaks off. */
 function settles(): void {
-  const l = booksNow(); if (l.length && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.skills.halt.bot!.wind) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
+  const l = booksNow(); if (l.some((b) => b.sum > 0) && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.skills.halt.bot!.wind) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
 }
 const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null : null);
 type BondBot = NonNullable<ReturnType<typeof bondBot>>;
