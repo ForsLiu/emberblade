@@ -22,7 +22,7 @@ import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', TIME = '#9b6bff';
 /** Kept off the walls, px. */
-const WALL = 20;
+export const WALL = 20;
 /** The dragged stop this near the middle of the well, px: a heap, not one on top of the other. */
 const HEAP = 7;
 /** How long the line that has split is still seen, s (the drawing). */

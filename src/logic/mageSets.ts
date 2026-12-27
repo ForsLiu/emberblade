@@ -13,7 +13,7 @@ import { inEllipse } from './zones';
 import { strikeSpots } from './choice';
 import { statusOf } from './status';
 import { heroSpeeds } from './pace';
-import { crowdSpot } from './arcane';
+import { crowdSpot, WALL } from './arcane';
 import { noteBurst } from './setForms';
 import { byHim, pastCore, pastDoes, pastName, type Past } from './past';
 import { lerp } from './blade';
@@ -29,10 +29,10 @@ const FIRE = '#ff8a2a', LAMP = '#ffb347', STAR = '#fff6d8', GOLD = '#ffd36b';
 export function mageForm(b: Record<string, unknown>, d: MoveSpec): MoveSpec {
   const wide = b.blast as number | undefined, far = b.range as number | undefined, dist = b.dist as number | undefined, H = b.hoard as Hoard | undefined, S = b.sweep as Sweep | undefined, T = b.trail as Trail | undefined;
   if (wide && d.star) d = { ...d, star: { ...d.star, r: d.star.r * wide } };
-  if (H && d.star) d = { ...d, hoard: H, move: W.D.hero.walk * H.walk * (1 + heroSpeeds().ms) } as MageMove;
+  if (H && d.star) d = { ...d, hoard: H } as MageMove;
   if (far && d.multi && d.moveY) { const m = d.multi.box; d = { ...d, multi: { ...d.multi, box: [m[0], m[1] * far, m[2], m[3], m[4]] } }; }
   // round once, then the finisher: nothing cuts it short before (as 快枪's ring, BACKLOG 211)
-  if (S && d.multi) { const m = d.multi, to = m.from + S.time; d = { ...d, dur: to + S.every, cancel: to + S.every + 1, sweep: S, multi: { ...m, to, box: [-S.r, S.r, S.r * S.yScale, m.box[3], m.box[4]] } } as MageMove; }
+  if (S && d.multi) { const m = d.multi, to = m.from + S.time, r = S.r * (far ?? 1); d = { ...d, dur: to + S.every, cancel: to + S.every + 1, sweep: { ...S, r }, multi: { ...m, to, box: [-r, r, r * S.yScale, m.box[3], m.box[4]] } } as MageMove; }
   if (dist && d.blink) d = { ...d, blink: { ...d.blink, dist: d.blink.dist * dist, deep: d.blink.deep * dist } };
   if (T && d.blink) d = { ...d, trail: T } as MageMove;
   return d;
@@ -40,8 +40,8 @@ export function mageForm(b: Record<string, unknown>, d: MoveSpec): MoveSpec {
 
 // ---- 巡夜者 5 件
 
-/** The 引星 held now: its cast, how full (0 to 1), where it is to come down, whether the player has moved that; `goal`: how full a bot lets it get (null: a player's, while the key is down). */
-const G = { cast: -1, p: 0, x: 0, y: 0, own: false, out: false, goal: null as number | null, cd: 0, at: 0, seen: 0 };
+/** The 引星 held now: its cast, how full (0 to 1), where it is to come down, whether the player has moved that; `wx`, `wy`: the way already held when it began, which only walks until let go; `goal`: how full a bot lets it get (null: a player's, while the key is down). */
+const G = { cast: -1, p: 0, x: 0, y: 0, own: false, out: false, goal: null as number | null, cd: 0, at: 0, seen: 0, wx: 0, wy: 0 };
 /** A bot is about to press it and will hold it until `p` full. */
 let wish: { p: number; at: number } | null = null;
 /** Skill `k` can be held as the hero is dressed now (the 修炼场's sequence: for so many seconds). */
@@ -53,13 +53,15 @@ const starAs = (S: StarSpec, H: Hoard, p: number): StarSpec => ({ ...S, mult: (S
 /** A step of a move with `hoard`: true while the star is held, the move's clock standing still. The cooldown is kept full meanwhile, as of anything charged. */
 export function hoardHolds(e: Hero, d: MageMove, t: number, mdt: number): boolean {
   const H = d.hoard, S = d.star, k = e.mkey; if (!H || !S || !k) return false;
-  if (G.cast !== e.cast) { Object.assign(G, { cast: e.cast, p: 0, own: false, out: false, goal: wish && game.atime - wish.at < 0.1 ? wish.p : null, cd: e.cds[k as 'starcall'] ?? 0, at: game.atime, seen: -Infinity }); wish = null; }
+  if (G.cast !== e.cast) { Object.assign(G, { cast: e.cast, p: 0, own: false, out: false, goal: wish && game.atime - wish.at < 0.1 ? wish.p : null, cd: e.cds[k as 'starcall'] ?? 0, at: game.atime, seen: -Infinity, wx: Math.sign(inp.ax), wy: Math.sign(inp.ay) }); wish = null; }
+  if (Math.sign(inp.ax) !== G.wx) G.wx = 0; if (Math.sign(inp.ay) !== G.wy) G.wy = 0; const ax = G.wx ? 0 : inp.ax, ay = G.wy ? 0 : inp.ay;
   if (G.out || t < H.at) { G.at = game.atime; return false; }
   const big = (d as { big?: number }).big ?? 1, dt = game.atime - G.at; G.at = game.atime; G.p = Math.min(1, G.p + mdt / H.full); (e.cds as Record<string, number>)[k] = G.cd;
-  if (G.goal === null && (inp.ax || inp.ay)) { if (G.seen < 0) look(e, S, H, big); G.own = true; G.x += inp.ax * H.aim * dt; G.y += inp.ay * H.aim * S.yScale * dt; } // (the floor is seen from the side: as slow up and down as the ring is flat)
+  if (G.goal === null && (ax || ay)) { if (G.seen < 0) look(e, S, H, big); G.own = true; G.x += ax * H.aim * dt; G.y += ay * H.aim * S.yScale * dt; } // (the floor is seen from the side: as slow up and down as the ring is flat)
   if (!G.own && game.atime - G.seen >= LOOK) look(e, S, H, big);
-  G.x = clamp(e.x + e.face * clamp((G.x - e.x) * e.face, S.near, S.far), 20, ROOM.w - 20); G.y = clamp(G.y, ROOM.top, ROOM.bot);
+  G.x = clamp(e.x + e.face * clamp((G.x - e.x) * e.face, S.near, S.far), WALL, ROOM.w - WALL); G.y = clamp(G.y, ROOM.top, ROOM.bot);
   if (G.p >= (G.goal ?? 1) - 1e-9 || (G.goal === null && !inp.held[k])) { G.out = true; return false; }
+  const v = W.D.hero.walk * H.walk * (1 + heroSpeeds().ms); e.vx = inp.ax * v; e.vy = inp.ay * v * 0.7; // slower only while it is held: a tap walks as the plain one
   e.mt = H.at; return true;
 }
 function look(e: Hero, S: StarSpec, H: Hoard, big: number): void { const r = starAs(S, H, G.p).r * big, c = crowdSpot(e, S, r, r * S.yScale); G.x = c.x; G.y = c.y; G.seen = game.atime; }

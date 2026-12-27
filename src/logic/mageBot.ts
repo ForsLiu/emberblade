@@ -53,7 +53,7 @@ export function magePick(h: Hero): SkillKey | null {
   if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
   if (gustPays(h)) return 'gust';
   if (el === undefined) { if (ready(h, 'icicle') && rowOf(h, 0, S.icicle.bot!.to, 10) > 1) return 'icicle'; if (ready(h, 'fireball') && inRow(h, 0, S.fireball.bot!.to, 10)) return 'fireball'; if (ready(h, 'icicle') && inRow(h, 0, S.icicle.bot!.to, 8)) return 'icicle'; }
-  const sweep = skillBonus('ray').sweep as Sweep | undefined; if (sweep && ready(h, 'ray')) { const r = sweep.r * 0.8; return W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && inEllipse({ x: h.x, y: h.y, rx: r, ry: r * sweep.yScale }, e.x, e.y)) ? 'ray' : null; } // 灰烬 5 件 (BACKLOG 256)
+  const sweep = skillBonus('ray').sweep as Sweep | undefined; if (sweep && ready(h, 'ray')) { const r = sweep.r * ((skillBonus('ray').range as number | undefined) ?? 1) * sweep.bot.within; return W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && inEllipse({ x: h.x, y: h.y, rx: r, ry: r * sweep.yScale }, e.x, e.y)) ? 'ray' : null; } // 灰烬 5 件 (BACKLOG 256)
   return ready(h, 'ray') && inRow(h, 0, S.ray.bot!.to, 8) ? 'ray' : null;
 }
 /**

@@ -97,6 +97,15 @@ describe('巡夜者: 引星', () => {
     inp.pad = { x: 1, y: 0, run: false }; for (let i = 0; i < 40; i++) tick(STEP); expect(hoardNow()!.x - h().x).toBeLessThanOrEqual(240.5); inp.pad = null;
     fresh('nightwatch', 5); const m = mon(100, 20), k = mon(110, 24); inp.held.starcall = true; press('starcall'); for (let i = 0; i < 40; i++) { m.x += 1; k.x += 1; m.state = k.state = 'idle'; tick(STEP); } expect(Math.abs(hoardNow()!.x - (m.x + k.x) / 2)).toBeLessThan(20); expect(Math.abs(hoardNow()!.y - (m.y + k.y) / 2)).toBeLessThan(8);
   });
+  it('the way held since before it began only walks: the spot stays on the crowd until that key is let go and pressed again, or another is', () => {
+    fresh('nightwatch', 5); const m = mon(150); const run = (n: number): void => { for (let i = 0; i < n; i++) { Object.assign(m, { x: 550, y: 222, state: 'idle' }); tick(STEP); } };
+    inp.pad = { x: 1, y: 0, run: false }; run(6); const x0 = h().x; inp.held.starcall = true; press('starcall'); run(36); expect(h().x).toBeGreaterThan(x0 + 10); expect(Math.abs(hoardNow()!.x - 550)).toBeLessThan(6);
+    inp.pad = { x: 1, y: 1, run: false }; const a = hoardNow()!; run(6); const b = hoardNow()!; expect(b.y).toBeGreaterThan(a.y + 4); expect(Math.abs(b.x - a.x)).toBeLessThan(2); inp.pad = null; run(2); inp.pad = { x: 1, y: 0, run: false }; run(6); expect(hoardNow()!.x).toBeGreaterThan(b.x + 12);
+  });
+  it('a tap walks no slower than without the fifth piece: the six tenths are for holding it', () => {
+    const walked = (n: number): number => { fresh('nightwatch', n); const x0 = h().x; inp.pad = { x: 1, y: 0, run: false }; press('starcall'); for (let i = 0; i < 15; i++) tick(STEP); inp.pad = null; return h().x - x0; };
+    const plain = walked(3); expect(plain).toBeGreaterThan(10); expect(walked(5)).toBeCloseTo(plain, 0);
+  });
   it('struck, or by 后跳 or 前滚翻, it comes to nothing, the mana and the cooldown gone; the next one starts from nothing', () => {
     for (const how of ['back', 'roll', 'hurt'] as const) {
       fresh('nightwatch', 5); const mp = h().mp; inp.held.starcall = true; press('starcall'); for (let i = 0; i < 40; i++) tick(STEP); expect(hoardNow()!.p).toBeGreaterThan(0.3); if (how === 'hurt') { hitTarget(mon(30), h(), { mult: 1, knock: 10, stun: 0.2 }, h().x + 30); expect(h().state).toBe('hurt'); W.ents = []; } else press(how);
@@ -115,10 +124,10 @@ describe('灰烬: 扫光', () => {
   const one = (): number => { fresh('ash', 5); const m = mon(100); let d = 0; cast('ray', 0.2, () => { d ||= lost(m); }); return d; };
   const rays = (m: Mon, d: number): number => Math.round((lost(m) / d) * 10) / 10;
   it('3 件: 1.3 times as long; with 2 as before', () => { const at = (n: number, dx: number): boolean => { fresh('ash', n); const m = mon(dx); cast('ray', 1.2); return lost(m) > 0; }; expect([at(2, 200 + 5), at(2, 215), at(3, 260 + 5), at(3, 275)]).toEqual([true, false, true, false]); });
-  it('5 件: once round, each within 200 struck four times wherever they stand, in turn, front, near side, behind, far side; none beyond; then the finisher', () => {
-    const d = one(); fresh('ash', 5); const front = mon(120), near = mon(0, 40), behind = mon(-120), away = mon(0, -40), far = mon(230), first = new Map<Mon, number>(), all = [front, near, behind, away];
+  it('5 件: once round, each within 260 (3 件 widens the round too) struck four times wherever they stand, in turn, front, near side, behind, far side; none beyond; then the finisher', () => {
+    const d = one(); fresh('ash', 5); const front = mon(120), near = mon(0, 40), behind = mon(-120), away = mon(0, -40), edge = mon(-255), far = mon(290), first = new Map<Mon, number>(), all = [front, near, behind, away];
     cast('ray', 1.27, (t) => { for (const m of all) if (!first.has(m) && lost(m) > 0) first.set(m, t); });
-    expect(all.map((m) => rays(m, d))).toEqual([4, 4, 4, 4]); expect(lost(far)).toBe(0); const T = all.map((m) => first.get(m)!); expect(T[0]).toBeLessThan(0.2); expect([T[1] - T[0], T[2] - T[0], T[3] - T[0]].map((v) => Math.round(v / 0.3))).toEqual([1, 2, 3]);
+    expect(all.map((m) => rays(m, d))).toEqual([4, 4, 4, 4]); expect(rays(edge, d)).toBe(4); expect(lost(far)).toBe(0); const T = all.map((m) => first.get(m)!); expect(T[0]).toBeLessThan(0.2); expect([T[1] - T[0], T[2] - T[0], T[3] - T[0]].map((v) => Math.round(v / 0.3))).toEqual([1, 2, 3]);
     fresh('ash', 3); const b = mon(-120); cast('ray', 1.4); expect(lost(b)).toBe(0);
   });
   it('the finisher drags whoever is within 90 to the front and strikes them; a boss stays; the skill is used once', () => {
