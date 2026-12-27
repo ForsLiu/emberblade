@@ -32,11 +32,12 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'pist
     expect(Object.keys(save.uses).filter((k) => SKILLS[k]?.cls === 'swordsman')).toEqual([]);
 
     // the well from that save, as after a reload (which forgets the seed: without one each run draws its own floors, now and then elites that take
-    // minutes, and 捞星's 夜雾 may end the trip first: CI, PR 273)
-    await openGame(page); await page.evaluate((n) => window.__game.seed(n), 815); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // minutes, and 捞星's 夜雾 may end the trip first: CI, PR 273; so each trip below is given one)
+    await openGame(page); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     const cleared = (d: number) => page.waitForFunction((n) => { const G = window.__game, w = G.state().well as E; if (!w || w.d !== n || !(w.lit || w.cage)) return false; G.speed(1); G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true; }, d, { polling: 'raf', timeout: 240_000 });
     const fight = async (): Promise<void> => { await fastFights(page); await page.evaluate(() => { const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' }); }); };
-    for (const [mode, name] of [['rogue', '巡井'], ['dig', '捞星'], ['abyss', '探底']] as const) {
+    for (const [mode, name, seed] of [['rogue', '巡井', 818], ['dig', '捞星', 819], ['abyss', '探底', 820]] as const) {
+      await page.evaluate((n) => window.__game.seed(n), seed); // each trip its own floors, whatever the fights before it drew: a floor of the hardest elites took over 4 minutes (CI, PR 285)
       await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1);
       const floors = mode === 'rogue' ? 5 : 2;
       for (let d = 1; d <= floors; d++) {
