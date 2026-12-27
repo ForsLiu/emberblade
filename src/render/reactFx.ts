@@ -12,6 +12,8 @@ import { g, px } from './gfx';
 const THUNDER = MARK_COL.thunder, ICE = MARK_COL.ice, FIRE = MARK_COL.fire, LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', CHAR = '#1c1416', HOT = '#f4e8dc', WARM = '#ffc890';
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 91.7 + s * 47.3) * 43758.5453; return v - Math.floor(v); };
 const line = (pts: readonly (readonly [number, number])[], w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+/** A lump of whole pixels, `r` px about (x, y), as one shape: three bars across one another. */
+function lump(q: Path2D, x: number, y: number, r: number): void { const X = Math.round(x), Y = Math.round(y), R = Math.max(1, Math.round(r)), a = Math.round(R * 0.75), b = Math.round(R * 0.4); q.rect(X - R, Y - b, R * 2, b * 2); q.rect(X - a, Y - a, a * 2, a * 2); q.rect(X - b, Y - R, b * 2, R * 2); }
 /** How long a bolt stands, s. */
 const LIT = 0.11;
 
@@ -36,8 +38,8 @@ function steam(c: Cloud, cam: number, n: number): void {
   const a = g.globalAlpha, on = clamp(c.t / 0.15, 0, 1) * clamp((c.time - c.t) / 0.5, 0, 1), seed = Math.round(c.x + c.y * 3) % 89;
   for (let i = 0; i < n; i++) {
     const u = (c.t * (0.5 + 0.3 * hash(i, seed)) + hash(i, seed + 1)) % 1, side = (hash(i, seed + 2) * 2 - 1) * c.r * 0.85, x = c.x - cam + side + Math.sin(u * 5 + i) * 6, y = c.y + (hash(i, seed + 4) * 2 - 1) * c.ry * 0.6 - u * 52, r = 5 + 7 * u;
-    if (onHead(x, y)) continue; g.globalAlpha = a * on * 0.36 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.08)); g.fillStyle = i % 3 ? HOT : WARM; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill();
-    g.globalAlpha *= 1.6; g.strokeStyle = i % 3 ? '#ffffff' : LAMP; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 0.65, 3.4 + u * 3, 5.3 + u * 3); g.stroke(); // the curl on it
+    if (onHead(x, y)) continue; const k = a * on * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.08)), q = new Path2D(), l = new Path2D(); lump(q, x, y, r); lump(l, x - 1, y - 2, r * 0.55);
+    g.globalAlpha = k * 0.34; g.fillStyle = i % 3 ? HOT : WARM; g.fill(q); g.globalAlpha = k * 0.4; g.fillStyle = i % 3 ? '#ffffff' : HOT; g.fill(l); // lit from above
   }
   g.globalAlpha = a;
 }
@@ -56,7 +58,7 @@ export function drawReacts(cam: number): void {
     }
     if (p.k === 'overload') { // fire forced out of a yellow crack
       const q = 1 - (1 - Math.min(1, u * 2.6)) ** 2, r = 7 + p.r * 0.62 * q, on = 1 - clamp((u - 0.22) / 0.4, 0, 1);
-      if (on > 0) { for (const [k, c, f] of [[1, FIRE, 0.75], [0.74, LAMP, 0.85], [0.42, GOLD, 1]] as const) { g.globalAlpha = a * on * f; g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 14; i++) { const w = i / 14 * Math.PI * 2, R = r * k * (0.82 + 0.3 * hash(i % 14, p.seed + k * 10)); g.lineTo(x + Math.cos(w) * R, y + Math.sin(w) * R * 0.75); } g.fill(); } }
+      if (on > 0) for (const [k, c, f] of [[1, FIRE, 0.8], [0.72, LAMP, 0.9], [0.4, GOLD, 1]] as const) { const B = new Path2D(); lump(B, x, y, r * k * 0.7); for (let i = 0; i < 9; i++) { const w = (i + hash(i, p.seed) * 0.6) / 9 * Math.PI * 2, R = r * k * (0.5 + 0.22 * hash(i, p.seed + 5)); lump(B, x + Math.cos(w) * R, y + Math.sin(w) * R * 0.75, r * k * (0.24 + 0.16 * hash(i, p.seed + 9))); } g.globalAlpha = a * on * f; g.fillStyle = c; g.fill(B); }
       if (u < 0.5) { g.globalAlpha = a * (1 - u / 0.5); for (let i = 0; i < 6; i++) { const w = (i + hash(i, p.seed)) / 6 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.8, R = r * 1.35; const pts = [[x, y], [x + c * R * 0.45 - s * 5, y + s * R * 0.45 + c * 5], [x + c * R * 0.7 + s * 4, y + s * R * 0.7 - c * 4], [x + c * R, y + s * R]] as [number, number][]; line(pts, 3, THUNDER); line(pts, 1, STAR); } }
     }
   }

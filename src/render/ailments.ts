@@ -90,8 +90,8 @@ function markArc(e: Mon, sx: number, sy: number, t: number): void {
 /** 感电 (BACKLOG 252): hair and hems stand on end, twitching now and then; a flash of them each time it takes its share. */
 function bristle(e: Mon, sx: number, sy: number, t: number): void {
   const lit = t - (e.fx!.shock!.last ?? -Infinity) < 0.12, f = Math.floor(t * 9), twitch = f % 4 === 0 ? 1 : 0, l = (lit ? 5 : 3) + twitch, w = e.w / 2, h = e.h;
-  for (let i = 0; i < 4; i++) { const x = sx + (i - 1.5) * e.w * 0.22; for (let k = 0; k < l; k++) px(x + (i < 2 ? -k * 0.5 : k * 0.5), sy - h - 1 - k, 1, 1, lit ? '#fff6d8' : AIL_COL.shock); }
-  for (const s of [-1, 1]) for (const u of [0.35, 0.65]) for (let k = 0; k < l; k++) px(sx + s * (w + k), sy - h * u - (k >> 1), 1, 1, lit ? '#fff6d8' : AIL_COL.shock);
+  for (let i = 0; i < 4; i++) { const x = sx + (i - 1.5) * e.w * 0.22; for (let k = 0; k < l; k++) px(x + (i < 2 ? -k * 0.5 : k * 0.5), sy - h - 1 - k, 1, 1, lit ? '#f6f2c4' : AIL_COL.shock); }
+  for (const s of [-1, 1]) for (const u of [0.35, 0.65]) for (let k = 0; k < l; k++) px(sx + s * (w + k), sy - h * u - (k >> 1), 1, 1, lit ? '#f6f2c4' : AIL_COL.shock);
 }
 
 function motes(e: Mon, sx: number, sy: number, t: number): void {

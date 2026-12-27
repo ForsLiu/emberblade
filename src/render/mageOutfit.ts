@@ -46,7 +46,7 @@ export function robeArm(sx: number, sy: number, hx: number, hy: number, far: boo
     limb(sx, sy, ex, ey, 5, 5, c); const wx = ex + (hx - ex) * 0.75, wy = ey + (hy - ey) * 0.75; limb(ex, ey, wx, wy, 5, 7, c); // wider and wider to the wrist
     const n = Math.hypot(hx - ex, hy - ey) || 1, ux = (hx - ex) / n, uy = (hy - ey) / n; for (let i = -3; i <= 3; i++) px(wx + ux * 1.5 - uy * i, wy + uy * 1.5 + ux * i, 1, 1, SILVER);
   }
-  soft(false); px(hx - 1, hy - 2, glove ? 4 : 3, 3, glove?.[0] ?? SKIN[far ? 1 : 0]); px(hx - 1, hy, glove ? 4 : 3, 1, glove?.[1] ?? SKIN[far ? 2 : 1]); soft(true);
+  soft(false); if (glove) { px(hx - 2, hy - 3, 5, 5, glove[0]); px(hx - 2, hy, 5, 2, glove[1]); px(hx - 2, hy - 3, 1, 1, glove[1]); } else { px(hx - 1, hy - 2, 3, 3, SKIN[far ? 1 : 0]); px(hx - 1, hy, 3, 1, SKIN[far ? 2 : 1]); } soft(true);
 }
 
 /** 前滚翻: a corner of the hood flying, the staff hugged to the chest and sticking out at both ends (`staff` draws it along +x). */

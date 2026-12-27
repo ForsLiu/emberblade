@@ -134,4 +134,14 @@ function wendy(): void {
   bitmap(1, 1, ['......aab..............', '....aaabbbbb...........', '..aabccbbbbbbb.........', '.aabc..abbbbbbc........', '.abc..aabbbbbbcc.......', '.bc...kkkkkkkkkk.......', '.aaaaaabbbbbbbbbbbbbb..', '..ccccccccccccc..cccc..'], { ...abc(H), k: '#76583a' });
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy };
+/** 伊莎贝拉 (BACKLOG 252): long hair parted right down the middle, red on one side, ice blue on the other, two winds blowing it apart; brows up; the tower's copper badge bent. */
+function isabella(): void {
+  const R: Ramp = ['#d8465a', '#a02a40', '#5e1a2c'], I: Ramp = ['#dcebff', '#9cbcf0', '#5f7fbe'];
+  bust(['#46508a', '#2d3560', '#1c2140'], 18); skull(SKIN, 'long', 5);
+  bitmap(1, 1, ['......aaaaa', '....aabbbba', '...abbabbab', '..abbabbabb', '.aabbabbab.', 'aabbabbab..', 'abbabbab...', 'ab.abba....', 'a..abbb....', '..aabbc....', '.aabbbc....', 'aabbbc.....', 'abbabc.....', 'ab.abc.....', 'a..abc.....', '..aabc.....', '.aabc......', 'aabc.......', 'ab.c.......'], abc(R));
+  bitmap(12, 1, ['aaaaa......', 'abbbbaa....', 'babbabba...', 'bbabbabba..', '.babbabbaa.', '..babbabbaa', '...babbabba', '....abba.ba', '....bbba..a', '....cbbaa..', '....cbbbaa.', '.....cbbbaa', '.....cbabba', '.....cba.ba', '.....cba..a', '.....cbaa..', '......cbaa.', '.......cbaa', '.......c.ba'], abc(I));
+  px(8, 8, 3, 1, R[2]); px(10, 7, 1, 1, R[2]); px(13, 7, 1, 1, I[2]); px(14, 8, 3, 1, I[2]); eyes(10); nose(12, SKIN[1]); px(10, 15, 4, 1, '#a84a48'); px(14, 14, 1, 1, '#a84a48');
+  bitmap(10, 18, ['.BBb..', 'BgBBb.', '.BBkBb', '..bBBb'], { B: BRASS[0], b: BRASS[2], g: '#e0c088', k: DARK }); // the badge, folded over by hand
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella };
