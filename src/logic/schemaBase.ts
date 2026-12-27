@@ -124,6 +124,19 @@ export const TradeSpec = z.object({ t: num.positive(), from: num.min(0), half: n
  * settled, `hit` takes the sum × `more` off at once, no more than `cap` in one blow.
  */
 export const HaltSpec = z.object({ t: num.min(0), box: Box, stop: num.positive(), elite: prob, book: num.positive(), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.stop <= s.book, '时停要 stop ≤ book');
+/**
+ * 冰墙 (BACKLOG 259, logic/weather.ts): at `t` s it comes up `ahead` px in front (at the feet of an elite or a boss nearer than that, no nearer than `close`), all across the room, `half` px either side of its middle, `top` px high, for `time` s: `hit` on whoever stands there. Small
+ * monsters do not get past it, nor what enemies send along the floor; whoever is within `near` px of it is put `chill` on every `every` s. Up for `rise` s, an elite or a boss that touches it breaks it: `burst`.
+ */
+export const WallSpec = z.object({ t: num.min(0), ahead: num.positive(), close: num.positive(), half: num.positive(), top: num.positive(), time: num.positive(), rise: num.min(0), near: num.min(0), every: num.positive(), chill: AIL, hit: z.object(hitFields).strict(), burst: BlastSpec }).strict().refine((s) => s.half < s.close && s.close <= s.ahead && s.rise < s.time, '冰墙要 half < close ≤ ahead，rise < time');
+/** 雷云 (BACKLOG 259): at `t` s a cloud over the hero for `time` s; each skill sent out and each 大飞弹 landed, `hit` on the nearest within `range` px, every `every` s at most. */
+export const CloudSpec = z.object({ t: num.min(0), time: num.positive(), range: num.positive(), every: num.positive(), hit: z.object(hitFields).strict() }).strict();
+/**
+ * 火雨 (BACKLOG 259): called at `t` s on the `wide` px, from `near` to `far` px in front, where the most enemies are (nobody: its middle `plain` px off): `n` of them within `time` s, each `fall` s
+ * on its way and seen, `deep` px off the row now and then; each a `hit` of radius `r`, its depth × `yScale`.
+ */
+export const RainSpec = z.object({ ...spot, wide: num.positive(), deep: num.min(0), n: num.int().positive(), time: num.positive(), fall: num.positive(), r: num.positive(), yScale: num.positive(), hit: BlastSpec }).strict()
+  .refine((s) => s.near + s.wide <= s.far && s.fall < s.time && s.r * 2 < s.wide && s.r === s.hit.r && s.yScale === s.hit.yScale, '火雨要 near + wide ≤ far，fall < time，r、yScale 和 hit 一样');
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -158,7 +171,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), halt: HaltSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

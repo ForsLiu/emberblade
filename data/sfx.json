@@ -375,6 +375,24 @@
     "zap": { "gap": 0.12, "parts": [
       {"noise": [0.04, 4600, 3200, 0.14], "filter": "bandpass", "q": 1.4, "at": 0}
     ] },
+    "wall": { "gap": 0.1, "parts": [
+      {"noise": [0.22, 500, 2600, 0.28], "filter": "bandpass", "q": 1.1, "at": 0}, {"tone": [880, 1319, 0.14, 0.1], "wave": "triangle", "at": 0.04}, {"tone": [1319, 1976, 0.16, 0.08], "wave": "triangle", "at": 0.1}
+    ] },
+    "wallBreak": { "gap": 0.1, "parts": [
+      {"noise": [0.09, 5200, 2200, 0.34], "filter": "bandpass", "q": 1, "at": 0}, {"noise": [0.24, 1200, 260, 0.24], "filter": "lowpass", "q": 0.9, "at": 0.02}, {"tone": [1760, 1175, 0.16, 0.08], "wave": "triangle", "at": 0.05}
+    ] },
+    "cloud": { "gap": 0.2, "parts": [
+      {"noise": [0.5, 180, 420, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"tone": [65, 55, 0.5, 0.14], "wave": "sine", "at": 0.05}
+    ] },
+    "cloudZap": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 5600, 2400, 0.22], "filter": "highpass", "q": 0.7, "at": 0}, {"noise": [0.1, 1300, 300, 0.14], "filter": "lowpass", "q": 0.9, "at": 0.02}
+    ] },
+    "rain": { "gap": 0.2, "parts": [
+      {"noise": [0.6, 300, 1500, 0.24], "filter": "bandpass", "q": 0.7, "at": 0}
+    ] },
+    "fireDrop": { "gap": 0.05, "parts": [
+      {"noise": [0.16, 800, 160, 0.26], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [130, 60, 0.14, 0.16], "wave": "triangle", "at": 0}
+    ] },
     "trade": { "gap": 0.1, "parts": [
       {"tone": [1175, 1760, 0.05, 0.16], "wave": "triangle", "at": 0}, {"tone": [1760, 1568, 0.3, 0.14], "wave": "triangle", "at": 0.05}, {"noise": [0.07, 900, 3600, 0.14], "filter": "bandpass", "q": 0.9, "at": 0}
     ] },

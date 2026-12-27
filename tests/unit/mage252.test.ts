@@ -141,7 +141,7 @@ describe('words, numbers, the bots, the save', () => {
   });
   it('the colour on the HUD says what it is', () => { expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('还没有颜色。放一个元素技能。'); cast('strike'); until(() => dyeNow()!.mark === 'thunder', 1); expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('现在带的是感电。'); });
   it('the bot marks first, then sets off with another; no other class\'s bot does', () => {
-    h().mp = 999; const no = (...ks: string[]): void => { for (const k of ks) h().cds[k] = 9; }; no('gravity', 'salamander', 'iceWolf'); const m = foe(110); expect(magePick(h())).toBe('icicle'); afflict(m, 'slow', 'icicle'); expect(magePick(h())).toBe('strike'); no('strike'); expect(magePick(h())).toBe('fireball'); no('fireball'); expect(magePick(h())).not.toBe('icicle');
+    h().mp = 999; const no = (...ks: string[]): void => { for (const k of ks) h().cds[k] = 9; }; no('gravity', 'salamander', 'iceWolf', 'stormCloud', 'iceWall', 'fireRain' /* BACKLOG 259 */); const m = foe(110); expect(magePick(h())).toBe('icicle'); afflict(m, 'slow', 'icicle'); expect(magePick(h())).toBe('strike'); no('strike'); expect(magePick(h())).toBe('fireball'); no('fireball'); expect(magePick(h())).not.toBe('icicle');
   });
   it('a 魔法师 can hold the branch; versions 24 → 25 change nothing else', () => { expect(fixBranch('element', 'mage')).toBe('element'); expect(fixBranch('element', 'gunner')).toBeNull(); const s = { cls: 'mage', lv: 20, bar: ['gust'], fresh: [] }; expect(upgrade({ v: 24, slots: [s] }, 24)).toMatchObject({ slots: [s] }); });
 });

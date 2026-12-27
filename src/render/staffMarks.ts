@@ -58,6 +58,9 @@ export function drawStaffMarks(h: Hero): void {
     wisp(t - d.multi.to - 0.02, 19, -36, SMOKE);
   } else if (k === 'fireball') wisp(t - at - 0.05, 17, -24, SMOKE, 3);
   else if (k === 'strike' && t > at) { const u = (t - at) / 0.2; if (u < 1) faint(1, () => { const l = Math.round(6 * (1 - u * u)), lean = 6 * (1 - u); for (let i = 0; i < 4; i++) for (let q = 0; q < l; q++) px(-3 + i * 3 + lean + (i - 1.5) * q * 0.3, -39 + 6 * Math.min(1, u * 4) - q, 1, 1, q > l - 3 ? '#e6d98a' : STAR); }); } // a few hairs on end
+  else if (k === 'iceWall' && t < at + 0.12) { // frost spreading from under the palm, then going up with the hands
+    const u = clamp((t - 0.05) / Math.max(0.05, at - 0.05), 0, 1), out = clamp((t - at) / 0.12, 0, 1); if (u > 0) faint(0.85 * (1 - out), () => { for (let i = 0; i < 9; i++) px(9 + i * 5 * u, -1 - ((i * 5) % 3) - out * (10 + i * 2), 4, 1, i % 2 ? FROST : '#bcd7ff'); });
+  } else if (k === 'stormCloud' && t < at) { const u = clamp((t - 0.02) / (at - 0.02), 0, 1); faint(0.9, () => { const x = 8, y = -18 - 26 * u * u, r = 3 + 3 * u; ell(x, y, r * 1.5, r, '#3f3b49'); ell(x - 1, y - 1, r, r * 0.6, '#77728a'); }); } // out of the sleeve and up
   else if (k === 'icicle') wisp(t - at - 0.05, 9, -30, FROST, 3); // his breath
   else if (k === 'blink') { const u = (t - 0.13) / 0.13; if (u >= 0 && u < 1) faint(1 - u, () => { for (const x of [-7, 8]) { px(x - 1, 0, 6, 2, GOLD); px(x, 0, 4, 1, STAR); } }); }
   else if ((k === 'salamander' || k === 'iceWolf') && d.spirit) { // the light under the palm, drawn up with it

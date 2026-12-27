@@ -5,6 +5,8 @@ import { ROOM, ROOM_EDGE, VH, VW, WARN_LIT, WARN_RED as RED } from '../logic/con
 import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { guardLine } from '../logic/ironGuard';
+import { isElite } from '../logic/status';
+import { wallLine } from '../logic/weather';
 import { g } from './gfx';
 import { drawBeam } from './harold';
 import { bossMove, type PullWarning } from '../logic/boss';
@@ -34,9 +36,9 @@ function ellipse(z: Ellipse, cam: number, inside: number, line: number, width = 
   if (!lines) { g.globalAlpha = inside; g.fillStyle = RED; g.fill(); } drawn++; g.globalAlpha = line; g.strokeStyle = lineCol(); g.lineWidth = width; g.stroke(); g.globalAlpha = 1;
 }
 
-/** A 火枪劫匪 aim line: the exact strip the bullet hits, with a brighter centre line, `k` 0 → 1 brighter as it comes. `from`: a bullet's, the way it comes from; past a 铁卫 in its way only a trace is left (BACKLOG 227). */
-function aimLine(L: Lane, cam: number, k: number, from?: number): void {
-  const cut = from === undefined ? null : guardLine(L, from);
+/** A 火枪劫匪 aim line: the exact strip the bullet hits, with a brighter centre line, `k` 0 → 1 brighter as it comes. `from`: a bullet's, the way it comes from; past a 铁卫 (BACKLOG 227) or a 冰墙 (259) in its way only a trace is left. `chain`: a chain's, which a 铁卫 does not stop. */
+function aimLine(L: Lane, cam: number, k: number, from?: number, chain = false): void {
+  const cut = from === undefined ? null : [chain ? null : guardLine(L, from), wallLine(L, from)].filter((c): c is number => c !== null).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0] ?? null;
   if (cut !== null) { const near = from! > cut; fill(0.05 + 0.05 * k, (near ? L.x0 : cut) - cam, L.y - L.depth, near ? cut - L.x0 : L.x1 - cut, L.depth * 2); L = near ? { ...L, x0: cut } : { ...L, x1: cut }; }
   fill(0.12 + 0.18 * k, L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
   bar(0.5 + 0.5 * k, L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); g.globalAlpha = 1;
@@ -70,6 +72,9 @@ function pullWarning(w: PullWarning, cam: number, ink: boolean): void {
   frame(0.6 + 0.4 * k, L, cam, k > 0.8 ? 2 : 1); g.globalAlpha = 1;
 }
 
+/** Strip `L` of something coming from `from`, no farther than a 冰墙 in its way (BACKLOG 259). */
+const upTo = (L: Lane, from: number): Lane => { const c = wallLine(L, from); return c === null ? L : from > c ? { ...L, x0: c } : { ...L, x1: c }; };
+
 /** A charge's strip (石像鬼's horns, 晶甲虫's ram, 墨影's 影跃). */
 function band(L: Lane, k: number, cam: number): void {
   fill(0.1 + 0.18 * k, L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
@@ -80,7 +85,7 @@ function band(L: Lane, k: number, cam: number): void {
 export function drawWarnings(cam: number): void {
   if (!lines) for (const p of W.projs) if (p.k === 'bomb' && p.pool) drawInk(p, cam); // 夜魇's ink pool (BACKLOG 110) wells up under its marked circle
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
-  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart' || p.k === 'chain' && !p.hitHero) aimLine(p.lane, cam, 1, p.k === 'shot' ? p.x : undefined);
+  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart' || p.k === 'chain' && !p.hitHero) aimLine(p.lane, cam, 1, p.k === 'cart' ? undefined : p.x, p.k === 'chain');
   // 时之残影's 倒放 (BACKLOG 108): the first strike's box stays on the floor until the same spot is struck again
   for (const p of W.projs) if (p.k === 'rewind') { aimLine(p.lane, cam, clamp(p.t / p.T, 0, 1)); frame(0.8, p.lane, cam); g.globalAlpha = 1; }
   for (const e of W.ents) {
@@ -89,14 +94,14 @@ export function drawWarnings(cam: number): void {
     // an imp's slam shows its blast circle from the moment it raises the bomb (wind-up + fuse ≥ 0.9 s, PILLARS 远程落点)
     if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone && !e.dead) { const A = W.D.monsters.imp.attacks.smash; ellipse(blastZone(smashX(e, A), e.y, A), cam, 0.3, 0.7); }
     if (e.kind === 'golem' && !lines) drawSlamCrack(e, cam);
-    if (e.kind === 'gargoyle' || e.kind === 'beetle' || e.kind === 'inkshade') { const b = hornBand(e); if (b) band(b.lane, b.k, cam); } // 石像鬼's horn charge: the aim band from the start of the wind-up
-    if (e.kind === 'inquisitor') { const b = chainBand(e); if (b) aimLine(b.lane, cam, b.k); } // 审判官's chain: the aim band from the start of the wind-up
+    if (e.kind === 'gargoyle' || e.kind === 'beetle' || e.kind === 'inkshade') { const b = hornBand(e); if (b) band(isElite(e) ? b.lane : upTo(b.lane, e.x), b.k, cam); } // 石像鬼's horn charge: the aim band from the start of the wind-up
+    if (e.kind === 'inquisitor') { const b = chainBand(e); if (b) aimLine(b.lane, cam, b.k, e.x, true); } // 审判官's chain: the aim band from the start of the wind-up
     if (e.kind !== 'boss') continue;
     // (慢半拍's own, BACKLOG 165, come with their `k` and `t`: the pale shadow's clock, not the boss's)
     const blink = Math.floor(e.st * 10) % 2 === 0;
     for (const w of bossWarnings(e)) if ('lane' in w && w.fire) { if (!lines) drawBeam(w.lane, cam, w.t ?? e.st, w.t === undefined ? bossMove(e)?.col : undefined, e.bid === 'harold' ? { x: e.x, dir: e.cdir } : undefined); }
     else if ('lane' in w) {
-      const L = w.lane, k = w.k ?? clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
+      const D = bossMove(e)?.do, L = D === 'chain' || D === 'orb' ? upTo(w.lane, e.x) : w.lane, k = w.k ?? clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
       fill(0.1 + 0.15 * k, L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
       bar(0.5 + 0.4 * k, L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); frame(0.5 + 0.4 * k, L, cam); g.globalAlpha = 1;
     } else if ('ring' in w && coversRoom(w.ring.rx)) { // 夜潮 (BACKLOG 166): the whole floor and nothing above it, no flicker over so much of the picture

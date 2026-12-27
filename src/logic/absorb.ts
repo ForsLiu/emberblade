@@ -63,7 +63,7 @@ export function learned(k: SkillKey): boolean {
  * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
  * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
  */
-export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.blink || s.star || s.pit || s.slit || s.ball || s.darts || s.strike || s.trade || s.halt || s.spirit || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard || s.awaken || s.lob || s.fan || s.shots || s.machine || s.ring || s.rally || s.hold || s.barrage || s.overload);
+export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.blink || s.star || s.pit || s.slit || s.ball || s.darts || s.strike || s.trade || s.halt || s.wall || s.cloud || s.rain || s.spirit || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard || s.awaken || s.lob || s.fan || s.shots || s.machine || s.ring || s.rally || s.hold || s.barrage || s.overload);
 export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
 /** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
 export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
@@ -107,7 +107,7 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   if (game.card) { game.card.t += dt; if (game.card.t >= A.card) game.card = null; }
   const a = game.absorb; if (!a || !h) return;
   // it waits for the boss-down slow-mo, for a lit boss to kneel, light up and say its lines (logic/bossEnd.ts), for the rest of the room to fall and for enemy bombs and rings to go: the hero is never locked while something can hit him
-  if (!a.on) { if (game.slow > 0 || bossSpeaking() || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => p.k !== 'wave' && p.k !== 'gwave')) return; begin(a, h); sfx('skill'); }
+  if (!a.on) { if (game.slow > 0 || bossSpeaking() || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => !['wave', 'gwave', 'wall', 'rain'].includes(p.k))) return; begin(a, h); sfx('skill'); }
   a.t += dt;
   // a short white-gold trail behind the core, in game time
   const p = corePos(); if (p && Math.floor(a.t * 20) !== Math.floor((a.t - dt) * 20)) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 10, life: 0.25, max: 0.25, size: 1, col: '#ffd36b' });

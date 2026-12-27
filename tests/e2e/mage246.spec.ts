@@ -18,7 +18,7 @@ test('d: 修炼场, 魔法师 · 没转职: it stands and walks, without an erro
   await page.keyboard.down('KeyA'); await expect.poll(st).toBe('guard'); await pic('guard'); await page.keyboard.up('KeyA'); await expect.poll(st).toBe('idle');
   await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).toHaveClass(/show/); await expect(page.locator('#eqStats')).toContainText('魔法攻击 131'); await pic('equip'); await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).not.toHaveClass(/show/);
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
-  expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'gust', 'blink', 'starcall', 'ray', 'fireball', 'icicle', 'strike', 'salamander', 'iceWolf', 'trade', 'gravity', 'slit', 'halt'] /* by 派别 */); await pic('skills'); await page.keyboard.press('KeyK');
+  expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'gust', 'blink', 'starcall', 'ray', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'gravity', 'slit', 'halt'] /* by 派别 */); await pic('skills'); await page.keyboard.press('KeyK');
   await page.click('#dkToggle'); await page.selectOption('#dkCls', { label: '剑士' }); await page.keyboard.press('KeyX');
   await expect.poll(() => page.evaluate(() => window.__game.stats().moves.atk1?.uses ?? 0)).toBeGreaterThan(0);
   expect(errors).toEqual([]); await ctx.close();

@@ -20,6 +20,7 @@ import { closeWind, inReach } from './guardBot';
 import { lureAt } from './gunBot';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
+import { cloudNow, wallAt, wallsNow } from './weather';
 import { blastZone, inEllipse, inLane } from './zones';
 import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
@@ -62,15 +63,22 @@ export function magePick(h: Hero): SkillKey | null {
  * ready, or soon, to set it off. Null: none now; undefined: not an 元素师.
  */
 function elementPick(h: Hero): SkillKey | null | undefined {
-  if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle'] as const;
-  const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), hits = (k: (typeof KS)[number]): Mon[] => {
-    const s = S[k], row = near.filter((e) => (e.x - h.x) * h.face + e.w / 2 >= 0 && (e.x - h.x) * h.face - e.w / 2 <= s.bot!.to).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+  if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle', 'fireRain', 'iceWall'] as const;
+  const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), front = (to: number): Mon[] => near.filter((e) => (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= to);
+  if (ready(h, 'stormCloud') && (cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
+  const shot = W.projs.some((p) => (p.k === 'orb' || p.k === 'shot' || p.k === 'chain') && !p.dead && (p.x - h.x) * h.face > S.iceWall.wall!.ahead + S.iceWall.wall!.half * 2 && p.vx * h.face < 0); // something on its way it would stop
+  if (ready(h, 'iceWall') && !wallsNow().length && (shot || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd) && front(S.iceWall.bot!.to).length) return 'iceWall';
+  const hits = (k: (typeof KS)[number]): Mon[] => {
+    const s = S[k], A = s.wall, R = s.rain; if (A) return near.filter((e) => Math.abs(wallAt(h, A) - e.x) - e.w / 2 <= A.half);
+    if (R) { const w = R.wide / 2, z = crowdSpot(h, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w, R.deep + R.r * R.yScale); return z.n >= s.bot!.crowd || z.big > 0 ? near.filter((e) => inEllipse({ x: z.x, y: z.y, rx: w - R.r / 2, ry: R.deep + R.r * R.yScale }, e.x, e.y)) : []; }
+    const row = near.filter((e) => (e.x - h.x) * h.face + e.w / 2 >= 0 && (e.x - h.x) * h.face - e.w / 2 <= s.bot!.to).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
     if (s.strike) return row.slice(0, s.strike.n); const on = row.filter((e) => Math.abs(e.y - h.y) <= 10); if (!s.ball) return on;
     const m = on[0], B = s.ball.blast; return m ? near.filter((e) => inEllipse({ x: m.x, y: m.y, rx: B.r, ry: B.r * B.yScale }, e.x, e.y)) : [];
   };
   let best: SkillKey | null = null, top = 0;
   for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top) { top = n; best = k; } }
   if (best) return best;
+  if (ready(h, 'fireRain') && hits('fireRain').length) return 'fireRain';
   for (const k of ['icicle', 'fireball', 'strike'] as const) if (ready(h, k) && hits(k).some((e) => !marksOn(e).length) && KS.some((o) => o !== k && knows(o) && inBar(o) && (h.cds[o] ?? 0) < 1.5)) return k;
   return null;
 }

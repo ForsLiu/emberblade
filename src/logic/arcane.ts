@@ -33,13 +33,13 @@ export const FLARE = 0.34;
 
 /** Whom a skill that looks for a crowd counts: anyone a 飞弹 would go after. */
 const foes = (): Mon[] => W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m));
-interface Reach { near: number; far: number; plain: number }
+interface Reach { near: number; far: number; plain: number; /** looks for them this far off (none: `far`) */ see?: number }
 /**
  * Where a throw comes down: `near` to `far` px in front, where an ellipse `rx` × `ry` takes in the most enemies (as many in two places: with a
  * boss or an elite first, then the nearer one); nobody there: `plain` px in front, on the hero's row. `n`: how many it takes in, `big`: bosses and elites of them.
  */
 export function crowdSpot(h: Hero, R: Reach, rx: number, ry: number): { x: number; y: number; n: number; big: number } {
-  const ms = foes().filter((m) => { const d = (m.x - h.x) * h.face; return d + m.w / 2 >= 0 && d - m.w / 2 <= R.far; });
+  const ms = foes().filter((m) => { const d = (m.x - h.x) * h.face; return d + m.w / 2 >= 0 && d - m.w / 2 <= (R.see ?? R.far); });
   const put = (x: number, y: number): { x: number; y: number } => ({ x: clamp(h.x + h.face * clamp((x - h.x) * h.face, R.near, R.far), WALL, ROOM.w - WALL), y: clamp(y, ROOM.top, ROOM.bot) });
   let best: { x: number; y: number; n: number; big: number } | null = null, top = [0, 0, 0];
   // on each of them, and half-way between any two

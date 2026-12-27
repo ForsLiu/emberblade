@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, BallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, BallSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -202,7 +202,11 @@ export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: Sl
 export interface BallProj extends Arcane { k: 'ball'; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
 /** One of 冰锥's: `vy` px/s across the room; `hit`: whom it has gone through. */
 export interface DartProj extends Arcane { k: 'dart'; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
-export type Proj = BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** 冰墙 (BACKLOG 259, logic/weather.ts), its middle at `x`; `n`: how often it has chilled; `seen`: where each small monster stood last, and on which side of it; `rang`: when and on which row it last stopped something (the drawing). */
+export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; seen: Map<Mon, { x: number; side: number }>; rang?: { at: number; y: number } }
+/** 火雨: its middle; `n` of them are down. */
+export interface RainProj extends Arcane { k: 'rain'; R: RainSpec; n: number }
+export type Proj = WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

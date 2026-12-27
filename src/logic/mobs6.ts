@@ -14,6 +14,7 @@ import { approach, cdOf, stepIn } from './walk';
 import { inLane, shotLane } from './zones';
 import { statusOf } from './status';
 import { guardBlocks } from './guard';
+import { wallStops } from './weather';
 import type { AttackData } from './data';
 import type { ChainProj, Mon } from './types';
 
@@ -73,6 +74,7 @@ export function updateChain(p: ChainProj, dt: number): void {
     return;
   }
   p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
+  if (wallStops(x0, p.x, L.y, CHAIN_Z)) { p.dead = true; return; } // 冰墙 (BACKLOG 259)
   dbgPush(Math.min(x0, p.x), Math.max(x0, p.x), L.y, L.depth, 0, 40, 1, 0.02);
   if (!p.hitHero && h && !h.dead && inLane(L, h.x, h.y) && h.x >= Math.min(x0, p.x) && h.x <= Math.max(x0, p.x)) {
     p.hitHero = true;
