@@ -151,9 +151,9 @@ export function spiritsAgain(k: number, wait: number): void { for (const q of S.
 /** Up to where it belongs over (or about) somebody. */
 function flutter(q: Spirit, m: Mon | null, dt: number): void { const to = (m ? m.h + m.z : 14) + q.M.high!; q.z += clamp(to - q.z, -260 * dt, 260 * dt); }
 /** Whom `q` strikes now, or null: a 石魔像 whoever is near while he fights at all, a 雷鸟 whom he fights once it owes a dive, the others whom he fights. */
-function prey(q: Spirit, m: Mon | null, h: Hero): { m: Mon; k: number } | null {
+function prey(q: Spirit, m: Mon | null, h: Hero): { m: Mon; k: number; /** on top of its own time (共鸣爆发) */ more?: true } | null {
   const near = (): Mon | undefined => W.ents.filter((o) => reaches(q, o)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
-  if (q.again) { if (q.again.until < game.atime) q.again = null; else { const o = m && reaches(q, m) ? m : near(); if (o) { const k = q.again.k; q.again = null; return { m: o, k }; } } }
+  if (q.again) { if (q.again.until < game.atime) q.again = null; else { const o = m && reaches(q, m) ? m : near(); if (o) { const k = q.again.k; q.again = null; return { m: o, k, more: true }; } } }
   if (q.next > 1e-9) return null;
   if (q.M.kind === 'golem') { const o = !h.dead && game.atime - lastStruck().at <= W.D.moves.mage.spirits.active ? near() : undefined; return o ? { m: o, k: 1 } : null; }
   if (!m || !reaches(q, m) || (q.M.blows && !q.due)) return null; q.due = false; return { m, k: 1 };
@@ -169,7 +169,7 @@ export function spiritTick(h: Hero, dt: number): void {
     if (h.dead) { q.act = null; q.z = 0; q.target = null; return; }
     q.target = m; if (q.M.blows && blowsNow() - q.blows >= q.M.blows) { q.blows += q.M.blows; q.due = true; } // one owed at a time
     if (tradedWith(q)) return; if (q.fall) { falling(q, dt); return; } if (q.act) { acting(q, h, dt); return; }
-    const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
+    const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
     if (q.M.kind === 'golem') return; if (q.M.high) flutter(q, m, dt);
     walk(q, place(q, m ? k : i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });

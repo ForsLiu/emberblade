@@ -566,7 +566,7 @@
     "name": "雷鸟", "desc": "召一只雷鸟，在天上跟着你。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct", "pct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.4, "cancel": 0.3,
     "spirit": {"kind": "bird", "t": 0.16, "ahead": 10, "life": 12, "speed": 240, "every": 0.5, "wind": 0.1, "stand": 4, "reach": 90, "deep": 60, "top": 400, "leap": 0.14, "hold": 0.15, "row": 12, "behind": 18, "high": 40, "blows": 3,
-      "hit": {"mult": 0.45, "pct": 0.015, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
+      "hit": {"mult": 0.35, "pct": 0.015, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
     "bot": {"to": 260}
   },
   "stoneGolem": {
@@ -580,7 +580,7 @@
   "chord": {
     "name": "共鸣爆发", "abbr": "绷断", "desc": "所有的线一起绷断。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "victor"}, "lv": 30, "type": "mag", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
-    "chord": {"t": 0.2, "more": 0.4, "again": 1.5, "wait": 1, "off": 1.5, "top": 60, "mult": 2.4, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
+    "chord": {"t": 0.2, "more": 0.4, "again": 2, "wait": 1, "off": 1, "top": 60, "mult": 3.6, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
     "bot": {"crowd": 2}
   },
   "halt": {
