@@ -57,6 +57,7 @@ import { foeStruck, machineAlone, strikingNow } from './machines';
 import { hitFlash, softHit } from './gunHits';
 import { lentHit, markHit, shockHit, type OwnMark } from './reaction';
 import { cycleGuard } from './orbs';
+import { resonateGuard } from './resonate';
 import { bySpirit } from './bond';
 import { byPast } from './past';
 import { bookOf, enter, halted } from './ledger';
@@ -114,7 +115,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
