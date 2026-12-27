@@ -13,6 +13,7 @@ import { game, W } from '../logic/state';
 import { bossOf } from '../logic/rooms';
 import { g, px, setTint, tintColor } from './gfx';
 import { FAINT, solidity } from './summons';
+import { stepBack } from './clearView';
 import { isElite } from '../logic/status';
 import { cx, S } from './screen';
 import { flush, rect } from './batch';
@@ -77,10 +78,12 @@ function drawTurret(q: Machine): void {
 }
 /** A 铁卫 in front of a boss or an elite is seen through: its wind-up and its weak spot must show (playtest 215). */
 const hides = (q: Machine): number => (q.M.kind === 'guard' && W.ents.some((m) => (m.kind === 'boss' || (m.kind === 'post' && m.post?.size !== 'mob') || isElite(m)) && !m.dead && m.y < q.y && Math.abs(m.x - q.x) < m.w / 2 + SIZE.guard[0] / 2 + 12) ? FAINT : 1);
-/** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
-export function drawMachine(q: Machine, cam: number): void {
+/** How wide and high each is drawn (render/clearView.ts crowd). */
+export const sizeOf = (q: Machine): readonly [number, number] => SIZE[q.M.kind];
+/** One machine, stepped `back` when it is one too many on a boss (BACKLOG 249b); a 炮台's shot is a thin star-gold line to what it struck. */
+export function drawMachine(q: Machine, cam: number, back = false): void {
   const fl = flight(q); if (!fl) return; const x = Math.round(q.x + fl.dx - cam); if (x < -40 || x > VW + 40) return; // part of 总装巨像, on its way there or home (BACKLOG 219)
-  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q)); // (only one in front of the hero could hide them)
+  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q), stepBack(q, back)); // (only one in front of the hero could hide them)
   const hot = q.off === null ? overheated() : 0;
   if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
   const beat = q.again && q.again.left < 0.16 ? 1.5 : 0; // 发条心 (BACKLOG 222): a shiver runs through it before it goes once more

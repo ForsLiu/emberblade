@@ -19,6 +19,7 @@ import { footRing } from './draw';
 import type { BeamFx, GrenadeProj, GunFx, Hero, MortarProj, WaveProj } from '../logic/types';
 import type { Pose } from './heroPose';
 import { ell, g, px } from './gfx';
+import { drawLight } from './clearView';
 import { drawEpicGun, epicGunHeld } from './epicGuns';
 import { cx, S } from './screen';
 
@@ -284,7 +285,8 @@ export function drawAim(by: number): void {
   g.globalAlpha = a; footRing(c.p, c.flash, a); g.globalAlpha = a;
 }
 /** 星光炮's light: across the picture, widest at once, thinning out; a strip of it along the floor as deep as it strikes. */
-export function drawBeam(p: BeamFx, cam: number): void {
+export const drawBeam = (p: BeamFx, cam: number): void => drawLight(p.max - p.life, () => beam(p, cam)); // the boss in it seen through (BACKLOG 249b)
+function beam(p: BeamFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam) - p.face * 6, y = Math.round(p.y - p.z), a = g.globalAlpha, to = p.face > 0 ? VW : 0, x0 = Math.min(x, to), w = Math.abs(to - x); if (p.face > 0 ? x >= VW : x <= 0) return;
   const band = (h: number, col: string, q: number): void => { h = Math.max(1, Math.round(h * Math.min(1, k * 1.6))); g.globalAlpha = a * q * Math.min(1, k * 2); px(x0, y - (h >> 1), w, h, col); };
   for (const [q, l] of [[0.5, 0.1], [0.34, 0.1], [0.18, 0.12]]) { g.globalAlpha = a * l * k; px(x0, Math.round(p.y - p.w * q / 2), w, Math.round(p.w * q), GOLD); }

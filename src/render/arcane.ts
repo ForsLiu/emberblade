@@ -6,6 +6,7 @@ import { SPLIT } from '../logic/arcane';
 import { clamp } from '../logic/util';
 import type { Hero, PitProj, SlitProj, StarProj } from '../logic/types';
 import { g, px } from './gfx';
+import { drawLight } from './clearView';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', TIME = '#9b6bff', TIME_LT = '#cdb5ff', DARK = '#140c22', STONE = '#8d8496', GRASS = '#6f7a58';
 /** An ellipse of the floor, outlined. */
@@ -62,7 +63,9 @@ export function drawRay(cam: number): void {
   if (!h || !m || h.mt < m.from - 0.03 || h.mt > m.to + 0.03) return;
   const l = m.box[1], last = trail.at(-1); if (!last || now - last.at > 0.03) trail.push({ x: h.x, y: h.y, face: h.face, l, at: now });
   const end = trail.find((q) => now - q.at < 0.12)?.y ?? h.y, big = bigOf(h), fl = Math.floor(now * 30) % 2; // the end follows a moment later
+  drawLight(h.mt - m.from, () => {
   g.globalAlpha = a * 0.25; beam(h.x, h.y, h.face, l, end, (10 + fl * 2) * big, GOLD); g.globalAlpha = a; beam(h.x, h.y, h.face, l, end, 6 * big, GOLD); beam(h.x, h.y, h.face, l, end, (2 + fl) * big, '#ffffff');
   const x = Math.round(h.x + h.face * l - cam), y = Math.round(end - 4); g.globalAlpha = a * 0.6; px(x - 8, y + 2, 16, 3, GOLD); g.globalAlpha = a; px(x - 4, y - 3, 8, 6, STAR); px(x - 2, y - 5 - fl, 4, 10, '#ffffff');
   const bx = Math.round(h.x + h.face * 26 - cam), by = Math.round(h.y - 23); px(bx - 4, by - 4, 8, 8, GOLD); px(bx - 3, by - 3, 6, 6, '#ffffff');
+  });
 }

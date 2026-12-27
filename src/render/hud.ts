@@ -3,6 +3,7 @@ import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
+import { numUps } from './numSpread';
 import { critLabelDy, numLookOf, numRise, yields } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
@@ -241,12 +242,13 @@ function expBar(x: number, y: number, w: number): void {
 }
 
 export function drawNums(): void {
+  const ups = numUps(); // side by side they would read as one (BACKLOG 249b)
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
-    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0);
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n) - (ups.get(n) ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0);
     const half = n.kind === 'copy' ? n.v.length * L.size / 2 + 4 : 0, xx = half ? clamp(x0, half, view.w - half) : x0; // 你的影子's skill name stays on screen when it is off it (playtest 165)
     cx.globalAlpha = yields(n) || n.kind === 'hurt' || n.kind === 'cost' ? a * underWords(yy, size, view.top) : a; // the boss's big words (BACKLOG 182)
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');

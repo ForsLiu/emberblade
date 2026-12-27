@@ -28,8 +28,12 @@ export function statusColor(s: Status): string | null {
 /** Draws `e`'s status outline (if any) into the world buffer; `draw` paints the sprite at a screen position. */
 export function drawOutline(e: Actor, sx: number, sy: number, draw: (x: number, y: number) => void): void {
   const col = dbg.noOutline ? null : statusColor(statusOf(e));
-  if (col) ring(o, of, reachOf(e), sx, sy, draw, col);
+  if (col) ring(o, of, reachOf(e), sx, sy, draw, col); last = col ? e : null;
 }
+/** Whose outline is on the canvas now. */
+let last: Actor | null = null;
+/** `e`'s status outline just as it went onto the world buffer, if it has one and it was drawn last (render/clearView.ts). */
+export const ringOf = (e: Actor): HTMLCanvasElement | null => (last === e ? oc : null);
 
 /** A 1 px ring of `col` around whatever `draw` paints at (sx, sy), on canvas `c` (cleared first; `f` holds the flat silhouette), then copied into the world buffer at `alpha`. */
 function ring(c: CanvasRenderingContext2D, f: CanvasRenderingContext2D, R: Reach | null, sx: number, sy: number, draw: (x: number, y: number) => void, col: string, alpha = 1): void {
