@@ -36,6 +36,6 @@ describe('the bots play the 奇术师', () => {
   it('修炼场, 学会全部技能: after his sequence every skill in it was used and has a damage row, 旧我 one of its own', () => {
     hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); fixSeed(100); startDojo('town', true); setClass('mage'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('chrono'); setHeroSw({ noCd: false, infMp: true });
     const seq = DEFAULT_DATA.dojo.seq.chrono.split(','); let out: DojoStats | null = null; startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; }); for (let i = 0; i < 60 * 360 && !out; i++) tick(STEP);
-    for (const k of new Set(seq.filter((s) => s !== 'atk'))) { expect(runStats().moves[k]?.uses ?? 0, k).toBeGreaterThan(0); if (k !== 'halt') expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); } expect(out!.moves['结账']?.dmg ?? 0).toBeGreaterThan(0); expect(out!.moves[pastName()]?.dmg ?? 0).toBeGreaterThan(0);
+    for (const k of new Set(seq.filter((s) => s !== 'atk'))) { expect(runStats().moves[k]?.uses ?? 0, k).toBeGreaterThan(0); if (!['halt', 'drift' /* it hurts nobody, BACKLOG 261 */].includes(k)) expect(out!.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); } expect(out!.moves['结账']?.dmg ?? 0).toBeGreaterThan(0); expect(out!.moves[pastName()]?.dmg ?? 0).toBeGreaterThan(0);
   });
 });
