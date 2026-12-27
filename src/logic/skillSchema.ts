@@ -113,6 +113,11 @@ const Rain = z.object({ from: num.positive(), every: num.positive(), rounds: num
  * within `fly` s, one each at the enemies within `range` px: `hit`.
  */
 const Cycle = z.object({ life: num.positive(), cd: num.positive().max(1), range: num.positive(), fly: num.positive(), gap: num.min(0), hit: z.object(hitFields).strict() }).strict();
+/**
+ * 共鸣核心 (BACKLOG 263, logic/resonate.ts): `pair` 精灵 a call; each tied to its `near` nearest, the net `wide` × as wide; 替身 and 共鸣爆发 on `cd` × their cooldown; each skill has every 精灵
+ * strike × `again` within `wait` s, and the net `flare`; a 完美格挡: `guard.hit` on whoever struck, and those within `guard.near` px go for them.
+ */
+const Resonate = z.object({ pair: num.int().positive(), near: num.int().positive(), wide: num.min(1), cd: num.positive().max(1), again: num.positive(), wait: num.positive(), /** the share of his MP they may hold once it is over */ keep: num.positive().max(1), flare: z.object(hitFields).strict(), guard: z.object({ near: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict();
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 export const Skill = SkillSpec.extend({
@@ -224,7 +229,7 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
     fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */

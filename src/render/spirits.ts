@@ -5,6 +5,7 @@ import { SLAM, SPIT, spiritsOut, type Spirit } from '../logic/spirits';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
+import { netNow } from '../logic/resonate';
 import { stepBack } from './clearView';
 import { figure, INK_LINE, tone, WARM_LINE, type Frame, type Ramp } from './figure';
 import { ell, g, px } from './gfx';
@@ -72,7 +73,9 @@ function golem(lift: number, down: number, sq: number): void {
 /** The fire it spits: lumps of flame over all that it burns. */
 function fire(q: Spirit, u: number): void {
   const far = q.M.reach * q.big, a = g.globalAlpha; g.globalAlpha = a * (u > 0.6 ? (1 - u) / 0.4 : 1);
-  for (let i = 0; i < 7; i++) { const k = (i + 1) / 7, x = 9 + (far - 9) * k * Math.min(1, u * 3 + 0.35), s = 2 + Math.round(k * 5), w = Math.round(Math.sin(i * 2.1 + u * 20) * 2 * k); px(x - s, -6 - k * 3 + w - (s >> 1), s, s, FIRE); px(x - s + 1, -6 - k * 3 + w - (s >> 1) + 1, Math.max(1, s - 2), Math.max(1, s - 3), i < 3 ? GOLD : LAMP); } g.globalAlpha = a;
+  const out = new Path2D(), near = new Path2D(), on = new Path2D();
+  for (let i = 0; i < 7; i++) { const k = (i + 1) / 7, x = Math.round(9 + (far - 9) * k * Math.min(1, u * 3 + 0.35)), s = 2 + Math.round(k * 5), y = Math.round(-6 - k * 3 + Math.round(Math.sin(i * 2.1 + u * 20) * 2 * k) - (s >> 1)); out.rect(x - s, y, s, s); (i < 3 ? near : on).rect(x - s + 1, y + 1, Math.max(1, s - 2), Math.max(1, s - 3)); }
+  for (const [p, c] of [[out, FIRE], [near, GOLD], [on, LAMP]] as const) { g.fillStyle = c; g.fill(p); } g.globalAlpha = a;
 }
 
 /** Where a 冰狼 last trod: two or three frosty paws, going out. */
@@ -81,15 +84,25 @@ export function drawPrints(cam: number): void {
   for (const q of spiritsOut()) for (const p of q.prints) { const u = (game.atime - p.at) / 0.8; if (u < 0 || u >= 1) continue; const x = Math.round(p.x - cam), y = Math.round(p.y); g.globalAlpha = a * 0.7 * (1 - u); px(x - 2, y - 1, 3, 2, ICE); px(x + 1, y - 2, 2, 1, FROST); px(x + 2, y, 2, 1, FROST); }
   g.globalAlpha = a;
 }
+/** In 共鸣核心 they are a shade brighter (BACKLOG 263): the same picture laid on once more as light. */
+function lit(draw: () => void): void { draw(); if (!netNow()) return; const a = g.globalAlpha, o = g.globalCompositeOperation; g.globalAlpha = a * 0.13; g.globalCompositeOperation = 'lighter'; draw(); g.globalCompositeOperation = o; g.globalAlpha = a; }
+/** Under all of them, a path a colour (BACKLOG 263): their shadows, and the light a 火蜥蜴's own fire throws about it, so it reads on a dark floor. */
+export function drawSpiritFloor(cam: number): void {
+  const all = spiritsOut(); if (!all.length) return; const a = g.globalAlpha, dark = new Path2D(), rings = [new Path2D(), new Path2D(), new Path2D()], put = (p: Path2D, x: number, y: number, r: number, v: number): void => { p.moveTo(x + r, y); p.ellipse(x, y, r, v, 0, 0, Math.PI * 2); };
+  for (const q of all) {
+    const x = q.x - cam, w = 9.8 * (1 - Math.min(0.5, q.z / 240)); put(dark, x, q.y, w, Math.max(1.5, w * 0.3)); if (q.M.kind !== 'salamander') continue;
+    const f = Math.floor(game.atime * 8 + q.cast) % 2 + (q.act ? 3 * clamp(q.act.t / q.M.wind, 0, 1) : 0); [19 + f, 13 + f, 8 + f].forEach((r, i) => put(rings[i], x - q.face * q.big, q.y, r * q.big, r * 0.3 * q.big));
+  }
+  g.globalAlpha = 0.32; g.fillStyle = '#000'; g.fill(dark); g.fillStyle = FIRE; rings.forEach((p, i) => { g.globalAlpha = a * [0.1, 0.14, 0.16][i]; g.fill(p); }); g.globalAlpha = a;
+}
 /** One 精灵, stepped `back` when it is one too many on a boss. */
 export function drawSpirit(q: Spirit, cam: number, back = false): void {
   const x = Math.round(q.x - cam); if (x < -50 || x > VW + 50) return;
   const a = g.globalAlpha, h = W.hero, A = q.act, wind = q.M.wind, w = A ? clamp(A.t / wind, 0, 1) : 0, on = !!A && A.t >= wind, rise = clamp(q.t / 0.18, 0.15, 1);
   g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, stepBack(q, back)) * (q.left < 1.5 && Math.floor(q.left * 8) % 2 ? 0.55 : 1); // its last second and a half: it flickers
   g.save(); g.translate(x, Math.round(q.y - q.z)); g.scale(q.face * q.big, q.big * rise);
-  if (q.M.kind === 'salamander') { const f = Math.floor(game.atime * 8 + q.cast) % 2, o = g.globalAlpha; for (const [r, k] of [[19 + f, 0.1], [13, 0.14], [8, 0.16]] as const) { g.globalAlpha = o * k * (1 + w); ell(-1, 0, r, r * 0.3, FIRE); } g.globalAlpha = o; } // its own fire lights the floor about it, so it reads on a dark one
-  if (q.M.kind === 'golem') { const up = q.fall ? 1 : on ? 0 : w, v = on ? clamp((A!.t - wind) / SLAM, 0, 1) : 1, sq = clamp(q.t / 0.24, 0, 1); g.scale(1, 1 / rise); figure(q, () => golem(up, on ? 1 - v * v : 0, sq), INK_LINE, BIG); g.restore(); g.globalAlpha = a; return; }
-  if (q.M.kind === 'bird') { if (!on) figure(q, () => bird(q, A ? w : 0), INK_LINE, FRAME); g.restore(); if (on) dive(q, clamp((A!.t - wind) / q.M.leap!, 0, 1), cam); g.globalAlpha = a; return; }
-  if (q.M.kind === 'wolf') figure(q, () => wolf(q, on ? 0 : w, on), INK_LINE, FRAME); else { figure(q, () => salamander(q, on ? 0 : w), WARM_LINE, FRAME); if (on) { g.scale(1 / q.big, 1 / q.big); fire(q, clamp((A!.t - wind) / SPIT, 0, 1)); } }
+  if (q.M.kind === 'golem') { const up = q.fall ? 1 : on ? 0 : w, v = on ? clamp((A!.t - wind) / SLAM, 0, 1) : 1, sq = clamp(q.t / 0.24, 0, 1); g.scale(1, 1 / rise); lit(() => figure(q, () => golem(up, on ? 1 - v * v : 0, sq), INK_LINE, BIG)); g.restore(); g.globalAlpha = a; return; }
+  if (q.M.kind === 'bird') { if (!on) lit(() => figure(q, () => bird(q, A ? w : 0), INK_LINE, FRAME)); g.restore(); if (on) dive(q, clamp((A!.t - wind) / q.M.leap!, 0, 1), cam); g.globalAlpha = a; return; }
+  if (q.M.kind === 'wolf') lit(() => figure(q, () => wolf(q, on ? 0 : w, on), INK_LINE, FRAME)); else { lit(() => figure(q, () => salamander(q, on ? 0 : w), WARM_LINE, FRAME)); if (on) { g.scale(1 / q.big, 1 / q.big); fire(q, clamp((A!.t - wind) / SPIT, 0, 1)); } }
   g.restore(); g.globalAlpha = a;
 }

@@ -148,7 +148,7 @@ export function runStep(dt: number): void {
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
     // a 觉醒技 in its state (BACKLOG 117): the 解放 once (no cost or cooldown), skipped after it (awake.awakePress)
     if (sk?.halt && booked()) { press(k as Action); next(r); return; } // 时停 again: the book is settled, no move starts (BACKLOG 254)
-    const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
+    const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released || !sk?.unleash /* 星灵: BACKLOG 264 */ : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
     if (!sk || !knows(k) || !inBar(k) || cool || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }

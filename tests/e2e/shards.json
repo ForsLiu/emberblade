@@ -198,6 +198,7 @@
     "mage260.spec.ts",
     "mage261.spec.ts",
     "mage262.spec.ts",
+    "mage263.spec.ts",
     "fullrun9.spec.ts"
   ]
 }

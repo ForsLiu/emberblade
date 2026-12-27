@@ -31,6 +31,7 @@ import { blinkLeaves } from './mage';
 import { halted, resetLedger } from './ledger';
 import { reactLeaves } from './reaction';
 import { orbsLeave } from './orbs';
+import { resonateLeaves, resonateTick } from './resonate';
 import { colossusFollow } from './colossus';
 import { pickup, updateItems } from './loot';
 import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
@@ -150,7 +151,7 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
-  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); orbsLeave(); spiritsFollow(h); resetPast(); resetPortal(); turnLeaves(h); resetDrift(); resetLedger(); firesOut(); blinkLeaves(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
+  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); orbsLeave(); resonateLeaves(); spiritsFollow(h); resetPast(); resetPortal(); turnLeaves(h); resetDrift(); resetLedger(); firesOut(); blinkLeaves(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
   // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner (not even the last
   // room's 清场 one still up), sound or post (no hint of any kind)
@@ -349,7 +350,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = mpCap(hero); const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train && !game.yard) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
+  updateHero(hero, dt); runeTick(dt); awakeTick(dt); resonateTick(hero); /* at once: no step with the MP all held (BACKLOG 263) */ starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

@@ -82,6 +82,7 @@ import { musterReact, musterTick } from './muster';
 import { colossusMove, colossusTick } from './colossus';
 import { chamberMove, chamberReact, chamberRing, chamberTick, rainMove } from './chamber';
 import { cycleReact, cycleTick, stormCall, stormMove } from './orbs';
+import { comesBack, resonateReact } from './resonate';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -123,7 +124,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
-  const paid = free ? 0 : payHp(h, k); if (!free) h.mp -= mp;
+  const paid = free ? 0 : payHp(h, k), back = comesBack(k, sk.mp); if (!free) h.mp -= mp;
   countUse(k); // 你的影子 takes the ones used most (BACKLOG 165)
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (!danceSwaps(h)) { if (h.state === 'move') endMove(h); h.state = 'idle'; } /* 荒野 5 件: he dances on (BACKLOG 223) */ openSwap(h); trainCast(k); skillCast(k); return true; }
@@ -133,8 +134,8 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
-  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); sfx('skill');
-  if (sk.awaken) { awakeOpen(k); starStore(paid); } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
+  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); resonateReact(h, k); sfx('skill');
+  if (sk.awaken) { awakeOpen(k); starStore(paid); h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */

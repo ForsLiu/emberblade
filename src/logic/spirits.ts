@@ -12,6 +12,7 @@ import { boxHit, hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { bigOf } from './pace';
 import { bondCore, bondMoved, crowded, tradedWith } from './bond';
+import { comeTogether, netNow } from './resonate';
 import { skillSpec } from './branch';
 import { save } from './state';
 import { blowsNow, foe, gap, lastStruck, striking } from './machines';
@@ -23,7 +24,7 @@ import type { Hero, Mon } from './types';
 const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', ICE = '#bcd7ff', BOLT = '#e6d98a', STONE = '#8b8794';
 /** `left`: s it still stays; `next`: s until it may strike again; `t`: s since it was called; `ran`: px it has gone (its legs); `row`: which of those about the hero (looks and place); `rest`: it is where it belongs;
  * `act`: striking at `m`, `t` s into it, `from` where it leapt off, `done`: it has struck; `prints`: where a 冰狼 last trod. */
-export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
+export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** on its way out at the end of 共鸣核心 */ parts?: true; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
 
 const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1, /** which side of `m` they keep to, and for how long the hero has been on that same side */ side: { m: null as Mon | null, dir: 1, wrong: 0 } };
 /** A new run, 一键复位, another branch or class: none. */
@@ -43,8 +44,12 @@ const made = (h: Hero, M: SpiritSpec, src: string, x: number, y: number, bound: 
 /** Each step of a move that calls one: at `spirit.t`, up out of the floor `ahead` px in front. */
 export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.spirit; if (!M || t < M.t || S.cast === h.cast) return; S.cast = h.cast;
-  const x = clamp(h.x + h.face * M.ahead, WALL, ROOM.w - WALL), y = h.y, src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
+  const src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
   if (bound) while (crowded(M.hold)) { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) break; leaves(o); S.all = S.all.filter((q) => q !== o); } // no room: the first come gives its place up
+  for (let i = 0; i < (bound ? comeTogether(M.kind) : 1); i++) comes(h, M, src, bound, i); // two at a time in 共鸣核心 (BACKLOG 263)
+}
+function comes(h: Hero, M: SpiritSpec, src: string, bound: boolean, i: number): void {
+  const x = clamp(h.x + h.face * (M.ahead - i * 6), WALL, ROOM.w - WALL), y = i ? clamp(h.y + (h.y + 16 > ROOM.bot ? -16 : 16), ROOM.top, ROOM.bot) : h.y;
   const q = made(h, M, src, x, y, bound); q.cast = h.cast; q.left = bound ? Infinity : M.life; S.all.push(q);
   if (M.kind === 'bird') { q.z = 46; burst(x, y, 50, 10, BOLT, 90, 0.35, 2); burst(x, y, 50, 5, GREEN, 60, 0.3, 2); sfx('bird'); return; }
   if (M.kind === 'golem') { q.rest = true; dust(x, y, 14); burst(x, y, 8, 12, STONE, 110, 0.45, 3); burst(x, y, 10, 8, GREEN, 80, 0.4, 2); shake(4); sfx('golemUp'); return; }
@@ -59,7 +64,10 @@ export function lendSpirits(h: Hero, src: SkillKey, n: number): void {
 }
 
 /** One goes: a puff of light. */
-function leaves(q: Spirit): void { burst(q.x, q.y, q.z + 8, 10, GOLD, 60, 0.45, 2); if (q.bound) { burst(q.x, q.y, q.z + 6, 6, GREEN, 60, 0.4, 2); sfx('partWays'); } }
+function leaves(q: Spirit): void { burst(q.x, q.y, q.z + 8, 10, GOLD, 60, 0.45, 2); if (q.bound || q.parts) { burst(q.x, q.y, q.z + 6, 6, GREEN, 60, 0.4, 2); sfx('partWays'); } }
+
+/** The first come of those that hold some of his MP gives it back at once and goes `wait` s later (the end of 共鸣核心). False: there is none. */
+export function spiritsPart(wait: number): boolean { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) return false; o.bound = false; o.parts = true; o.again = null; o.left = wait + 0.05; return true; }
 
 /** Whom they fight now: the one the hero's own hand struck last, for a while after. */
 function fought(h: Hero): Mon | null {
@@ -146,14 +154,18 @@ function falling(q: Spirit, dt: number): void {
   const F = q.fall!; F.left -= dt; q.z = Math.max(0, FALL_Z * (F.left / q.M.fall!)); if (F.left > 1e-9) return; q.z = 0; q.fall = null; q.next = Math.max(q.next, q.M.after!);
   striking(() => blast(q, q.M.land!, { big: q.big, src: q.src, cast: F.cast })); /* its own, not his hand's: whom he fights stays whom he fights */ stones(q, q.M.land!.r * q.big); shake(6); sfx('golemSlam');
 }
-/** 共鸣爆发 (logic/bond.ts): every one strikes once more, now, × `k`; one with nobody in reach has a moment to get there. */
-export function spiritsAgain(k: number, wait: number): void { for (const q of S.all) if (q.bound) q.again = { k, until: game.atime + wait }; }
+/** 共鸣爆发 (logic/bond.ts): every one strikes once more, now, × `k`; one with nobody in reach has a moment to get there. One it owes already: the harder of the two. `only`: these; `at`: that one enemy (共鸣核心, logic/resonate.ts). */
+export function spiritsAgain(k: number, wait: number, only: (q: Spirit) => boolean = () => true, at: Mon | null = null): void {
+  for (const q of S.all) if (q.bound && only(q)) { const was = q.again && q.again.until >= game.atime ? q.again : null; q.again = { k: Math.max(k, was?.k ?? 0), until: game.atime + wait, at: at ?? was?.at ?? null }; }
+}
+/** Whom it has been sent at, while that lasts. */
+const sentAt = (q: Spirit): Mon | null => (q.again?.at && q.again.until >= game.atime && foe(q.again.at) && W.ents.includes(q.again.at) ? q.again.at : null);
 /** Up to where it belongs over (or about) somebody. */
 function flutter(q: Spirit, m: Mon | null, dt: number): void { const to = (m ? m.h + m.z : 14) + q.M.high!; q.z += clamp(to - q.z, -260 * dt, 260 * dt); }
 /** Whom `q` strikes now, or null: a 石魔像 whoever is near while he fights at all, a 雷鸟 whom he fights once it owes a dive, the others whom he fights. */
 function prey(q: Spirit, m: Mon | null, h: Hero): { m: Mon; k: number; /** on top of its own time (共鸣爆发) */ more?: true } | null {
   const near = (): Mon | undefined => W.ents.filter((o) => reaches(q, o)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
-  if (q.again) { if (q.again.until < game.atime) q.again = null; else { const o = m && reaches(q, m) ? m : near(); if (o) { const k = q.again.k; q.again = null; return { m: o, k, more: true }; } } }
+  if (q.again) { if (q.again.until < game.atime) q.again = null; else { const to = sentAt(q), o = to ? (reaches(q, to) ? to : undefined) : m && reaches(q, m) ? m : near(); if (o) { const k = q.again.k; q.again = null; return { m: o, k, more: true }; } } }
   if (q.next > 1e-9) return null;
   if (q.M.kind === 'golem') { const o = !h.dead && game.atime - lastStruck().at <= W.D.moves.mage.spirits.active ? near() : undefined; return o ? { m: o, k: 1 } : null; }
   if (!m || !reaches(q, m) || (q.M.blows && !q.due)) return null; q.due = false; return { m, k: 1 };
@@ -170,7 +182,8 @@ export function spiritTick(h: Hero, dt: number): void {
     q.target = m; if (q.M.blows && blowsNow() - q.blows >= q.M.blows) { q.blows += q.M.blows; q.due = true; } // one owed at a time
     if (tradedWith(q)) return; if (q.fall) { falling(q, dt); return; } if (q.act) { acting(q, h, dt); return; }
     const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
-    if (q.M.kind === 'golem') return; if (q.M.high) flutter(q, m, dt);
+    if (q.M.kind === 'golem') return; const to = sentAt(q) ?? (q.again && netNow() ? m : null); /* 共鸣核心: a blow asked of it, straight there */ if (q.M.high) flutter(q, to ?? m, dt);
+    if (to) { q.rest = false; walk(q, { x: clamp(to.x + (Math.sign(q.x - to.x) || -h.face) * (to.w / 2 + Math.min(q.M.stand, q.M.reach * q.big - 10)), WALL, ROOM.w - WALL), y: to.y }, dt); return; }
     walk(q, place(q, m ? k : i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });
   S.all = S.all.filter((q) => q.left > 0);
