@@ -4,6 +4,7 @@ import { leapDip } from '../logic/hudDodge';
 import { W, game } from '../logic/state';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
+import { reactCore } from '../logic/reaction';
 import { linkedAll } from '../logic/bloodLink';
 import { linkDefCut } from '../logic/frenzy';
 import { marked } from '../logic/thunderFlaw';
@@ -123,9 +124,10 @@ function icons(e: Mon, sx: number, sy: number): void {
   if (!on.length) return;
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);
-  const shield = isElite(e) && statusOf(e) === 'armor', y = Math.round(sy - e.h - (shield ? 23 : 12) - 7);
+  const shield = isElite(e) && statusOf(e) === 'armor', y0 = Math.round(sy - e.h - (shield ? 23 : 12) - 7), hot = !!reactCore();
   let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), 0) - 1) / 2);
   for (const k of on) {
+    const f = hot && (k === 'burn' || k === 'slow' || k === 'shock') ? fx[k] : undefined, y = y0 - (f && f.age < 0.16 ? Math.round(4 * Math.sin(f.age / 0.16 * Math.PI)) : 0); // 元素师 (BACKLOG 252): a mark just put on jumps
     px(x, y, 7, 7, ICON_EDGE);
     ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, k === 'link' ? LINK_COL : k === 'mark' ? MARK_COL : AIL_COL[k]); });
     const d = digit(k);

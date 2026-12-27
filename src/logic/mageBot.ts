@@ -130,6 +130,7 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
 export function magePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   const B = cfg(); if (!B || Math.abs(b.x - h.x) - b.w / 2 > B.far || Math.abs(b.y - h.y) > B.row) return false;
   if (h.face !== dir) { if (FREE.includes(h.state)) act('atk', dir); return true; }
+  const el = FREE.includes(h.state) ? elementPick(h) : null; if (el) { act(el, dir); return true; } // 元素师 (BACKLOG 252): his marks work from there
   weave(h, b.y - h.y);
   if (FREE.includes(h.state)) press('atk'); else inp.held.atk = h.state === 'move'; return true;
 }
