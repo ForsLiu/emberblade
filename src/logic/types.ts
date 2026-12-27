@@ -175,11 +175,11 @@ export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: nu
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; lv: number; t: number; dead?: boolean; A: BossAttack; tag: string; /** who sent it (夜潮's lamps, BACKLOG 166) */ owner?: Mon }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
-export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
+export interface ShotProj { isProj: true; k: 'shot'; /** its first step: where its shooter stood (a 传送门 between them and the muzzle takes it, as the line on the floor says; BACKLOG 261) */ from?: number; x: number; y: number; vx: number; lane: Lane; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
 /** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */
 export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; lv: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
 /** A 星塔傀儡 light orb (BACKLOG 108): a slow magic ball flying along its row from `x` at `vx` to `to`; it hits a hero it touches once and is gone. */
-export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: number; vx: number; to: number; atk: number; lv: number; t: number; A: AttackData; dead?: boolean; /** a boss's (赛勒斯, 你的影子): its move, for stats().bossMoves */ tag?: string }
+export interface OrbProj { isProj: true; k: 'orb'; /** as ShotProj's */ from?: number; x: number; y: number; z: number; vx: number; to: number; atk: number; lv: number; t: number; A: AttackData; dead?: boolean; /** a boss's (赛勒斯, 你的影子): its move, for stats().bossMoves */ tag?: string }
 /** 时之残影's 倒放 (BACKLOG 108): the first strike's box left on the floor (`lane`); `T` s after it the same box strikes again, for `owner`. */
 export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; face: number; lane: Lane; t: number; T: number; owner: Mon; A: AttackData; dead?: boolean }
 /** 审判官's chain (BACKLOG 110): the tip runs from `from` at `vx` along `lane` (the aim band); after a hit it drags the hero `drag` px more toward `owner`. */

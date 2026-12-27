@@ -59,7 +59,16 @@ describe('传送门', () => {
     const [a, b] = doors(); at(a - 60); steps(1); inp.pad = { x: 1, y: 0, run: true }; until(() => h().x > a + 60, 1); expect(h().x).toBeGreaterThanOrEqual(b); inp.pad = null; steps(30);
     at(a - 60, 222 + P.deep + 4); steps(1); inp.pad = { x: 1, y: 0, run: true }; steps(30); expect(h().x).toBeGreaterThan(a); expect(h().x).toBeLessThan(b);
   });
-  it('struck, thrown or down he goes through none', () => { const [a] = doors(); at(a - 40); steps(1); Object.assign(h(), { state: 'hurt', stun: 1 }); h().x = a; steps(3); expect(h().x).toBeLessThan(a + 20); });
+  it.each(['hurt', 'air', 'down'])('%s: he goes through none', (state) => { const [a] = doors(); at(a - 40); steps(40); Object.assign(h(), { state, st: 0, stun: 1, z: state === 'air' ? 20 : 0, vz: 0 }); h().x = a; steps(3); expect(h().state).toBe(state); expect(h().x).toBeLessThan(a + 20); });
+  it.each(['gunner', 'construct', 'boss'] as const)('%s right at the door, or over it: what the line on the floor says, happens', (kind) => {
+    game.god = true;
+    for (let d = 0; d <= 30; d += 2) {
+      W.ents = []; W.projs = []; const [a, b] = doors(), y = 222 + P.deep + 6, e = foe(b + d, 222, kind, 'cyrus'), t0 = game.stats.dmgTaken; e.cdir = e.face = -1; at(b - 60, y); steps(1); at(b - 60); steps(1); h().inv = 0; const taken = doorOn(e.x, e.x - 200, 222) === b;
+      if (kind === 'gunner') fireShot(e, W.D.monsters.gunner.attacks.shot); else fireOrb(e, kind === 'boss' ? W.D.bosses.cyrus.attacks.orb : W.D.monsters.construct.attacks.orb);
+      let back = false; for (let i = 0; i < 90; i++) { e.x = b + d; tick(STEP); back ||= W.projs.some((p) => p.k === 'back'); } expect(back, `${d}`).toBe(taken); expect(game.stats.dmgTaken > t0, `${d}`).toBe(!taken); expect(taken).toBe(d > 0); expect(a).toBeLessThan(b); until(free, 3); setBranch('chrono');
+    }
+    game.god = false;
+  });
   it('never in a wall, out of the room or past its way out, whichever way he faces and wherever he stands; with no room in front, behind him', () => {
     for (let x = 14; x <= ROOM.w - 14; x += 6) for (const face of [1, -1]) { const [a, b] = doorsAt({ x, y: 222, face }, P); for (const q of [a, b]) { expect(q).toBeGreaterThanOrEqual(DOOR_MIN); expect(q).toBeLessThanOrEqual(DOOR_MAX); } expect(Math.abs(a - b)).toBeGreaterThanOrEqual(P.least); }
     expect(DOOR_MAX).toBeLessThan(ROOM.w - 62); expect(doorsAt({ x: 910, y: 222, face: 1 }, P)[1]).toBe(910 - P.ahead); expect(doorsAt({ x: 860, y: 222, face: 1 }, P)[1]).toBe(DOOR_MAX);
@@ -84,7 +93,7 @@ describe('传送门', () => {
     const [a, b] = doors(), g = foe(b + 80, 222, 'gunner'), A = W.D.monsters.gunner.attacks.shot, hp = h().hp; at(b - 40); g.cdir = -1; expect(doorOn(g.x, g.x - 200, 222)).toBe(b); expect(doorOn(g.x, g.x - 200, 222 + P.deep)).toBeNull(); fireShot(g, A); until(() => W.projs.some((p) => p.k === 'back'), 1); steps(40); expect(h().hp).toBe(hp); expect(dealt('portal')).toBeGreaterThan(0);
     at(b - 40, 222 + P.deep + 2); g.y = h().y; fireShot(g, A); steps(40); expect(h().hp).toBeLessThan(hp); expect(a).toBeLessThan(b);
   });
-  it('small monsters and bosses walk past', () => { const [a, b] = doors(), m = foe(a - 60); at(700); m.foe = undefined; m.cd = 99; let last = m.x; for (let i = 0; i < 400; i++) { tick(STEP); expect(Math.abs(m.x - last)).toBeLessThan(20); last = m.x; } expect(m.x).toBeGreaterThan(a + 10); expect(b).toBeGreaterThan(a); });
+  it.each(['skeleton', 'boss'] as const)('a %s walks past', (kind) => { const [a, b] = doors(), m = foe(a - 60, 222, kind); at(700); m.foe = undefined; m.cd = 99; let last = m.x; for (let i = 0; i < 400; i++) { tick(STEP); expect(Math.abs(m.x - last)).toBeLessThan(20); last = m.x; } expect(m.x).toBeGreaterThan(a + 10); expect(b).toBeGreaterThan(a); });
 });
 
 describe('逆转', () => {
@@ -106,9 +115,9 @@ describe('逆转', () => {
     steps(30); inp.pad = { x: 1, y: 0, run: false }; steps(60); inp.pad = null; cast('turnBack'); steps(9); enterRoom(0); const x = h().x; steps(40); expect(h().x).toBe(x); expect(free()).toBe(true);
     steps(60); cast('turnBack'); steps(8); game.overT = 9; h().hp = 0; h().dead = true; h().state = 'dead'; steps(5); expect(turnTo()).toBeNull(); expect(turning(h())).toBeNull(); h().dead = false; h().hp = 1; h().state = 'idle'; steps(2); expect(turnTo()!.hp).toBe(1);
   });
-  it('a fall written down is not gone back to; another branch has nothing to go back to', () => { steps(60); expect(turnTo()).not.toBeNull(); setBranch('element'); steps(2); expect(turnTo()).toBeNull(); });
-  it('held in the middle of it by a scene (a star core flying in): he stands, and may do it again later', () => {
-    steps(60); inp.pad = { x: 1, y: 0, run: false }; steps(60); inp.pad = null; cast('turnBack'); steps(8); game.absorb = { on: true } as never; steps(1); game.absorb = null; h().move = null; h().mkey = null; steps(5); expect(turning(h())).toBeNull(); const x = h().x; steps(20); expect(h().x).toBe(x); cast('turnBack'); until(free, 1); expect(Number.isFinite(h().x)).toBe(true);
+  it('another branch has nothing to go back to', () => { steps(60); expect(turnTo()).not.toBeNull(); setBranch('element'); steps(2); expect(turnTo()).toBeNull(); });
+  it('a star core waiting to fly in waits until he is there', () => {
+    steps(60); h().hp -= 50; inp.pad = { x: 1, y: 0, run: false }; steps(60); inp.pad = null; cast('turnBack'); steps(8); game.absorb = { key: 'drift', t: 0, on: false, x0: 500, y0: 222, z0: 4 } as unknown as typeof game.absorb; steps(5); expect(game.absorb!.on).toBe(false); until(() => !!game.absorb?.on, 1); expect(h().hp).toBe(h().maxHp); expect(h().x).toBeLessThan(302); const x = h().x; until(() => !game.absorb, 5); expect(h().x).toBe(x); expect(turning(h())).toBeNull();
   });
   it('through a 传送门 and back: nobody between the doors is struck', () => { const [a, b] = doors(); walk(-1, 0, 12); const m = foe((a + b) / 2); while (h().x < b - 5) walk(1); steps(5); cast('turnBack'); until(free, 1); expect(h().x).toBeLessThan(a + 5); expect(lost(m)).toBe(0); });
 });

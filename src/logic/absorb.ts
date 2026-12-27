@@ -107,7 +107,7 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   if (game.card) { game.card.t += dt; if (game.card.t >= A.card) game.card = null; }
   const a = game.absorb; if (!a || !h) return;
   // it waits for the boss-down slow-mo, for a lit boss to kneel, light up and say its lines (logic/bossEnd.ts), for the rest of the room to fall and for enemy bombs and rings to go: the hero is never locked while something can hit him
-  if (!a.on) { if (game.slow > 0 || bossSpeaking() || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => !['wave', 'gwave', 'wall', 'rain', 'back'].includes(p.k))) return; begin(a, h); sfx('skill'); }
+  if (!a.on) { if (game.slow > 0 || bossSpeaking() || h.dead || (h.state === 'move' && h.move?.turn) /* 逆转 (BACKLOG 261): he gets there first */ || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => !['wave', 'gwave', 'wall', 'rain', 'back'].includes(p.k))) return; begin(a, h); sfx('skill'); }
   a.t += dt;
   // a short white-gold trail behind the core, in game time
   const p = corePos(); if (p && Math.floor(a.t * 20) !== Math.floor((a.t - dt) * 20)) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 10, life: 0.25, max: 0.25, size: 1, col: '#ffd36b' });

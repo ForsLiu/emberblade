@@ -2,6 +2,7 @@
 // only a little), and so does what they send through it; the hero in it has his cooldowns run faster, casts faster, and leaves a 旧我 who
 // comes sooner. It only ever makes a wind-up longer. A new room, a fall, another branch: gone. Numbers: `drift` in data/skills.json.
 import { sfx, W } from './state';
+import { inert } from './consts';
 import { burst, dbgPush, shake } from './fx';
 import { tierOf } from './afflict';
 import { bigOf } from './pace';
@@ -20,7 +21,7 @@ const inIt = (o: { x: number; y: number }): boolean => S.left > 0 && !!S.D && in
 /** The hero stands in his own circle: its numbers, or null. */
 export const driftOn = (): DriftSpec | null => (W.hero && !W.hero.dead && inIt(W.hero) ? S.D : null);
 /** How fast enemy `e`'s own clock runs for it, 0 to 1 (logic/afflict.ts clockK). */
-export const driftClock = (e: Mon): number => (S.left > 0 && inIt(e) ? (tierOf(e) === 'boss' ? S.D!.boss : S.D!.foe) : 1);
+export const driftClock = (e: Mon): number => (S.left > 0 && !inert(e.kind) && inIt(e) ? (tierOf(e) === 'boss' ? S.D!.boss : S.D!.foe) : 1);
 /** What an enemy sends on its way: a ring along the floor and a blow struck twice are no such thing. */
 const SENT: ReadonlySet<Proj['k']> = new Set(['orb', 'shot', 'cart', 'bomb', 'chain']);
 /** How fast `p` goes for it (logic/projectiles.ts). A chain that has caught the hero pulls as ever. */
