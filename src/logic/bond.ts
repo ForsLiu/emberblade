@@ -92,7 +92,7 @@ export function bondTick(h: Hero, dt: number): void {
         }
       }
       if (!on) continue; next.set(m, game.atime + C.every); const kb = m.kb;
-      striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * C.sweep } : C.hit, h.x, name, h.cast))); m.kb = kb;
+      striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * C.sweep } : { ...C.hit, light: true }, h.x, name, h.cast))); m.kb = kb;
       branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { for (const q of L.on.slice(1, L.on.indexOf(by) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
     }
   }
@@ -119,8 +119,9 @@ export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
   Object.assign(q, { ...a, rest: false, prints: [] }); T.done = true; T.at = game.atime; branchTally.trades++; S.was = new WeakMap();
   dbgPush(Math.min(a.x, b.x) - half, Math.max(a.x, b.x) + half, (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + half * ys, 0, K.top, 0, 0.12);
+  const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < K.top && on(o)); if (met.some((o) => (o.x - a.x) * (o.x - b.x) < 0)) e.face = a.x > b.x ? 1 : -1; // he comes out facing whom he went through (BACKLOG 258)
   // whoever can be broken off first: the one stop and the 重击 are the same for all
-  let n = 0; for (const m of W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < K.top && on(o)).sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
+  let n = 0; for (const m of met.sort((o, p) => Number(breakable(p)) - Number(breakable(o)))) { hitTarget(e, m, n++ ? { ...K, stop: 0 } : K, a.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8, LEAF, 130, 0.35, 3); }
   strikeSpots((s) => on(s), { heavy: K.heavy, cast: e.cast, key }); burst(b.x, b.y, 16, 6, LEAF, 70, 0.4, 2); burst(a.x, a.y, 10, 6, GOLD, 60, 0.4, 2); shake(n ? 4 : 2); sfx('trade');
 }
 /** How long the line is seen drawn tight, s (the drawing). */

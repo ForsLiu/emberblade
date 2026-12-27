@@ -39,6 +39,6 @@ test('d: a well and a cut done again by his 旧我, then 时停, a book and its 
   // the others, on the run
   await ready(mid.x - 100, mid.y); await key('gust'); await idle(page); await shot(page, `s.pasts.some((q) => q.left < -0.06 && q.left > -0.3)`, 'gust'); await key('ray'); await expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBeNull(); await page.keyboard.down('ArrowDown'); await page.waitForTimeout(200); await page.keyboard.up('ArrowDown'); await shot(page, `s.pasts.some((q) => q.key === 'ray' && q.left < -0.3)`, 'ray');
   await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(60); await page.keyboard.up('ArrowLeft'); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(280); await shot(page, `h.state === 'run'`, 'run'); await page.keyboard.up('ArrowLeft'); await idle(page);
-  await page.keyboard.press('KeyK'); await page.hover('#skList [data-row="halt"] .tipName'); await expect(page.locator('#skillTip')).toContainText('记 3 秒，结账时多掉 25%。'); await page.screenshot({ path: `${SHOTS}/254_d_skills.png` });
+  await page.keyboard.press('KeyK'); await page.hover('#skList [data-row="halt"] .tipName'); await expect(page.locator('#skillTip')).toContainText('记 3 秒，结账时多掉 75%。'); await page.screenshot({ path: `${SHOTS}/254_d_skills.png` });
   expect(errors).toEqual([]); await ctx.close();
 });

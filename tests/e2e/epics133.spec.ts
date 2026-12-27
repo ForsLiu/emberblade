@@ -4,7 +4,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // BACKLOG 133 (SPEC M5 7., docs/ART.md 套装和史诗的特效): in the 修炼场, 流星雨 worn: 挑天斩 by the real key (the touch
 // button on a phone), and when it ends five white-gold swords fall one by one in front of the hero onto the skeletons;
 // 回旋 worn: two skills one after the other, two blades of light go round the hero at once. The numbers are checked in
-// tests/unit/epics133.test.ts; the screenshots are for looking at.
+// tests/sim/epics133.test.ts; the screenshots are for looking at.
 
 const foes = (page: Page): Promise<{ hp: number; maxHp: number; state: string }[]> => page.evaluate(() => window.__game.ents.filter((m: { foe?: object; remove?: boolean }) => m.foe && !m.remove).map((m: { hp: number; maxHp: number; state: string }) => ({ hp: m.hp, maxHp: m.maxHp, state: m.state })));
 type Epics = { ends: number; rain: { x: number; y: number; at: number; age: number }[]; orbit: { a: number }[] };

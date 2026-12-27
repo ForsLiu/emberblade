@@ -108,11 +108,11 @@ describe('时停', () => {
 
 describe('what is said of it, the bot, the save', () => {
   it('the skill says what it leaves, for an 奇术师 only; 时停 its four lines', () => {
-    const t = (k: string): string[] => skillInfo(k as never)!.lines.map((l) => l.text), line = '2 秒后，旧我再放一遍，40%。'; for (const k of ['gust', 'starcall', 'ray', 'gravity', 'slit']) expect(t(k), k).toContain(line); for (const k of ['blink', 'halt', 'fireball']) expect(t(k), k).not.toContain(line);
-    expect(t('halt')).toEqual(expect.arrayContaining(['记 3 秒，结账时多掉 25%。', '再按一次，马上结账。', '结账算重击，能打断首领。', '首领停不住，账照记。'])); be('element'); expect(t('gust')).not.toContain(line);
+    const t = (k: string): string[] => skillInfo(k as never)!.lines.map((l) => l.text), line = '2 秒后，旧我再放一遍，80%。'; for (const k of ['gust', 'starcall', 'ray', 'gravity', 'slit']) expect(t(k), k).toContain(line); for (const k of ['blink', 'halt', 'fireball']) expect(t(k), k).not.toContain(line);
+    expect(t('halt')).toEqual(expect.arrayContaining(['记 3 秒，结账时多掉 75%。', '再按一次，马上结账。', '结账算重击，能打断首领。', '首领停不住，账照记。'])); be('element'); expect(t('gust')).not.toContain(line);
   });
   it('the passive and the HUD\'s two', () => {
-    expect(passiveInfo('chrono', '旧我')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['2 秒后，原地再放一遍，40%。', '敌人走开了，它就打空。'])); expect(statusInfo({ id: 'past' })).toBeNull(); expect(statusInfo({ id: 'ledger' })).toBeNull();
+    expect(passiveInfo('chrono', '旧我')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['2 秒后，原地再放一遍，80%。', '敌人走开了，它就打空。'])); expect(statusInfo({ id: 'past' })).toBeNull(); expect(statusInfo({ id: 'ledger' })).toBeNull();
     const m = foe(350); cast('gust'); until(free, 1); expect(statusInfo({ id: 'past' })!.lines[0].text).toBe('1 个还没放，最快的还差 2 秒。'); cast('halt'); until(() => booksNow().length > 0, 0.3); hit(m); expect(statusInfo({ id: 'ledger' })!.lines.map((l) => l.text)).toEqual([`记了 ${bookOf(m)!.sum}，还剩 3 秒。`, '再按一次时停，马上结账。']);
   });
   it('the bot: the well, the cut, then 时停', () => {

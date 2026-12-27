@@ -1,8 +1,8 @@
-// The tables and the checks of `npm run balance:ch1` (SPEC M8 验收 自动 · 第一段 平衡 · 第一章): what fails, one line each.
+// The tables and the checks of `npm run balance:ch1` (SPEC M8, M9 验收 自动 · 第一段 平衡 · 第一章): what fails, one line each.
 import fs from 'node:fs';
 
 const read = (f) => JSON.parse(fs.readFileSync(`data/${f}.json`, 'utf8'));
-const DG = read('dungeons'), SK = read('skills'), BR = read('branches');
+const DG = read('dungeons'), SK = read('skills'), BR = read('branches'), CL = read('classes');
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN), sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : '—'), pct = (x) => `${f(x * 100)}%`;
 const table = (head, rows) => console.log([`| ${head.join(' | ')} |`, `|${head.map(() => '---|').join('')}`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n'));
@@ -36,44 +36,61 @@ function oldChecks(bad, name, runs) {
   inside('估算首通(分钟)', mean(runs.map(estimate)), 30, 60);
 }
 
-export function report({ sword, gun, wells }) {
-  const bad = [], inside = (what, x, lo, hi) => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
+/** What the table after 拜师 shows of each class's branches: heads, and the cells from a branch's rows of one dungeon (`m` mean, `S` sum). */
+const COLS = {
+  gunner: { heads: ['排热', '排热时热量', '过热', '热量 ≥ 50(秒)', '机械(台)', '上发条', '齐射', '机械伤害占比', '换弹', '用过几种', '贴近伤害占比'], cells: (m, S) => [f(m((r) => r.branch.vents)), f(S((r) => r.branch.ventHeat) / S((r) => r.branch.vents), 0), f(m((r) => r.branch.overheats)), f(m((r) => r.branch.heatT)), f(m((r) => r.branch.machines), 2), f(m((r) => r.branch.winds)), f(m((r) => r.branch.rallies)), pct(S((r) => r.branch.machineDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.ammoSwaps)), f(m(kinds)), pct(S((r) => r.branch.nearDmg) / S((r) => r.dmgDealt))] },
+  mage: { heads: ['擦过去', '水晶亮满', '反应（蒸汽 / 冻裂 / 过载）', '连锁', '精灵(只)', '线伤占比', '扫过去占线伤次数', '替身', '旧我', '旧我伤害占比', '结账', '结账伤害占比'], cells: (m, S) => [f(m((r) => r.branch.grazes)), f(m((r) => r.branch.crystals)), `${f(m(reacts))}（${KINDS.map((k) => f(m((r) => r.branch.reacts[k]))).join(' / ')}）`, f(m((r) => r.branch.chains)), f(m((r) => r.branch.spirits), 2), pct(S((r) => r.branch.lineDmg) / S((r) => r.dmgDealt)), pct(S((r) => r.branch.sweepHits) / S((r) => r.branch.lineHits)), f(m((r) => r.branch.trades)), f(m((r) => r.branch.echoes)), pct(S((r) => r.branch.echoDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.settles)), pct(S((r) => r.branch.settleDmg) / S((r) => r.dmgDealt))] },
+};
+const KINDS = ['steam', 'shatter', 'overload'], reacts = (r) => sum(KINDS.map((k) => r.branch.reacts[k])), kinds = (r) => Object.values(r.branch.ammoT).filter((t) => t > 0).length;
+
+/** Of what the lines took off, the share of the sweeping blows (each × `sweep`), as near as the counts tell. */
+function sweepShare(rs) { const k = BR.summon.core.bond.sweep, a = sum(rs.map((r) => r.branch.sweepHits)), n = sum(rs.map((r) => r.branch.lineHits)); return (a * k) / (a * k + n - a); }
+
+export function report({ sword, cls, runs: gun, wells }) {
+  const bad = [], NAME = CL.find((c) => c.id === cls).name, inside = (what, x, lo, hi) => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
   if (sword.length) firstTable('剑士', sword);
   if (!gun.length) return bad;
-  firstTable('枪手', gun); oldChecks(bad, '枪手', gun);
+  firstTable(NAME, gun); oldChecks(bad, NAME, gun);
   const rowsOf = (runs) => runs.flatMap((r) => [...r.rows, ...r.extra]), B = (b) => gun.flatMap((r) => r.after[b] ?? []), of = Object.keys(BR).filter((b) => gun.some((r) => r.after[b]));
 
   // the six base skills before 拜师: every one of them in every seed from which it could be used
-  const base = Object.entries(SK).filter(([, s]) => s.cls === 'gunner' && s.school !== 'common' && ('level' in s.from || DG.slice(0, 5).some((d) => d.boss === s.from.core)));
+  const base = Object.entries(SK).filter(([, s]) => s.cls === cls && s.school !== 'common' && ('level' in s.from || DG.slice(0, 5).some((d) => d.boss === s.from.core)));
   const all = rowsOf(gun), dealt = sum(all.map((r) => r.dmgDealt)), src = {};
   for (const r of all) for (const [k, m] of Object.entries(r.moves)) { const o = (src[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
-  console.log('\n枪手（拜师以前，每个种子平均）'); table(['招', '次数', '伤害', '占比'], Object.values(src).sort((a, b) => b.dmg - a.dmg).slice(0, 16).map((m) => [m.name, f(m.uses / gun.length), f(m.dmg / gun.length, 0), pct(m.dmg / dealt)]));
+  console.log(`\n${NAME}（拜师以前，每个种子平均）`); table(['招', '次数', '伤害', '占比'], Object.values(src).sort((a, b) => b.dmg - a.dmg).slice(0, 16).map((m) => [m.name, f(m.uses / gun.length), f(m.dmg / gun.length, 0), pct(m.dmg / dealt)]));
   for (const [k, s] of base) {
     const late = s.from.core === DG[4].boss; // learned as chapter 1 ends: in the replays after 拜师
     for (const r of gun) if (!sum([...r.rows, ...r.extra, ...(late ? Object.values(r.after).flat() : [])].map((x) => x.moves[k]?.uses ?? 0))) bad.push(`种子 ${r.seed} 一次没用过${s.name}`);
   }
 
   console.log('\n三派拜师以后再打一次（每座平均）');
-  table(['派', '地下城', '通关(秒)', '陨落', '受到伤害', '本派技能占比', '排热', '排热时热量', '过热', '热量 ≥ 50(秒)', '机械(台)', '上发条', '齐射', '机械伤害占比', '换弹', '用过几种', '贴近伤害占比', '打断首领'], of.flatMap((b) => [3, 4].map((d) => {
+  table(['派', '地下城', '通关(秒)', '陨落', '受到伤害', '本派技能占比', ...COLS[cls].heads, '打断首领'], of.flatMap((b) => [3, 4].map((d) => {
     const rs = B(b).filter((r) => r.d === d), m = (g) => mean(rs.map(g)), S = (g) => sum(rs.map(g));
-    return [BR[b].name, DG[d].name, f(m((r) => r.time)), f(m((r) => r.falls), 2), f(m((r) => r.dmgTaken), 0), pct(m((r) => sum(Object.keys(r.moves).filter((k) => SK[k]?.school === b).map((k) => r.moves[k].dmg)) / r.dmgDealt)), f(m((r) => r.branch.vents)), f(S((r) => r.branch.ventHeat) / S((r) => r.branch.vents), 0), f(m((r) => r.branch.overheats)), f(m((r) => r.branch.heatT)), f(m((r) => r.branch.machines), 2), f(m((r) => r.branch.winds)), f(m((r) => r.branch.rallies)), pct(S((r) => r.branch.machineDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.ammoSwaps)), f(m((r) => Object.values(r.branch.ammoT).filter((t) => t > 0).length)), pct(S((r) => r.branch.nearDmg) / S((r) => r.dmgDealt)), f(m((r) => r.interrupts), 2)];
+    return [BR[b].name, DG[d].name, f(m((r) => r.time)), f(m((r) => r.falls), 2), f(m((r) => r.dmgTaken), 0), pct(m((r) => sum(Object.keys(r.moves).filter((k) => SK[k]?.school === b).map((k) => r.moves[k].dmg)) / r.dmgDealt)), ...COLS[cls].cells(m, S), f(m((r) => r.interrupts), 2)];
   })));
   for (const b of of) for (const d of [3, 4]) {
-    const rs = B(b).filter((r) => r.d === d), m = (g) => mean(rs.map(g)), n = `${BR[b].name} ${DG[d].name}`;
+    const rs = B(b).filter((r) => r.d === d), m = (g) => mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} ${DG[d].name}`;
     if (b === 'cannon') inside(`${n} 排热`, m((r) => r.branch.vents), 4, 999);
     if (b === 'clock') { inside(`${n} 场上机械`, m((r) => r.branch.machines), 1.5, 99); inside(`${n} 上发条`, m((r) => r.branch.winds), 4, 999); }
-    if (b === 'pistol') { inside(`${n} 换弹`, m((r) => r.branch.ammoSwaps), 6, 999); inside(`${n} 用过几种子弹`, m((r) => Object.values(r.branch.ammoT).filter((t) => t > 0).length), 3, 5); }
+    if (b === 'pistol') { inside(`${n} 换弹`, m((r) => r.branch.ammoSwaps), 6, 999); inside(`${n} 用过几种子弹`, m(kinds), 3, 5); }
+    if (b === 'element') { inside(`${n} 反应`, m(reacts), 15, 9999); for (const k of KINDS) if (!S((r) => r.branch.reacts[k])) bad.push(`${n} 没有${k}`); }
+    if (b === 'summon') { inside(`${n} 精灵`, m((r) => r.branch.spirits), 2, 99); inside(`${n} 扫过去占线伤`, sweepShare(rs), 0.3, 1); }
+    if (b === 'chrono') { inside(`${n} 旧我`, m((r) => r.branch.echoes), 12, 9999); inside(`${n} 结账`, m((r) => r.branch.settles), 4, 9999); }
   }
   const mins = (runs, b) => mean(runs.map((r) => chapter(r, b))), t = of.map((b) => mins(gun, b));
   console.log(`\n第一章总用时（地下城里，分钟）：${of.map((b, i) => `${BR[b].name} ${f(t[i])}`).join('，')}`); inside('三派第一章总用时最慢 / 最快', Math.max(...t) / Math.min(...t), 1, 1.3);
   const alone = of.map((b) => mean(B(b).map((r) => r.time))); console.log(`只看拜师以后那两趟（秒）：${of.map((b, i) => `${BR[b].name} ${f(alone[i])}`).join('，')}；最慢 / 最快 ${f(Math.max(...alone) / Math.min(...alone), 2)}`);
   if (sword.length) {
     const sb = Object.keys(BR).filter((b) => sword.some((r) => r.after[b])), s = mean(sb.map((b) => mins(sword, b))), g = mean(t);
-    console.log(`枪手三派平均 ${f(g)} 分钟，剑士三派平均 ${f(s)} 分钟`); inside('枪手和剑士的第一章用时比', g / s, 0.75, 1.25);
+    console.log(`${NAME}三派平均 ${f(g)} 分钟，剑士三派平均 ${f(s)} 分钟`); inside(`${NAME}和剑士的第一章用时比`, g / s, 0.75, 1.25);
     const every = (runs, bs) => runs.flatMap((r) => [...r.rows, ...bs.flatMap((b) => r.after[b] ?? [])]), hurt = (rs) => mean([0, 1, 2, 3, 4].map((d) => mean(rs.filter((r) => r.d === d).map((r) => r.dmgTaken / r.maxHp / r.attempts)))), still = (rs) => sum(rs.map((r) => r.branch.still)) / sum(rs.map((r) => r.branch.fightT));
     const G = every(gun, of), S = every(sword, sb), first = (runs) => runs.flatMap((r) => r.rows), raw = (runs) => mean(first(runs).map((r) => r.dmgTaken));
-    console.log(`每座受到伤害（首通）：枪手 ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：枪手 ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：枪手 ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：枪手 ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
-    inside('枪手每座挨打 ÷ 剑士', raw(gun) / raw(sword), 0.5, 99); inside('枪手原地没动的占比 ÷ 剑士', still(G) / still(S), 0, 1.2);
+    console.log(`每座受到伤害（首通）：${NAME} ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：${NAME} ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：${NAME} ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：${NAME} ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
+    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), cls === 'mage' ? 0.25 : 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
+  }
+  if (cls === 'mage') for (let d = 0; d < 5; d++) { // not a turret (SPEC M9)
+    const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.grazes)), c = mean(rs.map((r) => r.branch.crystals));
+    console.log(`${DG[d].name}：擦过去 ${f(g)}，水晶亮满 ${f(c)}，白送的技能 ${f(mean(rs.map((r) => r.branch.freeCasts)))}，挡下一半 ${f(mean(rs.map((r) => r.branch.shields)))}`); inside(`${DG[d].name} 擦过去`, g, 3, 999); inside(`${DG[d].name} 水晶亮满`, c, 8, 999);
   }
   const W = Object.entries(wells);
   if (W.length) {

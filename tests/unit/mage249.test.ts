@@ -43,17 +43,17 @@ describe('where a throw comes down', () => {
     foe(64); foe(225, 10); foe(238, -5); expect(at().n).toBe(2); expect(at().x).toBeGreaterThan(570); W.ents = []; foe(70); foe(160); expect(at()).toMatchObject({ x: 515, n: 2 }); // 90 px apart
     W.ents = []; foe(70); foe(230); expect(at().x).toBe(470); W.ents = []; foe(70); foe(230, 0, 'golem'); expect(at().x).toBe(630);
   });
-  it('never nearer than `near`, still over whoever stands closer; never past the far wall', () => { foe(30); expect(at()).toMatchObject({ x: 460, n: 1 }); W.ents = []; h().x = ROOM.w - 80; foe(60); expect(at().x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); });
+  it('never nearer than `near`, still over whoever stands closer; never past the far wall', () => { foe(30); expect(at()).toMatchObject({ x: 440, n: 1 }); W.ents = []; h().x = ROOM.w - 80; foe(60); expect(at().x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); });
 });
 
 describe('引星', () => {
-  it('called, 0.7 s after the press it is down: up they go, those within its ring only; it does not follow whoever leaves', () => {
-    const a = foe(120), b = foe(150, 10), c = foe(290, 0); cast('starcall'); const t = until(() => a.hp < a.maxHp, 1) + STEP; until(() => a.z > 0, 0.3); expect(t).toBeGreaterThan(0.66); expect(t).toBeLessThan(0.74); expect(b.z).toBeGreaterThan(0); expect(c.flash).toBe(0); expect(heard).toContain('starfall'); expect(heard).toContain('starhit');
+  it('called, 0.5 s after the press it is down: up they go, those within its ring only; it does not follow whoever leaves', () => {
+    const a = foe(120), b = foe(150, 10), c = foe(290, 0); cast('starcall'); const t = until(() => a.hp < a.maxHp, 1) + STEP; until(() => a.z > 0, 0.3); expect(t).toBeGreaterThan(0.46); expect(t).toBeLessThan(0.54); expect(b.z).toBeGreaterThan(0); expect(c.flash).toBe(0); expect(heard).toContain('starfall'); expect(heard).toContain('starhit');
     W.ents = []; until(free); steps(60); const e = foe(120); cast('starcall'); until(() => !!out('star')); e.x += 140; until(() => !out('star')); steps(2); expect(e.hp).toBe(e.maxHp);
   });
   it('strikes once as it comes down; the light it leaves does nothing and is gone after FLARE s', () => { W.ents = []; until(free); steps(60); const e = foe(120); cast('starcall'); until(() => !!(out('star') as { down?: boolean } | undefined)?.down, 1); const hp = e.hp; expect(hp).toBeLessThan(e.maxHp); const t = until(() => !out('star'), 1); expect(t).toBeGreaterThan(FLARE - STEP); expect(t).toBeLessThan(FLARE + 0.1); /* the hit-stop is in it */ expect(e.hp).toBe(hp); });
   it('walking on meanwhile, slowly, without turning', () => { inp.pad = { x: -1, y: 0, run: false }; h().face = 1; steps(1); inp.pad = null; h().face = 1; cast('starcall'); inp.pad = { x: -1, y: 0, run: false }; steps(4); expect(h().face).toBe(1); expect(h().vx).toBeLessThan(0); expect(Math.abs(h().vx)).toBeLessThanOrEqual(70); });
-  it('a 重击: it breaks a boss\'s wind-up as it lands', () => { const b = foe(120, 0, 'boss'); b.foe = { act: true } as Mon['foe']; cast('starcall'); until(() => (out('star')?.t ?? 0) > 0.5); go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; until(() => !out('star')); steps(1); expect(b.state).toBe('interrupted'); });
+  it('a 重击: it breaks a boss\'s wind-up as it lands', () => { const b = foe(120, 0, 'boss'); b.foe = { act: true } as Mon['foe']; cast('starcall'); until(() => (out('star')?.t ?? 0) > 0.2); go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; until(() => !out('star')); steps(1); expect(b.state).toBe('interrupted'); });
 });
 
 describe('扫光', () => {
@@ -88,8 +88,8 @@ describe('引力井', () => {
 });
 
 describe('空间切割', () => {
-  it('drawn at once, it splits half a beat later on the whole line together; close by and off the row are left', () => {
-    const a = foe(70), b = foe(240), near = foe(12), row = foe(120, 24); cast('slit'); until(() => !!out('slit')); expect(a.hp).toBe(a.maxHp); const t = until(() => a.hp < a.maxHp, 1); expect(t).toBeGreaterThan(0.24); expect(t).toBeLessThan(0.36); expect(b.hp).toBeLessThan(b.maxHp); for (const m of [near, row]) expect(m.hp).toBe(m.maxHp);
+  it('drawn at once, it splits half a beat later on the whole line together; at his feet and off the row are left', () => {
+    const a = foe(70), b = foe(240), near = foe(-14), row = foe(120, 30); cast('slit'); until(() => !!out('slit')); expect(a.hp).toBe(a.maxHp); const t = until(() => a.hp < a.maxHp, 1); expect(t).toBeGreaterThan(0.24); expect(t).toBeLessThan(0.36); expect(b.hp).toBeLessThan(b.maxHp); for (const m of [near, row]) expect(m.hp).toBe(m.maxHp);
     expect(uses('slit')).toBeGreaterThan(0); until(() => !out('slit'));
   });
   it('it stays where it was drawn: the hero may be off already, by an evade too', () => { const a = foe(200); cast('slit'); until(() => h().mt >= S.slit.cancel); press('roll'); until(() => h().mkey === 'roll', 0.2); until(() => a.hp < a.maxHp, 0.4); });
@@ -107,10 +107,10 @@ describe('learned, said, played', () => {
   });
   it('the info: school, parts and lines as docs/STORY.md writes them, the numbers those of the fight', () => {
     const of = (k: string): { head: string; parts: [string, number, number][]; text: string[] } => { const i = skillInfo(k)!; return { head: i.lines[0].text, parts: i.parts.map((p) => [p.part, p.mult, p.n]), text: i.lines.map((l) => l.text) }; };
-    expect(of('starcall')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['星屑', 2.5, 1]], text: expect.arrayContaining(['前面有敌人，就砸在人最多的地方。']) });
+    expect(of('starcall')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['星屑', 2.3, 1]], text: expect.arrayContaining(['前面有敌人，就砸在人最多的地方。']) });
     expect(of('ray')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['光', 0.46, 10]] }); expect(of('ray').text.some((t) => /^照着的时候，能用.+挪。$/.test(t) && !t.includes('{'))).toBe(true);
     expect(of('gravity')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['井', 0.22, 4], ['塌掉', 1.3, 1]], text: expect.arrayContaining(['精英只吸一半，首领吸不动。', '塌掉时再炸一下。']) });
-    expect(of('slit')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['切割', 2.2, 1]], text: expect.arrayContaining(['线上的敌人一起挨。']) });
+    expect(of('slit')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['切割', 3.4, 1]], text: expect.arrayContaining(['线上的敌人一起挨。']) });
     for (const k of ['starcall', 'ray', 'gravity', 'slit']) { W.ents = []; W.projs = []; until(free); steps(60); foe(110); const was = uses(k); overrideRandom(() => 0.99); cast(k); steps(150); expect(uses(k) - was, k).toBe(skillInfo(k)!.parts.reduce((a, p) => a + p.dmg * p.n, 0)); }
   });
   it('the bots: the well for a crowd, the star for one or a boss, the line along the row, 扫光 for want of anything else', () => {

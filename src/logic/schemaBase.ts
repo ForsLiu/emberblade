@@ -13,7 +13,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** no more than its number (BACKLOG 258): it staggers and pushes nobody */ light: z.literal(true).optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
 export const HitSpec = z.object(hitFields);
 /** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
@@ -180,12 +180,13 @@ export const GunMoves = z.object({ mag: z.number().int().positive(), /** The thi
  * The 魔法师's own moves (BACKLOG 247, SPEC M9 5., docs/CLASS.md 水晶): `moveAtk` and `keep` as the 枪手's; a 飞弹 goes after the nearest within `aim` ([px ahead, px off the row]).
  * `crystal`: `n` lights fill it, one for each blow of 普攻 that lands, with `mp` back; full, the next skill costs none and what comes before it strikes takes × `cast`; a hit then
  * does × `guard` and puts it out. `spirits` (BACKLOG 250): they fight for `active` s after the hero's own last hit; else they stay about the hero, the next `gap` px behind the one before, `row` px off the row by turns (each row `slant` px beyond the next, so nobody stands in one column); they change sides once the hero is `past` px beyond the edge of whom they fight, or beyond its middle for `stays` s (a step to and fro does not set them all running),
- * and farther than `far` px from where they belong run × `hurry`. `bot`: the walking bot's distances (logic/mageBot.ts).
+ * and farther than `far` px from where they belong run × `hurry`. `nudge` (BACKLOG 258): a small 飞弹 (`light`) staggers nobody, but moves a boss × `boss` of its `push`, a small enemy `mob` px. `bot`: the walking bot's distances (logic/mageBot.ts).
  */
 export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tuple([num.positive(), num.positive()]),
   crystal: z.object({ n: num.int().positive(), mp: num.min(0), cast: num.positive().max(1), guard: prob }).strict(),
+  nudge: z.object({ boss: prob, mob: num.min(0) }).strict(),
   spirits: z.object({ active: num.positive(), gap: num.positive(), row: num.min(0), far: num.positive(), hurry: num.min(1), slant: num.min(0), past: num.min(0), stays: num.min(0) }).strict(),
-  bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), row: num.positive(), line: num.positive(), prop: num.positive(),
+  bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), /** somebody bound: it stands within that share of the reach of the move that lets them go */ lure: prob, row: num.positive(), line: num.positive(), prop: num.positive(),
     /** how often it lets a blow come and goes through it, how long before it lands it sets off, from when on it stands ready for it, s */ slip: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */

@@ -119,7 +119,7 @@ describe('where they stand', () => {
 describe('替身', () => {
   it('the farthest on the side he faces; they change places; he cannot be hurt; all on the way take a heavy blow, once', () => {
     const near = foe(340), far = foe(420), out = foe(500), beside = foe(380, 250); call('salamander'); call('salamander'); call('iceWolf'); pin([360, 222], [460, 230], [240, 222]); const mp = h().mp = 100; h().cds.trade = 0; press('trade'); steps(2); expect(h().mkey).toBe('trade'); expect(statusOf(h())).toBe('inv'); expect(mp - h().mp).toBeCloseTo(10, 0);
-    until(() => B().trades === 1, 0.3); expect(h().x).toBeCloseTo(460, 3); expect(h().y).toBeCloseTo(230, 3); expect(h().face).toBe(1); expect(spiritsOut()[1].x).toBeCloseTo(300, 3); expect(spiritsOut()[1].y).toBeCloseTo(222, 3); const one = plainDmg(S.trade.trade!.mult!, 'mag', 0);
+    until(() => B().trades === 1, 0.3); expect(h().x).toBeCloseTo(460, 3); expect(h().y).toBeCloseTo(230, 3); expect(h().face).toBe(-1) /* turned to whom he went through (BACKLOG 258) */; expect(spiritsOut()[1].x).toBeCloseTo(300, 3); expect(spiritsOut()[1].y).toBeCloseTo(222, 3); const one = plainDmg(S.trade.trade!.mult!, 'mag', 0);
     for (const m of [near, far]) expect(m.maxHp - m.hp).toBe(one); for (const m of [out, beside]) expect(m.hp).toBe(m.maxHp); until(free, 1); expect(runStats().moves.trade.dmg).toBe(one * 2); expect(heard).toContain('trade'); expect(h().cds.trade).toBeGreaterThan(2);
   });
   it('the way held picks the side; nobody on it: the nearest', () => {
@@ -136,10 +136,10 @@ describe('替身', () => {
 describe('what is said of it, the bot, the save', () => {
   it('the skill says what it holds and that it stays, for a 召唤师 only', () => {
     const t = (k: string): string[] => skillInfo(k as never)!.lines.map((l) => l.text); expect(t('salamander')).toEqual(expect.arrayContaining(['占着 15% 的魔力', '一直跟着你。'])); expect(t('trade')).toEqual(expect.arrayContaining(['换的那一下无敌。', '中间的线绷紧，算重击，能打断首领。', '没有精灵，放不出来。', '无敌：0–0.2 秒']));
-    summoner('element'); expect(t('salamander')).toContain('留 12 秒。'); expect(t('salamander')).not.toContain('一直跟着你。'); expect(t('salamander').some((l) => l.startsWith('占着'))).toBe(false);
+    summoner('element'); expect(t('salamander')).toContain('留 9 秒。'); expect(t('salamander')).not.toContain('一直跟着你。'); expect(t('salamander').some((l) => l.startsWith('占着'))).toBe(false);
   });
   it('the passives and the HUD\'s status, with their numbers', () => {
-    expect(passiveInfo('summon', '立约')!.lines.map((l) => l.text)).toContain('精灵一直跟着你，每只占 15% 魔力。'); expect(passiveInfo('summon', '共鸣')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['线扫过去，伤害 ×2。', '同一种多一只，伤害 +12%。', '你 2 秒没打中人，线就暗下去。']));
+    expect(passiveInfo('summon', '立约')!.lines.map((l) => l.text)).toContain('精灵一直跟着你，每只占 15% 魔力。'); expect(passiveInfo('summon', '共鸣')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['线扫过去，伤害 ×2.5。', '同一种多一只，伤害 +12%。', '你 2 秒没打中人，线就暗下去。']));
     expect(statusInfo({ id: 'spirits' })).toBeNull(); for (let i = 0; i < 5; i++) call('salamander'); call('iceWolf'); expect(statusInfo({ id: 'spirits' })!.lines.map((l) => l.text)).toEqual(['身边 6 只，占着 90% 的魔力。', '火蜥蜴 5 只：伤害 +48%。', '再召，最早来的火蜥蜴会让位。']);
   });
   it('the bot calls two 火蜥蜴 and a 冰狼, goes on to 60% and stops; it changes places when somebody stands between', () => {

@@ -75,7 +75,7 @@ describe('which skill, how many pieces', () => {
     for (const id of Object.keys(SETS) as SetId[]) { const row = doc.split('\n').find((l) => l.startsWith(`| ${DEFAULT_DATA.sets[id].name}（魔法师） |`))!.split('|').slice(2, 5).map((c) => c.trim()); expect(['2', '3', '5'].map((c) => T[id][c as '2']!.join(' / '))).toEqual(row); }
     fresh('nightwatch', 5); expect([2, 3].map((c) => setEffect('nightwatch', c))).toEqual(['引星冷却 -25%。', '引星砸开的范围 +30%。']); expect(setEffect('ash', 3)).toBe('扫光照得远 30%。'); expect(setEffect('brass', 3)).toBe('闪现闪得远 40%。');
     for (const id of Object.keys(SETS)) for (const c of [2, 3, 5]) expect(setEffect(id, c), id).not.toMatch(/[{}]/);
-    expect(setEffect('nightwatch', 5)).toMatch(/^引星能按住攒，越攒越大。按住时用.*方向键.*挪落点，松手砸下来。$/); expect(gearSkillLines('starcall')).toEqual([`「巡夜者」5 件：${setEffect('nightwatch', 5)}`]); expect(gearSkillLines('meteor')).toEqual([]);
+    expect(setEffect('nightwatch', 5)).toMatch(/^引星能按住攒，越攒越大。按住时用.*方向键.*挪落点，松手砸下来。攒满了，自己砸下来。挨打、后跳、翻滚会断，魔力、冷却照算。$/); expect(gearSkillLines('starcall')).toEqual([`「巡夜者」5 件：${setEffect('nightwatch', 5)}`]); expect(gearSkillLines('meteor')).toEqual([]);
     fresh('nightwatch', 5, 'swordsman'); expect(setEffect('nightwatch', 5)).toContain('坠星斩'); expect(gearSkillLines('starcall')).toEqual([]);
   });
 });
@@ -86,10 +86,10 @@ describe('巡夜者: 引星', () => {
     expect([at(2, 62 + 5), at(2, 62 + 12), at(3, 80 + 5), at(3, 80 + 14)]).toEqual([1, 0, 1, 0]);
   });
   it('5 件: held 1.2 s it strikes 2.2 times as hard and 1.6 times as wide, half-way half of that; a tap as with 3; with 3 holding changes nothing', () => {
-    fresh('nightwatch', 3); const three = held(1).S; expect(three.mult).toBeCloseTo(2.5); expect(three.r).toBeCloseTo(80.6);
-    fresh('nightwatch', 5); const tap = held(0); expect(tap.S.mult).toBeCloseTo(2.5, 1); expect(tap.S.r).toBeCloseTo(80.6, 0); expect(tap.hung).toBeUndefined();
-    fresh('nightwatch', 5); const half = held((0.08 + 0.6) / (1 + heroSpeeds('starcall').cspd)).S; expect(half.mult).toBeCloseTo(2.5 * 1.6, 0); expect(half.r).toBeCloseTo(80.6 * 1.3, -1);
-    fresh('nightwatch', 5); inp.held.starcall = true; press('starcall'); let t = 0; while (!stars().length && t < 3) { tick(STEP); t += STEP; } const full = stars()[0]; expect(Math.abs(t - (0.14 + 1.2) / (1 + heroSpeeds('starcall').cspd))).toBeLessThan(0.05); expect(full.S.mult).toBeCloseTo(5.5); expect(full.S.r).toBeCloseTo(80.6 * 1.6); expect(full.hung?.p).toBe(1);
+    fresh('nightwatch', 3); const three = held(1).S; expect(three.mult).toBeCloseTo(2.3); expect(three.r).toBeCloseTo(80.6);
+    fresh('nightwatch', 5); const tap = held(0); expect(tap.S.mult).toBeCloseTo(2.3, 1); expect(tap.S.r).toBeCloseTo(80.6, 0); expect(tap.hung).toBeUndefined();
+    fresh('nightwatch', 5); const half = held((0.08 + 0.6) / (1 + heroSpeeds('starcall').cspd)).S; expect(half.mult).toBeCloseTo(2.3 * 1.6, 0); expect(half.r).toBeCloseTo(80.6 * 1.3, -1);
+    fresh('nightwatch', 5); inp.held.starcall = true; press('starcall'); let t = 0; while (!stars().length && t < 3) { tick(STEP); t += STEP; } const full = stars()[0]; expect(Math.abs(t - (0.14 + 1.2) / (1 + heroSpeeds('starcall').cspd))).toBeLessThan(0.05); expect(full.S.mult).toBeCloseTo(5.06); expect(full.S.r).toBeCloseTo(80.6 * 1.6); expect(full.hung?.p).toBe(1);
   });
   it('held he walks at six tenths, the way he faces kept; the way held moves the spot 220 px/s, never past the skill\'s reach; left alone it stays on the crowd', () => {
     fresh('nightwatch', 5); inp.held.starcall = true; press('starcall'); for (let i = 0; i < 12; i++) tick(STEP); const a = hoardNow()!, x0 = h().x; expect(a.x - x0).toBeCloseTo(150, -1);
@@ -110,11 +110,11 @@ describe('巡夜者: 引星', () => {
     for (const how of ['back', 'roll', 'hurt'] as const) {
       fresh('nightwatch', 5); const mp = h().mp; inp.held.starcall = true; press('starcall'); for (let i = 0; i < 40; i++) tick(STEP); expect(hoardNow()!.p).toBeGreaterThan(0.3); if (how === 'hurt') { hitTarget(mon(30), h(), { mult: 1, knock: 10, stun: 0.2 }, h().x + 30); expect(h().state).toBe('hurt'); W.ents = []; } else press(how);
       for (let i = 0; i < 60; i++) { if (i === 5) inp.held.starcall = false; tick(STEP); expect(stars()).toHaveLength(0); } expect(hoardNow()).toBeNull(); expect(h().mp).toBeLessThan(mp); expect(h().cds.starcall).toBeGreaterThan(4);
-      Object.assign(h(), { state: 'idle', move: null, mkey: null }); h().cds.starcall = 0; h().mp = 1e5; expect(held(0).S.mult).toBeCloseTo(2.5, 1);
+      Object.assign(h(), { state: 'idle', move: null, mkey: null }); h().cds.starcall = 0; h().mp = 1e5; expect(held(0).S.mult).toBeCloseTo(2.3, 1);
     }
   });
   it('a bot says how full; a full 水晶 gathers it in half the time and pays for it', () => {
-    fresh('nightwatch', 5); aimHoard(0.5); press('starcall'); let t = 0; while (!stars().length && t < 3) { tick(STEP); t += STEP; } expect(Math.abs(t - (0.14 + 0.6) / (1 + heroSpeeds('starcall').cspd))).toBeLessThan(0.05); expect(stars()[0].S.mult).toBeCloseTo(2.5 * 1.6, 0);
+    fresh('nightwatch', 5); aimHoard(0.5); press('starcall'); let t = 0; while (!stars().length && t < 3) { tick(STEP); t += STEP; } expect(Math.abs(t - (0.14 + 0.6) / (1 + heroSpeeds('starcall').cspd))).toBeLessThan(0.05); expect(stars()[0].S.mult).toBeCloseTo(2.3 * 1.6, 0);
     fresh('nightwatch', 5); setCrystal(3); const mp = h().mp; inp.held.starcall = true; press('starcall'); t = 0; while (!stars().length && t < 3) { tick(STEP); t += STEP; } expect(Math.abs(t - 0.67)).toBeLessThan(0.08); expect(h().mp).toBeGreaterThanOrEqual(mp);
   });
 });
@@ -164,15 +164,15 @@ describe('晨曦: 气浪', () => {
 describe('奇术师\'s 旧我 does what the set made of the skill', () => {
   const by = (): number => Object.values(runStats().moves as Record<string, { dmg: number; name: string }>).find((q) => q.name === pastName())?.dmg ?? 0;
   it('the gathered star, the light once round and its finisher, the pillar\'s blow', () => {
-    fresh('nightwatch', 5, 'mage', 'chrono'); const s = held(1.5); expect(s.S.mult).toBeCloseTo(5.5); let again: StarProj | undefined; for (let i = 0; i < 150 && !again; i++) { tick(STEP); again = stars().find((p) => p.past); } expect(again!.S.mult).toBeCloseTo(5.5 * 0.4); expect(again!.S.r).toBeCloseTo(s.S.r); expect([again!.x, again!.y]).toEqual([s.x, s.y]);
-    fresh('ash', 5, 'mage', 'chrono'); const m = mon(-120); cast('ray', 1.7); const own = lost(m); expect(pastsNow().length).toBe(2); expect(by()).toBe(0); for (let i = 0; i < 160; i++) { Object.assign(m, { x: 280, y: 222, z: 0, state: 'idle' }); h().x = 700; tick(STEP); } expect((lost(m) - own) / own).toBeCloseTo(0.4, 1); expect(pastsNow()).toHaveLength(0);
-    fresh('dawn', 5, 'mage', 'chrono'); const p = mon(40); cast('gust', 2.6); expect(lost(p) - by()).toBeCloseTo(by() / 0.4, -1); expect(by()).toBeGreaterThan(0);
+    fresh('nightwatch', 5, 'mage', 'chrono'); const s = held(1.5); expect(s.S.mult).toBeCloseTo(5.06); let again: StarProj | undefined; for (let i = 0; i < 150 && !again; i++) { tick(STEP); again = stars().find((p) => p.past); } expect(again!.S.mult).toBeCloseTo(5.06 * 0.8); expect(again!.S.r).toBeCloseTo(s.S.r); expect([again!.x, again!.y]).toEqual([s.x, s.y]);
+    fresh('ash', 5, 'mage', 'chrono'); const m = mon(-120); cast('ray', 1.7); const own = lost(m); expect(pastsNow().length).toBe(2); expect(by()).toBe(0); for (let i = 0; i < 160; i++) { Object.assign(m, { x: 280, y: 222, z: 0, state: 'idle' }); h().x = 700; tick(STEP); } expect((lost(m) - own) / own).toBeCloseTo(0.8, 1); expect(pastsNow()).toHaveLength(0);
+    fresh('dawn', 5, 'mage', 'chrono'); const p = mon(40); cast('gust', 2.6); expect(lost(p) - by()).toBeCloseTo(by() / 0.8, -1); expect(by()).toBeGreaterThan(0);
   });
 });
 
 describe('one piece fewer, a wider reach, another room', () => {
   it('4 件: nothing of the fifth', () => {
-    fresh('nightwatch', 4); expect(held(1).S.mult).toBeCloseTo(2.5); fresh('ash', 4); const b = mon(-120); cast('ray', 1.4); expect(lost(b)).toBe(0);
+    fresh('nightwatch', 4); expect(held(1).S.mult).toBeCloseTo(2.3); fresh('ash', 4); const b = mon(-120); cast('ray', 1.4); expect(lost(b)).toBe(0);
     fresh('brass', 4); let n = 0; cast('blink', 0.4, () => { n = Math.max(n, firesNow().length); }); expect(n).toBe(0); fresh('dawn', 4); press('gust'); for (let i = 0; i < 8; i++) tick(STEP); expect(pillarNow()).toBeNull();
   });
   it('技能范围 +100%: the star, the round and the fires twice as wide', () => {
@@ -192,7 +192,7 @@ describe('one piece fewer, a wider reach, another room', () => {
 describe('the skill info shows what the fight does', () => {
   it('引星 from a tap to full, 扫光\'s four and 收尾, the three balls of fire, the pillar', () => {
     const parts = (id: SetId, n: number): [string, number, number][] => { fresh(id, n); return skillInfo(SETS[id])!.parts.map((p) => [p.part, Math.round(p.mult * 1000) / 1000, p.n]); }, P = TXT.tip.parts;
-    expect(parts('nightwatch', 5)).toEqual([[P.star, 2.5, 1], [P.star, 5.5, 1]]); expect(parts('nightwatch', 3)).toEqual([[P.star, 2.5, 1]]);
+    expect(parts('nightwatch', 5)).toEqual([[P.star, 2.3, 1], [P.star, 5.06, 1]]); expect(parts('nightwatch', 3)).toEqual([[P.star, 2.3, 1]]);
     expect(parts('ash', 5)).toEqual([[P.ray, 1.15, 4], [P.finish, 2.4, 1]]); expect(parts('ash', 3).map((p) => p[0])).toEqual([P.ray]);
     expect(parts('brass', 5)).toEqual([[P.fireball, 1.4, 3]]); expect(parts('brass', 3)).toEqual([[P.blast, 0.8, 1]]); expect(parts('dawn', 5)).toEqual([[P.pillar, 1.9, 1]]);
     fresh('brass', 5); expect(skillInfo('blink')!.lines.map((l) => l.text)).not.toContain(TXT.tip.blinkBurst); fresh('brass', 3); expect(skillInfo('blink')!.lines.map((l) => l.text)).toContain(TXT.tip.blinkBurst);

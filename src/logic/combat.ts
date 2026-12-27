@@ -59,6 +59,7 @@ import { markHit, shockHit } from './reaction';
 import { bySpirit } from './bond';
 import { byPast } from './past';
 import { bookOf, enter, halted } from './ledger';
+import { roomX } from './physics';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -120,7 +121,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
   // 雷印 (BACKLOG 134, 雷鸣): the hero's own next hit launches it, or on a boss is a 重击
   const mark = fromHero && !extra && t.kind !== 'hero' && !halted(t) ? takeMark(t as Mon) : null;
-  if (mark) h = { ...h, ...mark };
+  if (mark) h = { ...h, ...mark, light: undefined };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1 && h.fix === undefined;
@@ -166,6 +167,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
   const lone = fromHero && (bySpirit(key) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
+  if (fromHero && h.light) {
+    const N = W.D.moves.mage.nudge;
+    if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) { struckWhilePausing(t, cast ?? hero?.cast ?? 0); t.kb = dir * bossOf(t).push * N.boss; } }
+    else if (!lone && status !== 'armor' && t.km !== 0 && !has(t as Mon, 'bind')) t.x = roomX(t.x + dir * N.mob);
+    return true;
+  } // a small 飞弹, a line that only lies there (BACKLOG 258)
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
