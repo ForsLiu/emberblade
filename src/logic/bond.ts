@@ -130,7 +130,7 @@ export function partner(h: Hero): Spirit | null {
 /** Each step of 替身: he is pulled along the line, there at `t`; the 精灵 stands where he was, and whoever is on the way between takes the blow. */
 export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   const K = d.trade; if (!K) return; const T = S.trade;
-  if (T.cast !== e.cast) { const q = partner(e); if (!q) return; Object.assign(T, { cast: e.cast, q, x0: e.x, y0: e.y, x1: roomX(q.x), y1: q.y, at: -Infinity, done: false, net: [] }); const N = netNow(); if (N && q.act && !q.act.done) q.again = { k: q.act.k, until: game.atime + N.wait, at: null }; /* pulled out of its blow: it still owes it (BACKLOG 263) */ q.act = null; q.z = 0; }
+  if (T.cast !== e.cast) { const q = partner(e); if (!q) return; Object.assign(T, { cast: e.cast, q, x0: e.x, y0: e.y, x1: roomX(q.x), y1: q.y, at: -Infinity, done: false, net: [] }); const N = netNow(); if (N && q.act && !q.act.done) spiritsAgain(q.act.k, N.wait, (o) => o === q); /* pulled out of its blow: it still owes it (BACKLOG 263) */ q.act = null; q.z = 0; }
   if (T.done || !T.q) return; e.vx = 0; e.vy = 0;
   const u = clamp((t - K.from) / (K.t - K.from), 0, 1); e.x = T.x0 + (T.x1 - T.x0) * u; e.y = T.y0 + (T.y1 - T.y0) * u; if (t < K.t) return;
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
