@@ -37,7 +37,7 @@ export const mpCap = (h: Hero): number => { const s = heldShare(); return s ? Ma
 /** Whether another that holds `hold` finds no room. */
 export const crowded = (hold: number): boolean => heldShare() + hold > 1 + 1e-9;
 /** Who gives its place up when the next one is called; null: there is room. */
-export const nextOut = (): Spirit | null => (crowded(W.D.skills.salamander.spirit!.hold) ? bonded()[0] ?? null : null);
+export const nextOut = (): Spirit | null => (crowded(W.D.skills.salamander.spirit!.hold) ? bonded().find((q) => q.M.hold > 0) ?? null : null);
 
 /** `next`: when each may be struck again by the line of a kind; `was`: where those on the lines were a step ago; `n`: how many are on the line striking now. */
 const S = { next: new Map<string, WeakMap<Mon, number>>(), was: new WeakMap<object, Pt>(), n: 0, trade: { cast: -1, q: null as Spirit | null, x0: 0, y0: 0, x1: 0, y1: 0, at: -Infinity, done: true } };

@@ -14,6 +14,7 @@ import { tone, type Ramp } from './figure';
 import { view } from './screen';
 import { T } from './hud';
 import { GUN_MASTERS } from './gunMasters';
+import { MAGE_MASTERS } from './mageMasters';
 
 const GATE: Ramp = ['#7c5c3c', '#54402c', '#33261c'], WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
@@ -122,7 +123,9 @@ function katherine(x: number, y: number): void {
   px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
-const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine, ...GUN_MASTERS };
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine, ...GUN_MASTERS, ...MAGE_MASTERS };
+/** px a tall one stands below the 拜师 panel's card: 赛勒斯 (62) shows from the knees up. */
+const SUNK: Record<string, number> = { cyrus: 21 };
 
 /** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
 export function drawMaster(e: Mon, sx: number, sy: number): boolean {
@@ -151,5 +154,5 @@ export function drawPickRing(cam: number): void {
 /** A master standing, facing right, on the 拜师 panel card (about 40 px; `ctx` cleared first). */
 export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: number, h: number): boolean {
   ctx.clearRect(0, 0, w, h);
-  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3)); return !!d;
+  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3 + (SUNK[who] ?? 0))); return !!d;
 }

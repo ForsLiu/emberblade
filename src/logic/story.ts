@@ -43,6 +43,8 @@ export const TrainSchema = z.object({
   back: pos, lock: z.number().positive().max(1),
   /** BACKLOG 210: 奥托's heat, held there until the first 排热冲击 of the visit; where 吉莉's two 炮台 stand, px from her ([along, deep]). */
   heat: pos, turrets: z.array(xy),
+  /** BACKLOG 255: 伊莎贝拉's second post, px from her first ([along, deep]); both carry 减速 while she is tried, back on `again` s after a reaction used it up. 卢恩's `n` 精灵 of `skill`, which hold no MP. */
+  frost: z.object({ post: xy, again: pos }).strict(), spirits: z.object({ skill: s, n: z.number().int().positive() }).strict(),
   /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
   pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });

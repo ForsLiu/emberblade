@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import { ROOM, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type Equip } from '../../src/logic/data';
-import { CLASSES, mastersOf } from '../../src/logic/classes';
+import { CLASSES } from '../../src/logic/classes';
 import { game, hooks, newSave, save, W, type Save } from '../../src/logic/state';
 import { inp, press } from '../../src/logic/input';
 import { startYard, tick } from '../../src/logic/flow';
@@ -24,7 +24,6 @@ import { cardLines, emptyRoster, pickClass, roster } from '../../src/logic/roste
 import { exportText, importText } from '../../src/logic/carry';
 import { keepsCopy, openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { chapterDungeons, lockNote } from '../../src/logic/chapter';
-import { needsTraining } from '../../src/logic/train';
 import { unlocked } from '../../src/logic/rooms';
 import { guideKey } from '../../src/logic/town';
 import { lakeOpen, lakeShown } from '../../src/logic/lake';
@@ -145,11 +144,10 @@ describe('「温蒂的课」', () => {
 
 describe('doors not made for the 魔法师 yet (SPEC M9 6.\'s table)', () => {
   const D6 = (): number => chapterDungeons(2)[0], later = '后续版本';
-  it('no 训练场 and no masters; 王道关 and 百星井 say 后续版本, the 镜湖 is not there without a branch; 玛格 never points at one of them', () => {
-    expect(TXT.classLocked).toBe(later); expect(CLASSES[2]).toMatchObject({ open: 'dev', branches: ['element', 'summon', 'chrono'] /* BACKLOG 252, 253, 254 */, shut: ['train', 'well', 'ch2', 'lake'] }); expect(mastersOf('mage')).toBeUndefined();
-    for (const cleared of [3, 4, 5]) { fresh('mage', { lv: 20, cleared }); expect(needsTraining()).toBe(false); expect(guideKey(save)).not.toMatch(/masters|pick|town\.lv/); }
-    fresh('mage', { lv: 40, cleared: 5, finished: true }); expect([unlocked(D6()), lockNote(D6()), guideKey(save)]).toEqual([false, later, 'town.done']); expect(unlocked(4)).toBe(true);
-    expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, later]); save.flags.rescued.mag = true; save.cleared = 8; expect([lakeShown(), lakeOpen()]).toEqual([false, false]); expect(guideKey(save)).not.toMatch(/d8/); // shown greyed once there is a branch (BACKLOG 252)
+  it('王道关 and 百星井 say 后续版本, the 镜湖 is not there without a branch; 玛格 never points at one of them', () => {
+    expect(TXT.classLocked).toBe(later); expect(CLASSES[2]).toMatchObject({ open: 'dev', branches: ['element', 'summon', 'chrono'] /* BACKLOG 252, 253, 254 */, shut: ['well', 'ch2', 'lake'] }); // the 训练场: BACKLOG 255, mage255.test
+    fresh('mage', { lv: 40, cleared: 5, finished: true, branch: 'element' }); expect([unlocked(D6()), lockNote(D6()), guideKey(save)]).toEqual([false, later, 'town.done']); expect(unlocked(4)).toBe(true);
+    expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, later]); save.branch = null; save.flags.rescued.mag = true; save.cleared = 8; expect([lakeShown(), lakeOpen()]).toEqual([false, false]); expect(guideKey(save)).not.toMatch(/d8/); // shown greyed once there is a branch (BACKLOG 252)
   });
 });
 

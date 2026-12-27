@@ -6,7 +6,7 @@ import { game, testOn, W } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
 import type { BranchId } from '../logic/data';
 import { myBranches } from '../logic/heroClass';
-import { PEOPLE } from '../logic/story';
+import { PEOPLE, STORY } from '../logic/story';
 import { pickBack, pickKeys, pickMaster } from '../logic/train';
 import { drawMasterCard } from '../render/train';
 import { $ } from './dom';
@@ -50,8 +50,8 @@ export function branchCard(b: BranchId): HTMLElement | null {
 /** What the branch's first passive gives, with its numbers (BACKLOG 235, docs/STORY.md 选项的效果). */
 function numberLine(b: BranchId): HTMLElement {
   const C = W.D.branches[b].core ?? {}, up = (v = 0): number => Math.round(v * 1000) / 10, line = document.createElement('span'); line.className = 'fxLine';
-  const pct = C.rage ? C.rage.map((r) => up(r.dmg - 1)) : C.inBuff !== undefined ? up(C.inBuff) : C.chain ? up(C.chain.step) : C.heat ? up(C.heat.per * C.heat.max) : C.legion !== undefined ? up(C.legion) : up(C.twin?.up);
-  line.textContent = fill(TXT.pickFx[b] ?? '', { 百分比: pct, 秒: C.heat?.lock ?? 0 }); return line;
+  const pct = C.rage ? C.rage.map((r) => up(r.dmg - 1)) : C.inBuff !== undefined ? up(C.inBuff) : C.chain ? up(C.chain.step) : C.heat ? up(C.heat.per * C.heat.max) : C.legion !== undefined ? up(C.legion) : C.bond ? [up(W.D.skills[STORY.train.spirits.skill]?.spirit?.hold), up(C.bond.up)] : C.past ? up(C.past.mult) : up(C.twin?.up);
+  line.textContent = fill(TXT.pickFx[b] ?? '', { 百分比: pct, 秒: C.heat?.lock ?? C.past?.after ?? 0 }); return line;
 }
 
 /** 学会：{技能名}、{技能名}, each name its own element carrying `data-tip` so the mouse shows its info (BACKLOG 77). */
