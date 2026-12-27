@@ -66,6 +66,7 @@ describe('扫光', () => {
     h().y = 200; const near = foe(100, 0), far = foe(150, 40); cast('ray'); const x = h().x; inp.pad = { x: -1, y: 1, run: false }; steps(3); expect(h().y).toBe(200); until(() => h().mt > 0.5); expect(far.hp).toBe(far.maxHp); expect(near.hp).toBeLessThan(near.maxHp); const v = h().vy; expect(v).toBeCloseTo(60, 6);
     until(() => h().mt > 1.05); expect(far.hp).toBeLessThan(far.maxHp); expect([h().face, Math.round(h().x - x)]).toEqual([1, 0]); expect(heard.filter((n) => n === 'ray')).toHaveLength(10); expect(heard).not.toContain('swing');
   });
+  it('does not turn whoever stands in it white (playtest 249): the weak spot stays to be seen', () => { const b = foe(120, 0, 'boss'); cast('ray'); let most = 0; while (h().mkey === 'ray') { steps(1); most = Math.max(most, b.flash); } expect(b.hp).toBeLessThan(b.maxHp); expect(most).toBeLessThan(0.06); });
   it('霸体 all the way: a blow hurts and does not stop it', () => { cast('ray'); until(() => h().mt > 0.4); expect(statusOf(h())).toBe('armor'); const hp = h().hp, e = makeMon('skeleton', 0, 0); e.atk = 40; expect(hitTarget(e, h(), { mult: 1, knock: 50, stun: 0.4 }, 500)).toBe(true); expect(h().hp).toBeLessThan(hp); expect(h().mkey).toBe('ray'); });
 });
 
