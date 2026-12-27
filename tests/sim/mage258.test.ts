@@ -37,3 +37,13 @@ describe('普攻 held, standing (QUESTIONS Q214)', () => {
     expect(mean(true, () => [mob(150)]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')], 0.4).hurt).toBeGreaterThanOrEqual(0.2);
   });
 });
+
+it('the walking bot with somebody bound by 大工头 stays in reach of 冲压, which lets them go; nobody bound, it shoots from where it is', () => {
+  const near = (bound: boolean): number => {
+    W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('mage'), { started: true, lv: 16 }); fixSave(); fixSeed(3); resetRun(); game.god = true;
+    const b = boss('foreman'); b.foe = { act: false } as Mon['foe']; Object.assign(b, { x: 620, y: 222, inv: 0, hp: 5e6, maxHp: 5e6, cd: 99 }); Object.assign(W.hero!, { x: 440, y: 222, face: 1 }); W.ents = [b]; game.boss = b;
+    if (bound) { const c = makeMon('prop', 900, 200); c.prop = { kind: 'captive', who: 'finn', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 }; c.state = 'idle'; W.ents.push(c); }
+    setBot(true, 'walk'); let n = 0; for (let i = 0; i < 60 * 12; i++) { b.state = 'idle'; b.x = 620; tick(STEP); if (i > 120 && Math.abs(b.x - W.hero!.x) <= 100) n++; } game.god = false; setBot(false); return n / 600;
+  };
+  expect(near(true)).toBeGreaterThan(0.8); expect(near(false)).toBeLessThan(0.5);
+});

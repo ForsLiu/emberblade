@@ -226,9 +226,11 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
  * Someone still bound whom only a wind-up made up close lets go (大工头's 冲压): from afar he never makes it, and falls first. How
  * far off to stand to draw it, px; null: nobody bound, no such move, or another class (BACKLOG 213).
  */
-export function gunLure(b: Mon): number | null {
-  if (!cfg() || !captiveWaits()) return null;
-  const A = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((x) => x.frees && x.reach && !x.safeBack); return A ? A.reach! * cfg()!.lure : null;
+export function gunLure(b: Mon): number | null { const B = cfg(); return B && lureAt(b, B.lure); }
+/** `lure` of that move's reach, whatever the class (the 魔法师's: BACKLOG 258). */
+export function lureAt(b: Mon, lure: number): number | null {
+  if (!captiveWaits()) return null;
+  const A = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((x) => x.frees && x.reach && !x.safeBack); return A ? A.reach! * lure : null;
 }
 /** Off a boss that is not open: in its row and in reach it shoots from where it stands. True: it did (and stands or walks no farther). */
 export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: number) => void): boolean {

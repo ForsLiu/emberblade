@@ -17,6 +17,7 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
+import { lureAt } from './gunBot';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
 import { blastZone, inEllipse, inLane } from './zones';
@@ -168,9 +169,12 @@ export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run
   inp.held.atk = true; if (free && edge < B.stand && random() < B.jump) act('jump', dir);
   return true;
 }
+const steerTo = (dx: number, dy: number): void => { inp.ax = Math.sign(dx); inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; };
 /** Off a boss that is not open it goes on shooting from where it is. True: it did. */
 export function magePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
-  const B = cfg(); if (!B || Math.abs(b.x - h.x) - b.w / 2 > B.far || Math.abs(b.y - h.y) > B.row) return false;
+  const B = cfg(); if (!B) return false;
+  const lure = lureAt(b, B.lure); if (lure !== null && Math.abs(b.x - h.x) > lure) { steerTo(b.x - h.x, b.y - h.y); return true; } // somebody bound: up to him, or he never makes the move that lets them go (BACKLOG 258)
+  if (Math.abs(b.x - h.x) - b.w / 2 > B.far || Math.abs(b.y - h.y) > B.row) return false;
   if (h.face !== dir) { if (FREE.includes(h.state)) act('atk', dir); return true; }
   const el = FREE.includes(h.state) ? elementPick(h) : null; if (el) { act(el, dir); return true; } // 元素师 (BACKLOG 252): his marks work from there
   weave(h, b.y - h.y);

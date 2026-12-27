@@ -186,7 +186,7 @@ export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tupl
   crystal: z.object({ n: num.int().positive(), mp: num.min(0), cast: num.positive().max(1), guard: prob }).strict(),
   nudge: z.object({ boss: prob, mob: num.min(0) }).strict(),
   spirits: z.object({ active: num.positive(), gap: num.positive(), row: num.min(0), far: num.positive(), hurry: num.min(1), slant: num.min(0), past: num.min(0), stays: num.min(0) }).strict(),
-  bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), row: num.positive(), line: num.positive(), prop: num.positive(),
+  bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), /** somebody bound: it stands within that share of the reach of the move that lets them go */ lure: prob, row: num.positive(), line: num.positive(), prop: num.positive(),
     /** how often it lets a blow come and goes through it, how long before it lands it sets off, from when on it stands ready for it, s */ slip: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
