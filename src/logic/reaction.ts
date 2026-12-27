@@ -38,7 +38,7 @@ export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key:
 /** Hot steam on the floor, `t` s old, `n` of its ticks dealt. */
 export interface Cloud { x: number; y: number; r: number; ry: number; t: number; n: number; time: number }
 /** A reaction gone off (the drawing). */
-export interface Pop { k: React; x: number; y: number; h: number; r: number; t: number; seed: number }
+export interface Pop { k: React; x: number; y: number; h: number; r: number; t: number; seed: number; /** the how manieth of its cast */ n: number }
 /** One cast: who has reacted, to whom a mark was handed, how many reactions. */
 interface Cast { id: number; done: Set<Mon>; sent: Set<Mon>; n: number }
 
@@ -120,7 +120,7 @@ function goOff(h: Hero, C: ReactCore, d: Due): void {
     if (!m.dead) hit(m, { ...T.own, mult: T.own.mult! * (d.frozen ? T.frozen : 1), ...still });
     for (const e of about(x, y, r, r * C.yScale, m)) hit(e, { ...T.near, stop: 0 });
   } else { r = C.overload.r * big; striking(() => blast({ x, y }, { ...C.overload, ...still }, { big, src: name, cast: d.cast, own: false })); shake(n > 1 ? 2 : 5); }
-  S.pops.push({ k, x, y, h: m.h, r, t: 0, seed: (Math.round(x * 7 + y * 13) + n) % 97 });
+  S.pops.push({ k, x, y, h: m.h, r, t: 0, seed: (Math.round(x * 7 + y * 13) + n) % 97, n });
   const heard = HEARD[k]; sfx(heard, { step: Math.min(n, W.D.sfx.sounds[heard].scale!.length) - 1 }); if (n > 1) addNum({ x: x + 14, y, z: 14, h: m.h }, '×' + n, 'chain');
   // on to those about: each is handed one a cast
   const reach = C.throw * big, w = C.hop;

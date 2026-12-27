@@ -12,20 +12,20 @@ const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', INK = '#0b0d18';
 export const MARK_COL: Record<Mark, string> = { fire: FIRE, ice: AIL_COL.slow, thunder: AIL_COL.shock };
 /** The three pieces of the hem, from behind to the front. */
 export const HEM = [MARK_COL.fire, MARK_COL.ice, MARK_COL.thunder] as const;
-/** The gloves: the near hand's burnt, the far one's frosted, each with its lower edge. */
-export const GLOVES = { near: ['#4a3020', '#1c1416'], far: ['#eef5ff', '#8fb4e8'] } as const;
+/** The gloves: the near hand's burnt black, still glowing at its edge, the far one's frosted. */
+export const GLOVES = { near: ['#1c1416', '#c4501a'], far: ['#bcd7ff', '#7fa3dc'] } as const;
 
 /** One grain about (x, y): a lick of flame, a splinter, a small fork; `big`: the one his 飞弹 carry. */
 function grain(k: Mark, x: number, y: number, big: boolean): void {
   const c = MARK_COL[k], X = Math.round(x), Y = Math.round(y);
-  if (big) { const a = g.globalAlpha; g.globalAlpha = a * 0.4; px(X - 3, Y - 2, 7, 5, c); px(X - 2, Y - 3, 5, 7, c); g.globalAlpha = a; }
+  if (big) { const a = g.globalAlpha; g.globalAlpha = a * 0.45; px(X - 3, Y - 2, 7, 5, c); px(X - 2, Y - 3, 5, 7, c); g.globalAlpha = a; } else { px(X - 2, Y - 2, 4, 5, INK); }
   if (k === 'fire') { px(X - 1, Y, 3, 2, c); px(X, Y - 1 - (big ? 1 : 0), 1, 2, LAMP); if (big) px(X - 1, Y, 2, 2, GOLD); }
   else if (k === 'ice') { px(X, Y - 1, 1, 3, c); px(X - 1, Y, 3, 1, c); if (big) { px(X, Y - 2, 1, 5, '#eef5ff'); px(X - 2, Y, 5, 1, c); } }
   else { px(X, Y - 1, 2, 1, c); px(X, Y, 1, 1, c); px(X - 1, Y + 1, 2, 1, c); if (big) { px(X + 1, Y - 2, 2, 1, c); px(X - 2, Y + 2, 2, 1, c); } }
 }
 /** Round the head of the staff, in its own frame (`head` px out along +x): those behind it are drawn too, the staff is thin. */
 export function grains(head: number): void {
-  const t = game.atime, now = dyeNow()?.mark; MARKS.forEach((k, i) => { const q = t * 2.4 + i * Math.PI * 2 / 3; grain(k, head + Math.cos(q) * 8, Math.sin(q) * 8, k === now); });
+  const t = game.atime, now = dyeNow()?.mark; MARKS.forEach((k, i) => { const q = t * 2.4 + i * Math.PI * 2 / 3; grain(k, head + 5 + Math.cos(q) * 8, Math.sin(q) * 8, k === now); });
 }
 /** The small flame on the open palm at (x, y). */
 export function palmFire(x: number, y: number): void {

@@ -137,7 +137,7 @@ describe('words, numbers, the bots, the save', () => {
   it('雷击\'s info; which marks set off which, only on his own', () => {
     expect(text('strike')).toEqual(expect.arrayContaining(['元素师 · 元素 · 魔法', '朝前面最近的 3 个敌人各劈一道雷。', '第一道算重击，能打断首领。', '来源：拜师时伊莎贝拉教', '留下感电，能引爆灼烧和减速。'])); expect(text('strike').some((t) => /^感电 [\d.]+ 秒：你每打中一下，另掉 [\d.]+% 当前生命。$/.test(t))).toBe(true);
     expect(text('fireball')).toContain('留下灼烧，能引爆减速和感电。'); expect(text('icicle')).toContain('留下减速，能引爆灼烧和感电。'); setBranch(null); expect(text('fireball').some((t) => t.includes('引爆'))).toBe(false);
-    expect(passiveInfo('element', '元素反应')!.lines).toHaveLength(8);
+    const p = passiveInfo('element', '元素反应')!.lines.map((l) => l.text); expect(p).toHaveLength(8); expect(p).toEqual(expect.arrayContaining(['灼烧加减速：蒸汽，留 2.5 秒，里面每 0.5 秒掉一次，40%。', '减速加感电：冻裂，伤害 180%，冻住的 ×2。溅到旁边 70%。', '灼烧加感电：过载，炸开一圈，伤害 180%，能打断首领。']));
   });
   it('the colour on the HUD says what it is', () => { expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('还没有颜色。放一个元素技能。'); cast('strike'); until(() => dyeNow()!.mark === 'thunder', 1); expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('现在带的是感电。'); });
   it('the bot marks first, then sets off with another; no other class\'s bot does', () => {

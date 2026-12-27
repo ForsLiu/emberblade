@@ -57,7 +57,7 @@ export function drawReacts(cam: number): void {
       }
     }
     if (p.k === 'overload') { // fire forced out of a yellow crack
-      const q = 1 - (1 - Math.min(1, u * 2.6)) ** 2, r = 7 + p.r * 0.62 * q, on = 1 - clamp((u - 0.22) / 0.4, 0, 1);
+      const q = 1 - (1 - Math.min(1, u * 2.6)) ** 2, late = p.n > 1, r = (7 + p.r * 0.62 * q) * (late ? 0.62 : 1), on = (1 - clamp((u - (late ? 0.12 : 0.22)) / (late ? 0.25 : 0.4), 0, 1)) * (late ? 0.65 : 1); // those after the first smaller and thinner: a row of them is no wall of fire
       if (on > 0) for (const [k, c, f] of [[1, FIRE, 0.8], [0.72, LAMP, 0.9], [0.4, GOLD, 1]] as const) { const B = new Path2D(); lump(B, x, y, r * k * 0.7); for (let i = 0; i < 9; i++) { const w = (i + hash(i, p.seed) * 0.6) / 9 * Math.PI * 2, R = r * k * (0.5 + 0.22 * hash(i, p.seed + 5)); lump(B, x + Math.cos(w) * R, y + Math.sin(w) * R * 0.75, r * k * (0.24 + 0.16 * hash(i, p.seed + 9))); } g.globalAlpha = a * on * f; g.fillStyle = c; g.fill(B); }
       if (u < 0.5) { g.globalAlpha = a * (1 - u / 0.5); for (let i = 0; i < 6; i++) { const w = (i + hash(i, p.seed)) / 6 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.8, R = r * 1.35; const pts = [[x, y], [x + c * R * 0.45 - s * 5, y + s * R * 0.45 + c * 5], [x + c * R * 0.7 + s * 4, y + s * R * 0.7 - c * 4], [x + c * R, y + s * R]] as [number, number][]; line(pts, 3, THUNDER); line(pts, 1, STAR); } }
     }
