@@ -75,7 +75,7 @@ describe('which skill, how many pieces', () => {
     for (const id of Object.keys(SETS) as SetId[]) { const row = doc.split('\n').find((l) => l.startsWith(`| ${DEFAULT_DATA.sets[id].name}（魔法师） |`))!.split('|').slice(2, 5).map((c) => c.trim()); expect(['2', '3', '5'].map((c) => T[id][c as '2']!.join(' / '))).toEqual(row); }
     fresh('nightwatch', 5); expect([2, 3].map((c) => setEffect('nightwatch', c))).toEqual(['引星冷却 -25%。', '引星砸开的范围 +30%。']); expect(setEffect('ash', 3)).toBe('扫光照得远 30%。'); expect(setEffect('brass', 3)).toBe('闪现闪得远 40%。');
     for (const id of Object.keys(SETS)) for (const c of [2, 3, 5]) expect(setEffect(id, c), id).not.toMatch(/[{}]/);
-    expect(setEffect('nightwatch', 5)).toMatch(/^引星能按住攒，越攒越大。按住时用.*方向键.*挪落点，松手砸下来。$/); expect(gearSkillLines('starcall')).toEqual([`「巡夜者」5 件：${setEffect('nightwatch', 5)}`]); expect(gearSkillLines('meteor')).toEqual([]);
+    expect(setEffect('nightwatch', 5)).toMatch(/^引星能按住攒，越攒越大。按住时用.*方向键.*挪落点，松手砸下来。攒满了，自己砸下来。挨打、后跳、翻滚会断，魔力、冷却照算。$/); expect(gearSkillLines('starcall')).toEqual([`「巡夜者」5 件：${setEffect('nightwatch', 5)}`]); expect(gearSkillLines('meteor')).toEqual([]);
     fresh('nightwatch', 5, 'swordsman'); expect(setEffect('nightwatch', 5)).toContain('坠星斩'); expect(gearSkillLines('starcall')).toEqual([]);
   });
 });

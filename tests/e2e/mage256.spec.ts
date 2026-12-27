@@ -31,6 +31,9 @@ test('d: the four 通用防具套 on a 魔法师', async ({ browser }) => {
   await page.keyboard.down('ArrowLeft'); await shot(page, `G.state().hoard?.p > 0.5`, '256_d_hoard_moved'); expect(await page.evaluate(() => window.__game.state().hoard.x as number)).toBeLessThan(x0 - 15); await page.keyboard.up('ArrowLeft');
   await page.keyboard.down('ArrowRight'); await shot(page, `G.state().hoard?.p > 0.9`, '256_d_hoard_full'); await page.keyboard.up('ArrowRight');
   await shot(page, `G.projs.some((p) => p.k === 'star' && !p.down && p.t > 0.25)`, '256_d_hoard_fall'); await page.keyboard.up(star); await shot(page, `G.projs.some((p) => p.k === 'star' && p.down && p.t > p.T + 0.05)`, '256_d_hoard_down'); expect(await hurt(page)).toBe(true);
+  // 引星's info with the five on says it all and stays on the screen (BACKLOG 258)
+  await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await page.hover('#skList [data-row="starcall"] .tipName'); const tip = page.locator('#skillTip'); await expect(tip).toContainText('攒满了，自己砸下来。挨打、后跳、翻滚会断，魔力、冷却照算。');
+  { const b = (await tip.boundingBox())!; expect(b.y).toBeGreaterThanOrEqual(0); expect(b.y + b.height).toBeLessThanOrEqual(VIEWPORTS.desktop.height); } await page.screenshot({ path: `${SHOTS}/258_d_star_info.png` }); await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).not.toHaveClass(/show/);
   await setUp(page, 'ash', [[90, 10], [-100, -8], [10, 34]]);
   await page.keyboard.press(await key(page, 'ray')); for (const [n, t] of [['front', 0.2], ['near', 0.42], ['behind', 0.72], ['far', 1.02]] as const) await shot(page, `h.mkey === 'ray' && !h.move?.setFx && h.mt > ${t}`, `256_d_sweep_${n}`);
   await shot(page, `!!h.move?.setFx && h.mt > 0.08`, '256_d_sweep_pull'); await shot(page, `!!h.move?.setFx && h.mt > 0.17`, '256_d_sweep_end'); expect(await hurt(page)).toBe(true);
