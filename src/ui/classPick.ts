@@ -28,7 +28,8 @@ function sync(): void {
 /** Under an open class (BACKLOG 235): the skills it begins with, the branches it can take. */
 function classFx(c: ClassInfo): string[] {
   const start = Object.values(W.D.skills).filter((s) => 'start' in s.from && (s.cls === undefined || s.cls === c.id)).map((s) => s.name);
-  return [fill(TXT.classStart, { 技能: start.join('、') }), fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
+  const own = fill(TXT.classStart, { 技能: start.join('、') });
+  return !c.branches.length ? [own] : [own, fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
 }
 
 /** Builds the cards (first time) and shows the panel through `show`; `done` runs once a class is confirmed. */

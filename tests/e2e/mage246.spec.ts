@@ -9,7 +9,7 @@ test('d: 修炼场, 魔法师 · 没转职: it stands and walks, without an erro
   await page.goto('./?dev&dojo&learn=all'); await expect(page.locator('#dojo')).toBeVisible();
   await page.selectOption('#dkCls', { label: '魔法师' }); await expect(page.locator('#dkBranch')).toHaveValue(''); await expect(page.locator('#dkBranch option')).toHaveText(['没转职']);
   await page.fill('#dkAdd_matk', '120'); await page.locator('#dkAdd_matk').press('Enter'); await page.locator('#dkAdd_matk').blur();
-  expect(await page.evaluate(() => [window.__game.state().atk, window.__game.state().stats.patk])).toEqual([120, 0]);
+  expect(await page.evaluate(() => [window.__game.state().atk, window.__game.state().stats.patk])).toEqual([131, 0]); // 11 of them the 法杖 in hand (BACKLOG 248)
   await page.click('#dkToggle');
   await expect.poll(st).toBe('idle'); await pic('stand');
   await page.keyboard.down('ArrowRight'); await expect.poll(st).toBe('walk'); await pic('walk'); await page.keyboard.up('ArrowRight'); await expect.poll(st).toBe('idle');

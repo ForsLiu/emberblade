@@ -77,8 +77,8 @@ function startNew(i: number): void {
   menu('ovName');
   try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
 }
-/** Where a new character goes after the opening lines: the 枪手 to 玛格's yard; a 魔法师's 温蒂 is BACKLOG 248's. */
-const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toTown() };
+/** Where a new character goes after the opening lines: the 枪手 to 玛格 in the guild's yard, the 魔法师 to 温蒂 (BACKLOG 248). */
+const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toYard() };
 /** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the class panel, then the opening lines. */
 function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;
@@ -174,7 +174,7 @@ export function toGate(): void { startGate(); game.backdrop = 'demo'; document.b
  * 黄铜大厅's first-clear result at Lv 20 (`then` 'gate': after 拜师 the door leads to the gate scene, SPEC M3.6 5.).
  */
 function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
-/** 「玛格教开枪」 (BACKLOG 203): a new 枪手, once, before 落星镇; the character counts as started, so 继续 never comes back here. */
+/** 「玛格教开枪」 (BACKLOG 203): 「温蒂的课」 (248): a new 枪手, a new 魔法师, once, before 落星镇; the character counts as started, so 继续 never comes back here. */
 function toYard(): void { save.started = true; startYard(); writeSave(); ui.padPage = 0; ui.padBack = null; syncSkillNames(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** 镜湖 (BACKLOG 113): from the 落星镇 button, at Lv 35 with 玛格 back and not awake yet. */
 function toLake(): void { if (!lakeOpen()) { toTown(); return; } startLake(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }

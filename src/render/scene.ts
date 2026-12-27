@@ -56,6 +56,7 @@ import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
 import { drawYard } from './yard';
+import { drawVial, drawVialMark, sootOver } from './wandYard';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
@@ -98,7 +99,7 @@ function drawEnt(e: Actor, cam: number): void {
   if (sx < -out || sx > VW + out) return;
   if (blinked(e)) return;
   drawing.now = e; // the pictures from here on are theirs (render/behind.ts)
-  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
+  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y, sootOver()); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
@@ -112,10 +113,11 @@ function drawEnt(e: Actor, cam: number): void {
 }
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: false };
-/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: BACKLOG 248); armor lies there as the first. */
+/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
 const DROPPED: Record<string, (c: string) => void> = {
   swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
   gunner: (c) => { px(-2, -2, 10, 2, '#d9dee8'); px(-4, -3, 4, 5, '#b08d57'); px(-7, -1, 3, 6, c); },
+  mage: (c) => { px(-9, -1, 15, 2, '#94693f'); px(-3, -1, 4, 2, c); px(6, -2, 1, 4, '#b08d57'); px(7, -2, 3, 4, '#6f86d6'); px(8, -3, 1, 6, '#6f86d6'); px(8, -2, 1, 2, '#ffd36b'); },
 };
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -157,7 +159,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawWarnings(cam); drawFog(cam);
+  drawWarnings(cam); drawVialMark(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
@@ -271,7 +273,7 @@ export function render(): void {
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBlinkGhost(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

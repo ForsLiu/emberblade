@@ -61,7 +61,7 @@ export interface Game {
   train: TrainRun | null;
   /** 镜湖 (BACKLOG 113, logic/lake.ts). */
   lake: LakeRun | null;
-  /** 「玛格教开枪」 (BACKLOG 203, logic/gunYard.ts) in progress, or null. */
+  /** 「玛格教开枪」 (BACKLOG 203, logic/gunYard.ts) or 「温蒂的课」 (248, logic/wandYard.ts) in progress, or null. */
   yard: YardRun | null;
   /** 百星井 (BACKLOG 148, logic/well.ts): a run down the well, or null in a dungeon and everywhere else. */
   well: WellRun | null;

@@ -123,6 +123,12 @@
     "gun.post": ["mag", "还行。贴到它脸上，一口气连打。第三下就是枪托。"],
     "gun.butt": ["mag", "对。它抬手的时候，就这么砸。"],
     "gun.go": ["mag", "枪是我年轻时用的。别弄丢。"],
+    "wand.start": ["wendy", "先打那三个泡泡。不用瞄，它自己会追。"],
+    "wand.full": ["wendy", "亮满了？放个气浪。这一下不要魔力。"],
+    "wand.dodge": ["wendy", "现在我扔瓶子。你从烟里滚过去。"],
+    "wand.good": ["wendy", "看见没？躲得险，亮得快。"],
+    "wand.go": ["wendy", "杖归你了。它冒烟，正常。"],
+    "wand.reply": ["hero", "哪儿都不正常。"],
     "gun.reply": ["hero", "丢不了。"],
     "m36.wait": ["katherine", "先试。打完黄铜大厅，再来拜师。"],
     "m36.ready": ["ulf", "鲍尔认输了？好。挑一个。"],
@@ -234,6 +240,12 @@
     "lv": 35
   },
   "gunYard": { "start": [250, 224], "mag": [150, 214], "plank": [374, 223], "plankW": 62, "up": 24, "bottles": [358, 374, 390], "bottle": [5, 9], "post": [200, 224] },
+  "wandYard": {
+    "start": [250, 224], "wendy": [150, 214], "body": [16, 36],
+    "bubbles": [[350, 212, 36], [392, 240, 42], [430, 206, 33]], "bubble": [12, 12], "bob": [3, 3], "shy": { "near": 60, "speed": 14, "most": 8 },
+    "gap": { "lines": 2, "idle": 6, "none": 4 },
+    "vial": { "ready": 1.8, "wind": 0.5, "fly": 1, "zone": [36, 17], "top": 40, "catch": 0.1, "live": 0.3, "smoke": 0.8, "again": 3, "max": 6, "soot": 1 }
+  },
   "guide2": {
     "steps": [
       { "key": "town.holeLv", "after": "augustine", "below": 40 },

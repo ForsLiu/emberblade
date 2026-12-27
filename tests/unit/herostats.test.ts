@@ -11,7 +11,7 @@ import { resetRun } from '../../src/logic/flow';
 import { setBranch } from '../../src/logic/branch';
 
 const E = DEFAULT_DATA.equipment;
-const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
+const NOGUN = E.filter((q) => q.cls !== 'gunner' && q.cls !== 'mage'); // the 枪手's guns and the 魔法师's 法杖 are counted on their own (BACKLOG 203, gunner203.test.ts; 248, mage248.test.ts)
 const id = (name: string): number => { const i = E.findIndex((e) => e.name === name); if (i < 0) throw new Error(name); return i; };
 const own = (name: string, lv = 0): number => save.bag.push({ id: id(name), lv, fails: 0 }) - 1;
 const LV1 = ['守灯人的旧剑', '补丁皮甲', '补丁皮裤', '旧毡帽', '旧皮靴', '粗布手套', '麻绳手环', '玛格的灯笼坠', '铜指环'];
