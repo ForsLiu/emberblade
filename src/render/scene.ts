@@ -114,7 +114,7 @@ function drawEnt(e: Actor, cam: number): void {
   draw(sx, sy); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, false); // the swing's light (BACKLOG 238)
-  drawing.now = null; if (e.kind === 'boss' && !e.dead) keepBoss(e, sx, sy);
+  drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit']);
@@ -277,8 +277,8 @@ export function render(): void {
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
   const mech = machineRows(), back = crowd(mech, sizeOf); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
-  let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o && OWN.has(o.k)) return; else if (!before) overHead(o, hero!); if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
-  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); } }
+  let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
+  for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
@@ -297,7 +297,7 @@ export function render(): void {
   const hole = (p: Part): boolean => p.t === 'gash' && !!p.hole; // 冷枪's over the light of the blow (BACKLOG 212)
   for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
-  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, all); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
+  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   drawCore(cam);
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)

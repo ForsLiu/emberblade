@@ -5,11 +5,11 @@
 import { VH, VW } from '../logic/consts';
 import { bossOf } from '../logic/rooms';
 import { dbg, game, W } from '../logic/state';
-import { isElite } from '../logic/status';
+import { isElite, statusOf } from '../logic/status';
 import type { Hero, Mon } from '../logic/types';
 import { stampPicture } from './figure';
 import { buf, drawTo, frameCtx, g } from './gfx';
-import { ringOf } from './outline';
+import { ringOf, statusColor } from './outline';
 import { drawWarningLines } from './warnings';
 
 const canvas = (w: number, h: number): CanvasRenderingContext2D => { const c = document.createElement('canvas'); c.width = w; c.height = h; return frameCtx(c, false); };
@@ -18,8 +18,16 @@ function wipe(c: CanvasRenderingContext2D, x = 0, y = 0, w = c.canvas.width, h =
 /** Lays `c` (that part of it) on the world buffer pixel for pixel, `alpha` solid. */
 function lay(c: CanvasRenderingContext2D, alpha: number, sx: number, sy: number, w: number, h: number, x: number, y: number): void { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.drawImage(c.canvas, sx, sy, w, h, x, y, w, h); g.restore(); }
 
+/** A picture laid once more a pixel off each corner takes in the status outline round it. */
+const RING = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+
 /** What is drawn in a list with the actors: them, items, whatever flies. */
 type Thing = object & { x: number; y: number; z?: number; w?: number; h?: unknown };
+/** About what a thing without a picture kept of it covers, in the coordinates of `g`: an item, a shot at the height of a muzzle, a cart, a post, a prop. */
+function boxOf(o: Thing): [number, number, number, number] {
+  const k = 'k' in o ? o.k : '', low = 'isItem' in o || 'isProj' in o, w = k === 'cart' ? 64 : low ? 22 : o.w ?? 16, h = k === 'cart' ? 44 : low ? 18 : typeof o.h === 'number' ? o.h + 4 : 20;
+  return [Math.round(o.x - camX - w / 2) - 1, Math.round(o.y - (o.z ?? (k === 'shot' ? 18 : 0)) - h) + 3, w + 2, h];
+}
 
 // ---- 1. the hero's head and shoulders
 
@@ -40,9 +48,12 @@ export function keepHead(): void { if (!head) return; kept = true; wipe(clean); 
 /** Somebody else, or a thing that is not the hero's own, has just been drawn in front of the hero: there it covers the head as it always did. */
 export function overHead(o: Thing, h: Hero): void {
   if (!kept || !head || Math.abs(o.x - h.x) > ('kind' in o && o.kind === 'boss' ? 200 : 80)) return;
-  wipe(tmp); const any = 'kind' in o && stampPicture(o, tmp, head.x, head.y);
+  wipe(tmp); const any = 'kind' in o && stampPicture(o, tmp, head.x, head.y); if (any && 'kind' in o && o.kind === 'boss') for (const [u, v] of RING) stampPicture(o, tmp, head.x + u, head.y + v);
   if (any) { tmp.globalCompositeOperation = 'source-in'; tmp.drawImage(buf, head.x, head.y, HEAD.w, HEAD.h, 0, 0, HEAD.w, HEAD.h); clean.drawImage(tmp.canvas, 0, 0); }
-  else if (Math.abs(o.x - h.x) < (o.w ?? 12) / 2 + HEAD.w) clean.drawImage(buf, head.x, head.y, HEAD.w, HEAD.h, 0, 0, HEAD.w, HEAD.h); // no picture of its own kept: all of it as it is now
+  else { // no picture kept: only where it is itself
+    const [bx, by, bw, bh] = boxOf(o), oy = g.getTransform().f, x = Math.max(0, bx - head.x), y = Math.max(0, by + oy - head.y), w = Math.min(HEAD.w, bx + bw - head.x) - x, t = Math.min(HEAD.h, by + bh + oy - head.y) - y;
+    if (w > 0 && t > 0) clean.drawImage(buf, head.x + x, head.y + y, w, t, x, y, w, t);
+  }
 }
 /** Over everything of the hero's own: of all that lies on the head together at most `own` is left. */
 export function showHead(h: Hero): void {
@@ -78,8 +89,8 @@ export function keepBoss(e: Mon, sx: number, sy: number): void {
 /** Somebody or something that is not the hero's own light, a machine or a spirit was drawn in front of the boss: there nothing of it shows. */
 export function overBoss(o: Thing): void {
   if (!part || Math.abs(o.x - part.e.x) > BIG.x + 60) return;
-  if ('kind' in o && stampPicture(o, edge, 0, 0)) return;
-  const w = o.w ?? 16, h = (typeof o.h === 'number' ? o.h : 16) + 4, m = g.getTransform(); edge.clearRect(o.x - camX - w / 2 - 2, o.y - (o.z ?? 0) - h + m.f, w + 4, h + 4);
+  if ('kind' in o && stampPicture(o, edge, 0, 0)) { if (o.kind === 'hero' && statusColor(statusOf(o as Hero))) for (const [u, v] of [...RING, [1, 0], [-1, 0], [0, 1], [0, -1]]) stampPicture(o, edge, u, v); return; } // the hero's own status outline with him
+  const [x, y, w, h] = boxOf(o); edge.clearRect(x, y + g.getTransform().f, w, h);
 }
 /** Over every light of the hero's own. */
 export function showBoss(): void { if (part) lay(edge, 1, part.x, part.y, part.w, part.h, part.x, part.y); }
@@ -87,11 +98,11 @@ export function showBoss(): void { if (part) lay(edge, 1, part.x, part.y, part.w
 // ---- 3. the lines of a warning
 
 const floor = canvas(VW, VH);
-/** Every warning's lines once more over the hero's own things, see-through; behind everybody, as on the floor. `all`: the actors drawn. */
+/** Every warning's lines once more over the hero's own things, see-through; behind everybody, as on the floor. `all`: the actors drawn, the items and what enemies have in the air. */
 export function showLines(cam: number, all: readonly Thing[]): void {
   const m = g.getTransform(); wipe(floor); floor.setTransform(m); let n = 0; drawTo(floor, () => { n = drawWarningLines(cam); }); if (!n) return;
-  floor.globalAlpha = 1; floor.globalCompositeOperation = 'destination-out';
-  for (const o of all) { if (o.x - cam < -140 || o.x - cam > VW + 140 || stampPicture(o, floor, 0, 0) || typeof o.h !== 'number') continue; const w = o.w ?? 16; floor.setTransform(m); floor.clearRect(o.x - cam - w / 2, o.y - (o.z ?? 0) - o.h, w, o.h); }
+  floor.setTransform(1, 0, 0, 1, 0, 0); floor.globalAlpha = 1; floor.globalCompositeOperation = 'destination-out';
+  for (const o of all) { if (o.x - cam < -140 || o.x - cam > VW + 140 || ('kind' in o && stampPicture(o, floor, 0, 0))) continue; const [x, y, w, h] = boxOf(o); floor.clearRect(x, y + m.f, w, h); }
   lay(floor, W.D.view.clear.line, 0, 0, VW, VH, 0, 0);
 }
 

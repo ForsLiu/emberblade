@@ -37,14 +37,48 @@ const count = (page: Page, box: { x: number; y: number; w: number; h: number }, 
   return m;
 }, [box, col, near] as const);
 
-test('d: 发条师\'s troop and 超载: the hero\'s hair shows through it', async ({ browser }) => {
-  const { page, done } = await arena(browser, 'clock', 9); await stand(page, 60, -6);
-  for (const k of ['muster', 'turret', 'ironGuard', 'bees', 'windup', 'turret', 'bees', 'windup', 'windup']) { await stand(page, 60, -6); await cast(page, k); }
-  expect(await page.evaluate(() => window.__game.state().machines.length)).toBeGreaterThanOrEqual(8);
-  // the troop closes in on him: he steps in behind it, and blows it up
-  await stand(page, 36, -14); await pressSkill(page, 'overload', false); await freeze(page, `h.mkey === 'overload' && h.mt > 0.27`);
-  const at = await page.evaluate(() => { const h = window.__game.hero; return { x: Math.round(h.x) - 14, y: Math.round(h.y - h.z) - 46, w: 30, h: 24 }; });
-  const r = await twice(page, 'troop', () => count(page, at, [255, 246, 216], 60)); console.log('[249b] hair', r); expect(r.is).toBeGreaterThanOrEqual(r.was); expect(r.is).toBeGreaterThan(8); await done();
+/** The picture's logical pixels round the hero's head, one colour each. */
+const face = (page: Page): Promise<number[][]> => page.evaluate(() => {
+  const G = window.__game, h = G.hero, cv = document.getElementById('cv') as HTMLCanvasElement, S = cv.width / G.view.w, x0 = Math.round(h.x) - 11 - G.game.camX - G.view.x0, y0 = G.view.top + Math.round(h.y - h.z) - 41, d = cv.getContext('2d')!, out: number[][] = [];
+  for (let v = 0; v < 18; v++) for (let u = 0; u < 22; u++) out.push([...d.getImageData(Math.floor((x0 + u + 0.5) * S), Math.floor((y0 + v + 0.5) * S), 1, 1).data].slice(0, 3)); return out;
+});
+/** Every pixel of the canvas within 60 px of the hero, once with 画面让路 and once without: how many are not the same. */
+const changed = (page: Page): Promise<number> => page.evaluate(async () => {
+  const G = window.__game, h = G.hero, cv = document.getElementById('cv') as HTMLCanvasElement, S = cv.width / G.view.w, d = cv.getContext('2d')!, x = Math.round((h.x - 60 - G.game.camX - G.view.x0) * S), y = Math.round((G.view.top + h.y - 80) * S), w = Math.round(120 * S), t = Math.round(95 * S), l: Uint8ClampedArray[] = [];
+  for (const off of [true, false]) { G.dbg.noClear = off; await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); l.push(d.getImageData(x, y, w, t).data); }
+  let n = 0; for (let i = 0; i < l[0].length; i += 4) if ([0, 1, 2].some((c) => Math.abs(l[0][i + c] - l[1][i + c]) > 6)) n++; return n;
+});
+/** How many of them are not the same in both. */
+const apart = (a: number[][], b: number[][]): number => a.filter((p, i) => p.some((c, j) => Math.abs(c - b[i][j]) > 24)).length;
+
+test('d: 发条师\'s fifteen machines and 超载: the hero\'s head shows through it, behind the boss and with gold at his feet too', async ({ browser }) => {
+  const { page, done } = await arena(browser, 'clock', 9);
+  for (const k of ['muster', 'ironGuard', 'turret', 'turret', 'turret', 'bees', 'bees', 'bees', 'bees', 'bees', 'windup']) { await stand(page, 60, -6); await cast(page, k); }
+  const n = await page.evaluate(() => window.__game.state().machines.length); console.log('[249b] machines', n); expect(n).toBeGreaterThanOrEqual(15);
+  // he stands a row behind the troop and the boss, right where the machines are thickest
+  await freeze(page, 'true'); await page.evaluate(() => { const G = window.__game, m = G.state().machines.filter((q: E) => q.kind === 'turret' || q.kind === 'guard'), h = G.hero; h.x = m.reduce((a: number, q: E) => a + q.x, 0) / m.length; h.y = 206; h.z = 0; });
+  const r = await twice(page, 'troop', () => face(page)); console.log('[249b] head, the troop', apart(r.was, r.is)); expect(apart(r.was, r.is)).toBeGreaterThan(40);
+  await page.evaluate(() => { const G = window.__game, h = G.hero; h.x = G.game.boss.x - 60; h.y = 214; G.game.frozen = false; }); await pressSkill(page, 'overload', false); await freeze(page, `h.mkey === 'overload' && h.mt > 0.27`); await twice(page, 'overload', async () => 0);
+  // one thing of his own right on his face, wherever he stands: just as much of it is gone
+  const over = async (o: { dx: number; y: number; gold?: boolean }, name: string): Promise<number> => {
+    await page.evaluate((q) => { const G = window.__game, h = G.hero, b = G.game.boss; b.x = 560; b.y = 225; Object.assign(h, { x: b.x - q.dx, y: q.y, z: 0, state: 'idle', mkey: null, move: null }); G.projs.length = 0; G.items.length = 0;
+      for (let i = -2; i <= 2; i++) G.projs.push({ isProj: true, k: 'gwave', x: h.x + i * 7, y: h.y + 1, z: 0, vx: 0, face: 1, life: 9, h: {}, hit: new Set(), t: 0, src: 'x', cast: 0, big: 4 });
+      if (q.gold) G.items.push({ isItem: true, k: 'gold', v: 1, x: h.x + 10, y: h.y + 12, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); }, o);
+    const q = await twice(page, name, () => face(page)); return apart(q.was, q.is);
+  };
+  const far = await over({ dx: 230, y: 225 }, 'far'), front = await over({ dx: 60, y: 240 }, 'front'), behind = await over({ dx: 60, y: 211 }, 'behind'), gold = await over({ dx: 230, y: 225, gold: true }, 'gold');
+  console.log('[249b] head', { far, front, behind, gold }); for (const v of [far, front, behind, gold]) expect(v).toBeGreaterThan(60); await page.evaluate(() => { window.__game.projs.length = 0; }); await done();
+});
+
+test('d: nothing of the hero\'s own about: the same picture to the pixel, before the boss, behind it, rolling, with gold about', async ({ browser }) => {
+  for (const at of [0, 9]) {
+    const { page, done } = await arena(browser, 'clock', at); await page.waitForTimeout(2600); await stand(page, 60); await page.waitForTimeout(700); await freeze(page, 'true'); const out: Record<string, number> = {};
+    for (const [name, dx, dy, inv] of [['behind', 12, -8, 0], ['behind, white', 12, -8, 1], ['behind, beside', 40, -14, 0], ['before', 12, 8, 0], ['before, white', 12, 8, 1], ['clear', 150, 0, 0]] as const) {
+      await page.evaluate(([x, y, v]) => { const G = window.__game, b = G.game.boss, h = G.hero; Object.assign(h, { x: b.x - x, y: b.y + y, inv: v }); G.items.length = 0; G.items.push({ isItem: true, k: 'gold', v: 1, x: h.x + 8, y: h.y + 10, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); }, [dx, dy, inv] as const);
+      out[name] = await changed(page); if (name === 'behind') await twice(page, `same${at}`, async () => 0);
+    }
+    console.log('[249b] changed', at, out); expect(Object.values(out)).toEqual([0, 0, 0, 0, 0, 0]); await done();
+  }
 });
 
 test('d: 星光炮 through a boss: its outline and weak spot over the light', async ({ browser }) => {
