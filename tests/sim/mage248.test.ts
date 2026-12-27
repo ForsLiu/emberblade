@@ -13,7 +13,6 @@ import { chapterEndLines } from '../../src/logic/gate';
 import { fixSeed } from '../../src/logic/rng';
 import { learnedSkills } from '../../src/logic/absorb';
 import { needsTraining } from '../../src/logic/train';
-import { guideKey } from '../../src/logic/town';
 import { STORY } from '../../src/logic/story';
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('mage'), { started: true }); fixSave(); game.god = true; });
@@ -26,7 +25,7 @@ it('from 黑泥洼 to 第一章结尾', () => {
     let i = 0; for (; i < 60 * 400 && game.mode === 'play'; i++) { tick(STEP); if (game.talk[0]) heard.add(game.talk[0].key); expect(game.train).toBeNull(); }
     expect(game.mode, `${d}`).toBe('result'); expect(save.cleared).toBe(d + 1); setBot(false);
     for (const k of learnedSkills()) expect(DEFAULT_DATA.skills[k].cls ?? 'mage', k).toBe('mage'); expect(save.fresh.every((k) => (DEFAULT_DATA.skills[k].cls ?? 'mage') === 'mage')).toBe(true);
-    for (const b of save.bag) expect(E[b.id].cls ?? 'mage', E[b.id].name).toBe('mage'); expect(needsTraining()).toBe(false); expect(guideKey(save)).not.toMatch(/masters|pick|town\.lv/);
+    for (const b of save.bag) expect(E[b.id].cls ?? 'mage', E[b.id].name).toBe('mage'); expect(needsTraining()).toBe(d >= 2); /* 伊莎贝拉, 卢恩 and 赛勒斯 wait from 灰烬林 on (BACKLOG 255) */
   }
   expect([...heard].filter((k) => /^(m3|m36|m8|gun|wand)\.|\.gun/.test(k))).toEqual([]); expect(save.bag.some((b) => E[b.id].cls === 'mage' && E[b.id].lv > 1)).toBe(true);
   expect(gateWaits(save)).toBe(true); startGate(); for (let i = 0; i < 300; i++) tick(STEP); expect(game.gate).not.toBeNull(); expect(chapterEndLines().at(-1)).toBe(STORY.chapterEnd.at(-1));

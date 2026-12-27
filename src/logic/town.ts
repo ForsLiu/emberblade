@@ -61,6 +61,7 @@ export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, t
 
 /** When each of `talk.order` (story.json) holds. */
 export const TALKS: Record<string, (s: Save) => boolean> = {
+  'talk.pipCyrus': (s) => needsTraining(s) && !!mastersOf(s.cls)?.at.cyrus, // BACKLOG 255: 赛勒斯 among the three in the yard, none picked yet
   'talk.moreEnd': (s) => s.over && s.flags.shards.length < ENDINGS.choice.hand.shards,
   // someone left behind (BACKLOG 231): who, where, and how
   'talk.brunoLeft': (s) => bossCleared('harold', s) && !s.flags.rescued.bruno,

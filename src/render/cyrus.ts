@@ -87,14 +87,14 @@ const hand = (x: number, y: number, up: boolean): void => { x = Math.round(x); y
 /** Star charts stitched on the skirt: [from, to] pairs of a constellation, and lone stars. */
 const LINES = [[-7, -31, -2, -24], [-2, -24, -6, -15], [5, -30, 8, -21], [8, -21, 3, -13], [3, -13, 9, -8]] as const, STARS = [[-7, -31], [-2, -24], [-6, -15], [5, -30], [8, -21], [3, -13], [9, -8], [-9, -8]] as const;
 
-/** 赛勒斯 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
-export function drawCyrus(e: Mon): void {
+/** 赛勒斯 with his feet at (0, 0), facing right (the caller has translated and mirrored). `held`: no fight, no engine behind him; what lies on the palm before him at (x, y) (the 训练场, render/mageMasters.ts). */
+export function drawCyrus(e: Mon, held?: (x: number, y: number) => void): void {
   const B = W.D.bosses.cyrus, [wx, wy] = B.weak, q = pose(e);
   if (q.sit) { sitting(e, wx, q); return; }
   const c = Math.round(q.crouch), bx = Math.round(q.lean * 0.5), by = c - q.up, sway = clamp(follow(e, e.vx * e.face, 0).x / 12, -3, 5) + Math.sin(e.anim * 1.7) * 1, late = LATE[breath(e)], hem = -5 - by;
   // the palm is where the orb leaves (bosses.json orb `muzzle`: 24 ahead, 36 up)
   const [mx, mz] = B.attacks.orb.muzzle!, tx = 14 + (mx - 16) * q.hand, ty = (-26 + by) * (1 - q.hand) - mz * q.hand;
-  engine(e, wx, -wy + Math.round(Math.sin(e.anim * 2) * 2), q); // behind him, a little up
+  if (!held) engine(e, wx, -wy + Math.round(Math.sin(e.anim * 2) * 2), q); // behind him, a little up
   bossFigure(e, (pix) => {
     // the back of the robe trailing, the toes of his boots
     hull([[-34, -8, 4], [-16, -13 - sway * 0.6, 4], [hem, -18 - sway, 2]], [ROBE[1], ROBE[2], ROBE[2]], bx, by, 1, 0.5); tatters(bx - 18 - sway, bx, by + hem, [2, 4, 3, 4], sway * 0.4, [ROBE[1], ROBE[2], ROBE[2]]);
@@ -120,6 +120,7 @@ export function drawCyrus(e: Mon): void {
     else if (q.press > 0) { const u = q.press; sleeve(bx - 6, by - 44, bx + 6 + 13 * u, by - 30 - 2 * u, 9, ROBE, true); pix.cloth = false; hand(bx + 9 + 13 * u, by - 31 - 2 * u, true); }
     else if (n > 0) { sleeve(bx - 6, by - 44, bx - 8 - 11 * n, by - 34 - 20 * n, 9, ROBE, true); pix.cloth = false; hand(bx - 9 - 11 * n, by - 37 - 20 * n, true); }
     else if (n < 0) { sleeve(bx - 6, by - 44, bx + 9, by - 34, 8, ROBE, true); pix.cloth = false; hand(bx + 11, by - 36, true); }
+    else if (held) { sleeve(bx - 6, by - 44, bx + 9, by - 31, 8, ROBE, true); pix.cloth = false; px(bx + 9, by - 33, 6, 2, SKIN[1]); px(bx + 9, by - 33, 6, 1, SKIN[0]); px(bx + 14, by - 35, 1, 2, SKIN[0]); held(bx + 12, by - 34); }
     else { sleeve(bx - 6, by - 44, bx + 6 - sway * 0.4, by - 29 - late, 9, ROBE, true); pix.cloth = false; hand(bx + 8 - sway * 0.4, by - 29 - late, false); }
   });
   if (q.hand > 0 && !tinted()) { // the light in his palm is a shot building up, drawn over him

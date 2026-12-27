@@ -14,7 +14,7 @@ import { bondCore, bondMoved, crowded, tradedWith } from './bond';
 import { skillSpec } from './branch';
 import { save } from './state';
 import { foe, gap, lastStruck, striking } from './machines';
-import type { Box, MoveSpec, SpiritSpec } from './data';
+import type { Box, MoveSpec, SkillKey, SpiritSpec } from './data';
 import type { Hero, Mon } from './types';
 
 const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', ICE = '#bcd7ff';
@@ -40,9 +40,16 @@ const STRIDE = 22, PRINTS = 3;
 export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.spirit; if (!M || t < M.t || S.cast === h.cast) return; S.cast = h.cast;
   const x = clamp(h.x + h.face * M.ahead, WALL, ROOM.w - WALL), y = h.y, src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
-  if (bound) while (crowded(M.hold)) { const o = S.all.find((q) => q.bound); if (!o) break; leaves(o); S.all = S.all.filter((q) => q !== o); } // no room: the first come gives its place up
+  if (bound) while (crowded(M.hold)) { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) break; leaves(o); S.all = S.all.filter((q) => q !== o); } // no room: the first come gives its place up
   S.all.push({ M, src, cast: h.cast, x, y, z: 0, face: h.face, big: bigOf(h), left: bound ? Infinity : M.life, t: 0, next: 0.2, ran: 0, rest: false, target: null, act: null, prints: [], bound, swept: -Infinity });
   dust(x, y, 6); burst(x, y, 6, 8, GREEN, 70, 0.35, 2); burst(x, y, 6, 5, GOLD, 50, 0.3, 2); sfx(M.kind === 'wolf' ? 'wolf' : 'lizard');
+}
+
+/** 卢恩's in the 训练场 (BACKLOG 255): `n` of skill `src` beside the hero at once, bound to him for as long as they are out, holding none of his MP. */
+export function lendSpirits(h: Hero, src: SkillKey, n: number): void {
+  const M = skillSpec(src)?.spirit; if (!M) return;
+  for (let i = 0; i < n; i++) { const q: Spirit = { M: { ...M, hold: 0 }, src, cast: -1, x: h.x - h.face, y: h.y, z: 0, face: h.face, big: bigOf(h), left: Infinity, t: 0, next: 0.2, ran: 0, rest: false, target: null, act: null, prints: [], bound: true, swept: -Infinity }; S.all.push(q); Object.assign(q, place(q, S.all.length - 1, h, null)); burst(q.x, q.y, 6, 8, GREEN, 70, 0.35, 2); }
+  sfx('lizard');
 }
 
 /** One goes: a puff of light. */

@@ -50,7 +50,7 @@
     "skill": {"swordsman": "fireCircle", "gunner": "turret", "mage": "iceWolf"},
     "captives": ["finn", "lyra"],
     "pilot": true,
-    "enter": "d4.help", "again": {"after": "d4.help", "for": "gunner", "line": "d4.gun"},
+    "enter": "d4.help", "again": {"after": "d4.help", "for": ["gunner", "mage"], "line": "d4.gun"},
     "endLines": ["d4.grin"],
     "attacks": {
       "stamp": { "kind": "sweep", "do": "box", "part": "冲压铁臂", "sig": true, "frees": true, "wind": 0.9, "rageWind": 0.8, "hitAt": 0.06, "active": 0.3, "recover": 1.2, "rageRecover": 0.9, "reach": 100, "depth": 24, "box": [16, 104, 24, 0, 40], "weight": 3, "freq": 0.25, "cd": [0.6, 1.3], "hit": { "mult": 1.3, "knock": 180, "lift": 200, "stun": 0.6 }},

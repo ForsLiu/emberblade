@@ -1,11 +1,11 @@
 // 训练场 (BACKLOG 49, SPEC M3 8.; SPEC M3.6 5., BACKLOG 89): after the first clear of 灰烬林 the hero walks into the
-// guild's back yard: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 (the 枪手's: 奥托, 吉莉 and 杰西, BACKLOG 210) standing left of a training post each, a wooden door
+// guild's back yard: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 (the 枪手's: 奥托, 吉莉 and 杰西, BACKLOG 210; the 魔法师's: 伊莎贝拉, 卢恩 and 赛勒斯, 255) standing left of a training post each, a wooden door
 // on the right and, while 拜师 cannot happen yet, a board by the door that says when it can. Walking up to a master
 // (within `near` px along the room) tries that branch: the skill the master teaches is put in the first empty slot of the
 // skill bar for a while (over Alt when the bar is full) and can be cast whatever the level (cooldown × `cd`, no MP, no
 // HP); the branch's passives work; trying 乌尔夫 drops the hero to `hp` of max HP so 血怒 shows at once. Walking away
 // puts everything back (full HP, circles gone, the plain sword in hand). The first time near a master they say their
-// line; the first time their skill is cast beside them, why they came. 拜师 needs level `pick.lv` and the first clear of
+// line; the first time their skill is cast beside them (伊莎贝拉: a reaction goes off, 赛勒斯: a book is settled), why they came. 拜师 needs level `pick.lv` and the first clear of
 // the dungeon whose boss is `pick.after` (黄铜大厅): until then the door just leads back to 落星镇; after it the door opens
 // the 拜师 panel (hooks.showPick, mode 'pick'). Picking (after one confirm) saves the branch, tidies the skill bar,
 // changes the outfit (0.8 s locked), the master and the hero speak and the skill card says what was learned; the door
@@ -28,6 +28,10 @@ import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { heatNow, setHeat } from './heat';
 import { standTurrets } from './machines';
+import { lendSpirits } from './spirits';
+import { afflict, delFx } from './afflict';
+import { marked } from './reaction';
+import { branchTally } from './stats';
 import { branchData, setBranch, skillIds, skillSpec } from './branch';
 import { barNow, barPages, tidyAfterChange } from './skillbar';
 import { mastersOf, type ClassMasters } from './classes';
@@ -40,7 +44,7 @@ import { lastCh1 } from './chapter';
  * The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null; where the
  * door leads once a master is picked or 拜师 cannot happen yet (`then`).
  */
-export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number; then: 'town' | 'gate'; /** 奥托's heat is held up: no 排热冲击 yet since walking up (BACKLOG 210) */ hot: boolean }
+export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number; then: 'town' | 'gate'; /** 奥托's heat is held up: no 排热冲击 yet since walking up (BACKLOG 210) */ hot: boolean; /** BACKLOG 255: how often what the master waits to see (`deeds`) had been done; s until 伊莎贝拉's posts are cold again */ seen: number; cold: number }
 
 export const trainData = (): Train => STORY.train;
 /** The masters of the hero's class, and the keys of their lines (data/classes.json, BACKLOG 201); a class without any has no 训练场. */
@@ -86,8 +90,9 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
     m.prop = { kind: 'master', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
     W.ents.push(m);
     W.ents.push(plainPost(make('post', x + T.post, y), id++, x + T.post, y));
+    const b = masterBranch(who); if (b && W.D.branches[b]?.core?.react) { const [dx, dy] = T.frost.post, px = x + T.post + dx, py = y + dy; W.ents.push(plainPost(make('post', px, py), id++, px, py)); } // 伊莎贝拉 has two: one reaction sets off the next
   }
-  const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false };
+  const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false, seen: 0, cold: 0 };
   game.train = run;
   banner(TXT.bannerTrain);
   if (!save.branch && M) { const k = canPick() ? M.ready : M.wait, m = masterEnt(STORY.lines[k]?.[0]); if (m) sayOnce(k, m); }
@@ -106,9 +111,21 @@ export function nearMaster(x: number): string | null {
 /** The skills master `b` teaches (from: master), whether learned or not: the ones trying lends and resets. */
 const masterKeys = (b: BranchId | null): SkillKey[] => skillIds().filter((k) => { const s = skillSpec(k); return !!s && s.school === b && 'master' in s.from; });
 
+/** What the master being tried waits to see before saying why they came, when it is more than their skill going out: how often it has been done this run; null: the cast itself is it. */
+const deeds = (): number | null => { const C = branchData()?.core, T = branchTally; return C?.react ? T.reacts.steam + T.reacts.shatter + T.reacts.overload : C?.past ? T.settles : null; };
+/** Beside 伊莎贝拉 her two posts carry 减速 (or 雷击 would only leave its mark); a reaction uses it up, a moment later they are cold again. */
+function keepCold(r: TrainRun, dt: number): void {
+  if (!branchData()?.core?.react) return; r.cold = Math.max(0, r.cold - dt); if (r.cold > 0) return;
+  for (const e of herPosts()) if (!marked(e, 'ice')) afflict(e, 'slow', 'strike');
+}
+/** The posts of the master being tried. */
+const herPosts = (): Mon[] => { const T = trainData(), m = masterEnt(game.train?.near ?? ''); return m ? W.ents.filter((e) => e.kind === 'post' && e.post!.hx > m.x && e.post!.hx <= m.x + T.post + T.frost.post[0]) : []; };
+
 /** Stops trying a master: back to the real branch, full HP, circles gone, the plain sword in hand, the lent skills' cooldowns cleared. */
 function leave(r: TrainRun): void {
-  const h = W.hero, lent = masterKeys(save.branch); r.near = null;
+  const h = W.hero, lent = masterKeys(save.branch);
+  if (branchData()?.core?.react) for (const e of herPosts()) for (const k of ['slow', 'freeze', 'shock', 'burn'] as const) delFx(e, k);
+  r.near = null;
   save.branch = r.real; resetRune(); resetSaint(); resetBlood(); syncHero();
   // lines of the master walked away from that have not come up yet are dropped (the next master speaks at once)
   // a dropped line never showed, so it is not 'seen': it can come up again next time (playtest 49)
@@ -127,8 +144,15 @@ function enter(r: TrainRun, who: string): void {
   const m = masterEnt(who), C = branchData()?.core;
   r.hot = !!C?.heat; keepHot(r); // 奥托: hot already, or 排热冲击 would show nothing; 吉莉: two 炮台 there, or 齐射 has none to call (杰西: 燃烧弹 is what a reset loads)
   if (m && C?.legion !== undefined) standTurrets(h, trainData().turrets.map(([x, y]) => [m.x + x, m.y + y]));
+  if (C?.bond) lendSpirits(h, trainData().spirits.skill, trainData().spirits.n); // 卢恩: two 火蜥蜴 about, or 替身 has none to change places with
+  r.seen = deeds() ?? 0; r.cold = 0; keepCold(r, 0);
   if (m) sayOnce(`${myMasters()!.keys}.${who}`, m);
 }
+/** Beside 伊莎贝拉 a reaction, beside 赛勒斯 a book settled: they say why they came. */
+function watch(r: TrainRun, who: string, dt: number): void {
+  keepHot(r); const n = deeds(); if (n !== null && n > r.seen) { r.seen = n; r.cold = trainData().frost.again; why(who); } keepCold(r, dt);
+}
+const why = (who: string): void => { const m = masterEnt(who); if (m) sayOnce(`${myMasters()!.keys}.${who}.why`, m); };
 /** Beside 奥托 the heat does not fall under `heat` until the first 排热冲击 (locked by 过热 it runs its course). */
 function keepHot(r: TrainRun): void { const H = heatNow(); if (r.hot && H && !H.lock && H.v <= trainData().heat) setHeat(trainData().heat); }
 
@@ -140,7 +164,7 @@ export function updateTrain(dt = 0): void {
   // a move in progress keeps the branch it was cast with (拔刀术 dashes up to 200 px, its cut comes after; 饮血突进 too)
   // once a master is picked the hero has their own branch: nobody else's skills to try
   const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
-  if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); } else if (who) keepHot(r);
+  if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); } else if (who) watch(r, who, dt);
   if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
   if (r.real || !canPick()) {
     // the master's and the hero's lines after picking are said before leaving (they are one-time lines; playtest 49b)
@@ -238,11 +262,11 @@ export function trialPage(): number | null {
 /** Cooldown factor for skill `k` (trial: `train.cd`, else 1). */
 export const trialCd = (k: string): number => (trialFree(k) ? trainData().cd : 1);
 
-/** The hero cast skill `k`: the first time the master being tried sees their own skill cast, they say why they came (SPEC M3.6 5.). */
+/** The hero cast skill `k`: the first time the master being tried sees their own skill cast, they say why they came (SPEC M3.6 5.), unless they wait for what comes of it (`deeds`). */
 export function trainCast(k: string): void {
   const r = game.train, who = r?.near; if (!who || !trialFree(k)) return;
   r.hot = false;
-  const m = masterEnt(who); if (m) sayOnce(`${myMasters()!.keys}.${who}.why`, m);
+  if (deeds() === null) why(who);
 }
 
 /** Leaves the 训练场 (the door, a new run, the title, 落星镇): the real branch goes back into the save. */

@@ -139,7 +139,7 @@ describe('what the bosses say to a 枪手', () => {
     }
   });
   it('every line is some class\'s or branch\'s, every one has its place, and wrong data is told', () => {
-    expect(STORY.more.flatMap((m) => m.lines)).toEqual(OWN); const ids = CLASSES.flatMap((c) => [c.id, ...c.branches]); for (const m of STORY.more) expect(ids).toContain(m.for);
+    expect(STORY.more.filter((m) => ['gunner', ...CLASSES[1].branches].includes(m.for)).flatMap((m) => m.lines)).toEqual(OWN); const ids = CLASSES.flatMap((c) => [c.id, ...c.branches]); for (const m of STORY.more) expect(ids).toContain(m.for);
     fresh('swordsman', { branch: 'saint' }); for (const m of STORY.more) for (const k of m.after) expect(moreLines(k)).toEqual([]);
     expect(storyIssues(STORY, PEOPLE)).toEqual([]);
     expect(storyIssues({ ...STORY, more: [{ after: ['d5.x'], for: 'gunner', lines: ['d5.gun'] }], byCls: { gunner: { 'talk.invite': 'nope' } } }, PEOPLE).join()).toMatch(/nope.*d5\.x/);
