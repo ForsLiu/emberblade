@@ -42,7 +42,7 @@ beforeEach(() => overrideRandom(() => 0.5)); // no crit, no dodge
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'element' || s === 'summon' || s === 'chrono' ? null : s; /* (the 魔法师's three are not made yet, BACKLOG 249, 250) */ };
+const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'summon' || s === 'chrono' ? null : s; /* (two of the 魔法师's are not made yet, BACKLOG 253, 254) */ };
 function foe(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; W.ents.push(m); return m; }
 
 /** A skill's 霸体 and 无敌 windows in move time: 拔刀术's from its release, 夺血's invincibility from the press (it holds someone). */
