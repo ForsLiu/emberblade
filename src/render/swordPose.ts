@@ -17,6 +17,7 @@ import { pointed, sinceSwap, swapOpen } from '../logic/swap';
 import { swordLen } from './swordArm';
 import { ARTS, flurry, wheel, type Run } from './swordArts';
 import { beatsOf } from './swordBeats';
+import type { MageMove } from '../logic/mageSets';
 import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
@@ -54,7 +55,7 @@ function flavour(list: At[], b: string | null): void {
 const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'lordCharge', swordField: 'swordRain' };
 /** Which card hero move `d` of key `k` is on (`w`: with that weapon's own); null: no card. */
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null): string | null {
-  if (staff()) return STAFF_CARDS[k] ? k : null;
+  if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind === 'finish' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';

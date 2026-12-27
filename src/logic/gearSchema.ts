@@ -98,7 +98,17 @@ const ClockBonus = { spring: pos.optional(), crumbs: z.object({ n: z.number().in
  */
 const PistolBonus = { volley: z.object({ every: pos, reach: pos, mult: pos, speed: pos, depth: pos, top: pos, knock: num, stun: num.min(0) }).strict().optional(),
   spin: z.object({ more: pos, bot: z.object({ gap: pos }).strict() }).strict().optional(), ace: z.literal(true).optional(), encore: z.literal(true).optional() };
-const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 魔法师's (BACKLOG 256, logic/mageSets.ts). `Hoard` (巡夜者 5 件): 引星 held `at` s into it, for `full` s at most, walking at `walk` × the hero's walk, its spot moved `aim` px/s; let go it strikes
+ * × `mult` and as wide × `r`, from nothing to full (`bot.full`: how full the bots let it get). `Sweep` (灰烬 5 件): 扫光 once round the hero in `time` s, as far as `r`, striking every `every` s whoever it has
+ * just passed, `hits` times each at most. `Trail` (黄铜 5 件): `n` balls of fire along 闪现's way in place of its burst, one every `every` s.
+ */
+const pair = z.tuple([pos, pos]).refine(([a, b]) => a <= b, { message: '从小到大' });
+export const Hoard = z.object({ at: num.min(0), full: pos, walk: num.min(0), aim: pos, mult: pair, r: pair, bot: z.object({ full: num.min(0).max(1) }).strict() }).strict();
+export const Sweep = z.object({ time: pos, every: pos, hits: z.number().int().min(1), r: pos, yScale: pos.max(1), mult: pos, /** hit-stop of each strike, s: none, or the light would go round in jerks */ stop: num.min(0) }).strict().refine((s) => s.every * s.hits * 2 < s.time, { message: '一圈要比一个敌人挨的几跳长得多' });
+export const Trail = z.object({ n: z.number().int().min(2), every: pos, blast: BlastSpec }).strict();
+const MageBonus = { hoard: Hoard.optional(), sweep: Sweep.optional(), trail: Trail.optional(), /** 闪现 goes × it (黄铜 3 件) */ dist: pos.optional() };
+const Bonus = z.looseObject({ ...MageBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -173,6 +183,9 @@ export type Stomp = z.infer<typeof Stomp>;
 export type Finish = z.infer<typeof Finish>;
 export type Fan = z.infer<typeof Fan>;
 export type Bomblets = z.infer<typeof Bomblets>;
+export type Hoard = z.infer<typeof Hoard>;
+export type Sweep = z.infer<typeof Sweep>;
+export type Trail = z.infer<typeof Trail>;
 export type Burst = z.infer<typeof Burst>;
 export type Pillar = z.infer<typeof Pillar>;
 export type EpicData = z.infer<typeof EpicData>;

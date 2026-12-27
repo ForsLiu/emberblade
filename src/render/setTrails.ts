@@ -3,6 +3,7 @@
 // ivory and grey flecks round the hero's feet as they walk and spin (旋刃), drawn out behind them.
 import { game, W } from '../logic/state';
 import { finishOf, ringsNow, setFxOf } from '../logic/setMoves';
+import type { MageMove } from '../logic/mageSets';
 import { g, px } from './gfx';
 import { star4 } from './choice';
 
@@ -21,7 +22,7 @@ export function drawStomps(cam: number): void {
 }
 /** The flecks behind the hero, then (`front`) those before them. */
 export function drawAsh(cam: number, front: boolean): void {
-  const h = W.hero; if (!h || h.dead || h.state !== 'move' || !h.move?.multi || setFxOf(h.move) || !finishOf(h.mkey)) return;
+  const h = W.hero; if (!h || h.dead || h.state !== 'move' || !h.move?.multi || setFxOf(h.move) || (h.move as MageMove).sweep || !finishOf(h.mkey)) return; // (扫光's: render/mageSets.ts)
   const t = game.atime, N = 44, box = h.move.multi.box, rx = box[1] * 0.8, x0 = h.x - cam;
   for (let i = 0; i < N; i++) {
     const a = -t * 9 + i / N * Math.PI * 2, s = Math.sin(a); if (s > 0 !== front) continue;

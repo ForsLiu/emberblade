@@ -7,6 +7,7 @@ import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
 import { epicNow, epicSpec, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
 import { isSkillKey } from './branch';
+import { fillWords } from './padKeys';
 import { learned } from './absorb';
 import { inBar } from './skillbar';
 import { SET_TIERS, type Equip, type SkillKey } from './data';
@@ -28,6 +29,7 @@ export function setVars(id: string, c: number): Vars {
     case 'nightwatch.3': return { 百分比: pct(n(b.waveRange ?? b.blast) - 1) }; // (`blast`, `range`, `bomblets`: a 枪手's, BACKLOG 211)
     case 'nightwatch.5': return b.bomblets ? { 个数: n(obj(b.bomblets).n), 倍数: n(obj(b.bomblets).shot), 秒: n(obj(b.bomblets).cdCut) } : {};
     case 'ash.3': return { 百分比: pct(n(b.box ?? b.range) - 1) };
+    case 'brass.3': return b.dist ? { 百分比: pct(n(b.dist) - 1) } : {}; // a 魔法师's (BACKLOG 256)
     case 'bloodOath.2': return { 秒: n(b.cd) };
     case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((frenzyOf(W.D.skills.frenzy)?.time ?? 0) * n(st.life)) }; } // one layer at 信仰 now (frenzy.layerTime)
     case 'wolfFang.2': return { 数字: Math.round(heroStats().hp * n(obj(b.sip).pct)) };
@@ -46,7 +48,7 @@ export function setVars(id: string, c: number): Vars {
   }
 }
 /** Set `id`'s effect at piece count `c`, its sentences in one line ('' when the text has none). */
-export const setEffect = (id: string, c: number): string => ((TXT.gear.setsByCls[save.cls]?.[id] ?? TXT.gear.sets[id])?.[String(c) as '2'] ?? []).map((t) => fill(t, setVars(id, c))).join('');
+export const setEffect = (id: string, c: number): string => ((TXT.gear.setsByCls[save.cls]?.[id] ?? TXT.gear.sets[id])?.[String(c) as '2'] ?? []).map((t) => fillWords(fill(t, setVars(id, c)))).join('');
 
 /** The numbers in 史诗 `fx`'s words (docs/STORY.md 史诗的效果), from data/epics.json. */
 export function epicVars(fx: string): Vars {

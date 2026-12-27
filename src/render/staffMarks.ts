@@ -2,6 +2,8 @@
 // out of the floor, dust where the butt comes down, the ring of a 坠地, two scrapes where 扫光 pushes the feet back, smoke off a
 // glove. In the hero's own frame, all counted from the move's own clock: nothing here asks for a random number.
 import { clamp } from '../logic/util';
+import { isPillar } from '../logic/setForms';
+import { hoardNow, type MageMove } from '../logic/mageSets';
 import type { Hero } from '../logic/types';
 import { ell, g, px } from './gfx';
 import { STAFF } from './staffCards';
@@ -43,14 +45,14 @@ function gather(L: Line, u: number, t: number): void {
 }
 export function drawStaffMarks(h: Hero): void {
   const L = lineOf(h), d = h.move; if (!L || !d) return; const t = clockOf(h, L), k = h.mkey, at = L.keys.find((q) => q.hit >= 0)?.t ?? 0;
-  if (k === 'gust') { const b = d.hits?.[0]?.box; if (b) wave(t - at + 0.03, b[1], b[2]); puff(t - at + 0.02, -4, 16); }
+  if (k === 'gust') { const b = d.hits?.[0]?.box; if (b && !isPillar(d)) wave(t - at + 0.03, b[1], b[2]); puff(t - at + 0.02, -4, 16); }
   else if (k === 'atk3') { if (t < at) gather(L, clamp((t - 0.03) / (at - 0.05), 0, 1), t); puff(t - 0.32, 13, 12); }
   else if (k === 'dash') { const q = t - at; if (q > 0 && q < 0.24) faint(1 - q / 0.24, () => { for (let i = 0; i < 9; i++) { const up = 26 + (i * 37 % 10) * 5; px(6 + i * 4 + (20 + i * 12) * q, -Math.max(0, up * q - 190 * q * q) - 1, i % 3 ? 2 : 1, i % 3 ? 2 : 1, i % 2 ? DIRT : DIRT_DK); } }); }
   else if (k === 'air' && h.slammed && d.plunge) { // the ring opens to where it strikes
     const u = (t - at) / 0.24, B = d.plunge.blast, r = B.r * Math.min(1, 0.25 + 1.1 * u); if (u >= 0 && u < 1) for (const [w, c, f] of [[4, GOLD, 0.45], [1.5, STAR, 1]] as const) faint(f * (1 - u * u), () => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, r, r * B.yScale, 0, 0, Math.PI * 2); g.stroke(); });
     puff(t - at, 4, 30, 12);
   } else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
-  else if (k === 'ray' && d.multi) { // pushed back by it: the feet scrape two lines the light runs away from
+  else if (k === 'ray' && d.multi && !(d as MageMove).sweep) { // pushed back by it: the feet scrape two lines the light runs away from
     const on = clamp((t - at) / 0.5, 0, 1), off = clamp((t - d.multi.to) / 0.12, 0, 1); if (on > 0) faint(0.75 * (1 - off), () => { for (const [x, y] of [[16, 0], [-9, 3]]) { px(x, y, 5 + 13 * on, 2, DIRT_DK); px(x + 1, y - 1, 3 + 11 * on, 1, DIRT); } px(-20, 0, 5, 2, DIRT); px(-19, -1, 3, 1, DIRT_DK); });
     if (on > 0 && off < 1) for (let i = 0; i < 4; i++) { const u = (t * 3 + i / 4) % 1; faint(0.6 * (1 - u) * (1 - off), () => px(-12 - u * 12 + (i % 2) * 14, -1 - u * 6 - (i % 3), 2, 2, i % 2 ? DIRT : DIRT_DK)); }
     wisp(t - d.multi.to - 0.02, 19, -36, SMOKE);
@@ -61,5 +63,5 @@ export function drawStaffMarks(h: Hero): void {
   else if ((k === 'salamander' || k === 'iceWolf') && d.spirit) { // the light under the palm, drawn up with it
     const u = clamp((t - 0.06) / Math.max(0.05, at - 0.06), 0, 1), out = clamp((t - at) / 0.12, 0, 1); if (u > 0 && out < 1) faint(0.8 * (1 - out), () => { g.strokeStyle = LEAF; g.lineWidth = 1; g.beginPath(); g.ellipse(16, 0, 4 + 9 * u, (4 + 9 * u) * 0.35, 0, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 5; i++) px(10 + i * 3, -2 - ((i * 7 + Math.floor(t * 60)) % 9) * (0.4 + out), 1, 2, i % 2 ? STAR : LEAF); });
   } else if (k === 'gravity') { const u = (t - 0.03) / (at - 0.03); if (u > 0 && u < 1) faint(0.9, () => { const r = Math.round(4 - 2.5 * u); ell(9 + 9 * u, -30 + 6 * u, r + 1, r + 1, '#9b6bff'); ell(9 + 9 * u, -30 + 6 * u, r - 0.5, r - 0.5, '#140c22'); }); } // the point it is squeezed to
-  if (k === 'starcall' && t < at) faint(clamp(t / 0.06, 0, 1), () => { const down = clamp((t / at - 0.6) / 0.4, 0, 1) ** 2, x = 9, y = -44 + 24 * down, r = 2 + Math.round(3 * clamp(t / at, 0, 1)); px(x - r, y, r * 2 + 1, 1, GOLD_DK); px(x, y - r, 1, r * 2 + 1, GOLD_DK); px(x - 1, y - 1, 3, 3, STAR); if (down > 0) px(x, y - 14 * down, 1, 14 * down, GOLD); }); // the star caught in the fingers
+  if (k === 'starcall' && t < at && !(hoardNow() || ((d as MageMove).hoard && t > (d as MageMove).hoard!.at))) faint(clamp(t / 0.06, 0, 1), () => { const down = clamp((t / at - 0.6) / 0.4, 0, 1) ** 2, x = 9, y = -44 + 24 * down, r = 2 + Math.round(3 * clamp(t / at, 0, 1)); px(x - r, y, r * 2 + 1, 1, GOLD_DK); px(x, y - r, 1, r * 2 + 1, GOLD_DK); px(x - 1, y - 1, 3, 3, STAR); if (down > 0) px(x, y - 14 * down, 1, 14 * down, GOLD); }); // the star caught in the fingers
 }

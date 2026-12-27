@@ -6,7 +6,7 @@
 //   itself a finisher follows (a new move, 霸体 by data): the enemies around are pulled in front (an elite part way, a
 //   boss not at all), then one cut.
 // On a 枪手 (BACKLOG 211): 巡夜者 changes 手雷 (3 件 its radius × `blast`; 5 件 the small ones, logic/grenade.ts), 灰烬 快枪 (3 件 in
-// setForms.ts; 5 件 the same walk and finisher, which goes out in place of the last shot).
+// setForms.ts; 5 件 the same walk and finisher, which goes out in place of the last shot). On a 魔法师 (BACKLOG 256): logic/mageSets.ts, and the same finisher after 扫光.
 // These are the skill itself (改技能本身的): its key, its stats, 剑域's swords, 统领's 亡灵版本, 饮血 and 连斩心得 as usual;
 // 技能范围 grows them. Cooldowns (2 件) go through sets.ts skillCd. Every number comes from data/sets.json.
 import { fxRandom } from './rng';
@@ -24,6 +24,8 @@ import { skillBonus } from './sets';
 import { skipMult } from './cannonGear';
 import { crumbsOf } from './clockGear';
 import { formMove, formsTick, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
+import { firesTick, mageForm, resetMageSets, type MageMove } from './mageSets';
+import { mage } from './crystal';
 import type { Bomblets, Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
 
@@ -56,7 +58,7 @@ const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx
 const SPREAD = 6;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
-export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); }
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); resetMageSets(); }
 
 /**
  * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
@@ -70,6 +72,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   const bl = b.blast as number | undefined; if (bl && d.lob) d = { ...d, lob: { ...d.lob, r: d.lob.r * bl } }; // 巡夜者 3 件 on a 枪手 (BACKLOG 211)
   if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms), ...(d.fan ? { lockFace: true } : {}) }; // 快枪 backs off shooting ahead (BACKLOG 229)
   if (b.turn && d.hold) d = { ...d, lockFace: false, move: (d.move ?? 0) * ((b.pace as number | undefined) ?? 1) }; // 攻城营 2 件 (BACKLOG 221)
+  if (mage()) d = mageForm(b, d); // BACKLOG 256
   return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
 
@@ -105,7 +108,7 @@ function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; co
 /** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
 export function setMoveStep(h: Hero, t: number): void {
   const fx = setFxOf(h.move), k = h.mkey;
-  if (!fx) { pillarStep(h, t); if (k && finishOf(k)) { if (h.move?.multi) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); else if (h.move?.fan && Math.hypot(h.vx, h.vy) > 12) ashDot(h.x - Math.sign(h.vx || h.face) * rnd(9, 16), h.y + rnd(-4, 4), 0); } return; } // 快枪's trails behind, off the feet (playtest 211)
+  if (!fx) { pillarStep(h, t); if (k && finishOf(k)) { if (h.move?.multi && !(h.move as MageMove).sweep) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); else if (h.move?.fan && Math.hypot(h.vx, h.vy) > 12) ashDot(h.x - Math.sign(h.vx || h.face) * rnd(9, 16), h.y + rnd(-4, 4), 0); } return; } // 快枪's trails behind, off the feet (playtest 211)
   if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
   const f = finishOf(k); if (!f) return;
   const big = rangeK(k);
@@ -119,7 +122,7 @@ export function setMoveStep(h: Hero, t: number): void {
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
   P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
-  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big); } /* the 剑士's is his sword's own light (render/swordTrail.ts, BACKLOG 240) */ shake(4); sfx('heavy'); }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big); } else if (mage()) ashRing(h, f.box[1] * big); /* the 剑士's is his sword's own light (render/swordTrail.ts, BACKLOG 240) */ shake(4); sfx('heavy'); }
 }
 
 /** 快枪's last shot as the ring (BACKLOG 211): ash thrown out flat along the floor all round, as far as it strikes (behind the hero too). */
@@ -148,7 +151,7 @@ export const inRing = (cx: number, cy: number, r: number, d: number, x: number, 
 
 /** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
 export function setTick(dt: number): void {
-  formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
+  firesTick(); formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
   if (N.left > 0) N.left = Math.max(0, N.left - dt);
   const h = W.hero; if (!h) { R.length = 0; return; }
   for (const q of R.slice()) {

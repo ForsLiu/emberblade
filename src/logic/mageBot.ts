@@ -22,7 +22,9 @@ import { crowdSpot } from './arcane';
 import { blastZone, inEllipse, inLane } from './zones';
 import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
-import type { SkillKey } from './data';
+import { skillBonus } from './sets';
+import { aimHoard } from './mageSets';
+import type { Hoard, SkillKey, Sweep } from './data';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
@@ -47,10 +49,11 @@ export function magePick(h: Hero): SkillKey | null {
   if (!bond) for (const k of ['salamander', 'iceWolf']) if (ready(h, k) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= S[k].bot!.to)) return k; // BACKLOG 250
   if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity';
   const el = elementPick(h); if (el) return el; // 元素师 (BACKLOG 252)
-  if (ready(h, 'starcall') && crowdPays(h, 'starcall')) return 'starcall';
+  if (ready(h, 'starcall') && crowdPays(h, 'starcall')) { const H = skillBonus('starcall').hoard as Hoard | undefined; if (H) aimHoard(H.bot.full); return 'starcall'; }
   if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, 10)) return 'slit';
   if (gustPays(h)) return 'gust';
   if (el === undefined) { if (ready(h, 'icicle') && rowOf(h, 0, S.icicle.bot!.to, 10) > 1) return 'icicle'; if (ready(h, 'fireball') && inRow(h, 0, S.fireball.bot!.to, 10)) return 'fireball'; if (ready(h, 'icicle') && inRow(h, 0, S.icicle.bot!.to, 8)) return 'icicle'; }
+  const sweep = skillBonus('ray').sweep as Sweep | undefined; if (sweep && ready(h, 'ray')) { const r = sweep.r * 0.8; return W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && inEllipse({ x: h.x, y: h.y, rx: r, ry: r * sweep.yScale }, e.x, e.y)) ? 'ray' : null; } // 灰烬 5 件 (BACKLOG 256)
   return ready(h, 'ray') && inRow(h, 0, S.ray.bot!.to, 8) ? 'ray' : null;
 }
 /**

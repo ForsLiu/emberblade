@@ -44,6 +44,7 @@ import { levelSkills } from './logic/learn';
 import { heroName } from './logic/story';
 import { weaponLv } from './logic/gear';
 import { backNow, chargeNow } from './logic/draw';
+import { firesNow, hoardNow } from './logic/mageSets';
 import { guardNow } from './logic/guard';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
@@ -159,6 +160,7 @@ function state() {
     cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
     weapon: heroWeapon(), ammo: heroAmmo(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
+    hoard: hoardNow(), fires: firesNow().map((f) => ({ x: f.x, y: f.y, i: f.i })), // 魔法师's sets (BACKLOG 256)
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),

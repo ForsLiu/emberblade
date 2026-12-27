@@ -16,6 +16,7 @@ import { tierOf } from './afflict';
 import { statusOf } from './status';
 import { byHim, pastBroken, pastThrow } from './past';
 import { halted } from './ledger';
+import { hoarded } from './mageSets';
 import type { Box, MoveSpec, PitSpec } from './data';
 import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
 
@@ -55,7 +56,7 @@ const dealt = <T>(p: { past?: true }, f: () => T): T => (p.past ? byHim(f) : f()
 export function arcaneMove(e: Hero, d: MoveSpec, t: number): void {
   const { star: S, pit: P, slit: L } = d; if ((!S && !P && !L) || e.hitDone.has(-1) || t < (S ?? P ?? L)!.t) return;
   e.hitDone.add(-1); const big = bigOf(e), by = { isProj: true, face: e.face, t: 0, src: e.mkey ?? 'other', cast: e.cast, big } as const;
-  if (S) { const r = S.r * big, { x, y } = crowdSpot(e, S, r, r * S.yScale); const p: StarProj = { ...by, k: 'star', x, y, T: S.land - S.t, S }; W.projs.push(p); pastThrow(e, p); sfx('starfall'); }
+  if (S) { const G = hoarded(e, d), r = S.r * big, { x, y } = G ?? crowdSpot(e, S, r, r * S.yScale); const p: StarProj = { ...by, k: 'star', x, y, T: S.land - S.t, S: G?.S ?? S, ...(G && G.p > 0.1 ? { hung: { x: e.x, y: e.y, p: G.p } } : {}) }; W.projs.push(p); pastThrow(e, p); sfx('starfall'); }
   if (P) { const r = P.r * big, { x, y } = crowdSpot(e, P, r, r * P.yScale); const p: PitProj = { ...by, k: 'pit', x, y, x0: e.x + e.face * 12, y0: e.y, n: 0, P }; W.projs.push(p); pastThrow(e, p); sfx('pit'); }
   if (L) { const b = L.box; const p: SlitProj = { ...by, k: 'slit', x: e.x, y: e.y, z: e.z, box: big === 1 ? b : [b[0], b[1] * big, b[2] * big, b[3], b[4] * big] as Box, L, split: false }; W.projs.push(p); pastThrow(e, p); sfx('slit'); }
 }

@@ -17,7 +17,7 @@ import { linksOf, shareNow } from './bloodLink';
 import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
-import { skillCd } from './sets';
+import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
@@ -44,7 +44,7 @@ import { machinesOut } from './machines';
 import { burns } from './cannonGear';
 import { springK } from './clockGear';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
-import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
+import type { BranchId, Hoard, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
 export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' | 'head' }
@@ -207,7 +207,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
   // on a 枪手 (BACKLOG 211): 散弹 as 黄铜 5 件's balls, 快枪 with 灰烬 5 件's ring for its last shot
   const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
-  const own = (balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
+  const made = mine && data.cls === 'mage' ? (skillBonus(k) as { hoard?: Hoard; sweep?: Sweep; trail?: Trail }) : null; // BACKLOG 256
+  const own = (made?.hoard ? [] as ReturnType<typeof partsOf> : made?.sweep ? [['ray', made.sweep.mult, made.sweep.hits]] as ReturnType<typeof partsOf> : made?.trail ? [['fireball', made.trail.blast.mult ?? 1, made.trail.n]] as ReturnType<typeof partsOf> : balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
   const parts: InfoPart[] = [...own, ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, mine && (p === 'bomb' || p === 'lastBomb') ? up - heatUp() : up) })); // 地毯轰炸 burns the heat first: none of its bonus (BACKLOG 218)
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
@@ -256,6 +257,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     at.forEach((m, i) => parts.push({ part: T.parts.vent, mult: m, n: 1, dmg: dm[i] }));
     push(fill(T.ranged, { 部分: T.parts.vent, 倍率: at.map((m) => num(m * 100, 1)), 数字: dm }));
   }
+  // 魔法师's sets (BACKLOG 256): 引星 from a tap to full, as logic/mageSets.ts lets it go
+  if (made?.hoard && s.star) { const hm = made.hoard.mult.map((m) => (s.star!.mult ?? 1) * m), hd = hm.map((m) => plainDmg(m * low, type, up)); hm.forEach((m, i) => parts.push({ part: T.parts.star, mult: m, n: 1, dmg: hd[i] })); push(fill(T.ranged, { 部分: T.parts.star, 倍率: hm.map((m) => num(m * 100, 1)), 数字: hd })); }
   if (parts.length) push(T.note, 'dim');
   // special effects
   const close = s.hits?.find((x) => x.close)?.close; if (s.shots?.some((x) => x.boom)) push(T.shellPush); else if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
@@ -277,7 +280,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
-  if (s.blink) { push(T.blinkThrough); push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
+  if (s.blink) { push(T.blinkThrough); if (!made?.trail) push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.darts) push(T.icicleSlow); if (s.spirit) { push(T.spiritWait); if (s.spirit.kind === 'wolf') push(T.wolfSlow); } // BACKLOG 250
   if (s.strike) { const S = W.D.status.shock, fai = heroStats().fai; push(T.strikeHeavy); push(fill(T.shock, { 秒: num(faithTime(S.time, fai)), 百分比: num(S.pct * faithPower(fai) * 100) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } // 雷击 (BACKLOG 252)

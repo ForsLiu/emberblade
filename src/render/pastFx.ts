@@ -4,6 +4,8 @@
 // colour, 奇术紫, the dust about them hanging in the air. No random number is asked for.
 import { FADE, pastsNow, type Past } from '../logic/past';
 import { halted } from '../logic/ledger';
+import { isPillar } from '../logic/setForms';
+import { sweepAt, type MageMove } from '../logic/mageSets';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -46,11 +48,16 @@ function dial(x: number, y: number, k: number, a: number): void {
 }
 /** 气浪 once more: the same wave out of the floor, paler. */
 function gustAgain(q: Past, t: number, cam: number): void {
-  const b = q.move.hits?.[0]?.box; if (!b || t < 0 || t > 0.4) return; const a = g.globalAlpha; g.save(); g.translate(Math.round(q.x - cam), Math.round(q.y)); g.scale(q.face, 1); g.globalAlpha = a * 0.6; shaded(FADED, () => wave(t + 0.03, b[1], b[2])); g.restore(); g.globalAlpha = a;
+  const b = q.move.hits?.[0]?.box; if (!b || t < 0 || t > 0.4) return; const a = g.globalAlpha;
+  if (isPillar(q.move)) { const x = Math.round(q.x + q.face * (b[0] + b[1]) / 2 - cam), w = b[1] - b[0], u = Math.min(1, t / 0.08), k = 1 - clamp((t - 0.12) / 0.28, 0, 1); for (const [f, c, v] of [[1, IVORY, 0.25], [0.6, IVORY, 0.3], [0.2, '#fffaf0', 0.7]] as const) { g.globalAlpha = a * v * k; px(x - w * f / 2, q.y - b[4] * u, w * f, b[4] * u, c); } g.globalAlpha = a; return; } // 晨曦 5 件 (BACKLOG 256)
+ g.save(); g.translate(Math.round(q.x - cam), Math.round(q.y)); g.scale(q.face, 1); g.globalAlpha = a * 0.6; shaded(FADED, () => wave(t + 0.03, b[1], b[2])); g.restore(); g.globalAlpha = a;
 }
 /** 扫光 once more: one pale light, thin. */
 function rayAgain(q: Past, cam: number): void {
   const m = q.move.multi; if (!q.move.moveY || !m || game.atime < q.fire || game.atime > q.last + 0.08) return; const a = g.globalAlpha, x0 = q.x + q.face * 27 - cam, x1 = q.x + q.face * m.box[1] - cam;
+  const M = q.move as MageMove; if (M.sweep) { // 灰烬 5 件 (BACKLOG 256): his goes round as well
+    const u = sweepAt(M, M.multi!.from + game.atime - q.fire), X = q.x + Math.cos(u) * m.box[1] * q.face - cam, Y = q.y + Math.sin(u) * m.box[2] - 3; for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.4], [1, '#fffaf0', 0.7]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(q.x + q.face * 5 - cam, q.y - 46); g.lineTo(X, Y); g.stroke(); } g.globalAlpha = a; return;
+  }
   for (const [w, c, k] of [[7, GOLD, 0.2], [4, IVORY, 0.45], [1, '#fffaf0', 0.8]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, q.y - 20); g.lineTo(x1, q.y - 5); g.stroke(); } g.globalAlpha = a;
 }
 /** So near one another two would be one heap, px. */
