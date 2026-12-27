@@ -501,7 +501,7 @@
   "slit": {
     "name": "空间切割", "abbr": "切割", "desc": "隔空划一道线，慢半拍裂开。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "baul"}, "lv": 17, "past": true, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3,
-    "slit": {"t": 0.1, "after": 0.3, "box": [40, 260, 14, 0, 60], "mult": 2.2, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 40, "to": 250, "near": 56, "reach": 100}
+    "slit": {"t": 0.1, "after": 0.3, "box": [40, 260, 14, 0, 60], "mult": 2.2, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 40, "to": 250}
   },
   "fireball": {
     "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
