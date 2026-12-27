@@ -39,7 +39,7 @@ test('d: 魔法师, three blows and a 气浪 for nothing, through a blow with a 
   await page.click('#dkToggle'); await page.locator('#dkHit').uncheck(); await page.click('#dkToggle'); await idle(page);
   // the rest of what it does
   await stand(page, 40); await page.keyboard.press('Space'); await page.waitForTimeout(260); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'air' && h.slammed`, 'air'); await idle(page);
-  await stand(page, 120); await page.evaluate(() => { window.__game.hero.mp = 200; }); await page.keyboard.press('KeyS'); await shot(page, `h.mkey === 'blink' && h.mt > 0.07`, 'blink'); await idle(page); await page.waitForTimeout(500);
+  await stand(page, 120); await page.evaluate(() => { window.__game.hero.mp = 200; }); await page.keyboard.press('KeyS'); await shot(page, `h.mkey === 'blink' && h.mt > 0.09`, 'blink'); await idle(page); await page.waitForTimeout(500);
   await stand(page, 150); await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(80); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'dash' && h.mt > 0.12`, 'dash'); await page.keyboard.up('ArrowRight'); await idle(page);
   // the words
   await page.evaluate(() => window.__game.lights(3)); await page.waitForTimeout(80); const box = await page.evaluate(() => window.__game.hudStates.find((s: any) => s.id === 'crystal')); expect(box).toBeTruthy(); await page.mouse.move(box.x + box.w / 2, box.y + box.h / 2);

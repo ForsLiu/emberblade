@@ -81,14 +81,17 @@ describe('杖扫, 坠地, 气浪, 闪现', () => {
   });
   it('气浪: up they go, a 重击; not what is behind', () => { const e = post(30), b = post(-60); press('gust'); until(() => e.z > 20, 1); expect(b.flash).toBe(0); expect(S.gust.hits![0].heavy).toBe(true); });
   it('闪现: the way held (none: the way faced), through enemies, never out of the room; a burst where it began', () => {
-    const go = (x: number, y: number): [number, number] => { until(free); steps(40); h().cds.blink = 0; h().mp = h().maxMp; h().face = 1; const a = [h().x, h().y]; way(x, y); press('blink'); steps(3); way(0); until(() => h().mt > 0.12); const d: [number, number] = [h().x - a[0], h().y - a[1]]; return [Math.round(d[0]), Math.round(d[1])]; };
+    const go = (x: number, y: number): [number, number] => { until(free); steps(40); h().cds.blink = 0; h().mp = h().maxMp; h().face = 1; const a = [h().x, h().y]; way(x, y); press('blink'); steps(3); way(0); until(() => h().mt > 0.15); const d: [number, number] = [h().x - a[0], h().y - a[1]]; return [Math.round(d[0]), Math.round(d[1])]; };
     h().y = 210; const e = post(80); expect(go(0, 0)).toEqual([120, 0]); expect(e.flash).toBe(0); const l = go(-1, 0); expect(Math.abs(l[0] + 120)).toBeLessThanOrEqual(2); expect(l[1]).toBe(0); // (a step's walk with it)
     h().y = 195; const d = go(0, 1); expect(d[0]).toBe(0); expect(Math.abs(d[1] - 40)).toBeLessThanOrEqual(2); h().y = 195; h().x = 400; const q = go(1, 1); expect(Math.abs(q[0] - 120)).toBeLessThanOrEqual(2); expect(Math.abs(q[1] - 40)).toBeLessThanOrEqual(2);
     h().x = 60; expect(go(-1, 0)[0]).toBeGreaterThan(-60); expect(h().x).toBeGreaterThanOrEqual(ROOM_EDGE); h().y = ROOM.bot - 5; go(0, 1); expect(h().y).toBeLessThanOrEqual(ROOM.bot);
     until(free); h().x = 400; clearPosts(); steps(60); const n = post(20), hp = n.flash; expect(hp).toBe(0); h().cds.blink = 0; h().mp = 100; press('blink'); until(() => n.flash > 0, 0.4); expect(runStats().moves.blink.dmg).toBeGreaterThan(0);
   });
+  it('闪现 goes off in every new run, the number of its cast the same as the last one\'s or not (playtest 247)', () => {
+    for (let i = 0; i < 3; i++) { startDojo('town', true); setClass('mage'); clearPosts(); steps(2); Object.assign(h(), { x: 300, y: 222, face: 1 }); h().mp = h().maxMp; const n = h().cast; press('blink'); steps(1); expect(h().cast).toBe(n + 1); until(() => h().mt > 0.15); expect(Math.round(h().x), `run ${i}`).toBe(420); }
+  });
   it('闪现 in the air too, at the height it was; 气浪 waits for the floor', () => {
-    press('jump'); steps(14); const z = h().z; press('gust'); steps(1); expect(h().state).toBe('jump'); press('blink'); steps(1); expect(h().mkey).toBe('blink'); until(() => h().mt > 0.12); expect(h().z).toBeCloseTo(z, -1); expect(h().z).toBeGreaterThan(20);
+    press('jump'); steps(14); const z = h().z; press('gust'); steps(1); expect(h().state).toBe('jump'); press('blink'); steps(1); expect(h().mkey).toBe('blink'); until(() => h().mt > 0.15); expect(h().z).toBeCloseTo(z, -1); expect(h().z).toBeGreaterThan(20);
   });
   it.each(['gust', 'blink'])('%s: its 霸体 and 无敌 in the data are what a blow finds, and what the info says; half as fast again too', (k) => {
     for (const cspd of [0, 0.5]) {

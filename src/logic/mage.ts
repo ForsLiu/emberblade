@@ -81,6 +81,8 @@ export function plungeLand(e: Hero): boolean {
 
 /** Where the 闪现 under way set off and how far it goes; the light left there bursts at `at`. */
 const B = { cast: -1, x: 0, y: 0, z: 0, dx: 0, dy: 0, face: 1, gone: 0, at: -Infinity, burst: false };
+/** A new run, 一键复位, another branch or class: no 闪现 under way (casts are counted from 0 again, so the last one's number may come back). */
+export function resetBlink(): void { B.cast = -1; }
 /** 闪现, each step of a move with `blink`: off the way held (none: the way faced), the height kept; then the burst where it began. */
 export function blinkStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.blink; if (!K) return;

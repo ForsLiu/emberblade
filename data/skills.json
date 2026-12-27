@@ -478,6 +478,6 @@
   "blink": {
     "name": "闪现", "desc": "朝按住的方向闪出一小段。", "school": "common", "cls": "mage", "cat": "other", "from": {"start": true}, "lv": 1, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.16], "mp": 25, "cd": 5, "dur": 0.26, "cancel": 0.18,
-    "blink": {"t": 0.04, "time": 0.05, "dist": 120, "deep": 40, "at": 0.1, "blast": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 60, "stun": 0.4, "stop": 0.03}}
+    "blink": {"t": 0.08, "time": 0.05, "dist": 120, "deep": 40, "at": 0.14, "blast": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 60, "stun": 0.4, "stop": 0.03}}
   }
 }
