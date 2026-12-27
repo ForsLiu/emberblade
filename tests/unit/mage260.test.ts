@@ -9,10 +9,11 @@ import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { fixSave } from '../../src/logic/gear';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
-import { heldShare, linesNow, linesOver, mpCap } from '../../src/logic/bond';
-import { spiritsOut, type Spirit } from '../../src/logic/spirits';
+import { heldShare, linesNow, linesOver, mpCap, snapNow } from '../../src/logic/bond';
+import { spiritsAgain, spiritsOut, type Spirit } from '../../src/logic/spirits';
 import { setCrystal } from '../../src/logic/crystal';
 import { inp, press } from '../../src/logic/input';
+import { blowsNow } from '../../src/logic/machines';
 import { heroPctCap, plainDmg } from '../../src/logic/damage';
 import { passiveInfo } from '../../src/logic/passiveInfo';
 import { overrideRandom } from '../../src/logic/rng';
@@ -68,6 +69,9 @@ describe('石魔像', () => {
     const b = foe(290, 222, 'boss'), m = foe(330), off = foe(470), q = call('stoneGolem'); Object.assign(q, { x: 420, next: 99 }); b.x = 280; m.x = 325; h().x = 300; b.foe = { act: true } as Mon['foe']; go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; const n = dealt('stoneGolem'); cast('trade'); until(() => !!q.fall, 0.3); expect(q.z).toBeGreaterThan(0); until(() => !q.fall, 0.4);
     expect(q.x).toBeCloseTo(300, 0); expect(q.z).toBe(0); expect(b.state).toBe('interrupted'); expect(dealt('stoneGolem') - n).toBe(plainDmg(ROCK.land!.mult!, 'mag', 0) * 2); expect(off.hp).toBe(off.maxHp); expect(m.hp).toBeLessThan(m.maxHp); expect(h().x).toBeCloseTo(420, 0);
   });
+  it('that drop is its own blow, not his hand\'s: no 雷鸟 counts it, the 精灵 stay on whom he fights', () => {
+    const b = foe(380, 222, 'boss'), m = foe(285), q = call('stoneGolem'), a = call('thunderbird'); Object.assign(q, { x: 440, next: 99 }); h().x = 300; poke(b); steps(60); m.x = 285; b.x = 380; const n = a.blows; cast('trade'); until(() => !!q.fall, 0.3); const c = blowsNow(); until(() => !q.fall, 0.4); expect(m.hp).toBeLessThan(m.maxHp); expect(blowsNow()).toBe(c); expect(a.blows - n).toBeLessThanOrEqual(3); steps(5); expect(a.target).toBe(b);
+  });
   it('never in a wall, wherever it is called or changed to; the hero walks through it', () => {
     for (const [x, f] of [[ROOM.w - 15, 1], [15, -1]] as const) { Object.assign(h(), { x, face: f }); const q = call('stoneGolem'); expect(q.x).toBeGreaterThanOrEqual(20); expect(q.x).toBeLessThanOrEqual(ROOM.w - 20); Object.assign(q, { x: 300 }); h().face = (x < 300 ? 1 : -1); cast('trade'); until(free, 1); steps(20); expect(q.x).toBeGreaterThanOrEqual(20); expect(q.x).toBeLessThanOrEqual(ROOM.w - 20); }
     Object.assign(h(), { x: 300, face: 1 }); W.ents = []; const q = call('stoneGolem'); inp.pad = { x: 1, y: 0, run: true }; steps(60); expect(h().x).toBeGreaterThan(q.x + 20);
@@ -91,8 +95,16 @@ describe('共鸣爆发', () => {
     const m = foe(345); for (const k of ['salamander', 'iceWolf', 'thunderbird', 'stoneGolem']) { setCrystal(3); call(k); } poke(m); steps(100); for (const q of spiritsOut()) Object.assign(q, { next: 60, act: null, due: false }); steps(10); const was = Object.fromEntries(['salamander', 'iceWolf', 'thunderbird', 'stoneGolem'].map((k) => [k, dealt(k)])); m.x = 345; m.hp = m.maxHp = 1; m.hp = m.maxHp = 1e6; cast('chord'); until(() => heard.includes('chord'), 0.4); steps(60);
     for (const [k, mult] of [['iceWolf', 0.55], ['stoneGolem', 1.4]] as const) expect(dealt(k) - was[k], k).toBe(plainDmg(mult * K.again, 'mag', 0)); for (const k of ['salamander', 'thunderbird']) expect(dealt(k), k).toBeGreaterThan(was[k]);
   });
+  it('× 1.5 to the number: a 火蜥蜴\'s fire, a 雷鸟\'s dive with its share of a boss\'s HP', () => {
+    const b = foe(350, 222, 'boss'); call('salamander'); poke(b); steps(60); W.D.status.burn.mult = 0; Object.assign(spiritsOut()[0], { next: 60, act: null, M: { ...spiritsOut()[0].M, hit: { ...spiritsOut()[0].M.hit, status: undefined } } }); steps(400); poke(b); steps(60); const s0 = dealt('salamander'); spiritsAgain(K.again, K.wait); steps(30); expect(dealt('salamander') - s0).toBe(plainDmg(S.salamander.spirit!.hit.mult! * K.again, 'mag', 0));
+    const q = call('thunderbird'); poke(b); steps(80); Object.assign(q, { next: 60, act: null, due: false }); const d0 = dealt('thunderbird'); spiritsAgain(K.again, K.wait); steps(20); expect(dealt('thunderbird') - d0).toBe(plainDmg(BIRD.hit.mult! * K.again, 'mag', 0) + Math.round(Math.round(heroPctCap('thunderbird')) * K.again));
+  });
   it('none by his side: it cannot be cast, nothing is paid', () => { expect(castable('chord')).toBe(false); const mp = h().mp; press('chord'); steps(3); expect(h().state).toBe('idle'); expect(h().mp).toBeGreaterThanOrEqual(mp); call('salamander'); expect(castable('chord')).toBe(true); });
-  it('a new room in the middle of it leaves no broken pieces and no error', () => { call('salamander'); cast('chord'); steps(13); setBranch('element'); steps(5); expect(linesNow()).toEqual([]); });
+  it('another branch in the middle of it: no line, no error', () => { call('salamander'); cast('chord'); steps(13); setBranch('element'); steps(5); expect(linesNow()).toEqual([]); });
+  it('a new room while the lines are gone: no pieces of the last one, whole in their time', () => {
+    endDojo(); Object.assign(save, newSave('mage'), { started: true, lv: 30, cleared: 5 }); fixSave(); setAttrs({}); game.dungeon = 0; startDojo('town', true); setHeroLv(30); setBranch('summon'); clearPosts(); steps(2); call('salamander'); cast('chord'); until(() => linesNow()[0].cut, 0.4); game.dojo = null; enterRoom(1); expect(snapNow().ways).toEqual([]); expect(linesNow()[0].cut).toBe(true); steps(100); expect(linesNow()[0].cut).toBe(false);
+  });
+  it('a slack line strikes nobody and does not fly to pieces', () => { const m = foe(400); call('salamander'); pin([580, 222]); Object.assign(spiritsOut()[0], { M: { ...spiritsOut()[0].M, reach: 1, stand: 0 } }); expect(linesNow()[0].slack).toBe(true); cast('chord'); until(() => heard.includes('chord'), 0.4); expect(m.hp).toBe(m.maxHp); expect(snapNow().ways).toEqual([]); });
 });
 
 describe('what is said of them, the bot, the save', () => {

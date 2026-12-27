@@ -105,7 +105,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -150,7 +150,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (t.kind === 'gargoyle') stoneChips(t as Mon);
   burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
-  if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
+  if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key, h.pctK); // 百分比掉血 (BACKLOG 68)
   if (fromHero && !extra && !post && t.kind !== 'hero' && !strikingNow()) shockHit(t as Mon, key); // 感电 (BACKLOG 252)
   if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)

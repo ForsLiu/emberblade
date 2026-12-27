@@ -53,9 +53,9 @@ export const transfer = (e: Mon, v: number, src: string): number => fixedHit(e, 
  * 百分比掉血 after a hit's direct damage (combat.hitTarget): `pct` of what `e` has left, capped on an elite or boss.
  * The hit that carried it decides about the kill.
  */
-export function pctHit(e: Mon, pct: number, src: string): void {
+export function pctHit(e: Mon, pct: number, src: string, k = 1): void {
   if (e.hp <= 0 && !endless(e)) return;
-  take(e, pctDmg(e.hp, pct, tierOf(e) === 'mob' ? null : heroPctCap(src)), 'pct', src, 'pct');
+  take(e, Math.round(pctDmg(e.hp, pct, tierOf(e) === 'mob' ? null : heroPctCap(src)) * k), 'pct', src, 'pct');
 }
 
 /**

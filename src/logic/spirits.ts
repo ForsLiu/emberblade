@@ -99,7 +99,7 @@ function reaches(q: Spirit, m: Mon): boolean {
   return q.M.leap ? gap(q, m) <= q.M.reach && dy <= q.M.deep : gap(q, m) <= q.M.reach * q.big - 6 && dy <= q.M.deep * q.big - 2;
 }
 /** One blow of `q`'s: the skill's own, several on one enemy in one number; a boss is not pushed about by it. */
-function strike(h: Hero, q: Spirit, m: Mon): void { const kb = m.kb, k = q.act?.k ?? 1, hit = k === 1 ? q.M.hit : { ...q.M.hit, mult: (q.M.hit.mult ?? 1) * k }; striking(() => mergedFrom(q.src, () => hitTarget(h, m, hit, q.x, q.src, q.cast))); m.kb = kb; }
+function strike(h: Hero, q: Spirit, m: Mon): void { const kb = m.kb, k = q.act?.k ?? 1, hit = k === 1 ? q.M.hit : { ...q.M.hit, mult: (q.M.hit.mult ?? 1) * k, pctK: k }; striking(() => mergedFrom(q.src, () => hitTarget(h, m, hit, q.x, q.src, q.cast))); m.kb = kb; }
 
 /** Each step of one that is striking. */
 function acting(q: Spirit, h: Hero, dt: number): void {
@@ -143,12 +143,11 @@ function stones(q: Spirit, r: number): void {
 export function spiritFalls(q: Spirit, cast: number): void { if (q.M.kind !== 'golem') return; q.x = clamp(q.x, WALL, ROOM.w - WALL); q.act = null; q.fall = { left: q.M.fall!, cast }; q.z = FALL_Z; }
 const FALL_Z = 34;
 function falling(q: Spirit, dt: number): void {
-  const F = q.fall!; F.left -= dt; q.z = Math.max(0, FALL_Z * (F.left / q.M.fall!)); if (F.left > 1e-9) return; q.z = 0; q.fall = null; q.next = Math.max(q.next, 0.6);
-  blast(q, q.M.land!, { big: q.big, src: q.src, cast: F.cast }); stones(q, q.M.land!.r * q.big); shake(6); sfx('golemSlam');
+  const F = q.fall!; F.left -= dt; q.z = Math.max(0, FALL_Z * (F.left / q.M.fall!)); if (F.left > 1e-9) return; q.z = 0; q.fall = null; q.next = Math.max(q.next, q.M.after!);
+  striking(() => blast(q, q.M.land!, { big: q.big, src: q.src, cast: F.cast })); /* its own, not his hand's: whom he fights stays whom he fights */ stones(q, q.M.land!.r * q.big); shake(6); sfx('golemSlam');
 }
 /** 共鸣爆发 (logic/bond.ts): every one strikes once more, now, × `k`; one with nobody in reach has a moment to get there. */
-export function spiritsAgain(k: number): void { for (const q of S.all) if (q.bound) q.again = { k, until: game.atime + AGAIN }; }
-const AGAIN = 1;
+export function spiritsAgain(k: number, wait: number): void { for (const q of S.all) if (q.bound) q.again = { k, until: game.atime + wait }; }
 /** Up to where it belongs over (or about) somebody. */
 function flutter(q: Spirit, m: Mon | null, dt: number): void { const to = (m ? m.h + m.z : 14) + q.M.high!; q.z += clamp(to - q.z, -260 * dt, 260 * dt); }
 /** Whom `q` strikes now, or null: a 石魔像 whoever is near while he fights at all, a 雷鸟 whom he fights once it owes a dive, the others whom he fights. */

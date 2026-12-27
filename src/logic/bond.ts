@@ -134,11 +134,11 @@ export const linesOver = (m: Pt & { w: number }, big = 1): number => {
 };
 /** Each step of 共鸣爆发: at `t` every line goes off, dark or not; each enemy once, harder for each further line over it; every 精灵 strikes again; then the lines are gone for `off` s. */
 export function chordMove(e: Hero, d: MoveSpec, t: number): void {
-  const K = d.chord; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const big = bigOf(e), key = e.mkey ?? 'other', all = linesNow(), { more, again, off: gone, t: _t, top, ...hit } = K;
+  const K = d.chord; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const big = bigOf(e), key = e.mkey ?? 'other', all = linesNow(), { more, again, wait, off: gone, t: _t, top, ...hit } = K;
   const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < top).map((m) => ({ m, n: linesOver(m, big) })).filter((q) => q.n > 0).sort((a, b) => Number(breakable(b.m)) - Number(breakable(a.m)));
   met.forEach(({ m, n }, i) => { const h: HitSpec = { ...hit, mult: hit.mult! + more * (n - 1), ...(i ? { stop: 0 } : {}) }; hitTarget(e, m, h, e.x, key, e.cast); burst(m.x, m.y, m.z + m.h * 0.5, 8 + n * 2, LEAF, 140, 0.35, 3); });
   strikeSpots((s) => linesOver(s, big) > 0, { heavy: K.heavy, cast: e.cast, key }); for (const L of all) if (!L.slack) for (let i = 1; i < L.on.length; i++) { const a = L.on[i - 1], b = L.on[i]; dbgPush(Math.min(a.x, b.x), Math.max(a.x, b.x), (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + L.half * big * bondCore()!.yScale, 0, top, 0, 0.12); }
-  Object.assign(S.snap, { at: game.atime, until: game.atime + gone, ways: all.map((L) => L.on.map((q) => ({ x: q.x, y: q.y }))) }); spiritsAgain(again); shake(met.length ? 5 : 3); sfx('chord');
+  Object.assign(S.snap, { at: game.atime, until: game.atime + gone, ways: all.filter((L) => !L.slack).map((L) => L.on.map((q) => ({ x: q.x, y: q.y }))) }); spiritsAgain(again, wait); shake(met.length ? 5 : 3); sfx('chord');
 }
 /** How long the line is seen drawn tight, s (the drawing). */
 export const TIGHT = 0.12 + STEP;
