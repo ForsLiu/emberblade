@@ -83,6 +83,7 @@ describe('the other lines of the table', () => {
     open('strike'); const m = foe(60); afflict(m, 'burn', 'fireball'); inp.held.atk = true; until(() => dealt('atk2') > 0, 2); expect(reacted()).toBe(0); expect(marksOn(m)).toContain('thunder'); if (!has(m, 'burn')) afflict(m, 'burn', 'fireball'); until(() => dealt('atk3') > 0, 2); inp.held.atk = false; steps(9); expect(b().reacts.overload).toBe(1);
     until(free); m.remove = true; steps(1); const by = foe(60), near = foe(85); afflict(by, 'burn', 'fireball'); until(() => { inp.held.atk = true; const l = W.projs.filter((p) => p.k === 'bolt'); by.hp = l.length && l.every((p) => p.src === 'atk3') ? 1 : 1e7; if (!by.dead && !has(by, 'burn')) afflict(by, 'burn', 'fireball'); return !!by.dead; }, 4); inp.held.atk = false; steps(9); expect(b().reacts.overload).toBe(2); expect(lost(near)).toBeGreaterThan(0);
   });
+  it('a 气浪 that fells its enemy sets off what was on it, onto the one beside it', () => { open('strike'); const m = foe(30), near = foe(85); afflict(m, 'burn', 'fireball'); m.hp = 1; cast('gust'); until(() => !!m.dead, 1); steps(9); expect(b().reacts.overload).toBe(1); expect(lost(near)).toBeGreaterThan(0); });
   it('without 元素轮转 a 大飞弹 only marks', () => { cast('strike'); until(free); const m = foe(60); afflict(m, 'burn', 'fireball'); inp.held.atk = true; until(() => dealt('atk3') > 0, 3); inp.held.atk = false; steps(5); expect(reacted()).toBe(0); });
   it('完美格挡: one of each colour at whoever struck, not at one nearer; a bullet\'s: none', () => {
     open(); foe(-50); const who = foe(120); const block = (by: object): void => { until(free); if (!save.bar.includes('guard')) save.bar[12] = 'guard'; h().cds.guard = 0; inp.held.guard = true; press('guard'); steps(1); expect(h().state).toBe('guard'); hitTarget(by as Mon, h(), { mult: 1, knock: 60, stun: 0.3 }, h().x + 100); inp.held.guard = false; };
@@ -122,7 +123,7 @@ describe('the bots, the words', () => {
     for (let i = 0; i < 3; i++) cast('strike'); until(free); for (const k in h().cds) h().cds[k] = 99; expect(magePick(h())).toBe('cycle'); until(() => orbsNow().length < 3, 9); expect(magePick(h())).toBeNull(); awakeNow()!.left = 4; expect(magePick(h())).toBe('cycle');
   });
   it('the skill page; the orbs on the HUD\'s word', () => {
-    const t = skillInfo('cycle')!.lines.map((l) => l.text); for (const s of ['每放一个元素技能，留一颗法球。', '换一种放，别的颜色的球都砸向附近的敌人。', '换着放，冷却只剩 50%。', '别的技能，照飞弹的颜色引爆。', '完美格挡时，三颗球砸向它。', '元素天灾：球越多，落得越久。', '觉醒里再按一次：解放「元素天灾」。']) expect(t).toContain(s); expect(t.some((s) => s.startsWith('法球：80%'))).toBe(true); expect(t.some((s) => s.startsWith('天灾：800% × 3 段'))).toBe(true);
+    const t = skillInfo('cycle')!.lines.map((l) => l.text); for (const s of ['每放一个元素技能，留一颗法球。', '换一种放，别的颜色的球都砸向附近的敌人。', '换着放，冷却只剩 50%。', '别的技能，照飞弹的颜色引爆。', '完美格挡时，三颗球砸向它。', '元素天灾：身边每 3 颗球，多落一波。', '觉醒里再按一次：解放「元素天灾」。']) expect(t).toContain(s); expect(t.some((s) => s.startsWith('法球：80%'))).toBe(true); expect(t.some((s) => s.startsWith('天灾：800% × 3 段'))).toBe(true);
     open(); expect(statusInfo({ id: 'dye' })!.lines).toHaveLength(2); cast('strike'); cast('strike'); expect(statusInfo({ id: 'dye' })!.lines.map((l) => l.text)).toContain('身边 2 颗法球，最先散的还剩 8 秒。'); expect(dyeNow()!.mark).toBe('thunder');
   });
 });

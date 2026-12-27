@@ -28,7 +28,7 @@ export interface Orb { mark: Mark; left: number; /** s since it was left */ t: n
 /** An orb on its way to `m`: from (`x`, `y`, `z`), there at `T`; below 0, `t` waits its turn. `id`: the cast its reactions count under, `cast`: the hero's move that sent it. */
 export interface Thrown { mark: Mark; m: Mon; x: number; y: number; z: number; t: number; T: number; id: number; cast: number; seed: number }
 /** A 元素天灾: `n` waves, `i` of them down; `t`: s since it was let loose (below 0: still in his hands). */
-export interface Storm { R: StormSpec; k: SkillKey; n: number; i: number; t: number; cast: number }
+export interface Storm { R: StormSpec; k: SkillKey; n: number; i: number; t: number; cast: number; /** where everyone stood whom the last wave struck, `top` their heads (the lightning) */ on: { x: number; y: number; top: number }[] }
 /** The colours of its waves, by turns. */
 const ORDER: readonly Mark[] = ['ice', 'thunder', 'fire'];
 export const waveMark = (i: number): Mark => ORDER[i % ORDER.length];
@@ -84,7 +84,7 @@ export function cycleGuard(by: Attacker): void {
 /** How many waves 元素天灾 comes to with `n` orbs about him. */
 export const stormWaves = (R: StormSpec, n = S.orbs.length): number => R.waves + Math.floor(n / R.per);
 /** The 解放 is pressed, its move `cast` has begun (logic/hero.ts): every orb goes into it. */
-export function stormCall(k: SkillKey, cast: number): void { const R = skillSpec(k)?.unleash?.storm; if (!R) return; S.storm = { R, k, n: stormWaves(R), i: 0, t: -1, cast }; S.orbs = []; }
+export function stormCall(k: SkillKey, cast: number): void { const R = skillSpec(k)?.unleash?.storm; if (!R) return; S.storm = { R, k, n: stormWaves(R), i: 0, t: -1, cast, on: [] }; S.orbs = []; }
 /** Each step of a move of his: his hands come down, it is loose. */
 export function stormMove(h: Hero): void { const q = S.storm; if (q && q.t < 0 && h.cast === q.cast && h.mt >= q.R.t) { q.t = 0; shake(3); sfx('storm'); } }
 /** When wave `i` strikes, s after it was let loose. */
@@ -92,6 +92,7 @@ export const waveAt = (q: Storm, i: number): number => q.R.fall + i * q.R.every;
 const onScreen = (x: number): boolean => x >= game.camX && x <= game.camX + VW;
 function wave(h: Hero, q: Storm, i: number): void {
   const k = waveMark(i), mark = { k, id: newId() }; shake(5); game.flashT = Math.max(game.flashT, k === 'thunder' ? 0.12 : 0.05); sfx(k === 'ice' ? 'hail' : k === 'thunder' ? 'strike' : 'boom');
+  q.on = W.ents.filter((m) => foe(m) && onScreen(m.x)).map((m) => ({ x: m.x, y: m.y, top: m.z + m.h }));
   mergedFrom('storm', () => { for (const m of [...W.ents]) if (foe(m) && onScreen(m.x)) hitTarget(h, m, { ...q.R.hit, status: PUT[k], mark }, h.x, q.k, q.cast); });
   if (game.choice) strikeSpots((s) => onScreen(s.x), { cast: q.cast, key: q.k });
 }
@@ -120,7 +121,7 @@ function fly(h: Hero, dt: number): void {
   const due = S.out.filter((o) => o.t >= o.T - 1e-9 && o.T > 0); S.out = S.out.filter((o) => o.T > 0 && o.t < o.T - 1e-9);
   for (const o of due) {
     const x0 = o.x, col = COL[o.mark]; if (!foe(o.m)) continue;
-    burst(o.m.x, o.m.y, o.m.z + o.m.h * 0.5, 5, col, 110, 0.28, 2);
+    burst(o.m.x, o.m.y, o.m.z + o.m.h * 0.5, 11, col, 150, 0.32, 3); W.parts.push({ t: 'ringfx', x: o.m.x, y: o.m.y, z: 0, r: 4, vr: 120, life: 0.16, max: 0.16, col });
     striking(() => mergedFrom('orbs', () => hitTarget(h, o.m, { ...C.hit, status: PUT[o.mark], mark: { k: o.mark, id: o.id } }, x0, S.state!.key, o.cast)));
   }
 }
@@ -133,6 +134,6 @@ const COL: Record<Mark, string> = { fire: '#ff8a2a', ice: '#bcd7ff', thunder: '#
 /** Looks only: the fx stream, so they never change a seeded run. */
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 /** Three colours well up out of the staff and round him. */
-function open(h: Hero): void { sfx('cycle'); dust(h.x, h.y, 6); MARKS.forEach((k, i) => { for (let j = 0; j < 9; j++) { const q = (j / 9 + i / 27) * Math.PI * 2; W.parts.push({ t: 'spark', x: h.x + Math.cos(q) * 12, y: h.y + Math.sin(q) * 4, z: h.z + 4 + i * 8, vx: Math.cos(q) * 45, vz: rnd(70, 170), life: 0.45, max: 0.45, size: j % 3 ? 2 : 3, col: COL[k], g: 160 }); } }); }
+function open(h: Hero): void { sfx('cycle'); dust(h.x, h.y, 6); MARKS.forEach((k, i) => { W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4 + i * 6, vr: 90, life: 0.3, max: 0.3, col: COL[k] }); for (let j = 0; j < 14; j++) { const q = (j / 14) * 2.2 + (i * Math.PI * 2) / 3; W.parts.push({ t: 'spark', x: h.x + Math.cos(q) * 16, y: h.y + Math.sin(q) * 5, z: h.z + 2 + j * 3, vx: -Math.sin(q) * 60, vz: rnd(60, 130), life: 0.55, max: 0.55, size: 4, col: COL[k], g: 120 }); } }); /* a strand of each, winding up */ }
 /** An orb's time is up. */
 function gone(h: Hero, o: Orb, i: number): void { const p = orbAt(i, S.orbs.length); burst(h.x + p.x, h.y + p.y, h.z + p.z, 3, COL[o.mark], 40, 0.25, 1); }

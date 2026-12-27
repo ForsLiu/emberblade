@@ -1,5 +1,5 @@
 // 元素轮转 and 元素天灾 (BACKLOG 262, docs/ART.md 魔法师的技能特效; the rules: logic/orbs.ts): orbs of three colours going round the hero, half of the way behind him; sent
-// out, comets with a tail; 元素天灾: the place a shade darker (under every warning and outline), big lumps of hail, a net of straw-yellow lightning, a rain of fire, one over
+// out, comets with a tail; 元素天灾: the place a shade darker (under every warning and outline), big lumps of hail, straw-yellow lightning on everybody's head, a rain of fire, one over
 // another. No outline: none of it is a state of an actor. No random number is asked for.
 import { LINGER, orbAt, orbsNow, stormNow, thrownAt, thrownNow, waveAt, waveMark, type Storm } from '../logic/orbs';
 import { MARKS, type Mark } from '../logic/reaction';
@@ -73,17 +73,23 @@ function fires(t: number, fall: number, s: number, a: number): void {
   }
   [FIRE_DK, MARK_COL.fire, LAMP, GOLD].forEach((c, k) => fill(L[k], c, k ? 0.95 : 0.7, a)); fill(lick, MARK_COL.fire, 0.95 * (1 - late * late), a); fill(heart, GOLD, 0.95 * (1 - late * late), a);
 }
-/** The net: strands from the top of the picture to the floor, tied to the next at each knot; all there at the stroke, then out. */
-function net(t: number, fall: number, s: number, a: number): void {
-  const u = (t - fall) / 0.26; if (u < -0.35 || u >= 1) return; const COLS = 7, ROWS = 6, at = (i: number, j: number): [number, number] => [((i + 0.5 + (hash(i * 7 + j, s) - 0.5) * 0.8) / COLS) * VW, (j / ROWS) * (ROOM.bot - 14) + (j && j < ROWS ? (hash(i + j * 11, s) - 0.5) * 22 : 0) + (j === ROWS ? hash(i, s + 5) * 24 - 12 : 0)];
-  const q = new Path2D(), low = u < 0 ? Math.max(1, Math.round(ROWS * (1 + u / 0.35) * 0.6)) : ROWS;
-  for (let i = 0; i < COLS; i++) { for (let j = 0; j < low; j++) { const [x0, y0] = at(i, j), [x1, y1] = at(i, j + 1), b = (hash(i + j, s + 9) - 0.5) * 20; q.moveTo(x0, y0); q.lineTo((x0 + x1) / 2 + b, (y0 + y1) / 2); q.lineTo(x1, y1); if (u >= 0 && i + 1 < COLS && (i + j) % 2) { const [x2, y2] = at(i + 1, j + 1), m = (hash(i, j + s) - 0.5) * 24; q.moveTo(x1, y1); q.lineTo((x1 + x2) / 2, (y1 + y2) / 2 + m); q.lineTo(x2, y2); } } }
-  const on = u < 0 ? 0.55 : (1 - u * u) * (Math.floor(u * 9) % 3 === 2 ? 0.6 : 1); g.lineJoin = 'miter'; for (const [w, c, f] of [[7, MARK_COL.thunder, 0.22], [2.5, MARK_COL.thunder, 0.95], [1, STAR, 1]] as const) { g.globalAlpha = a * f * on; g.strokeStyle = c; g.lineWidth = w; g.stroke(q); }
+/** The lightning: a forked bolt on the head of each it strikes, as 雷击's; thin broken ones between them, none of them closed. For a moment before, only feelers from the top. */
+function net(q: Storm, t: number, fall: number, s: number, a: number, cam: number, struck: boolean): void {
+  const u = (t - fall) / 0.24; if (u < -0.4 || u >= 1) return; const big = new Path2D(), thin = new Path2D();
+  const down = (p: Path2D, x1: number, y1: number, seed: number, far: number, w: number): void => {
+    const x0 = x1 + (hash(seed, s) - 0.5) * 70, n = 8, at: [number, number][] = []; for (let i = 0; i <= n * far; i++) at.push([x0 + ((x1 - x0) * i) / n + (i && i < n ? (hash(i, seed + s) - 0.5) * w : 0), (y1 * i) / n]);
+    at.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+    for (const i of [3, 5]) { const o = at[i], d = hash(i, seed + 4) < 0.5 ? -1 : 1; if (!o) continue; thin.moveTo(o[0], o[1]); thin.lineTo(o[0] + d * 11, o[1] + 9); thin.lineTo(o[0] + d * 9, o[1] + 17); thin.lineTo(o[0] + d * 22, o[1] + 29); }
+  };
+  for (let i = 0; i < 7; i++) down(thin, ((i + 0.2 + 0.6 * hash(i, s + 2)) / 7) * VW, ROOM.top + hash(i, s + 6) * (ROOM.bot - ROOM.top), i + 30, u < 0 ? 0.25 + 0.4 * (1 + u / 0.4) : i % 2 ? 1 : 0.65, 30);
+  if (struck) q.on.forEach((m, i) => { const x = m.x - cam; down(big, x, m.y - m.top, i, 1, 26); big.lineTo(x, m.y); for (const d of [-1, 1]) { thin.moveTo(x, m.y); thin.lineTo(x + d * 8, m.y + 2); thin.lineTo(x + d * 15, m.y - 1 + 3 * hash(i, 8)); } });
+  const on = u < 0 ? 0.5 : (1 - u * u) * (Math.floor(u * 8) % 3 === 2 ? 0.55 : 1); g.lineJoin = 'miter';
+  for (const [p, w, c, f] of [[big, 11, MARK_COL.thunder, 0.3], [thin, 1.5, MARK_COL.thunder, 0.7], [big, 5, MARK_COL.thunder, 1], [big, 2, STAR, 1]] as const) { g.globalAlpha = a * f * on; g.strokeStyle = c; g.lineWidth = w; g.stroke(p); }
 }
 /** What comes down, over everybody. */
-export function drawStorm(): void {
+export function drawStorm(cam: number): void {
   const q = stormNow(); if (!q || q.t < 0) return; const a = g.globalAlpha;
-  for (let i = 0; i < q.n; i++) { const t = q.t - (waveAt(q, i) - q.R.fall); if (t < -0.1 || t > q.R.fall + LINGER) continue; const k = waveMark(i), s = i * 13 + (q.cast % 50); (k === 'ice' ? hail : k === 'fire' ? fires : net)(t, q.R.fall, s, a); }
+  for (let i = 0; i < q.n; i++) { const t = q.t - (waveAt(q, i) - q.R.fall); if (t < -0.1 || t > q.R.fall + LINGER) continue; const k = waveMark(i), s = i * 13 + (q.cast % 50); if (k === 'thunder') net(q, t, q.R.fall, s, a, cam, q.i === i + 1); else (k === 'ice' ? hail : fires)(t, q.R.fall, s, a); }
   g.globalAlpha = a;
 }
 
