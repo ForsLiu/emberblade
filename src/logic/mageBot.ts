@@ -66,7 +66,8 @@ function elementPick(h: Hero): SkillKey | null | undefined {
   if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle', 'fireRain', 'iceWall'] as const;
   const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), front = (to: number): Mon[] => near.filter((e) => (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= to);
   if (ready(h, 'stormCloud') && (cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
-  if (ready(h, 'iceWall') && !wallsNow().length && (h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd) && front(S.iceWall.bot!.to).length) return 'iceWall';
+  const shot = W.projs.some((p) => (p.k === 'orb' || p.k === 'shot' || p.k === 'chain') && !p.dead && (p.x - h.x) * h.face > S.iceWall.wall!.ahead + S.iceWall.wall!.half * 2 && p.vx * h.face < 0); // something on its way it would stop
+  if (ready(h, 'iceWall') && !wallsNow().length && (shot || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd) && front(S.iceWall.bot!.to).length) return 'iceWall';
   const hits = (k: (typeof KS)[number]): Mon[] => {
     const s = S[k], A = s.wall, R = s.rain; if (A) return near.filter((e) => Math.abs(wallAt(h, A) - e.x) - e.w / 2 <= A.half);
     if (R) { const w = R.wide / 2, z = crowdSpot(h, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w, R.deep + R.r * R.yScale); return z.n >= s.bot!.crowd || z.big > 0 ? near.filter((e) => inEllipse({ x: z.x, y: z.y, rx: w - R.r / 2, ry: R.deep + R.r * R.yScale }, e.x, e.y)) : []; }

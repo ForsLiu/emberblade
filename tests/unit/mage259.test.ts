@@ -132,9 +132,9 @@ describe('words, the cores, the bot, the save', () => {
     (['reynard', 'cyrus', 'victor'] as const).forEach((x, i) => { expect(coreSkill(W.D.bosses[x], 'element', 'mage')).toBe(['iceWall', 'stormCloud', 'fireRain'][i]); expect(coreSkill(W.D.bosses[x], null, 'mage')).toBeNull(); });
     for (const [k, m] of [['iceWall', 'ice'], ['stormCloud', 'thunder'], ['fireRain', 'fire']] as const) { cast(k); until(() => dyeNow()!.mark === m, 0.6); }
   });
-  it('the bot: the cloud first and once; the wall when three come or it is hurt; the rain on two or more', () => {
+  it('the bot: the cloud first and once; the wall when three come, it is hurt or a bullet is on its way; the rain on two or more', () => {
     h().mp = 9999; const no = (...ks: string[]): void => { for (const k of ks) h().cds[k] = 99; }; for (const k in h().cds) h().cds[k] = 99; const yes = (k: string): void => { h().cds[k] = 0; }; foe(150); yes('stormCloud'); expect(magePick(h())).toBe('stormCloud'); no('stormCloud');
-    yes('iceWall'); expect(magePick(h())).not.toBe('iceWall'); h().hp = h().maxHp * 0.5; expect(magePick(h())).toBe('iceWall'); h().hp = h().maxHp; foe(170); no('iceWall'); yes('fireRain'); expect(magePick(h())).toBe('fireRain'); no('fireRain'); foe(190); yes('iceWall'); expect(magePick(h())).toBe('iceWall');
+    yes('iceWall'); expect(magePick(h())).not.toBe('iceWall'); const g = foe(200, 0, 'gunner'); g.cdir = -1; fireShot(g, DEFAULT_DATA.monsters.gunner.attacks.shot); g.remove = true; steps(1); expect(magePick(h())).toBe('iceWall'); W.projs = []; no('iceWall'); for (const k in h().cds) h().cds[k] = 99; yes('iceWall'); expect(magePick(h())).not.toBe('iceWall'); h().hp = h().maxHp * 0.5; expect(magePick(h())).toBe('iceWall'); h().hp = h().maxHp; foe(170); no('iceWall'); yes('fireRain'); expect(magePick(h())).toBe('fireRain'); no('fireRain'); foe(190); yes('iceWall'); expect(magePick(h())).toBe('iceWall');
   });
   it('versions 28 → 29 change nothing else', () => { const s = { cls: 'mage', lv: 30, bar: ['gust'], fresh: [] }; expect(upgrade({ v: 28, slots: [s] }, 28)).toMatchObject({ slots: [s] }); });
 });
