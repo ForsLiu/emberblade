@@ -57,7 +57,8 @@ describe('setting names in data/', () => {
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
     expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls === 'gunner').map((s) => s.name)).toEqual(['上踢', '散弹', '手雷', '快枪', '回旋踢射', '滞空射击', '加农炮', '发条兵', '火焰喷射器', '哨戒炮台', '排热冲击', '齐射', '换弹', '加特林', '迫击炮', '星光炮', '旋翼蜂', '铁卫', '超载', '枪舞', '双枪连射', '致命一枪', '天降重装', '总动员', '双弹舱']); // BACKLOG 202, 204, 205, 207–209, 214–217
-    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls !== 'gunner').map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
+    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls === 'mage').map((s) => s.name)).toEqual(['气浪', '闪现']); // BACKLOG 247
+    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls !== 'gunner' && s.cls !== 'mage').map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像', '夜蝠', '石像鬼', '晨曦卫兵', '星塔傀儡', '时之残影', '审判官', '夜魇', '晶甲虫', '墨影']); // M6: 墨影 (BACKLOG 162); M4 (BACKLOG 106, 108, 110, 118): docs/ART.md 小怪, SPEC M4 敌人总表
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁', '你的影子']); // 你的影子 (BACKLOG 164), 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111), 赛琳娜 (BACKLOG 118), 奥古斯丁 (BACKLOG 119)
     expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([
@@ -302,8 +303,15 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
 
   it('the M8 words are each written in “M8 用的文案” (placeholders aside, BACKLOG 202)', () => {
     const from = story.indexOf('## M8 用的文案'), m8 = story.slice(from, story.indexOf('\n## ', from + 5)); expect(from).toBeGreaterThan(0);
-    const all = ['byCls', 'tip.cats.gun', 'tip.parts.bullet', 'tip.parts.close', 'tip.slideBack', 'tip.closeHeavy', 'passive.lines.过热', 'hudLocked', 'tip.parts.vent', 'tip.heatShot', 'tip.heatDone', 'tip.ventHot', 'tip.ventZero', 'tip.ventLocked'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
+    const all = ['byCls.gunner', 'tip.cats.gun', 'tip.parts.bullet', 'tip.parts.close', 'tip.slideBack', 'tip.closeHeavy', 'passive.lines.过热', 'hudLocked', 'tip.parts.vent', 'tip.heatShot', 'tip.heatDone', 'tip.ventHot', 'tip.ventZero', 'tip.ventLocked'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
     expect(all.length).toBeGreaterThan(9); expect(all.filter(([, f]) => !m8.includes(f)).map(([p, f]) => `${p}: ${f}`)).toEqual([]);
+  });
+
+  it('the M9 words are each written in “M9 用的文案” (placeholders aside, BACKLOG 247)', () => {
+    const from = story.indexOf('## M9 用的文案'), m9 = story.slice(from); expect(from).toBeGreaterThan(0);
+    const all = ['byCls.mage', 'status.crystal', 'tip.cats.arcane', 'tip.blinkThrough', 'tip.blinkBurst'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
+    const words = [...all, ...Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls === 'mage').flatMap(([k, s]) => [[k, s.name], [k, s.desc]] as [string, string][]), ...(['atk1', 'atk2', 'atk3', 'dash', 'air'] as const).map((k): [string, string] => [k, DEFAULT_DATA.moves.mage[k].name])];
+    expect(words.length).toBeGreaterThan(20); expect(words.filter(([, f]) => !m9.includes(f)).map(([p, f]) => `${p}: ${f}`)).toEqual([]);
   });
 
   it('the M5.5 words are each written in “M5.5 用的文案”, or in “百星井补的几句” of “M6 用的文案” (placeholders aside, BACKLOG 159, 161b)', () => {

@@ -37,6 +37,7 @@ import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, 
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 import { bladeBlood } from './swordMarks';
 import { emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
+import { drawBlinking, drawShield, drawStaff, staffLight } from './mage';
 export { kneelPose, type Pose } from './heroPose';
 
 type Blade = 'jagged' | 'rune' | 'saint' | null;
@@ -44,14 +45,14 @@ type Blade = 'jagged' | 'rune' | 'saint' | null;
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
-/** What each class has in hand: a 魔法师 nothing until there are 法杖 (BACKLOG 247, 248). */
-const ARMS: Record<string, 'sword' | 'gun' | 'none'> = { swordsman: 'sword', gunner: 'gun', mage: 'none' };
+/** What each class has in hand. */
+const ARMS: Record<string, 'sword' | 'gun' | 'staff'> = { swordsman: 'sword', gunner: 'gun', mage: 'staff' };
 /** 你的影子's long gun this time (HeroLook `rifle`). */
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { inkRifle(rifle); return; }
-  const arms = perClass(ARMS); if (arms === 'none') return;
+  const arms = perClass(ARMS); if (arms === 'staff') { drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -91,6 +92,7 @@ export interface HeroLook {
 export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook, bare = false): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
+  if (!as && h === W.hero && drawBlinking(h, sx, sy)) return; // 闪现 (BACKLOG 247)
   rifle = as?.rifle ?? 0;
   const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', look: Look = lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
@@ -118,7 +120,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
   if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
-  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (cut && !as) bladeBlood(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
+  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (hero && perClass(ARMS) === 'staff') staffLight(); if (cut && !as) bladeBlood(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
   const free = (p.drop ?? 0) > 0 || !!p.home; // fallen for good, the sword lies by the hand; 太刀 home in its sheath
   if (cut?.behind && !p.ball) glow();
   g.restore();
@@ -181,6 +183,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
+  if (hero && !as && !p.ball) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

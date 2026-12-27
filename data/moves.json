@@ -83,5 +83,23 @@
         { "t": 0.22, "box": [-4, 96, 16, -40, 36], "mult": 0.55, "knock": 25, "lift": 60, "stun": 0.3, "gun": true }
       ] },
     "reload": { "name": "装弹", "ways": [], "dur": 0.65, "cancel": 0, "walk": 0.6 }
+  },
+  "mage": {
+    "moveAtk": 0.6, "keep": 0.5, "aim": [220, 60],
+    "crystal": { "n": 3, "mp": 5, "cast": 0.5, "guard": 0.5 },
+    "bot": { "far": 200, "stand": 60, "big": 80, "row": 40, "line": 10, "prop": 60, "slip": 0.65, "lead": 0.1, "still": 0.4, "wall": 90, "jump": 0.006 },
+    "atk1": { "name": "飞弹", "type": "mag", "ways": ["direct"], "dur": 0.32, "cancel": 0.18,
+      "bolts": [{ "t": 0.08, "speed": 340, "life": 0.65, "turn": 360, "r": 5, "depth": 12, "top": 60, "mult": 0.5, "knock": 15, "stun": 0.26 }] },
+    "atk2": { "name": "双飞弹", "type": "mag", "ways": ["direct"], "dur": 0.34, "cancel": 0.2,
+      "bolts": [
+        { "t": 0.08, "speed": 340, "life": 0.65, "turn": 360, "side": -35, "r": 5, "depth": 12, "top": 60, "mult": 0.27, "knock": 15, "stun": 0.26 },
+        { "t": 0.13, "speed": 340, "life": 0.65, "turn": 360, "side": 35, "r": 5, "depth": 12, "top": 60, "mult": 0.27, "knock": 15, "stun": 0.26 }
+      ] },
+    "atk3": { "name": "大飞弹", "type": "mag", "ways": ["direct"], "dur": 0.54, "cancel": 0.38,
+      "bolts": [{ "t": 0.2, "speed": 220, "life": 1.3, "turn": 140, "r": 12, "depth": 14, "top": 60, "mult": 1.3, "knock": 120, "stun": 0.45, "stop": 0.09, "heavy": true }] },
+    "dash": { "name": "杖扫", "type": "mag", "ways": ["direct"], "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250],
+      "hits": [{ "t": 0.1, "box": [0, 44, 16, 0, 30], "mult": 1.2, "knock": 60, "lift": 160, "stun": 0.45 }] },
+    "air": { "name": "坠地", "type": "mag", "ways": ["direct"], "dur": 0.4, "cancel": 0.4,
+      "plunge": { "speed": 420, "blast": { "r": 48, "yScale": 0.35, "top": 40, "mult": 1.3, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.05 } } }
   }
 }

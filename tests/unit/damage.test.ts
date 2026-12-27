@@ -120,11 +120,12 @@ describe('monster hits on the hero', () => {
 
 describe('data', () => {
   it('every move and skill that deals damage says physical or magic; 夜雾, 调音光束 and 共鸣环 are magic', () => {
-    const D = DEFAULT_DATA, dmg = (m: { hits?: unknown; multi?: unknown; wave?: unknown; slam?: unknown; shots?: unknown }) => !!(m.hits || m.multi || m.wave || m.slam || m.shots);
-    const { gunner, ...ours } = D.moves, { mag: _m, moveAtk: _w, keep: _k, near: _n, bot: _b, active: _a, low: _l, follow: _f, ...gun } = gunner; expect(Object.keys(gun)).toHaveLength(7); // the 枪手's own moves (BACKLOG 202)
+    const D = DEFAULT_DATA, dmg = (m: { hits?: unknown; multi?: unknown; wave?: unknown; slam?: unknown; shots?: unknown; bolts?: unknown; plunge?: unknown }) => !!(m.hits || m.multi || m.wave || m.slam || m.shots || m.bolts || m.plunge);
+    const { gunner, mage, ...ours } = D.moves, { moveAtk: _mw, keep: _mk, aim: _ma, crystal: _mc, bot: _mb, ...wand } = mage, { mag: _m, moveAtk: _w, keep: _k, near: _n, bot: _b, active: _a, low: _l, follow: _f, ...gun } = gunner; expect(Object.keys(gun)).toHaveLength(7); // the 枪手's own moves (BACKLOG 202)
     for (const [k, m] of [...Object.entries(ours), ...Object.entries(gun)]) if (dmg(m)) expect(m.type, k).toBe('phys');
+    expect(Object.keys(wand)).toHaveLength(5); for (const [k, m] of Object.entries(wand)) { expect(dmg(m), k).toBe(true); expect(m.type, k).toBe('mag'); } // the 魔法师's (BACKLOG 247)
     // a skill that hurts nobody (降灵, BACKLOG 91: `ways` empty) writes no type (SPEC M3.6 数据改动)
-    for (const [k, m] of Object.entries(D.skills)) expect(m.type, k).toBe(m.ways.length ? 'phys' : undefined);
+    for (const [k, m] of Object.entries(D.skills)) expect(m.type, k).toBe(!m.ways.length ? undefined : m.cls === 'mage' ? 'mag' : 'phys');
     const mags = Object.entries(D.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, a]) => a.mag).map(([k]) => `${b}.${k}`));
     expect(mags.sort()).toEqual(['augustine.dawn', 'augustine.pluck', 'augustine.rays', 'cyrus.orb', 'cyrus.ring', 'harold.beam', 'harold.ring', 'hawk.fog', 'reynard.lamp', 'selene.breath', 'shadow.tide', 'victor.burst']); // 圣灯照路, 星弹, 星环, 罪匣开, 龙息, 晨光, 摘星, 晨曦 (SPEC M4 敌人总表), 夜潮 (SPEC M6)
   });

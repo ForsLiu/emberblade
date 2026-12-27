@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks, newSave, save, W } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
-import { endDojo, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { STEP } from '../../src/logic/consts';
 import { inp, press } from '../../src/logic/input';
@@ -49,7 +49,7 @@ const ON: Record<StatusId, () => void> = {
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
-  mag: () => fresh('cannon'),
+  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); },
   ammo: () => fresh('pistol'),
   heat: () => { fresh('cannon'); setHeat(60); },
   machines: () => { fresh('clock'); cast('turret'); cast('turret'); },

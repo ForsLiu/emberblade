@@ -300,6 +300,34 @@
     ] },
     "pop": { "gap": 0.06, "parts": [
       {"noise": [0.09, 900, 260, 0.16], "filter": "lowpass", "q": 1, "at": 0}
+    ] },
+    "bolt": { "gap": 0.05, "parts": [
+      {"tone": [1320, 1480, 0.1, 0.09], "wave": "sine", "at": 0}, {"tone": [2640, 2900, 0.06, 0.03], "wave": "sine", "at": 0.01}
+    ] },
+    "bolt2": { "gap": 0.05, "parts": [
+      {"tone": [1398, 1568, 0.1, 0.09], "wave": "sine", "at": 0}, {"tone": [2796, 3070, 0.06, 0.03], "wave": "sine", "at": 0.01}
+    ] },
+    "boltBig": { "gap": 0.05, "parts": [
+      {"tone": [262, 294, 0.22, 0.16], "wave": "triangle", "at": 0}, {"tone": [294, 880, 0.3, 0.07], "wave": "sine", "at": 0.12}
+    ] },
+    "crystal": { "gap": 0.04, "scale": [1, 1.25, 1.5], "parts": [
+      {"tone": [1047, 1047, 0.16, 0.07], "wave": "sine", "at": 0}
+    ] },
+    "crystalFull": { "gap": 0.1, "parts": [
+      {"tone": [1047, 1047, 0.4, 0.07], "wave": "sine", "at": 0}, {"tone": [1319, 1319, 0.42, 0.06], "wave": "sine", "at": 0.02}, {"tone": [1568, 1568, 0.46, 0.06], "wave": "sine", "at": 0.04}
+    ] },
+    "graze": { "gap": 0.1, "parts": [
+      {"noise": [0.14, 500, 3600, 0.16], "filter": "bandpass", "q": 1.4, "at": 0},
+      {"tone": [1047, 1047, 0.4, 0.07], "wave": "sine", "at": 0.12}, {"tone": [1319, 1319, 0.42, 0.06], "wave": "sine", "at": 0.14}, {"tone": [1568, 1568, 0.46, 0.06], "wave": "sine", "at": 0.16}
+    ] },
+    "glass": { "gap": 0.1, "parts": [
+      {"noise": [0.08, 6200, 3800, 0.2], "filter": "highpass", "q": 0.8, "at": 0}, {"tone": [3100, 2500, 0.09, 0.06], "wave": "sine", "at": 0.02}, {"tone": [2350, 1900, 0.12, 0.05], "wave": "sine", "at": 0.05}, {"noise": [0.16, 5200, 3000, 0.07], "filter": "bandpass", "q": 5, "at": 0.06}
+    ] },
+    "gust": { "gap": 0.1, "parts": [
+      {"noise": [0.34, 240, 1500, 0.34], "filter": "bandpass", "q": 0.9, "at": 0}, {"tone": [150, 60, 0.12, 0.2], "wave": "triangle", "at": 0}
+    ] },
+    "blink": { "gap": 0.1, "parts": [
+      {"noise": [0.1, 4200, 900, 0.18], "filter": "bandpass", "q": 1.6, "at": 0}, {"tone": [1760, 660, 0.1, 0.07], "wave": "sine", "at": 0}
     ] }
   }
 }

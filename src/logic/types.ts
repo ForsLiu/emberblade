@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -188,7 +188,9 @@ export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; 
 export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number; z: number; x0: number; z0: number; land: number; face: number; t: number; L: LobSpec; cast: number; src: string; big: number; down: boolean; dead?: boolean; /** 巡夜者 5 件's (BACKLOG 211): no more out of it, no bullet sets it off */ small?: true }
 /** One of 迫击炮's shells (BACKLOG 214, logic/barrage.ts), the `i`th: out of the tube at (x0, y0), down on (x, y) after `T` s. 天降重装's too (BACKLOG 218): `drop`, a bomb of 地毯轰炸, straight down out of the sky (`big` the last); `at`: the shoulder gun's, over in an arc from `z0` px up at whoever it was sent after. */
 export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BlastSpec; cast: number; src: string; big: number; dead?: boolean; drop?: 'small' | 'big'; at?: Mon; z0?: number; /** 炮匠 3 件's (BACKLOG 221): hopping on in a low arc */ skip?: true }
-export type Proj = MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
+export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; was: [number, number, number][]; dead?: boolean }
+export type Proj = BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

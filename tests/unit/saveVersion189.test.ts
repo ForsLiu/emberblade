@@ -132,3 +132,9 @@ describe('version 2 → 3: M1\'s own ending is not 第一章结尾 (BACKLOG 199)
   });
   it('the saves of the milestones after it keep theirs', () => { for (const f of ['M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6', 'v1']) { store = {}; Object.assign(store, FIX(f)); loadSave(); expect(save.finished, f).toBe(true); } });
 });
+
+it('v1.1.0\'s own (version 20): the 枪手, the 剑士 and the four pieces in 公会仓库 are all still there (BACKLOG 247)', () => {
+  const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v20.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave();
+  expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], null, null, null, null]);
+  expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(4); expect(roster.data.slots.map((s) => s?.bar)).toEqual(was.slots.map((s: { bar: unknown } | null) => s?.bar));
+});

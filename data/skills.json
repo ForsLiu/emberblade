@@ -469,5 +469,15 @@
     "unleash": {"name": "弹雨", "abbr": "弹雨", "dur": 2.16, "armor": [0, 2.16], "inv": [0, 0.2], "rain": {
       "from": 0.2, "every": 0.12, "rounds": 12, "per": 2, "z": 124, "fall": 0.16, "last": 0.06, "hit": {"mult": 3.8, "knock": 4, "stun": 0.3, "stop": 0, "flash": 0.04}}},
     "bot": {"near": 200, "crowd": 3, "kinds": 5, "left": 5}
+  },
+  "gust": {
+    "name": "气浪", "desc": "把身前的敌人掀上天。", "school": "common", "cls": "mage", "cat": "arcane", "from": {"start": true}, "lv": 1, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 20, "cd": 3.5, "dur": 0.46, "cancel": 0.28,
+    "hits": [{"t": 0.1, "box": [-8, 52, 22, 0, 48], "mult": 1.6, "knock": 40, "lift": 310, "stun": 0.6, "stop": 0.07, "heavy": true}], "bot": {"reach": 44}
+  },
+  "blink": {
+    "name": "闪现", "desc": "朝按住的方向闪出一小段。", "school": "common", "cls": "mage", "cat": "other", "from": {"start": true}, "lv": 1, "type": "mag", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.16], "mp": 25, "cd": 5, "dur": 0.26, "cancel": 0.18,
+    "blink": {"t": 0.08, "time": 0.05, "dist": 120, "deep": 40, "at": 0.14, "blast": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 60, "stun": 0.4, "stop": 0.03}}
   }
 }

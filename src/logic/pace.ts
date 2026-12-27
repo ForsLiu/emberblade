@@ -10,6 +10,7 @@ import { frenzySpd } from './frenzy';
 import { possessAspd } from './possess';
 import { firstSpd } from './saintGear';
 import { suitMs } from './exosuit';
+import { crystalCast } from './crystal';
 import type { Box, MoveSpec, WaveSpec } from './data';
 
 /** The attack chain (剑圣's swords swap the data, not the key): attack speed runs the whole move. */
@@ -26,12 +27,13 @@ export interface Speeds { aspd: number; cspd: number; ms: number }
 export function heroSpeeds(key?: string | null): Speeds {
   const s = heroStats(), r = takesPassives(key) ? rageSpd() : 0, f = frenzySpd(); // 暴走 (BACKLOG 90): a buff, every move takes it
   // 降灵's 炎 (BACKLOG 91): attack speed, a buff too; 白冠 2 件 (BACKLOG 137): the next move after 换剑, both speeds
-  const q = firstSpd();
-  return { aspd: Math.max(0, s.aspd + r + f.aspd + possessAspd() + q), cspd: Math.max(0, s.cspd + r + f.cspd + q), ms: Math.max(0, s.ms + f.ms + suitMs()) };
+  // 水晶 full (BACKLOG 247): what comes before the blow in half the time, on top of the speed
+  const q = firstSpd(), k = crystalCast(key), cspd = Math.max(0, s.cspd + r + f.cspd + q);
+  return { aspd: Math.max(0, s.aspd + r + f.aspd + possessAspd() + q), cspd: k === 1 ? cspd : (1 + cspd) / k - 1, ms: Math.max(0, s.ms + f.ms + suitMs()) };
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
-type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
+type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; blink?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
 
 /**
  * 出手: the first moment a skill strikes or takes effect (the earliest of hits, multi-hit start, wave, circle, cut,
@@ -39,7 +41,7 @@ type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?
  */
 export function castAt(d: Timed): number {
   if (d.hop) return 0;
-  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
   const ok = ts.filter((t): t is number => t !== undefined);
   return ok.length ? Math.min(...ok) : 0;
 }

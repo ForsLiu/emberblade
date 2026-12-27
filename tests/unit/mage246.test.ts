@@ -86,18 +86,16 @@ describe('法杖 and 魔法攻击', () => {
   });
 });
 
-describe('the 魔法师, an empty shell', () => {
-  it('in the 修炼场: empty hands, its own numbers, 格挡 only; it stands, walks, runs, jumps and rolls, 普攻 does nothing; the 剑士 gets his sword back', () => {
+describe('the 魔法师 with no 师父', () => {
+  it('in the 修炼场: no weapon yet, its own numbers, 格挡 and its two skills; it stands, walks, runs, jumps and rolls; the 剑士 gets his sword back', () => {
     startShell(); const h = W.hero!, st = heroStats();
     expect([save.cls, save.branch, wornEquip('weapon')]).toEqual(['mage', null, null]); expect([st.patk, st.matk, st.int]).toEqual([0, 0, 20]);
-    expect(learnedSkills()).toEqual(['guard']); expect(save.bar.filter(Boolean)).toEqual(['guard']);
+    expect(learnedSkills()).toEqual(['guard', 'gust', 'blink']); expect(save.bar.filter(Boolean)).toEqual(['guard', 'gust', 'blink']); // 247
     run(0.5); expect(h.state).toBe('idle');
     const x = h.x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h.state).toBe('walk'); expect(h.x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h.state).toBe('run');
-    press('atk'); run(0.1); expect(h.state).toBe('run'); expect(h.mkey).toBeNull(); inp.pad = null; run(0.1);
-    inp.held.atk = true; run(0.3); expect([h.state, h.mkey]).toEqual(['idle', null]); inp.held.atk = false;
-    press('jump'); run(0.2); press('atk'); run(0.05); expect([h.state, h.mkey]).toEqual(['jump', null]); run(1.5);
+    inp.pad = null; run(0.1); press('jump'); run(0.2); expect([h.state, h.mkey]).toEqual(['jump', null]); run(1.5); // (普攻: mage247.test.ts)
     press('roll'); run(0.1); expect(h.mkey).toBe('roll'); run(1); press('back'); run(0.05); expect(h.mkey).toBe('back'); run(1.5);
-    expect(branchPick(h)).toBeNull(); expect(skillInfo('guard')).not.toBeNull();
+    expect(branchPick(h)).toBe('gust'); expect(skillInfo('guard')).not.toBeNull();
     setClass(SWORD); expect(wornEquip('weapon')).toMatchObject({ cls: SWORD }); press('atk'); run(0.05); expect(h.mkey).toBe('atk1');
   });
   it('its bots walk the 修炼场 without an error; a boss that copies the hero has nothing of the 剑士\'s to copy', () => {
