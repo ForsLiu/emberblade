@@ -1,5 +1,5 @@
-// How a 枪手's many small blows land (BACKLOG 242; combat.hitTarget asks; heroClass.ts `small`). Any other class: nothing here changes anything.
-// - a follow-up (a machine's, a set's, 史诗's or 残光's, a 觉醒技's: neither a 重击 nor a launch) never undoes what the hero's own hand
+// How a 枪手's many small blows land (BACKLOG 242; combat.hitTarget asks; heroClass.ts `soft`, `small`), and a 魔法师's 精灵's (BACKLOG 250: the first only). The 剑士: nothing here changes anything.
+// - a follow-up (a machine's, a 精灵's, a set's, 史诗's or 残光's, a 觉醒技's: neither a 重击 nor a launch) never undoes what the hero's own hand
 //   did: it neither shortens the stagger an enemy is in nor presses down one going up;
 // - a blow that flashes for less than a frame or two (`flash` in the data: 加特林, 枪舞, 双枪连射, 电弧, 弹雨) flashes white as any other, but
 //   one enemy at most every data/view.json `flashGap` s: more often, a boss would be white half the time and its weak spot lost.
@@ -12,7 +12,7 @@ import type { Actor } from './types';
 /** The flash of any plain hit, s. */
 const FLASH = 0.1;
 /** Is this blow with skill `key` a follow-up that keeps what the hero did (`extra`: 跟出来的)? */
-export const softHit = (h: HitSpec, key: string, extra: boolean): boolean => traits().small && !h.heavy && !h.lift && (extra || strikingNow() || !!W.D.skills[key]?.awaken);
+export const softHit = (h: HitSpec, key: string, extra: boolean): boolean => traits().soft && !h.heavy && !h.lift && (extra || strikingNow() || !!W.D.skills[key]?.awaken);
 
 /** When each enemy last flashed, game time. */
 const flashed = new WeakMap<Actor, number>();

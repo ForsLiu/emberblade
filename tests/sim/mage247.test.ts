@@ -67,7 +67,7 @@ describe('the bots', () => {
   it.each(['walk', 'fast'] as const)('%s: 普攻 and 气浪 on a pack, the crystal full again and again, some of it paid for', (style) => {
     run(4); foes(430, 470, 520); setBot(true, style); step(60 * 40); const s = runStats(), uses = (k: string): number => s.moves[k]?.uses ?? 0;
     for (const k of ['atk1', 'atk2', 'atk3', 'gust']) expect(uses(k), k).toBeGreaterThan(0); expect(s.branch.crystals).toBeGreaterThan(3); expect(s.branch.freeCasts).toBeGreaterThan(2); expect(s.dmgDealt).toBeGreaterThan(1000);
-    if (style === 'walk') { expect(s.branch.grazes).toBeGreaterThan(3); expect(s.branch.still / s.branch.fightT).toBeLessThan(0.5); } // no turret
+    if (style === 'walk') { let n = s.branch.grazes; for (const seed of [5, 6]) { run(seed); foes(430, 470, 520); setBot(true, style); step(60 * 40); n += runStats().branch.grazes; } expect(n / 3).toBeGreaterThan(3); /* over three runs: one alone has 2 to 7, by luck (BACKLOG 250) */ expect(s.branch.still / s.branch.fightT).toBeLessThan(0.5); } // no turret
   });
   it('walking, before a boss: through its blows, and a heavy one of its own when the weak spot is lit', () => {
     run(5); const e = makeMon('boss', 560, 222, 'hawk'); e.state = 'idle'; e.inv = 0; e.hp = e.maxHp = 2e6; e.lv = 1; W.ents.push(e); game.boss = e; setBot(true, 'walk'); step(60 * 60);

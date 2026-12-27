@@ -349,6 +349,24 @@
     ] },
     "slitOpen": { "gap": 0.1, "parts": [
       {"noise": [0.12, 5200, 1400, 0.24], "filter": "bandpass", "q": 1.2, "at": 0}, {"tone": [1480, 370, 0.14, 0.09], "wave": "sine", "at": 0}
+    ] },
+    "fireball": { "gap": 0.1, "parts": [
+      {"noise": [0.34, 240, 900, 0.34], "filter": "bandpass", "q": 0.8, "at": 0}, {"tone": [98, 147, 0.3, 0.14], "wave": "triangle", "at": 0.02}
+    ] },
+    "icicle": { "gap": 0.1, "parts": [
+      {"tone": [2093, 2093, 0.07, 0.08], "wave": "triangle", "at": 0}, {"tone": [2489, 2489, 0.07, 0.08], "wave": "triangle", "at": 0.05}, {"tone": [2960, 2960, 0.09, 0.08], "wave": "triangle", "at": 0.1}
+    ] },
+    "lizard": { "gap": 0.2, "parts": [
+      {"tone": [330, 520, 0.08, 0.12], "wave": "square", "at": 0}, {"tone": [520, 300, 0.1, 0.1], "wave": "square", "at": 0.09}
+    ] },
+    "wolf": { "gap": 0.2, "parts": [
+      {"tone": [440, 760, 0.12, 0.14], "wave": "triangle", "at": 0}, {"tone": [760, 620, 0.22, 0.12], "wave": "triangle", "at": 0.12}
+    ] },
+    "spit": { "gap": 0.1, "parts": [
+      {"noise": [0.16, 700, 1300, 0.12], "filter": "bandpass", "q": 0.8, "at": 0}
+    ] },
+    "bite": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 2600, 1200, 0.16], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [1760, 1320, 0.06, 0.05], "wave": "triangle", "at": 0.01}
     ] }
   }
 }

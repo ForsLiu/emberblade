@@ -35,8 +35,8 @@ export const otherBranchSkill = (k: string, b: BranchId | null = save.branch): b
 /** The current branch's data, or null before changing class. */
 export const branchData = (): BranchData | null => (save.branch ? W.D.branches[save.branch] ?? null : null);
 
-/** What a school is called: its branch's name; 通用 for everyone's; 奇术师's skills are learned before that branch is made (BACKLOG 249). */
-export const schoolName = (s: School): string => (s === 'common' ? TXT.tip.common : s === 'chrono' ? TXT.tip.schools.chrono : W.D.branches[s]?.name ?? '');
+/** What a school is called: its branch's name; 通用 for everyone's; the 魔法师's are learned before their branches are made (BACKLOG 249, 250). */
+export const schoolName = (s: School): string => (s === 'common' ? TXT.tip.common : s === 'element' || s === 'summon' || s === 'chrono' ? TXT.tip.schools[s] : W.D.branches[s]?.name ?? '');
 
 /** The data of skill `k`, or undefined when there is no such skill. */
 export const skillSpec = (k: SkillKey): SkillSpec | undefined => (isSkillKey(k) ? W.D.skills[k] : undefined);

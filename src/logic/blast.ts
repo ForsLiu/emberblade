@@ -17,7 +17,7 @@ export function blast(at: { x: number; y: number }, L: BlastSpec, o: { k?: numbe
   const h = W.hero; if (!h) return false; let any = false;
   const r = L.r * o.big, ry = r * L.yScale, top = L.top * o.big, z = { x: at.x, y: at.y, rx: r, ry };
   dbgPush(at.x - r, at.x + r, at.y, ry, 0, top, 0, 0.25);
-  const spec = { mult: (L.mult ?? 1) * (o.k ?? 1), knock: L.knock, lift: L.lift, stun: L.stun, stop: L.stop, heavy: L.heavy };
+  const spec = { mult: (L.mult ?? 1) * (o.k ?? 1), knock: L.knock, lift: L.lift, stun: L.stun, stop: L.stop, heavy: L.heavy, ...(L.status ? { status: L.status } : {}) };
   /** `w`: its body's width counts, as for any blow. */
   const near = (x: number, y: number, w: number): boolean => inEllipse(z, at.x + Math.sign(x - at.x) * Math.max(0, Math.abs(x - at.x) - w / 2), y);
   for (const m of W.ents) if (m !== o.skip && !m.dead && !m.remove && m.state !== 'spawn' && statusOf(m) !== 'inv' && m.z < top && near(m.x, m.y, m.w) && (o.by ? o.by(m, spec, at.x) : hitTarget(h, m, m === o.on ? { ...spec, knock: o.knock } : spec, m === o.on ? o.from! : at.x, o.src, o.cast))) any = true;

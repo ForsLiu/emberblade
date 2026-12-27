@@ -27,6 +27,7 @@ const NEW_204: readonly New[] = [{ k: 'grenade', cleared: 1 }, { k: 'fanfire', c
 const NEW_205: readonly New[] = [{ k: 'bigShot', lv: 3 }, { k: 'windup', lv: 6 }, { k: 'flamer', cleared: 3 }, { k: 'turret', cleared: 4 }];
 /** What the 魔法师's skills are learned by as each is made (SPEC M9 6.). */
 const NEW_249: readonly New[] = [{ k: 'starcall', cleared: 1 }, { k: 'ray', cleared: 2 }, { k: 'gravity', lv: 9 }, { k: 'slit', cleared: 5 }];
+const NEW_250: readonly New[] = [{ k: 'fireball', lv: 3 }, { k: 'salamander', lv: 6 }, { k: 'icicle', cleared: 3 }, { k: 'iceWolf', cleared: 4 }];
 /** 补学 (SPEC M8 4.): what a hero of class `cls` would have learned already goes into the first empty slots (a full bar: only the skill page has it) and into `fresh`. */
 function taught(s: Stored, news: readonly New[], cls = 'gunner'): Stored {
   if (s.cls !== cls) return {};
@@ -61,10 +62,11 @@ export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 20 → 21: only the number: 气浪, 闪现 (BACKLOG 247; no 魔法师 can be made yet)
   (r) => r, // 21 → 22: only the number: the 魔法师, 31 法杖 (BACKLOG 248)
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_249, 'mage') } : s)) }), // 22 → 23: 引星, 扫光, 引力井, 空间切割 (BACKLOG 249)
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_250, 'mage') } : s)) }), // 23 → 24: 火球, 冰锥, 火蜥蜴, 冰狼 (BACKLOG 250)
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept; nor 19 → 20, which stores something new. */
-const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

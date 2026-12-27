@@ -57,6 +57,10 @@ export function magePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'ray') { const u = ease(t, 0.02, 0.1), b = ease(t, 1.08, 1.18), s = t > 0.12 && t < 1.08 ? Math.sin(game.atime * 40) * 0.6 : 0; p.arm = -0.95 + 0.92 * u - 0.8 * b; p.lean = -3 * u + 3 * b + s; p.crouch = 3 * u - 3 * b; p.legA = 8; p.legB = -7; }
   else if (k === 'gravity') { const w = ease(t, 0, 0.1), u = ease(t, 0.12, 0.18), b = ease(t, 0.24, 0.42); p.lean = -2 * w + 6 * u - 3 * b; p.arm = -1.1 + 0.4 * w - 0.5 * u; p.twist = -0.4 * w + 0.9 * u - 0.5 * b; p.legA = 6; p.legB = -5; }
   else if (k === 'slit') { const u = ease(t, 0.05, 0.11), b = ease(t, 0.38, 0.44); p.arm = 1.35 - 2.5 * u + 0.2 * b; p.lean = 2 * u; p.legA = 6; p.legB = -6; }
+  // 火球: the fire stirred in front, then thrown from the shoulder; 冰锥: the staff across the chest, flung outward; a 精灵: down on one knee, then drawn up out of the floor
+  else if (k === 'fireball') { const w = ease(t, 0, 0.12), u = ease(t, 0.13, 0.2), b = ease(t, 0.3, 0.5); p.lean = -3 * w + 8 * u - 4 * b; p.twist = -0.5 * w + 1.1 * u - 0.5 * b; p.arm = -0.6 - 0.5 * Math.sin(w * Math.PI * 2) - 1.1 * w + 1.6 * u - 0.5 * b; p.crouch = 2 * w - 2 * u; p.legA = 4 + 4 * u; p.legB = -6; }
+  else if (k === 'icicle') { const w = ease(t, 0, 0.08), u = ease(t, 0.09, 0.15), b = ease(t, 0.26, 0.44); p.twist = -0.8 * w + 1.6 * u - 0.7 * b; p.lean = -1 * w + 3 * u - 2 * b; p.arm = -1.1 + 0.9 * w + 0.2 * u + 2.2 * b; p.legA = 6; p.legB = -5; }
+  else if (k === 'salamander' || k === 'iceWolf') { const w = ease(t, 0, 0.12), u = ease(t, 0.18, 0.26), b = ease(t, 0.28, 0.42); p.crouch = 9 * w - 5 * u - 3 * b; p.lean = 6 * w - 6 * u; p.arm = -1.3 - 0.2 * w; p.legA = 7 - 3 * b; p.legB = -7 + 3 * b; }
   else if (k === 'blink') { p.arm = 0; p.lean = 5; p.legA = 7; p.legB = -8; }
 }
 
