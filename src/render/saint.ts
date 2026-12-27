@@ -129,6 +129,11 @@ export function drawStreak(p: StreakFx, cam: number): void {
 export function drawGash(p: GashFx, cam: number): void {
   // 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93, docs/ART.md 四种兵器的拔刀术)
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = (9 + (1 - k) * 5) * (p.wide ?? 1);
+  if (p.bell) { // 哑钟's (BACKLOG 257): ripples the shape of a bell going out, one after another
+    const u = 1 - k; g.save(); g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) { const q = u * 1.5 - i * 0.22; if (q <= 0 || q > 1.1) continue; const s = 7 + 30 * q; g.globalAlpha = Math.max(0, 1 - q / 1.1); for (const [w, c] of [[5, '#10142a'], [3, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - s, y + s * 0.75); g.quadraticCurveTo(x - s * 0.62, y + s * 0.45, x - s * 0.58, y - s * 0.1); g.quadraticCurveTo(x - s * 0.5, y - s * 0.9, x, y - s * 0.95); g.quadraticCurveTo(x + s * 0.5, y - s * 0.9, x + s * 0.58, y - s * 0.1); g.quadraticCurveTo(x + s * 0.62, y + s * 0.45, x + s, y + s * 0.75); g.closePath(); g.stroke(); } }
+    g.restore(); return;
+  }
   if (p.hole) { // 冷枪's (BACKLOG 212): a shot right through: a black hole ringed in white, the line it went on
     const f = p.face, L = Math.round(34 + (1 - k) * 40), a = Math.min(1, k * 2), D = '#10142a', ring = (r: number, c: string): void => { px(x - r, y - Math.round(r * 0.6), r * 2, Math.round(r * 1.2), c); px(x - Math.round(r * 0.6), y - r, Math.round(r * 1.2), r * 2, c); };
     g.save(); g.globalAlpha = 0.7 * a; px(f > 0 ? x : x - L, y - 2, L, 4, D); px(f > 0 ? x : x - L, y - 1, L, 2, STAR); px(f > 0 ? x - 20 : x, y, 20, 1, STAR); g.globalAlpha = a;

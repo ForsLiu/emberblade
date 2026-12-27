@@ -21,7 +21,7 @@ import { overrideRandom } from '../../src/logic/rng';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { statusInfo } from '../../src/logic/statusInfo';
 import { runStats } from '../../src/logic/stats';
-import { upgrade } from '../../src/logic/saveVersion';
+import { SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { magePick } from '../../src/logic/mageBot';
 import type { Box } from '../../src/logic/data';
 import type { Mon } from '../../src/logic/types';
@@ -118,5 +118,5 @@ describe('what is said of it, the bot, the save', () => {
   it('the bot: the well, the cut, then 时停', () => {
     foe(380); foe(400); for (const k of ['salamander', 'iceWolf']) h().cds[k] = 9; expect(magePick(h())).toBe('gravity'); h().cds.gravity = 9; expect(magePick(h())).toBe('slit'); h().cds.slit = 9; expect(magePick(h())).toBe('halt'); h().cds.halt = 9; expect(magePick(h())).not.toBe('halt');
   });
-  it('version 26 goes up unchanged but for its number', () => { const r = { v: 26, slots: [{ cls: 'mage', branch: 'summon' }], rev: 3 }; expect(upgrade(r, 26)).toEqual({ ...r, v: 27 }); });
+  it('version 26 goes up unchanged but for its number', () => { const r = { v: 26, slots: [{ cls: 'mage', branch: 'summon' }], rev: 3 }; expect(upgrade(r, 26)).toEqual({ ...r, v: SAVE_VERSION }); });
 });

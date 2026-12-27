@@ -42,7 +42,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 253: 替身's line drawn tight, a line sweeping somebody, a 精灵 giving its place up
   'trade', 'pluck', 'partWays',
   // BACKLOG 254: 时停's snap, a second hand while a book is open, the book settled, a 旧我 at his skill
-  'halt', 'tick', 'settle', 'past'] as const;
+  'halt', 'tick', 'settle', 'past',
+  // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
+  'knell'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

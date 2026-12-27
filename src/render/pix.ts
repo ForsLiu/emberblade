@@ -56,6 +56,9 @@ export class Pix {
   scale(x: number, y: number): void { const m = this.m; m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; }
   rotate(a: number): void { const [p, q, r, s] = this.m, c = Math.cos(a), n = Math.sin(a); this.m[0] = p * c + r * n; this.m[1] = q * c + s * n; this.m[2] = r * c - p * n; this.m[3] = s * c - q * n; }
 
+  /** How far down the screen a step along x and one along y go now: what hangs has to know (render/epicStaffs.ts). No getTransform: a sprite's own picture is told by having none. */
+  fall(): [number, number] { return [this.m[1], this.m[3]]; }
+
   private put(x: number, y: number, c: number): void {
     if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return; // a pixel's room is left for the ink line
     const i = y * this.w + x, k = this.globalAlpha;

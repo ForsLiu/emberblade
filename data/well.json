@@ -44,7 +44,10 @@
       "saint": ["edgeHold", "swordCall", "dashChain", "burst", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "cannon": ["embers", "backfire", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "clock":  ["tighten", "spareParts", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "pistol": ["topUp", "partingShot", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "pistol": ["topUp", "partingShot", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "element": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "summon":  ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "chrono":  ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,

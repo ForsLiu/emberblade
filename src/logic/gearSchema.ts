@@ -137,7 +137,7 @@ export const Thunder = EpicData.extend({ on: z.literal('charged'), skills: z.arr
  * 破绽 (BACKLOG 134): the attack chain × `atk`; an interrupt brings a `mult` hit (`stun`; its gash drawn `gash` s) and a `ring` (radius `r`, depth `depth`) on the others.
  * `num` (BACKLOG 145, docs/ART.md 伤害数字 重创): the 重创's number × `scale`, a `mark` px slanted gash on its left, held `hold` s before it floats; "打断！" `brkUp` px higher.
  */
-export const Flaw = EpicData.extend({ on: z.literal('break'), atk: pos.max(1), mult: pos, stun: num.min(0), gash: pos, /** how long 冷枪's hole shows, s (BACKLOG 212) */ hole: pos, num: z.object({ scale: pos, mark: pos, hold: num.min(0), brkUp: num.min(0) }).strict(), ring: z.object({ r: pos, depth: pos, mult: pos, knock: num.min(0), stun: num.min(0) }) });
+export const Flaw = EpicData.extend({ on: z.literal('break'), atk: pos.max(1), mult: pos, stun: num.min(0), gash: pos, /** how long 冷枪's hole and 哑钟's ripples show, s (BACKLOG 212, 257) */ hole: pos, num: z.object({ scale: pos, mark: pos, hold: num.min(0), brkUp: num.min(0) }).strict(), ring: z.object({ r: pos, depth: pos, mult: pos, knock: num.min(0), stun: num.min(0) }) });
 /** 饮血者 (BACKLOG 135): every `every`-th heal a hit brings, a ring of radius `r` and depth `depth` around the hero. */
 export const Drinker = EpicData.extend({ on: z.literal('heal'), every: z.number().int().min(1), r: pos, depth: pos, mult: pos, knock: num, stun: num.min(0) });
 /**
