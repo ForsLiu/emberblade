@@ -56,8 +56,8 @@ describe('冰墙', () => {
       expect(p.t, kind).toBeGreaterThanOrEqual(A.time); expect(back, `${kind} pushed`).toBeLessThan(12); m.cd = 0; const at = edge(m); let past = false; for (let i = 0; i < 60 * 12 && !past; i++) { steps(1); past = m.x < at - 4 || h().hp < h().maxHp || !['idle', 'walk'].includes(m.state); } expect(past, `${kind} goes on`).toBe(true);
     }
   });
-  it('a run that ends at a place is over at the wall (石像鬼\'s horn, 墨影\'s leap): it does not run on the spot', () => {
-    for (const [kind, mv] of [['gargoyle', 'horn'], ['inkshade', 'leap']] as const) {
+  it('a run that ends at a place is over at the wall (石像鬼\'s horn, 晶甲虫\'s ram, 墨影\'s leap): it does not run on the spot', () => {
+    for (const [kind, mv] of [['gargoyle', 'horn'], ['beetle', 'ram'], ['inkshade', 'leap']] as const) {
       for (const m of W.ents) m.remove = true; W.projs = []; steps(1); Object.assign(h(), { x: 300, y: 222, face: 1 }); wall(); until(free); const m = foe(150, 0, kind, true); Object.assign(m, { state: 'wind', st: 0, mv, cdir: -1, face: -1, cx: m.x }); until(() => m.state === 'lunge', 2); until(() => m.state === 'recover', 1.5); expect(wallsNow(), kind).toHaveLength(1);
     }
   });
@@ -84,7 +84,7 @@ describe('冰墙', () => {
   it('near the end of the room it stands inside it; two may stand at once; another room leaves it behind; it never holds a door', () => {
     h().x = ROOM.w - 60; const p = wall(); expect(p.x).toBeLessThanOrEqual(ROOM.w - 20); until(free); h().x = 300; h().cds.iceWall = 0; cast('iceWall'); steps(14); expect(wallsNow()).toHaveLength(2); enterRoom(0); expect(wallsNow()).toHaveLength(0);
   });
-  it('it sets off what burns where it comes up, and whom it falls on as it breaks', () => { const m = foe(80); afflict(m, 'burn', 'fireball'); wall(); until(() => b().reacts.steam === 1, 0.5); });
+  it('it sets off what burns where it comes up, and whom it falls on as it breaks', () => { const m = foe(80); afflict(m, 'burn', 'fireball'); wall(); until(() => b().reacts.steam === 1, 0.5); const p = wallsNow()[0], by = foe(p.x - h().x + 45); afflict(by, 'burn', 'fireball'); steps(12); foe(p.x - h().x, 0, 'boss'); until(() => !wallsNow().length, 0.5); until(() => b().reacts.steam === 2, 0.5); });
 });
 
 describe('雷云', () => {

@@ -55,8 +55,8 @@ function raise(e: Hero, p: WallProj): void {
 /** An elite, a boss, a post standing in for either: it breaks the wall. A small monster: held up by it. Nobody of a story, no other post. */
 const breaks = (m: Mon): boolean => !inert(m.kind) && tierOf(m) !== 'mob';
 const heldUp = (m: Mon): boolean => !inert(m.kind) && m.kind !== 'post' && tierOf(m) === 'mob';
-/** A run that ends where it was to end: held up by the wall, it is over (石像鬼's horn, the 墨影's leap). */
-const RUNS = ['horn', 'leap'];
+/** A run that ends where it was to end: held up by the wall, it is over (石像鬼's horn, 晶甲虫's ram, the 墨影's leap). */
+const RUNS = ['horn', 'ram', 'leap'];
 export function updateWall(p: WallProj, dt: number): void {
   const A = p.A, r = wallHalf(p); if (p.t >= A.time) { p.dead = true; crumble(p, 14); return; }
   for (const m of W.ents) {
