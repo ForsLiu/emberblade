@@ -64,7 +64,7 @@ function place(q: Spirit, i: number, h: Hero, m: Mon | null): { x: number; y: nu
   const P = W.D.moves.mage.spirits, row = rowOf(i), back = Math.floor(i / ABREAST); let x: number, y: number;
   if (m) {
     const side = S.side.dir, half = m.w / 2, room = side > 0 ? m.x < ROOM.w - WALL - 6 : m.x > WALL + 6 /* nowhere to stand beyond one at the wall */, near = room && (q.x - m.x) * side < 0 && Math.abs(q.x - m.x) < half + 30;
-    x = m.x + side * (half + Math.min(q.M.stand + back * q.M.behind, q.M.reach * q.big - 10) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * q.M.row);
+    x = m.x + side * (half + Math.min(q.M.stand + back * q.M.behind + (row + 1) * P.slant, q.M.reach * q.big - 10) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * q.M.row);
     if (x < WALL || x > ROOM.w - WALL) x = clamp(x, WALL, ROOM.w - WALL);
   } else { const side = Math.sign(q.x - h.x) || -h.face; x = h.x + side * (20 + (i + 1) * P.gap); if (x < WALL || x > ROOM.w - WALL) x = h.x - side * (20 + (i + 1) * P.gap); x = clamp(x, WALL, ROOM.w - WALL); y = h.y + (i % 2 ? P.row : -P.row); }
   return { x, y: clamp(y, ROOM.top, ROOM.bot) };

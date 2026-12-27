@@ -4,7 +4,7 @@
 import { game } from '../logic/state';
 import { bonded, heldShare, nextOut } from '../logic/bond';
 import { bitmap, type Ramp } from './figure';
-import { px } from './gfx';
+import { g, px } from './gfx';
 import { cx, S } from './screen';
 import { flush, rect } from './batch';
 import type { Spirit } from '../logic/spirits';
@@ -12,7 +12,7 @@ import type { Spirit } from '../logic/spirits';
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', LEAF_DK = '#1f7a44', DARK = '#1d3a2c', INK = '#0b0810', GOLD = '#ffd36b';
 export const LEAVES: Ramp = [LEAF_LT, LEAF, LEAF_DK];
 /** The hem, all one colour; how much shorter than the 魔法师's the robe is, px. */
-export const LEAF_HEM = [LEAF] as const, SHORT = 6;
+export const LEAF_HEM = [LEAF, LEAF_DK] as const, SHORT = 6;
 
 /** The ring of the tuning fork round the crystal, in the staff's own frame; `at`: the middle of the crystal, px out. */
 export function forkRing(at: number): void {
@@ -21,6 +21,11 @@ export function forkRing(at: number): void {
 }
 /** The cord round the wrist: lit with a 精灵 by his side. */
 export const cordCol = (): string => (bonded().length ? (Math.sin(game.atime * 5) > 0.3 ? LEAF_LT : LEAF) : DARK);
+/** His left hand with the cord round the wrist, over the robe (the arm itself is on the far side), a point of light where the lines begin. In the sprite's own frame. */
+export function cordHand(u: number, v: number): void {
+  const x = Math.round(u), y = Math.round(v), on = bonded().length > 0, a = g.globalAlpha; if (on) { g.globalAlpha = a * 0.35; px(x - 4, y - 3, 9, 7, LEAF); g.globalAlpha = a; }
+  px(x - 2, y - 2, 5, 5, INK); px(x - 1, y - 1, 3, 3, '#e6b48c'); px(x - 4, y - 2, 3, 5, INK); px(x - 3, y - 1, 2, 3, cordCol()); if (on) px(x, y - 1, 2, 2, '#fff6d8');
+}
 /** 前滚翻: a turn of the cord round the ball. */
 export function ballCord(): void { const on = bonded().length > 0; for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8; px(Math.cos(q) * 7 - 1, Math.sin(q) * 7 - 1 + Math.cos(q) * 2, 2, 2, on ? (i % 3 ? LEAF : LEAF_LT) : DARK); } }
 

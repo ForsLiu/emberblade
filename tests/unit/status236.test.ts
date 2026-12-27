@@ -50,7 +50,7 @@ const ON: Record<StatusId, () => void> = {
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
-  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); },
+  mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   ammo: () => fresh('pistol'),
   heat: () => { fresh('cannon'); setHeat(60); },
   machines: () => { fresh('clock'); cast('turret'); cast('turret'); },

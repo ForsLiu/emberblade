@@ -77,7 +77,7 @@ const LOOK = 12;
 export function bondTick(h: Hero, dt: number): void {
   const C = bondCore(); if (!C || dt <= 0) return; const all = bonded(); if (!all.length) return;
   if (fighting()) { branchTally.spiritT += all.length * dt; branchTally.heldT += heldShare() * dt; }
-  const at = (q: Pt): Pt => S.was.get(q) ?? q, seen = game.focus, name = bondName(); let swept = 0;
+  const at = (q: Pt): Pt => S.was.get(q) ?? q, runs = Math.hypot(h.x - at(h).x, (h.y - at(h).y) / C.yScale) / dt > C.fast /* he is on the move: standing still, the line only lies there, however the 精灵 leap about */, seen = game.focus, name = bondName(); let swept = 0;
   if (!trading(h)) for (const L of linesNow()) {
     if (!L.lit || L.slack) continue; const next = S.next.get(L.kind) ?? new WeakMap<Mon, number>(); S.next.set(L.kind, next); S.n = L.n;
     const go = Math.max(...L.on.map((q) => Math.hypot(q.x - at(q).x, q.y - at(q).y))), looks = Math.max(1, Math.ceil(go / LOOK));
@@ -88,12 +88,12 @@ export function bondTick(h: Hero, dt: number): void {
         const a = L.on[i - 1], b = L.on[i], a0 = at(a), b0 = at(b);
         for (let k = 1; k <= looks; k++) {
           const q = k / looks, o = off({ x: a0.x + (a.x - a0.x) * q, y: a0.y + (a.y - a0.y) * q }, { x: b0.x + (b.x - b0.x) * q, y: b0.y + (b.y - b0.y) * q }, m, C.yScale); if (o.d > L.half + m.w / 2) continue;
-          on = true; if (sideways(a, b, a0, b0, o.u, C.yScale, dt) > C.fast) by = b as Spirit; break;
+          on = true; if (runs && sideways(a, b, a0, b0, o.u, C.yScale, dt) > C.fast) by = b as Spirit; break;
         }
       }
       if (!on) continue; next.set(m, game.atime + C.every); const kb = m.kb;
       striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * C.sweep } : C.hit, h.x, name, h.cast))); m.kb = kb;
-      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { for (const q of L.on.slice(1, L.on.indexOf(by) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); }
+      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { for (const q of L.on.slice(1, L.on.indexOf(by) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
     }
   }
   S.n = 0; if (swept) sfx('pluck', { step: Math.min(4, swept - 1) }); if (seen && !seen.dead) game.focus = seen; // the HP bar stays with whom he fights
