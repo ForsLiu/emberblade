@@ -32,7 +32,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 220: 双弹舱's two guns flung open, its glue going off, the shells of 弹雨 coming down
   'chamber', 'gluePop', 'shells',
   // BACKLOG 247, docs/ART.md M9 加的音效: 飞弹 one and two, 大飞弹; 水晶 a light, full, full by a graze, and taking half a blow; 气浪, 闪现
-  'bolt', 'bolt2', 'boltBig', 'crystal', 'crystalFull', 'graze', 'glass', 'gust', 'blink'] as const;
+  'bolt', 'bolt2', 'boltBig', 'crystal', 'crystalFull', 'graze', 'glass', 'gust', 'blink',
+  // BACKLOG 249: 引星 coming down and landing, 扫光 (higher up the room, a higher note), 引力井 and its shutting, 空间切割 drawn and split
+  'starfall', 'starhit', 'ray', 'pit', 'pitShut', 'slit', 'slitOpen'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

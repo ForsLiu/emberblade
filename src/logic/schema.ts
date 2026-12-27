@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, StarSpec, PitSpec, SlitSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
@@ -316,8 +316,8 @@ export type AttackKind = (typeof ATTACK_KINDS)[number];
 export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
-export type LobSpec = z.infer<typeof LobSpec>;
-export type BlastSpec = z.infer<typeof BlastSpec>; export type BoltSpec = z.infer<typeof BoltSpec>;
+export type LobSpec = z.infer<typeof LobSpec>; export type BlastSpec = z.infer<typeof BlastSpec>; export type BoltSpec = z.infer<typeof BoltSpec>;
+export type StarSpec = z.infer<typeof StarSpec>; export type PitSpec = z.infer<typeof PitSpec>; export type SlitSpec = z.infer<typeof SlitSpec>;
 export type RallySpec = z.infer<typeof RallySpec>; export type OverloadSpec = z.infer<typeof OverloadSpec>; export type BarrageSpec = z.infer<typeof BarrageSpec>; export type RingSpec = z.infer<typeof RingSpec>;
 export type HeatCore = z.infer<typeof HeatCore>;
 export type MachineSpec = z.infer<typeof MachineSpec>;

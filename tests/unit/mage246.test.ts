@@ -87,15 +87,15 @@ describe('法杖 and 魔法攻击', () => {
 });
 
 describe('the 魔法师 with no 师父', () => {
-  it('in the 修炼场: 温蒂\'s old 法杖 (BACKLOG 248), its own numbers, 格挡 and its two skills; it stands, walks, runs, jumps and rolls; the 剑士 gets his sword back', () => {
+  it('in the 修炼场: 温蒂\'s old 法杖 (BACKLOG 248), its own numbers, 格挡 and its own skills; it stands, walks, runs, jumps and rolls; the 剑士 gets his sword back', () => {
     startShell(); const h = W.hero!, st = heroStats();
     expect([save.cls, save.branch, wornEquip('weapon')?.name]).toEqual(['mage', null, '温蒂的旧法杖']); expect([st.patk, st.matk, st.int]).toEqual([0, 11, 23]);
-    expect(learnedSkills()).toEqual(['guard', 'gust', 'blink']); expect(save.bar.filter(Boolean)).toEqual(['guard', 'gust', 'blink']); // 247
+    const own = ['guard', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit']; expect(learnedSkills()).toEqual(own); expect(save.bar.filter(Boolean)).toEqual(own); // 247, 249
     run(0.5); expect(h.state).toBe('idle');
     const x = h.x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h.state).toBe('walk'); expect(h.x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h.state).toBe('run');
     inp.pad = null; run(0.1); press('jump'); run(0.2); expect([h.state, h.mkey]).toEqual(['jump', null]); run(1.5); // (普攻: mage247.test.ts)
     press('roll'); run(0.1); expect(h.mkey).toBe('roll'); run(1); press('back'); run(0.05); expect(h.mkey).toBe('back'); run(1.5);
-    expect(branchPick(h)).toBe('gust'); expect(skillInfo('guard')).not.toBeNull();
+    expect(branchPick(h)).not.toBeNull(); expect(skillInfo('guard')).not.toBeNull();
     setClass(SWORD); expect(wornEquip('weapon')).toMatchObject({ cls: SWORD }); press('atk'); run(0.05); expect(h.mkey).toBe('atk1');
   });
   it('its bots walk the 修炼场 without an error; a boss that copies the hero has nothing of the 剑士\'s to copy', () => {

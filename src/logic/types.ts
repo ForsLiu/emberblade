@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -190,7 +190,15 @@ export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number;
 export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BlastSpec; cast: number; src: string; big: number; dead?: boolean; drop?: 'small' | 'big'; at?: Mon; z0?: number; /** 炮匠 3 件's (BACKLOG 221): hopping on in a low arc */ skip?: true }
 /** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
 export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; was: [number, number, number][]; dead?: boolean }
-export type Proj = BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** What the three of logic/arcane.ts have in common (BACKLOG 249). */
+interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean }
+/** 引星's, down `T` s after it was called. */
+export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec }
+/** 引力井: thrown from (`x0`, `y0`); `n` small blows so far. */
+export interface PitProj extends Arcane { k: 'pit'; x0: number; y0: number; n: number; P: PitSpec }
+/** 空间切割: along `box` in front of where the hero stood; `split`: it has gone off. */
+export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean }
+export type Proj = StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

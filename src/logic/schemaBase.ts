@@ -90,6 +90,17 @@ export const BoltSpec = z.object({ t: num, speed: num.positive(), life: num.posi
 export const PlungeSpec = z.object({ speed: num.positive(), blast: BlastSpec }).strict();
 /** 闪现 (BACKLOG 247): from `t` s, within `time` s, `dist` px the way held along the room and `deep` px across it (none held: the way faced); `at` s in, the `blast` goes off where the hero stood. In the air too. */
 export const BlinkSpec = z.object({ t: num.min(0), time: num.positive(), dist: num.positive(), deep: num.positive(), at: num.min(0), blast: BlastSpec }).strict();
+/** Where a throw may come down (logic/arcane.ts crowdSpot): `near` to `far` px in front, where the most enemies are; nobody there: `plain`. */
+const spot = { t: num.min(0), near: num.min(0), far: num.positive(), plain: num.positive() };
+/** 引星 (BACKLOG 249): called at `t` s, down `land` s into the move. */
+export const StarSpec = z.object({ ...spot, land: num.positive(), ...blastFields }).strict().refine((s) => s.near < s.far && s.t < s.land, '引星要 near < far，先拽（t）再落地（land）');
+/**
+ * 引力井 (BACKLOG 249): thrown at `t` s, for `time` s it draws whoever is within `r` px (its depth × `yScale`) to its middle at `speed` px/s (an elite × `elite`, a boss
+ * not at all) and strikes them with `hit` every `every` s, the first at once; then it shuts: `blast`.
+ */
+export const PitSpec = z.object({ ...spot, time: num.positive(), r: num.positive(), yScale: num.positive(), speed: num.positive(), elite: prob, every: num.positive(), hit: z.object(hitFields).strict(), blast: BlastSpec }).strict().refine((s) => s.near < s.far && s.every < s.time, '引力井要 near < far，every < time');
+/** 空间切割 (BACKLOG 249): the line is drawn at `t` s and splits `after` s later (not if the hero is struck before), on everyone in `box`. */
+export const SlitSpec = z.object({ t: num.min(0), after: num.positive(), box: Box, ...hitFields }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -124,11 +135,13 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
+  /** 扫光 (BACKLOG 249): cast speed runs the whole of it, and while it strikes (`multi`) the hero goes up and down the room at `moveY` px/s, never turning. */
+  cspd: z.literal(true).optional(), moveY: num.positive().optional(),
 };
 export const MoveSpec = z.object(moveFields);
 /**

@@ -27,6 +27,7 @@ import { snipeTrail } from './twin';
 import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
+import { updatePit, updateSlit, updateStar } from './arcane';
 import { comesBack, strikeWith, turnBack, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
 import { isElite, statusOf } from './status';
@@ -229,6 +230,9 @@ export function updateProjs(dt: number): void {
       if (p.k === 'wave' && p.ammo && !p.dead && (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) && turnBack(p)) { p.x = clamp(p.x, 4, ROOM.w - 4); continue; }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) { if (gun && !p.dead) { shellBlow(p); turnHome(p); } p.dead = true; }
     } else if (p.k === 'bolt') updateBolt(p, dt);
+    else if (p.k === 'star') updateStar(p);
+    else if (p.k === 'pit') updatePit(p, dt);
+    else if (p.k === 'slit') updateSlit(p);
     else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {
