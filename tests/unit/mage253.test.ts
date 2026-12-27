@@ -83,6 +83,9 @@ describe('共鸣', () => {
     let got = 0; for (let i = 0; i < 80 && !got; i++) { poke(m); const hp = m.hp; steps(1); got = hp - m.hp; } expect(got).toBe(plainDmg(C.hit.mult! * C.sweep, 'mag', 0)); expect(sweeps()).toBe(1); expect(heard).toContain('pluck');
     inp.pad = null; steps(40); h().y = 222; steps(30); const n = sweeps(); poke(m); steps(60); expect(sweeps()).toBe(n); inp.pad = { x: 1, y: 0, run: true }; poke(m); steps(24); expect(sweeps()).toBe(n); // stood still; along it
   });
+  it('he stands still: however the 精灵 leap and run about with the line, it only lies there', () => {
+    const l = [foe(370), foe(400, 232), foe(430, 214)]; for (const k of ['salamander', 'salamander', 'iceWolf', 'iceWolf']) call(k); steps(60); const n = B().sweepHits, hits = B().lineHits; for (let i = 0; i < 12; i++) { poke(l[i % 3]); steps(50); } expect(B().lineHits - hits).toBeGreaterThan(50); expect(B().sweepHits).toBe(n);
+  });
   it('a 闪现 across them passes nobody by', () => { const m = foe(345, 240); call('salamander'); pin([345, ROOM.bot]); Object.assign(h(), { x: 290, y: 212 }); steps(2); poke(m); expect(line()).toBe(0); cast('blink'); steps(12); expect(h().x).toBeGreaterThan(395); expect(B().sweepHits).toBeGreaterThan(0); });
   it('two seconds without a blow of his own: dark, and so do its own blows not keep it lit; too long: slack', () => {
     const m = foe(360); call('salamander'); pin([420, 222]); poke(m); steps(110); expect(linesNow()[0].lit).toBe(true); steps(20); expect(linesNow()[0].lit).toBe(false); const hp = m.hp; steps(120); expect(m.hp).toBe(hp);
@@ -107,7 +110,7 @@ describe('where they stand', () => {
     for (const [i, a] of at.entries()) { expect(a[0]).toBeGreaterThan(m.x); for (const b of at.slice(i + 1)) expect(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])).toBeGreaterThan(5); }
   });
   it('a step past his middle and back sets nobody running; well past, or for a while, they change sides', () => {
-    const m = foe(380); call('salamander'); poke(m); steps(80); const q = spiritsOut()[0]; expect(q.x).toBeGreaterThan(m.x); q.next = 99; const x = q.x;
+    const m = foe(380); call('salamander'); poke(m); steps(80); const q = spiritsOut()[0]; expect(q.x).toBeGreaterThan(m.x); q.act = null; q.next = 99; const x = q.x;
     h().x = m.x + m.w / 2 + 8; steps(15); expect(q.x).toBeCloseTo(x, 0); h().x = 330; steps(10); expect(q.x).toBeCloseTo(x, 0); // to and fro
     h().x = m.x + m.w / 2 + 8; poke(m); steps(80); expect(q.x).toBeLessThan(m.x); h().x = 330; poke(m); steps(60); expect(q.x).toBeGreaterThan(m.x);
   });
