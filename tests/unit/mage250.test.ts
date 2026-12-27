@@ -82,7 +82,8 @@ describe('精灵', () => {
     expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(Math.floor(t0 / S.salamander.spirit!.every)); 
   });
   it('small blows take nothing back: one going up goes on up, a stagger is no shorter; a boss is not pushed about', () => {
-    const m = foe(60); call('iceWolf'); m.state = 'air'; m.z = 20; m.vz = 200; const q = spiritsOut()[0]; q.x = m.x + 20; q.y = m.y; poke(m, { mult: 0.01, stun: 0.1, knock: 0, stop: 0, lift: 300 } as never); const v = m.vz; until(() => dealt('iceWolf') > 0 || m.z <= 0, 2); expect(v).toBeGreaterThan(0);
+    const m = foe(60); call('iceWolf'); const q = spiritsOut()[0]; poke(m); q.act = null; q.next = 0; q.x = m.x + 16; q.y = m.y; until(() => !!q.act && q.act.t > 0.1, 0.5);
+    Object.assign(m, { state: 'air', z: 5, vz: 260, juggle: 1 }); const hp = m.hp; let v = m.vz, at = 0; for (let i = 0; i < 20 && m.hp === hp; i++) { v = m.vz; at = m.z; steps(1); } expect(m.hp).toBeLessThan(hp); expect(at).toBeGreaterThan(0); expect(v).toBeGreaterThan(150); expect(m.vz).toBeGreaterThan(v - 30); expect(m.vz).toBeLessThanOrEqual(v); // bitten on the way up: gravity's step alone
     const a = foe(100); a.state = 'hurt'; a.stun = 0.9; q.act = null; q.next = 0; q.x = a.x + 30; q.y = a.y; poke(a, { mult: 0.01, stun: 0.9, knock: 0, stop: 0 }); const was = dealt('iceWolf'); until(() => dealt('iceWolf') > was, 0.8); expect(a.state).toBe('hurt'); expect(a.stun).toBeGreaterThan(0.2);
     const b = foe(140, 0, 'boss'); poke(b); b.kb = 0; const x = b.x; let most = 0; for (let i = 0; i < 100; i++) { steps(1); most = Math.max(most, Math.abs(b.kb)); } expect(b.hp).toBeLessThan(b.maxHp); expect(most).toBe(0); expect(Math.abs(b.x - x)).toBeLessThan(6);
   });
@@ -98,7 +99,13 @@ describe('精灵', () => {
   it('ten of them round one enemy: every one gets its blow in, the last come too', () => {
     const m = foe(120, 0, 'boss'); for (let i = 0; i < 10; i++) { call(i < 8 ? 'salamander' : 'iceWolf'); spiritsOut().forEach((q) => { q.left = 60; }); } const did = new Set<object>(); for (let i = 0; i < 300; i++) { if (i % 60 === 0) poke(m); steps(1); for (const q of spiritsOut()) if (q.act?.done) did.add(q); } expect(did.size).toBe(10);
   });
-  it('by a wall they stay in the room, and get at it all the same', () => { h().x = ROOM.w - 90; const m = foe(60); m.x = ROOM.w - 24; call('salamander'); call('iceWolf'); for (let i = 0; i < 3; i++) { poke(m); steps(60); for (const q of spiritsOut()) { expect(q.x).toBeGreaterThanOrEqual(20); expect(q.x).toBeLessThanOrEqual(ROOM.w - 20); expect(q.y).toBeGreaterThanOrEqual(ROOM.top); expect(q.y).toBeLessThanOrEqual(ROOM.bot); } } expect(dealt('salamander')).toBeGreaterThan(0); expect(dealt('iceWolf')).toBeGreaterThan(0); });
+  it.each([14, 18, 24, 34])('one %i px off either wall: they stay in the room and go on striking, not once only', (off) => {
+    for (const side of [1, -1]) {
+      W.ents = []; const m = foe(60); m.x = side > 0 ? ROOM.w - off : off; h().x = m.x - side * 60; h().face = side; spiritsOut().forEach((q) => { q.left = 0; }); steps(2); call('salamander'); call('iceWolf'); const n = new Map<string, number>(), was = new Set<object>();
+      for (let i = 0; i < 480; i++) { if (i % 60 === 0) poke(m); m.x = side > 0 ? ROOM.w - off : off; steps(1); for (const q of spiritsOut()) { if (q.act?.done && !was.has(q.act)) { was.add(q.act); n.set(q.M.kind, (n.get(q.M.kind) ?? 0) + 1); } expect(q.x).toBeGreaterThanOrEqual(20); expect(q.x).toBeLessThanOrEqual(ROOM.w - 20); expect(q.y).toBeGreaterThanOrEqual(ROOM.top); expect(q.y).toBeLessThanOrEqual(ROOM.bot); } }
+      expect(n.get('salamander'), `side ${side}`).toBeGreaterThanOrEqual(5); expect(n.get('wolf'), `side ${side}`).toBeGreaterThanOrEqual(4);
+    }
+  });
   it('one that is 无敌 is not struck at', () => { const m = foe(80); call('salamander'); poke(m); m.inv = 9; steps(100); expect(statusOf(m)).toBe('inv'); expect(dealt('salamander')).toBe(0); });
 });
 

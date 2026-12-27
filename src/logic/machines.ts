@@ -60,9 +60,9 @@ export function foeStruck(m: Mon, extra: boolean): boolean { if (S.mine) return 
   // one blow on several: the boss or the elite among them, else the nearest to the hero, is the one being fought
   if ((S.all.length || mitesNow().length || spiritsOut().length) && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
   S.foe = m; S.hit = m; S.at = game.atime; return true; }
-/** The hero has struck an enemy within the last `active` s. */
 /** Whom the hero's own hand struck last, and when, whatever the class (the 精灵 go by it, BACKLOG 250). */
 export const lastStruck = (): { m: Mon | null; at: number } => ({ m: S.foe, at: S.at });
+/** The hero has struck an enemy within the last `active` s. */
 export const machinesActive = (): boolean => game.atime - S.at <= W.D.moves.gunner.active;
 
 /** Something a machine may strike: a living enemy that has come in and can be hurt; no story prop. */

@@ -150,7 +150,7 @@ it('BACKLOG 248\'s own (version 22): the 魔法师 who has cleared 黑泥洼 and
 
 it('BACKLOG 249b\'s own (version 23): the 魔法师 who has cleared four dungeons at Lv17 has 火球, 火蜥蜴, 冰锥 and 冰狼 taught, the new one nothing (BACKLOG 250)', () => {
   const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v23.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave();
-  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared, s.bag.length])).toEqual([['mage', 1, 0, 1], ['mage', 17, 4, 28], null, null, null, null]); const [a, b] = roster.data.slots, NEW = ['fireball', 'salamander', 'icicle', 'iceWolf'];
+  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared, s.bag.length])).toEqual([['mage', 1, 0, 1], ['mage', 17, 4, 27], null, null, null, null]); const [a, b] = roster.data.slots, NEW = ['fireball', 'salamander', 'icicle', 'iceWolf'];
   expect([a!.bar.filter(Boolean), a!.fresh]).toEqual([['gust', 'blink'], []]); expect(b!.bar.filter(Boolean)).toEqual(['gust', 'blink', 'starcall', 'ray', 'gravity', ...NEW]); expect(b!.fresh).toEqual(NEW);
   for (const [i, s] of [a!, b!].entries()) expect({ ...s, bar: 0, fresh: 0 }).toEqual({ ...was.slots[i], bar: 0, fresh: 0 }); // the rest as it was
   const one = (o: object): unknown => { const s = { cls: 'mage', lv: 1, cleared: 0, bar: ['gust', 'blink', null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 23).slots as { fresh: string[] }[])[0].fresh; };
