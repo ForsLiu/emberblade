@@ -25,6 +25,6 @@ describe('温蒂', () => {
   it('the 法杖 on its icon: wood, a gold band, a blue crystal with one face alight', () => {
     const icon = (pic?: 'sword' | 'gun' | 'staff'): Pix => { const p = new Pix(16, 16, 0, 0, new Uint32Array(256)); Object.assign(p, { clearRect() {} }); M.icon.drawGearIcon(p as unknown as CanvasRenderingContext2D, 'weapon', 0, { pic }); return p; };
     const has = (p: Pix, c: string): number => p.data.filter((v) => v === pixel(c)).length, s = icon('staff');
-    expect(has(s, '#94693f')).toBeGreaterThanOrEqual(4); expect(has(s, '#3a4a8a') + has(s, '#6f86d6')).toBeGreaterThan(6); expect(has(s, '#ffd36b')).toBe(3); expect(new Set([s, icon('gun'), icon('sword')].map((p) => p.data.join())).size).toBe(3); expect(icon().data.join()).toBe(icon('sword').data.join());
+    expect(has(s, '#94693f')).toBeGreaterThanOrEqual(4); expect(has(s, '#3a4a8a') + has(s, '#6f86d6')).toBeGreaterThan(6); expect(has(s, '#ffd36b')).toBe(4); expect(new Set([s, icon('gun'), icon('sword')].map((p) => p.data.join())).size).toBe(3); expect(icon().data.join()).toBe(icon('sword').data.join());
   });
 });

@@ -13,7 +13,7 @@ import { runStats } from '../../src/logic/stats';
 import type { MonKind } from '../../src/logic/consts';
 
 const E = DEFAULT_DATA.equipment, G = DEFAULT_DATA.growth, DG = DEFAULT_DATA.dungeons, R = DEFAULT_DATA.drops.equip.normal; // 普通's table (SPEC M5 4.: one per difficulty)
-const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
+const NOGUN = E.filter((q) => q.cls !== 'gunner' && q.cls !== 'mage'); // the 枪手's guns and the 魔法师's 法杖 are counted on their own (BACKLOG 203, gunner203.test.ts; 248, mage248.test.ts)
 const GRADES = ['普通', '高级', '稀有', '神器', '史诗'];
 
 beforeEach(() => { fixSeed(65); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });
@@ -62,7 +62,7 @@ describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)
   it('a piece\'s stats are its slot formula × its grade, plus the affix', () => {
     for (const e of E) {
       const k = G.grades[e.tier], want: Record<string, number> = {};
-      for (const [s, [a, b]] of Object.entries(G.slots[e.slot])) if (e.slot !== 'ring' || s === e.ring) want[s] = (a + b * e.lv) * k;
+      for (const [s, [a, b]] of Object.entries(G.slots[e.cls === 'mage' && e.slot === 'weapon' ? 'staff' : e.slot])) if (e.slot !== 'ring' || s === e.ring) want[s] = (a + b * e.lv) * k;
       for (const [s, v] of Object.entries(e.affix ?? {})) want[s] = (want[s] ?? 0) + v;
       const got = itemStats(e) as Record<string, number>;
       expect(Object.keys(got).sort(), e.name).toEqual(Object.keys(want).sort());

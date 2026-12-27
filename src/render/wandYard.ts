@@ -58,7 +58,7 @@ export function drawWandProp(e: Mon, sx: number, sy: number): boolean {
   const p = e.prop; if (p?.kind === 'bubble') { bubble(e, sx, sy); return true; }
   if (p?.kind !== 'master' || p.who !== 'wendy') return false;
   const v = vialNow(), up = v?.at === 'hand' ? clamp(v.t / 0.2, 0, 1) : v?.at === 'fly' && v.t < 0.15 ? 0.4 : 0;
-  g.save(); g.translate(sx, sy); figure(hay, () => bale(-9 * e.face, -1), WARM_LINE); figure(her, () => { g.save(); g.scale(e.face, 1); wendy(up); g.restore(); }, WARM_LINE); g.restore();
+  g.save(); g.translate(sx, sy); figure(hay, () => bale(-9, -1), WARM_LINE); figure(her, () => { g.save(); g.scale(e.face, 1); wendy(up); g.restore(); }, WARM_LINE); g.restore();
   pocketSmoke(sx, sy, e.face); return true;
 }
 
