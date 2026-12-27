@@ -50,6 +50,7 @@ import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { boonPair } from './boonGun';
 import { encore, sixthNow, sixthOut } from './pistolGear';
+import { crystalGuard, crystalHit, graze } from './crystal';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone } from './machines';
@@ -102,12 +103,12 @@ export const lastHit = { dmg: 0 };
 export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
-  if (t.kind === 'prop') return a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0);
+  if (t.kind === 'prop') { const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
   const status = statusOf(t), hero = W.hero, fromHero = a.team === 0;
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); } return false; }
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -122,7 +123,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
-  const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  const dmg = block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
+  if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
@@ -145,6 +147,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
+  if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)

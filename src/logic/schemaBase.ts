@@ -81,6 +81,15 @@ export const RallySpec = z.object({ t: num, sight: num.positive(), mark: num.pos
  */
 export const RingSpec = z.object({ t: num, r: z.tuple([num.positive(), num.positive()]), mult: z.tuple([num.positive(), num.positive()]), lift: num.min(0), locked: prob,
   yScale: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0), heavy: z.boolean() }).strict();
+/**
+ * 飞弹 (BACKLOG 247, logic/mage.ts): out at `t` s at `speed` px/s for `life` s after whoever was picked as it left (`aim`), its way turning at most `turn` degrees a
+ * second; `side`: set off that many degrees off the way faced. It strikes within `r` px (half the body on top), `depth` px off its row, under `top` px; gone at the first.
+ */
+export const BoltSpec = z.object({ t: num, speed: num.positive(), life: num.positive(), turn: num.min(0), side: num.optional(), r: num.positive(), depth: num.positive(), top: num.positive(), ...hitFields }).strict();
+/** 坠地 (BACKLOG 247): straight down at `speed` px/s; the `blast` goes off where it lands. */
+export const PlungeSpec = z.object({ speed: num.positive(), blast: BlastSpec }).strict();
+/** 闪现 (BACKLOG 247): from `t` s, within `time` s, `dist` px the way held along the room and `deep` px across it (none held: the way faced); `at` s in, the `blast` goes off where the hero stood. In the air too. */
+export const BlinkSpec = z.object({ t: num.min(0), time: num.positive(), dist: num.positive(), deep: num.positive(), at: num.min(0), blast: BlastSpec }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -115,6 +124,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
@@ -130,6 +140,16 @@ export const MoveSpec = z.object(moveFields);
 export const GunMoves = z.object({ mag: z.number().int().positive(), /** The third press still comes as the third for that many s after 连射 is over (Q198, BACKLOG 213). */ keep: num.min(0), moveAtk: prob, near: Box, active: num.positive(), low: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
   bot: z.object({ far: num.positive(), stand: num.positive(), off: num.min(0), /** How near a boss it stands to draw the wind-up that frees somebody, of that move's reach. */ lure: prob, boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, butt: MoveSpec, dash: MoveSpec, air: MoveSpec, reload: MoveSpec.extend({ walk: prob }) }).strict();
+/**
+ * The 魔法师's own moves (BACKLOG 247, SPEC M9 5., docs/CLASS.md 水晶): `moveAtk` and `keep` as the 枪手's; a 飞弹 goes after the nearest within `aim` ([px ahead, px off the row]).
+ * `crystal`: `n` lights fill it, one for each blow of 普攻 that lands, with `mp` back; full, the next skill costs none and what comes before it strikes takes × `cast`; a hit then
+ * does × `guard` and puts it out. `bot`: the walking bot's distances (logic/mageBot.ts).
+ */
+export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tuple([num.positive(), num.positive()]),
+  crystal: z.object({ n: num.int().positive(), mp: num.min(0), cast: num.positive().max(1), guard: prob }).strict(),
+  bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), row: num.positive(), line: num.positive(), prop: num.positive(),
+    /** how often it lets a blow come and goes through it, how long before it lands it sets off, from when on it stands ready for it, s */ slip: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), jump: prob }).strict(),
+  atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
 export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, ways: z.array(WAY), mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

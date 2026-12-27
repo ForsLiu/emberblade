@@ -27,7 +27,7 @@ export function perClass<T>(table: Readonly<Record<string, T>>, cls: string = sa
 }
 /** The small ways in which the classes differ, asked from many places. */
 export interface Traits {
-  /** Its 普攻 is made; without, the key does nothing (魔法师: BACKLOG 247). */ attacks: boolean;
+  /** Off the floor only a skill made for it starts (滞空射击, 闪现); the rest waits for the ground. */ grounded: boolean;
   /** Its swings are heard as they set out; a gun is heard as it fires. */ swish: boolean;
   /** Its blows fly on across the room, so of the 残光 on the floor they take only the one whose card shows. */ far: boolean;
   /** Its many small blows neither undo a launch nor flash an enemy white all the time (logic/gunHits.ts). */ small: boolean;
@@ -35,9 +35,9 @@ export interface Traits {
   /** A skill it has the MP for but nothing to use on yet is greyed, not red. */ idleGrey: boolean;
 }
 export const TRAITS: Record<string, Traits> = {
-  swordsman: { attacks: true, swish: true, far: false, small: false, pctOne: false, idleGrey: false },
-  gunner: { attacks: true, swish: false, far: true, small: true, pctOne: true, idleGrey: true },
-  mage: { attacks: false, swish: false, far: true, small: false, pctOne: false, idleGrey: true }, // `small`: with the 精灵 (BACKLOG 249, 250)
+  swordsman: { grounded: false, swish: true, far: false, small: false, pctOne: false, idleGrey: false },
+  gunner: { grounded: true, swish: false, far: true, small: true, pctOne: true, idleGrey: true },
+  mage: { grounded: true, swish: false, far: true, small: false, pctOne: false, idleGrey: true }, // `small`: with the 精灵 (BACKLOG 249, 250)
 };
 export const traits = (): Traits => perClass(TRAITS);
 

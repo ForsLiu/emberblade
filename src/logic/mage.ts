@@ -1,0 +1,106 @@
+// 魔法师 (BACKLOG 247, SPEC M9 5., docs/CLASS.md 魔法师): 普攻's 飞弹, which go after whoever is in front, 坠地, 气浪 and 闪现. The state
+// machine is logic/hero.ts, which asks here; the crystal is logic/crystal.ts. Numbers: `moves.mage` and data/skills.json.
+import { sfx, W } from './state';
+import { inp } from './input';
+import { ROOM } from './consts';
+import { clamp, rnd } from './util';
+import { burst, dbgPush, dust, shake } from './fx';
+import { hitTarget } from './combat';
+import { blast } from './blast';
+import { strikable } from './props';
+import { roomX } from './physics';
+import { bigOf } from './pace';
+import { mage } from './crystal';
+import type { BoltSpec, MeleeHit, MoveSpec } from './data';
+import type { WeaponMove } from './saint';
+import type { BoltProj, Hero, Mon } from './types';
+
+const STAR = '#fff6d8', GOLD = '#ffd36b';
+/** Where a 飞弹 leaves the 法杖: px in front and up. */
+export const TIP = { x: 14, z: 30 };
+/** How many places back a 飞弹's tail remembers. */
+const TAIL = 6;
+
+/** 普攻 `key` as a 魔法师 does it, walking on meanwhile; null for any other class. */
+export function mageAttack(key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | null {
+  const M = mage(); return M ? ({ ...M[key], walk: M.moveAtk * W.D.hero.walk } as WeaponMove) : null;
+}
+
+/** Whom a 飞弹 leaving `h` goes after: the nearest in front within `aim`; nobody: null, straight on. */
+function aimAt(h: Hero): Mon | null {
+  const [far, deep] = mage()!.aim; let best: Mon | null = null, d0 = Infinity;
+  for (const m of W.ents) {
+    if (m.dead || m.remove || m.state === 'spawn' || !strikable(m)) continue;
+    const dx = (m.x - h.x) * h.face, dy = Math.abs(m.y - h.y), d = Math.hypot(dx, dy); if (dx < 0 || dx - m.w / 2 > far || dy > deep || d >= d0) continue;
+    best = m; d0 = d;
+  }
+  return best;
+}
+const RAD = Math.PI / 180;
+/** The 飞弹 of the move under way whose time has come. */
+export function boltsOut(e: Hero, d: MoveSpec, t: number): void {
+  d.bolts?.forEach((s, i) => {
+    const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; e.hitDone.add(id);
+    const big = !!s.heavy, side = (s.side ?? 0) * RAD, x = e.x + e.face * TIP.x;
+    W.projs.push({ isProj: true, k: 'bolt', x, y: e.y, z: e.z + TIP.z, dir: e.face > 0 ? side : Math.PI - side, from: e.x, aim: aimAt(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, big, was: [] });
+    burst(x, e.y, e.z + TIP.z, big ? 7 : 3, GOLD, big ? 90 : 50, 0.2, 2); sfx(big ? 'boltBig' : i || e.mkey === 'atk2' ? 'bolt2' : 'bolt');
+  });
+}
+/** The way from `a` to `b`, the short way round. */
+const turnTo = (a: number, b: number): number => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
+/** One step: it turns toward whom it is after, as far as it can; that one fallen, straight on. Gone at the first it strikes, at its end, at a wall. */
+export function updateBolt(p: BoltProj, dt: number): void {
+  const s: BoltSpec = p.h, m = p.aim; if (m && (m.dead || m.remove)) p.aim = null;
+  p.was.unshift([p.x, p.y, p.z]); if (p.was.length > TAIL) p.was.length = TAIL;
+  if (p.aim) { const w = s.turn * RAD * dt; p.dir += clamp(turnTo(p.dir, Math.atan2(p.aim.y - p.y, p.aim.x - p.x)), -w, w); }
+  p.z += clamp((p.aim ? p.aim.z + p.aim.h * 0.5 : p.z) - p.z, -90 * dt, 90 * dt);
+  const x0 = p.from ?? p.x; p.from = undefined; p.x += Math.cos(p.dir) * s.speed * dt; p.y += Math.sin(p.dir) * s.speed * dt;
+  const lo = Math.min(x0, p.x) - s.r, hi = Math.max(x0, p.x) + s.r; dbgPush(lo, hi, p.y, s.depth, 0, s.top, 0, 0.04);
+  let hit: Mon | null = null, d0 = Infinity;
+  for (const e of W.ents) {
+    if (e.dead || e.remove || e.state === 'spawn' || !strikable(e) || e.x + e.w / 2 < lo || e.x - e.w / 2 > hi || Math.abs(e.y - p.y) >= s.depth || e.z >= s.top) continue;
+    const d = Math.abs(e.x - x0); if (d < d0) { d0 = d; hit = e; }
+  }
+  if (hit) {
+    hitTarget(W.hero!, hit, s, p.x - Math.cos(p.dir) * 40, p.src, p.cast);
+    burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big) shake(3);
+    p.dead = true; return;
+  }
+  if (p.t >= s.life || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 3, GOLD, 40, 0.25, 2); }
+}
+
+/** 坠地: straight down, nothing sideways; where it lands the ring opens and the rest of the move is getting up. */
+export function plungeStep(e: Hero, d: MoveSpec): void { if (!d.plunge || e.slammed) return; e.vx = 0; e.vy = 0; if (e.z > 0) e.vz = -d.plunge.speed; else plungeLand(e); }
+/** The hero touched the floor in the middle of it (logic/physics.ts). False: no 坠地, or already down. */
+export function plungeLand(e: Hero): boolean {
+  const P = e.move?.plunge; if (!P || e.slammed) return false;
+  e.slammed = true; e.vx = 0; e.jvx = 0; blast(e, P.blast, { big: 1, src: e.mkey ?? 'other', cast: e.cast });
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: P.blast.r / 0.16, life: 0.2, max: 0.2, col: GOLD });
+  burst(e.x, e.y, 4, 10, STAR, 120, 0.35, 2); dust(e.x, e.y, 8); shake(4); sfx('slam'); return true;
+}
+
+/** Where the 闪现 under way set off and how far it goes; the light left there bursts at `at`. */
+const B = { cast: -1, x: 0, y: 0, z: 0, dx: 0, dy: 0, face: 1, gone: 0, at: -Infinity, burst: false };
+/** 闪现, each step of a move with `blink`: off the way held (none: the way faced), the height kept; then the burst where it began. */
+export function blinkStep(e: Hero, d: MoveSpec, t: number): void {
+  const K = d.blink; if (!K) return;
+  if (B.cast !== e.cast) {
+    const ax = Math.sign(inp.ax), ay = Math.sign(inp.ay);
+    Object.assign(B, { cast: e.cast, x: e.x, y: e.y, z: e.z, dx: (ax || (ay ? 0 : e.face)) * K.dist, dy: ay * K.deep, face: e.face, gone: 0, burst: false });
+  }
+  e.vx = 0; e.vy = 0; if (e.z > 0) e.vz = 0;
+  const u = clamp((t - K.t) / K.time, 0, 1); if (u > B.gone) { e.x = roomX(e.x + B.dx * (u - B.gone)); e.y = clamp(e.y + B.dy * (u - B.gone), ROOM.top, ROOM.bot); B.gone = u; }
+  if (t < K.at || B.burst) return;
+  B.burst = true; const big = bigOf(e); blast({ x: B.x, y: B.y }, K.blast, { big, src: e.mkey ?? 'other', cast: e.cast });
+  W.parts.push({ t: 'ringfx', x: B.x, y: B.y, z: 0, r: 4, vr: (K.blast.r * big) / 0.2, life: 0.22, max: 0.22, col: GOLD }); burst(B.x, B.y, B.z + 20, 14, STAR, 110, 0.4, 2);
+}
+/** The figure of light where the 闪现 under way began (the drawing), until it bursts; how far along the hero is. Null: none. */
+export function blinkFrom(h: Hero | null): { x: number; y: number; z: number; face: number; gone: number } | null { return h && h.move?.blink && B.cast === h.cast ? (B.burst && B.gone >= 1 ? null : { ...B }) : null; }
+
+/** What a 魔法师's blow with a box looks and sounds like as it lands (no sword's trail): 气浪's wave of light up off the floor, 杖扫's low arc. */
+export function mageFx(e: Hero, key: string | null, h: MeleeHit): void {
+  if (key === 'gust') {
+    for (let i = 0; i < 16; i++) W.parts.push({ t: 'spark', x: e.x + e.face * rnd(0, h.box[1]), y: e.y + rnd(-10, 10), z: rnd(0, 6), vx: e.face * rnd(30, 110), vz: rnd(140, 300), life: 0.35, max: 0.35, size: i % 3 ? 2 : 3, col: i % 3 ? GOLD : STAR, g: 420 });
+    dust(e.x + e.face * 20, e.y, 8); shake(3); sfx('gust');
+  } else if (key === 'dash') { for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (12 + i * 6), y: e.y + rnd(-4, 4), z: rnd(2, 8), vx: e.face * rnd(120, 220), vz: rnd(20, 80), life: 0.2, max: 0.2, size: 2, col: i % 2 ? GOLD : STAR, g: 200 }); dust(e.x + e.face * 14, e.y, 6); sfx('swing'); }
+}

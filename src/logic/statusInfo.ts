@@ -13,6 +13,7 @@ import { chainStacks, heroWeapon, weaponSpec } from './saint';
 import { keptNow } from './saintGear';
 import { optionInfo } from './optionInfo';
 import { magNow } from './gunner';
+import { crystalNow } from './crystal';
 import { ammoName, kindsNow } from './ammo';
 import { aceIn } from './pistolGear';
 import { heatNow, heatUp, lockSecs } from './heat';
@@ -31,7 +32,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -77,6 +78,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     const m = magNow(), T = TXT.status.mag; if (!m) return null;
     return said(T.name, [m.load === null ? fill(T.now, { 剩余: m.left, 总数: m.n }) : T.load, aceIn() && m.load === null ? T.ace : null], T.how);
   },
+  crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
   ammo: () => {
     const l = kindsNow().map((a) => optionInfo(a)); if (!l.length) return null;
     const note: InfoLine = { text: TXT.tip.note, col: 'dim' }; if (l.length < 2) return { name: l[0].name, lines: [{ text: l[0].short, col: 'say' }, ...l[0].lines, note] };

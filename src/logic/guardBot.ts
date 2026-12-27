@@ -25,7 +25,7 @@ export function resetGuardBot(): void { Object.assign(mem, { foe: null, st: 0, y
 
 interface Near { box?: readonly number[]; reach?: number; depth?: number; half?: number; hitDepth?: number; kind: string; wind: number }
 /** The close attack monster `e` is winding up and the seconds left before it lands, or null. */
-function closeWind(e: Mon): { A: Near; left: number } | null {
+export function closeWind(e: Mon): { A: Near; left: number } | null {
   if (e.state !== 'wind') return null;
   if (e.kind === 'boss') { const A = bossMove(e); return A && CLOSE.includes(A.kind) ? { A, left: windLeft(e) } : null; }
   const atk = (W.D.monsters as Record<string, { attacks: Record<string, Near> } | undefined>)[e.kind]?.attacks; if (!atk) return null;
@@ -33,7 +33,7 @@ function closeWind(e: Mon): { A: Near; left: number } | null {
   return A && CLOSE.includes(A.kind) ? { A, left: A.wind - e.st } : null;
 }
 /** The hero stands inside that attack's reach: its box, else the reach and depth it starts within (a lunge or pounce lands there). */
-function inReach(e: Mon, A: Near, h: Hero): boolean {
+export function inReach(e: Mon, A: Near, h: Hero): boolean {
   if (A.box) return boxHit(e, A.box as [number, number, number, number, number], h);
   return Math.abs(h.x - e.x) <= (A.reach ?? A.half ?? 40) + h.w / 2 && Math.abs(h.y - e.y) <= (A.depth ?? A.hitDepth ?? 14);
 }

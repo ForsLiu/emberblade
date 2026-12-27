@@ -58,7 +58,7 @@ export const TextSchema = z.object({
   /** Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): line templates with Chinese {placeholders}, the part names, the touch hint. */
   tip: z.object({
     /** The head line (docs/STORY.md M3.6 技能信息): school · category · type; a skill that hurts nobody has no type. */
-    head: s, headNoType: s, cats: z.object({ sword: s, circle: s, gun: s, heavy: s, machine: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, fromLake: s, one: s, many: s, note: s,
+    head: s, headNoType: s, cats: z.object({ sword: s, circle: s, gun: s, heavy: s, machine: s, arcane: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, fromLake: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     /** 重炮手 (BACKLOG 207, docs/STORY.md 技能信息（枪手）) */ heatShot: s, heatDone: s, /** 加特林, 迫击炮, 星光炮 (BACKLOG 214) */ heatSec: s, heatEach: s, holdOn: s, holdStop: s, holdMp: s, mortarNear: s, chargeFire: s, chargeHot: s, chargeHalf: s, chargeBreak: s, aimBreak: s, /** 枪舞, 双枪连射, 致命一枪 (BACKLOG 216) */ danceWalk: s, danceEnd: s, runTurn: s, aimCrit: s, aimMore: s, ventHot: s, ventZero: s, ventLocked: s,
     parts: z.object({ vent: s, hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s, knight: s, finish: s, great: s, tachi: s, dual: s, light: s,
@@ -93,7 +93,7 @@ export const TextSchema = z.object({
     /** 流光连斩 (BACKLOG 96): it walks; 轮斩: each turn a different skill, the weapon in hand kept. */
     flurryWalk: s, wheelEach: s, wheelKeep: s,
     /** 散弹 (BACKLOG 202, docs/STORY.md 技能信息（枪手）): it slides back; × and a 重击 in the enemy's face. */
-    slideBack: s, closeHeavy: s, /** 手雷, 快枪, 滞空射击 (BACKLOG 204) */ lobWay: s, lobFuse: s, lobShot: s, shellPush: s, windupRun: s, springTime: s, turretWait: s, turretMany: s, fanLeft: s, fanFull: s, hoverDrift: s, hoverAir: s,
+    slideBack: s, closeHeavy: s, /** 手雷, 快枪, 滞空射击 (BACKLOG 204) */ lobWay: s, lobFuse: s, lobShot: s, shellPush: s, windupRun: s, springTime: s, turretWait: s, turretMany: s, fanLeft: s, fanFull: s, hoverDrift: s, hoverAir: s, /** 闪现 (BACKLOG 247) */ blinkThrough: s, blinkBurst: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
@@ -106,7 +106,7 @@ export const TextSchema = z.object({
     circles: z.object({ name: s, now: s, in: s, out: s, how: z.array(s).min(1) }),
     chain: z.object({ name: s, now: s, each: z.array(s).min(1), life: s, gap: s }),
     kept: s,
-    mag: z.object({ name: s, now: s, load: s, ace: s, how: z.array(s).min(1) }),
+    mag: z.object({ name: s, now: s, load: s, ace: s, how: z.array(s).min(1) }), /** BACKLOG 247 */ crystal: z.object({ name: s, now: s, full: s, block: s, how: z.array(s).min(1) }),
     heat: z.object({ name: s, now: s, lock: z.array(s).min(1), red: z.array(s).min(1), hot: s, cool: s, vent: s, load: z.array(s).min(1) }),
     machines: z.object({ name: s, now: s, low: s, still: s, how: z.array(s).min(1) }),
     awake: z.object({ now: s, ready: s, done: s }),

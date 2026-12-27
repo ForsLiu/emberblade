@@ -1,6 +1,7 @@
 // 血刃 (BACKLOG 46, SPEC M3 5.): the core passives 血怒 (rage: more damage, attack and cast speed at low HP), 血祭 (skills that
 // cost HP) and 饮血 (skill hits heal), plus the per-skill extras `lowHp` (裂骨斩) and `heal` (饮血突进). All numbers come
 // from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
+import { crystalFree } from './crystal';
 import { fxRandom } from './rng';
 import { addNum, burst } from './fx';
 import { game, W } from './state';
@@ -67,7 +68,7 @@ export function hpCost(h: Hero, k: string): number {
 }
 /** Mana skill `k` takes now: its `mp`, none in 血星 (paid in HP instead, BACKLOG 114). */
 export function mpCost(k: string): number {
-  const s = skillSpec(k); return !s ? 0 : starNow() && s.mp > 0 ? 0 : s.mp;
+  const s = skillSpec(k); return !s ? 0 : (starNow() && s.mp > 0) || crystalFree(k) ? 0 : s.mp; // 水晶 full (BACKLOG 247)
 }
 /** HP skill data `s` takes at the hero's current max HP (hpCost for a key of the current branch; the skill info for any branch). */
 export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?.hp ? Math.round(h.maxHp * s.hp) : 0);

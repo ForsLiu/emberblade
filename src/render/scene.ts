@@ -1,6 +1,7 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
+import { drawBlinkGhost, drawBolt } from './mage';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
 import { drawEmbers } from './boonGun';
 import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows } from './machines';
@@ -129,6 +130,7 @@ function drawItem(it: Item, cam: number): void {
 function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
+  else if (p.k === 'bolt') drawBolt(p, cam); // the 魔法师's (BACKLOG 247)
   else if (p.k === 'grenade') drawGrenade(p, sx);
   else if (p.k === 'mortar') drawMortar(p, cam);
   else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
@@ -269,7 +271,7 @@ export function render(): void {
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBlinkGhost(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
