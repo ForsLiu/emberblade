@@ -75,6 +75,18 @@ export const LakeSchema = z.object({
  * `plankW` wide, the bottles (x each, body [w, h]) on it; where the training post stands up once they are gone.
  */
 export const GunYardSchema = z.object({ start: xy, mag: xy, plank: xy, plankW: pos, up: pos, bottles: z.array(n).min(1), bottle: z.tuple([pos, pos]), post: xy }).strict();
+/**
+ * 「温蒂的课」 (BACKLOG 248, docs/STORY.md 开场): where the hero starts and 温蒂 stands (`body` [w, h]); the bubbles ([x, y, z], body `bubble`,
+ * bobbing `bob` px along and up; from a 飞弹 within `near` px they shy away at `speed` px/s, `most` px at the most). `gap`, s: between two
+ * of her lines, from a full crystal nobody uses to the vials, from the last bubble to them when it never filled. `vial`: `ready` s after
+ * her line the first; `wind` s in her hand, `fly` s in the air, the smoke `zone` [half width, half depth] and up to `top` px, which reaches the hero
+ * `catch` s after it goes off (an evade counts from the first) and for `live` s in all, gone after `smoke` s; `again` s to the next, `max` in all; the face black for `soot` s.
+ */
+export const WandYardSchema = z.object({
+  start: xy, wendy: xy, body: z.tuple([pos, pos]), bubbles: z.array(z.tuple([n, n, n])).min(1), bubble: z.tuple([pos, pos]), bob: z.tuple([n, n]), shy: z.object({ near: pos, speed: pos, most: pos }).strict(),
+  gap: z.object({ lines: pos, idle: pos, none: pos }).strict(),
+  vial: z.object({ ready: pos, wind: pos, fly: z.number().min(0.9), zone: z.tuple([pos, pos]), top: pos, catch: z.number().min(0), live: pos, smoke: pos, again: pos, max: z.number().int().positive(), soot: pos }).strict(),
+}).strict();
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
@@ -86,6 +98,7 @@ export const StorySchema = z.object({
   train: TrainSchema,
   lake: LakeSchema,
   gunYard: GunYardSchema,
+  wandYard: WandYardSchema,
   guide2: Guide2Schema,
   /** 落星镇的人记得的事 (BACKLOG 168, logic/town.ts): the order they are looked through, how many falls and interrupts it takes, and how long (s) one stays up past its reading time. */
   talk: z.object({ order: z.array(s).min(1), falls: z.number().int().positive(), breaks: z.number().int().positive(), hold: z.number().min(0) }).strict(),
@@ -100,6 +113,7 @@ export type Gate = z.infer<typeof GateSchema>;
 export type Train = z.infer<typeof TrainSchema>;
 export type Lake = z.infer<typeof LakeSchema>;
 export type GunYard = z.infer<typeof GunYardSchema>;
+export type WandYard = z.infer<typeof WandYardSchema>;
 export type Guide2 = z.infer<typeof Guide2Schema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */

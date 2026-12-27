@@ -49,6 +49,8 @@ import { dojoClock } from './dojoStats';
 import { runStep, stopRun } from './dojoRun';
 import { endTrain, setupTrain, trainData, updateTrain } from './train';
 import { setupYard, updateYard, yardData } from './gunYard';
+import { setupWand, updateWand, wandData } from './wandYard';
+import { perClass } from './heroClass';
 import { endLake, lakeBot, lakeData, setupLake, updateLake } from './lake';
 import { awakeTick, resetAwake } from './awake';
 import { starTick } from './bloodStar';
@@ -215,12 +217,17 @@ export function startTrain(then: 'town' | 'gate' = 'town'): void {
   setupTrain((kind, x, y) => makeMon(kind, x, y), then);
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
-/** 「玛格教开枪」 (BACKLOG 203): a fresh room with 玛格 and the bottles, no monsters (counts as clear: no wave, no clock); the door on the right goes to 落星镇. */
+/** The opening's lesson of each class that has one: where the hero starts, who is there. */
+const YARDS: Record<string, { start: () => readonly number[]; set: () => void }> = {
+  gunner: { start: () => yardData().start, set: () => setupYard((kind, x, y) => makeMon(kind, x, y)) },
+  mage: { start: () => wandData().start, set: () => setupWand((kind, x, y) => makeMon(kind, x, y)) },
+};
+/** 「玛格教开枪」 (BACKLOG 203), 「温蒂的课」 (248): a fresh room with 玛格 and the bottles, 温蒂 and the bubbles, no monsters (counts as clear: no wave, no clock); the door on the right goes to 落星镇. */
 export function startYard(): void {
   resetRun(); setBot(false);
-  const h = W.hero!; [h.x, h.y] = yardData().start;
+  const h = W.hero!, Y = perClass(YARDS); [h.x, h.y] = Y.start();
   game.cleared = true;
-  setupYard((kind, x, y) => makeMon(kind, x, y));
+  Y.set();
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
 /**
@@ -337,7 +344,7 @@ export function update(dt: number): void {
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
-  updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
+  updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;

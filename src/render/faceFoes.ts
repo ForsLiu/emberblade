@@ -123,4 +123,15 @@ function jesse(): void {
   bitmap(1, 1, ['......aaa..aaab.......', '.....aabbaabbbbc......', '.....abbbbbbbbbc......', '.....abbbbbbbbcc......', '.....kkkkkkkkkkk......', 'a....kkRkkkkkkkk....ab', 'aaaaabbbbbbbbbbbbbbbbb', '.cbbbbbbbbbbbbbbbbbbc.', '...cccccccccccccccc...'], { ...abc(H), k: '#3a2418', R: '#c9a24a' });
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse };
+/** 温蒂 (BACKLOG 248): a wide hat whose point has fallen in, one eyebrow and a scorch where the other was, a vial's cork in the corner of the mouth and its wisp of smoke. */
+function wendy(): void {
+  const H: Ramp = ['#7684b0', '#4a5680', '#2c3452'], S: Ramp = ['#a07c54', '#76583a', '#4a3626'];
+  bust(['#6a78a4', '#4a5680', '#313a5a'], 18); px(4, 20, 4, 3, S[1]); px(15, 20, 4, 3, S[1]); px(5, 18, 2, 2, '#7c4450'); px(16, 18, 2, 2, '#4f7a5c'); skull(SKIN, 'round', 6);
+  bitmap(3, 8, ['.ab..........ab', 'aab..........bb', 'ab...........ab', 'abb.........abb', '.ab..........b.', 'aab.........abb', 'ab..........ab.', '.b...........b.'], abc(S)); // hair like straw
+  px(8, 9, 4, 2, S[2]); px(13, 8, 4, 2, SKIN[0]); px(13, 9, 1, 1, '#c86a50'); px(14, 9, 1, 1, '#c86a50'); px(16, 9, 1, 1, '#c86a50'); // the one brow; the burnt one
+  eyes(11, DARK, 1); px(14, 10, 2, 1, SKIN[1]); px(9, 12, 2, 1, '#a07868'); px(14, 12, 2, 1, '#a07868'); nose(12, SKIN[1]); // heavy lids, shadows under them
+  px(10, 15, 5, 1, '#8a4a40'); px(15, 14, 2, 2, '#b08a5c'); px(18, 12, 2, 1, '#a9b86a'); px(19, 10, 1, 2, '#8d8f99'); px(20, 8, 2, 2, '#8d8f99'); px(20, 6, 1, 1, '#8d8f99');
+  bitmap(1, 1, ['......aab..............', '....aaabbbbb...........', '..aabccbbbbbbb.........', '.aabc..abbbbbbc........', '.abc..aabbbbbbcc.......', '.bc...kkkkkkkkkk.......', '.aaaaaabbbbbbbbbbbbbb..', '..ccccccccccccc..cccc..'], { ...abc(H), k: '#76583a' });
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy };

@@ -92,8 +92,9 @@ function epicIcon(fx: string): boolean {
 /** A 枪手's weapon (docs/ART.md 装备图标·武器（枪，M8）): a revolver in side view, muzzle up right, a round 弹巢, the grip bent down left. */
 function gunIcon(fx?: string): void {
   const col: Record<string, string> = { L: '#b4bac8', S: '#6a6a7a', G: GOLD, H: '#e0c070', K: INK, W: '#8a6340', D: WOOD, ...(fx ? GUN_LOOK[fx] : {}) }; // a 史诗 in its own colours (BACKLOG 212)
-  GUN.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') px(x, y, 1, 1, col[c]); }));
+  paintRows(GUN, col);
 }
+const paintRows = (rows: readonly string[], col: Record<string, string>): void => rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') px(x, y, 1, 1, col[c]); }));
 const GUN = [
   '............',
   '.........LL.',
@@ -108,8 +109,25 @@ const GUN = [
   'WWD.........',
   'WWD.........',
 ];
+/** A 魔法师's weapon (docs/ART.md 装备图标·武器（法杖，M9）): a wooden staff leaning up right, a cloth round its middle, a gold band, a lozenge of a crystal with one face alight. */
+const STAFF_COL: Record<string, string> = { W: '#94693f', D: WOOD, C: IVORY, G: GOLD, K: INK, B: '#3a4a8a', b: '#6f86d6', S: '#ffd36b' };
+const STAFF = [
+  '........KK..',
+  '.......KSbK.',
+  '......KSSbbK',
+  '......KBSbbK',
+  '.......KBBK.',
+  '......GGKK..',
+  '.....WDG....',
+  '....CCD.....',
+  '...CCD......',
+  '..WDD.......',
+  '.WDD........',
+  'WDD.........',
+];
+export type WeaponPic = 'sword' | 'gun' | 'staff';
 /** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
-export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; /** a point in the middle of a solid mark (发条工坊, BACKLOG 222) */ pip?: string; dot?: string; fx?: string; /** a 枪手's weapon (BACKLOG 203) */ gun?: boolean }
+export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; /** a point in the middle of a solid mark (发条工坊, BACKLOG 222) */ pip?: string; dot?: string; fx?: string; /** whose weapon it is (BACKLOG 203, 248); none: a sword */ pic?: WeaponPic }
 export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: IconOpts = {}): void {
   ctx.clearRect(0, 0, ICON, ICON);
   drawTo(ctx, () => {
@@ -117,7 +135,7 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     px(0, 0, ICON, 1, edge); px(0, ICON - 1, ICON, 1, edge); px(0, 0, 1, ICON, edge); px(ICON - 1, 0, 1, ICON, edge);
     if (tier < 0) return;
     px(1, 1, 12, 12, '#1a1422');
-    ctx.save(); ctx.translate(1, 1); if (opts.gun) gunIcon(opts.fx); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
+    ctx.save(); ctx.translate(1, 1); if (opts.pic === 'gun') gunIcon(opts.fx); else if (opts.pic === 'staff') paintRows(STAFF, STAFF_COL); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
     // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)

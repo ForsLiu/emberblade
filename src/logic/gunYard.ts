@@ -11,10 +11,11 @@ import { TXT } from './text';
 import { ROOM } from './consts';
 import { plainPost } from './dojo';
 import { magEmpty } from './gunner';
+import { wandInfo, type WandRun } from './wandYard';
 import type { Mon } from './types';
 
-/** `post`: the wooden post is up (all bottles gone). */
-export interface YardRun { post: Mon | null }
+/** `post`: the wooden post is up (all bottles gone). `wand`: it is 「温蒂的课」 instead (BACKLOG 248, logic/wandYard.ts); the way out is the same. */
+export interface YardRun { post: Mon | null; wand?: WandRun }
 
 export const yardData = (): GunYard => STORY.gunYard;
 export const bottles = (): Mon[] => W.ents.filter((e) => e.prop?.kind === 'bottle' && e.state === 'idle');
@@ -46,6 +47,8 @@ export function breakBottle(e: Mon): void {
 /** One step (flow.update calls it). */
 export function updateYard(make: Make): void {
   const r = game.yard, h = W.hero, Y = yardData(); if (!r || !h) return;
+  if (h.x >= ROOM.w - 60) { endYard(); hooks.yardDone(); return; }
+  if (r.wand) return;
   const m = mag(); if (m) m.face = h.x >= m.x ? 1 : -1;
   if (magEmpty()) say('gun.dry');
   if (!r.post && !bottles().length) {
@@ -54,10 +57,9 @@ export function updateYard(make: Make): void {
   // the 枪托 is the only one of the hero's moves with `stopNear`; what flashes on its strike is what it struck
   const d = h.mkey === 'atk3' && h.move?.stopNear !== undefined ? h.move : null;
   if (r.post && d?.hits && h.mt >= d.hits[0].t && r.post.flash > 0 && sayOnce('gun.butt', m ?? h)) { say('gun.go'); sayOnce('gun.reply', h); }
-  if (h.x >= ROOM.w - 60) { endYard(); hooks.yardDone(); }
 }
 
 export function endYard(): void { game.yard = null; }
 
 /** Plain snapshot for window.__game.state().yard. */
-export const yardInfo = () => (game.yard ? { bottles: bottles().length, post: game.yard.post ? { x: game.yard.post.x, y: game.yard.post.y } : null } : null);
+export const yardInfo = () => (game.yard ? { bottles: bottles().length, post: game.yard.post ? { x: game.yard.post.x, y: game.yard.post.y } : null, wand: wandInfo() } : null);

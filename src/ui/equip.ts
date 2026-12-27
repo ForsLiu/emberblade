@@ -9,7 +9,7 @@ import { unwear, wear } from '../logic/gear';
 import { gearLv, heroStats, itemStats, lvFits } from '../logic/heroStats';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type Slot, type StatKey } from '../logic/data';
 import { bagOrder, canWear, compareWear, FILTERS, isWorn, seeBag, setLock, SORTS, type BagFilter, type BagSort } from '../logic/bag';
-import { drawGearIcon, ICON } from '../render/gearIcons';
+import { drawGearIcon, ICON, type WeaponPic } from '../render/gearIcons';
 import { cannotWear, gearInfo } from '../logic/gearInfo';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
@@ -44,7 +44,7 @@ export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
   // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
   const st = q?.set ? W.D.sets[q.set] : undefined, mark = st?.mark, hollow = st?.kind === 'acc', pip = st?.pip, dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
-  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, pip, dot, fx: q?.fx, gun: !!q?.cls && perClass(GUN_ICON, q.cls) });
+  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, pip, dot, fx: q?.fx, pic: q?.cls ? perClass(WEAPON_ICON, q.cls) : undefined });
   box.append(cv);
   if (q) { const at = gearLv(q); box.append(el('small', String(at), at > q.lv ? 'grown' : '')); } // the level it counts as (BACKLOG 183b)
   if (lock) box.dataset.lock = '1';
@@ -82,8 +82,8 @@ export function showEquip(): void {
   renderEquip(); showOv('ovEquip');
 }
 
-/** Whose weapons have a gun's icon; a 法杖's is BACKLOG 248's. */
-const GUN_ICON: Record<string, boolean> = { swordsman: false, gunner: true };
+/** What a class's weapon looks like on its icon (the 枪手's: BACKLOG 203, 法杖: 248). */
+const WEAPON_ICON: Record<string, WeaponPic> = { swordsman: 'sword', gunner: 'gun', mage: 'staff' };
 /** Main stats in four rows, then every result stat in two columns (all from heroStats()); in portrait the result stats fold. */
 function renderStats(): void {
   const s = heroStats(), box = $('eqStats'); box.textContent = '';

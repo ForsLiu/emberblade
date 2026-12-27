@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
 import { atkType, CLASSES } from '../../src/logic/classes';
-import { clone, DEFAULT_DATA, type Equip } from '../../src/logic/data';
+import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { atkKey, perClass, TRAITS } from '../../src/logic/heroClass';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { addPost, endDojo, posts, setAttrs, setClass, setGear, setHeroLv } from '../../src/logic/dojo';
@@ -23,9 +23,9 @@ import { skillInfo } from '../../src/logic/skillInfo';
 import type { Mon } from '../../src/logic/types';
 import { fill, TXT } from '../../src/logic/text';
 
-const SWORD = 'swordsman', E = DEFAULT_DATA.equipment as Equip[];
+const SWORD = 'swordsman';
 const run = (s: number): void => { for (let i = 0; i < s / STEP; i++) tick(STEP); };
-/** The 修炼场 as class `cls`, holding a weapon of its own class of the same tier and grade (no 法杖 in the data until BACKLOG 248). */
+/** The 修炼场 as class `cls`, holding a weapon of its own class of the same tier and grade. */
 function hall(cls: string, lv = 20): Mon {
   endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true);
   setClass(cls); setHeroLv(lv); W.D.equipment.push({ name: 'x', slot: 'weapon', cls, lv: 20, tier: 2 }); setGear('weapon', W.D.equipment.length - 1);
@@ -87,9 +87,9 @@ describe('法杖 and 魔法攻击', () => {
 });
 
 describe('the 魔法师 with no 师父', () => {
-  it('in the 修炼场: no weapon yet, its own numbers, 格挡 and its two skills; it stands, walks, runs, jumps and rolls; the 剑士 gets his sword back', () => {
+  it('in the 修炼场: 温蒂\'s old 法杖 (BACKLOG 248), its own numbers, 格挡 and its two skills; it stands, walks, runs, jumps and rolls; the 剑士 gets his sword back', () => {
     startShell(); const h = W.hero!, st = heroStats();
-    expect([save.cls, save.branch, wornEquip('weapon')]).toEqual(['mage', null, null]); expect([st.patk, st.matk, st.int]).toEqual([0, 0, 20]);
+    expect([save.cls, save.branch, wornEquip('weapon')?.name]).toEqual(['mage', null, '温蒂的旧法杖']); expect([st.patk, st.matk, st.int]).toEqual([0, 11, 23]);
     expect(learnedSkills()).toEqual(['guard', 'gust', 'blink']); expect(save.bar.filter(Boolean)).toEqual(['guard', 'gust', 'blink']); // 247
     run(0.5); expect(h.state).toBe('idle');
     const x = h.x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h.state).toBe('walk'); expect(h.x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h.state).toBe('run');
@@ -99,7 +99,7 @@ describe('the 魔法师 with no 师父', () => {
     setClass(SWORD); expect(wornEquip('weapon')).toMatchObject({ cls: SWORD }); press('atk'); run(0.05); expect(h.mkey).toBe('atk1');
   });
   it('its bots walk the 修炼场 without an error; a boss that copies the hero has nothing of the 剑士\'s to copy', () => {
-    startShell(); for (const style of ['fast', 'walk'] as const) { setBot(true, style); run(3); } setBot(false); expect(pickCopies(W.D.bosses.shadow)).toEqual([]); expect(save.cls).toBe('mage'); expect(E.some((q) => q.cls === 'mage')).toBe(false); // the first 法杖: BACKLOG 248
+    startShell(); for (const style of ['fast', 'walk'] as const) { setBot(true, style); run(3); } setBot(false); expect(pickCopies(W.D.bosses.shadow)).toEqual([]); expect(save.cls).toBe('mage');
   });
   const startShell = (): void => { endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); expect(setClass('mage')).toBe('mage'); };
 });

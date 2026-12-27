@@ -8,6 +8,7 @@ import { onaHit } from './lake';
 import { shardMeant, shardHit, shardStep } from './boons';
 import { chestHit } from './abyss';
 import { breakBottle } from './gunYard';
+import { popBubble } from './wandYard';
 import { kidStep } from './shadeKid';
 import { game, W, save, sfx, writeSave } from './state';
 import { fxRnd, rnd } from './util';
@@ -75,7 +76,7 @@ export function strikable(e: Mon): boolean {
   if (p?.kind === 'ona') return true;
   if (!p || e.state !== 'idle') return false;
   if (p.kind === 'boon') return shardMeant(e);
-  if (p.kind === 'chest' || p.kind === 'bottle') return true;
+  if (p.kind === 'chest' || p.kind === 'bottle' || p.kind === 'bubble') return true;
   return propRules.count && (p.kind === 'statue' || p.kind === 'pole' || (p.kind === 'lock' && game.doorOpen));
 }
 
@@ -86,6 +87,7 @@ export function strikable(e: Mon): boolean {
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
   if (p?.kind === 'bottle') { if (e.state === 'idle') breakBottle(e); return true; } // 「玛格教开枪」 (BACKLOG 203)
+  if (p?.kind === 'bubble') { if (e.state !== 'idle') return false; popBubble(e); return true; } // 「温蒂的课」 (BACKLOG 248)
   if (p?.kind === 'plank') return false;
   if (p?.kind === 'boon') { shardHit(e); return false; }
   if (p?.kind === 'chest') return chestHit(e, cast); // 探底's 旧矿灯 (BACKLOG 156): three knocks open it // 残光 (BACKLOG 152): a hit takes it in
@@ -184,7 +186,7 @@ export function updateProp(e: Mon, dt: number): void {
   if (p.kind === 'shade') { kidStep(e, dt); return; } // 影子孩子 (BACKLOG 163)
   if (p.kind === 'boon') { shardStep(e, dt); return; } // 残光 (BACKLOG 152): bobbing, taken in, sinking
   if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
-  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master' || p.kind === 'bottle' || p.kind === 'plank') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
+  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master' || p.kind === 'bottle' || p.kind === 'plank' || p.kind === 'bubble') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
   if (p.kind === 'staff') { staffStep(e); return; } // the 摘星杖 (BACKLOG 119): picked up when the hero walks onto it
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)
