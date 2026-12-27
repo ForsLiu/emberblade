@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 256: each 通用防具套 whole on a 魔法师 in the 修炼场, its skill by real keys, pictures to look at (docs/ART.md 魔法师的): 巡夜者's star held overhead and
-// its spot moved, 灰烬's light once round, 黄铜's three balls of fire, 晨曦's pillar; the words in the skill info. The numbers are tests/unit/mage256.test.ts's.
+// its spot moved, 灰烬's light once round, 黄铜's three balls of fire, 晨曦's pillar; the words in the skill info. The numbers are tests/sim/mage256.test.ts's.
 type E = any;
 /** Freezes the game the moment `f` holds, for a picture, then lets it go on. */
 async function shot(page: Page, f: string, name: string): Promise<void> {
