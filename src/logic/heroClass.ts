@@ -31,14 +31,14 @@ export interface Traits {
   /** Its swings are heard as they set out; a gun is heard as it fires. */ swish: boolean;
   /** Its blows fly on across the room, so of the 残光 on the floor they take only the one whose card shows. */ far: boolean;
   /** What fights for it (machines, 精灵) and its follow-ups undo neither a stagger nor a launch (logic/gunHits.ts). */ soft: boolean;
-  /** Its many small blows do not flash an enemy white all the time (logic/gunHits.ts). */ small: boolean;
+  /** Its many small blows do not flash an enemy white all the time (logic/gunHits.ts): 'all' it does, or only those of 普攻 (a 魔法师's 飞弹, BACKLOG 251: 扫光 and the 精灵 never whiten a boss at all). */ small: 'all' | 'attack' | null;
   /** 百分比掉血 of several of its blows at once is one number. */ pctOne: boolean;
   /** A skill it has the MP for but nothing to use on yet is greyed, not red. */ idleGrey: boolean;
 }
 export const TRAITS: Record<string, Traits> = {
-  swordsman: { grounded: false, swish: true, far: false, soft: false, small: false, pctOne: false, idleGrey: false },
-  gunner: { grounded: true, swish: false, far: true, soft: true, small: true, pctOne: true, idleGrey: true },
-  mage: { grounded: true, swish: false, far: true, soft: true, small: false, pctOne: false, idleGrey: true }, // `soft`: the 精灵 (BACKLOG 250)
+  swordsman: { grounded: false, swish: true, far: false, soft: false, small: null, pctOne: false, idleGrey: false },
+  gunner: { grounded: true, swish: false, far: true, soft: true, small: 'all', pctOne: true, idleGrey: true },
+  mage: { grounded: true, swish: false, far: true, soft: true, small: 'attack', pctOne: false, idleGrey: true }, // `soft`: the 精灵 (BACKLOG 250)
 };
 export const traits = (): Traits => perClass(TRAITS);
 

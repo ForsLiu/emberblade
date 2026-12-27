@@ -1,6 +1,8 @@
 // The 剑士's two arms and where the sword is in the picture (BACKLOG 238, docs/ART.md 动作卡): the hand goes where the swing's
 // plane puts it, the arm follows on two bones, and a sword pointing at the camera is drawn shorter.
 import type { WeaponId } from '../logic/data';
+import { perClass } from '../logic/heroClass';
+import { STAFF } from './staffCards';
 import { g, px } from './gfx';
 import { limb, type Ramp } from './figure';
 import { SKIN, type Dress } from './heroBody';
@@ -12,7 +14,8 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : 30);
+const OWN: Record<string, number> = { swordsman: 30, gunner: 30, mage: STAFF.head };
+export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN));
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;
 /** Where the hand is along a weapon's own drawing (heroSprite.ts `weapon`: grip, hand, guard, then the blade). */
@@ -35,11 +38,11 @@ export function inHand(s: Held, f: () => void): void {
 
 /** Upper arm, forearm (px). */
 const BONE = 7;
-/** From a shoulder to a hand, the elbow out behind and below. */
-function bones(sx: number, sy: number, hx: number, hy: number, w0: number, w1: number, c: Ramp): [number, number] {
+/** From a shoulder to a hand, the elbow out behind and below (no `c`: only where the elbow is). */
+export function bones(sx: number, sy: number, hx: number, hy: number, w0: number, w1: number, c: Ramp | null): [number, number] {
   const dx = hx - sx, dy = hy - sy, d = Math.max(1, Math.hypot(dx, dy)), out = Math.sqrt(Math.max(0, BONE * BONE - d * d / 4));
   let nx = -dy / d, ny = dx / d; if (ny < 0 || (Math.abs(ny) < 0.2 && nx > 0)) { nx = -nx; ny = -ny; }
-  const ex = (sx + hx) / 2 + nx * out, ey = (sy + hy) / 2 + ny * out; limb(sx, sy, ex, ey, w0, w0, c); limb(ex, ey, hx, hy, w0, w1, c); return [ex, ey];
+  const ex = (sx + hx) / 2 + nx * out, ey = (sy + hy) / 2 + ny * out; if (c) { limb(sx, sy, ex, ey, w0, w0, c); limb(ex, ey, hx, hy, w0, w1, c); } return [ex, ey];
 }
 /** The sword arm over the chest, the fist on the grip. 血刃's is bandaged, its runes in `lit`. */
 export function swordArm(s: Held, x: number, y: number, d: Dress, lit: string | null, soft: (on: boolean) => void): void {

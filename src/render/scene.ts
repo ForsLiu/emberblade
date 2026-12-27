@@ -3,7 +3,7 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt } from './mage';
 import { drawnIn } from '../logic/arcane';
-import { drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
+import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
 import { drawBall as drawFireball, drawDart, drawScorch } from './element';
 import { drawPrints, drawSpirit, spiritRows, spiritSize } from './spirits';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
@@ -121,7 +121,7 @@ function drawEnt(e: Actor, cam: number): void {
 /** The hero's own things among what flies (the rest is an enemy's). */
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart']);
 /** The swing's light (BACKLOG 238) is a sword's. */
-const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: false };
+const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true };
 /** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
 const DROPPED: Record<string, (c: string) => void> = {
   swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
@@ -291,7 +291,7 @@ export function render(): void {
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawRay(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

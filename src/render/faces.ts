@@ -46,8 +46,8 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
   return p;
 }
 
-/** Each class's face before 转职; a 魔法师's own comes with the body (BACKLOG 251). */
-const BARE: Record<string, HeroLook> = { swordsman: 'none', gunner: 'gunner', mage: 'none' };
+/** Each class's face before 转职. */
+const BARE: Record<string, HeroLook> = { swordsman: 'none', gunner: 'gunner', mage: 'mage' };
 /** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
 const lookNow = (): HeroLook => save.branch ?? perClass(BARE);
 const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;

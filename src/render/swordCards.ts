@@ -13,6 +13,7 @@ export interface Key {
   /** The whole body turned (thrown, lying). */ rot: number;
   /** 握, 插: the sword hand is here instead. */ grip?: [number, number];
   /** 刺: the light is a thrust's. */ stab?: boolean; /** The middle of the plane is here, not at the sword arm's shoulder (双刀's other hand). */ mid?: number;
+  /** 跪, 换 (BACKLOG 251, 0 to 1): on one knee; the weapon is in the other hand, this one is the empty. */ kneel?: number; swap?: number;
   /** 左 (BACKLOG 240): the 短剑 in the other hand, about that arm's shoulder. */ left?: Left;
 }
 export interface Left { k: number | null; th: number; u: number; reach: number; cy?: number; grip?: [number, number] }
@@ -36,6 +37,7 @@ export function pose(card: string, was?: Key): Key {
     else if (name === '伸') q.reach = n; else if (name === '倾') q.lean = n; else if (name === '沉') q.crouch = n; else if (name === '扭') q.twist = n;
     else if (name === '腿') [q.legA, q.legB] = two(v, '/'); else if (name === '提') [q.liftA, q.liftB] = two(v, '/');
     else if (name === '手') q.far = two(v, ','); else if (name === '双') q.both = 1; else if (name === '握') q.grip = two(v, ',');
+    else if (name === '跪') q.kneel = v ? n : 1; else if (name === '换') q.swap = 1;
     else throw new Error(`动作卡: ${w}`);
   }
   q.cy = own === null ? -high + q.crouch : -own; // a height a card gives has the crouch in it already
@@ -43,10 +45,10 @@ export function pose(card: string, was?: Key): Key {
 }
 
 /** How a stroke's light lies: along the swing; a thrust's spindle; an upright line down to the point. */
-export type LightKind = 'swing' | 'stab' | 'drop';
+export type LightKind = 'swing' | 'stab' | 'drop' | /** as a swing, all the way round, behind him too (BACKLOG 251) */ 'round';
 export interface Card {
   keys: { t: number; hit: boolean; key: Key }[]; /** Holds its last key while in the air. */ air?: boolean;
-  /** A branch's own skill: 三派的味道 is in the card already. */ own?: boolean; /** The light's colour, if not a plain blow's or a 重击's. */ ink?: 'blood' | 'soul' | 'gold';
+  /** A branch's own skill: 三派的味道 is in the card already. */ own?: boolean; /** The light's colour, if not a plain blow's or a 重击's. */ ink?: 'blood' | 'soul' | 'gold' | 'time' | 'fire';
   /** Where the light is, [from key, to key, kind]; without it, round every blow. */ light?: [number, number, LightKind][];
   /** Its light lingers as a 重击's. */ heavy?: boolean; /** The body whirls round: from, to (s of the card), times. */ whirl?: [number, number, number]; /** Its light is a narrow band, this much of the way at once (s). */ narrow?: number; /** 太刀 home in its sheath from here (s of the card). */ home?: number; /** 旋刃: round and round from the blow to the key after it. */ turns?: boolean;
 }
@@ -116,7 +118,7 @@ export function mix(a: Key, b: Key, q: number, r: Reach): Key {
   if (a.left && b.left) { const m = mix(leftOf(a), leftOf(b), q, r); left = { k: m.k, th: m.th, u: m.u, reach: m.reach, cy: m.cy, grip: m.grip }; }
   return {
     k: a.k === b.k ? a.k : lerp(flat(a, r), flat(b, r), q), th: n('th'), cy: n('cy'), u: n('u'), reach: n('reach'), lean: n('lean'), crouch: n('crouch'), twist: n('twist'), legA: n('legA'), legB: n('legB'), liftA: n('liftA'), liftB: n('liftB'),
-    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(left ? { left } : {}), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
+    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(a.kneel || b.kneel ? { kneel: lerp(a.kneel ?? 0, b.kneel ?? 0, q) } : {}), ...(a.swap || b.swap ? { swap: lerp(a.swap ?? 0, b.swap ?? 0, q) } : {}), ...(left ? { left } : {}), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
   };
 }
 /** The sword (and its trail) is on the far side of the body: swung into the picture, or carried on the shoulder, past the back of the head. */

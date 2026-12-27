@@ -193,7 +193,7 @@ export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: nu
 /** What the three of logic/arcane.ts have in common (BACKLOG 249). */
 interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean }
 /** 引星's, down `T` s after it was called. */
-export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec }
+export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec; /** It has landed: only its light is left (the drawing). */ down?: boolean }
 /** 引力井: thrown from (`x0`, `y0`); `n` small blows so far. */
 export interface PitProj extends Arcane { k: 'pit'; x0: number; y0: number; n: number; P: PitSpec }
 /** 空间切割: along `box` in front of where the hero stood; `split`: it has gone off. */

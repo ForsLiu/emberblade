@@ -1,4 +1,4 @@
-// How the 剑士 stands and swings (BACKLOG 238, docs/ART.md 剑士的动作): runs the 动作卡 of swordCards.ts along the move's own
+// How the 剑士 stands and swings, and the 魔法师 with the 法杖 (BACKLOG 251, staffCards.ts) (BACKLOG 238, docs/ART.md 剑士的动作): runs the 动作卡 of swordCards.ts along the move's own
 // clock, and goes from one state to the next without a jump. 剑圣's go by the weapon in hand (swordWeapons.ts, BACKLOG 240).
 import { game, save, W } from '../logic/state';
 import { lookBranch, skillSpec } from '../logic/branch';
@@ -17,7 +17,14 @@ import { pointed, sinceSwap, swapOpen } from '../logic/swap';
 import { swordLen } from './swordArm';
 import { ARTS, flurry, wheel, type Run } from './swordArts';
 import { beatsOf } from './swordBeats';
+import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, stick, TREADS } from './staffCards';
+import { perClass } from '../logic/heroClass';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
+
+/** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
+interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, Deck> = { swordsman: BLADE, gunner: BLADE, mage: { cards: STAFF_CARDS, still: STAFF_STILL, guard: STAFF_GUARD } };
+const deck = (): Deck => perClass(DECKS), staff = (): boolean => save.cls === 'mage';
 
 type At = { t: number; hit: number; key: Key };
 /** One blow drawn with a trail: from the wind-up's end `t0` to the stop `t1`; which hit it is, struck at `at`; `span`: only so much of it is lit at once (旋刃, s). */
@@ -45,6 +52,7 @@ function flavour(list: At[], b: string | null): void {
 const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'lordCharge', swordField: 'swordRain' };
 /** Which card hero move `d` of key `k` is on (`w`: with that weapon's own); null: no card. */
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null): string | null {
+  if (staff()) return STAFF_CARDS[k] ? k : null;
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind === 'finish' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';
@@ -54,16 +62,17 @@ function cardOf(k: string, d: MoveSpec, w: WeaponId | null): string | null {
 const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wheel };
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
+  if (d.bolts) return d.bolts.map((q) => q.t);
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
   if (k === 'spin' && d.multi) return [d.multi.from]; if (k === 'starFall') { const f = skillSpec('bloodStar')?.unleash?.fall; return f ? [f.blast.t] : []; }
-  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t; return t === undefined ? [] : [t];
+  const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.spirit?.t ?? s.blink?.t ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
 }
 /** The card's keys on this move's own clock: every blow at the moment its hit really comes. */
 function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string, beats: number[]): Line {
   if (RUNS[mkey]) return laid(RUNS[mkey](d, beats), d, w, mkey === 'flurry');
-  const arm = w ? WEAPON_CARDS[w][mkey] : undefined, c: Card = arm ?? CARDS[mkey] ?? SKILLS[mkey] ?? ARTS[mkey], struck = (d.hits ?? []).filter((h) => h.box), hits: { t: number; box?: Box; heavy?: boolean }[] = struck.length ? struck : moments(d, mkey, was).map((t) => ({ t })), blows = c.keys.filter((o) => o.hit).map((o) => o.t), n = Math.min(blows.length, hits.length || blows.length);
+  const arm = w ? WEAPON_CARDS[w][mkey] : undefined, c: Card = arm ?? deck().cards[mkey], struck = (d.hits ?? []).filter((h) => h.box), hits: { t: number; box?: Box; heavy?: boolean }[] = struck.length ? struck : moments(d, mkey, was).map((t) => ({ t })), blows = c.keys.filter((o) => o.hit).map((o) => o.t), n = Math.min(blows.length, hits.length || blows.length);
   const at = (i: number): number => hits[i]?.t ?? blows[i], last = blows[n - 1] ?? 0, lastAt = n ? at(n - 1) : 0;
   const when = (t: number): number => { if (!n) return t; if (t >= last) return lastAt + (t - last) * (lastAt / last); let a = 0, A = 0; for (let i = 0; i < n; i++) { if (t <= blows[i]) return A + (t - a) * (at(i) - A) / (blows[i] - a); a = blows[i]; A = at(i); } return t; };
   const keys: At[] = []; let hit = 0;
@@ -79,7 +88,7 @@ function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | nul
   const strokes: Stroke[] = c.light ? c.light.map(([i, j, kind]) => ({ t0: keys[i].t, t1: keys[j].t, hit: 0, at: keys[j].t, kind, w: arm && w }))
     : keys.flatMap((o, i) => (o.hit < 0 ? [] : hands(o.key).map((left) => ({ t0: keys[turn ? i : i - 1].t, t1: keys[i + 1].t, hit: o.hit, at: o.t, kind: o.key.stab ? 'stab' as const : 'swing' as const, left, w: arm && w, ...(c.narrow ? { span: c.narrow } : {}), ...(turn ? { span: turn * 0.75 } : {}) }))));
   const slam = d.slam?.front ? ([0, d.slam.range, d.slam.depth, 0, 30] as Box) : undefined, own = turn ? d.multi!.box : slam, box = hits[hits.length - 1]?.box ?? own, r = box ? { front: box[1], depth: box[2] } : FLAT;
-  return { keys, strokes, r, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: !!c.air, box: own, hits: struck.map((h) => h.box!), ink: c.ink, heavy: !!c.heavy, ...(d.hop && d.slam ? { lands: lastAt } : {}), w: arm && w, ...(c.home === undefined ? {} : { home: when(c.home) }), ...(c.whirl ? { whirl: [when(c.whirl[0]), when(c.whirl[1]), c.whirl[2]] as [number, number, number] } : {}) };
+  return { keys, strokes, r, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: !!c.air, box: own, hits: struck.map((h) => h.box!), ink: c.ink, heavy: !!c.heavy, ...((d.hop && d.slam) || d.plunge ? { lands: lastAt } : {}), w: arm && w, ...(c.home === undefined ? {} : { home: when(c.home) }), ...(c.whirl ? { whirl: [when(c.whirl[0]), when(c.whirl[1]), c.whirl[2]] as [number, number, number] } : {}) };
 }
 /** Which hands strike in a blow's pose (true: the left): the one whose sword is straight ahead, both where both are. */
 function hands(k: Key): boolean[] { if (!k.left) return [false]; const l = Math.abs(near(k.left.u, 0)) < 0.01; return l ? (Math.abs(near(k.u, 0)) < 0.5 ? [false, true] : [true]) : [false]; }
@@ -114,7 +123,12 @@ export function lineOf(h: Hero): Line | null {
 const landings = new WeakMap<Hero, { cast: number; at: number }>();
 /** The time on the card: the move's clock, but in 坠星斩 and 断头台 how far through its leap the hero is, and from the landing on the clock again. */
 export function clockOf(h: Hero, L: Line): number {
-  if (L.lands === undefined) return h.mt; const hop = h.move!.hop!;
+  if (L.lands === undefined) return h.mt; const hop = h.move!.hop, down = h.move!.plunge;
+  if (down) { // 坠地 (BACKLOG 251): straight down until the floor is there; what is left of the move is getting up
+    if (!h.slammed) return Math.min(h.mt, L.keys[L.keys.findIndex((q) => q.hit >= 0) - 1].t); let l = landings.get(h); if (l?.cast !== h.cast || h.mt < l.at) landings.set(h, l = { cast: h.cast, at: h.mt });
+    return L.lands + (h.mt - l.at) * (L.dur - L.lands) / Math.max(0.05, L.dur - l.at);
+  }
+  if (!hop) return h.mt;
   if (!h.slammed) return L.lands * clamp((hop - h.vz) / (2 * hop), 0, 0.999);
   let l = landings.get(h); if (l?.cast !== h.cast || h.mt < l.at) landings.set(h, l = { cast: h.cast, at: h.mt });
   return L.lands + h.mt - l.at;
@@ -123,7 +137,7 @@ export function clockOf(h: Hero, L: Line): number {
 /** The runed arm's place while nothing is done with it. */
 const rest = (k: Key): Key => (lookBranch() === 'rune' ? { ...k, far: RUNE_REST } : k);
 /** The breath's frame now. */
-const breath = (): Key => { const w = heroWeapon(); return rest((w ? STANDS[w] : STILL.idle)[Math.floor(game.atime * 3 / (Math.PI * 2) * 4) % 4]); };
+const breath = (): Key => { const w = heroWeapon(); return rest((w ? STANDS[w] : deck().still.idle)[Math.floor(game.atime * 3 / (Math.PI * 2) * 4) % 4]); };
 const to = (a: Key, b: Key, q: number, r: Reach = FLAT): Key => mix({ ...a, u: near(a.u, b.u), ...(a.left && b.left ? { left: { ...a.left, u: near(a.left.u, b.left.u) } } : {}) }, b, q, r);
 /** Along a card's keys, `t` between its first and its last. */
 function along(K: At[], t: number, r: Reach): Key {
@@ -161,8 +175,9 @@ function enter(h: Hero): Mem {
 const through = (list: readonly Key[], v: number, hi: number): Key => (v >= hi ? list[0] : v >= 0 ? to(list[1], list[0], v / hi) : v >= -hi ? to(list[1], list[2], -v / hi) : list[2]);
 /** The pose of a state that is no move, `t` seconds in; `p` has the legs of a step in it already. */
 function still(h: Hero, m: Mem, p: Pose): Key {
-  const t = game.atime - m.at, s = h.state, from = m.from, S = STILL, w = heroWeapon();
+  const t = game.atime - m.at, s = h.state, from = m.from, { still: S, guard: GUARD } = deck(), w = heroWeapon();
   const into = (k: Key, over = BLEND): Key => (from && t < over ? to(from, k, smooth(t / over)) : k), legs = { legA: p.legA, legB: p.legB, liftA: p.liftA ?? 0, liftB: p.liftB ?? 0 };
+  if (s === 'walk' && staff()) return into(stick({ ...S.walk, ...legs }, legs.legA, legs.liftA));
   if (s === 'walk') return into({ ...rest(S.walk), ...legs });
   if (s === 'run') return into(rest({ ...S.run, ...legs, far: [2 - p.legA, -20 - Math.round(Math.abs(p.legA) * 0.3)] })); // the empty hand swings against the leg
   if (s === 'jump') {
@@ -205,6 +220,7 @@ export function swordPose(h: Hero, p: Pose): void {
   const ball = L && h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1], [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
+  if ((k.kneel ?? 0) > 0.5) p.kneel = true;
   if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * L.whirl[2] * Math.PI * 2; if (Math.cos(q) < 0) p.flip = true; if (Math.sin(q) > AWAY) p.back = true; }
   if (k !== k0 && Math.sin(k.u) < -AWAY) p.back = true; // 旋刃 turned away: only his back is seen
   m.home = w === 'tachi' && (L ? L.home !== undefined && t >= L.home : h.state === 'charge' || (h.state === 'idle' && !!m.homeAt && game.atime - m.at < HOME_TIME)); if (m.home) p.home = true;
@@ -219,7 +235,7 @@ export function swordPose(h: Hero, p: Pose): void {
 function bare(h: Hero, k: Key, w: WeaponId | null): Key { return w === 'dual' && h.state === 'guard' ? crossed(k) : inHands(k, w); }
 /** The legs of a move that walks as it cuts (流光连斩, 双刀's 普攻): the steps, the body as it was. */
 function steps(h: Hero, k: Key, p: Pose): Key {
-  const d = h.move as (MoveSpec & { walk?: number }) | null; if (h.state !== 'move' || !d || !(h.mkey === 'flurry' || d.walk) || Math.hypot(h.vx, h.vy) < 20 || h.z > 0) return k;
+  const d = h.move as (MoveSpec & { walk?: number }) | null; if (h.state !== 'move' || !d || !(h.mkey === 'flurry' || d.walk || (staff() && TREADS.has(h.mkey!))) || Math.hypot(h.vx, h.vy) < 20 || h.z > 0) return k;
   const q: Pose = { ...p }; stride(q, h.anim * 10, 6, 3); return { ...k, legA: q.legA, legB: q.legB, liftA: q.liftA!, liftB: q.liftB! };
 }
 /** 光剑's blade of light longer than it stands (px): out to the front edge of what it strikes, and back in a piece at a time; below 0, dimmed (just thrown off as a 剑气斩). */
