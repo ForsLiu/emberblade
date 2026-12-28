@@ -5,7 +5,7 @@ import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
 import { bonded, bondOf, crowded, heads, heldShare, linesOver, partner } from './bond';
 import { booksNow } from './ledger';
-import { driftNow } from './drift';
+import { driftNow, driftShot } from './drift';
 import { doorsAt, portalNow } from './portal';
 import { turnTo } from './turnBack';
 import { pastsWait } from './past';
@@ -79,9 +79,10 @@ function elementPick(h: Hero): SkillKey | null | undefined {
   if (!reactCore()) return undefined; const S = W.D.skills, KS = ['strike', 'fireball', 'icicle', 'fireRain', 'iceWall'] as const;
   if (openPick(h, 'cycle') || stormPick(h)) return 'cycle'; const last = lastMark(); // 元素轮转 (BACKLOG 262)
   const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), front = (to: number): Mon[] => near.filter((e) => (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= to);
-  if (ready(h, 'stormCloud') && (cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
+  const turn = (k: 'stormCloud' | 'iceWall'): boolean => !!cycleNow() && S[k].mark !== last; /* 元素轮转: another colour is worth a cast by itself, the orbs go out and it is back in half the time (BACKLOG 274) */
+  if (ready(h, 'stormCloud') && ((cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left || turn('stormCloud')) && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
   const shot = W.projs.some((p) => (p.k === 'orb' || p.k === 'shot' || p.k === 'chain') && !p.dead && (p.x - h.x) * h.face > S.iceWall.wall!.ahead + S.iceWall.wall!.half * 2 && p.vx * h.face < 0); // something on its way it would stop
-  if (ready(h, 'iceWall') && !wallsNow().length && (shot || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd || breaksWalls()) && front(S.iceWall.bot!.to).length) return 'iceWall';
+  if (ready(h, 'iceWall') && (!wallsNow().length || turn('iceWall')) && (shot || turn('iceWall') || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd || breaksWalls()) && front(S.iceWall.bot!.to).length) return 'iceWall';
   if (wallToBreak(h, S.fireball.bot!.to)) for (const k of ['fireball', 'strike'] as const) if (ready(h, k)) return k; // 天气房 5 件 (BACKLOG 266)
   const hits = (k: (typeof KS)[number]): Mon[] => {
     const s = S[k], A = s.wall, R = s.rain; if (A) return near.filter((e) => Math.abs(wallAt(h, A) - e.x) - e.w / 2 <= A.half);
@@ -90,10 +91,13 @@ function elementPick(h: Hero): SkillKey | null | undefined {
     if (s.strike) return row.slice(0, strikeMany(s.strike.n)); const on = row.filter((e) => Math.abs(e.y - h.y) <= 10); if (!s.ball) return on;
     const m = on[0], B = s.ball.blast; return m ? near.filter((e) => inEllipse({ x: m.x, y: m.y, rx: B.r, ry: B.r * B.yScale }, e.x, e.y)) : [];
   };
+  if (cycleNow()) { // another colour each time, and of those the one half of whose cooldown is the most (BACKLOG 274)
+    const l = KS.filter((k) => S[k].mark !== last && ready(h, k)).map((k) => ({ k, on: hits(k) })).filter((q) => q.on.length), go = l.filter((q) => q.on.some((e) => marksOn(e).some((m) => m !== S[q.k].mark)));
+    const q = (go.length ? go : l).sort((a, b) => S[b.k].cd - S[a.k].cd)[0]; if (q) return q.k;
+  }
   let best: SkillKey | null = null, top = 0;
-  for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top || (n > 0 && n === top && cycleNow() && S[k].mark !== last && S[best!].mark === last)) { top = n; best = k; } }
+  for (const k of KS) { if (!ready(h, k)) continue; const n = hits(k).filter((e) => marksOn(e).some((m) => m !== S[k].mark)).length; if (n > top) { top = n; best = k; } }
   if (best) return best;
-  if (cycleNow()) for (const k of KS) if (S[k].mark !== last && ready(h, k) && hits(k).length) return k; // by turns, whether anything goes off or not
   if (ready(h, 'fireRain') && hits('fireRain').length) return 'fireRain';
   for (const k of ['icicle', 'fireball', 'strike'] as const) if (ready(h, k) && hits(k).some((e) => !marksOn(e).length) && KS.some((o) => o !== k && knows(o) && inBar(o) && (h.cds[o] ?? 0) < 1.5)) return k;
   return null;
@@ -121,7 +125,7 @@ function stillPick(h: Hero): boolean {
  */
 function chronoLate(h: Hero): SkillKey | null {
   const S = W.D.skills, P = S.portal, back = turnTo(); if (ready(h, 'turnBack') && back && back.hp - h.hp > h.maxHp * S.turnBack.bot!.hurt) return 'turnBack';
-  if (glassNow() && ready(h, 'turnBack') && (h.cds.slit ?? 0) > 1 && pastsWait().length > 1) return 'turnBack'; // 倒悬沙漏 (BACKLOG 268): for the ones who wait, and the free skill after
+  if (glassNow() && ready(h, 'turnBack') && (h.cds.slit ?? 0) > 1 && pastsWait().length > 1) return 'turnBack'; // 倒悬沙漏 (BACKLOG 268): for the ones who wait, and the free skill after (without it slower, BACKLOG 274)
   if (splitNow() && ready(h, 'portal') && !portalNow() && !stillNow() && inRow(h, 0, P.portal!.ahead / 2, P.portal!.deep)) return 'portal'; // 钟楼 5 件: somebody near, for what comes out beside him
   if (ready(h, 'portal') && !portalNow() && !stillNow()) { const far = doorsAt(h, P.portal!)[1]; if (W.projs.some((p) => (p.k === 'orb' || p.k === 'shot') && !p.dead && p.vx * h.face < 0 && (p.x - far) * h.face > 0 && Math.abs(p.x - h.x) <= P.bot!.to && Math.abs(p.y - h.y) < P.portal!.deep)) return 'portal'; }
   if (!ready(h, 'drift') || driftNow()) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) - e.w / 2 <= S.drift.bot!.to);
@@ -198,7 +202,7 @@ function coming(h: Hero, boss: Mon | undefined): Coming[] {
     else if (p.k === 'ring') { const gap = ringDist(p, h) - p.r - (p.A.band ?? 0); if (!p.hitHero && gap > -(p.A.band ?? 0) && ringDist(p, h) < (p.A.radius ?? 0) + (p.A.band ?? 0)) out.push({ key: p, left: Math.max(0, gap) / (p.A.speed ?? 1), from: p.x }); }
     else if (p.k === 'orb' || ((p.k === 'shot' || p.k === 'cart') && !p.hitHero && inLane(p.lane, h.x, h.y))) {
       const on = (h.x - p.x) * Math.sign(p.vx), half = p.k === 'orb' ? p.A.radius ?? 0 : p.k === 'cart' ? p.A.box?.[1] ?? 0 : 0;
-      if (on > 0 && (p.k !== 'orb' || Math.abs(p.y - h.y) < (p.A.radius ?? 0))) out.push({ key: p, left: Math.max(0, on - half - h.w / 2) / Math.abs(p.vx), from: p.x });
+      if (on > 0 && (p.k !== 'orb' || Math.abs(p.y - h.y) < (p.A.radius ?? 0))) out.push({ key: p, left: Math.max(0, on - half - h.w / 2) / (Math.abs(p.vx) * driftShot(p)) /* 时差 holds it up (BACKLOG 274) */, from: p.x });
     }
   }
   return out;

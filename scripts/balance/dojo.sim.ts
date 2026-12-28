@@ -26,7 +26,7 @@ const SECONDS = 60;
 /** The skill ids a sequence names (`draw:1` → draw, `swap:tachi` → swap; moves like atk left out). */
 const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.split(':')[0]).filter(isSkillKey))];
 
-interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; settles: number; opens: number; releases: number; /** what 发条师's machines dealt */ machine: number }
+interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; settles: number; echoes: number; drifts: number; opens: number; releases: number; /** what 发条师's machines dealt */ machine: number }
 
 function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CLS): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(cls), { started: true }); hooks.writeSave = () => {};
@@ -35,11 +35,11 @@ function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CL
   startRun({ seq, seconds: SECONDS, post: 'boss' }, () => { done = true; });
   for (let i = 0; i < SECONDS * 600 && !done; i++) tick(STEP);
   expect(done).toBe(true);
-  const x = dojoExport(), br = runStats().branch, aw = awakeStats(); fixSeed(null); setBranch(null);
+  const x = dojoExport(), br = runStats().branch, aw = awakeStats(), drifts = runStats().moves.drift?.uses ?? 0; fixSeed(null); setBranch(null);
   const sorted = Object.entries(x.moves).sort((a, c) => c[1].dmg - a[1].dmg);
   const top = sorted.slice(0, 3).map(([k]) => k);
   const topText = sorted.slice(0, 3).map(([k, m]) => `${moveName(k)} ${(m.share * 100).toFixed(1)}%`).join('，');
-  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps, settles: br.settles, machine: br.machineDmg };
+  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps, settles: br.settles, echoes: br.echoes, drifts, machine: br.machineDmg };
 }
 
 /** Every skill of the sequence dealt damage (降灵 and 换剑 counted by their uses; a 觉醒技 opened and let go: BACKLOG 117). */
@@ -49,6 +49,8 @@ function usedAll(r: Out): void {
     else if (k === 'swap') expect.soft(r.swaps, `${r.b}: 换剑 used`).toBeGreaterThan(0);
     else if (k === 'ammo') expect.soft(r.ammo, `${r.b}: 换弹 used`).toBeGreaterThan(0);
     else if (k === 'halt') expect.soft(r.settles, `${r.b}: 时停 settled`).toBeGreaterThan(0); // what is in the book counts under the skill that dealt it (BACKLOG 254)
+    else if (k === 'drift') expect.soft(r.drifts, `${r.b}: 时差 laid`).toBeGreaterThan(0); // it strikes nobody (BACKLOG 274)
+    else if (k === 'corridor') expect.soft(r.echoes, `${r.b}: 时空回廊, the 旧我 went off`).toBeGreaterThan(0); // its blows count under 旧我
     else expect.soft(r.moves[k]?.dmg ?? 0, `${r.b}: ${skillSpec(k)?.name} (${k}) dealt damage`).toBeGreaterThan(0);
     if (skillSpec(k)?.awaken) {
       expect.soft(r.opens, `${r.b}: ${skillSpec(k)?.name} opened`).toBeGreaterThan(0);

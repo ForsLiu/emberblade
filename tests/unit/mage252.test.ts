@@ -64,15 +64,15 @@ describe('元素反应', () => {
     expect(by.maxHp - by.hp).toBe(one * 5); expect(dealt('蒸汽')).toBe(one * 10); expect(marksOn(by)).toEqual(['ice']) /* handed on */; expect(runStats().ways.dot).toBeGreaterThan(0);
   });
   it('the other way round, fire on ice, is the same; the fire\'s own burn is not lost', () => { const m = foe(100); afflict(m, 'slow', 'icicle'); const hp = m.hp; blow(m, 'fireball', 900, 'burn'); steps(1); expect(hp - m.hp).toBeGreaterThanOrEqual(tickDmg(m, 'burn', 'fireball') * 4); expect(marksOn(m)).toEqual([]); expect(b().reacts.steam).toBe(1); });
-  it('冻裂: itself 220 %, twice that frozen (the ice gone); splinters 70 % on those about, nobody farther', () => {
+  it('冻裂: itself 220 %, twice that frozen (the ice gone); splinters 60 % on those about, nobody farther', () => {
     const own = (frozen: boolean): number => {
       const m = foe(100); afflict(m, frozen ? 'freeze' : 'slow', 'icicle'); const hp = m.hp; blow(m, 'strike', frozen ? 901 : 900, 'shock'); const at = m.hp; until(() => !marksOn(m).length, 0.5); expect(hp).toBeGreaterThan(at); const v = at - m.hp; m.remove = true; steps(20); return v;
     };
     const plain = own(false); expect(plain).toBe(plainDmg(2.2, 'mag', 0)); expect(own(true) / plain).toBeCloseTo(2, 2);
-    const m = foe(100), by = foe(150), out = foe(200); afflict(m, 'slow', 'icicle'); blow(m, 'strike', 902, 'shock'); until(() => by.hp < by.maxHp, 0.5); expect(by.maxHp - by.hp).toBe(plainDmg(0.7, 'mag', 0)); expect(out.hp).toBe(out.maxHp); expect(b().reacts.shatter).toBe(3); expect(heard).toContain('reactShatter');
+    const m = foe(100), by = foe(150), out = foe(200); afflict(m, 'slow', 'icicle'); blow(m, 'strike', 902, 'shock'); until(() => by.hp < by.maxHp, 0.5); expect(by.maxHp - by.hp).toBe(plainDmg(0.6, 'mag', 0)); expect(out.hp).toBe(out.maxHp); expect(b().reacts.shatter).toBe(3); expect(heard).toContain('reactShatter');
   });
   it('过载: a blast on everybody within 64 px, up into the air, a 重击: it breaks a boss\'s wind-up', () => {
-    const m = foe(100), by = foe(140), out = foe(190); afflict(m, 'burn', 'fireball'); blow(m, 'strike', 900, 'shock'); steps(1); for (const e of [m, by]) { expect(e.state).toBe('air'); expect(e.maxHp - e.hp).toBeGreaterThanOrEqual(plainDmg(2.2, 'mag', 0)); } expect(out.hp).toBe(out.maxHp); expect(b().reacts.overload).toBe(1);
+    const m = foe(100), by = foe(140), out = foe(190); afflict(m, 'burn', 'fireball'); blow(m, 'strike', 900, 'shock'); steps(1); for (const e of [m, by]) { expect(e.state).toBe('air'); expect(e.maxHp - e.hp).toBeGreaterThanOrEqual(plainDmg(1.7, 'mag', 0)); } expect(out.hp).toBe(out.maxHp); expect(b().reacts.overload).toBe(1);
     const boss = foe(300, 0, 'boss'); boss.foe = { act: true } as Mon['foe']; afflict(boss, 'shock', 'strike'); go(boss, 'wind'); boss.mv = 'sweep'; boss.brkCd = 0; blow(boss, 'fireball', 901, 'burn'); expect(boss.state).toBe('wind'); until(() => boss.state !== 'wind', 0.3); expect(boss.state).toBe('interrupted');
   });
   it('a row of 过载 going off about one another: one number of the reactions over each, all it took of them (BACKLOG 271)', () => {
@@ -143,7 +143,7 @@ describe('words, numbers, the bots, the save', () => {
   it('雷击\'s info; which marks set off which, only on his own', () => {
     expect(text('strike')).toEqual(expect.arrayContaining(['元素师 · 元素 · 魔法', '朝前面最近的 3 个敌人各劈一道雷。', '第一道算重击，能打断首领。', '来源：拜师时伊莎贝拉教', '留下感电，能引爆灼烧和减速。'])); expect(text('strike').some((t) => /^感电 [\d.]+ 秒：你每打中一下，另掉 [\d.]+% 当前生命。$/.test(t))).toBe(true);
     expect(text('fireball')).toContain('留下灼烧，能引爆减速和感电。'); expect(text('icicle')).toContain('留下减速，能引爆灼烧和感电。'); setBranch(null); expect(text('fireball').some((t) => t.includes('引爆'))).toBe(false);
-    const p = passiveInfo('element', '元素反应')!.lines.map((l) => l.text); expect(p).toHaveLength(8); expect(p).toEqual(expect.arrayContaining(['灼烧加减速：蒸汽，留 2.5 秒，里面每 0.5 秒掉一次，40%。', '减速加感电：冻裂，伤害 220%，冻住的 ×2。溅到旁边 70%。', '灼烧加感电：过载，炸开一圈，伤害 220%，能打断首领。']));
+    const p = passiveInfo('element', '元素反应')!.lines.map((l) => l.text); expect(p).toHaveLength(8); expect(p).toEqual(expect.arrayContaining(['灼烧加减速：蒸汽，留 2.5 秒，里面每 0.5 秒掉一次，50%。', '减速加感电：冻裂，伤害 220%，冻住的 ×2。溅到旁边 60%。', '灼烧加感电：过载，炸开一圈，伤害 170%，能打断首领。']));
   });
   it('the colour on the HUD says what it is', () => { expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('还没有颜色。放一个元素技能。'); cast('strike'); until(() => dyeNow()!.mark === 'thunder', 1); expect(statusInfo({ id: 'dye' })!.lines[0].text).toBe('现在带的是感电。'); });
   it('the bot marks first, then sets off with another; no other class\'s bot does', () => {

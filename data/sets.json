@@ -56,7 +56,7 @@
   "tuningFork":  { "name": "音叉", "kind": "acc", "lv": 40, "branch": "summon", "skill": "salamander", "mark": "#3fcf6e",
     "bonus": { "2": { "bond": 0.18 }, "3": { "drag": { "time": 1, "rest": 1, "elite": 0.5 } } } },
   "belfry":      { "name": "钟楼", "kind": "armor", "lv": 40, "branch": "chrono", "skill": "gravity", "mark": "#9b6bff",
-    "bonus": { "2": { "cd": 0.75 }, "3": { "self": { "mult": 1, "corridor": 0.7 } }, "5": { "split": { "mult": 0.7, "slant": 0.12, "gap": 4 } } } },
+    "bonus": { "2": { "cd": 0.75 }, "3": { "self": { "mult": 1, "corridor": 0.58 } }, "5": { "split": { "mult": 0.7, "slant": 0.12, "gap": 4 } } } },
   "pocketWatch": { "name": "怀表", "kind": "acc", "lv": 40, "branch": "chrono", "skill": "halt", "mark": "#9b6bff",
     "bonus": { "2": { "book": { "time": 1, "more": 0.15 } }, "3": { "undo": { "within": 3 } } } }
 }

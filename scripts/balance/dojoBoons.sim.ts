@@ -47,7 +47,7 @@ function run(b: BranchId, w: Way, on: string[], seed = Number(process.env.SEED ?
   fixSeed(seed); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
   const seq = steps(w, b), crowd = w.seq === 'seqCrowd';
   for (const k of seq.map((s) => s.split(':')[0])) if (isSkillKey(k) && learned(k)) placeNew(k);
-  for (const slot of SLOTS) setGear(slot, EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv));
+  for (const slot of SLOTS) setGear(slot, EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv && (CLS !== 'mage' || !q.cls || q.cls === CLS) /* its own 法杖 (BACKLOG 274) */));
   setLv(G.plus);
   let done = false; next = 0; dashCast = -1;
   startRun({ seq, seconds: G.seconds, post: crowd ? 'mob' : 'boss', posts: crowd ? G.crowd : 1, gap: w.gap, hitBack: w.seq === 'seqBreak' }, () => { done = true; });

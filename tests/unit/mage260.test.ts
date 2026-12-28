@@ -52,9 +52,9 @@ describe('雷鸟', () => {
     const m = foe(380); call('thunderbird'); poke(m); steps(60); const n0 = heard.filter((s) => s === 'dive').length; for (let i = 0; i < 120; i++) { poke(m); steps(1); } const one = heard.filter((s) => s === 'dive').length - n0; expect(one).toBeGreaterThan(2); expect(one).toBeLessThanOrEqual(4);
     call('thunderbird'); poke(m); steps(60); const n1 = heard.filter((s) => s === 'dive').length; for (let i = 0; i < 120; i++) { poke(m); steps(1); } expect(heard.filter((s) => s === 'dive').length - n1).toBeGreaterThan(one);
   });
-  it('its share of the HP: 1.5% of what a small one has, capped on a boss', () => {
+  it('its share of the HP: 1% of what a small one has, capped on a boss', () => {
     const dive = (m: Mon): number => { poke(m); steps(80); for (let i = 0; i < 2; i++) { poke(m); steps(1); } const d0 = dealt('thunderbird'); steps(25); return dealt('thunderbird') - d0; }; call('thunderbird');
-    const m = foe(380), a = dive(m), own = plainDmg(BIRD.hit.mult!, 'mag', 0); expect(a).toBeGreaterThan(m.hp * 0.0149); W.ents = []; const b = foe(380, 222, 'boss'), c = dive(b); expect(c).toBeLessThanOrEqual(own + Math.round(heroPctCap('thunderbird')) + 1); expect(c).toBeGreaterThan(own);
+    const m = foe(380), a = dive(m), own = plainDmg(BIRD.hit.mult!, 'mag', 0); expect(a).toBeGreaterThan(m.hp * 0.0099); W.ents = []; const b = foe(380, 222, 'boss'), c = dive(b); expect(c).toBeLessThanOrEqual(own + Math.round(heroPctCap('thunderbird')) + 1); expect(c).toBeGreaterThan(own);
   });
   it('on a boss it is only its number: no flinch, his wind-up goes on', () => { const b = foe(380, 222, 'boss'); call('thunderbird'); poke(b); steps(80); for (let i = 0; i < 2; i++) { poke(b); steps(1); } b.foe = { act: true } as Mon['foe']; go(b, 'wind'); b.mv = 'sweep'; b.kb = 0; const n = dealt('thunderbird'); steps(18); expect(dealt('thunderbird')).toBeGreaterThan(n); expect(b.state).toBe('wind'); });
 });
@@ -110,7 +110,7 @@ describe('共鸣爆发', () => {
 describe('what is said of them, the bot, the save', () => {
   it('the skills and the passive say it with the numbers of the data', () => {
     const t = (k: string): string[] => skillInfo(k as never)!.lines.map((l) => l.text);
-    expect(t('thunderbird')).toEqual(expect.arrayContaining(['你每打中 3 下，它俯冲一次。', '俯冲另带当前生命 1.5% 的掉血。', '占着 15% 的魔力', '一直跟着你。'])); expect(t('thunderbird')).not.toContain('你不动手，它不动手。');
+    expect(t('thunderbird')).toEqual(expect.arrayContaining(['你每打中 3 下，它俯冲一次。', '俯冲另带当前生命 1% 的掉血。', '占着 15% 的魔力', '一直跟着你。'])); expect(t('thunderbird')).not.toContain('你不动手，它不动手。');
     expect(t('stoneGolem')).toEqual(expect.arrayContaining(['你不动手，它不动手。', '谁走近，它砸谁。', '和它换位，落地大砸，算重击，能打断首领。', '一直立在那儿，换房间才跟来。', '占着 25% 的魔力'])); expect(t('stoneGolem')).not.toContain('一直跟着你。'); expect(skillInfo('stoneGolem')!.parts.map((p) => p.mult)).toEqual([1.4, 2.4]);
     expect(t('chord')).toEqual(expect.arrayContaining(['绷断算重击，能打断首领。', '一个敌人只挨一下，每多搭一条线，再加 40%。', '每只精灵再来一下自己的招，伤害 ×2。', '1 秒后，线自己接上。', '没有精灵，放不出来。'])); expect(passiveInfo('summon', '立约')!.lines.map((l) => l.text)).toContain('石魔像占 25%。');
   });

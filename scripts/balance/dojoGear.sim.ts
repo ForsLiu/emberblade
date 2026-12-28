@@ -33,7 +33,8 @@ const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Re
 const seqOf = (k: SeqKey, b: BranchId): string[] => ((DEFAULT_DATA.dojo[k] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 /** The branches with that sequence and a class whose 史诗 and sets work: 重炮手's come with BACKLOG 212, 214, 217 and 221. */
 const withSeq = (k: SeqKey): BranchId[] => BRANCHES.filter((b) => seqOf(k, b).length > 0);
-const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === lv); if (i < 0) throw new Error(`no rare ${slot} Lv${lv}`); return i; };
+// (the weapon a 剑士's for the 枪手 too: their saved tables were made so; the 魔法师's own 法杖, BACKLOG 274)
+const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === lv && (CLS !== 'mage' || !q.cls || q.cls === CLS)); if (i < 0) throw new Error(`no rare ${slot} Lv${lv}`); return i; };
 const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx && (!q.cls || q.cls === CLS));
 const setPieces = (set: string): number[] => EQ.map((q, i) => (q.set === set ? i : -1)).filter((i) => i >= 0);
 

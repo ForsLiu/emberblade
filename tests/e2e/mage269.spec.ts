@@ -26,7 +26,7 @@ test('d: the six in the 修炼场', async ({ browser }) => {
   await page.goto('./?dev&dojo'); await page.waitForFunction(() => !!window.__game?.game.dojo); await page.evaluate(() => { const G = window.__game; G.cls('mage'); G.branch('element'); G.dojo.set({ lv: 40, hero: { learnAll: true, infMp: true, noCd: true } }); });
   await expect(page.locator('#dkBoon_starfire')).toBeAttached();
   // 星火: fire on the one in front, then a blow that fells it
-  await setUp(page, 'element', ['starfire'], [[50, 0], [95, -12], [115, 12]]); await skill(page, 'icicle'); await page.waitForTimeout(500); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[0].hp = 1; for (const m of l.slice(1)) m.fx = {}; Object.assign(l[0], { x: window.__game.hero.x + 40 }); });
+  await setUp(page, 'element', ['starfire'], [[50, 0], [80, -12], [92, 12]]); await skill(page, 'icicle'); await page.waitForTimeout(500); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[0].hp = 1; for (const m of l.slice(1)) m.fx = {}; Object.assign(l[0], { x: window.__game.hero.x + 40 }); });
   await skill(page, 'gust'); await shot(page, `s.hops.length > 0 && s.hops[0] > 0.45`, 'starfire'); await expect.poll(async () => (await tally(page, 'starfire')).n).toBe(1); await shot(page, `!s.hops.length && G.ents.filter((m) => m.foe && !m.dead && m.fx.slow).length === 2`, 'starfire_on');
   // 满堂彩: ice, fire, thunder, fire …
   await setUp(page, 'element', ['applause'], [[70, -8], [85, 10]]); for (const k of ['icicle', 'fireball', 'strike', 'icicle', 'strike', 'fireball', 'icicle', 'fireball']) { await skill(page, k); if ((await tally(page, 'applause')).n) break; if (k === 'fireball') await page.waitForTimeout(400); }

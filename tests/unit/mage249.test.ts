@@ -108,7 +108,7 @@ describe('learned, said, played', () => {
   it('the info: school, parts and lines as docs/STORY.md writes them, the numbers those of the fight', () => {
     const of = (k: string): { head: string; parts: [string, number, number][]; text: string[] } => { const i = skillInfo(k)!; return { head: i.lines[0].text, parts: i.parts.map((p) => [p.part, p.mult, p.n]), text: i.lines.map((l) => l.text) }; };
     expect(of('starcall')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['星屑', 2.3, 1]], text: expect.arrayContaining(['前面有敌人，就砸在人最多的地方。']) });
-    expect(of('ray')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['光', 0.46, 10]] }); expect(of('ray').text.some((t) => /^照着的时候，能用.+挪。$/.test(t) && !t.includes('{'))).toBe(true);
+    expect(of('ray')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['光', 0.42, 10]] }); expect(of('ray').text.some((t) => /^照着的时候，能用.+挪。$/.test(t) && !t.includes('{'))).toBe(true);
     expect(of('gravity')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['井', 0.22, 4], ['塌掉', 1.3, 1]], text: expect.arrayContaining(['精英只吸一半，首领吸不动。', '塌掉时再炸一下。']) });
     expect(of('slit')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['切割', 3.4, 1]], text: expect.arrayContaining(['线上的敌人一起挨。']) });
     for (const k of ['starcall', 'ray', 'gravity', 'slit']) { W.ents = []; W.projs = []; until(free); steps(60); foe(110); const was = uses(k); overrideRandom(() => 0.99); cast(k); steps(150); expect(uses(k) - was, k).toBe(skillInfo(k)!.parts.reduce((a, p) => a + p.dmg * p.n, 0)); }

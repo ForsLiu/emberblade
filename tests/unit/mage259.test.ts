@@ -126,7 +126,7 @@ describe('words, the cores, the bot, the save', () => {
   it('what each says is what it does', () => {
     expect(text('iceWall')).toEqual(expect.arrayContaining(['身前立起一道冰墙，留 5 秒。', '小怪过不来，子弹打不穿。', '首领和精英撞得碎。', '挨着墙，一层层减速。', '留下减速，能引爆灼烧和感电。', '来源：王道关首领的星核']));
     expect(text('stormCloud')).toEqual(expect.arrayContaining(['一团云停在头顶，留 12 秒。', '你每放一个技能，它劈一下最近的敌人。', '大飞弹打中也算。', '留下感电，能引爆灼烧和减速。'])); expect(text('stormCloud').some((t) => /^感电 [\d.]+ 秒/.test(t))).toBe(true);
-    expect(text('fireRain')).toEqual(expect.arrayContaining(['前面一大片连着落火。', '落起来以后，你就能走开。', '留下灼烧，能引爆减速和感电。'])); for (const [k, p] of [['iceWall', '墙：130%'], ['iceWall', '冰碴：100%'], ['stormCloud', '云：70%'], ['fireRain', '火雨：100% × 10 段']]) expect(text(k).some((t) => t.startsWith(p)), p).toBe(true);
+    expect(text('fireRain')).toEqual(expect.arrayContaining(['前面一大片连着落火。', '落起来以后，你就能走开。', '留下灼烧，能引爆减速和感电。'])); for (const [k, p] of [['iceWall', '墙：130%'], ['iceWall', '冰碴：100%'], ['stormCloud', '云：70%'], ['fireRain', '火雨：70% × 10 段']]) expect(text(k).some((t) => t.startsWith(p)), p).toBe(true);
   });
   it('chapter two\'s first three cores teach them to an 元素师 alone; the 飞弹 take their colours', () => {
     (['reynard', 'cyrus', 'victor'] as const).forEach((x, i) => { expect(coreSkill(W.D.bosses[x], 'element', 'mage')).toBe(['iceWall', 'stormCloud', 'fireRain'][i]); expect(coreSkill(W.D.bosses[x], null, 'mage')).toBeNull(); });

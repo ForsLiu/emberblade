@@ -78,7 +78,7 @@ describe('精灵', () => {
     game.atime += 5; const n = foe(150), o = foe(160, 3); W.ents = [n, o]; steps(60); call('iceWolf'); poke(n); const t = until(() => dealt('iceWolf') > 0, 3); expect(t).toBeLessThan(1.6); expect([slowLayers(n), slowLayers(o)]).toEqual([1, 0]); expect(heard).toContain('bite');
   });
   it('no faster than each one\'s own time, however many are out', () => {
-    const m = foe(90); call('salamander'); let n = 0, hp = 0; const t0 = 5; poke(m); until(() => dealt('salamander') > 0, 3); hp = dealt('salamander'); for (let i = 0; i < t0 * 60; i++) { if (i % 60 === 0) poke(m); m.fx = {}; steps(1); const d = runStats().moves.salamander.dmg; if (d > hp) { n++; hp = d; } }
+    const m = foe(90); call('salamander'); let n = 0, hp = 0; const t0 = 6; poke(m); until(() => dealt('salamander') > 0, 3); hp = dealt('salamander'); for (let i = 0; i < t0 * 60; i++) { if (i % 60 === 0) poke(m); m.fx = {}; steps(1); const d = runStats().moves.salamander.dmg; if (d > hp) { n++; hp = d; } }
     expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(Math.floor(t0 / S.salamander.spirit!.every)); 
   });
   it('small blows take nothing back: one going up goes on up, a stagger is no shorter; a boss is not pushed about', () => {
@@ -117,9 +117,9 @@ describe('learned, said, played', () => {
   });
   it('the info: school, parts and lines as docs/STORY.md writes them, the numbers those of the fight', () => {
     const of = (k: string): { head: string; parts: [string, number, number][]; text: string[] } => { const i = skillInfo(k)!; return { head: i.lines[0].text, parts: i.parts.map((p) => [p.part, p.mult, p.n]), text: i.lines.map((l) => l.text) }; }, has = (k: string, ...t: (string | RegExp)[]): void => { for (const x of t) expect(of(k).text.some((l) => (typeof x === 'string' ? l === x : x.test(l))), `${k}: ${x}`).toBe(true); };
-    expect(of('fireball')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['火球', 2.1, 1]] }); has('fireball', /^灼烧：每跳 \d+，跳 \d+ 次$/);
+    expect(of('fireball')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['火球', 1.7, 1]] }); has('fireball', /^灼烧：每跳 \d+，跳 \d+ 次$/);
     expect(of('icicle')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['冰锥', 0.85, 3]] }); has('icicle', '每中一根，叠一层减速。', /^每层减速/); expect(of('icicle').text.some((t) => t.includes('阵里'))).toBe(false);
-    expect(of('salamander')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['喷火', 0.3, 1]] }); has('salamander', '你不动手，它不动手。', '留 9 秒。', /^灼烧：/);
+    expect(of('salamander')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['喷火', 0.2, 1]] }); has('salamander', '你不动手，它不动手。', '留 9 秒。', /^灼烧：/);
     expect(of('iceWolf')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['扑咬', 0.55, 1]] }); has('iceWolf', '你不动手，它不动手。', '扑中叠一层减速。', '留 12 秒。');
     // the first blow of each, as the info says; the burn's ticks too
     overrideRandom(() => 0.99); const one = (k: string): number => skillInfo(k)!.parts[0].dmg; const m = foe(110);

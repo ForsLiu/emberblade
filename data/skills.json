@@ -489,7 +489,7 @@
   "ray": {
     "name": "扫光", "desc": "法杖射出一道长光。", "school": "common", "cls": "mage", "cat": "arcane", "from": {"core": "buck"}, "lv": 5, "past": true, "type": "mag", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 1.2, "cancel": 1.05, "cspd": true, "moveY": 60,
-    "multi": {"from": 0.12, "to": 1.08, "every": 0.097, "box": [0, 200, 12, 0, 60], "mult": 0.46, "knock": 8, "stun": 0.3, "flash": 0.03}, "bot": {"to": 190}
+    "multi": {"from": 0.12, "to": 1.08, "every": 0.097, "box": [0, 200, 12, 0, 60], "mult": 0.42, "knock": 8, "stun": 0.3, "flash": 0.03}, "bot": {"to": 190}
   },
   "gravity": {
     "name": "引力井", "abbr": "引力", "desc": "扔一口井，把周围的敌人吸到一处。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"level": 9}, "lv": 9, "past": true, "type": "mag", "ways": ["direct"],
@@ -507,12 +507,12 @@
     "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 35, "cd": 5, "dur": 0.5, "cancel": 0.36,
     "ball": {"t": 0.16, "speed": 260, "range": 300, "r": 7, "depth": 14, "top": 60,
-      "blast": {"r": 48, "yScale": 0.35, "top": 60, "mult": 2.1, "knock": 120, "stun": 0.5, "stop": 0.08, "heavy": true, "status": "burn"}},
+      "blast": {"r": 48, "yScale": 0.35, "top": 60, "mult": 1.7, "knock": 120, "stun": 0.5, "stop": 0.08, "heavy": true, "status": "burn"}},
     "bot": {"to": 240}
   },
   "icicle": {
     "name": "冰锥", "desc": "三根冰锥成扇形飞出去，穿过一排。", "school": "element", "cls": "mage", "cat": "element", "from": {"core": "harold"}, "lv": 9, "mark": "ice", "type": "mag", "ways": ["direct"],
-    "armor": false, "inv": null, "mp": 45, "cd": 7, "dur": 0.46, "cancel": 0.32,
+    "armor": false, "inv": null, "mp": 45, "cd": 6, "dur": 0.46, "cancel": 0.32,
     "darts": {"t": 0.12, "n": 3, "spread": 0.22, "speed": 420, "range": 240, "depth": 10, "top": 50, "mult": 0.85, "knock": 30, "stun": 0.35, "stop": 0.03, "status": "slow"},
     "bot": {"to": 200}
   },
@@ -538,9 +538,9 @@
   },
   "fireRain": {
     "name": "火雨", "desc": "前面一大片连着落火。", "school": "element", "cls": "mage", "cat": "element", "from": {"core": "victor"}, "lv": 30, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
-    "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 14, "dur": 0.6, "cancel": 0.46,
+    "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 13, "dur": 0.6, "cancel": 0.46,
     "rain": {"t": 0.3, "near": 0, "far": 300, "plain": 170, "wide": 200, "deep": 8, "n": 10, "time": 1.6, "fall": 0.2, "r": 34, "yScale": 0.35,
-      "hit": {"r": 34, "yScale": 0.35, "top": 60, "mult": 1, "knock": 20, "stun": 0.3, "stop": 0.02, "status": "burn"}},
+      "hit": {"r": 34, "yScale": 0.35, "top": 60, "mult": 0.7, "knock": 20, "stun": 0.3, "stop": 0.02, "status": "burn"}},
     "bot": {"crowd": 2}
   },
   "cycle": {
@@ -555,8 +555,8 @@
   "salamander": {
     "name": "火蜥蜴", "abbr": "蜥蜴", "desc": "召一只火蜥蜴，跟着你咬人。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"level": 6}, "lv": 6, "type": "mag", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 8, "dur": 0.42, "cancel": 0.3,
-    "spirit": {"kind": "salamander", "t": 0.2, "ahead": 30, "life": 9, "speed": 120, "every": 1.5, "wind": 0.2, "stand": 16, "reach": 40, "deep": 14, "top": 40, "hold": 0.15, "row": 9, "behind": 14,
-      "hit": {"mult": 0.3, "knock": 4, "stun": 0.1, "stop": 0, "flash": 0.03, "status": "burn"}},
+    "spirit": {"kind": "salamander", "t": 0.2, "ahead": 30, "life": 9, "speed": 120, "every": 1.8, "wind": 0.2, "stand": 16, "reach": 40, "deep": 14, "top": 40, "hold": 0.15, "row": 9, "behind": 14,
+      "hit": {"mult": 0.2, "knock": 4, "stun": 0.1, "stop": 0, "flash": 0.03, "status": "burn"}},
     "bot": {"to": 260}
   },
   "iceWolf": {
@@ -575,7 +575,7 @@
     "name": "雷鸟", "desc": "召一只雷鸟，在天上跟着你。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct", "pct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.4, "cancel": 0.3,
     "spirit": {"kind": "bird", "t": 0.16, "ahead": 10, "life": 12, "speed": 240, "every": 0.5, "wind": 0.1, "stand": 4, "reach": 90, "deep": 60, "top": 400, "leap": 0.14, "hold": 0.15, "row": 12, "behind": 18, "high": 40, "blows": 3,
-      "hit": {"mult": 0.35, "pct": 0.015, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
+      "hit": {"mult": 0.2, "pct": 0.01, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
     "bot": {"to": 260}
   },
   "stoneGolem": {
@@ -589,18 +589,18 @@
   "chord": {
     "name": "共鸣爆发", "abbr": "绷断", "desc": "所有的线一起绷断。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "victor"}, "lv": 30, "type": "mag", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 55, "cd": 14, "dur": 0.6, "cancel": 0.48,
-    "chord": {"t": 0.2, "more": 0.4, "again": 2, "wait": 1, "off": 1, "top": 60, "mult": 3.6, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
+    "chord": {"t": 0.2, "more": 0.4, "again": 2, "wait": 1, "off": 1, "top": 60, "mult": 4.5, "knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true},
     "bot": {"crowd": 2}
   },
   "resonate": {
     "name": "共鸣核心", "abbr": "核心", "desc": "你的精灵都不占魔力了。", "school": "summon", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "resonate": {
-      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.6, "wait": 1.5, "keep": 0.6, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
+      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.25, "wait": 1.5, "keep": 0.6, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
       "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
     "unleash": {"name": "星灵", "abbr": "星灵", "dur": 5.9, "armor": [0, 5.9], "inv": null, "stag": {
-      "mount": 0.6, "time": 5, "speed": 260, "depth": 110, "turn": 12, "net": 1.5, "trail": {"from": 46, "gap": 26, "row": 16, "slant": 8, "widen": 3, "pull": 9},
-      "tread": {"every": 0.3, "r": 70, "yScale": 0.3, "top": 60, "mult": 2, "knock": 40, "stun": 0.25, "stop": 0.01},
+      "mount": 0.6, "time": 5, "speed": 260, "depth": 110, "turn": 12, "net": 3.5, "trail": {"from": 46, "gap": 26, "row": 16, "slant": 8, "widen": 3, "pull": 9},
+      "tread": {"every": 0.3, "r": 70, "yScale": 0.3, "top": 60, "mult": 5, "knock": 40, "stun": 0.25, "stop": 0.01},
       "horn": {"every": 0.6, "wind": 0.12, "up": 0.18, "hit": {"box": [0, 70, 26, 0, 80], "mult": 2.6, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.08, "shake": 6, "heavy": true}}}},
     "bot": {"near": 240, "crowd": 3, "out": 7, "left": 6}
   },
@@ -633,9 +633,9 @@
     "name": "时空回廊", "abbr": "回廊", "desc": "过去的你，一个接一个走出来。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "corridor": {
-      "after": [1, 2, 3], "mult": 0.55, "also": ["fireball", "icicle", "salamander", "iceWolf", "atk3"], "stay": 3, "bolt": 0.6, "quick": ["gravity", "slit", "halt", "turnBack"], "cd": 0.5,
+      "after": [1, 2, 3], "mult": 0.46, "also": ["fireball", "icicle", "salamander", "iceWolf", "atk3"], "stay": 3, "bolt": 0.6, "quick": ["gravity", "slit", "halt", "turnBack"], "cd": 0.5,
       "burst": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 20, "stun": 0.2, "stop": 0}}},
-    "unleash": {"name": "终焉时刻", "abbr": "终焉", "dur": 0.66, "armor": [0, 0.66], "inv": [0, 0.3], "still": {"from": 0.3, "t": 0.6, "time": 4, "cd": 2, "more": 1.25, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.2, "heavy": true}}},
+    "unleash": {"name": "终焉时刻", "abbr": "终焉", "dur": 0.66, "armor": [0, 0.66], "inv": [0, 0.3], "still": {"from": 0.3, "t": 0.6, "time": 4, "cd": 2, "more": 1.3, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.2, "heavy": true}}},
     "bot": {"near": 240, "crowd": 3, "hand": 3, "left": 7}
   }
 }

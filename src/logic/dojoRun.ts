@@ -24,6 +24,7 @@ import { backPick, chargeNow, isCharge } from './draw';
 import { aimHoard, hoardOf } from './mageSets';
 import { endsInFinish, stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
+import { heroMoves } from './heroClass';
 import { castable } from './possess';
 import { aimSwap, pickNow, type PickId } from './swap';
 import { AMMO, WEAPONS } from './data';
@@ -131,7 +132,7 @@ export function runStep(dt: number): void {
       if (h.state === 'run') { pressNow(r, h, 'atk', dir); inp.run = true; }
       return;
     case 'air': // in the air: the air slash
-      if (h.state === 'jump' && h.z > 8) pressNow(r, h, 'atk', dir);
+      if (h.state === 'jump' && h.z > 8 && !(heroMoves().air.plunge && h.vz > 0) /* 坠地 comes down at once: from the top, as a person would (BACKLOG 274) */) pressNow(r, h, 'atk', dir);
       else if (FREE.includes(h.state)) { r.pt += dt; if (r.pt > B().repress) { r.pt = 0; press('jump'); } }
       return;
     case 'ready': break;
