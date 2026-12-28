@@ -23,8 +23,8 @@ export type StagSpec = NonNullable<NonNullable<SkillSpec['unleash']>['stag']>;
 const STAR = '#fff6d8', GOLD = '#ffd36b';
 
 /** `vx`: how fast it goes; `ran`: px it has gone (its legs); `tread`, `next`: s to the next step on them, to when the antlers may go down again; `horn`: they are, `t` s in; `own`: that blow is landing now;
- * `was`: he was on it a step ago, `x` … where; `off`: when he came off (the drawing). */
-const S = { cast: -1, vx: 0, vy: 0, ran: 0, tread: 0, next: 0, horn: null as { t: number; done: boolean } | null, own: false, was: false, x: 0, y: 0, face: 1, off: -Infinity };
+ * `was`: he was on it a step ago, `x` … where, `at` s into it; `off`: when he came off (the drawing). */
+const S = { cast: -1, vx: 0, vy: 0, ran: 0, tread: 0, next: 0, horn: null as { t: number; done: boolean } | null, own: false, was: false, at: 0, x: 0, y: 0, face: 1, off: -Infinity };
 /** A new run, 一键复位, another branch or class. */
 export function resetStag(): void { const h = W.hero; if (S.was && h && riding(h)) endMove(h); Object.assign(S, { cast: -1, horn: null, own: false, was: false, off: -Infinity }); }
 /** For the drawing. */
@@ -49,12 +49,12 @@ export function trailAt(h: Hero, K: StagSpec, i: number): { x: number; y: number
 export function stagMove(h: Hero, t: number, dt: number): boolean {
   const K = riding(h); if (!K) return false;
   if (S.cast !== h.cast) { Object.assign(S, { cast: h.cast, vx: 0, vy: 0, ran: 0, tread: 0, next: 0, horn: null, off: -Infinity }); sfx('stag'); shake(3); burst(h.x, h.y, 8, 16, STAR, 90, 0.6, 2); }
-  Object.assign(S, { was: true, x: h.x, y: h.y, face: h.face });
+  Object.assign(S, { was: true, at: t, x: h.x, y: h.y, face: h.face });
+  const fresh = !!inp.buf && game.atime - inp.bufT < BUF_T; if (fresh && inp.buf === 'back' && t < K.mount + K.time) return true;
   if (t < K.mount) { h.vx = h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1; return false; }
-  const key = h.mkey!, on = t < K.mount + K.time, k = 1 + heroSpeeds(key).ms, s = Math.min(1, K.turn * dt), hold = inp.held.atk, fresh = !!inp.buf && game.atime - inp.bufT < BUF_T;
+  const key = h.mkey!, on = t < K.mount + K.time, k = 1 + heroSpeeds(key).ms, s = Math.min(1, K.turn * dt), hold = inp.held.atk;
   S.vx += ((on ? inp.ax * K.speed * k : 0) - S.vx) * s; S.vy += ((on ? inp.ay * K.depth * k : 0) - S.vy) * s; h.vx = S.vx; h.vy = S.vy; S.ran += Math.hypot(S.vx, S.vy) * dt;
-  if (!on) return false; if (inp.ax && !S.horn) h.face = inp.ax > 0 ? 1 : -1;
-  if (fresh && inp.buf === 'back') return true;
+  if (!on) return false; if (inp.ax && (!S.horn || S.horn.done)) h.face = inp.ax > 0 ? 1 : -1;
   S.tread -= dt; S.next -= dt;
   if (S.tread <= 1e-9) { S.tread += K.tread.every; const { every: _e, ...L } = K.tread; mergedFrom(key, () => blast(h, L, { big: bigOf(h), src: key, cast: h.cast, own: false, by: (m, hit, x) => m.kind !== 'prop' && hitTarget(h, m, hit, x, key, h.cast) })) /* it treads by itself: nothing the player has to choose with a blow of his own (an ending, a 残光, a chest) is chosen by it */; dust(h.x, h.y, 2); sfx('hoof'); const r = L.r * bigOf(h); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * 0.5, vr: (r * 0.5) / 0.2, life: 0.2, max: 0.2, col: '#ffe9b0' }); burst(h.x, h.y, 2, 4, STAR, 80, 0.25, 1); }
   if (!S.horn && S.next <= 1e-9 && (hold || (fresh && inp.buf === 'atk'))) { if (inp.buf === 'atk') inp.buf = null; S.horn = { t: 0, done: false }; S.next = K.horn.every; sfx('antler'); }

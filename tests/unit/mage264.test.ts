@@ -47,7 +47,7 @@ const go2 = (x: number, y = 0): void => { inp.pad = { x, y, run: false }; };
 
 describe('星灵', () => {
   it('the numbers of the table; pressed again in 共鸣核心: 0.6 s up, 霸体 and never 无敌, the very same as the outline says; about 6 s in all; once a state', () => {
-    expect([K.mount, K.time, K.speed, K.tread.every, K.tread.r, K.horn.hit.mult, K.horn.hit.lift, K.horn.hit.heavy, K.horn.every, K.net]).toEqual([0.6, 5, 260, 0.3, 50, 2.6, 300, true, 0.6, 1.5]);
+    expect([K.mount, K.time, K.speed, K.tread.every, K.tread.r, K.horn.hit.mult, K.horn.hit.lift, K.horn.hit.heavy, K.horn.every, K.net]).toEqual([0.6, 5, 260, 0.3, 70, 2.6, 300, true, 0.6, 1.5]);
     open(); const left = awakeNow()!.left, mp = h().mp; mount(); expect(heard).toContain('stag'); const n = h().cast; let t = 0; while (riding() && t < 600) { expect(statusOf(h())).toBe('armor'); t++; steps(1); }
     expect(t / 60).toBeCloseTo(S.resonate.unleash!.dur, 1); expect(free()).toBe(true); expect(left - awakeNow()!.left).toBeCloseTo(t / 60, 1); expect(h().mp).toBeGreaterThanOrEqual(mp - 1); expect(awakeStats()).toMatchObject({ opens: 1, releases: 1 });
     press('resonate'); steps(5); expect(riding()).toBeNull(); expect(h().cast).toBe(n);
@@ -85,6 +85,7 @@ describe('星灵', () => {
 describe('off it, whatever comes', () => {
   const sound = (): void => { expect(riding()).toBeNull(); expect(h().z).toBe(0); steps(40); expect(statusOf(h())).not.toBe('armor'); const x = h().x; go2(1); steps(10); inp.pad = null; expect(h().x - x).toBeLessThan(40); };
   it('后跳: off at once with the hop, 共鸣核心 as long as ever, not to be had again', () => { open(); ride(); const left = awakeNow()!.left; h().backCd = 0; press('back'); steps(2); expect(h().mkey).toBe('back'); expect(statusOf(h())).toBe('inv'); expect(awakeNow()!.left).toBeCloseTo(left - 2 / 60, 2); until(free); press('resonate'); steps(5); sound(); });
+  it('后跳 as it still rises: off too', () => { open(); mount(); steps(10); h().backCd = 0; press('back'); steps(2); expect(h().mkey).toBe('back'); until(free); sound(); });
   it('后跳 not ready yet: off all the same', () => { open(); ride(); h().backCd = 2; press('back'); steps(2); sound(); });
   it('another room: on his own feet, they with him', () => { call('salamander'); open(); ride(); enterRoom(0); expect(riding()).toBeNull(); steps(2); expect(spiritsOut().length).toBeGreaterThan(0); expect(linesNow()[0].kind).toBe(NET); sound(); });
   it('his life gone: no error, nobody rides', () => { call('salamander'); open(); ride(); game.god = false; kill(h(), 1); steps(30); expect(riding()).toBeNull(); expect(stagSeen().off).toBe(-Infinity); h().dead = false; });
@@ -94,7 +95,7 @@ describe('off it, whatever comes', () => {
 });
 
 it('the bots get on it with enough of them to draw along, and it goes to and fro', () => {
-  open(); foe(360); h().cds.trade = h().cds.chord = 9; expect(magePick(h())).not.toBe('resonate'); for (let i = 0; i < 3; i++) call('salamander'); expect(bonded().length).toBeGreaterThanOrEqual(S.resonate.bot!.out); expect(magePick(h())).toBe('resonate'); ride(); let lo = h().x, hi = lo; for (let i = 0; i < 240; i++) { expect(rideBot(h())).toBe(true); go2(inp.ax, inp.ay); steps(1); lo = Math.min(lo, h().x); hi = Math.max(hi, h().x); } expect(lo).toBeLessThan(330); expect(hi).toBeGreaterThan(400); inp.pad = null; expect(rideBot(h(), null, true)).toBe(true); steps(2); expect(riding()).toBeNull();
+  open(); foe(360); h().cds.trade = h().cds.chord = 9; expect(magePick(h())).not.toBe('resonate'); for (let i = 0; i < 4; i++) call('salamander'); expect(bonded().length).toBeGreaterThanOrEqual(S.resonate.bot!.out); expect(magePick(h())).toBe('resonate'); ride(); let lo = h().x, hi = lo; for (let i = 0; i < 240; i++) { expect(rideBot(h())).toBe(true); go2(inp.ax, inp.ay); steps(1); lo = Math.min(lo, h().x); hi = Math.max(hi, h().x); } expect(lo).toBeLessThan(330); expect(hi).toBeGreaterThan(400); inp.pad = null; expect(rideBot(h(), null, true)).toBe(true); steps(2); expect(riding()).toBeNull();
 });
 it('the words: the skill page, the state on the HUD, the bar', () => {
   const t = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text); expect(skillInfo('resonate')!.parts.map((p) => p.part)).toEqual(['网亮', '收网', '鹿蹄', '鹿角']);

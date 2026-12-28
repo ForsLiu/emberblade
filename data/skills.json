@@ -600,9 +600,9 @@
       "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
     "unleash": {"name": "星灵", "abbr": "星灵", "dur": 5.9, "armor": [0, 5.9], "inv": null, "stag": {
       "mount": 0.6, "time": 5, "speed": 260, "depth": 110, "turn": 12, "net": 1.5, "trail": {"from": 46, "gap": 26, "row": 16, "slant": 8, "widen": 3, "pull": 9},
-      "tread": {"every": 0.3, "r": 50, "yScale": 0.4, "top": 60, "mult": 2, "knock": 40, "stun": 0.25, "stop": 0.01},
-      "horn": {"every": 0.6, "wind": 0.12, "up": 0.18, "hit": {"box": [0, 70, 26, 0, 80], "mult": 2.6, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.06, "shake": 4, "heavy": true}}}},
-    "bot": {"near": 240, "crowd": 3, "out": 5, "left": 9}
+      "tread": {"every": 0.3, "r": 70, "yScale": 0.3, "top": 60, "mult": 2, "knock": 40, "stun": 0.25, "stop": 0.01},
+      "horn": {"every": 0.6, "wind": 0.12, "up": 0.18, "hit": {"box": [0, 70, 26, 0, 80], "mult": 2.6, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.08, "shake": 6, "heavy": true}}}},
+    "bot": {"near": 240, "crowd": 3, "out": 7, "left": 9}
   },
   "halt": {
     "name": "时停", "desc": "身前的敌人停住，伤害先记账。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"master": "cyrus"}, "lv": 20, "type": "mag", "ways": ["direct"],

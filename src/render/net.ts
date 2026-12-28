@@ -39,6 +39,8 @@ const fill = (q: Path2D, c: string, a: number): void => { g.globalAlpha = a; g.f
 
 /** How long it takes to grow, a line at a time, then the thin ones; how long the thin ones take to fade at the end; how long a flare runs, a pull lasts, s. */
 const GROW = 0.26, WEB = 0.14, FADE = 0.3, FLARE = 0.2, PULL = 0.2;
+/** px of a thread from the antlers on that lie over the stag. */
+const VEIL = 78;
 /** The thin pieces as last drawn, to fade when the state is over. */
 let last: [End, End][] = [];
 /** On the floor, before the first warning. */
@@ -51,19 +53,19 @@ export function drawNet(cam: number): void {
   const L = linesNow().find((q) => q.kind === NET); if (!L || trading(h)) return; draw(L, cam, h, A); g.globalAlpha = A;
 }
 function draw(L: Line, cam: number, h: Hero, A: number): void {
-  const s = resonateSeen(), t = game.atime - s.at, all = bonded(), n = all.length, main = new Path2D(), thin = new Path2D(), loose = new Path2D(), pool = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), fl = (game.atime - s.flare) / FLARE, pulled = pulls(cam);
+  const s = resonateSeen(), t = game.atime - s.at, all = bonded(), n = all.length, main = new Path2D(), thin = new Path2D(), loose = new Path2D(), veiled = new Path2D() /* what lies over the stag's body (BACKLOG 264): faint, or nothing is seen of it */, up = !!riding(), pool = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), fl = (game.atime - s.flare) / FLARE, pulled = pulls(cam);
   const grown = (q: End): number => clamp((t - 0.06 - (GROW * all.indexOf(q as Spirit)) / n) / 0.1, 0, 1), web = clamp((t - GROW - 0.12) / WEB, 0, 1);
   for (const q of all) { const x = q.x - cam; pool.moveTo(x + 13, q.y); pool.ellipse(x, q.y, 13, 4, 0, 0, Math.PI * 2); }
   for (const q of all) if (q.M.kind === 'bird' && q.z > 16) { const x = Math.round(q.x - cam); thin.moveTo(x, q.y - 14); thin.lineTo(x, q.y - q.z - 2); } // up from the floor to the bird itself
   last = L.ways.filter(([a]) => a !== h);
   for (const [ways, out] of [[L.ways, null], [L.loose, loose]] as const) for (const [a, b] of ways) {
-    const mine = a === h, u = mine ? grown(b) : web; if (!u || (mine && pulled.some((q) => q.b === b))) continue; const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)); run(out ?? (mine ? main : thin), p, r, sag, 0, u);
+    const mine = a === h, u = mine ? grown(b) : web; if (!u || (mine && pulled.some((q) => q.b === b))) continue; const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)); const u0 = up && mine && !out ? Math.min(0.7, VEIL / (Math.hypot(r[0] - p[0], r[1] - p[1]) || 1)) : 0; if (u0) run(veiled, p, r, sag, 0, Math.min(u0, u)); run(out ?? (mine ? main : thin), p, r, sag, u0, u);
     if (fl >= 0 && fl < 1 && !out && u === 1) { const [x, y] = at(p, r, sag, fl); bead.rect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); const [x1, y1] = at(p, r, sag, Math.max(0, fl - 0.12)); bead.rect(Math.round(x1), Math.round(y1), 2, 2); }
   }
   for (const q of litNow()) { const k = game.atime - s.flare; if (k > FLARE + 0.06) break; const p = on(q.a, cam), r = on(q.b, cam), l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, d = Math.min(0.5, 16 / l); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), Math.max(0, q.u - d), Math.min(1, q.u + d), 5 * (1 - (k / (FLARE + 0.06)) ** 2)); }
   for (const q of bladesNow()) { const k = (game.atime - q.at) / BLADE; if (k < 0 || k >= 1) continue; const p = on(q.a, cam), r = on(q.b, cam); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), 0, 1, 5 * (1 - k * k)); }
   const lit = L.lit ? 1 : 0.7; g.lineJoin = 'round'; g.lineCap = 'round'; fill(pool, LEAF, A * 0.16 * lit);
-  g.setLineDash([3, 5]); ink(loose, LEAF, 1.5, A * 0.5 * lit); g.setLineDash([]); ink(thin, LEAF, 1.5, A * 0.6 * lit); ink(main, LEAF, Math.min(6, 3 + L.n), A * 0.55 * lit); ink(main, LEAF_LT, 1, A * 0.9 * lit * lit);
+  ink(veiled, LEAF, 1.5, A * 0.3 * lit); g.setLineDash([3, 5]); ink(loose, LEAF, 1.5, A * 0.5 * lit); g.setLineDash([]); ink(thin, LEAF, 1.5, A * 0.6 * lit); ink(main, LEAF, Math.min(6, 3 + L.n), A * 0.55 * lit); ink(main, LEAF_LT, 1, A * 0.9 * lit * lit);
   fill(leaf, LEAF, A * 0.8); ink(edge, LEAF_LT, 1, A * 0.8); fill(edge, STAR, A * 0.9); fill(bead, STAR, A);
 }
 /** The lines that draw in on whoever struck him, as they are now: bent through his chest and back. */

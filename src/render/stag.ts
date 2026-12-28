@@ -1,14 +1,14 @@
 // 星灵 (BACKLOG 264, docs/ART.md 星灵骑起来; the rules: logic/stag.ts): a big stag made of starlight. It stands up out of the net, antlers first; the hero gets astride; it gallops, throws up its antlers, and in the
 // end lowers its head and goes to stardust from the tail on. Its body half see-through behind the hero, only neck, head and antlers before him; no outline (he has his own), and no random number is asked for.
-import { riding, stagSeen } from '../logic/stag';
+import { riding, stagSeen, type StagSpec } from '../logic/stag';
 import type { Hero } from '../logic/types';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { frameCtx, g } from './gfx';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', PALE = '#ffe9b0', DEEP = '#3a4478', DUSK = '#8f97c4';
-/** How high he sits, px; how long he is getting astride and down, s; how long it takes to be stardust. */
-const SEAT = 29, OVER = 0.28, DOWN = 0.14, GONE = 0.35;
+/** How high he sits, px; how deep in the floor it begins; how long he falls when he is off it early, s; how long it takes to be stardust. */
+const SEAT = 29, SUNK = 92, DOWN = 0.14, GONE = 0.35;
 /** The sheet it is painted on; its feet there. */
 const SW = 170, SH = 130, FX = 76, FY = 118;
 let sheet: CanvasRenderingContext2D | null = null;
@@ -23,17 +23,20 @@ function look(): Look | null {
   const t = h.mt, end = t - K.mount - K.time, idle = Math.sin(game.atime * 3); let nod = go < 0.2 ? idle * 0.04 : Math.sin(leg) * 0.07, fling = 0;
   const A = s.horn; if (A) { const w = K.horn.wind; if (A.t < w) nod = smooth(A.t / w); else { const u = (A.t - w) / K.horn.up; nod = u < 0.35 ? mix(1, -0.55, u / 0.35) : mix(-0.55, 0, smooth((u - 0.35) / 0.65)); fling = 1 - u; } }
   if (t < K.mount) nod = mix(0.35, 0, clamp(t / K.mount, 0, 1)); if (end > 0) nod = 0.8 * smooth(clamp(end / 0.2, 0, 1));
-  return { x: h.x, y: h.y, face: h.face, rise: smooth(clamp(t / (K.mount - OVER), 0, 1)), gone: 0, leg, go, bob: Math.round(go > 0.2 ? Math.sin(leg + 0.6) * 2.5 : 0) - (fling > 0.3 ? 3 : 0), nod, fling };
+  return { x: h.x, y: h.y, face: h.face, rise: risen(t, K.mount), gone: 0, leg, go, bob: Math.round(go > 0.2 ? Math.sin(leg + 0.6) * 2.5 : 0) - (fling > 0.3 ? 3 : 0), nod, fling };
 }
+/** How far out of the floor it is `t` s in: its back comes up under him, he swings a leg over and is lifted with it. */
+const risen = (t: number, mount: number): number => smooth(clamp(t / (mount - 0.1), 0, 1));
+/** How high its back carries him `t` s into the ride. */
+function seatAt(t: number, K: StagSpec, dur: number): number { return Math.max(0, SEAT - (1 - risen(t, K.mount)) * SUNK) * (1 - clamp((t - K.mount - K.time) / Math.max(0.05, dur - K.mount - K.time), 0, 1)); }
 /** How far off the floor the hero is drawn. */
 export function seatOf(h: Hero): number {
-  if (h !== W.hero) return 0; const K = riding(h), s = stagSeen(); if (!K) return Math.round(SEAT * (1 - clamp((game.atime - s.off) / DOWN, 0, 1)));
-  const t = h.mt, u = clamp((t - (K.mount - OVER)) / OVER, 0, 1), end = clamp((t - K.mount - K.time) / Math.max(0.05, h.move!.dur - K.mount - K.time), 0, 1), l = look();
-  return Math.round(SEAT * smooth(u) * (1 - end) + 5 * Math.sin(Math.PI * u) - (l && u === 1 && !end ? l.bob : 0));
+  if (h !== W.hero) return 0; const K = riding(h), s = stagSeen(), U = W.D.skills.resonate?.unleash; if (K) { const l = look(), up = seatAt(h.mt, K, h.move!.dur); return Math.round(up - (l && up === SEAT ? l.bob : 0)); }
+  const u = (game.atime - s.off) / DOWN; return u >= 0 && u < 1 && U?.stag ? Math.round(seatAt(s.at, U.stag, U.dur) * (1 - u)) : 0; // off early: down from where he was
 }
 /** Where the threads leave the antlers, on the screen. */
-export function rootOf(cam: number): [number, number] { const l = look(); if (!l) return [0, 0]; const [x, y] = headAt(l); return [l.x - cam + l.face * (x - 6), l.y + (1 - l.rise) * 90 + y - 6]; }
-function headAt(l: Look): [number, number, number] { const n = l.nod; return n >= 0 ? [mix(41, 52, n), mix(-60, -30, n) + l.bob, n * 1.05] : [mix(41, 34, -n), mix(-60, -68, -n) + l.bob, n * 0.7]; }
+export function rootOf(cam: number): [number, number] { const l = look(); if (!l) return [0, 0]; const [x, y] = headAt(l); return [l.x - cam + l.face * (x - 6), l.y + (1 - l.rise) * SUNK + y - 6]; }
+function headAt(l: Look): [number, number, number] { const n = l.nod; return n >= 0 ? [mix(41, 50, n), mix(-60, -17, n) + l.bob, n * 1.05] : [mix(41, 34, -n), mix(-60, -68, -n) + l.bob, n * 0.7]; }
 
 /** One leg: from the hip, round its stride `q`, ends in a hoof 2 px off the floor. */
 function leg(c: CanvasRenderingContext2D, x: number, y: number, q: number, l: Look, back: boolean, col: string): void {
@@ -60,7 +63,8 @@ function antler(c: CanvasRenderingContext2D, dx: number, col: string, wide: numb
 }
 function front(c: CanvasRenderingContext2D, l: Look): void {
   const [hx, hy, turn] = headAt(l), b = l.bob;
-  c.beginPath(); c.moveTo(14, -51 + b); c.quadraticCurveTo((14 + hx) / 2 - 2, (hy - 50) / 2 - 6, hx - 6, hy - 3); c.lineTo(hx + 3, hy + 6); c.quadraticCurveTo((34 + hx) / 2, (hy - 32) / 2 + 2, 29, -37 + b); c.closePath(); c.fillStyle = STAR; c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
+  const bx = 21, by = -44 + b, d = Math.hypot(hx - bx, hy - by) || 1, nx = (hy - by) / d, ny = -(hx - bx) / d, mx = (bx + hx) / 2, my = (by + hy) / 2; // as thick whichever way it goes
+  c.beginPath(); c.moveTo(bx + nx * 11, by + ny * 11); c.quadraticCurveTo(mx + nx * 7, my + ny * 7, hx + nx * 5, hy + ny * 5); c.lineTo(hx - nx * 6, hy - ny * 6); c.quadraticCurveTo(mx - nx * 8, my - ny * 8, bx - nx * 11, by - ny * 11); c.closePath(); c.fillStyle = STAR; c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
   c.save(); c.translate(hx, hy); c.rotate(turn); antler(c, -6, DUSK, 2);
   c.fillStyle = STAR; c.beginPath(); c.moveTo(-6, -5); c.quadraticCurveTo(2, -9, 7, -4); c.lineTo(17, 2); c.lineTo(16, 6); c.lineTo(5, 7); c.quadraticCurveTo(-5, 7, -6, -5); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(-5, -4); c.lineTo(-13, -7); c.lineTo(-6, 0); c.closePath(); c.fill(); c.fillStyle = DEEP; c.fillRect(4, -2, 2, 2); c.fillRect(15, 3, 2, 1);
@@ -71,7 +75,7 @@ function front(c: CanvasRenderingContext2D, l: Look): void {
 /** `over` false: the body, before the hero is drawn; true: neck, head and antlers, after. */
 export function drawStag(cam: number, over: boolean): void {
   const l = look(); if (!l) return; const x = Math.round(l.x - cam), y = Math.round(l.y), c = (sheet ??= frameCtx(Object.assign(document.createElement('canvas'), { width: SW, height: SH }), false));
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH); c.save(); c.beginPath(); c.rect(0, 0, SW, FY + 1); c.clip(); c.translate(FX, FY + Math.round((1 - l.rise) * 92)); if (over) front(c, l); else body(c, l); c.restore();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH); c.save(); c.beginPath(); c.rect(0, 0, SW, FY + 1); c.clip(); c.translate(FX, FY + Math.round((1 - l.rise) * SUNK)); if (over) front(c, l); else body(c, l); c.restore();
   if (l.gone) { const from = SW * l.gone; c.clearRect(0, 0, from, SH); for (let i = 0; i < 60; i++) c.clearRect(from + (i * 37) % 34, (i * 53) % SH, 3, 5); } // from the tail on, ragged
   const a = g.globalAlpha; g.save(); g.translate(x, y); if (!over) { g.globalAlpha = a * 0.3 * l.rise * (1 - l.gone); g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(0, 0, 34, 6, 0, 0, Math.PI * 2); g.fill(); }
   g.scale(l.face, 1); g.globalAlpha = a * (over ? 0.88 : 0.55); g.drawImage(c.canvas, -FX, -FY); g.restore(); g.globalAlpha = a;
