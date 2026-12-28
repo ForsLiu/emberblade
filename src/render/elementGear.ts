@@ -42,11 +42,13 @@ export function drawGearFx(cam: number): void {
     g.globalAlpha = a;
   }
   for (const m of W.ents) { const p = pinOf(m); if (p && !m.dead) needle(m.x - cam, feetY(m) - m.h, p.struck < 0.14, p.left < 1 && Math.floor(game.atime * 8) % 2 === 0); }
+  const lit = new Map<number, Path2D>(); // all that came down at one moment are one stroke
   for (const b of rodBolts()) {
-    const t = game.atime - b.at, x = b.x - cam, y = b.y - b.top; if (t < 0.03 || t > ROD_BOLT) continue; g.globalAlpha = a * (1 - (t - 0.03) / (ROD_BOLT - 0.03)); // the rod shines first
-    for (const [w, c] of [[5, THUNDER], [2, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= 6; i++) { const X = x + 5 + (i === 6 ? 0 : (hash(i, b.seed) - 0.5) * 18), Y = (y * i) / 6; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
-    g.globalAlpha = a;
+    const t = game.atime - b.at, x = b.x - cam, y = b.y - b.top; if (t < 0.03 || t > ROD_BOLT) continue; const q = lit.get(b.at) ?? new Path2D(); lit.set(b.at, q); // the rod shines first
+    for (let i = 0; i <= 6; i++) { const X = x + 5 + (i === 6 ? 0 : (hash(i, b.seed) - 0.5) * 18), Y = (y * i) / 6; if (i) q.lineTo(X, Y); else q.moveTo(X, Y); }
   }
+  for (const [at, q] of lit) { g.globalAlpha = a * (1 - (game.atime - at - 0.03) / (ROD_BOLT - 0.03)); for (const [w, c] of [[5, THUNDER], [2, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); } }
+  g.globalAlpha = a;
 }
 /** Where `m`'s feet are drawn (render/scene.ts): up with one that flies or is held. */
 const feetY = (m: Mon): number => m.y - m.z - (m.held ?? 0) - flyLift(m) + leapDip(m);
