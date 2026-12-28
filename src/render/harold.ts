@@ -61,7 +61,7 @@ function pose(e: Mon): Pose {
  * resonance rings round it (never on it: the crystal keeps the weak-spot colours).
  */
 function crystal(e: Mon, x: number, y: number, glow: number): void {
-  x = Math.round(x); y = Math.round(y); if (tinted()) return;
+  x = Math.round(x); y = Math.round(y); if (tinted()) { core(e, x - 3, y - 3, 7, 7); return; } // (struck white the lantern is still where he holds it, BACKLOG 272)
   if (glow > 0 && !e.dead) {
     const a = g.globalAlpha, t = game.atime * 3; g.globalAlpha = a * (0.15 + 0.3 * glow); ell(x, y, 6 + 6 * glow, 6 + 6 * glow, CYAN);
     g.strokeStyle = CYAN; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const f = (t + i / 2) % 1; g.globalAlpha = a * glow * (1 - f); g.beginPath(); g.ellipse(x, y, 5 + 13 * f, 5 + 13 * f, 0, 0, Math.PI * 2); g.stroke(); } g.globalAlpha = a;

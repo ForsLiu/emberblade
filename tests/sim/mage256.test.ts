@@ -198,3 +198,15 @@ describe('the skill info shows what the fight does', () => {
     fresh('brass', 5); expect(skillInfo('blink')!.lines.map((l) => l.text)).not.toContain(TXT.tip.blinkBurst); fresh('brass', 3); expect(skillInfo('blink')!.lines.map((l) => l.text)).toContain(TXT.tip.blinkBurst);
   });
 });
+
+describe('巡夜者 5 件: the star is lost (BACKLOG 272)', () => {
+  const gather = (): void => { fresh('nightwatch', 5); inp.held.starcall = true; press('starcall'); for (let i = 0; i < 36; i++) tick(STEP); expect(hoardNow(), 'held').toBeTruthy(); };
+  const sparks = (): number => W.parts.filter((p) => p.t === 'spark').length;
+  it('struck out of the cast: it comes apart over his head, once; no star falls', () => {
+    gather(); W.parts = []; Object.assign(h(), { state: 'hurt', move: null, mkey: null, st: 0, stun: 0.3 }); tick(STEP); const n = sparks(); expect(n).toBeGreaterThan(8);
+    W.parts = []; for (let i = 0; i < 5; i++) tick(STEP); expect(sparks()).toBe(0); expect(W.projs.filter((p) => p.k === 'star')).toEqual([]);
+  });
+  it('thrown as it should be: nothing breaks', () => {
+    gather(); inp.held.starcall = false; tick(STEP); expect(hoardNow()).toBeNull(); W.parts = []; tick(STEP); expect(h().state).toBe('move'); expect(sparks()).toBe(0);
+  });
+});

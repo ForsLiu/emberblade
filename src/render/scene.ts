@@ -8,8 +8,9 @@ import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMar
 import { drawBall as drawFireball, drawDart, drawScorch } from './element';
 import { drawCloud, drawFireRain, drawRainFloor, drawWallRows } from './weather';
 import { drawBonds } from './bondFx';
-import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
-import { drawReactFloor, drawReacts } from './reactFx';
+import { drawPastDials, drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
+import { drawReactFloor, drawReacts, FIERY, inBlaze } from './reactFx';
+import { struckWhite } from './bossFigure';
 import { drawGearFloor, drawGearFx } from './elementGear';
 import { drawDragTracks } from './summonGear';
 import { drawUndoPrints } from './chronoGear';
@@ -43,7 +44,7 @@ import { drawDoor, vign } from './background';
 import { drawPlace } from './places';
 import { drawHero } from './heroSprite';
 import { drawTrail } from './swordTrail';
-import { drawGearTags } from './gearHud';
+import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
@@ -130,7 +131,7 @@ function drawEnt(e: Actor, cam: number): void {
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
-  stilled(e, () => draw(sx, sy)); if (pulled) g.restore();
+  stilled(e, () => (e.kind === 'boss' && e.flash > 0.06 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy))); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
@@ -216,6 +217,7 @@ const CRUMBS: ReadonlySet<Part['t']> = new Set(['shell', 'ember', 'chip', 'key']
 const OUT: Partial<Record<Part['t'], number>> = { ember: 9, smoke: 40, dust: 40, shell: 12 };
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
+  if ((p.t === 'spark' || p.t === 'smoke') && !FIERY.has(p.col) && inBlaze(sx, sy, cam)) return; // (BACKLOG 272)
   if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (onHead(sx, sy + shakeY)) return; if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
   if (CRUMBS.has(p.t) && onHead(sx, sy + shakeY)) return; if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
   if (p.t === 'key') drawKeyLight(sx, sy, k);
@@ -302,17 +304,18 @@ export function render(): void {
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   drawPasts(cam); // 旧我 (BACKLOG 254): behind everybody, the hero's head and the enemies in sight
   drawMites(cam, false); // 蜂后's (BACKLOG 222)
-  const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) drawSpirit(q, cam, back.has(q)); else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); drawWallRows(cam, row, y); drawDoors(cam, row, y); row = y; }; // BACKLOG 205: each in its row
+  const calm = game.choice?.phase === 'lit'; // the three spots to strike and its face show through what is left of the hero's own (BACKLOG 272)
+  const mech = [...machineRows(), ...spiritRows()].sort((a, b) => a.y - b.y), back = crowd(mech, (q) => ('act' in q ? spiritSize(q) : sizeOf(q))); let mi = 0, row = -Infinity; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) { const q = mech[mi++]; if ('act' in q) { g.globalAlpha = calm ? 0.35 : 1; drawSpirit(q, cam, back.has(q)); g.globalAlpha = 1; } else drawMachine(q, cam, back.has(q)); } drawEmbers(cam, row, y); drawWallRows(cam, row, y); drawDoors(cam, row, y); row = y; }; // BACKLOG 205: each in its row
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
   for (const o of list) { machines(o.y); if (o === hero) { drawArcs(cam); arc = false; drawOrbs(cam, false); drawStag(cam, false); } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) hung(o, () => drawProj(o, cam)); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === hero) { drawOrbs(cam, true); drawStag(cam, true); } covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
-  drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
+  drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); drawCloud(cam); /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
@@ -348,5 +351,5 @@ export function render(): void {
   drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes) drawFrameData();
-  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawRead(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

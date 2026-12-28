@@ -2,7 +2,7 @@
 // a file of its own, fetched once the title is up (src/render/kits.ts). The source knows nothing of it: everywhere else imports these files as
 // ever, and in dev and in the unit tests that is what happens. Only in the built page does a file outside a kit get a stand-in instead,
 // with the same names: functions that do nothing and values that are undefined until the kit is in and fills them (an imported name
-// always shows what it holds now). So a file outside must not use a kit's name while it loads, only in a function: tests/unit/kits265b.test.ts.
+// always shows what it holds now). So a file outside must not use a kit's name while it loads, only in a function: tests/sim/kits265b.test.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseSync } from 'vite';

@@ -22,6 +22,7 @@ import { resetSaint } from '../../src/logic/saint';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { skillCd } from '../../src/logic/sets';
 import { skillInfo } from '../../src/logic/skillInfo';
+import { startChoice } from '../../src/logic/choice';
 import { runStats } from '../../src/logic/stats';
 import { TXT } from '../../src/logic/text';
 import { undoLeft } from '../../src/logic/turnBack';
@@ -40,7 +41,7 @@ function fresh(names: string[], branch: BranchId = 'chrono', noCd = true): void 
   fixSeed(268); startDojo('town', true); setClass('mage'); setBranch(branch); setHeroLv(40); setHeroSw({ learnAll: true, noCd }); clearPosts(); W.ents = []; W.projs = []; names.forEach(wear); steps(2); Object.assign(h(), { x: 300, y: 222, face: 1 });
 }
 beforeEach(() => { overrideRandom(() => 0.99); });
-afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); game.god = false; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false }); W.D = clone(DEFAULT_DATA); game.mode = 'title'; });
+afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); game.choice = null; game.god = false; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false }); W.D = clone(DEFAULT_DATA); game.mode = 'title'; });
 function foe(x: number, y = 222, kind: MonKind = 'skeleton'): Mon { const m = makeMon(kind, x, y, 'hawk'); m.inv = 0; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; m.km = 0; m.foe = { act: false } as Mon['foe']; go(m, 'idle'); m.cd = 999; W.ents.push(m); return m; }
 /** The key of `k` pressed (whatever its cooldown was) and its move under way. */
 const cast = (k: string, cds = true): void => { until(free); h().mp = Math.max(h().mp, mpCap(h())); if (!save.bar.includes(k)) save.bar[13] = k; if (cds) h().cds[k] = 0; press(k); for (let i = 0; i < 6 && h().mkey !== k; i++) steps(1); expect(h().mkey, k).toBe(k); };
@@ -82,6 +83,13 @@ describe('钟楼', () => {
     for (const k of ['slit', 'ray']) for (const x of [300, 306, 280, 430, 470, 560]) for (const face of [1, -1]) {
       const run = (open: boolean): number[] => { fresh(TOWER); W.D.branches.chrono.core!.past!.after = 2; if (open) { cast('portal'); until(free); } Object.assign(h(), { x, y: 222, face }); steps(30); const l = [100, 180, 260, 326, 400, 450, 500, 600, 680].map((q) => foe(q)); cast(k); until(free); steps(200); return l.map(lost); };
       const shut = run(false), open = run(true); shut.forEach((v, i) => { if (!v) return; const at = `${k} ${x} ${face} ${i}`; if (k === 'ray' && i > 5) { /* at its very end the light pushes him out of reach, half-way through: then the two take him */ expect(open[i], at).toBeGreaterThanOrEqual(v); expect(open[i], at).toBeLessThan(v * 1.5); } else expect(open[i], at).toBe(v); }); if (x === 300 && face === 1) expect(k === 'slit' ? open[7] : open[6]).toBeGreaterThan(0);
+    }
+  });
+  it('5 件: a spot of the story only the two out of the far door reach is struck by them; four pieces: not (BACKLOG 272)', () => {
+    for (const k of ['slit', 'ray']) for (const n of [4, 5]) {
+      doors(TOWER.slice(0, n)); const e = foe(900, 200, 'boss'); startChoice(e); const r = game.choice!, far = r.spots.filter((s) => s.id !== 'star'), star = r.spots.find((s) => s.id === 'star')!;
+      far.forEach((s) => { s.x = 5000; }); Object.assign(star, { x: 600, y: 222 + (k === 'slit' ? 16 : 0), z: 0, w: 20, h: 60 }); Object.assign(r, { phase: 'lit', cast: 0 });
+      cast(k); steps(60); expect([r.end, r.phase], `${k} ${n}`).toEqual(n === 5 ? ['star', 'show'] : [null, 'lit']);
     }
   });
   it('5 件, 扫光: the same at each stroke, until he has gone out of the door\'s row', () => {

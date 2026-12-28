@@ -425,7 +425,9 @@ body.portrait #rsCards .card{gap:5px;padding:6px 5px 26px 3px}body.portrait #rsC
 #pkCards .ptx button,#chCards .ptx button{align-self:flex-start;margin-top:4px;min-height:32px;padding:4px 12px;border:1px solid #b08d57;border-radius:8px;background:#1a1422;color:#ffd9a0;cursor:pointer}
 #chCards .ptx button:disabled{opacity:.45;cursor:default}
 body:not(.portrait) #pkCards,body:not(.portrait) #chCards{flex-direction:row}
-body:not(.portrait) #pkCards .pcard,body:not(.portrait) #chCards .pcard{flex:1;min-width:0}
+body:not(.portrait) #pkCards .pcard,body:not(.portrait) #chCards .pcard{flex:1;min-width:0;align-items:stretch}
+body:not(.portrait) #pkCards .pcard canvas,body:not(.portrait) #chCards .pcard canvas{align-self:center}
+body:not(.portrait) #pkCards .ptx button,body:not(.portrait) #chCards .ptx button{margin-top:auto}
 #ovPick .panel{width:min(820px,100%)}
 #ovChange .panel{width:min(1000px,100%)}
 #chCards .pcard:not([style]){border-color:#b08d57}
@@ -735,7 +737,7 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 #skillTip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;max-width:min(300px,calc(100vw - 12px));padding:8px 10px;border-radius:8px;border:1px solid #b08d57;background:rgba(14,10,24,.95);color:#efe6d8;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #skillTip[hidden]{display:none}
 #skillTip b{display:block;font-size:15px;margin-bottom:2px}
-#skillTip p{margin:0}
+#skillTip p{margin:0;text-wrap:pretty}
 #skillTip .dim{color:#a99bb6;font-size:12px}
 #skillTip.wide{max-width:min(560px,calc(100vw - 12px))}
 #skillTip .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(176,141,87,.4);font-size:12px;line-height:1.35}

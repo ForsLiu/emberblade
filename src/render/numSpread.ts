@@ -9,8 +9,6 @@ import { numLookOf, numRise } from './numLook';
 const DIGIT = 0.62;
 /** From this many digits on it keeps `SIDE` px free on either side. */
 const LONG = 4, SIDE = 4;
-/** Steps up at most: past that the pile is taller than anybody can read. */
-const STEPS = 4;
 /** One this old (s) is going out: nobody makes way for it. */
 const OLD = 0.5;
 /** Those that are a loss of HP; the words (打断！, 闪避…) have their own places. */
@@ -25,16 +23,27 @@ export function standOf(n: Num): Stand {
 /** The two would be read as one: the same line, less than a digit between them. */
 export const runsInto = (a: Stand, b: Stand, line: number): boolean => Math.abs(a.y - b.y) < line && Math.abs(a.x - b.x) - a.half - b.half < Math.min(a.size, b.size) * DIGIT;
 
-/** How far up each number was set as it came up, and how long it was then (a merged one grows and is looked at again). */
-const set = new WeakMap<Num, { up: number; len: number }>();
-/** Px each of `nums` is drawn above its place. The older ones stay where they are, so nothing jumps about. */
-export function numUps(nums: readonly Num[] = W.nums): Map<Num, number> {
-  const step = W.D.view.clear.num, line = step - 1.5, out = new Map<Num, number>(), there: Stand[] = []; if (dbg.noClear) return out; // (the usual stack over one head is 9 apart: already two lines)
+/** Where to look for room, in this order (BACKLOG 272): up to `HIGH` steps up, then the same beside it, right and left. Ten hits of one moment make a block, not a tower. */
+const HIGH = 2, COLUMNS = [0, 1, -1, 2, -2] as const, SLOTS = COLUMNS.flatMap((col) => Array.from({ length: HIGH + 1 }, (_, up) => ({ col, up })));
+
+/** Px a number is drawn above its place, and beside it. */
+export interface Shift { up: number; side: number }
+/** How far each number was set as it came up, and how long it was then (a merged one grows and is looked at again). */
+const set = new WeakMap<Num, Shift & { len: number }>();
+/** Where each of `nums` is drawn. The older ones stay where they are, so nothing jumps about. */
+export function numShifts(nums: readonly Num[] = W.nums): Map<Num, Shift> {
+  const step = W.D.view.clear.num, line = step - 1.5, out = new Map<Num, Shift>(), there: Stand[] = []; if (dbg.noClear) return out; // (the usual stack over one head is 9 apart: already two lines)
+  const at = (s: Stand, d: Shift): Stand => ({ ...s, x: s.x + d.side, y: s.y - d.up });
   for (const n of nums) {
     if (!COUNTS.includes(n.kind)) continue;
-    const s = standOf(n), len = n.v.length + String(n.n ?? '').length, was = set.get(n); let up = was?.up ?? 0;
-    if (!was || was.len !== len) { let i = 0; while (i++ < STEPS && there.some((o) => runsInto({ ...s, y: s.y - up }, o, line))) up += step; set.set(n, { up, len }); }
-    if (n.t < OLD) there.push({ ...s, y: s.y - up }); out.set(n, up);
+    const s = standOf(n), len = n.v.length + String(n.n ?? '').length; let d = set.get(n);
+    if (!d || d.len !== len) {
+      const was = d ?? { up: 0, side: 0 }, wide = 2 * s.half + s.size * DIGIT + 4, clash = (q: Shift): number => there.filter((o) => runsInto(at(s, q), o, line)).length;
+      let best: Shift = was, least = clash(was); // no room anywhere: where the fewest are
+      for (const t of SLOTS) { if (!least) break; const q = { up: t.up * step, side: t.col * wide }, c = clash(q); if (c < least) { best = q; least = c; } }
+      d = { up: best.up, side: best.side, len }; set.set(n, d);
+    }
+    if (n.t < OLD) there.push(at(s, d)); out.set(n, d);
   }
   return out;
 }

@@ -50,7 +50,7 @@ describe('the way there', () => {
     save.branch = 'chrono'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.ch2']);
   });
   it('伊莎贝拉 left, 卢恩 in the middle, 赛勒斯 right, where the 剑士\'s three stand; coming in, 卢恩 says to wait, 伊莎贝拉 that it is time, each once', () => {
-    yard(); expect(Object.keys(myMasters()!.at)).toEqual(['isabella', 'luen', 'cyrus']); expect(Object.values(myMasters()!.at)).toEqual(Object.values(CLASSES[0].masters!.at));
+    yard(); expect(Object.keys(myMasters()!.at)).toEqual(['isabella', 'luen', 'cyrus']); const [i, l, c] = Object.values(myMasters()!.at); expect([i[1], l[1], c[1]]).toEqual([222, 222, 222]); expect(c).toEqual(Object.values(CLASSES[0].masters!.at)[2]); expect(c[0] - l[0]).toBeGreaterThanOrEqual((l[0] - i[0]) * 1.3); /* 赛勒斯 a little apart (BACKLOG 272) */ const T = trainData(), on = (w: string): number => (T.own[w]?.[0] ?? T.near); expect(i[0] + on('isabella')).toBeLessThan(l[0] - on('luen')); expect(l[0] + on('luen')).toBeLessThan(c[0] - on('cyrus'));
     for (const [who, b] of WHO) { expect(masterBranch(who)).toBe(b); expect(master(who).w).toBeGreaterThan(10); }
     expect(posts()).toHaveLength(4); expect(new Set(posts().map((e) => e.post!.id)).size).toBe(4); expect(posts().every((e) => slowLayers(e) === 0)).toBe(true); expect(signUp()).toBe(true);
     expect(said()).toEqual(['m9.wait']); expect(game.talk[0].ent).toBe(master('luen')); game.train = null; startTrain(); expect(said()).toEqual([]);

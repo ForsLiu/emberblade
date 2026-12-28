@@ -3,9 +3,12 @@
 import { W, game } from '../logic/state';
 import { DARK_GOLD } from '../logic/consts';
 import { cellFlash, cellLabel, gearCells, gearTags, type GearCell } from '../logic/gearHud';
+import { phaseTurn } from '../logic/elementGear';
+import { MARKS } from '../logic/reaction';
 import { clamp } from '../logic/util';
+import { MARK_COL } from './elementOutfit';
 import { cx, S, view } from './screen';
-import { R, T } from './hud';
+import { hudInfo, R, T } from './hud';
 
 const IVORY = '#efe6d8', EPIC_GOLD = '#ffd23f', STARLIGHT = '#fff6d8', DOT_OFF = '#3a3058', BG = 'rgba(11,8,16,.62)';
 /** The smallest HUD words on a portrait phone, CSS px. */
@@ -49,13 +52,15 @@ function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
   const lead = c.kind === 'epic' ? 7 : 9, tw = text ? cx.measureText(text).width / S : 0, w = Math.ceil(lead + tw + (text ? 3 : 0));
   R(x, y, w, H, BG);
   cx.globalAlpha = c.dim ? 0.42 : 1;
-  if (c.kind === 'epic') star(x + 3.5, y + H / 2, 2.6, EPIC_GOLD);
+  const turn = c.kind === 'epic' && !c.dim ? phaseTurn() : null;
+  if (c.kind === 'epic') star(x + 3.5, y + (turn === null ? H / 2 : 4.4), 2.6, EPIC_GOLD);
   else {
     mark(x + 1, y + 1, c.mark ?? IVORY, c.ring, W.D.sets[c.id]?.pip);
     const gold = W.D.view.goldDots.includes(c.id);
     c.tiers.forEach((t, i) => dot(x + 2.5 + i * 3.6 + (c.ring ? 0.5 : 0), y + 9.6, c.mark ?? IVORY, c.lit.includes(t), gold));
   }
-  if (text) T(text, x + lead, y + (c.kind === 'epic' ? H / 2 : 4.6), size, IVORY, 'left', 800);
+  if (turn !== null) MARKS.forEach((k, i) => { const lit = i < turn; cx.beginPath(); cx.arc((x + 2.5 + i * 3.6) * S, (y + 9.4) * S, 1.4 * S, 0, Math.PI * 2); cx.fillStyle = lit ? MARK_COL[k] : DOT_OFF; cx.fill(); }); // 三相: how many of the three are lit
+  if (text) T(text, x + (turn === null ? lead : Math.max(lead, 8)), y + (c.kind === 'epic' ? (turn === null ? H / 2 : 4.4) : 4.6), size, IVORY, 'left', 800);
   cx.globalAlpha = 1;
   const f = cellFlash(c);
   if (f > 0) { // starlight over the cell and round its edge (the edge shows on a starlight-marked set too)
@@ -79,4 +84,10 @@ export function drawGearTags(): void {
     if (g.star) star(x - w - 4, y, 2.4, EPIC_GOLD); else if (g.mark) mark(x - w - 8, y - 3.5, g.mark, g.ring, g.pip);
   });
   cx.globalAlpha = 1;
+}
+
+/** A line under the status whose info is up (BACKLOG 272): the row shuffles while it stays with that one. */
+export function drawRead(): void {
+  const r = hudInfo.read, b = r && hudInfo.states.find((s) => s.id === r.id && s.who === r.who); if (!b) return;
+  const x = (b.x - view.left) / view.css, y = (b.y + b.h - view.topPx) / view.css; R(x - 0.5, y - 0.5, b.w / view.css + 1, 2, '#0b0810'); R(x, y, b.w / view.css, 1, IVORY);
 }

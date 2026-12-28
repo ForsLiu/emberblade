@@ -115,8 +115,14 @@ export const firesNow = (): readonly Fire[] => fires;
 export function layTrail(e: Hero, T: Trail, x0: number, y0: number, big: number): void {
   for (let i = 0; i < T.n; i++) { const u = i / (T.n - 1); fires.push({ x: x0 + (e.x - x0) * u, y: y0 + (e.y - y0) * u, at: game.atime + i * T.every, lit: game.atime, i, n: T.n, big, src: e.mkey ?? 'other', cast: e.cast, B: T.blast }); }
 }
+/** The star held is lost when the hero is struck, or lets it go for a dodge, before it was thrown (BACKLOG 272): it comes apart over his head. */
+function starLost(): void {
+  const h = W.hero; if (!h || G.out || G.seen < 0 || G.cast < 0 || (h.state === 'move' && h.cast === G.cast)) return; G.out = true;
+  const z = h.z + 58 + 8 * G.p, n = Math.round(8 + 14 * G.p); burst(h.x, h.y, z, n, GOLD, 110, 0.5, 3); burst(h.x, h.y, z, n >> 1, STAR, 70, 0.4, 2); sfx('glass');
+}
 /** Each step (logic/setMoves.ts setTick): those whose time has come go off. */
 export function firesTick(): void {
+  starLost();
   if (!fires.length) return; if (!W.hero || W.hero.dead) { fires = []; return; }
   const due = fires.filter((f) => game.atime >= f.at - 1e-9); if (!due.length) return; fires = fires.filter((f) => !due.includes(f));
   for (const f of due) {

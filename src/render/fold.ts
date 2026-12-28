@@ -8,7 +8,7 @@ import { driftClock, driftNow, driftOn } from '../logic/drift';
 import { portalNow, type Door } from '../logic/portal';
 import { turning, type Was } from '../logic/turnBack';
 import type { BackProj, Hero, Mon } from '../logic/types';
-import { buf, frameCtx, g, px } from './gfx';
+import { buf, drawTo, frameCtx, g, px } from './gfx';
 import { drawHero } from './heroSprite';
 import { fadedHero } from './pastFx';
 import { withoutGlass } from './chronoOutfit';
@@ -84,8 +84,10 @@ export function drawDrift(cam: number): void {
 /** Where those it slows were a moment ago. */
 const seen = new WeakMap<Mon, { at: number; x: number; y: number }[]>();
 /** `m` in the circle: itself twice more where it was, thinner. Before it is drawn. */
+/** Whoever is smeared, painted once and laid down twice: 你的影子's smoke alone is some four hundred calls (BACKLOG 272). */
+const once = frameCtx(Object.assign(document.createElement('canvas'), { width: VW, height: VH }), false);
 export function drawSmear(m: Mon, sx: number, sy: number, draw: (x: number, y: number) => void): void {
   if (!driftNow() || m.dead || driftClock(m) >= 1) { if (seen.has(m)) seen.delete(m); return; }
-  const l = seen.get(m) ?? []; seen.set(m, l); const now = game.atime; if (l.at(-1)?.at !== now) l.push({ at: now, x: m.x, y: m.y - m.z }); while (l.length > 1 && now - l[0].at > 0.36) l.shift(); const a = g.globalAlpha;
-  for (const [lag, k, d] of [[0.32, 0.14, 6], [0.16, 0.24, 3]] as const) { const q = l.find((o) => now - o.at <= lag) ?? l[0]; let dx = q.x - m.x; if (Math.abs(dx) < 2) dx = -m.face * d; g.globalAlpha = a * k; draw(Math.round(sx + dx), Math.round(sy + q.y - m.y + m.z)); } g.globalAlpha = a;
+  const l = seen.get(m) ?? []; seen.set(m, l); const now = game.atime; if (l.at(-1)?.at !== now) l.push({ at: now, x: m.x, y: m.y - m.z }); while (l.length > 1 && now - l[0].at > 0.36) l.shift(); const a = g.globalAlpha; once.clearRect(0, 0, VW, VH); drawTo(once, () => draw(sx, sy));
+  for (const [lag, k, d] of [[0.32, 0.14, 6], [0.16, 0.24, 3]] as const) { const q = l.find((o) => now - o.at <= lag) ?? l[0]; let dx = q.x - m.x; if (Math.abs(dx) < 2) dx = -m.face * d; g.globalAlpha = a * k; g.drawImage(once.canvas, Math.round(dx), Math.round(q.y - m.y + m.z)); } g.globalAlpha = a;
 }

@@ -11,6 +11,8 @@ import { drawSky } from './townScene';
 const WOOD: Ramp = ['#7c5c3c', '#543c28', '#36271c'], POST: Ramp = ['#8a6844', '#5e442c', '#3a2a1e'], STEEL: Ramp = ['#b4bac8', '#7c8290', '#4a4e5c'], IRON: Ramp = ['#6a6e7c', '#40434f', '#22242d'], STRAW: Ramp = ['#a88c50', '#7c6638', '#524426'], WALL: Ramp = ['#2c2a40', '#201f31', '#171624'], ROOF: Ramp = ['#38304a', '#282338', '#1b1828'];
 /** Racks against the fence and the lamps on it (world x). */
 const RACKS = [160, 400, 660, 900], LAMPS = [70, 290, 530, 780];
+/** The bales of straw (world x of the left end). */
+export const BALES = [240, 730];
 const top = ROOM.top;
 
 /** A rack, one kind of blade each (`i`): 巨剑 standing broad and tall, 太刀 lying curved on pegs one over another, 短剑 in a row hung by their brass hilts, points down; the fourth is 巨剑 again. */
@@ -43,7 +45,7 @@ export function paintYard(): void {
   for (const x of LAMPS) { limb(x, top - 40, x, top - 58, 3, 2, POST); limb(x, top - 57, x + 9, top - 58, 2, 1, IRON); px(x + 8, top - 57, 1, 3, IRON[1]); px(x + 4, top - 54, 9, 2, IRON[0]); px(x + 5, top - 52, 7, 8, '#2a1c18'); px(x + 4, top - 44, 9, 2, IRON[1]); }
   RACKS.forEach(rack);
   // bales of straw, round shields, a barrel of practice sticks
-  for (const x of [240, 730]) { tone(x, top - 15, 30, 16, STRAW); for (let i = 0; i < 26; i++) px(x + 1 + r() * 27, top - 14 + r() * 13, 3, 1, STRAW[r() < 0.5 ? 0 : 2]); px(x + 8, top - 15, 1, 16, WOOD[2]); px(x + 21, top - 15, 1, 16, WOOD[2]); tone(x + 6, top - 27, 22, 13, STRAW); px(x + 16, top - 27, 1, 13, WOOD[2]); }
+  for (const x of BALES) { tone(x, top - 15, 30, 16, STRAW); for (let i = 0; i < 26; i++) px(x + 1 + r() * 27, top - 14 + r() * 13, 3, 1, STRAW[r() < 0.5 ? 0 : 2]); px(x + 8, top - 15, 1, 16, WOOD[2]); px(x + 21, top - 15, 1, 16, WOOD[2]); tone(x + 6, top - 27, 22, 13, STRAW); px(x + 16, top - 27, 1, 13, WOOD[2]); }
   for (const x of [340, 590]) { ell(x, top - 10, 10, 11, IRON[1]); ell(x, top - 10, 8, 9, '#6e2a30'); ell(x - 1, top - 11, 5, 6, '#8a3a3c'); ell(x, top - 10, 3, 3, IRON[0]); }
   for (const x of [470, 838]) { for (const q of [-4, 0, 4]) limb(x + q, top - 14, x + q * 2, top - 36, 2, 2, POST); tone(x - 9, top - 20, 18, 21, WOOD); for (const q of [-17, -5]) px(x - 9, top + q, 18, 2, IRON[1]); }
   // the sand: raked in long lines, trodden round the posts and the racks

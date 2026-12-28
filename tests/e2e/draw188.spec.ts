@@ -42,7 +42,7 @@ async function fight(page: Page, tag: string, place: keyof typeof PLACES): Promi
 }
 const desktop = async (browser: Browser): Promise<Page> => (await browser.newContext({ viewport: VIEWPORTS.desktop })).newPage();
 
-for (const branch of ['blood', 'rune', 'saint', ...GUNS]) test(`d: ${branch}: at most ${MOST} canvas calls a frame in six places`, async ({ browser }) => {
+for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 272 */]) test(`d: ${branch}: at most ${MOST} canvas calls a frame in six places`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   for (const place of Object.keys(PLACES) as (keyof typeof PLACES)[]) await fight(page, branch, place);
   expect(errors).toEqual([]); await page.context().close();

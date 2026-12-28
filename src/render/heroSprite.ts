@@ -48,6 +48,8 @@ import { shoulderLight } from './summonGear';
 import { ballGlass, CHRONO_DRESS, CLOAK, hourglass, TICKS } from './chronoOutfit';
 import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeCloth, robeFront } from './mageOutfit';
 export { kneelPose, type Pose } from './heroPose';
+/** Off his feet: the crystal's arc, which stands in front of him, does not lie down with him (BACKLOG 272). */
+const LAID: ReadonlySet<Hero['state']> = new Set<Hero['state']>(['air', 'down', 'dead', 'getup']);
 
 /** The edge of a 魔法师 lit by the full crystal (BACKLOG 251). */
 const GLOW = '#b08d57';
@@ -141,7 +143,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
-      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : chrono ? ballGlass : undefined); else ball(look, red > 0); return;
+      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : undefined, chrono ? ballGlass : undefined); else ball(look, red > 0); return;
     }
     if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
@@ -200,7 +202,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
-  if (hero && !as && !p.ball) drawShield(); // 水晶 full (BACKLOG 247)
+  if (hero && !as && !p.ball && !LAID.has(h.state)) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

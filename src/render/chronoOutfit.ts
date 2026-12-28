@@ -32,8 +32,8 @@ let bare = false;
 export function withoutGlass(f: () => void): void { bare = true; try { f(); } finally { bare = false; } }
 /** Behind the shoulder, up and down a pixel a second as a hand ticks. (`hx`, `hy`): the head. */
 export function hourglass(hx: number, hy: number, sway: number): void { if (bare) return; const beat = booked() || stillNow() ? 0 : Math.floor(game.atime) % 2; glass(hx - 15 - Math.max(0, sway) * 0.6, hy + 3 - beat); }
-/** 前滚翻: the hourglass hugged in the ball, still to be seen. */
-export function ballGlass(): void { glass(-9, -6); }
+/** 前滚翻: the hourglass on the back of the ball, dark all round it, over everything else (BACKLOG 272: violet on violet it was lost). */
+export function ballGlass(): void { px(-15, -13, 10, 14, INK); glass(-10, -6); }
 /** The portrait (docs/ART.md 对话头像): behind him, half a shoulder over, himself a shade paler. Drawn before the rest of the face. */
 export function chronoFace(): void {
   bitmap(12, 2, ['...wwHHw..', '.HHHHHHHHw', 'HHHLHHLHHH', 'HHLHHHHLHw', 'HHHHLHLHHH', 'HLHHHLSSLw', 'HHHLSSSSLH', 'HHHSSiSSiS', 'HHLSSiSSiS', 'HHHSSSSSSS', 'HLHSSSSsS.', 'HHLSSSSSs.', '.HLsSSSs..', '..rrrssrr.', '.rrrrrrrrr', 'cccqqqqccc', 'ccccccccca', 'cccccccaaa', 'ccccccaaaa', 'cccccaaaaa'], { w: '#e9e2cf', H: '#cfc6b2', L: '#aaa190', S: '#c9b496', s: '#a8947a', i: '#6e6478', r: '#b98a78', q: '#96705f', c: '#7d728c', a: '#9488a4' });

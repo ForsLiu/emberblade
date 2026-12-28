@@ -14,11 +14,11 @@ import type { Pose } from './heroSprite';
 import { BODY, DEEP, left, LIT } from './shadowGuns';
 import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
 
-/** Which way round it holds the staff (HeroLook `rifle`; 1 to 4 and -1 are guns): 5 the crystal ahead, 6 the butt ahead (大横斩, 气浪). */
-export const staffFor = (mv: string): number => (mv === 'sweep' || mv === 'gust' ? 6 : 5);
+/** Which way round it holds the staff (HeroLook `rifle`; 1 to 4 and -1 are guns): 5 the crystal ahead, 6 the butt ahead (大横斩, 气浪), 7 idle at its side while the hand works: the crystal gone dull (BACKLOG 272). */
+export const staffFor = (mv: string): number => (mv === 'sweep' || mv === 'gust' ? 6 : HANDS.has(mv) ? 7 : 5);
 /** The long staff (sprite units along the arm, about 37 long: 110 px): wood of ink, a crystal split down the middle, cold cyan; `kind`: staffFor. */
 export function inkStaff(kind: number): void {
-  const wood = '#8d8298', light = '#d9d4e4', dark = '#2a2834', was = shadesNow(), edge = (x: number, y: number, w: number, h: number, c = CYAN): void => { if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
+  const wood = '#b9aec6', light = '#ffffff', dark = '#2a2834', was = shadesNow(), dull = kind === 7, edge = (x: number, y: number, w: number, h: number, q = CYAN): void => { const c = dull ? (q === CYAN ? SMOKE : LIT) : q; if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
   const crystal = (x: number, f: number): void => { // two halves of it, a dark split between, the point ahead
     px(x - (f < 0 ? 3 : 0), -3, 3, 6, dark); edge(x + f * 3 - (f < 0 ? 3 : 0), -4, 3, 3); edge(x + f * 3 - (f < 0 ? 3 : 0), 1, 3, 3); edge(x + f * 6 - (f < 0 ? 2 : 0), -3, 2, 2, CYAN_L); edge(x + f * 6 - (f < 0 ? 2 : 0), 1, 2, 2);
   };
@@ -53,9 +53,9 @@ function ridge(x: number, y: number, w: number, h: number, s: number): void {
   g.fillStyle = LIT; g.beginPath(); g.moveTo(x - w * 0.8, y); g.lineTo(x - w * 0.6 + s, y - h * 0.8); g.lineTo(x + s, y - h); g.lineTo(x - w * 0.1, y); g.closePath(); g.fill();
 }
 
-/** Its free hand held out ahead, at its feet facing right: `u` 0 to 1 how far out, open or shut. */
-function palm(x1: number, y1: number, open: boolean): void {
-  const x0 = 10, y0 = -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
+/** Its free hand held out ahead, at its feet facing right, open or shut; `low`: the arm from the side, under the hollow in its chest, which has to be seen to light up (BACKLOG 272). */
+function palm(x1: number, y1: number, open: boolean, low = false): void {
+  const x0 = low ? 18 : 10, y0 = low ? -48 : -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
   line(13, CYAN); line(10, BODY); const a = Math.atan2(y1 - my, x1 - mx);
   for (const [w, c] of [[6, CYAN], [3.5, BODY]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = -2; i <= 2; i++) { const q = a + i * (open ? 0.42 : 0.18), r = open ? 17 : 11; g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(q) * r, y1 + Math.sin(q) * r); } g.stroke(); }
   ell(x1, y1, 7, 7, BODY); ell(x1 - 1, y1 - 2, 3, 2, LIT);
@@ -64,10 +64,10 @@ function palm(x1: number, y1: number, open: boolean): void {
 export function staffHand(e: Mon, A: BossAttack): void {
   if (!HANDS.has(e.mv) || (e.state !== 'wind' && e.state !== 'act' && !(e.state === 'recover' && e.st < 0.25))) return;
   const wind = e.state === 'wind', u = wind ? clamp(e.st / ((e.phase === 2 ? A.rageWind ?? A.wind : A.wind) * 0.6), 0, 1) : 1, k = e.mv;
-  if (k === 'salamander') palm(30 + 14 * u, wind ? -60 + 22 * u : -20, !wind); // laid on the floor: it crawls off the palm
+  if (k === 'salamander') palm(36 + 8 * u, wind ? -48 + 10 * u : -20, !wind, wind); // laid on the floor: it crawls off the palm
   else if (k === 'thunderbird') palm(24 + 6 * u, wind ? -70 - 32 * u : -84, true);
   else if (k === 'stoneGolem') palm(38, wind ? -66 - 28 * u : -46, false);
-  else if (k === 'chord') palm(wind ? 34 - 12 * u : 48, -56, !wind);
+  else if (k === 'chord') palm(wind ? 42 - 6 * u : 48, wind ? -44 + 9 * u : -56, !wind, wind);
   else palm(40 + 6 * u, -62, wind ? u > 0.5 : e.st < (A.drag?.time ?? 0));
 }
 
@@ -94,19 +94,23 @@ export function staffSwing(e: Mon, A: BossAttack, k: number): boolean {
 export function wolfHead(e: Mon): void {
   if (e.mv !== 'iceWolf' || (e.state !== 'act' && e.state !== 'wind')) return;
   const act = e.state === 'act', u = act ? 1 : clamp(e.st / 0.5, 0, 1), jaw = act ? 9 + 2 * Math.sin(e.st * 30) : 4, a = g.globalAlpha; g.globalAlpha = a * (act ? 1 : u * 0.8);
-  g.save(); g.translate(act ? 20 : 12, act ? -50 : -44);
+  g.save(); g.translate(act ? 20 : 47, act ? -50 : -16); // held at its waist first: the hollow in its chest has to be seen to light up (BACKLOG 272)
   inked(() => { g.moveTo(4, 6); g.lineTo(26, 8 + jaw); g.lineTo(22, 13 + jaw); g.lineTo(0, 17); }, DEEP); // the lower jaw
   inked(() => { g.moveTo(-26, 14); g.lineTo(-34, 2); g.lineTo(-24, 0); g.lineTo(-32, -14); g.lineTo(-14, -9); g.lineTo(-20, -28); g.lineTo(-1, -13); g.lineTo(12, -9); g.lineTo(30, -1); g.lineTo(30, 5); g.lineTo(6, 8); g.lineTo(-4, 18); }, BODY); // ruff, ear, brow, muzzle: straight ridges, it is ice
   g.fillStyle = LIT; g.beginPath(); g.moveTo(-18, -24); g.lineTo(-3, -12); g.lineTo(12, -8); g.lineTo(28, -1); g.lineTo(4, -3); g.lineTo(-12, -6); g.closePath(); g.fill();
   for (const x of [12, 18, 24]) { g.fillStyle = CYAN_L; g.beginPath(); g.moveTo(x - 2, 6); g.lineTo(x + 2, 6); g.lineTo(x, 12); g.closePath(); g.fill(); }
   px(2, -5, 5, 2, CYAN_L); px(29, -1, 3, 3, INK); g.restore(); g.globalAlpha = a;
 }
-/** Behind 冰狼's run, facing right, `gone` px of it: splinters of ice left standing along the floor. */
-export function wolfTrail(gone: number): void { for (let i = 0; i < 9; i++) { const x = -22 - i * 25; if (-x > gone + 10) break; const h = (22 - (i * 7) % 9) * (1 - i * 0.07); ridge(x, 0, 5, h, -8); } }
+/** Behind 冰狼's run, facing right, `gone` px of it: the marks of its claws, three short cuts of ice a bound, raked back (BACKLOG 272: standing splinters were 冰墙's). */
+export function wolfTrail(gone: number): void {
+  for (let i = 0; i < 6; i++) { const x = -26 - i * 38; if (-x > gone + 10) break; for (let j = -1; j <= 1; j++) for (const [w, c] of [[5, CYAN], [2.5, LIT]] as const) { const X = x + j * 3, Y = j * 6 + (i % 2) * 4 - 2, l = 20 - i * 2; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X - l * 0.5, Y - 6, X - l, Y - 3); g.stroke(); } }
+}
 
+/** How long 空间切割's cut takes to close, s, thinner and fainter: it no longer hits (BACKLOG 272: 0.2 s was too short to be seen). */
+const SHUT = 0.35;
 /** Its two lines, over the strip they hit (shadowInk.ts drawRifts): 扫光 a steady shaft with light running down it, 空间切割 a cut that opens a moment after it is drawn. */
 export function staffLine(b: Mon, cam: number): void {
-  if ((b.mv !== 'ray' && b.mv !== 'slit') || b.state !== 'act') return;
+  const past = b.mv === 'slit' && b.state === 'recover' ? b.st / SHUT : 0; if ((b.mv !== 'ray' && b.mv !== 'slit') || (b.state !== 'act' && !(past > 0 && past < 1))) return;
   const A = moveOf(b, b.mv)!, d = b.cdir, x0 = b.x - cam + d * 86, wall = (d > 0 ? ROOM.w : 0) - cam, len = Math.max(0, (wall - x0) * d), u = clamp(b.st / A.active!, 0, 1), a = g.globalAlpha;
   if (b.mv === 'ray') { // the staff's crystal pours it out, held low so that it goes through the hero and not over his head (playtest 270): flat-ended, no wider than its strip
     const h = A.half! * 2 * Math.min(1, b.st / 0.08) * (u > 0.9 ? (1 - u) * 10 : 1), y = b.y - 28, bar = (q: number, c: string): void => px(Math.min(x0, wall), y - q / 2, len, q, c);
@@ -116,9 +120,10 @@ export function staffLine(b: Mon, cam: number): void {
     ell(x0, y, 8, h * 0.55, CYAN); ell(x0, y, 5, h * 0.35, CYAN_L); return;
   }
   // the air cut like paper: two torn lips drawn apart, nothing between them
-  const y = b.y - 34, gap = 13 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.1)), lip = (s: number, q: number): void => { for (let i = 0; i <= 26; i++) { const v = i / 26; g.lineTo(x0 + d * len * v, y + s * (gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 7) % 5) / 4) + q)); } };
+  const y = b.y - 34, gap = past ? 7 * (1 - past) ** 2 : 13 * Math.min(1, u * 4 + 0.3), lip = (s: number, q: number): void => { for (let i = 0; i <= 26; i++) { const v = i / 26; g.lineTo(x0 + d * len * v, y + s * (gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 7) % 5) / 4) + q)); } };
   const hole = (q: number, c: string): void => { g.fillStyle = c; g.beginPath(); lip(-1, q); for (let i = 26; i >= 0; i--) { const v = i / 26; g.lineTo(x0 + d * len * v, y + gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 3) % 5) / 4) + q); } g.closePath(); g.fill(); };
-  hole(3.5, LIT); hole(2, CYAN_L); hole(0, '#04050a'); g.globalAlpha = a;
+  g.globalAlpha = a * (past ? 0.7 * (1 - past) : 1); hole(3.5, LIT); hole(2, CYAN_L); hole(0, '#04050a');
+  for (let i = 0; i < 9; i++) px(x0 + d * len * (i + 0.5) / 9 - 1, y - gap * 0.5 + (i * 5) % Math.max(1, Math.floor(gap)), 2, 1, CYAN_L); g.globalAlpha = a; // a few grains of light in the gap: it is torn, not 天洞's stripes
 }
 
 /** 引力井 on the floor at the spot it drags to: rings turning inward from as far as it drags, the pit in the middle; it falls in on itself as the drag ends. */
@@ -167,10 +172,14 @@ function bird(x: number, y: number, f: number, v: number): void {
   for (const s of [-1, 1]) inked(() => { g.moveTo(s * 3, -12); g.lineTo(s * 17, -24 - flap); g.lineTo(s * 14, -30 - flap); g.lineTo(s * 36, -46 - flap); g.lineTo(s * 24, -26 - flap); g.lineTo(s * 28, -22 - flap); g.lineTo(s * 5, -2); }, LIT);
   inked(() => { g.moveTo(0, 14); g.lineTo(-7, -2); g.lineTo(-6, -20); g.lineTo(-10, -40); g.lineTo(0, -30); g.lineTo(10, -40); g.lineTo(6, -20); g.lineTo(7, -2); }, BODY); px(-4, -3, 3, 3, CYAN_L); px(1, -3, 3, 3, CYAN_L); g.restore();
 }
-/** 石魔像's fist: a block of four knuckles, its wrist a stub of rock above. */
+/** 石魔像's fist: four knuckles standing out below, a thumb across them, cracked, its wrist broken rock with gaps between (BACKLOG 272: a square block on a square stub was a crate). */
 function fist(x: number, y: number, f: number): void {
-  g.save(); g.translate(x, y); g.scale(f, 1); inked(() => { g.moveTo(-17, -40); g.lineTo(15, -44); g.lineTo(19, -78); g.lineTo(-12, -82); }, DEEP); inked(() => { g.moveTo(-28, -4); g.lineTo(-30, -30); g.lineTo(-20, -44); g.lineTo(20, -46); g.lineTo(31, -32); g.lineTo(29, -3); g.lineTo(14, 2); g.lineTo(-15, 2); }, BODY);
-  for (let i = 0; i < 4; i++) { px(-26 + i * 14, -16, 11, 15, i % 2 ? '#3a4880' : BODY); px(-26 + i * 14, -16, 11, 3, LIT); px(-15 + i * 14, -16, 2, 16, DEEP); } px(-24, -38, 40, 3, LIT); inked(() => g.rect(-34, -30, 12, 18), LIT); g.restore();
+  g.save(); g.translate(x, y); g.scale(f, 1);
+  inked(() => { g.moveTo(-8, -84); g.lineTo(7, -88); g.lineTo(11, -74); g.lineTo(-5, -70); }, DEEP); inked(() => { g.moveTo(-14, -66); g.lineTo(-2, -70); g.lineTo(15, -66); g.lineTo(12, -52); g.lineTo(-11, -50); }, DEEP); // loose rock for a wrist
+  inked(() => { g.moveTo(-31, -14); g.lineTo(-27, -34); g.lineTo(-15, -46); g.lineTo(16, -48); g.lineTo(28, -36); g.lineTo(31, -14); }, BODY); g.fillStyle = LIT; g.beginPath(); g.moveTo(-27, -34); g.lineTo(-15, -46); g.lineTo(16, -48); g.lineTo(21, -43); g.lineTo(-13, -39); g.closePath(); g.fill();
+  for (let i = 0; i < 4; i++) { const X = -23 + i * 15.3, d = i === 1 || i === 2 ? 5 : 0; inked(() => { g.moveTo(X - 7, -20); g.lineTo(X - 6, -4 + d); g.lineTo(X - 2, 1 + d); g.lineTo(X + 3, 1 + d); g.lineTo(X + 7, -4 + d); g.lineTo(X + 7, -20); }, i % 2 ? '#3a4880' : BODY); px(X - 4, -18, 8, 3, LIT); } // the fingers, folded
+  inked(() => { g.moveTo(-34, -30); g.lineTo(-24, -34); g.lineTo(-4, -24); g.lineTo(-6, -15); g.lineTo(-27, -17); }, LIT); // the thumb over them
+  g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(12, -46); g.lineTo(8, -38); g.lineTo(15, -33); g.lineTo(11, -24); g.stroke(); g.restore();
 }
 
 /** Ink and dust thrown out low along the floor. */
@@ -190,17 +199,28 @@ export const STAFF_BURST: Record<string, (r: number, u: number) => void> = {
   stoneGolem: (r, u) => { thin(u, () => fist(0, 0, 1)); chips(r, u, 9, 34); },
 };
 
-/** 火球: a ball of ink no bigger than it hits, points of fire streaming off the back of it. */
+/** 火球: a ball of ink no bigger than it hits, five bent tongues of fire lapping back off it, each its own length and beat (BACKLOG 272: straight ones made a comet of water). */
 export function inkFire(p: OrbProj, cam: number): void {
   const d = Math.sign(p.vx) || 1, r = p.A.radius ?? 0, t = p.t * 18; g.save(); g.translate(p.x - cam, p.y - p.z); g.scale(d, 1);
-  inked(() => { g.moveTo(0, -r); for (let i = 0; i < 5; i++) { const y = -r + (i + 0.5) * r * 0.4, l = r * (1.7 + ((i * 3) % 4) * 0.4) + Math.sin(t + i * 2.2) * 5; g.lineTo(-l, y - 7); g.lineTo(-r * 0.7, y + r * 0.2); } g.lineTo(0, r); g.arc(0, 0, r - 1, Math.PI / 2, -Math.PI / 2, true); }, BODY);
-  ell(1, 1, r * 0.68, r * 0.68, DEEP); ell(r * 0.3, -r * 0.35, r * 0.32, r * 0.2, LIT); ell(r * 0.42, -r * 0.42, r * 0.12, r * 0.1, CYAN_L);
-  for (let i = 0; i < 4; i++) { const v = (p.t * 2 + i / 4) % 1; ell(-r - v * 46, Math.sin(i * 3) * 9 - v * 12, 3.5 * (1 - v) + 0.5, 3.5 * (1 - v) + 0.5, i % 2 ? LIT : CYAN); } g.restore();
+  inked(() => {
+    g.moveTo(0, -r); for (let i = 0; i < 5; i++) { // over the ball the tips lick up, as fire does whichever way it goes
+      const y0 = -r + i * r * 0.4, y1 = y0 + r * 0.4, l = r * (1.35 + ((i * 3) % 4) * 0.35) + Math.sin(t + i * 2.2) * 6, tip = y0 - r * (0.75 - i * 0.1) + Math.cos(t * 0.8 + i) * 3;
+      g.quadraticCurveTo(-l * 0.75, y0 + r * 0.2, -l, tip); g.quadraticCurveTo(-l * 0.7, y1 + r * 0.05, -r * 0.65, y1);
+    } g.lineTo(0, r); g.arc(0, 0, r - 1, Math.PI / 2, -Math.PI / 2, true);
+  }, BODY);
+  g.fillStyle = DEEP; g.beginPath(); g.moveTo(r * 0.7, 0); g.quadraticCurveTo(r * 0.6, r * 0.75, -r * 0.1, r * 0.7); g.quadraticCurveTo(-r * 0.8, r * 0.5, -r * 1.3, -r * 0.35 + Math.sin(t) * 2); g.quadraticCurveTo(-r * 0.5, 0, -r * 0.2, -r * 0.7); g.quadraticCurveTo(r * 0.5, -r * 0.6, r * 0.7, 0); g.fill();
+  for (const [x, y, l] of [[0.45, 0.45, 0.9], [0.1, 0.05, 1.15], [0.55, -0.15, 0.6]] as const) { g.fillStyle = LIT; g.beginPath(); g.moveTo(r * x, r * (y + 0.16)); g.quadraticCurveTo(r * (x - l * 0.6), r * (y + 0.12), r * (x - l), r * (y - 0.42) + Math.sin(t + x * 9) * 1.5); g.quadraticCurveTo(r * (x - l * 0.4), r * (y - 0.12), r * x, r * (y - 0.12)); g.fill(); } // three licks inside it: a shine made it glass, a ring an eye
+  for (let i = 0; i < 4; i++) { const v = (p.t * 2 + i / 4) % 1, x = -r - v * 46, y = Math.sin(i * 3) * 9 - v * 26, q = 4 * (1 - v) + 1; g.fillStyle = i % 2 ? LIT : CYAN; g.beginPath(); g.moveTo(x - q * 0.6, y); g.lineTo(x, y - q * 1.6); g.lineTo(x + q * 0.6, y); g.closePath(); g.fill(); } g.restore();
 }
-/** 冰锥 runs as a crest of ridges along the floor, the tallest ahead, the ones it has left sinking. */
+/** 冰锥: three long awls flying point first one behind another low over the floor, as the hero's own do; the cuts they leave in it sink behind (BACKLOG 272: ridges standing up were 冰墙's, and 冰狼's). Over what they hit, no farther ahead. */
 export function inkIce(p: CartProj, cam: number): void {
-  const d = Math.sign(p.vx) || 1, [, hi, , , top] = p.A.box!; g.save(); g.translate(p.x - cam, p.y); g.scale(d, 1);
-  for (let i = 6; i >= 0; i--) { const back = i * 15 + (p.x * d % 15 + 15) % 15, x = hi - 8 - back; if (back > Math.abs(p.vx) * p.t + 20) continue; ridge(x, (i % 2) * 5 - 1, 7, top * (1 - back / 115) + 2, 9); } g.restore();
+  const d = Math.sign(p.vx) || 1, [, hi, , , top] = p.A.box!, gone = Math.abs(p.vx) * p.t; g.save(); g.translate(p.x - cam, p.y); g.scale(d, 1);
+  for (let i = 0; i < 6; i++) { const back = 16 + i * 17 + (p.x * d % 17 + 17) % 17; if (back > gone + 20) continue; px(hi - back - 10, (i % 2) * 5 - 2, 14 - i, 2, i % 2 ? SMOKE : CYAN); }
+  for (const [i, x, y] of [[2, -40, 0.72], [1, -20, 0.2], [0, 0, 0.46]] as const) { // the first ahead of the others, over and under it
+    const X = hi + x, Y = -top * y - 4 + Math.sin(p.t * 30 + i * 2) * 0.8, l = 44, w = 6; if (l - x > gone + 60) continue;
+    inked(() => { g.moveTo(X, Y); g.lineTo(X - l * 0.3, Y - w); g.lineTo(X - l, Y - w * 0.45); g.lineTo(X - l * 0.88, Y); g.lineTo(X - l, Y + w * 0.6); g.lineTo(X - l * 0.3, Y + w); }, BODY);
+    g.fillStyle = LIT; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - l * 0.3, Y - w); g.lineTo(X - l, Y - w * 0.45); g.lineTo(X - l * 0.88, Y); g.closePath(); g.fill(); px(X - l * 0.34, Y - 2, l * 0.3, 1, CYAN_L);
+  } g.restore();
 }
 /** 火蜥蜴: a long low lizard of ink at a crawl, its tail a wave, points of fire all down its back. */
 export function inkLizard(p: CartProj, cam: number): void {

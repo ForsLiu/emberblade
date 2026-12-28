@@ -3,7 +3,7 @@ import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { numUps } from './numSpread'; import { timesOf } from '../logic/numMerge';
+import { numShifts } from './numSpread'; import { timesOf } from '../logic/numMerge';
 import { critLabelDy, numLookOf, numRise, yields } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
@@ -45,7 +45,7 @@ import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner';
 import { drawCrystalHud, freeMark } from './mage'; import { sandRing, watchDial } from './chronoGear'; import { undoLeft } from '../logic/turnBack';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
-import { mpCap } from '../logic/bond';
+import { heldShare, mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
 import { drawDriftHud, drawChronoHud } from './chronoOutfit';
 import { allBooks, ledgerNow } from '../logic/ledger'; import { stillNow } from '../logic/still';
@@ -94,7 +94,7 @@ export function drawHUD(): void {
   let nx = 30 + cx.measureText(nm).width / S + 4; const lvT = fill(TXT.level.lv, { 等级: heroLv() }); T(lvT, nx, 9, 5.5, STAR_GOLD, 'left', 800);
   nx += cx.measureText(lvT).width / S + 4; T(branchName(), nx, 9, 5, '#cbbfd6', 'left', 700);
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
-  bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); drawHeld(30, 22, 112, 3); T(Math.floor(hero.mp) + ' / ' + mpCap(hero), 145, 23.5, 5, '#cfe0ff', 'left', 700);
+  bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); drawHeld(30, 22, 112, 3); if (heldShare()) mark('held', 142 - 112 * heldShare(), 22, 112 * heldShare(), 3); /* BACKLOG 272 */ T(Math.floor(hero.mp) + ' / ' + mpCap(hero), 145, 23.5, 5, '#cfe0ff', 'left', 700);
   expBar(30, 26.5, 112);
   if (branchData()?.core?.rage) mark('rage', 29, 13, 160, 8); // 血怒 goes by this bar: 血刃 has no mark of its own (docs/ART.md 分支的 HUD)
   hudInfo.bars = { x: view.left + 29 * view.css, y: view.topPx + 13 * view.css, w: 160 * view.css, h: 17 * view.css };
@@ -268,13 +268,13 @@ function drawBooks(): void {
 }
 export function drawNums(): void {
   drawBooks();
-  const ups = numUps(); // side by side they would read as one (BACKLOG 249b)
+  const moved = numShifts(); // side by side they would read as one (BACKLOG 249b)
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
-    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n) - (ups.get(n) ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0);
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n) - (moved.get(n)?.up ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0) + (moved.get(n)?.side ?? 0);
     const half = n.kind === 'copy' ? n.v.length * L.size / 2 + 4 : 0, xx = half ? clamp(x0, half, view.w - half) : x0; // 你的影子's skill name stays on screen when it is off it (playtest 165)
     cx.globalAlpha = yields(n) || n.kind === 'hurt' || n.kind === 'cost' ? a * underWords(yy, size, view.top) : a; // the boss's big words (BACKLOG 182)
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
@@ -342,6 +342,7 @@ export const hudInfo = {
   hint: false,
   /** BACKLOG 236: each status of the hero's as last drawn, its box in CSS px (the info shows while the mouse is over one). */
   states: [] as (StatusRef & Box)[],
+  /** The status whose info is up (ui/skillTip.ts): a line under it (BACKLOG 272). */ read: null as StatusRef | null,
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
   /** Where the pickup lines end, CSS px; null with none up (BACKLOG 166b). */
   msgLow: null as number | null,

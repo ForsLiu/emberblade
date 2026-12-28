@@ -5,7 +5,7 @@ import { bigOf } from '../logic/pace';
 import { FLARE, SPLIT } from '../logic/arcane';
 import { clamp } from '../logic/util';
 import type { Hero, PitProj, SlitProj, StarProj } from '../logic/types';
-import { buf, frameCtx, g, px } from './gfx';
+import { buf, frameCtx, g, px, shadeOf, tintColor } from './gfx';
 import { drawLight } from './clearView';
 import { heldStar, starHigh, starSize } from './mageSets';
 import type { MageMove } from '../logic/mageSets';
@@ -80,7 +80,7 @@ export function drawSlit(p: SlitProj, cam: number): void {
 }
 /** How much of the picture above and below the cut slips, px. */
 const FLAP = 15;
-let sheet: CanvasRenderingContext2D | null = null;
+const sheet = frameCtx(Object.assign(document.createElement('canvas'), { width: buf.width, height: FLAP * 2 }), false);
 /**
  * Split: the picture itself is cut along the line like a sheet of paper. What is above it slips 3 px one way and up, what is below 3 px the other and
  * down, each less the further from the cut; in the gap, widest in the middle, the night with its stars; a thin violet edge on both sides.
@@ -89,13 +89,14 @@ function cutPaper(p: SlitProj, cam: number): void {
   const { lo, w, y } = slitAt(p, cam), u = clamp((p.t - p.L.after) / SPLIT, 0, 1), k = Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.22)); if (k <= 0.02) return; if (p.via) slitOuts(p.via, cam, 1, k);
   const a = g.globalAlpha, slip = 3 * k, gape = 3.2 * k, x0 = Math.max(0, lo), x1 = Math.min(buf.width, lo + w), W0 = x1 - x0, top = y - FLAP, off = Math.round(g.getTransform().f || 0); if (W0 < 4 || top + off < 0 || y + FLAP + off > buf.height) return; // `off`: the picture shaken
   const half = (x: number): number => Math.max(0, Math.round(gape * Math.sqrt(Math.max(0, 1 - (2 * (x - lo) / w - 1) ** 2)) + (((x >> 2) * 7) % 3 === 0 ? 0.4 : 0)));
-  if (!sheet) { const c = document.createElement('canvas'); c.width = buf.width; c.height = FLAP * 2; sheet = frameCtx(c, false); }
   sheet.clearRect(0, 0, W0, FLAP * 2); sheet.drawImage(buf, x0, top + off, W0, FLAP * 2, 0, 0, W0, FLAP * 2);
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
   for (let i = 0; i < FLAP; i += 3) { const q = Math.round(slip * (i + 3) / FLAP), v = FLAP * 2 - 3 - i; g.drawImage(sheet.canvas, 0, i, W0, 3, x0 + q, top + i, W0, 3); g.drawImage(sheet.canvas, 0, v, W0, 3, x0 - q, top + v, W0, 3); } // most at the cut, none at the far edge
   g.imageSmoothingEnabled = sm;
-  for (let x = x0; x < x1; x += 4) { const h = half(x); if (!h) continue; px(x, y - h, 4, h * 2, DARK); px(x + 1, y - h - 1, 4, 1, STAR); px(x - 1, y + h, 4, 1, TIME); }
-  for (let i = 0; i < Math.round(w / 9); i++) { const x = lo + ((i * 53 + 17) % w), h = half(x); if (h > 1 && x > x0 && x < x1) px(x, y - h + 1 + ((i * 5) % (h * 2 - 1)), i % 4 ? 1 : 2, 1, i % 3 ? STAR : GOLD); }
+  const ink = { [DARK]: new Path2D(), [STAR]: new Path2D(), [TIME]: new Path2D(), [GOLD]: new Path2D() }; // a fill a colour: a long cut is some three hundred little blocks
+  for (let x = x0; x < x1; x += 4) { const h = half(x); if (!h) continue; ink[DARK].rect(x, y - h, 4, h * 2); ink[STAR].rect(x + 1, y - h - 1, 4, 1); ink[TIME].rect(x - 1, y + h, 4, 1); }
+  for (let i = 0; i < Math.round(w / 9); i++) { const x = lo + ((i * 53 + 17) % w), h = half(x); if (h > 1 && x > x0 && x < x1) ink[i % 3 ? STAR : GOLD].rect(x, y - h + 1 + ((i * 5) % (h * 2 - 1)), i % 4 ? 1 : 2, 1); }
+  for (const [c, q] of Object.entries(ink)) { g.fillStyle = tintColor() ?? shadeOf(c); g.fill(q); }
   g.globalAlpha = a;
 }
 /** What 引星 and 空间切割 do to the picture at their moment, over everybody (render/scene.ts). */
