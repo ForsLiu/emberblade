@@ -57,8 +57,8 @@ describe('the pieces', () => {
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 奇术师')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（魔法师）')[1];
     const affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => (k === 'int' ? `智力 +${v}` : `施放速度 +${v * 100}%`)).join('，'), rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!;
     for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); } expect(E.find((q) => q.name === '怀表的发条戒')!.ring).toBe('cdr');
-    fresh([]); expect([2, 3, 5].map((n) => setEffect('belfry', n))).toEqual(['引力井冷却 -25%。', '旧我的力道从 80% 提到 100%。回廊里从 46% 提到 58%。', '传送门开着，法术穿过门变成两道。每道是原来的 70%。']);
-    expect([2, 3].map((n) => setEffect('pocketWatch', n))).toEqual(['时停多记 1 秒，结账再多掉 15%。', '逆转后 3 秒内再按，又回到刚才。']);
+    fresh([]); expect([2, 3, 5].map((n) => setEffect('belfry', n))).toEqual(['引力井冷却 -25%。', '旧我的力道从 80% 提到 100%。回廊里从 46% 提到 50%。', '传送门开着，法术穿过门变成两道。每道是原来的 70%。']);
+    expect([2, 3].map((n) => setEffect('pocketWatch', n))).toEqual(['时停多记 0.5 秒，结账再多掉 5%。', '逆转后 3 秒内再按，又回到刚才。']);
     expect(epicEffect('hourglass')).toBe('逆转以后，下一个技能不进冷却。逆转冷却 -30%。'); expect(epicEffect('seashell')).toBe(`大飞弹也留旧我。水晶亮满时放的技能，旧我力道 ×${DEFAULT_DATA.epics.seashell.mult}。`);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.belfry).flat(), ...Object.values(T.sets.pocketWatch).flat(), ...T.epics.hourglass, ...T.epics.seashell]) expect(story).toContain(t);
   });
@@ -68,10 +68,10 @@ describe('钟楼', () => {
   it('2 件: 引力井 comes back sooner; one piece, or another branch: not', () => {
     fresh(TOWER.slice(0, 1)); const cd = skillCd('gravity', 8); fresh(TOWER.slice(0, 2)); expect(skillCd('gravity', 8)).toBeCloseTo(cd * 0.75); fresh(TOWER, 'summon'); expect(skillCd('gravity', 8)).toBeCloseTo(cd);
   });
-  it('3 件: a 旧我 strikes as hard as he does himself, in 时空回廊 0.58; wherever it is told; two pieces: 0.8', () => {
+  it('3 件: a 旧我 strikes as hard as he does himself, in 时空回廊 0.5; wherever it is told; two pieces: 0.8', () => {
     const again = (names: string[]): number => { fresh(names); const m = foe(380); cast('slit'); until(() => lost(m) > 0); const own = lost(m); until(() => lost(m) > own, 4); return (lost(m) - own) / own; };
     expect(again(TOWER.slice(0, 2))).toBeCloseTo(0.8, 2); expect(again(TOWER.slice(0, 3))).toBeCloseTo(1, 2);
-    expect(JSON.stringify(passiveInfo('chrono', '旧我'))).toContain('100%'); expect(JSON.stringify(skillInfo('slit'))).toContain('100%'); cast('corridor'); until(free); expect(pastBase()).toBe(0.58); expect(JSON.stringify(skillInfo('slit'))).toContain('58%'); off('head'); steps(1); expect(pastBase()).toBe(0.46);
+    expect(JSON.stringify(passiveInfo('chrono', '旧我'))).toContain('100%'); expect(JSON.stringify(skillInfo('slit'))).toContain('100%'); cast('corridor'); until(free); expect(pastBase()).toBe(0.5); expect(JSON.stringify(skillInfo('slit'))).toContain('50%'); off('head'); steps(1); expect(pastBase()).toBe(0.46);
   });
   it('5 件, 空间切割: to its end as ever, and the rest of it from the door on out of the other in two, 0.7 each, slanting apart; four pieces: straight on', () => {
     const run = (names: string[]): number[] => { doors(names); const l = [foe(275), foe(360), foe(500), foe(630, 222 - 16), foe(630, 222 + 16), foe(690, 248), foe(655, 245)]; cast('slit'); steps(40); return l.map(lost); };
@@ -120,11 +120,11 @@ describe('钟楼', () => {
 });
 
 describe('怀表', () => {
-  it('2 件: a book open 4 s, settled × 1.9, and the skill says so; one piece: 3 s, × 1.75', () => {
+  it('2 件: a book open 3.5 s, settled × 1.8, and the skill says so; one piece: 3 s, × 1.75', () => {
     const run = (names: string[]): { t: number; k: number } => { fresh(names); const m = foe(360); cast('halt'); until(() => booksNow().length > 0); const t = booksNow()[0].left; expect(ledgerNow()!.k).toBeCloseTo(0, 5); hitTarget(h(), m, { mult: 1, light: true }, h().x, 'atk1', h().cast); const sum = booksNow()[0].sum; expect(sum).toBeGreaterThan(0); until(() => !booksNow().length, 5); return { t, k: lost(m) / sum }; };
-    const a = run(WATCH.slice(0, 1)), b = run(WATCH.slice(0, 2)); expect(a.t).toBeCloseTo(3, 1); expect(a.k).toBeCloseTo(1.75, 1); expect(b.t).toBeCloseTo(4, 1); expect(b.k).toBeCloseTo(1.9, 1); expect(JSON.stringify(skillInfo('halt'))).toContain('90%');
+    const a = run(WATCH.slice(0, 1)), b = run(WATCH.slice(0, 2)); expect(a.t).toBeCloseTo(3, 1); expect(a.k).toBeCloseTo(1.75, 1); expect(b.t).toBeCloseTo(3.5, 1); expect(b.k).toBeCloseTo(1.8, 1); expect(JSON.stringify(skillInfo('halt'))).toContain('80%');
   });
-  it('2 件: the book a 完美格挡 opens in 时空回廊 as well', () => { fresh(WATCH); const m = foe(360); expect(openBook(h(), m)).toBe(true); expect(booksNow()[0].left).toBe(4); expect(booksNow()[0].K.more).toBeCloseTo(1.9); });
+  it('2 件: the book a 完美格挡 opens in 时空回廊 as well', () => { fresh(WATCH); const m = foe(360); expect(openBook(h(), m)).toBe(true); expect(booksNow()[0].left).toBe(3.5); expect(booksNow()[0].K.more).toBeCloseTo(1.8); });
   /** Back 3 s, from x 420 to 300; 100 HP lost on the way there. */
   const back = (names: string[], noCd = false): void => { fresh(names, 'chrono', noCd); game.god = false; h().x = 300; steps(150); for (let i = 0; i < 60; i++) { h().x += 2; steps(1); } h().hp -= 100; steps(1); cast('turnBack'); until(free); expect(h().x).toBeCloseTo(300, 0); expect(h().hp).toBe(h().maxHp); };
   const again = (): void => { press('turnBack'); steps(2); };
@@ -141,7 +141,7 @@ describe('怀表', () => {
 });
 
 describe('what 逆转 says', () => {
-  it('倒悬沙漏 and 怀表 3 件 stand with 逆转, 怀表 2 件 with 时停', () => { fresh([...WATCH, '倒悬沙漏']); const t = JSON.stringify(skillInfo('turnBack')), u = JSON.stringify(skillInfo('halt')); expect(t).toContain('又回到刚才'); expect(t).toContain('下一个技能不进冷却'); expect(u).toContain('结账再多掉 15%'); expect(u).not.toContain('又回到刚才'); });
+  it('倒悬沙漏 and 怀表 3 件 stand with 逆转, 怀表 2 件 with 时停', () => { fresh([...WATCH, '倒悬沙漏']); const t = JSON.stringify(skillInfo('turnBack')), u = JSON.stringify(skillInfo('halt')); expect(t).toContain('又回到刚才'); expect(t).toContain('下一个技能不进冷却'); expect(u).toContain('结账再多掉 5%'); expect(u).not.toContain('又回到刚才'); });
 });
 describe('倒悬沙漏', () => {
   const go1 = (k: string): number => { cast(k); return h().cds[k] ?? 0; };
