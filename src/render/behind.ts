@@ -2,6 +2,7 @@
 // in front of them is drawn, the hero is drawn once more on top: the body see-through (data/view.json `behind.alpha`) and
 // only on the pixels those enemies' pictures cover, so nothing changes where they are in plain sight; the status outline in
 // full. Only the picture: depth, hit boxes and the camera know nothing of it.
+import { noData, type MonKind } from '../logic/consts';
 import { W } from '../logic/state';
 import type { Hero, Mon } from '../logic/types';
 import { BOSS_FRAME, HERO_FRAME, stampPicture } from './figure';
@@ -20,7 +21,7 @@ const BY = 22, UNDER = 34;
 /** Of `list` (in drawing order), the big enemies drawn after `h` and near enough to cover them, in that order; a pack of small ones as well (BACKLOG 273: only white hair was left of the hero). */
 export function inFront(list: readonly Thing[], h: Hero | null): Mon[] {
   const from = h ? list.indexOf(h as Thing) : -1;
-  if (from < 0) return []; const after = list.slice(from + 1), small = (o: Thing): o is Mon => 'kind' in o && !isBig(o) && Math.abs(o.x - h!.x) < BY && o.y - h!.y < UNDER, pack = after.filter(small).length >= W.D.view.behind.many;
+  if (from < 0) return []; const after = list.slice(from + 1), small = (o: Thing): o is Mon => 'kind' in o && o.kind !== 'hero' && !noData(o.kind as MonKind) && !isBig(o) && Math.abs(o.x - h!.x) < BY && o.y - h!.y < UNDER, pack = after.filter(small).length >= W.D.view.behind.many;
   return after.filter((o): o is Mon => (isBig(o) && Math.abs(o.x - h!.x) < FAR) || (pack && small(o)));
 }
 

@@ -127,7 +127,7 @@ export function setMoveStep(h: Hero, t: number): void {
 
 /** The last cut's ash goes this much farther out than it strikes (BACKLOG 273): a size over 旋刃's ring. Looks only. */
 export const ASH_OUT = 1.45;
-/** 快枪's last shot as the ring (BACKLOG 211): ash thrown out flat along the floor all round, as far as it strikes (behind the hero too). */
+/** 快枪's last shot as the ring (BACKLOG 211): ash thrown out flat along the floor all round, `r` px (behind the hero too; a 枪手's ASH_OUT past what it strikes). */
 function ashRing(h: Hero, r: number): void {
   for (const [k, col] of [[0.35, ASH[0]], [0.2, ASH[1]], [0.05, ASH[0]]] as const) W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * k, vr: (r * (1 - k)) / 0.25, life: 0.25, max: 0.25, col });
   for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = rnd(0.5, 0.75) * r; W.parts.push({ t: 'spark', x: h.x + c * q, y: h.y + s * q * 0.4, z: rnd(0, 3), vx: c * r * 1.4, vy: s * r * 0.5, vz: rnd(20, 60), life: 0.35, max: 0.35, size: i % 3 ? 3 : 2, col: ASH[i % 4 ? 0 : 1], g: 160 }); }
