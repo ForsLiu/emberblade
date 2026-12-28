@@ -99,7 +99,7 @@ describe('the 魔法师 with no 师父', () => {
     setClass(SWORD); expect(wornEquip('weapon')).toMatchObject({ cls: SWORD }); press('atk'); run(0.05); expect(h.mkey).toBe('atk1');
   });
   it('its bots walk the 修炼场 without an error; a boss that copies the hero has nothing of the 剑士\'s to copy', () => {
-    startShell(); for (const style of ['fast', 'walk'] as const) { setBot(true, style); run(3); } setBot(false); expect(pickCopies(W.D.bosses.shadow).every((k) => DEFAULT_DATA.skills[k].cls === 'mage')).toBe(true) /* its three: BACKLOG 270 */; expect(save.cls).toBe('mage');
+    startShell(); for (const style of ['fast', 'walk'] as const) { setBot(true, style); run(3); } setBot(false); expect(pickCopies(W.D.bosses.shadow)).toHaveLength(3); expect(pickCopies(W.D.bosses.shadow).every((k) => DEFAULT_DATA.skills[k].cls === 'mage')).toBe(true) /* its three: BACKLOG 270 */; expect(save.cls).toBe('mage');
   });
   const startShell = (): void => { endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); expect(setClass('mage')).toBe('mage'); };
 });

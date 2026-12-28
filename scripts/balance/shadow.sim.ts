@@ -1,4 +1,4 @@
-// BACKLOG 170 (SPEC M6 11.), `npm run balance -- shadow [--cls gunner] [--branch blood] [--seeds 1,…]`: 你的影子's room alone, the three branches ×
+// BACKLOG 170 (SPEC M6 11.), `npm run balance -- shadow [--cls gunner|mage] [--branch blood] [--seeds 1,…]`: 你的影子's room alone, the three branches ×
 // 0, 3, 6, 12 lamps × three trios of the hero's most used skills (shadowRun.ts SETS), 10 trips each (seeds 1–10), the walking bot with
 // a person's reactions. Prints the time, HP taken, falls, 夜潮 (interrupted while drawn in, lamps held up, landed) per cell and
 // every copied move's wind-ups and hits. Checks (SPEC M6 验收“平衡” shadow, 验收“你的影子”): `shadowChecks`.
@@ -12,7 +12,7 @@ import { HP, SETS, SET_NAME, shadowTrip, type SetKind, type ShadowTrip } from '.
 import { BRANCHES, CLS } from '../cls';
 
 /** The 枪手 never stops shooting: lamps cost no time and save none, so no step up in them may cost more than 5% (BACKLOG 228). */
-const GUN = CLS === 'gunner';
+const GUN = CLS !== 'swordsman'; // the 魔法师 too: from afar as well (BACKLOG 270)
 const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
 // (the 枪手's take a small part of what the 剑士's do: 60 trips a cell, or the lamps drown in chance, BACKLOG 228, 245)
 const seeds = (process.env.SEEDS || Array.from({ length: GUN ? 60 : 10 }, (_, i) => i + 1).join(',')).split(',').map(Number);

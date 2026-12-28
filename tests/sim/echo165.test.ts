@@ -235,6 +235,12 @@ describe('慢半拍', () => {
     laid.forEach((l, i) => { expect(l).toBeCloseTo(i * 0.35, 1); expect(hits[i] - l).toBeCloseTo(A.rageWind! + A.delay!, 1); }); expect(laid).toHaveLength(3);
     const xs = b.mk.map((m) => m.x); expect(xs[0] - xs[1]).toBeGreaterThan(2 * A.radius!); expect(xs[1] - xs[2]).toBeGreaterThan(2 * A.radius!); expect(b.echo!.g.mk.map((m) => m.x)).toEqual(xs);
   });
+  it('雷击: just inside a circle once it is laid (0.97) hits, just outside (1.03) does not', () => {
+    const A = C.strike, r = A.radius!, d = A.hitDepth!;
+    for (const [dx, dy, hit] of [[r * 0.97, 0, true], [r * 1.03, 0, false], [0, d * 0.97, true], [0, d * 1.03, false]] as const) {
+      const b = duel('strike', { at: 100 }), h = W.hero!; tick(STEP); const hp = h.hp; run(4, () => { b.cd = 99; pin(b.mk.length < 3 ? 100 : 420 + dx, b.mk.length < 3 ? 222 : 222 + dy); return !!b.mk[0]?.done; }); expect(h.hp < hp, `${dx} ${dy}`).toBe(hit);
+    }
+  });
   it('引力井: nobody outside its rings is dragged; inside, a hero who runs from the first gets out, one who stands is dragged in and hit when it shuts; pressed against the shadow he is missed', () => {
     const go1 = (at: number, each?: (h: NonNullable<typeof W.hero>) => void): { x: number; hit: boolean } => { const b = duel('gravity', { at }), h = W.hero!; tick(STEP); expect(b.mv).toBe('gravity'); const hp = h.hp; run(4, () => { b.cd = 99; each?.(h); return b.state === 'recover'; }); return { x: b.x - h.x, hit: h.hp < hp }; };
     const far = go1(229.9, (h) => { h.y = 222; h.state = 'idle'; }); expect(far.x).toBeLessThan(229); expect(far.hit).toBe(true); // (its spot is 80 px ahead: the rings reach 230)

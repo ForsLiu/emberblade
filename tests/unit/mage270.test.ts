@@ -78,6 +78,13 @@ describe('the last blow by a 魔法师\'s own hands: every ending can be had', (
       kneels(b); const f = game.choice!.e.face; inp.held.atk = true; for (let i = 0; i < 240; i++) { Object.assign(W.hero!, { x: 400 - f * 110, face: f }); tick(STEP); } inp.held.atk = false; expect([game.choice!.end, game.choice!.hits], `${b}, afar`).toEqual([null, 0]); // behind it: ahead the bolts would knock on its hand
     }
   });
+  it('a 大飞弹 thrown from afar does not count though he has run up to the hollow by the time it is there', () => {
+    for (const from of [90, 130, 200]) {
+      kneels('element'); const r = game.choice!, h = W.hero!, f = r.e.face, big = () => W.projs.some((p) => p.k === 'bolt' && p.big); inp.held.atk = true;
+      for (let i = 0; i < 240 && !big(); i++) { Object.assign(h, { x: 400 - f * from, face: f }); tick(STEP); } inp.held.atk = false; expect(big()).toBe(true);
+      for (let i = 0; i < 90; i++) { h.x = 400 - f * 40; tick(STEP); } expect([r.end, r.hits], `${from}`).toEqual([null, 0]);
+    }
+  });
   it('its hand: 飞弹 from close by, three casts of them; a 双飞弹 is one knock; the starlight only with 坠地 out of a jump, never from the floor', () => {
     kneels('element'); const r = game.choice!, h = W.hero!, f = r.e.face, hand = r.spots.find((q) => q.id === 'hand')!, star = r.spots.find((q) => q.id === 'star')!; Object.assign(h, { x: hand.x - f * 40, face: f });
     inp.held.atk = true; let knocks = 0; for (let i = 0; i < 300 && !r.end; i++) { h.x = hand.x - f * 40; tick(STEP); if (r.hits > knocks) { expect(r.hits).toBe(++knocks); } } inp.held.atk = false; expect([r.end, r.casts.length, new Set(r.casts).size]).toEqual(['moon', 3, 3]);

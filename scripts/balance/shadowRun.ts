@@ -32,8 +32,8 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   summon: { usual: ['salamander', 'iceWolf', 'gust'], far: ['thunderbird', 'stoneGolem', 'iceWolf'], near: ['chord', 'gust', 'stoneGolem'] },
   chrono: { usual: ['gravity', 'slit', 'starcall'], far: ['ray', 'starcall', 'slit'], near: ['gravity', 'gust', 'ray'] },
 };
-/** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228); `--hp 1` for the real one. */
-export const HP = Number(process.env.HP || (CLS === 'gunner' ? 2.8 : 1));
+/** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
+export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 
 export interface ShadowTrip { won: boolean; falls: number; stuck: number; time: number; clear: number; hurt: number; tides: number; broke: number; tideHits: number; lamps: number; breaks: number; moves: RunStats['shadow'] }
