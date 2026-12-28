@@ -52,7 +52,7 @@ export const pinOf = (m: Mon): { left: number; struck: number } | null => { cons
 
 // ---- 天气房 5 件
 const gone = (p: WallProj): void => { p.dead = true; for (let i = 0; i < 16; i++) W.parts.push({ t: 'spark', x: p.x + rnd(-8, 8), y: rnd(ROOM.top, ROOM.bot), z: rnd(4, 42), vx: rnd(-40, 40), vz: rnd(20, 90), life: 0.4, max: 0.4, size: rnd(2, 4), col: '#ffffff', g: 300 }); };
-/** His own wall between `x0` and `x1` that fire would go off on, the nearest to `x0`; null: none, or no 5 件. */
+/** His own wall between `x0` and `x1` that fire flying through would send up, the nearest to `x0`; null: none, or no 5 件. */
 export function wallInWay(x0: number, x1: number): WallProj | null {
   if (!room().melt) return null; const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
   return wallsNow().filter((p) => p.x + wallHalf(p) >= lo && p.x - wallHalf(p) <= hi).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0))[0] ?? null;

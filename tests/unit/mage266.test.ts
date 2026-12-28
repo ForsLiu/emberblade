@@ -115,8 +115,14 @@ describe('三色', () => {
 it('三色 3 件: 蒸汽 and 过载 too', () => {
   for (const [first, k, name] of [['ice', 'fireball', '蒸汽'], ['fire', 'strike', '过载']] as const) {
     const all = (chain: boolean): number => { fresh(COL3); if (!chain) delete W.D.sets.threeColors.bonus['3']!.chain; delete W.D.sets.threeColors.bonus['2']!.more; W.D.skills.strike.strike!.n = 1; W.D.skills.fireball.ball!.blast.r = 8; for (let i = 0; i < 4; i++) afflict(mon(50 + i * 60), first === 'ice' ? 'slow' : 'burn', 'icicle'); cast(k, 3.4); return by(name); };
-    expect(all(true) / all(false), name).toBeGreaterThan(1.15); expect(Number.isInteger(by(name))).toBe(true);
+    expect(all(true) / all(false), name).toBeGreaterThan(1.15);
   }
+});
+
+it('三色 3 件: every tick of 蒸汽 takes a whole number (playtest 266: 387.20000000000005 over their heads)', () => {
+  fresh([...COL3, '避雷针']); const l = [0, 1, 2, 3].map((i) => mon(50 + i * 60)), took: number[] = []; l.forEach((m) => afflict(m, 'slow', 'icicle')); startMove(h(), bigMove(skillSpec('fireball') as never, 1), 'fireball');
+  for (let i = 0; i < 200; i++) { const was = l.map((m) => m.hp); steps(STEP); l.forEach((m, k) => { if (m.hp !== was[k]) took.push(was[k] - m.hp); }); }
+  expect(took.length).toBeGreaterThan(10); expect(took.filter((v) => !Number.isInteger(v))).toEqual([]);
 });
 
 describe('三相', () => {
