@@ -76,6 +76,9 @@ function flare(x: number, y: number, u: number, a: number): void {
 }
 /** The picture `c` of one who strikes twice as hard (回音, BACKLOG 268): a second edge of himself on either side, ivory, 2 px off. */
 function twice(c: HTMLCanvasElement, x: number, y: number): void { const a = g.globalAlpha; g.globalAlpha = a * 0.55; for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3]] as const) g.drawImage(c, x + dx, y + dy); g.globalAlpha = a; }
+let sheet: CanvasRenderingContext2D | null = null;
+/** A clean sheet as large as he is, the same each time. */
+function again(): CanvasRenderingContext2D { if (!sheet) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; sheet = c.getContext('2d')!; } sheet.clearRect(0, 0, FW, FH); return sheet; }
 /** Behind everybody (render/scene.ts). */
 export function drawPasts(cam: number): void {
   const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime, solid = selfK(0, false) ? 0.85 : 0.7; // 钟楼 3 件: a shade more solid (BACKLOG 268)
@@ -84,10 +87,10 @@ export function drawPasts(cam: number): void {
     const x = Math.round(q.x - cam), y = Math.round(q.y - q.z); if (x < -80 || x > VW + 80) continue; const k = bodyOf(q, h), t = now - q.fire, gone = clamp((now - q.last - 0.1) / (FADE - 0.1), 0, 1);
     if (!gone && !faced.has(q)) { const here = l.filter((o) => o === q || (o.x === q.x && o.y === q.y && now < o.last + 0.1)); for (const o of here) faced.add(o); dial(x, Math.round(q.y), here.map(round), a); }
     // several on one spot would be one grey heap: the next to strike is drawn, of the others the clock
-    if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && o.fire < q.fire && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
-    if (t < -q.mt0) { g.globalAlpha = a * solid * clamp((now - q.born) / 0.12, 0, 1); if (q.loud) twice(k.c, x - OX, y - OY); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
+    if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && (!!o.loud === !!q.loud ? o.fire < q.fire : !!o.loud) && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
+    if (t < -q.mt0) { g.globalAlpha = a * (q.loud ? 0.95 : solid) * clamp((now - q.born) / 0.12, 0, 1); if (q.loud) twice(k.c, x - OX, y - OY); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x - hid, y, undefined, undefined, true)); g.restore();
+    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); const as = (X: number, Y: number): void => shaded(back ? null : FADED, () => drawHero(k.h, X, Y, undefined, undefined, true)); if (q.loud) { const c = again(), own = g.globalAlpha; drawTo(c, () => { g.globalAlpha = 1; as(OX, OY); }); g.globalAlpha = own; const v = g.globalAlpha; twice(c.canvas, x - hid - OX, y - OY); g.globalAlpha = Math.max(v, 0.95 * a * (1 - gone * 0.5)); g.drawImage(c.canvas, x - hid - OX, y - OY); } else as(x - hid, y); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }

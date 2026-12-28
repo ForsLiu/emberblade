@@ -116,11 +116,11 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
  * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
  * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
  */
+const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.skill); // 怀表 3 件 is 逆转's (BACKLOG 268)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {
-    if (setSpec(id)!.skill !== k) continue;
-    const on = setOn(id); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
+    const on = [5, 3, 2].find((c) => c <= setOn(id) && hangsOn(id, c) === k && setSpec(id)!.bonus[String(c) as '2']); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
   }
   const fx = epicNow(), e = fx ? epicSpec(fx) : null, wb = save.bag[save.worn.weapon];
   if (fx && e?.skills?.includes(k) && wb) out.push(fill(TXT.gear.skillEpic, { 装备名: W.D.equipment[wb.id].name, 效果: epicEffect(fx) }));

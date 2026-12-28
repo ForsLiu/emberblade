@@ -7,7 +7,7 @@ import { clone, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { awakeNow } from '../../src/logic/awake';
 import { mpCap } from '../../src/logic/bond';
-import { booksNow, ledgerNow } from '../../src/logic/ledger';
+import { booksNow, ledgerNow, openBook } from '../../src/logic/ledger';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { crystalNow, setCrystal } from '../../src/logic/crystal';
@@ -18,6 +18,7 @@ import { inp, press } from '../../src/logic/input';
 import { passiveInfo } from '../../src/logic/passiveInfo';
 import { pastBase, pastCore, pastsNow } from '../../src/logic/past';
 import { portalNow } from '../../src/logic/portal';
+import { resetSaint } from '../../src/logic/saint';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { skillCd } from '../../src/logic/sets';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -72,10 +73,16 @@ describe('钟楼', () => {
     expect(JSON.stringify(passiveInfo('chrono', '旧我'))).toContain('100%'); expect(JSON.stringify(skillInfo('slit'))).toContain('100%'); cast('corridor'); until(free); expect(pastBase()).toBe(0.7); expect(JSON.stringify(skillInfo('slit'))).toContain('70%'); off('head'); steps(1); expect(pastBase()).toBe(0.55);
   });
   it('5 件, 空间切割: as far as the door, the rest out of the other in two, 0.7 each, slanting apart; four pieces: straight on', () => {
-    const run = (names: string[]): number[] => { doors(names); const l = [foe(275), foe(360), foe(500), foe(630, 222 - 16), foe(630, 222 + 16), foe(690)]; cast('slit'); steps(40); return l.map(lost); };
-    const four = run(TOWER.slice(0, 4)); expect(four.map((v) => v > 0)).toEqual([true, true, true, false, false, false]); // (to 500, and no door takes it)
-    const l = run(TOWER), one = plain(3.4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1]).toBe(0); expect(l[2] / one).toBeCloseTo(SPLIT.mult * 2, 1); expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); // 260 px in all: 60 to the door, 200 out of the other
+    const run = (names: string[]): number[] => { doors(names); const l = [foe(275), foe(360), foe(500), foe(630, 222 - 16), foe(630, 222 + 16), foe(690, 248), foe(655, 245)]; cast('slit'); steps(40); return l.map(lost); };
+    const four = run(TOWER.slice(0, 4)); expect(four.map((v) => v > 0)).toEqual([true, true, true, false, false, false, false]); // (to 500, and no door takes it)
+    const l = run(TOWER), one = plain(3.4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1]).toBe(0); expect(l[2] / one).toBeCloseTo(SPLIT.mult * 2, 1); expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); expect(l[6]).toBeGreaterThan(0); // 260 px in all: 60 to the door, 200 out of the other
     expect(gear('钟楼（5 件）')).toBe(1);
+  });
+  it('5 件, standing in the near door as he does when he has just opened them: one spell strikes nobody by both, the piece to the far door and what comes out beside him', () => {
+    for (const k of ['slit', 'ray']) {
+      const run = (names: string[], open: boolean): number => { fresh(names); W.D.branches.chrono.core!.past!.after = 2; if (open) { cast('portal'); until(free); expect(h().x).toBe(300); } steps(30); const m = foe(326); cast(k); until(free); steps(200); return lost(m); };
+      const shut = run(TOWER, false), open = run(TOWER, true); expect(shut).toBeGreaterThan(0); expect(open, k).toBe(shut);
+    }
   });
   it('5 件, 扫光: the same at each stroke, until he has gone out of the door\'s row', () => {
     doors(TOWER); const near = foe(280), between = foe(400), far = foe(500), past = foe(660); cast('ray'); until(free); expect(lost(near)).toBeGreaterThan(0); expect(lost(between)).toBe(0); expect(lost(past)).toBe(0); expect(Math.abs(lost(far) / lost(near) - SPLIT.mult * 2)).toBeLessThan(0.08); // (small numbers, rounded each)
@@ -84,12 +91,12 @@ describe('钟楼', () => {
     doors(TOWER.slice(0, 4)); const b3 = foe(400), f3 = foe(500); cast('ray'); until(free); expect(lost(b3)).toBeGreaterThan(0); expect(lost(f3)).toBe(0);
   });
   it('5 件, 火球 and 冰锥 (another branch\'s): two of each out of the far door, one up the room and one down; whoever the 冰锥 went through before is not struck again', () => {
-    doors(TOWER); const m = foe(280); cast('icicle'); until(() => W.projs.some((p) => p.k === 'dart' && p.ported)); steps(3); const d = W.projs.filter((p): p is DartProj => p.k === 'dart'); expect(d).toHaveLength(S.icicle.darts!.n * 2); expect(d.filter((p) => p.half === 1)).toHaveLength(S.icicle.darts!.n); for (const p of d) { expect(p.D.mult).toBeCloseTo(S.icicle.darts!.mult! * 0.7); expect(p.hit.has(m) || p.vy !== 0).toBe(true); } expect(new Set(d.map((p) => p.hit)).size).toBe(d.length);
-    doors(TOWER); const a = foe(560, 215), b = foe(560, 229); cast('fireball'); until(() => W.projs.some((p) => p.k === 'ball' && p.ported)); const l = W.projs.filter((p): p is BallProj => p.k === 'ball'); expect(l.map((p) => Math.sign(p.vy!)).sort()).toEqual([-1, 1]); expect(l.every((p) => Math.abs(p.B.blast.mult! - S.fireball.ball!.blast.mult! * 0.7) < 1e-9)).toBe(true); until(() => W.projs.every((p) => p.k !== 'ball' || p.out !== null)); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBeGreaterThan(0);
+    doors(TOWER); const m = foe(280); cast('icicle'); until(() => W.projs.some((p) => p.k === 'dart' && p.ported)); steps(3); const d = W.projs.filter((p): p is DartProj => p.k === 'dart'); expect(d).toHaveLength(S.icicle.darts!.n * 2); expect(d.filter((p) => p.half === 1)).toHaveLength(S.icicle.darts!.n); for (const p of d) { expect(p.D.mult).toBeCloseTo(S.icicle.darts!.mult! * 0.7); expect(p.hit.has(m)).toBe(true); expect([-1, 0, 1].some((i) => Math.abs(p.vy - (i * p.D.spread + p.half! * SPLIT.slant) * p.D.speed) < 1e-6)).toBe(true); } expect(new Set(d.map((p) => p.hit)).size).toBe(d.length);
+    doors(TOWER); const a = foe(560, 215), b = foe(560, 229); cast('fireball'); until(() => W.projs.some((p) => p.k === 'ball' && p.ported)); const l = W.projs.filter((p): p is BallProj => p.k === 'ball'); expect(l.map((p) => p.vy! / p.B.speed).sort()).toEqual([-SPLIT.slant, SPLIT.slant].sort()); expect(l.every((p) => Math.abs(p.B.blast.mult! - S.fireball.ball!.blast.mult! * 0.7) < 1e-9)).toBe(true); until(() => W.projs.every((p) => p.k !== 'ball' || p.out !== null)); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBeGreaterThan(0);
     doors(TOWER.slice(0, 4)); cast('fireball'); until(() => W.projs.some((p) => p.k === 'ball' && p.ported)); expect(W.projs.filter((p) => p.k === 'ball')).toHaveLength(1);
   });
   it('5 件, 飞弹: two that go after whoever it was after, 0.7 each; only when the door brings it nearer', () => {
-    const shot = (names: string[], x: number): { n: number; dmg: number; out: number } => { doors(names); const m = foe(x); press('atk'); until(() => W.projs.some((p) => p.k === 'bolt')); let out = 0; for (let i = 0; i < 90; i++) { steps(1); out = Math.max(out, W.projs.filter((p): p is BoltProj => p.k === 'bolt' && !!p.half).length); } return { n: W.projs.length, dmg: lost(m), out }; };
+    const shot = (names: string[], x: number): { n: number; dmg: number; out: number } => { doors(names); const m = foe(x); press('atk'); until(() => W.projs.some((p) => p.k === 'bolt')); let out = 0; for (let i = 0; i < 90; i++) { steps(1); if (!out) { const two = W.projs.filter((p): p is BoltProj => p.k === 'bolt' && !!p.half); if (two.length) { expect(Math.max(...two.map((p) => Math.sin(p.dir)))).toBeGreaterThan(0.2); expect(Math.min(...two.map((p) => Math.sin(p.dir)))).toBeLessThan(-0.2); } } out = Math.max(out, W.projs.filter((p): p is BoltProj => p.k === 'bolt' && !!p.half).length); } return { n: W.projs.length, dmg: lost(m), out }; };
     const four = shot(TOWER.slice(0, 4), 560), five = shot(TOWER, 560); expect([four.out, five.out]).toEqual([0, 2]); expect(Math.abs(five.dmg / four.dmg - 1.4)).toBeLessThan(0.08); expect(shot(TOWER, 330).out).toBe(0);
   });
   it('5 件, a 旧我\'s too: his 空间切割, 扫光 and 火球 (in 时空回廊) as his own were', () => {
@@ -109,11 +116,12 @@ describe('怀表', () => {
     const run = (names: string[]): { t: number; k: number } => { fresh(names); const m = foe(360); cast('halt'); until(() => booksNow().length > 0); const t = booksNow()[0].left; expect(ledgerNow()!.k).toBeCloseTo(0, 5); hitTarget(h(), m, { mult: 1, light: true }, h().x, 'atk1', h().cast); const sum = booksNow()[0].sum; expect(sum).toBeGreaterThan(0); until(() => !booksNow().length, 5); return { t, k: lost(m) / sum }; };
     const a = run(WATCH.slice(0, 1)), b = run(WATCH.slice(0, 2)); expect(a.t).toBeCloseTo(3, 1); expect(a.k).toBeCloseTo(1.75, 1); expect(b.t).toBeCloseTo(4, 1); expect(b.k).toBeCloseTo(1.9, 1); expect(JSON.stringify(skillInfo('halt'))).toContain('90%');
   });
+  it('2 件: the book a 完美格挡 opens in 时空回廊 as well', () => { fresh(WATCH); const m = foe(360); expect(openBook(h(), m)).toBe(true); expect(booksNow()[0].left).toBe(4); expect(booksNow()[0].K.more).toBeCloseTo(1.9); });
   /** Back 3 s, from x 420 to 300; 100 HP lost on the way there. */
-  const back = (names: string[], noCd = false): void => { fresh(names, 'chrono', noCd); game.god = false; h().x = 300; steps(200); h().x = 420; h().hp -= 100; steps(20); cast('turnBack'); until(free); expect(h().x).toBeCloseTo(300, 0); expect(h().hp).toBe(h().maxHp); };
+  const back = (names: string[], noCd = false): void => { fresh(names, 'chrono', noCd); game.god = false; h().x = 300; steps(150); for (let i = 0; i < 60; i++) { h().x += 2; steps(1); } h().hp -= 100; steps(1); cast('turnBack'); until(free); expect(h().x).toBeCloseTo(300, 0); expect(h().hp).toBe(h().maxHp); };
   const again = (): void => { press('turnBack'); steps(2); };
   it('3 件: pressed again he is where he was, for no MP, on its cooldown, with the better HP of the two, and nobody he passes is struck', () => {
-    back(WATCH); expect(undoLeft()).toBeGreaterThan(0.9); steps(60); const mp0 = (h().mp = 5), cd = h().cds.turnBack!, m = foe(360); expect(cd).toBeGreaterThan(5); h().hp -= 50; const hp = h().hp; again(); expect(h().mkey).toBe('turnBack'); until(free); expect(h().x).toBeCloseTo(420, 0); expect(h().mp).toBeGreaterThanOrEqual(mp0); expect(h().cds.turnBack!).toBeLessThan(cd); expect(h().hp).toBe(hp); expect(lost(m)).toBe(0); expect(undoLeft()).toBe(0); expect(gear('怀表（3 件）')).toBe(1);
+    back(WATCH); expect(undoLeft()).toBeGreaterThan(0.9); steps(60); cast('gust', false); until(free); const waits = pastsNow()[0]; expect(waits.fire - game.atime).toBeGreaterThan(1); const due = waits.fire, mp0 = (h().mp = 5), cd = h().cds.turnBack!, m = foe(360); expect(cd).toBeGreaterThan(5); h().hp -= 50; const hp = h().hp; again(); expect(h().mkey).toBe('turnBack'); until(free); expect(h().x).toBeCloseTo(420, 0); expect(h().mp).toBeGreaterThanOrEqual(mp0); expect(h().cds.turnBack!).toBeLessThan(cd); expect(h().hp).toBe(hp); expect(lost(m)).toBe(0); expect(waits.fire).toBe(due); expect(undoLeft()).toBe(0); expect(gear('怀表（3 件）')).toBe(1);
     steps(10); again(); expect(h().mkey).not.toBe('turnBack'); // once
     back(WATCH); h().hp = 30; again(); until(free); expect(h().hp).toBe(h().maxHp - 100); // the HP he had as he pressed it the first time
   });
@@ -124,6 +132,9 @@ describe('怀表', () => {
   it('3 件, no cooldowns (时空回廊, the 修炼场): one more press after the undoing is a 逆转 again', () => { back(WATCH, true); again(); until(free); steps(30); cast('turnBack'); until(free); expect(undoLeft()).toBeGreaterThan(0.9); });
 });
 
+describe('what 逆转 says', () => {
+  it('倒悬沙漏 and 怀表 3 件 stand with 逆转, 怀表 2 件 with 时停', () => { fresh([...WATCH, '倒悬沙漏']); const t = JSON.stringify(skillInfo('turnBack')), u = JSON.stringify(skillInfo('halt')); expect(t).toContain('又回到刚才'); expect(t).toContain('下一个技能不进冷却'); expect(u).toContain('结账再多掉 15%'); expect(u).not.toContain('又回到刚才'); });
+});
 describe('倒悬沙漏', () => {
   const go1 = (k: string): number => { cast(k); return h().cds[k] ?? 0; };
   const up = (names = ['倒悬沙漏']): void => { fresh(names, 'chrono', false); steps(60); cast('turnBack'); until(free); };
@@ -135,6 +146,7 @@ describe('倒悬沙漏', () => {
     up(); expect([glassFor('corridor'), glassFor('guard'), glassFor('turnBack'), glassFor('drift')]).toEqual([false, false, false, true]); expect(go1('corridor')).toBeGreaterThan(30); expect(awakeNow()).not.toBeNull(); until(free); expect(go1('drift')).toBe(0);
     up(); expect(go1('turnBack')).toBeGreaterThan(3); until(free); expect(go1('slit')).toBe(0); expect(go1('gravity')).toBeGreaterThan(3);
   });
+  it('一键复位, a new run: gone', () => { up(); expect(glassFor('slit')).toBe(true); resetSaint(); expect(glassFor('slit')).toBe(false); });
   it('with 怀表 3 件: going back once more does not make the next one free as well', () => { up(['倒悬沙漏', ...WATCH]); expect(go1('slit')).toBe(0); until(free); press('turnBack'); steps(2); expect(h().mkey).toBe('turnBack'); until(free); expect(glassFor('slit')).toBe(false); expect(go1('gravity')).toBeGreaterThan(3); });
 });
 

@@ -192,7 +192,7 @@ export const ChorusOrb = EpicData.extend({ wide: pos, r: pos, yScale: pos, top: 
 /** 引路灯 (BACKLOG 267): every `every`th sweep (`low`th with less than `under` of the HP left), counted `gap` s apart at least, gives back `heal` of the most HP. */
 export const GuideLamp = EpicData.extend({ every: z.number().int().min(1), low: z.number().int().min(1), under: pos.max(1), gap: pos, heal: pos.max(1) });
 /** 倒悬沙漏 (BACKLOG 268): 逆转's cooldown × `cd`; the first skill `within` s after one goes on none. */
-export const Hourglass = EpicData.extend({ cd: pos.max(1), within: pos });
+export const Hourglass = EpicData.extend({ skills: z.array(z.string()).min(1), cd: pos.max(1), within: pos });
 /** 回音 (BACKLOG 268): a 大飞弹 leaves a 旧我 too; those of a skill a full 水晶 paid for strike × `mult`. */
 export const Seashell = EpicData.extend({ mult: pos });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
