@@ -88,7 +88,7 @@ export function drawReacts(cam: number): void {
     if (allThree(b.cast)) for (const [d, c] of [[-7, FIRE], [7, ICE]] as const) line(pts.map(([X, Y], i) => [X + d * (i % 2 ? 1 : -1), Y] as const), 2, c); // 三相 (BACKLOG 266): fire and ice wound about it
   }
   const wider = chained(); for (const q of hopsNow()) { // (三色 3 件, BACKLOG 266: bigger the later in the row) a mark on its way: a grain of its colour in a low arc
-    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * Math.min(1, (1 - i * 0.22) * (wider ? 0.75 + 0.1 * q.n : 1)); const s = (i ? 3 : 4) + (wider ? Math.min(5, q.n) : 0) + (q.slow ? 3 : 0); if (q.slow && i < 2) px(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2, CHAR); /* 星火 (BACKLOG 272): big enough to follow in a crowd */ px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
+    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * Math.min(1, (1 - i * 0.22) * (wider ? 0.75 + 0.1 * q.n : 1)); const s = (i ? 3 : 4) + (wider ? Math.min(5, q.n) : 0) + (q.calm ? 3 : 0); if (q.calm && i < 2) px(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2, CHAR); /* 星火 (BACKLOG 272): big enough to follow in a crowd */ px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
   }
   g.globalAlpha = a;
 }
