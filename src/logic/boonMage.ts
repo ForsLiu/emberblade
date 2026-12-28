@@ -76,7 +76,7 @@ function flies(o: Home, dt: number): boolean {
   const b = B('homing'), q = o.q; o.t += dt; q.t += dt; if (o.m && !up(o.m)) o.m = null; if (o.m) { o.x = o.m.x; o.y = o.m.y; }
   const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 1) q.face = Math.sign(dx); if (o.t < b.wind) return false; // its head goes down
   const go = Math.min(d, b.speed * dt); o.trail.push({ x: q.x, y: q.y - q.z }); if (o.trail.length > 8) o.trail.shift();
-  if (d > 0) { q.x += (dx / d) * go; q.y += (dy / d) * go; q.z += ((o.m?.z ?? 0) + 6 - q.z) * Math.min(1, go / d); q.ran += go; } if (d - go > 2) return false;
+  if (d > 0) { q.x += (dx / d) * go; q.y += (dy / d) * go; q.z += ((o.m?.z ?? 0) + 6 + Math.min(34, d * 0.6) - q.z) * Math.min(1, dt * 16); /* over the heads of the others, down at the end */ q.ran += go; } if (d - go > 2) return false;
   boonRing('homing', q.x, q.y, spec(b), b.r); boonFx.rings.push({ x: q.x, y: q.y, r: b.r * extraBig(), t: 0, max: 0.35, w: 3, col: LEAF }); burst(q.x, q.y, q.z + 10, 18, LEAF, 150, 0.45, 4); burst(q.x, q.y, q.z + 10, 10, LEAF_LT, 90, 0.4, 3); dust(q.x, q.y, 4); shake(2); sfx('boom'); return true;
 }
 

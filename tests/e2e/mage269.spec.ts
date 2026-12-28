@@ -43,7 +43,7 @@ test('d: the six in the 修炼场', async ({ browser }) => {
   await setUp(page, 'chrono', ['oldDebt'], [[45, 0], [150, 6]]); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[0].hp = 60; }); await skill(page, 'halt'); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[1].x = window.__game.hero.x + 150; }); await page.keyboard.down('KeyX');
   await shot(page, `s.slips.length > 0 && s.slips[0] > 0.17`, 'oldDebt'); await page.keyboard.up('KeyX'); await shot(page, `!s.slips.length`, 'oldDebt_paid'); expect((await tally(page, 'oldDebt')).dmg).toBeGreaterThan(0);
   // a line of its own in the panel's table
-  await page.click('#dkToggle'); const line = page.locator('#dkMoves tr[data-move="旧账"]'); await expect(line).toBeVisible(); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/269_d_panel.png` });
+  await page.click('#dkToggle'); const line = page.locator('#dkMoves tr[data-move="旧账"]'); await expect(line).toBeVisible(); await page.evaluate(() => { document.querySelector('#dkMoves tr[data-move="旧账"]')!.scrollIntoView({ block: 'center' }); }); /* (the table is made anew all the time) */ await page.screenshot({ path: `${SHOTS}/269_d_panel.png` });
   expect(errors).toEqual([]); await ctx.close();
 });
 

@@ -11,7 +11,7 @@ export function drawMageBoons(cam: number): void {
   const a = g.globalAlpha;
   for (const o of homesNow()) {
     const l = [...o.trail, { x: o.q.x, y: o.q.y - o.q.z }]; g.lineCap = 'round';
-    for (const [w, c, k] of [[9, LEAF, 0.45], [4, LEAF_LT, 0.8]] as const) for (let i = 1; i < l.length; i++) { g.globalAlpha = (a * k * i) / l.length; g.strokeStyle = c; g.lineWidth = (w * i) / l.length; g.beginPath(); g.moveTo(l[i - 1].x - cam, l[i - 1].y - 9); g.lineTo(l[i].x - cam, l[i].y - 9); g.stroke(); }
+    for (const [w, c, k] of [[14, LEAF, 0.7], [7, LEAF_LT, 0.95]] as const) for (let i = 1; i < l.length; i++) { g.globalAlpha = (a * k * i) / l.length; g.strokeStyle = c; g.lineWidth = (w * i) / l.length; g.beginPath(); g.moveTo(l[i - 1].x - cam, l[i - 1].y - 9); g.lineTo(l[i].x - cam, l[i].y - 9); g.stroke(); }
     g.globalAlpha = a; const x = Math.round(o.q.x - cam), y = Math.round(o.q.y - o.q.z) - 8; g.save(); g.translate(x, y); g.rotate(0.45 * o.q.face); g.translate(-x, -y); drawSpirit(o.q, cam); g.restore();
   }
   for (const q of slipsNow()) {
