@@ -34,6 +34,8 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
 };
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));
+/** `b`'s own: a 奇术师 takes 50 s for the real one where the other two take 30, and 2.8 times that would be a fight half as long again as the 剑士's (BACKLOG 270). */
+export const hpOf = (b: BranchId): number => (b === 'chrono' && !process.env.HP ? 1.7 : HP);
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 
 export interface ShadowTrip { won: boolean; falls: number; stuck: number; time: number; clear: number; hurt: number; tides: number; broke: number; tideHits: number; lamps: number; breaks: number; moves: RunStats['shadow'] }
@@ -44,7 +46,7 @@ function setUp(b: BranchId, skills: string[], lamps: number): void {
   save.uses = Object.fromEntries(skills.map((k, i) => [k, 100 - i]));
   save.flags.rescued = Object.fromEntries(ENDINGS.lamps.slice(0, lamps).map((w) => [w, true]));
 }
-export function shadowTrip(b: BranchId, skills: string[], lamps: number, seed: number, react = true, hp = HP): ShadowTrip {
+export function shadowTrip(b: BranchId, skills: string[], lamps: number, seed: number, react = true, hp = hpOf(b)): ShadowTrip {
   setUp(b, skills, lamps);
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; bot.react = react; bot.ending = 'cut';
