@@ -124,9 +124,9 @@ export const Drag = z.object({ time: pos, rest: pos, elite: num.min(0).max(1) })
 const SummonBonus = { hold: pos.max(1).optional(), one: OneBig.optional(), bond: pos.optional(), drag: Drag.optional() };
 /**
  * 奇术师's (BACKLOG 268, logic/chronoGear.ts): `self` (钟楼 3 件: a 旧我's `mult` instead of the branch's, in 时空回廊 `corridor` instead of its own), `split` (5 件: what goes through a 传送门 comes
- * out as two, × `mult` each, `slant` px up or down the room for each px on); `book` (怀表 2 件: 时停's book `time` s longer, settled `more` higher), `undo` (3 件: 逆转 pressed again `within` s undoes it).
+ * out as two, × `mult` each, `slant` px up or down the room for each px on; what flies starts `gap` px off its row); `book` (怀表 2 件: 时停's book `time` s longer, settled `more` higher), `undo` (3 件: 逆转 pressed again `within` s undoes it).
  */
-export const Split = z.object({ mult: pos, slant: pos }).strict();
+export const Split = z.object({ mult: pos, slant: pos, gap: num.min(0) }).strict();
 const ChronoBonus = { self: z.object({ mult: pos, corridor: pos }).strict().optional(), split: Split.optional(), book: z.object({ time: pos, more: pos }).strict().optional(), undo: z.object({ within: pos }).strict().optional() };
 const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });

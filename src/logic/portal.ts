@@ -66,9 +66,10 @@ export function goesThrough(p: BallProj | DartProj | BoltProj, x0: number): bool
 /** 钟楼 5 件 (BACKLOG 268): what has just come out of the far door is two, one going up the room and one down it, each × `mult`. */
 export function splitOut(p: BallProj | DartProj | BoltProj): void {
   const K = splitNow(); if (!K || p.dead) return; splitDone(); const less = <T extends { mult?: number }>(s: T): T => ({ ...s, mult: (s.mult ?? 1) * K.mult });
-  if (p.k === 'ball') { p.B = { ...p.B, blast: less(p.B.blast) }; const v = p.B.speed * K.slant; W.projs.push({ ...p, vy: v, half: 1 }); Object.assign(p, { vy: -v, half: -1 }); }
-  else if (p.k === 'dart') { p.D = less(p.D); const v = p.D.speed * K.slant; W.projs.push({ ...p, vy: p.vy + v, half: 1, hit: new Set(p.hit) }); Object.assign(p, { vy: p.vy - v, half: -1 }); }
-  else { p.h = less(p.h); const v = Math.atan(K.slant * 3) /* it bends back to whom it is after */; W.projs.push({ ...p, dir: p.dir + v, half: 1, was: [] }); Object.assign(p, { dir: p.dir - v, half: -1 }); }
+  const y = (d: number): number => clamp(p.y + d * K.gap, ROOM.top, ROOM.bot), up = y(-1), down = y(1);
+  if (p.k === 'ball') { p.B = { ...p.B, blast: less(p.B.blast) }; const v = p.B.speed * K.slant; W.projs.push({ ...p, y: down, vy: v, half: 1 }); Object.assign(p, { y: up, vy: -v, half: -1 }); }
+  else if (p.k === 'dart') { p.D = less(p.D); const v = p.D.speed * K.slant; W.projs.push({ ...p, y: down, vy: p.vy + v, half: 1, hit: new Set(p.hit) }); Object.assign(p, { y: up, vy: p.vy - v, half: -1 }); }
+  else { p.h = less(p.h); const v = Math.atan(K.slant * 3) /* it bends back to whom it is after */, s = Math.sign(Math.cos(p.dir)) || 1; W.projs.push({ ...p, y: down, dir: p.dir + s * v, half: 1, was: [] }); Object.assign(p, { y: up, dir: p.dir - s * v, half: -1 }); }
 }
 /** One of the two a line comes out of the far door as: from (`x`, `y`) `l` px on, `slant` px across the room for each. */
 export interface Out { x: number; y: number; z: number; face: number; l: number; slant: number }
