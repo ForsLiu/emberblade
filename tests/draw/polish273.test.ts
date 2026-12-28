@@ -31,7 +31,7 @@ describe('the pictures of BACKLOG 273', () => {
 
   it("你的影子's fires stand on the floor as far as they hit and no farther, the farthest the tallest, none before its turn", () => {
     const A = (M.st.W.D.bosses as unknown as Record<string, { copies: Record<string, { box: number[] }> }>).shadow.copies.flamer, hi = A.box[1], seen = (k: number): { x: number; y: number }[] => {
-      const out: { x: number; y: number }[] = [], c = new Proxy({}, { get: (_t, p) => (p === 'bezierCurveTo' ? (...a: number[]) => { out.push({ x: a[4], y: a[5] }); } : p === 'globalAlpha' ? 1 : () => {}), set: () => true });
+      let foot = 0; const out: { x: number; y: number }[] = [], c = new Proxy({}, { get: (_t, p) => (p === 'bezierCurveTo' ? (...a: number[]) => { out.push({ x: a[4], y: a[5] - foot }); } : p === 'moveTo' ? (_x: number, y: number) => { foot = y; } /* each clump from its own foot */ : p === 'globalAlpha' ? 1 : () => {}), set: () => true });
       M.g.drawTo(c as CanvasRenderingContext2D, () => { M.s.gunSwing({ mv: 'flamer', st: 0.3 } as unknown as Mon, A as never, k); }); return out;
     };
     for (let t = 0; t < 1; t += 0.07) { M.st.game.atime = 10 + t; const p = seen(1); expect(Math.max(...p.map((q) => q.x))).toBeLessThanOrEqual(hi + 8); expect(Math.max(...p.map((q) => q.x))).toBeGreaterThan(hi - 14); const top = (a: number, b: number): number => -Math.min(...p.filter((q) => q.x >= a && q.x < b).map((q) => q.y)); expect(top(88, 130)).toBeGreaterThan(top(30, 56)); }

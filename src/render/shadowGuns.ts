@@ -71,7 +71,7 @@ function inkFlames(hi: number, depth: number, k: number): void {
   const t = game.atime, gap = (hi - NEAR) / CLUMPS, all: { x: number; y: number; w: number; h: number; tip: number[]; s: number[] }[] = [];
   for (let i = 0; i < CLUMPS; i++) {
     const up = clamp(k * CLUMPS * 1.2 - i, 0, 1); if (!up) continue; const beat = (j: number): number => 0.85 + 0.15 * Math.sin(t * 15 + i * 1.7 + j * Math.PI * 2 / 3);
-    all.push({ x: NEAR + gap * (i + 0.5), y: [0.35, -0.45, 0.5, -0.1][i] * depth, w: gap * 0.62, h: (34 + 40 * i / (CLUMPS - 1)) * up, tip: [0.62 * beat(0), beat(1), 0.7 * beat(2)], s: [0, 1, 2].map((j) => 4 * Math.sin(t * 11 + i * 2.1 + j * 1.9)) });
+    all.push({ x: NEAR + gap * (i + 0.5), y: [0.75, -0.85, 0.9, -0.25][i] * depth, w: gap * 0.62, h: (34 + 40 * i / (CLUMPS - 1)) * up, tip: [0.62 * beat(0), beat(1), 0.7 * beat(2)], s: [0, 1, 2].map((j) => 4 * Math.sin(t * 11 + i * 2.1 + j * 1.9)) });
   }
   all.sort((a, b) => a.y - b.y);
   // one clump: a round foot on the floor, three points curling up out of it, soft hollows between; `f` its size (the hearts in it are the same shape, smaller)
@@ -81,7 +81,7 @@ function inkFlames(hi: number, depth: number, k: number): void {
     g.bezierCurveTo(q.x - w * 0.75, y - h * 0.62, q.x + w * 0.15 + m, y - h * 0.68, q.x - w * 0.12 + m * 1.6, y - h * b); g.bezierCurveTo(q.x + w * 0.62 + m, y - h * b * 0.76, q.x + w * 0.2, y - h * 0.5, q.x + w * 0.38, y - h * 0.36);
     g.bezierCurveTo(q.x + w * 0.75, y - h * 0.42, q.x + w * 0.55 + r, y - h * 0.55, q.x + w * 0.85 + r, y - h * c); g.bezierCurveTo(q.x + w * 1.3 + r, y - h * c * 0.7, q.x + w * 1.4, y - h * 0.2, q.x + w, y - 2); g.quadraticCurveTo(q.x, y + 4 * f + o, q.x - w, y - 2); g.closePath();
   };
-  for (const q of all) for (const [o, f, c] of [[1.6, 1, CYAN], [0, 1, BODY], [0, 0.66, LIT], [0, 0.4, DEEP]] as const) { g.fillStyle = c; g.beginPath(); clump(q, o, f); g.fill(); }
+  const a = g.globalAlpha; for (const q of all) for (const [o, f, c] of [[1.6, 1, CYAN], [0, 1, BODY], [0, 0.66, LIT], [0, 0.4, DEEP]] as const) { g.globalAlpha = o ? a : a * 0.8; g.fillStyle = c; g.beginPath(); clump(q, o, f); g.fill(); } g.globalAlpha = a; // whoever stands in it is seen through it
   for (let i = 0; i < 9; i++) { const u = (t * 1.7 + i * 0.29) % 1, X = NEAR + (hi - NEAR) * ((i * 0.37 + 0.1) % 1); if ((X - NEAR) / (hi - NEAR) > k) continue; px(X + Math.sin(u * 7 + i) * 3, -26 - u * 52, u < 0.6 ? 3 : 2, u < 0.6 ? 3 : 2, i % 3 ? CYAN : CYAN_L); } // sparks torn off the points
   const m = Math.floor(t * 24) % 2; g.strokeStyle = CYAN; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const q of [-1, 0, 1]) { g.moveTo(34 + q * 3, -26); g.lineTo(38 + q * 7, -10 - m * 3); } g.stroke(); // what the bell spits at the floor
 }
