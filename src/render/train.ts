@@ -9,7 +9,7 @@ import { TXT } from '../logic/text';
 import { clamp } from '../logic/util';
 import type { Mon } from '../logic/types';
 import { g, px, ell, drawTo } from './gfx';
-import { drawYard } from './yard';
+import { BALES, drawYard } from './yard';
 import { tone, type Ramp } from './figure';
 import { view } from './screen';
 import { T } from './hud';
@@ -56,7 +56,14 @@ export function drawTrainSign(cam: number): void {
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
-export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); }
+export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); angry(cam); }
+/** 伊莎贝拉 worked up (BACKLOG 272, docs/ART.md): while she speaks, one end of the straw bales behind her smokes and the other is white with frost. */
+function angry(cam: number): void {
+  const b = game.talk[0], who = b && (b.ent as Mon).prop; if (who?.kind !== 'master' || who.who !== 'isabella') return; const x = BALES[0] - cam, y = ROOM.top, a = g.globalAlpha, t = game.atime;
+  for (let i = 0; i < 5; i++) px(x + 1 + i * 2, y - 14 + ((i * 5) % 9), 2, 2, i % 2 ? '#ff8a2a' : '#3a2a20'); // charred, glowing
+  for (let i = 0; i < 6; i++) { const u = (t * 0.7 + i / 6) % 1, s = 3 + Math.round(u * 5); g.globalAlpha = a * 0.75 * (1 - u); px(x + 3 - u * 24 + Math.sin(u * 5 + i) * 3 - s / 2, y - 14 - u * 18, s, s, i % 2 ? '#6a6a7a' : '#8d8496'); } g.globalAlpha = a;
+  for (let i = 0; i < 9; i++) { const h = 3 + (i * 5) % 4; px(x + 17 + i * 1.5, y - 27 + (i > 7 ? 12 : 0), 2, h, i % 3 ? '#e4f0ff' : '#bcd7ff'); } for (let i = 0; i < 6; i++) px(x + 23 + (i * 3) % 7, y - 13 + i * 2, 2, 1, '#e4f0ff');
+}
 
 /** 乌尔夫 (about 42): wolf pelt with the head as a hood, red blood tattoos, white beard in two braids, arms crossed, the bandaged jagged greatsword on his back. */
 function ulf(x: number, y: number): void {
@@ -130,7 +137,8 @@ const SUNK: Record<string, number> = { cyrus: 21 };
 /** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
 export function drawMaster(e: Mon, sx: number, sy: number): boolean {
   const d = e.prop?.kind === 'master' ? masterOf(e.prop.who) : undefined; if (!d) return false;
-  g.save(); g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
+  const h = W.hero, hid = !!h && h.y < e.y && Math.abs(h.x - e.x) < e.w / 2 + 8; // the hero behind them shows through (BACKLOG 272: hidden from head to foot)
+  g.save(); if (hid) g.globalAlpha *= 0.45; g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
   return true;
 }
 

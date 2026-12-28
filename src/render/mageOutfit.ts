@@ -53,11 +53,11 @@ export function robeArm(sx: number, sy: number, hx: number, hy: number, far: boo
 }
 
 /** 前滚翻: a corner of the hood flying, the staff hugged to the chest and sticking out at both ends (`staff` draws it along +x). */
-export function mageBall(eye: string, staff: () => void, hem?: () => void): void {
+export function mageBall(eye: string, staff: () => void, hem?: () => void, top?: () => void): void {
   bitmap(-19, -9, ['..........ab', '.......aabbb', '....aabbbbbb', '.aabbbbbbbbb', 'aabccccbbbbb', '.abbcccccbbb', '...bbbccbbbb', '.....cbbbbbb', '...cbbbbbbbb', '....ccbbbbbb'], { a: cloth[0], b: cloth[1], c: cloth[2] });
   bitmap(-9, -9, [
     '......hhhHh.......', '...aahhhhhhhHh....', '..aabHhhhhllhhh...', '.aabbrhhllsssh....', '.abbbrrlsssses....', 'aabbbbrrrssss.....', 'aabbbbbbrrraaa....', 'abbSbbbbbmmaaab...',
     'abbbbbbbmMMmaabb..', 'abbbbbSbbmmaabbb..', 'abbbbbbbbbaabbbb..', 'cabbSbbccbbbbbSb..', '.cbbbbccbbSbbbbb..', '.ccbbccbbbbbbbkk..', '..cccbbbbbbbkkk...', '....ccbbbSbkkk....', '......cccc........',
   ], { a: cloth[0], b: cloth[1], c: cloth[2], S: SILVER, h: HAIR[0], H: TIP, l: HAIR[1], s: SKIN[0], e: eye, r: SCARF[1], k: LEATHER[1], m: MARK, M: TIP });
-  hem?.(); staff(); limb(-2, 0, 5, 3, 5, 4, cloth); px(5, 2, 3, 3, SKIN[0]);
+  hem?.(); staff(); limb(-2, 0, 5, 3, 5, 4, cloth); px(5, 2, 3, 3, SKIN[0]); top?.();
 }

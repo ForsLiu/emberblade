@@ -129,6 +129,6 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },
   chorusOrb: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: STONE_LT, a: '#3fcf6e', b: '#1f6b3c', c: GOLD }, head: ['.......GG...', '......aaaG..', '.....aabaaG.', '.....abcabG.', '.....aabab..', '......Gaa...'] },
   guideLamp: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: '#c9b37a', a: IVORY, b: GOLD, c: WOOD_DK }, head: ['.....WWW....', '....WD.DW...', '....W...c...', '....WG.ccc..', '.....W.aba..', '.....WDccc..'] },
-  hourglass: { col: { W: '#6b55a8', D: '#4a3a7c', C: BRASS_DK, G: BRASS, a: '#9b6bff', b: IVORY, c: BRASS }, head: ['.......cccc.', '.......bbba.', '........ba..', '.......aba..', '......abba..', '......cccc..'] },
-  seashell: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: IVORY, b: IVORY_DK, c: '#9b6bff' }, head: ['..........a.', '........aab.', '.......abaa.', '......abaab.', '......aaabcc', '......Gabccc'] },
+  hourglass: { col: { W: '#6b55a8', D: '#4a3a7c', C: BRASS_DK, G: BRASS, a: '#9b6bff', b: IVORY, c: BRASS }, head: ['.....cccccc.', '......aaaa..', '.......bb...', '.......bb...', '......bbbb..', '.....cccccc.'] },
+  seashell: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: IVORY, b: IVORY_DK, c: '#9b6bff' }, head: ['.....aaaaa..', '....abbbbaa.', '...aba.aaba.', '...abaabaab.', '..ccabbbab..', '..cccGaaa...'] },
 };

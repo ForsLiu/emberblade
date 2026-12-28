@@ -23,7 +23,7 @@ const top = (p: Pix): number => OY - Math.floor(p.data.findIndex((v) => v !== 0)
 
 describe('the 魔法师\'s masters', () => {
   it('as tall as their cards say, 赛勒斯 by far the tallest; no starlight on any', () => {
-    const [i, l, c] = ['isabella', 'luen', 'cyrus'].map((w) => paint(w)); expect(top(i)).toBeGreaterThanOrEqual(41); expect(top(i)).toBeLessThanOrEqual(47); expect(top(l)).toBeGreaterThanOrEqual(38); expect(top(l)).toBeLessThanOrEqual(46); expect(top(c)).toBeGreaterThanOrEqual(60); expect(top(c)).toBeLessThanOrEqual(69);
+    const [i, l, c] = ['isabella', 'luen', 'cyrus'].map((w) => paint(w)); expect(top(i)).toBeGreaterThanOrEqual(41); expect(top(i)).toBeLessThanOrEqual(47); expect(top(l)).toBeGreaterThanOrEqual(46); expect(top(l)).toBeLessThanOrEqual(51); expect(top(l)).toBeGreaterThan(top(i)); /* 卢恩 is tall (BACKLOG 272) */ expect(top(c)).toBeGreaterThanOrEqual(60); expect(top(c)).toBeLessThanOrEqual(69);
     for (const p of [i, l, c]) expect(n(p, ['#fff6d8', '#ffd36b', M.body.MARK, M.body.TIP])).toBe(0);
   });
   it('伊莎贝拉: red hair to one side, ice blue to the other; one glove charred, one frosted; the bent badge', () => {
@@ -32,7 +32,7 @@ describe('the 魔法师\'s masters', () => {
     expect(n(p, ['#2a2024'], left)).toBeGreaterThan(8); expect(n(p, ['#e4f0ff'], (x) => x > 8)).toBeGreaterThan(8); expect(n(p, ['#b08d57', '#d8b878', '#6e5630'], (_x, y) => y < -24)).toBeGreaterThan(7);
   });
   it('卢恩: the ivory 精灵 on the shoulder, green trim, the plait and its tuning fork', () => {
-    const p = paint('luen'); expect(n(p, ['#fffaf0', '#efe3c8'], (x, y) => x < 0 && y < -28)).toBeGreaterThan(25); expect(n(p, ['#3fcf6e'])).toBeGreaterThan(20); expect(n(p, ['#d8d2c0', '#6e6858'], (x, y) => x > 4 && y > -32 && y < -20)).toBeGreaterThan(8); expect(n(p, ['#c9a24a'])).toBeGreaterThanOrEqual(10);
+    const p = paint('luen'); expect(n(p, ['#fffaf0', '#efe3c8'], (x, y) => x < 0 && y < -28)).toBeGreaterThan(25); expect(n(p, ['#3fcf6e'])).toBeGreaterThan(20); expect(n(p, ['#d8d2c0', '#6e6858'], (x, y) => x > 4 && y > -39 && y < -27)).toBeGreaterThan(8); expect(n(p, ['#c9a24a'])).toBeGreaterThanOrEqual(10);
   });
   it('赛勒斯: half white, half dark; the little hourglass on his palm and no engine behind him', () => {
     const p = paint('cyrus', 3); expect(n(p, ['#e4e0d4', '#b4afa6'], (_x, y) => y < -40)).toBeGreaterThan(40); expect(n(p, ['#54444a', '#32262c'], (_x, y) => y < -40)).toBeGreaterThan(25);

@@ -3,7 +3,7 @@
 // back for a moment, then he goes to scraps of paper from the feet up. No 奇术紫 on him (that is 时之残影's), no outline. Whoever 时停 holds is one
 // colour, 奇术紫, the dust about them hanging in the air. No random number is asked for.
 import { FADE, pastsNow, type Past } from '../logic/past';
-import { halted } from '../logic/ledger';
+import { bookOf, halted } from '../logic/ledger';
 import { isPillar } from '../logic/setForms';
 import type { MageMove } from '../logic/mageSets';
 import { VW } from '../logic/consts';
@@ -23,7 +23,7 @@ import { rayOuts } from './chronoGear';
 
 const IVORY = '#efe3c8', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a', GOLD = '#ffd36b';
 /** How many are drawn at most, the nearest (what they do is done all the same). */
-const SHOWN = 12;
+const SHOWN = 8;
 const parts = (c: string): [number, number, number] | null => { if (c[0] !== '#' || c.length !== 7) return null; const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const hex = (r: number, q: number, b: number): string => '#' + [r, q, b].map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 /** One colour to another, each worked out once. */
@@ -36,8 +36,14 @@ export const STILLED = shading((_r, _q, _b, l) => [38 + 190 * l, 24 + 158 * l, 8
 const BRASSY = shading((_r, _q, _b, l) => { const v = 0.42 + 0.85 * l; return [201 * v, 162 * v, 74 * v]; });
 /** `f` in the shading `s`. */
 function shaded(s: ((c: string) => string) | null, f: () => void): void { const was = shadesNow(); setShades(s); try { f(); } finally { setShades(was); } }
-/** Draws `m` as 时停 has it, if it is held. */
-export function stilled(m: { x: number; y: number }, f: () => void): void { if ((halted(m) || unswept(m)) && !shadesNow()) shaded(STILLED, f); else f(); }
+const EDGE = (): string => '#10142a';
+/** Held by 时停 (not by 终焉时刻, which stops everybody). */
+const heldNow = (m: object): boolean => (bookOf(m)?.stop ?? 0) > 0;
+/** Draws `m` as 时停 has it, if it is held: a dark edge about each, or several of them are one violet lump (BACKLOG 272). */
+export function stilled(m: { x: number; y: number }, f: () => void): void {
+  if (heldNow(m) && !shadesNow()) shaded(EDGE, () => { for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) { g.translate(u, v); f(); g.translate(-u, -v); } });
+  if ((halted(m) || unswept(m)) && !shadesNow()) shaded(STILLED, f); else f();
+}
 
 /** The body each is drawn with, and the picture of him waiting: painted once, he does not move. */
 const kept = new WeakMap<Past, { h: Hero; c: HTMLCanvasElement }>();
@@ -69,6 +75,9 @@ function rayAgain(q: Past, cam: number): void {
 }
 /** So near one another two would be one heap, px. */
 const CLOSE = 26;
+/** The clock faces of those on the hero's own spot, drawn over him (BACKLOG 272: he hid them). */
+const over: [number, number, number[]][] = [];
+export function drawPastDials(): void { const a = g.globalAlpha; for (const [x, y, ks] of over) dial(x, y, ks, a); g.globalAlpha = a; }
 /** The moment he strikes: a ring of ivory thrown out along the floor, short rays round him. */
 function flare(x: number, y: number, u: number, a: number): void {
   const k = 1 - u * u; g.globalAlpha = a * k; g.strokeStyle = IVORY; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 9 + 20 * u, 3.6 + 7 * u, 0, 0, Math.PI * 2); g.stroke();
@@ -81,24 +90,25 @@ let sheet: CanvasRenderingContext2D | null = null;
 function again(): CanvasRenderingContext2D { if (!sheet) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; sheet = c.getContext('2d')!; } sheet.clearRect(0, 0, FW, FH); return sheet; }
 /** Behind everybody (render/scene.ts). */
 export function drawPasts(cam: number): void {
-  const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime, solid = selfK(0, false) ? 0.85 : 0.7; // 钟楼 3 件: a shade more solid (BACKLOG 268)
+  over.length = 0; const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime, solid = selfK(0, false) ? 0.85 : 0.7; // 钟楼 3 件: a shade more solid (BACKLOG 268)
   const round = (q: Past): number => clamp((now - q.born) / (q.fire - q.born), 0, 1), faced = new Set<Past>();
   for (const q of l) {
-    const x = Math.round(q.x - cam) - (q.soon ? q.face * 15 : 0) /* 早到 (BACKLOG 269): right at his back, or the hero would hide him */, y = Math.round(q.y - q.z); if (x < -80 || x > VW + 80) continue; const k = bodyOf(q, h), t = now - q.fire, gone = clamp((now - q.last - 0.1) / (FADE - 0.1), 0, 1);
-    if (!gone && !faced.has(q)) { const here = l.filter((o) => o === q || (o.x === q.x && o.y === q.y && now < o.last + 0.1)); for (const o of here) faced.add(o); dial(x, Math.round(q.y), here.map(round), a); }
+    const x = Math.round(q.x - cam) - (q.soon ? q.face * 24 : 0) /* 早到 (BACKLOG 269): at his back, or the hero would hide him */, y = Math.round(q.y - q.z); if (x < -80 || x > VW + 80) continue; const k = bodyOf(q, h), t = now - q.fire, gone = clamp((now - q.last - 0.1) / (FADE - 0.1), 0, 1);
+    if (!gone && !faced.has(q)) { const here = l.filter((o) => o === q || (o.x === q.x && o.y === q.y && now < o.last + 0.1)); for (const o of here) faced.add(o); const X = Math.round(q.x - cam), Y = Math.round(q.y); if (!q.soon && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 8) over.push([X, Y, here.map(round)]); else dial(x, Y, here.map(round), a); }
     // several on one spot would be one grey heap: the next to strike is drawn, of the others the clock
     if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && (!!o.loud === !!q.loud ? o.fire < q.fire : !!o.loud) && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
     if (t < -q.mt0) { g.globalAlpha = a * (q.loud || q.soon ? 0.95 : solid) * clamp((now - q.born) / 0.12, 0, 1); if (q.loud) twice(k.c, x - OX, y - OY); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && !q.soon && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); const as = (X: number, Y: number): void => shaded(back ? null : FADED, () => drawHero(k.h, X, Y, undefined, undefined, true)); if (q.loud) { const c = again(), own = g.globalAlpha; drawTo(c, () => { g.globalAlpha = 1; as(OX, OY); }); g.globalAlpha = own; const v = g.globalAlpha; twice(c.canvas, x - hid - OX, y - OY); g.globalAlpha = Math.max(v, 0.95 * a * (1 - gone * 0.5)); g.drawImage(c.canvas, x - hid - OX, y - OY); } else as(x - hid, y); g.restore();
+    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && !q.soon && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); const as = (X: number, Y: number): void => shaded(back && !q.soon /* so near him two in full colour would be two heroes (BACKLOG 272) */ ? null : FADED, () => drawHero(k.h, X, Y, undefined, undefined, true)); if (q.loud) { const c = again(), own = g.globalAlpha; drawTo(c, () => { g.globalAlpha = 1; as(OX, OY); }); g.globalAlpha = own; const v = g.globalAlpha; twice(c.canvas, x - hid - OX, y - OY); g.globalAlpha = Math.max(v, 0.95 * a * (1 - gone * 0.5)); g.drawImage(c.canvas, x - hid - OX, y - OY); } else as(x - hid, y); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }
   g.globalAlpha = a;
 }
-/** What 时停 leaves in the air about whoever it holds: dust that does not fall. Over them. */
+/** What 时停 leaves about whoever it holds, over them: dust that does not fall, and at the feet a small clock face, its hand stopped (BACKLOG 272); 终焉时刻 stops the whole world and needs none. */
 export function drawStillDust(m: Mon, sx: number, sy: number): void {
-  if (!halted(m)) return; const a = g.globalAlpha; for (let i = 0; i < 9; i++) { g.globalAlpha = a * (i % 3 ? 0.55 : 0.9); px(sx + ((i * 13) % (m.w + 18)) - (m.w + 18) / 2, sy - 3 - ((i * 17) % (m.h + 14)), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? '#cdb5ff' : IVORY); } g.globalAlpha = a;
+  if (!halted(m)) return; const a = g.globalAlpha; if (heldNow(m)) { const y = sy + m.z, r = Math.min(26, m.w * 0.5 + 5); g.globalAlpha = a * 0.9; for (const [c, w] of [['#231540', 3], ['#cdb5ff', 1]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(sx, y, r, r * 0.34, 0, 0, Math.PI * 2); g.moveTo(sx, y); g.lineTo(sx + r * 0.62, y - r * 0.16); g.stroke(); } for (const [u, v] of [[r, 0], [0, r * 0.34], [-r, 0], [0, -r * 0.34]]) px(sx + u - 1, y + v - 1, 2, 2, IVORY); }
+  for (let i = 0; i < 9; i++) { g.globalAlpha = a * (i % 3 ? 0.55 : 0.9); px(sx + ((i * 13) % (m.w + 18)) - (m.w + 18) / 2, sy - 3 - ((i * 17) % (m.h + 14)), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? '#cdb5ff' : IVORY); } g.globalAlpha = a;
 }
 
 /** Where he was a moment ago, for the two of himself behind him on the move. */

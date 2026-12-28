@@ -28,10 +28,10 @@ function isabellaBody(): void {
   for (let i = 0; i < 24; i++) { const y = -31 + i, w = i < 10 ? 5 - i * 0.15 : 3.5 + (i - 10) * 0.42, x0 = Math.round(-w), x1 = Math.round(w) + 1; px(x0, y + (i < 14 ? b : 0), x1 - x0, 1, ROBE[1]); px(x0, y + (i < 14 ? b : 0), 2, 1, ROBE[0]); px(x1 - 3, y + (i < 14 ? b : 0), 3, 1, ROBE[2]); }
   px(1, -16, 2, 9, ROBE[2]); px(-4, -21 + b, 9, 2, BADGE_D); px(-9, -9, 3, 1, ROBE[0]); px(9, -9, 2, 1, ROBE[2]);
   // the badge, folded over by hand
-  px(1, -28 + b, 4, 3, BADGE); px(1, -28 + b, 3, 1, BADGE_L); px(4, -26 + b, 2, 2, BADGE_D); px(2, -27 + b, 1, 1, INK);
+  px(-1, -30 + b, 6, 6, INK); px(0, -29 + b, 4, 4, BADGE); px(0, -29 + b, 4, 1, BADGE_L); px(0, -29 + b, 1, 3, BADGE_L); px(3, -26 + b, 3, 3, BADGE_L); px(4, -25 + b, 2, 2, BADGE_D);
   // arms: the charred hand on her hip, the frosted one out, counting off
-  limb(-4, -29 + b, -9, -23 + b, 3, 3, ROBE); limb(-9, -23 + b, -5, -19 + b, 3, 3, ROBE); px(-7, -21 + b, 4, 4, CHAR); px(-7, -21 + b, 1, 1, EMBER); px(-5, -18 + b, 1, 1, EMBER);
-  const c = Math.round(Math.sin(t * 5.2)); limb(4, -29 + b, 8, -24 + b, 3, 3, ROBE); limb(8, -24 + b, 12, -27 + b + c, 3, 3, ROBE); px(11, -30 + b + c, 4, 4, FROST); px(11, -27 + b + c, 4, 1, ICE[1]); px(14, -32 + b + c, 1, 2, FROST); px(12, -31 + b + c, 1, 1, ICE[1]);
+  limb(-4, -29 + b, -9, -23 + b, 3, 3, ROBE); limb(-9, -23 + b, -5, -19 + b, 3, 3, ROBE); px(-9, -23 + b, 6, 7, CHAR); px(-9, -23 + b, 6, 1, EMBER); px(-8, -20 + b, 1, 2, EMBER); px(-5, -19 + b, 1, 2, EMBER); px(-7, -17 + b, 1, 1, '#ffd0a0');
+  const c = Math.round(Math.sin(t * 5.2)); limb(4, -29 + b, 8, -24 + b, 3, 3, ROBE); limb(8, -24 + b, 12, -27 + b + c, 3, 3, ROBE); px(10, -32 + b + c, 6, 6, FROST); px(10, -27 + b + c, 6, 2, ICE[1]); px(15, -35 + b + c, 1, 3, FROST); px(12, -34 + b + c, 2, 2, ICE[1]); px(9, -25 + b + c, 1, 2, FROST); px(13, -25 + b + c, 1, 3, FROST); px(16, -30 + b + c, 2, 1, FROST);
   // the face: brows up, lips pressed
   ell(1, -36 + b, 4, 5, SKIN[1]); px(0, -39 + b, 4, 6, SKIN[0]); px(-3, -35 + b, 2, 3, SKIN[2]); px(0, -37 + b, 1, 2, INK); px(4, -37 + b, 1, 2, INK); px(-1, -39 + b, 2, 1, RED[2]); px(3, -40 + b, 2, 1, ICE[2]); px(2, -33 + b, 2, 1, '#a84a48');
   // the parting, a cap of either colour
@@ -44,29 +44,29 @@ function isabella(x: number, y: number): void {
   g.globalAlpha = a; g.restore();
 }
 
-/** 卢恩 (about 40 bent over, thin): the head held to the shoulder where a small light 精灵 lies, the beard in one thin plait with a tuning fork at its end, scratches and tooth marks all over the robe. */
+/** 卢恩 (about 48 though bent over, and thin: the tallest but 赛勒斯; BACKLOG 272): the head held to the shoulder where a small light 精灵 lies, the beard in one thin plait with a tuning fork at its end, scratches and tooth marks all over the robe. */
 function luenBody(): void {
   const t = now(), b = Math.round(Math.sin(t * 1.4) * 0.7), sway = Math.round(Math.sin(t * 1.4 - 0.6));
   px(-5, -2, 5, 2, INK); px(2, -2, 5, 2, INK);
   // the robe: narrow, the back a long bow forward
-  for (let i = 0; i < 31; i++) { const y = -32 + i, k = i / 31, cx = 2 - 5 * k * (1 - k) * 2 - 2 * k, w = 4 + 3.5 * k, up = i < 16 ? b : 0, x0 = Math.round(cx - w), x1 = Math.round(cx + w) + 1; px(x0, y + up, x1 - x0, 1, MOSS[1]); px(x0, y + up, 2, 1, MOSS[0]); px(x1 - 3, y + up, 3, 1, MOSS[2]); }
-  px(-7, -3, 15, 1, LEAF_D); px(-7, -2, 15, 1, LEAF); limb(4, -31 + b, 1, -4, 1, 1, [LEAF, LEAF, LEAF]); // its green trim
-  for (const [x, y] of [[-3, -22], [-1, -23], [1, -22], [-5, -11], [-3, -12], [-1, -11]] as const) px(x, y, 1, 4, MOSS[2]); px(3, -9, 1, 1, INK); px(5, -9, 1, 1, INK); px(4, -7, 1, 1, INK); // claws, teeth
+  for (let i = 0; i < 38; i++) { const y = -39 + i, k = i / 38, cx = 2 - 5 * k * (1 - k) * 2 - 2 * k, w = 3.4 + 3.1 * k, up = i < 16 ? b : 0, x0 = Math.round(cx - w), x1 = Math.round(cx + w) + 1; px(x0, y + up, x1 - x0, 1, MOSS[1]); px(x0, y + up, 2, 1, MOSS[0]); px(x1 - 3, y + up, 3, 1, MOSS[2]); }
+  px(-7, -3, 15, 1, LEAF_D); px(-7, -2, 15, 1, LEAF); limb(4, -38 + b, 1, -4, 1, 1, [LEAF, LEAF, LEAF]); // its green trim
+  for (const [x, y] of [[-3, -27], [-1, -28], [1, -27], [-5, -13], [-3, -14], [-1, -13]] as const) px(x, y, 1, 4, MOSS[2]); px(3, -9, 1, 1, INK); px(5, -9, 1, 1, INK); px(4, -7, 1, 1, INK); // claws, teeth
   // the arms hang long, hands folded before him
-  limb(-2, -29 + b, -3, -20 + b, 4, 4, MOSS); limb(-3, -20 + b, 5, -16 + b, 4, 3, MOSS); px(5, -18 + b, 3, 3, SKIN[1]); px(5, -18 + b, 3, 1, SKIN[0]); px(4, -18 + b, 1, 3, LEAF);
+  limb(-2, -36 + b, -3, -25 + b, 3, 3, MOSS); limb(-3, -25 + b, 5, -20 + b, 3, 3, MOSS); px(5, -22 + b, 3, 3, SKIN[1]); px(5, -22 + b, 3, 1, SKIN[0]); px(4, -22 + b, 1, 3, LEAF);
   // the head, tipped back toward the 精灵; eyes nearly shut
-  const hx = 5, hy = -36 + b; ell(hx, hy, 4, 5, SKIN[1]); px(hx - 1, hy - 3, 4, 6, SKIN[0]); px(hx + 1, hy - 1, 2, 1, INK); px(hx + 4, hy, 1, 2, SKIN[1]); px(hx + 1, hy + 3, 2, 1, '#8a5a48');
+  const hx = 5, hy = -43 + b; ell(hx, hy, 4, 5, SKIN[1]); px(hx - 1, hy - 3, 4, 6, SKIN[0]); px(hx + 1, hy - 1, 2, 1, INK); px(hx + 4, hy, 1, 2, SKIN[1]); px(hx + 1, hy + 3, 2, 1, '#8a5a48');
   px(hx - 4, hy - 5, 7, 3, HAIR[1]); px(hx - 3, hy - 6, 6, 1, HAIR[0]); px(hx - 5, hy - 3, 3, 7, HAIR[1]); px(hx - 5, hy - 3, 1, 6, HAIR[0]); px(hx - 4, hy + 4, 2, 3, HAIR[2]);
   // the plait, the tuning fork at its end, swinging
   for (let i = 0; i < 9; i++) px(hx + 2 + (i % 2) + Math.round(sway * i / 9), hy + 5 + i, 2, 1, HAIR[i % 3 ? 0 : 2]); const fx = hx + 2 + sway, fy = hy + 14; px(fx - 1, fy, 1, 5, BRASS); px(fx + 2, fy, 1, 5, BRASS); px(fx - 1, fy, 4, 1, BRASS); px(fx, fy - 1, 2, 1, BRASS);
   // the light 精灵 on the shoulder behind: two ears, an eye, a tail that curls
-  const ex = -6, ey = -34 + b, blink = t % 3.2 > 3; ell(ex, ey, 4, 3, IVORY[1]); px(ex - 2, ey - 3, 4, 1, IVORY[0]); px(ex - 3, ey - 5, 1, 3, IVORY[1]); px(ex + 1, ey - 6, 1, 4, IVORY[1]); px(ex + 1, ey - 1, 1, blink ? 1 : 2, INK); limb(ex - 3, ey + 1, ex - 6, ey + 4 + sway, 2, 1, IVORY);
+  const ex = -6, ey = -41 + b, blink = t % 3.2 > 3; ell(ex, ey, 4, 3, IVORY[1]); px(ex - 2, ey - 3, 4, 1, IVORY[0]); px(ex - 3, ey - 5, 1, 3, IVORY[1]); px(ex + 1, ey - 6, 1, 4, IVORY[1]); px(ex + 1, ey - 1, 1, blink ? 1 : 2, INK); limb(ex - 3, ey + 1, ex - 6, ey + 4 + sway, 2, 1, IVORY);
 }
 /** A 火蜥蜴 dozing at his feet. */
 function dozing(): void { const t = now(), b = Math.round(Math.sin(t * 1.8) * 0.5); px(-19, -5 - b, 9, 4 + b, '#c8502a'); px(-19, -5 - b, 8, 1, '#ff8a2a'); px(-12, -4, 5, 3, '#c8502a'); px(-9, -3, 1, 1, INK); limb(-19, -2, -24, -1, 2, 1, ['#ff8a2a', '#c8502a', '#7a2c1c']); px(-17, -1, 2, 1, '#7a2c1c'); px(-12, -1, 2, 1, '#7a2c1c'); }
 function luen(x: number, y: number): void {
   g.save(); g.translate(x, y); figure(PET, dozing, INK_LINE); figure(HIM, luenBody, INK_LINE); const t = now(), a = g.globalAlpha;
-  g.globalAlpha = a * (0.16 + 0.05 * Math.sin(t * 2)); ell(-6, -34, 8, 7, IVORY[1]); g.globalAlpha = a; g.restore();
+  g.globalAlpha = a * (0.16 + 0.05 * Math.sin(t * 2)); ell(-6, -41, 8, 7, IVORY[1]); g.globalAlpha = a; g.restore();
 }
 
 /** Seconds the little hourglass runs, then he turns it over, in `TURN` s. */

@@ -55,13 +55,13 @@ export function watchDial(x: number, y: number, k: number): void {
 // ---- 倒悬沙漏
 /** Round key `k` at (`x`, `y`): sand running up both sides while it would go on no cooldown. */
 export function sandRing(k: string, x: number, y: number, w: number, h: number): void {
-  if (!glassFor(k)) return; const N = glassNow()!, a = cx.globalAlpha, fade = clamp(N.left / 0.5, 0.25, 1), way = h + w / 2, t = game.atime * 14;
-  for (let i = 0; i < 9; i++) { const d = (t + i * way / 9) % way, up = Math.min(d, h), over = d - up; for (const s of [0, 1]) { const X = s ? x + w - 0.6 - over : x - 0.6 + over, Y = y + h - up - 0.6; cx.globalAlpha = a * fade; cx.fillStyle = i % 3 ? IVORY : GOLD; cx.fillRect(X * S, Y * S, 1.3 * S, 1.6 * S); } } cx.globalAlpha = a;
+  if (!glassFor(k)) return; const N = glassNow()!, a = cx.globalAlpha, fade = clamp(N.left / 0.5, 0.25, 1), way = h + w / 2, t = game.atime * 9 + x * 7 /* each key at its own pace of the way (BACKLOG 272: all in step they were too loud) */;
+  for (let i = 0; i < 4; i++) { const d = (t + i * way / 4) % way, up = Math.min(d, h), over = d - up; for (const s of [0, 1]) { const X = s ? x + w - 0.6 - over : x - 0.6 + over, Y = y + h - up - 0.6; cx.globalAlpha = a * fade * 0.75; cx.fillStyle = i % 2 ? IVORY : BRASS; cx.fillRect(X * S, Y * S, 1.2 * S, 2.4 * S); } } cx.globalAlpha = a;
 }
 
 // ---- 回音
 /** Behind a 大飞弹 of his: another, paler, a little way back. Before it is drawn. */
 export function boltEcho(p: BoltProj, cam: number): void {
-  if (!p.big || p.past || p.src !== 'atk3' || epicNow() !== 'seashell') return; const q = p.was.at(-1); if (!q) return; const a = g.globalAlpha, x = Math.round(q[0] - Math.cos(p.dir) * 9 - cam), y = Math.round(q[1] - q[2] - Math.sin(p.dir) * 9);
-  g.globalAlpha = a * 0.4; px(x - 5, y - 3, 10, 6, IVORY); px(x - 3, y - 5, 6, 10, IVORY); g.globalAlpha = a * 0.7; px(x - 2, y - 2, 4, 4, TIME_LT); g.globalAlpha = a;
+  if (!p.big || p.past || p.src !== 'atk3' || epicNow() !== 'seashell') return; if (!p.was.length) return; const a = g.globalAlpha, x = Math.round(p.x - Math.cos(p.dir) * 15 - cam), y = Math.round(p.y - p.z - Math.sin(p.dir) * 15); // the same ball once more, close behind (BACKLOG 272)
+  g.globalAlpha = a * 0.75; for (const [R, c] of [[6.5, '#5b3f9e'], [5.5, TIME_LT], [3.5, IVORY]] as const) for (let v = -Math.floor(R); v <= Math.floor(R); v++) { const u = Math.round(Math.sqrt(Math.max(0, R * R - v * v))); if (u) px(x - u, y + v, u * 2, 1, c); } g.globalAlpha = a;
 }

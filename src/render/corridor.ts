@@ -74,14 +74,17 @@ export const unswept = (m: { x: number; y: number }): boolean => { const e = 'te
 export function drawStillness(cam: number): void {
   const e = edge(); if (!e) return; g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = 0.85; g.fillStyle = '#8a84a0'; g.beginPath(); g.rect(0, -12, VW, VH + 24); if (e.r > 1) g.ellipse(e.x - cam, e.y, e.r, e.r * 0.62, 0, 0, Math.PI * 2, true); g.fill(); g.restore();
 }
-/** What runs ahead of the colour as it comes back: twelve short marks, no line. */
+/** What runs ahead of the colour as it comes back, or in to him just before: twelve short marks, no line. */
 export function drawStillEdge(cam: number): void {
+  const Z = stillNow(); if (Z && Z.left < SOON && W.hero) { // about to go on: the same marks draw in to his feet once (BACKLOG 272)
+    const h = W.hero, u = 1 - Z.left / SOON, r = 92 - 78 * u * u, a = g.globalAlpha; for (const [c, w] of [[INK, 4], [IVORY, 2]] as const) { g.globalAlpha = a * Math.min(1, u * 5); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6 + 0.26, X = Math.cos(t), Y = Math.sin(t) * 0.4; g.moveTo(h.x - cam + X * r, h.y + Y * r); g.lineTo(h.x - cam + X * (r + 12), h.y + Y * (r + 12)); } g.stroke(); } g.globalAlpha = a; return;
+  }
   const e = edge(); if (!e?.back) return; const a = g.globalAlpha; g.globalAlpha = a * 0.8; g.strokeStyle = IVORY; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6 + 0.26, c = Math.cos(t), s = Math.sin(t) * 0.62, r = e.r + 6; g.moveTo(e.x - cam + c * r, e.y + s * r); g.lineTo(e.x - cam + c * (r + 14), e.y + s * (r + 14)); } g.stroke(); g.globalAlpha = a;
 }
 /** The time the background goes by: while the world stands still, when it stopped. */
 export const stillClock = (): number => (stillNow() ? stillSeen().at : game.atime);
 /** About to go on, whoever stands still trembles, px. */
-const near = (): number => { const S = stillNow(); return S && S.left < 0.5 ? (Math.floor(game.atime * 30) % 2 ? 1 : -1) : 0; };
+const SOON = 0.8, near = (): number => { const S = stillNow(); return S && S.left < SOON ? (Math.floor(game.atime * 30) % 2 ? 2 : -2) : 0; };
 export const shiver = (e: Actor): number => (e.kind !== 'hero' && stands(e) ? near() : 0);
 /** Draws `p`, hanging in the air if it does: in the one colour, a dark edge about it. */
 export function hung(p: Proj, f: () => void): void {
