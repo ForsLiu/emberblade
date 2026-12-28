@@ -50,7 +50,7 @@ export const TextSchema = z.object({
   /** Ending card 《招牌》 after sitting in 鲍尔's seat: title, text, the button back to before sitting (docs/STORY.md D5 黄铜大厅「上座」). */
   signTitle: s, signText: s, signBack: s,
   /** Opening lines after 新游戏, one per click (docs/STORY.md M1 用的文案); the chapter end lives in data/story.json (BACKLOG 37). */
-  intro: z.array(s).min(1), storyHint: s,
+  intro: z.array(s).min(1), storyHint: s, loading: s,
   /**
    * 选择角色 (BACKLOG 60, docs/STORY.md M3 用的文案·选择角色): panel title, the card lines (Chinese {placeholders}, filled
    * with `fill`), chapter numerals, the delete button, the empty card, the note when every slot is taken, the delete confirm.

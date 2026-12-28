@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { execSync } from 'node:child_process';
 import { packData } from './scripts/build/packData.mjs';
 import { mathNames } from './scripts/build/mathNames.mjs';
+import { kits } from './scripts/build/kits.mjs';
 import pkg from './package.json' with { type: 'json' };
 
 /** The commit being built ('dev' outside a git checkout). */
@@ -70,10 +71,10 @@ const dataPacked = {
 };
 
 export default defineConfig(({ command }) => ({
-  plugins: [noJsonSchema, noStringKinds, noFormatNames, noAsyncChecks, dataPacked, mathNames],
+  plugins: [noJsonSchema, noStringKinds, noFormatNames, noAsyncChecks, dataPacked, mathNames, kits],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
-  // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)
+  // One script and a file for each class drawn its own way (scripts/build/kits.mjs), and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)
   build: { modulePreload: { polyfill: false }, rolldownOptions: { treeshake: { manualPureFunctions: ['z', 'num'] } } }, json: { stringify: false },
   // (making a schema changes nothing else, so one that no check asks for is left out: `z` and `num` are zod's names alone, a function called either whose answer nobody takes would go too; BACKLOG 222)
   // Written next to every error kept in the browser (src/ui/errors.ts)

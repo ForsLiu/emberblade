@@ -16,6 +16,7 @@ import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
 import { timed } from './render/perf';
+import { fetchKits, whenKits } from './render/kits';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
 import { installOtherPage, setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
@@ -90,7 +91,9 @@ function boot(): void {
   function init(): void {
     resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle(); document.getElementById('loading')?.remove();
     // ?dev&dojo goes straight into the 修炼场 (&learn=all: every skill known; &branch=blood|rune|saint, BACKLOG 44); without ?dev the parameter does nothing (BACKLOG 41)
-    if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all', params.has('branch') ? fixBranch(params.get('branch')) : undefined);
+    // the debug hook (tests, playtesting) jumps past the title's buttons too, so it is there once the classes' pictures are (render/kits.ts, BACKLOG 265b)
+    whenKits(() => { installDebugApi(win); if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all', params.has('branch') ? fixBranch(params.get('branch')) : undefined); });
+    fetchKits();
     requestAnimationFrame((t) => { last = t; loop(t); });
   }
 
@@ -101,7 +104,6 @@ function boot(): void {
   };
   const urlSeed = params.get('seed');
   if (urlSeed !== null && /^\d+$/.test(urlSeed)) fixSeed(Number(urlSeed));
-  installDebugApi(win);
   // claude.ai artifact hot reload keeps the save across reloads
   win.claude?.hot?.snapshot?.(() => ({ save: clone(save) }));
   const startFn = (d: unknown): void => { try { const s = (d as { save?: unknown } | null)?.save; if (d && s && typeof s === 'object') Object.assign(save, s); } catch { /* ignore */ } init(); };

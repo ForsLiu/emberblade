@@ -123,13 +123,13 @@ function katherine(x: number, y: number): void {
   px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
-const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine, ...GUN_MASTERS, ...MAGE_MASTERS };
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine }, masterOf = (who: string) => MASTERS[who] ?? GUN_MASTERS[who] ?? MAGE_MASTERS[who]; // (looked up when asked: BACKLOG 265b)
 /** px a tall one stands below the 拜师 panel's card: 赛勒斯 (62) shows from the knees up. */
 const SUNK: Record<string, number> = { cyrus: 21 };
 
 /** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
 export function drawMaster(e: Mon, sx: number, sy: number): boolean {
-  const d = e.prop?.kind === 'master' ? MASTERS[e.prop.who] : undefined; if (!d) return false;
+  const d = e.prop?.kind === 'master' ? masterOf(e.prop.who) : undefined; if (!d) return false;
   g.save(); g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
   return true;
 }
@@ -154,5 +154,5 @@ export function drawPickRing(cam: number): void {
 /** A master standing, facing right, on the 拜师 panel card (about 40 px; `ctx` cleared first). */
 export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: number, h: number): boolean {
   ctx.clearRect(0, 0, w, h);
-  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3 + (SUNK[who] ?? 0))); return !!d;
+  const d = masterOf(who); if (d) drawTo(ctx, () => d(w / 2, h - 3 + (SUNK[who] ?? 0))); return !!d;
 }
