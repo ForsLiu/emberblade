@@ -14,7 +14,7 @@ import { mage } from './crystal';
 import { isPillar } from './setForms';
 import { boltMark, dyeNow } from './reaction';
 import { boonHeavy } from './boonHits';
-import { goesThrough } from './portal';
+import { goesThrough, splitOut } from './portal';
 import { cloudStrikes } from './weather';
 import { cycleNow } from './orbs';
 import { byHim, leavesPast, pastDoes, pastK, pastName, pastStands } from './past';
@@ -91,7 +91,7 @@ export function updateBolt(p: BoltProj, dt: number): void {
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big && !p.past) shake(3);
     p.dead = true; return;
   }
-  if (goesThrough(p, was)) { p.aim ??= aimAt({ x: p.x, y: p.y, face: Math.cos(p.dir) < 0 ? -1 : 1 }, p.past); return; } // 传送门 (BACKLOG 261)
+  if (goesThrough(p, was)) { p.aim ??= aimAt({ x: p.x, y: p.y, face: Math.cos(p.dir) < 0 ? -1 : 1 }, p.past); splitOut(p); /* 钟楼 5 件 (BACKLOG 268) */ return; } // 传送门 (BACKLOG 261)
   if (p.t >= s.life || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 3, GOLD, 40, 0.25, 2); }
 }
 

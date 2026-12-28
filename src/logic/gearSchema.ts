@@ -122,7 +122,13 @@ const ElementBonus = { react: pos.optional(), melt: Melt.optional(), shards: Sha
 export const OneBig = z.object({ n: z.number().int().min(2), mult: pos, half: pos, big: pos }).strict();
 export const Drag = z.object({ time: pos, rest: pos, elite: num.min(0).max(1) }).strict();
 const SummonBonus = { hold: pos.max(1).optional(), one: OneBig.optional(), bond: pos.optional(), drag: Drag.optional() };
-const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...SummonBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 奇术师's (BACKLOG 268, logic/chronoGear.ts): `self` (钟楼 3 件: a 旧我's `mult` instead of the branch's, in 时空回廊 `corridor` instead of its own), `split` (5 件: what goes through a 传送门 comes
+ * out as two, × `mult` each, `slant` px up or down the room for each px on); `book` (怀表 2 件: 时停's book `time` s longer, settled `more` higher), `undo` (3 件: 逆转 pressed again `within` s undoes it).
+ */
+export const Split = z.object({ mult: pos, slant: pos }).strict();
+const ChronoBonus = { self: z.object({ mult: pos, corridor: pos }).strict().optional(), split: Split.optional(), book: z.object({ time: pos, more: pos }).strict().optional(), undo: z.object({ within: pos }).strict().optional() };
+const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -185,6 +191,10 @@ export const Rod = EpicData.extend({ life: pos, gap: pos, hit: z.object({ mult: 
 export const ChorusOrb = EpicData.extend({ wide: pos, r: pos, yScale: pos, top: pos, hit: z.object({ mult: pos, stop: num.min(0), flash: num.min(0), light: z.literal(true) }).strict() });
 /** 引路灯 (BACKLOG 267): every `every`th sweep (`low`th with less than `under` of the HP left), counted `gap` s apart at least, gives back `heal` of the most HP. */
 export const GuideLamp = EpicData.extend({ every: z.number().int().min(1), low: z.number().int().min(1), under: pos.max(1), gap: pos, heal: pos.max(1) });
+/** 倒悬沙漏 (BACKLOG 268): 逆转's cooldown × `cd`; the first skill `within` s after one goes on none. */
+export const Hourglass = EpicData.extend({ cd: pos.max(1), within: pos });
+/** 回音 (BACKLOG 268): a 大飞弹 leaves a 旧我 too; those of a skill a full 水晶 paid for strike × `mult`. */
+export const Seashell = EpicData.extend({ mult: pos });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -235,6 +245,9 @@ export type OneBig = z.infer<typeof OneBig>;
 export type Drag = z.infer<typeof Drag>;
 export type ChorusOrb = z.infer<typeof ChorusOrb>;
 export type GuideLamp = z.infer<typeof GuideLamp>;
+export type Split = z.infer<typeof Split>;
+export type Hourglass = z.infer<typeof Hourglass>;
+export type Seashell = z.infer<typeof Seashell>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

@@ -37,7 +37,7 @@ import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './bl
 import { turnMarks, type Turn } from './wheel';
 import { MARKS } from './reaction';
 import { strikeMany } from './elementGear';
-import { holdOf } from './summonGear';
+import { holdOf } from './summonGear'; import { haltAs, selfK } from './chronoGear';
 import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
@@ -298,7 +298,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
   if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? (s.spirit.kind === 'golem' ? T.golemStays : T.spiritBound) : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
-  if (s.halt) { push(fill(T.haltBook, { 秒: num(s.halt.book), 百分比: num((s.halt.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
+  if (s.halt) { const H = mine ? haltAs(s.halt) : s.halt; push(fill(T.haltBook, { 秒: num(H.book), 百分比: num((H.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
   if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
   if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
@@ -360,8 +360,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   for (const l of awakenLines(data, mine)) push(l); // 觉醒技 (its own lines: the status info shows them too, BACKLOG 236)
   // 元素师 (BACKLOG 252): only on their own 元素 skills
   const mk = data.mark; if (mk && b === data.school) push(fill(T.react, { 印名: [T.marks[mk], ...MARKS.filter((x) => x !== mk).map((x) => T.marks[x])] }));
-  const three = mine && leavesPast(k) ? corridorNow() : null; if (three) push(fill(T.corSkill, { 个数: three.after.length, 秒: num(three.after[0] * pastSooner()), 百分比: num(three.mult * 100) })); // 时空回廊 (BACKLOG 265)
-  const pc = data.past && b ? W.D.branches[b]?.core?.past : undefined; if (pc && !three) push(fill(T.past, { 秒: num(pc.after), 百分比: num(pc.mult * 100) })); // 旧我 (BACKLOG 254)
+  const three = mine && leavesPast(k) ? corridorNow() : null; if (three) push(fill(T.corSkill, { 个数: three.after.length, 秒: num(three.after[0] * pastSooner()), 百分比: num(selfK(three.mult, true) * 100) })); // 时空回廊 (BACKLOG 265)
+  const pc = data.past && b ? W.D.branches[b]?.core?.past : undefined; if (pc && !three) push(fill(T.past, { 秒: num(pc.after), 百分比: num((mine ? selfK(pc.mult, false) : pc.mult) * 100) })); // 旧我 (BACKLOG 254)
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)

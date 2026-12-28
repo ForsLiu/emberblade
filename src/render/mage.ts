@@ -1,5 +1,6 @@
 // 魔法师's looks so far (BACKLOG 247, docs/ART.md M9 落地, 魔法师的技能特效): the 法杖 in hand with its crystal, how the arms hold it, the 飞弹,
 // 闪现's light, the thin shield of a full crystal, the crystal on the HUD. The robe is mageOutfit.ts, how he moves staffCards.ts (BACKLOG 251).
+import { boltEcho, halfMark } from './chronoGear';
 import { game, W } from '../logic/state';
 import { crystalNow } from '../logic/crystal';
 import { blinkFrom } from '../logic/mage';
@@ -74,7 +75,7 @@ const GRAZE = 0.36;
 
 /** One 飞弹: a ball of star gold with a tail bent the way it came; 大飞弹 a size bigger, dropping ever smaller points of light. */
 export function drawBolt(p: BoltProj, cam: number): void {
-  const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha, col = p.mark ? MARK_COL[p.mark] : null; // off the crystal, which is further out than the shot begins; `col`: 元素师's colour round a heart of star gold (BACKLOG 252)
+  const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha, col = p.mark ? MARK_COL[p.mark] : null; boltEcho(p, cam); halfMark(p, x, y); /* BACKLOG 268 */ // off the crystal, which is further out than the shot begins; `col`: 元素师's colour round a heart of star gold (BACKLOG 252)
   p.was.forEach(([wx, wy, wz], i) => { if (p.big && i % 2 === 0) return; const r = p.big ? 5 - i * 0.7 : 2.4 - i * 0.35, X = Math.round(wx - cam), Y = Math.round(wy - wz), q = Math.max(1, Math.round(r)); g.globalAlpha = a * (0.8 - i * 0.12); px(X - (q >> 1), Y - (q >> 1), q, q, col ?? (i < 2 ? GOLD : GOLD_DK)); });
   g.globalAlpha = a;
   if (col && !p.big) { px(x - 3, y - 2, 6, 4, col); px(x - 2, y - 3, 4, 6, col); }

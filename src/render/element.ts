@@ -1,5 +1,6 @@
 // 火球 and 冰锥 in the air (BACKLOG 250, docs/ART.md 魔法师的技能特效; the rules: logic/element.ts): fire in lamp orange with a heart of star
 // gold, ice in pale blue white; no ink line and no cold cyan.
+import { halfMark } from './chronoGear';
 import { SCORCH } from '../logic/element';
 import { clamp } from '../logic/util';
 import type { BallProj, DartProj } from '../logic/types';
@@ -28,7 +29,7 @@ export function drawScorch(p: BallProj, cam: number): void {
 }
 /** 冰锥, one of three: long, see-through, frost at its tail; a piece shorter for each it went through. */
 export function drawDart(p: DartProj, cam: number): void {
-  if (p.extra) { const l = Math.max(13, 24 - p.hit.size * 3), f = p.face; g.save(); g.translate(Math.round(p.x - cam), Math.round(p.y - p.z)); stamp(`shard${f}|${l}`, 'kept', [-32, -5, 64, 10], () => piece(f, l)); g.restore(); return; } // a dozen of them at once (天气房, BACKLOG 266): painted once
+  if (p.extra || p.half) { halfMark(p, Math.round(p.x - cam) - p.face * 8, Math.round(p.y - p.z)); const l = Math.max(13, 24 - p.hit.size * 3), f = p.face; g.save(); g.translate(Math.round(p.x - cam), Math.round(p.y - p.z)); stamp(`shard${f}|${l}`, 'kept', [-32, -5, 64, 10], () => piece(f, l)); g.restore(); return; } // a dozen of them at once (天气房, BACKLOG 266; 钟楼 5 件, BACKLOG 268): painted once
   const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, f = p.face, l = Math.max(13, 24 - p.hit.size * 3), at = (d: number, w: number): number => (f > 0 ? x - d - w : x + d);
   g.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) px(at(l + 2 + i * 5, 3), y - 1 + ((i + Math.floor(p.t * 20)) % 3) - 1, 3 - (i >> 1), 1, i % 2 ? ICE : FROST);
   // a cone: broad and broken off behind, running out to a point; each `d` px back from the tip

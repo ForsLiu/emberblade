@@ -8,6 +8,8 @@ import { booksNow } from './ledger';
 import { driftNow } from './drift';
 import { doorsAt, portalNow } from './portal';
 import { turnTo } from './turnBack';
+import { pastsWait } from './past';
+import { glassNow, splitNow } from './chronoGear';
 import { pastCore } from './past';
 import { game } from './state';
 import { inp, press, type Action } from './input';
@@ -119,6 +121,8 @@ function stillPick(h: Hero): boolean {
  */
 function chronoLate(h: Hero): SkillKey | null {
   const S = W.D.skills, P = S.portal, back = turnTo(); if (ready(h, 'turnBack') && back && back.hp - h.hp > h.maxHp * S.turnBack.bot!.hurt) return 'turnBack';
+  if (glassNow() && ready(h, 'turnBack') && (h.cds.slit ?? 0) > 1 && pastsWait().length > 1) return 'turnBack'; // 倒悬沙漏 (BACKLOG 268): for the ones who wait, and the free skill after
+  if (splitNow() && ready(h, 'portal') && !portalNow() && !stillNow() && inRow(h, 0, P.portal!.ahead / 2, P.portal!.deep)) return 'portal'; // 钟楼 5 件: somebody near, for what comes out beside him
   if (ready(h, 'portal') && !portalNow() && !stillNow()) { const far = doorsAt(h, P.portal!)[1]; if (W.projs.some((p) => (p.k === 'orb' || p.k === 'shot') && !p.dead && p.vx * h.face < 0 && (p.x - far) * h.face > 0 && Math.abs(p.x - h.x) <= P.bot!.to && Math.abs(p.y - h.y) < P.portal!.deep)) return 'portal'; }
   if (!ready(h, 'drift') || driftNow()) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) - e.w / 2 <= S.drift.bot!.to);
   return on.length >= S.drift.bot!.crowd || on.some((e) => tierOf(e) !== 'mob') ? 'drift' : null;

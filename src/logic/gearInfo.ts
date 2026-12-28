@@ -47,6 +47,10 @@ export function setVars(id: string, c: number): Vars {
     case 'threeColors.2': return { 个数: n(b.more) };
     case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
     case 'covenant.2': return { 百分比: pct(n(b.hold) * W.D.skills.salamander.spirit!.hold), 数字: pct(n(b.hold) * W.D.skills.stoneGolem.spirit!.hold) };
+    case 'belfry.3': return { 百分比: pct(n(obj(b.self).mult)) };
+    case 'belfry.5': return { 百分比: pct(n(obj(b.split).mult)) };
+    case 'pocketWatch.2': return { 秒: n(obj(b.book).time), 百分比: pct(n(obj(b.book).more)) };
+    case 'pocketWatch.3': return { 秒: n(obj(b.undo).within) };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -65,6 +69,8 @@ export function epicVars(fx: string): Vars {
     case 'requiemBlade': return { 秒: n(e.life) };
     case 'queenBee': case 'rod': case 'fireTrail': return { 秒: n(e.life) };
     case 'guideLamp': return { 次数: n(e.every), 半血次数: n(e.low), 百分比: pct(n(e.heal)) };
+    case 'hourglass': return { 百分比: pct(1 - n(e.cd)) };
+    case 'seashell': return { 倍数: n(e.mult) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }

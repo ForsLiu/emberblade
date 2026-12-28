@@ -17,6 +17,8 @@ import { statusOf } from './status';
 import { byHim, pastBroken, pastThrow } from './past';
 import { halted } from './ledger';
 import { hoarded } from './mageSets';
+import { doorLine } from './chronoGear';
+import { lineIn } from './portal';
 import { thunderBlast } from './thunderFlaw';
 import type { Box, MoveSpec, PitSpec } from './data';
 import type { Hero, Mon, PitProj, SlitProj, StarProj } from './types';
@@ -107,13 +109,18 @@ export function updateSlit(p: SlitProj): void {
   if (p.split) { if (p.t >= L.after + SPLIT) p.dead = true; return; }
   if (h.dead || (!p.past && BROKEN.includes(h.state))) { p.dead = true; pastBroken(p.cast); for (let i = 0; i < 8; i++) burst(p.x + p.face * rnd(p.box[0], p.box[1]), p.y, p.z + 22, 1, TIME, 30, 0.3, 1); return; }
   if (p.t < L.after) return;
-  p.split = true; if (!p.past) shake(3); sfx('slitOpen', { past: p.past }); const b = p.box, lo = p.x + p.face * b[0], hi = p.x + p.face * b[1];
+  p.split = true; if (!p.past) shake(3); sfx('slitOpen', { past: p.past }); const via = lineIn(p, p.box[1]); if (via) p.via = { l: via.l, outs: via.outs };
+  const b = doorLine(p, p.box, L, (m, s, from) => dealt(p, () => hitTarget(h, m, s, from, p.src, p.cast)), p.past ? undefined : { cast: p.cast, key: p.src }), lo = p.x + p.face * b[0], hi = p.x + p.face * b[1];
   dbgPush(Math.min(lo, hi), Math.max(lo, hi), p.y, b[2], b[3], b[4], 0, 0.16);
   for (let i = 0; i < 14; i++) burst(lo + (hi - lo) * (i / 13), p.y, p.z + 22, 1, i % 3 ? TIME : STAR, 60, 0.35, 2);
   for (const m of W.ents) if (!m.dead && !m.remove && boxHit(p, b, m)) dealt(p, () => hitTarget(h, m, L, p.x, p.src, p.cast));
   strikeSpots((s) => boxHit(p, b, s), { heavy: L.heavy, cast: p.cast, key: p.src, own: !p.past });
 }
 
+/** 扫光's next stroke (`multi`) as a 传送门 has it (钟楼 5 件, BACKLOG 268): as far as the door, the rest of it out of the other. */
+export function rayStroke(e: Hero, d: MoveSpec): MoveSpec {
+  const M = d.multi!; if (!d.moveY) return d; const key = e.mkey ?? 'other', box = doorLine(e, M.box, M, (m, s, from) => hitTarget(e, m, s, from, key, e.cast), { cast: e.cast, key }); return box === M.box ? d : { ...d, multi: { ...M, box } };
+}
 /** 扫光 strikes once more (`multi`): sparks where the light ends on the floor, its note higher the farther up the room. */
 export function rayTick(e: Hero, d: MoveSpec): void {
   const x = roomX(e.x + e.face * d.multi!.box[1]);
