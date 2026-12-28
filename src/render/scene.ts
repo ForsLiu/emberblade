@@ -11,6 +11,7 @@ import { drawBonds } from './bondFx';
 import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
 import { drawReactFloor, drawReacts } from './reactFx';
 import { drawGearFloor, drawGearFx } from './elementGear';
+import { drawDragTracks } from './summonGear';
 import { drawPrints, drawSpirit, drawSpiritFloor, spiritRows, spiritSize } from './spirits';
 import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
 import { drawEmbers } from './boonGun';
@@ -288,7 +289,7 @@ export function render(): void {
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   for (const q of machineRows()) if (!q.joined) shadow({ x: q.x, y: q.y, z: q.z, w: q.M.kind === 'guard' ? 26 : q.M.kind === 'bee' ? 7 : 12 }, cam);
-  drawSpiritFloor(cam);
+  drawSpiritFloor(cam); drawDragTracks(cam); /* BACKLOG 267 */
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawColossus(cam); // 总装巨像 (BACKLOG 219): behind everybody

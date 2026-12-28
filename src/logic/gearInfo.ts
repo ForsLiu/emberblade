@@ -46,6 +46,8 @@ export function setVars(id: string, c: number): Vars {
     case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
     case 'threeColors.2': return { 个数: n(b.more) };
     case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
+    case 'covenant.2': return { 百分比: pct(n(b.hold) * W.D.skills.salamander.spirit!.hold), 数字: pct(n(b.hold) * W.D.skills.stoneGolem.spirit!.hold) };
+    case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
 }
@@ -62,6 +64,7 @@ export function epicVars(fx: string): Vars {
     case 'hungryWolf': return { 个数: n(e.grab) };
     case 'requiemBlade': return { 秒: n(e.life) };
     case 'queenBee': case 'rod': case 'fireTrail': return { 秒: n(e.life) };
+    case 'guideLamp': return { 次数: n(e.every), 半血次数: n(e.low), 百分比: pct(n(e.heal)) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }

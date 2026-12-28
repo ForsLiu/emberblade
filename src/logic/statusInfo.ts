@@ -22,7 +22,7 @@ import { ledgerNow } from './ledger';
 import { corridorNow } from './corridor';
 import { stillNow } from './still';
 import { driftNow, driftOn } from './drift';
-import { bondOf, bonded, bondUp, heldShare, nextOut } from './bond';
+import { bondOf, bonded, bondUp, heads, heldShare, nextOut } from './bond';
 import { ammoName, kindsNow } from './ammo';
 import { aceIn } from './pistolGear';
 import { heatNow, heatUp, lockSecs } from './heat';
@@ -91,7 +91,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none, orbsNow().length ? fill(T.orbs, { 个数: orbsNow().length, 秒: left(Math.min(...orbsNow().map((o) => o.left))) }) : null], [T.how]); }, // 元素师 (BACKLOG 252)
   spirits: () => { // 召唤师 (BACKLOG 253)
     const l = bonded(), T = TXT.status.spirits; if (!l.length) return null; const kinds = [...new Set(l.map((q) => q.src))], next = nextOut();
-    return said(T.name, [netNow() ? T.free : fill(T.now, { 个数: l.length, 百分比: pct(heldShare()) }), ...kinds.filter((k) => bondOf(k).length > 1).map((k) => fill(T.row, { 精灵名: skillSpec(k as never)?.name ?? '', 个数: bondOf(k).length, 百分比: pct(bondUp(k)) }))], next ? [fill(T.next, { 精灵名: skillSpec(next.src as never)?.name ?? '' })] : []);
+    return said(T.name, [netNow() ? T.free : fill(T.now, { 个数: heads(l), 百分比: pct(heldShare()) }), ...kinds.filter((k) => heads(bondOf(k)) > 1).map((k) => fill(T.row, { 精灵名: skillSpec(k as never)?.name ?? '', 个数: heads(bondOf(k)), 百分比: pct(bondUp(k)) }))], next ? [fill(T.next, { 精灵名: skillSpec(next.src as never)?.name ?? '' })] : []);
   },
   past: () => { const l = pastsWait(), T = TXT.status.past; return l.length ? said(T.name, [fill(T.now, { 个数: l.length, 秒: left(l[0].left) })], [corridorNow() ? fill(T.more, { 个数: corridorNow()!.after.length }) : T.how]) : null; }, // 奇术师 (BACKLOG 254)
   ledger: () => { const b = ledgerNow(), T = TXT.status.ledger; return b && said(T.name, [fill(T.now, { 数字: b.sum, 秒: left(b.left) })], [stillNow() ? T.still : T.how]); },

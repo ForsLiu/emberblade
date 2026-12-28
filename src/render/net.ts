@@ -7,6 +7,7 @@ import type { Spirit } from '../logic/spirits';
 import type { Hero } from '../logic/types';
 import { game, W } from '../logic/state';
 import { riding } from '../logic/stag';
+import { lineK } from '../logic/summonGear';
 import { clamp } from '../logic/util';
 import { rootOf } from './stag';
 import { cx } from './screen';
@@ -64,8 +65,8 @@ function draw(L: Line, cam: number, h: Hero, A: number): void {
   }
   for (const q of litNow()) { const k = game.atime - s.flare; if (k > FLARE + 0.06) break; const p = on(q.a, cam), r = on(q.b, cam), l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, d = Math.min(0.5, 16 / l); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), Math.max(0, q.u - d), Math.min(1, q.u + d), 5 * (1 - (k / (FLARE + 0.06)) ** 2)); }
   for (const q of bladesNow()) { const k = (game.atime - q.at) / BLADE; if (k < 0 || k >= 1) continue; const p = on(q.a, cam), r = on(q.b, cam); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), 0, 1, 5 * (1 - k * k)); }
-  const lit = L.lit ? 1 : 0.7; g.lineJoin = 'round'; g.lineCap = 'round'; fill(pool, LEAF, A * 0.16 * lit);
-  ink(veiled, LEAF, 1.5, A * 0.3 * lit); g.setLineDash([3, 5]); ink(loose, LEAF, 1.5, A * 0.5 * lit); g.setLineDash([]); ink(thin, LEAF, 1.5, A * 0.6 * lit); ink(main, LEAF, Math.min(6, 3 + L.n), A * 0.55 * lit); ink(main, LEAF_LT, 1, A * 0.9 * lit * lit);
+  const lit = L.lit ? 1 : 0.7, K = lineK(); /* 共鸣宝珠 (BACKLOG 267) */ g.lineJoin = 'round'; g.lineCap = 'round'; fill(pool, LEAF, A * 0.16 * lit);
+  ink(veiled, LEAF, 1.5, A * 0.3 * lit); g.setLineDash([3, 5]); ink(loose, LEAF, 1.5, A * 0.5 * lit); g.setLineDash([]); ink(thin, LEAF, 1.5 * K, A * 0.6 * lit); ink(main, LEAF, Math.min(6, 3 + L.n) * K, A * 0.55 * lit); ink(main, LEAF_LT, 1, A * 0.9 * lit * lit);
   fill(leaf, LEAF, A * 0.8); ink(edge, LEAF_LT, 1, A * 0.8); fill(edge, STAR, A * 0.9); fill(bead, STAR, A);
 }
 /** The lines that draw in on whoever struck him, as they are now: bent through his chest and back. */

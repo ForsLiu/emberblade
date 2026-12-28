@@ -115,7 +115,14 @@ const MageBonus = { hoard: Hoard.optional(), sweep: Sweep.optional(), trail: Tra
 export const Melt = z.object({ time: pos, every: pos, mult: pos, half: pos, top: pos }).strict();
 export const Shards = z.object({ n: z.number().int().min(1), speed: pos, range: pos, depth: pos, top: pos, mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict();
 const ElementBonus = { react: pos.optional(), melt: Melt.optional(), shards: Shards.optional(), more: z.number().int().min(1).optional(), chain: pos.optional() };
-const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 召唤师's (BACKLOG 267, logic/summonGear.ts): `hold` (立约人 2 件: a 精灵's share of the MP × it), `one` (5 件: `n` of a kind are one that strikes × `mult`, is drawn and reaches `big` × as large, its line `half` px wider);
+ * `bond` (音叉 2 件: 共鸣's own `up` instead), `drag` (3 件: a sweep takes whom it strikes along for `time` s, then not for `rest` s; an elite `elite` of the way).
+ */
+export const OneBig = z.object({ n: z.number().int().min(2), mult: pos, half: pos, big: pos }).strict();
+export const Drag = z.object({ time: pos, rest: pos, elite: num.min(0).max(1) }).strict();
+const SummonBonus = { hold: pos.max(1).optional(), one: OneBig.optional(), bond: pos.optional(), drag: Drag.optional() };
+const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...SummonBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -174,6 +181,10 @@ export const ComeBack = EpicData.extend({ mult: pos, turn: pos, speed: pos, knoc
 export const ThreePhase = EpicData.extend({ every: z.number().int().min(2) });
 /** 避雷针 (BACKLOG 266): a rod for `life` s in the head of whoever reacted; each skill a bolt of `hit` on each, `gap` s apart at least. */
 export const Rod = EpicData.extend({ life: pos, gap: pos, hit: z.object({ mult: pos, stop: num.min(0), flash: num.min(0), light: z.literal(true) }).strict() });
+/** 共鸣宝珠 (BACKLOG 267): lines `wide` × as wide; each skill a blow of `hit` within `r` px (`yScale` of it up and down the room, under `top`) of every crossing. */
+export const ChorusOrb = EpicData.extend({ wide: pos, r: pos, yScale: pos, top: pos, hit: z.object({ mult: pos, stop: num.min(0), flash: num.min(0), light: z.literal(true) }).strict() });
+/** 引路灯 (BACKLOG 267): every `every`th sweep (`low`th with less than `under` of the HP left), counted `gap` s apart at least, gives back `heal` of the most HP. */
+export const GuideLamp = EpicData.extend({ every: z.number().int().min(1), low: z.number().int().min(1), under: pos.max(1), gap: pos, heal: pos.max(1) });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -220,6 +231,10 @@ export type Melt = z.infer<typeof Melt>;
 export type Shards = z.infer<typeof Shards>;
 export type ThreePhase = z.infer<typeof ThreePhase>;
 export type Rod = z.infer<typeof Rod>;
+export type OneBig = z.infer<typeof OneBig>;
+export type Drag = z.infer<typeof Drag>;
+export type ChorusOrb = z.infer<typeof ChorusOrb>;
+export type GuideLamp = z.infer<typeof GuideLamp>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

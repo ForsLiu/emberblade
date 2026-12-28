@@ -10,7 +10,7 @@ import { parseSync } from 'vite';
 /** Files of src/render/ by class. One that is wanted elsewhere too (render/batch.ts, summons.ts, thunderFx.ts) stays in the page. */
 export const KITS = {
   gunner: ['boonGun', 'cannonOutfit', 'chamber', 'clockOutfit', 'epicGuns', 'exosuit', 'gunFire', 'gunMasters', 'gunYard', 'gunner', 'gunnerOutfit', 'heat', 'machines', 'machinesBig', 'muster', 'pistolGear', 'pistolOutfit', 'shadowGuns'],
-  mage: ['arcane', 'bondFx', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonOutfit', 'wandYard', 'weather'],
+  mage: ['arcane', 'bondFx', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonGear', 'summonOutfit', 'wandYard', 'weather'],
 };
 const DIR = path.resolve(import.meta.dirname, '../../src/render'), PARTS = path.join(DIR, 'kitParts.ts');
 const KIT = 'kit:' /* (the file's name comes from it: no \0, which would be written as _) */, SLOT = '\0slot:';

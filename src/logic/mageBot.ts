@@ -3,7 +3,7 @@
 // rolls through it as it lands (擦过去). Any other class: every function here says no, and draws no random number. Numbers: `moves.mage.bot`.
 import { save, W } from './state';
 import { marksOn, reactCore } from './reaction';
-import { bonded, bondOf, heldShare, linesOver, partner } from './bond';
+import { bonded, bondOf, heads, heldShare, linesOver, partner } from './bond';
 import { booksNow } from './ledger';
 import { driftNow } from './drift';
 import { doorsAt, portalNow } from './portal';
@@ -35,6 +35,7 @@ import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
 import { skillBonus } from './sets';
 import { aimHoard } from './mageSets';
+import { oneBig } from './summonGear';
 import { breaksWalls, strikeMany, wallToBreak } from './elementGear';
 import type { Hoard, SkillKey, Sweep } from './data';
 import type { Hero, Mon } from './types';
@@ -134,8 +135,8 @@ function bondPick(h: Hero, B: BondBot): SkillKey | null {
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
   if (near && heldShare() < B.held - 1e-9) {
     const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
-    for (const k of ['thunderbird', 'stoneGolem'] as const) if (ready(h, k) && !bondOf(k).length && (k !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))) return k;
-    const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
+    if (!oneBig()) for (const k of ['thunderbird', 'stoneGolem'] as const) if (ready(h, k) && !bondOf(k).length && (k !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))) return k;
+    const n = heads(bondOf('salamander')), first = oneBig() ? n % oneBig()!.n > 0 || n <= heads(bondOf('iceWolf')) /* 立约人 5 件 (BACKLOG 267): a kind at a time */ : n < 2 || bondOf('iceWolf').length > 0; for (const k of first ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
   if (ready(h, 'chord') && chordPays(1)) return 'chord';
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd * resonateCd('trade')) return null; // kept for the next wind-up that can be broken off
   return tradePays(h, B) ? 'trade' : null;
@@ -143,7 +144,7 @@ function bondPick(h: Hero, B: BondBot): SkillKey | null {
 /** 星灵 (BACKLOG 264): with `out` 精灵 to draw along, or under `left` s of the state left, somebody near. */
 function stagPick(h: Hero): boolean {
   const a = awakeNow(), B = W.D.skills.resonate.bot!; if (!netNow() || !a || a.released || !inBar('resonate')) return false;
-  return (bonded().length >= B.out || a.left < B.left) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= B.near);
+  return (heads(bonded()) >= B.out || a.left < B.left) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= B.near);
 }
 /** On 星灵 it runs to and fro over `t` (none: the nearest), antlers down all the while; `off`: somebody holds out his hand, it gets down. True: it was riding. */
 let way = 1;

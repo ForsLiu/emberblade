@@ -3,6 +3,7 @@
 // HUD the 精灵 by his side and the part of the MP bar they hold.
 import { game } from '../logic/state';
 import { bonded, heldShare, heldSum, nextOut } from '../logic/bond';
+import { holdOf } from '../logic/summonGear';
 import { netNow, resonateSeen } from '../logic/resonate';
 import { bitmap, type Ramp } from './figure';
 import { g, px } from './gfx';
@@ -44,6 +45,7 @@ export function drawSpiritsHud(x: number, y: number): { n: number; shown: number
   l.forEach((q, i) => {
     const u = x + i * 8.5, P = ICON[q.M.kind]; rect(INK, (u - 0.7) * S, (y - 0.7) * S, 8.4 * S, 9.6 * S);
     P.rows.forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') rect(j < 4 ? P.col : P.low, (u + c) * S, (y + j) * S, 1.02 * S, 1.02 * S); });
+    if (q.n > 1) { rect(LEAF, (u - 0.7) * S, (y - 1.7) * S, 8.4 * S, 1 * S); rect(LEAF, (u + 2.5) * S, (y - 2.7) * S, 2 * S, 1 * S); } // three in one: a knot of rope on it (立约人, BACKLOG 267)
     if (q === out) rect(GOLD, u * S, (y + 7.6) * S, 7 * S, 1 * S);
   }); flush(cx);
   return { n: all.length, shown: l.length, end: x + l.length * 8.5 };
@@ -53,7 +55,7 @@ export function drawHeld(x: number, y: number, w: number, h: number): void {
   const t = game.atime - resonateSeen().at, melt = netNow() && t < 0.6 ? 1 - t / 0.6 : 1, s = heldShare() || (melt < 1 ? Math.min(1, heldSum()) : 0); if (!s) return; const W0 = w * s, x0 = x + w - W0;
   cx.save(); cx.globalAlpha *= melt; /* 共鸣核心: it melts away */ cx.beginPath(); cx.rect(x0 * S, y * S, W0 * S, h * S); cx.clip(); cx.fillStyle = '#143522'; cx.fillRect(x0 * S, y * S, W0 * S, h * S);
   cx.strokeStyle = LEAF; cx.lineWidth = 0.9 * S; cx.beginPath(); for (let u = x0 - h; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke();
-  const G = w * Math.min(s, bonded().reduce((n, q) => n + (q.M.kind === 'golem' ? q.M.hold : 0), 0)); if (G > 0) { cx.beginPath(); cx.rect((x + w - G) * S, y * S, G * S, h * S); cx.clip(); cx.beginPath(); for (let u = x0 - h + 1.5; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke(); } // 石魔像's share twice as dense (BACKLOG 260)
+  const G = w * Math.min(s, bonded().reduce((n, q) => n + (q.M.kind === 'golem' ? holdOf(q.M) * q.n : 0), 0)); if (G > 0) { cx.beginPath(); cx.rect((x + w - G) * S, y * S, G * S, h * S); cx.clip(); cx.beginPath(); for (let u = x0 - h + 1.5; u < x + w + h; u += 3) { cx.moveTo(u * S, (y + h) * S); cx.lineTo((u + h) * S, y * S); } cx.stroke(); } // 石魔像's share twice as dense (BACKLOG 260)
   cx.restore(); if (melt < 1) return;
   cx.fillStyle = LEAF_LT; cx.fillRect(x0 * S, y * S, Math.max(1, 0.4 * S), h * S);
 }

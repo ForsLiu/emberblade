@@ -47,7 +47,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 169: every real 史诗 +12 with every 防具 and 首饰 set (they count as Lv50 on a Lv50 hero), the Lv50 稀有 in the slots left
     const id = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), rare50 = real(50);
-    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element'); // (the 枪手's own: below, BACKLOG 221–223)
+    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon'); // (the 枪手's own: below, BACKLOG 221–223)
     const grown = Object.keys(D.epics).filter((fx) => D.equipment.some((e) => e.fx === fx && e.cls === 'swordsman')).flatMap((fx) => his.filter(([, s]) => s.kind === 'armor').flatMap(([a]) => his.filter(([, s]) => s.kind === 'acc').map(([c]) => SLOTS.map((slot, i) => {
       const own = slot === 'weapon' ? id((e) => e.fx === fx) : id((e) => e.slot === slot && (e.set === a || e.set === c)); return own >= 0 ? { id: own, lv: slot === 'weapon' ? ENH : 0 } : rare50[i]; }))));
     expect(grown).toHaveLength(10 * 7 * 3); expect(new Set(grown.flat().map((g) => D.equipment[g.id].set).filter(Boolean)).size).toBe(10);
@@ -140,7 +140,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     console.log(`biggest 枪手 hit: ${worst}`); expect(worst).toBeGreaterThan(10000); expect(worst, `biggest 枪手 hit ${worst}`).toBeLessThan(CAP);
   });
 
-  it('a 魔法师 too (BACKLOG 256, 257; 元素师\'s own: 266): Lv50, each 史诗 法杖 and the best plain one +12 with each 通用防具套 grown to 50, the hardest blow of all, everything that makes an enemy take more', () => {
+  it('a 魔法师 too (BACKLOG 256, 257; 元素师\'s own: 266, 召唤师\'s: 267): Lv50, each 史诗 法杖 and the best plain one +12 with each 通用防具套 grown to 50, the hardest blow of all, everything that makes an enemy take more', () => {
     const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), wands = D.equipment.flatMap((e, i) => (e.cls === 'mage' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])), H = D.sets.nightwatch.byCls!.mage.bonus['5']!.hoard!; expect(wands).toHaveLength(5);
     const top = Math.max(D.skills.starcall.star!.mult! * H.mult[1], ...mults(Object.values(D.skills).filter((s) => s.cls === 'mage')), ...mults(D.moves.mage), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.mage ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(5.5);
     let worst = 0; for (const wand of wands) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) {
@@ -152,6 +152,12 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     for (const [wand] of D.equipment.flatMap((e, i) => (e.cls === 'mage' && e.branch === 'element' ? [[i]] : []))) {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? wand : at((e) => (e.set === 'weatherRoom' || e.set === 'threeColors') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
       const s = heroStats({ lv: LV, cls: 'mage', branch: 'element', gear: g }); worst = Math.max(worst, directDmg({ mult: his, atk: s.matk, main: mainK(s.int), crit: s.critDmg, up: (D.status.poison.vuln ?? 0) * faithPower(s.fai) + (D.status.shock.pct ?? 0) * faithPower(s.fai), def: 0, lv: LV }));
+    }
+    // 召唤师 in 立约人, 音叉 and either staff (BACKLOG 267): 共鸣爆发 over twenty lines' worth, or a big 石魔像 it calls on once more, with twenty of a kind out
+    const G = D.sets.covenant.bonus['5']!.one!, ch = D.skills.chord.chord!, each = D.sets.tuningFork.bonus['3'] && D.sets.tuningFork.bonus['2']!.bond!, big = Math.max(top, ...mults(D.epics.chorusOrb), ch.mult! + ch.more * 3, Math.max(...Object.values(D.skills).flatMap((s) => (s.spirit ? [s.spirit.hit.mult!] : []))) * G.mult * ch.again); expect(big).toBeGreaterThan(10);
+    for (const [wand] of D.equipment.flatMap((e, i) => (e.cls === 'mage' && e.branch === 'summon' ? [[i]] : []))) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? wand : at((e) => (e.set === 'covenant' || e.set === 'tuningFork') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
+      const s = heroStats({ lv: LV, cls: 'mage', branch: 'summon', gear: g }); worst = Math.max(worst, directDmg({ mult: big, atk: s.matk, main: mainK(s.int), crit: s.critDmg, up: each! * 19 + (D.status.poison.vuln ?? 0) * faithPower(s.fai) + (D.status.shock.pct ?? 0) * faithPower(s.fai), def: 0, lv: LV }));
     }
     console.log(`biggest 魔法师 hit: ${worst}`); expect(worst).toBeGreaterThan(5000); expect(worst).toBeLessThan(CAP);
   });

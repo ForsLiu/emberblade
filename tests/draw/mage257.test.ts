@@ -39,7 +39,7 @@ describe('the four 史诗 法杖', () => {
   it('as icons: twelve by twelve, each its own; a plain 法杖 as before', () => {
     for (const L of Object.values(M.S.STAFF_LOOK)) { expect(L.head).toHaveLength(6); for (const r of L.head) { expect(r).toHaveLength(12); for (const c of r) if (c !== '.') expect(Object.keys(L.col)).toContain(c); } }
     const pic = (fx?: string): string => { const c = (el() as { getContext: () => CanvasRenderingContext2D }).getContext(); return JSON.stringify(drawn(() => M.G.drawGearIcon(c, 'weapon', 4, { pic: 'staff', fx }))); };
-    expect(new Set([undefined, ...Object.keys(M.S.STAFF_LOOK)].map(pic)).size).toBe(7); expect(Object.keys(M.S.STAFF_LOOK)).toEqual(['meteorRain', 'thunder', 'orbit', 'flaw', 'threePhase', 'rod']); // (元素师's own: BACKLOG 266)
+    expect(new Set([undefined, ...Object.keys(M.S.STAFF_LOOK)].map(pic)).size).toBe(9); expect(Object.keys(M.S.STAFF_LOOK)).toEqual(['meteorRain', 'thunder', 'orbit', 'flaw', 'threePhase', 'rod', 'chorusOrb', 'guideLamp']); // (元素师's, 召唤师's own: BACKLOG 266, 267)
   });
 });
 describe('what they do', () => {
