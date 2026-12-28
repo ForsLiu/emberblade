@@ -198,7 +198,7 @@ export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec; /*
 /** 引力井: thrown from (`x0`, `y0`); `n` small blows so far. */
 export interface PitProj extends Arcane { k: 'pit'; x0: number; y0: number; n: number; P: PitSpec }
 /** 空间切割: along `box` in front of where the hero stood; `split`: it has gone off. */
-export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean; /** Through a 传送门 (钟楼 5 件, BACKLOG 268): how far it went to the door, the two out of the other. */ via?: { l: number; outs: Out[] } }
+export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean; /** Through a 传送门 (钟楼 5 件, BACKLOG 268): the two out of the other door. */ via?: Out[] }
 /** 火球 (BACKLOG 250, logic/element.ts): from `x0` on along its row; `out`: s since it went off (the floor is scorched a while), null before. */
 export interface BallProj extends Arcane { k: 'ball'; ported?: true; half?: -1 | 1; vy?: number; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
 /** One of 冰锥's: `vy` px/s across the room; `hit`: whom it has gone through. */

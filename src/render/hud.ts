@@ -229,7 +229,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
   if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); drawShatterCell(x, y, w, CELL * fr); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
   else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
-  sandRing(k, x, y, w, CELL); if (crystalFree(k)) freeMark(x + w - 4, y + 4); // 水晶 full: this one is on it (BACKLOG 247)
+  if (!cd) sandRing(k, x, y, w, CELL); if (crystalFree(k)) freeMark(x + w - 4, y + 4); // 水晶 full: this one is on it (BACKLOG 247)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
   const cut = cutFlash(k); if (cut) { cx.globalAlpha *= cut; R(x, y, w, CELL, 'rgba(232,164,104,.55)'); frame(x, y, w, '#fff6d8', true); cx.globalAlpha = lit || !heldSlots.now ? 1 : 0.5; } // 备件 (BACKLOG 227)
 }

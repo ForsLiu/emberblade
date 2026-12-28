@@ -3,7 +3,7 @@
 // a 旧我 who strikes twice as hard. No random number is asked for.
 import { glassFor, glassNow, watchBook } from '../logic/chronoGear';
 import { epicNow } from '../logic/sets';
-import { undoLeft, undoWay } from '../logic/turnBack';
+import { undoGone, undoLeft, undoWay } from '../logic/turnBack';
 import type { Out } from '../logic/portal';
 import type { BoltProj } from '../logic/types';
 import { game } from '../logic/state';
@@ -42,9 +42,9 @@ export function halfMark(p: { half?: -1 | 1 }, x: number, y: number): void { if 
 /** Under everybody: 3 件's footprints on the way he would go again, the ones he has trodden once more lit. */
 export function drawUndoPrints(cam: number): void {
   const l = undoWay(); if (l.length < 2) return; const left = undoLeft(), a = g.globalAlpha, now = game.atime; let x = NaN, y = 0, n = 0, d = 0; const all: [number, number, number][] = [];
-  for (const q of l) { if (!Number.isNaN(x)) d += Math.hypot(q.x - x, q.y - y); x = q.x; y = q.y; if (d >= 13 || !all.length) { d = 0; all.push([q.x, q.y, n++]); } }
+  const by = undoGone(); let at = 0, trod = 0; for (const q of l) { if (!Number.isNaN(x)) d += Math.hypot(q.x - x, q.y - y); x = q.x; y = q.y; if (d >= 13 || !all.length) { d = 0; all.push([q.x, q.y, n++]); if (at <= by) trod = n; } at++; }
   const lit = Math.floor((now * 9) % (all.length + 5)); // a light runs on along them
-  for (const [X, Y, i] of all) { const on = left <= 0 || i === lit || i === lit - 1; g.globalAlpha = a * (left <= 0 ? 0.9 : (on ? 1 : 0.6) * clamp(left * 5, 0, 1)); const sx = Math.round(X - cam), sy = Math.round(Y) + (i % 2 ? 3 : -2); px(sx - 3, sy, 5, 2, on ? STAR : TIME); px(sx + 3, sy, 2, 2, on ? GOLD : TIME_LT); } g.globalAlpha = a;
+  for (const [X, Y, i] of all) { const on = left <= 0 ? i < trod : i === lit || i === lit - 1; g.globalAlpha = a * (left <= 0 ? 0.95 : (on ? 1 : 0.8) * clamp(left * 5, 0, 1)); const sx = Math.round(X - cam), sy = Math.round(Y) + (i % 2 ? 3 : -2); px(sx - 3, sy, 5, 2, on ? STAR : TIME_LT); px(sx + 3, sy, 2, 2, on ? GOLD : IVORY); } g.globalAlpha = a;
 }
 /** 2 件: a small dial left of a sum (`x`, `y`: its middle, logical px), its one hand going round slowly, once by the time the book is settled. */
 export function watchDial(x: number, y: number, k: number): void {

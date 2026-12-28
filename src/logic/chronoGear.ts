@@ -40,12 +40,11 @@ export const splitDone = (): void => recordSetFx('belfry', 5);
 export function inOut(o: Out, box: Box, t: Parameters<typeof boxHit>[2]): boolean {
   return boxHit({ x: o.x, y: o.y + o.slant * clamp((t.x - o.x) * o.face, 0, o.l), z: o.z, face: o.face }, [0, o.l, box[2], box[3], box[4]], t);
 }
-/** A line from `q` strikes along `box`: with a door in its way `deal` gets whoever stands in what comes out of the other; the box it still has this side of it, and whoever that takes is not struck again by what comes out (he may stand in the near door himself). `own`: the hero's, what stands in a story takes it too. */
-export function doorLine<T extends Partial<MeleeHit>>(q: { x: number; y: number; z: number; face: number }, box: Box, hit: T, deal: (m: Mon, s: T, from: number) => void, own?: { cast: number; key: string }): Box {
-  const V = lineIn(q, box[1]), K = splitNow(); if (!V || !K) return box; const near: Box = [Math.min(box[0], V.l), V.l, box[2], box[3], box[4]]; doorsBulge(V.doors); splitDone(); const s = { ...hit, mult: (hit.mult ?? 1) * K.mult, stop: 0 };
-  for (const o of V.outs) { dbgPush(Math.min(o.x, o.x + o.face * o.l), Math.max(o.x, o.x + o.face * o.l), o.y + o.slant * o.l * 0.5, box[2], box[3], box[4], 0, 0.1); for (const m of [...W.ents]) if (!m.dead && !m.remove && inOut(o, box, m) && !boxHit(q, near, m)) deal(m, s, o.x); }
-  if (own) strikeSpots((p: Spot) => V.outs.some((o) => inOut(o, box, p)) && !boxHit(q, near, p), { heavy: hit.heavy, ...own });
-  return near;
+/** A line from `q` strikes along `box`: with a door in its way `deal` gets whoever stands in what comes out of the other; but not whom the line itself takes, which goes on to its end: with the set nobody is struck less for it, and nobody twice. `own`: the hero's, what stands in a story takes it too. */
+export function doorLine<T extends Partial<MeleeHit>>(q: { x: number; y: number; z: number; face: number }, box: Box, hit: T, deal: (m: Mon, s: T, from: number) => void, own?: { cast: number; key: string }): void {
+  const V = lineIn(q, box[1]), K = splitNow(); if (!V || !K) return; doorsBulge(V.doors); splitDone(); const s = { ...hit, mult: (hit.mult ?? 1) * K.mult, stop: 0 };
+  for (const o of V.outs) { dbgPush(Math.min(o.x, o.x + o.face * o.l), Math.max(o.x, o.x + o.face * o.l), o.y + o.slant * o.l * 0.5, box[2], box[3], box[4], 0, 0.1); for (const m of [...W.ents]) if (!m.dead && !m.remove && inOut(o, box, m) && !boxHit(q, box, m)) deal(m, s, o.x); }
+  if (own) strikeSpots((p: Spot) => V.outs.some((o) => inOut(o, box, p)) && !boxHit(q, box, p), { heavy: hit.heavy, ...own });
 }
 
 // ---- 怀表

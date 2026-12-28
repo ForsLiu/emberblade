@@ -72,22 +72,22 @@ describe('钟楼', () => {
     expect(again(TOWER.slice(0, 2))).toBeCloseTo(0.8, 2); expect(again(TOWER.slice(0, 3))).toBeCloseTo(1, 2);
     expect(JSON.stringify(passiveInfo('chrono', '旧我'))).toContain('100%'); expect(JSON.stringify(skillInfo('slit'))).toContain('100%'); cast('corridor'); until(free); expect(pastBase()).toBe(0.7); expect(JSON.stringify(skillInfo('slit'))).toContain('70%'); off('head'); steps(1); expect(pastBase()).toBe(0.55);
   });
-  it('5 件, 空间切割: as far as the door, the rest out of the other in two, 0.7 each, slanting apart; four pieces: straight on', () => {
+  it('5 件, 空间切割: to its end as ever, and the rest of it from the door on out of the other in two, 0.7 each, slanting apart; four pieces: straight on', () => {
     const run = (names: string[]): number[] => { doors(names); const l = [foe(275), foe(360), foe(500), foe(630, 222 - 16), foe(630, 222 + 16), foe(690, 248), foe(655, 245)]; cast('slit'); steps(40); return l.map(lost); };
     const four = run(TOWER.slice(0, 4)); expect(four.map((v) => v > 0)).toEqual([true, true, true, false, false, false, false]); // (to 500, and no door takes it)
-    const l = run(TOWER), one = plain(3.4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1]).toBe(0); expect(l[2] / one).toBeCloseTo(SPLIT.mult * 2, 1); expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); expect(l[6]).toBeGreaterThan(0); // 260 px in all: 60 to the door, 200 out of the other
+    const l = run(TOWER), one = plain(3.4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1] / one).toBeCloseTo(1, 1); expect(l[2] / one).toBeCloseTo(1, 1); /* 500: his own line takes it, once */ expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); expect(l[6]).toBeGreaterThan(0); // 260 px in all: 60 to the door, 200 out of the other
     expect(gear('钟楼（5 件）')).toBe(1);
   });
-  it('5 件, standing in the near door as he does when he has just opened them: one spell strikes nobody by both, the piece to the far door and what comes out beside him', () => {
-    for (const k of ['slit', 'ray']) {
-      const run = (names: string[], open: boolean): number => { fresh(names); W.D.branches.chrono.core!.past!.after = 2; if (open) { cast('portal'); until(free); expect(h().x).toBe(300); } steps(30); const m = foe(326); cast(k); until(free); steps(200); return lost(m); };
-      const shut = run(TOWER, false), open = run(TOWER, true); expect(shut).toBeGreaterThan(0); expect(open, k).toBe(shut);
+  it('5 件, standing in the near door as he does when he has just opened them: to its end as ever, and out of the far one in two; wherever he stands nobody is struck less than without, nobody twice', () => {
+    for (const k of ['slit', 'ray']) for (const x of [300, 306, 280, 430, 470, 560]) for (const face of [1, -1]) {
+      const run = (open: boolean): number[] => { fresh(TOWER); W.D.branches.chrono.core!.past!.after = 2; if (open) { cast('portal'); until(free); } Object.assign(h(), { x, y: 222, face }); steps(30); const l = [100, 180, 260, 326, 400, 450, 500, 600, 680].map((q) => foe(q)); cast(k); until(free); steps(200); return l.map(lost); };
+      const shut = run(false), open = run(true); shut.forEach((v, i) => { if (!v) return; const at = `${k} ${x} ${face} ${i}`; if (k === 'ray' && i > 5) { /* at its very end the light pushes him out of reach, half-way through: then the two take him */ expect(open[i], at).toBeGreaterThanOrEqual(v); expect(open[i], at).toBeLessThan(v * 1.5); } else expect(open[i], at).toBe(v); }); if (x === 300 && face === 1) expect(k === 'slit' ? open[7] : open[6]).toBeGreaterThan(0);
     }
   });
   it('5 件, 扫光: the same at each stroke, until he has gone out of the door\'s row', () => {
-    doors(TOWER); const near = foe(280), between = foe(400), far = foe(500), past = foe(660); cast('ray'); until(free); expect(lost(near)).toBeGreaterThan(0); expect(lost(between)).toBe(0); expect(lost(past)).toBe(0); expect(Math.abs(lost(far) / lost(near) - SPLIT.mult * 2)).toBeLessThan(0.08); // (small numbers, rounded each)
+    doors(TOWER); const near = foe(280), between = foe(400), far = foe(500), past = foe(660); cast('ray'); until(free); expect(lost(near)).toBeGreaterThan(0); expect(lost(between)).toBe(lost(near)); expect(lost(past)).toBe(0); expect(Math.abs(lost(far) / lost(near) - SPLIT.mult * 2)).toBeLessThan(0.08); // (small numbers, rounded each)
    
-    doors(TOWER); const b2 = foe(400); h().y = 245; cast('ray'); until(free); expect(lost(b2)).toBe(0); b2.y = 245; cast('ray'); until(free); expect(lost(b2)).toBeGreaterThan(0);
+    doors(TOWER); const b2 = foe(560, 245); h().y = 245; cast('ray'); until(free); expect(lost(b2)).toBe(0);
     doors(TOWER.slice(0, 4)); const b3 = foe(400), f3 = foe(500); cast('ray'); until(free); expect(lost(b3)).toBeGreaterThan(0); expect(lost(f3)).toBe(0);
   });
   it('5 件, 火球 and 冰锥 (another branch\'s): two of each out of the far door, one up the room and one down; whoever the 冰锥 went through before is not struck again', () => {
@@ -101,7 +101,7 @@ describe('钟楼', () => {
   });
   it('5 件, a 旧我\'s too: his 空间切割, 扫光 and 火球 (in 时空回廊) as his own were', () => {
     fresh(TOWER); cast('portal'); until(free); h().x = 240; steps(30); const m = foe(500); cast('slit'); until(() => lost(m) > 0); const own = lost(m); until(() => lost(m) > own * 1.5, 4); expect((lost(m) - own) / own).toBeCloseTo(1, 1); expect(W.projs.filter((p): p is SlitProj => p.k === 'slit' && !!p.past && !!p.via)).toHaveLength(1);
-    fresh(TOWER); cast('portal'); until(free); h().x = 240; steps(30); const r = foe(500), b = foe(400); cast('ray'); until(free); const o2 = lost(r); expect(o2).toBeGreaterThan(0); until(() => !pastsNow().length, 5); expect((lost(r) - o2) / o2).toBeCloseTo(1, 1); expect(lost(b)).toBe(0);
+    fresh(TOWER); cast('portal'); until(free); h().x = 240; steps(30); const r = foe(500), b = foe(400); cast('ray'); until(free); const o2 = lost(r); expect(o2).toBeGreaterThan(0); until(() => !pastsNow().length, 5); expect((lost(r) - o2) / o2).toBeCloseTo(1, 1); expect(lost(b)).toBeGreaterThan(0);
     fresh(TOWER); cast('corridor'); until(free); cast('portal'); until(free); h().x = 240; steps(30); cast('fireball'); until(() => W.projs.some((p) => p.k === 'ball' && !!p.past && !!p.half), 4);
   });
   it('no door, none in his row, one behind him, none any more: every spell as ever', () => {

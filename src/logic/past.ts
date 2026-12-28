@@ -57,9 +57,9 @@ export const pastDoes = later;
 const weaker = <T extends HitSpec>(s: T, k: number): T => ({ ...s, mult: (s.mult ?? 1) * k, stop: 0 });
 /** 气浪 or one strike of 扫光 went out (logic/hero.ts moveStep). */
 export function pastHit(h: Hero, hit: HitSpec & { box: Box }): void {
-  if (!leavesPast(h.mkey)) return; const spec = weaker(hit, pastK(h.cast)), ray = !!h.move?.moveY && !!h.move.multi && !(h.move as MageMove).sweep;
+  if (!leavesPast(h.mkey)) return; const spec = weaker(hit, pastK(h.cast)), b = hit.box, ray = !!h.move?.moveY && !!h.move.multi && !(h.move as MageMove).sweep;
   later(h, (q) => {
-    const now = W.hero; if (!now) return; const b = ray ? doorLine(q, hit.box, spec, (m, s, from) => byHim(() => hitTarget(now, m, s, from, pastName(), q.cast))) : hit.box /* 钟楼 5 件 (BACKLOG 268) */, lo = q.x + (q.face > 0 ? b[0] : -b[1]); dbgPush(lo, lo + b[1] - b[0], q.y, b[2], q.z + b[3], q.z + b[4], 0, 0.1);
+    const now = W.hero; if (!now) return; if (ray) doorLine(q, b, spec, (m, s, from) => byHim(() => hitTarget(now, m, s, from, pastName(), q.cast))); /* 钟楼 5 件 (BACKLOG 268) */ const lo = q.x + (q.face > 0 ? b[0] : -b[1]); dbgPush(lo, lo + b[1] - b[0], q.y, b[2], q.z + b[3], q.z + b[4], 0, 0.1);
     for (const m of W.ents) if (!m.dead && !m.remove && boxHit(q, b, m)) byHim(() => hitTarget(now, m, spec, q.x, pastName(), q.cast));
   });
 }

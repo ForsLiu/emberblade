@@ -45,6 +45,8 @@ export function turnTick(h: Hero): void {
 export const undoLeft = (k = 'turnBack'): number => { const T = S.undo && skillSpec(k)?.turn ? undoFor() : 0; return T ? Math.max(0, 1 - (game.atime - S.undo!.at) / T) : 0; };
 /** The way he would go again, from where he came back to on (the drawing). */
 export const undoWay = (): readonly Was[] => (undoLeft() > 0 ? S.undo!.way : S.fwd && !S.done ? S.way : []);
+/** How many of those he has gone by already. */
+export const undoGone = (): number => (S.fwd && !S.done ? S.i : -1);
 /** Skill `k` pressed: the move that takes him to where he was before 逆转, for no MP, whatever the cooldown; null: too late, or the press came before he was back. */
 export function turnAgain(h: Hero, k: string): MoveSpec | null {
   if (h.z > 0 || undoLeft(k) <= 0 || inp.bufT < S.undo!.at) return null; S.fwd = true; undoDone(); return skillSpec(k)!;

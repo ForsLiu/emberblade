@@ -73,10 +73,10 @@ export function splitOut(p: BallProj | DartProj | BoltProj): void {
 }
 /** One of the two a line comes out of the far door as: from (`x`, `y`) `l` px on, `slant` px across the room for each. */
 export interface Out { x: number; y: number; z: number; face: number; l: number; slant: number }
-/** A line from `q` that reaches `reach` px (扫光, 空间切割) with 钟楼 5 件: how far it goes to the door in its way, and the two out of the other with what is left of it. Null: no door, no set. */
-export function lineIn(q: { x: number; y: number; z: number; face: number }, reach: number): { l: number; doors: [Door, Door]; outs: Out[] } | null {
-  const K = splitNow(); if (!K || S.left <= 0 || q.z >= S.K!.top) return null; const d = inWay(q.x, q.x + q.face * reach, q.y); if (!d) return null;
-  const o = other(d), l = Math.abs(d.x - q.x), y = clamp(o.y + q.y - d.y, ROOM.top, ROOM.bot); return { l, doors: [d, o], outs: [-1, 1].map((s) => ({ x: o.x, y, z: q.z, face: q.face, l: reach - l, slant: s * K.slant })) };
+/** A line from `q` that reaches `reach` px (扫光, 空间切割) with 钟楼 5 件: the door he stands in or the first in its way, and the two that come out of the other as well, with what was left of it there (itself it goes on to its end). Null: no door, no set. */
+export function lineIn(q: { x: number; y: number; z: number; face: number }, reach: number): { doors: [Door, Door]; outs: Out[] } | null {
+  const K = splitNow(); if (!K || S.left <= 0 || q.z >= S.K!.top) return null; const d = S.doors.find((o) => Math.abs(o.x - q.x) <= S.K!.half && deep(o, q.y)) /* he stands in it */ ?? inWay(q.x, q.x + q.face * reach, q.y); if (!d) return null;
+  const o = other(d), l = Math.abs(d.x - q.x), y = clamp(o.y + q.y - d.y, ROOM.top, ROOM.bot); return { doors: [d, o], outs: [-1, 1].map((s) => ({ x: o.x, y, z: q.z, face: q.face, l: reach - l, slant: s * K.slant })) };
 }
 /** Something has gone through both of `l`: they bulge; a line that stays, once in a while. */
 export function doorsBulge(l: readonly Door[]): void { if (l.some((q) => game.atime - q.puff > 0.3)) puff(...l); }
