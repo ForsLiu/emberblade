@@ -1759,4 +1759,5 @@
 - [ ] **277 M9 总门槛：v1.2**
   - 版本号 `1.2.0`；e2e `fullrun9b`（三派第二章到结局各一个，三种刷图各一趟，走正常结算），`whole` 加魔法师一条；全量 e2e、分片、三样 `check` 的时间重新量；`npm run balance` 全部命令照各自的门槛过，两个职业的 `balance:same` 相同。
   - SPEC“自动 · 第二段”全部通过后勾上（人工不勾；试玩报告那一条留到切换的 PR）。合并后确认 Releases 里有 `v1.2.0`。
+  - 试玩报告单写一条：稀有奇术师捞星有没有压力（Q215）。
   - 验收：`check`、`check:sim`、`check:draw`、`e2e`、`whole`、`balance`、`desktop.yml` 全部通过；之后按 `CLAUDE.md`“里程碑切换”由 playtester 写 `reports/M9-魔法师.md`，规划 M10。
