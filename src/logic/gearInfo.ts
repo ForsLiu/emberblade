@@ -44,6 +44,8 @@ export function setVars(id: string, c: number): Vars {
     case 'clockwork.3': return { 百分比: pct(n(b.spring) - 1) };
     case 'frontier.3': return { 秒: n(obj(b.volley).every) };
     case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
+    case 'threeColors.2': return { 个数: n(b.more) };
+    case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
 }
@@ -59,7 +61,7 @@ export function epicVars(fx: string): Vars {
     case 'bloodDrinker': return { 次数: n(e.every) };
     case 'hungryWolf': return { 个数: n(e.grab) };
     case 'requiemBlade': return { 秒: n(e.life) };
-    case 'queenBee': case 'fireTrail': return { 秒: n(e.life) };
+    case 'queenBee': case 'rod': case 'fireTrail': return { 秒: n(e.life) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }

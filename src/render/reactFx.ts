@@ -3,6 +3,7 @@
 // way from one to the next. The hero's side: lamp orange, pale blue, straw yellow; no ink line, no cold cyan. No random number is asked for.
 import { boltsNow, FORK } from '../logic/element';
 import { cloudsNow, hopsNow, POP, popsNow, type Cloud } from '../logic/reaction';
+import { chained } from '../logic/elementGear';
 import { game } from '../logic/state';
 import { clamp } from '../logic/util';
 import { onHead } from './clearView';
@@ -73,8 +74,8 @@ export function drawReacts(cam: number): void {
     const [bx, by] = pts[4]; g.globalAlpha = a * on; line([[bx, by], [bx + (b.seed % 2 ? 11 : -11), by + 12], [bx + (b.seed % 2 ? 15 : -15), by + 25]], first ? 2 : 1, THUNDER); // a branch of it
     g.globalAlpha = a * on; line([[x, y], [x, b.y]], first ? 4 : 2, THUNDER);
   }
-  for (const q of hopsNow()) { // a mark on its way: a grain of its colour in a low arc
-    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * (1 - i * 0.22); const s = i ? 3 : 4; px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
+  const wider = chained(); for (const q of hopsNow()) { // (三色 3 件, BACKLOG 266: bigger the later in the row) a mark on its way: a grain of its colour in a low arc
+    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * (1 - i * 0.22); const s = (i ? 3 : 4) + (wider ? Math.min(3, q.n >> 1) : 0); px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
   }
   g.globalAlpha = a;
 }

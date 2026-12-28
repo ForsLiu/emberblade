@@ -19,6 +19,7 @@ import { foe, striking } from './machines';
 import { mergedFrom } from './numMerge';
 import { rangeK } from './pace';
 import { dyeNow, markOf, MARKS, PUT, type Mark } from './reaction';
+import { stormOnWall } from './elementGear';
 import type { SkillKey, SkillSpec } from './data';
 import type { Attacker, Hero, Mon } from './types';
 
@@ -94,6 +95,7 @@ function wave(h: Hero, q: Storm, i: number): void {
   const k = waveMark(i), mark = { k, id: newId() }; shake(5); game.flashT = Math.max(game.flashT, k === 'thunder' ? 0.12 : 0.05); sfx(k === 'ice' ? 'hail' : k === 'thunder' ? 'strike' : 'boom');
   q.on = W.ents.filter((m) => foe(m) && onScreen(m.x)).map((m) => ({ x: m.x, y: m.y, top: m.z + m.h }));
   mergedFrom('storm', () => { for (const m of [...W.ents]) if (foe(m) && onScreen(m.x)) hitTarget(h, m, { ...q.R.hit, status: PUT[k], mark }, h.x, q.k, q.cast); });
+  stormOnWall(k, q.cast); // 天气房 5 件 (BACKLOG 266)
   if (game.choice) strikeSpots((s) => onScreen(s.x), { cast: q.cast, key: q.k });
 }
 

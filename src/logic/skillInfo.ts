@@ -36,6 +36,7 @@ import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { MARKS } from './reaction';
+import { strikeMany } from './elementGear';
 import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
@@ -208,7 +209,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? s.strike?.n ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)

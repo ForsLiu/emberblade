@@ -4,6 +4,7 @@
 import { W, game, save } from '../logic/state';
 import { epicHeld } from '../logic/sets';
 import { crystalNow } from '../logic/crystal';
+import { phaseTurn } from '../logic/elementGear';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { g, px } from './gfx';
 import type { Pix } from './pix';
@@ -11,6 +12,7 @@ import type { Pix } from './pix';
 /** Star gold a shade darker than a light that is on, for what lies next to the lights. */
 const HEAP = '#c08a3a';
 const IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', COPPER = '#c9a24a', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048', OFF = '#2d3f7c', INK = '#10142a', CLOTH = '#cfc8cc';
+const THUNDER_TIP = '#e6d98a';
 /** How long 哑钟 flares when an interrupt lands (s). */
 const FLARE = 0.15;
 
@@ -50,6 +52,23 @@ const LOOKS: Record<string, (t: number) => void> = {
     hang(27, () => { px(-1, -2, 9, 2, NIGHT); px(-1, -2, 9, 1, DULL); px(5, 0, 1, 3, WINE_LT); px(8, 0, 1, 3, WINE); bell(7 + s, 3, lit ? STAR : NIGHT, lit ? '#ffffff' : DULL, lit ? GOLD : INK); });
     lights([[15, -1], [18, -1], [21, -1]]); // last: the staff pointing back, as he runs, the arm lies along it
   },
+  // 三相 (BACKLOG 266): three twigs, one burning, one frozen, one crackling; the one whose turn it is shines, at the third skill all of them
+  threePhase: (t) => {
+    shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); px(22, -1, 6, 2, WOOD); px(23, -3, 3, 2, WOOD_LT); px(25, -5, 3, 2, WOOD_LT); px(23, 1, 3, 2, WOOD_DK); px(25, 3, 3, 2, WOOD_DK);
+    const n = phaseTurn() ?? 0, on = (i: number): boolean => n === i || n === 2, f = Math.floor(t * 10), dim = g.globalAlpha;
+    const twig = (i: number, x: number, y: number, c: string, lt: string, dk: string): void => { const o = on(i); px(x, y - 1, 4, 3, o ? c : dk); if (o) { px(x + 1, y, 2, 1, lt); g.globalAlpha = dim * 0.35; px(x - 1, y - 2, 6, 5, c); g.globalAlpha = dim; } };
+    twig(0, 28, -5, '#ff8a2a', '#ffd36b', '#8a3a1a'); px(31 + (f % 2), -6 + (f % 3 ? 0 : 1), 2, 1, '#ffb347');
+    twig(1, 29, 0, '#bcd7ff', '#ffffff', '#4a6a9c'); px(33, 0, 1, 1, '#eef5ff');
+    twig(2, 28, 4, '#e6d98a', '#ffffff', '#7a6c3a'); if (f % 3) px(31 + (f % 2), 3 + (f % 3), 2, 1, STAR);
+    lights([[15, -1], [18, -1], [21, -1]]);
+  },
+  // 避雷针 (BACKLOG 266): long and thin, all iron, burnt in three places, its tip sharp; a bit of chain trails from the butt
+  rod: () => {
+    px(-3, 0, 35, 1, STONE_DK); px(-3, -1, 33, 1, STONE_LT); px(7, -1, 5, 2, STONE_DK); for (const x of [2, 14, 19]) px(x, -1, 2, 2, '#2a1c18');
+    px(24, -2, 2, 4, STONE_DK); px(32, -1, 3, 1, THUNDER_TIP); px(30, -1, 2, 1, THUNDER_TIP); px(35, -1, 1, 1, STAR);
+    hang(-3, () => { for (let i = 0; i < 3; i++) { px(-1 + (i % 2), 1 + i * 2, 1, 2, i % 2 ? STONE : STONE_LT); } });
+    lights([[21, -1], [26, -1], [28, -1]]);
+  },
 };
 /** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
 function bell(x: number, y: number, c: string, lt: string, dk: string): void { px(x - 2, y, 4, 1, c); px(x - 3, y + 1, 6, 5, c); px(x - 3, y + 1, 1, 5, lt); px(x - 4, y + 6, 8, 2, c); px(x - 4, y + 6, 8, 1, lt); px(x - 3, y + 8, 6, 1, dk); px(x + 1, y + 7, 1, 1, dk); px(x, y + 5, 1, 2, dk); px(x + 1, y + 3, 1, 2, dk); }
@@ -73,4 +92,6 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
   orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD }, head: ['.........cc.', '.......aac.c', '......aabbc.', '.....caabb..', '.....c.cb...', '......ccG...'] },
   flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
+  threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['.....aa..bb.', '.....aa..bb.', '......W.W...', '......WWD.cc', '......WDDDcc', '......WD....'] },
+  rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['..........b.', '.........a..', '........aa..', '.......WD...', '......WG....', '.....WWD....'] },
 };

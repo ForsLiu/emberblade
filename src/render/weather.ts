@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { leapDip } from '../logic/hudDodge';
 import type { RainProj, WallProj } from '../logic/types';
 import { MARK_COL } from './elementOutfit';
+import { threeEdges } from './elementGear';
 import { g, px } from './gfx';
 
 const ICE = MARK_COL.ice, ICE_DK = '#7fa3dc', FROST = '#eef5ff', THUNDER = MARK_COL.thunder, STAR = '#fff6d8', FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b';
@@ -43,6 +44,7 @@ export function drawWallRows(cam: number, from: number, to: number): void {
 export function drawRainFloor(p: RainProj, cam: number): void {
   const R = p.R, a = g.globalAlpha, on = clamp(p.t / 0.15, 0, 1) * clamp((R.time + LICK - p.t) / LICK, 0, 1), rx = (R.wide / 2) * p.big, ry = (R.deep + R.r * R.yScale) * p.big;
   for (const [k, f] of [[1, 0.1], [0.72, 0.13]] as const) { g.globalAlpha = a * f * on * (1 + 0.15 * Math.sin(p.t * 26)); g.fillStyle = LAMP; g.beginPath(); g.ellipse(p.x - cam, p.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = a * on; threeEdges(p.cast, p.x - cam, p.y, rx * 0.95, ry * 0.95, p.t * 0.3); // 三相 (BACKLOG 266)
   for (let i = 0; i < R.n; i++) {
     const q = dropAt(p, i), u = (p.t - q.at) / LICK; if (u < 0 || u >= 1) continue; const x = q.x - cam, r = R.r * p.big;
     g.globalAlpha = a * 0.4 * (1 - u * u); g.fillStyle = '#1c1416'; g.beginPath(); g.ellipse(x, q.y, r * 0.6, r * 0.6 * R.yScale, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = a * (1 - u * u);
