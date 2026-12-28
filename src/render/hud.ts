@@ -43,7 +43,7 @@ import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow, gearRowInfo } from './gearHud';
 import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner';
-import { drawCrystalHud, freeMark } from './mage';
+import { drawCrystalHud, freeMark } from './mage'; import { sandRing, watchDial } from './chronoGear'; import { undoLeft } from '../logic/turnBack';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
@@ -214,7 +214,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k) || (sk.halt && !stillNow() ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || (hero.mp < mp && !undoLeft(k)) || !castable(k)), ag = againShare(k) || undoLeft(k) /* 怀表 3 件 (BACKLOG 268) */ || (sk.halt && !stillNow() ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
   frame(x, y, w, aw ? aw.col : lit || kept || ag || quickFor(k) ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quickFor(k)); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
@@ -229,7 +229,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
   if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); drawShatterCell(x, y, w, CELL * fr); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
   else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
-  if (crystalFree(k)) freeMark(x + w - 4, y + 4); // 水晶 full: this one is on it (BACKLOG 247)
+  if (!cd) sandRing(k, x, y, w, CELL); if (crystalFree(k)) freeMark(x + w - 4, y + 4); // 水晶 full: this one is on it (BACKLOG 247)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
   const cut = cutFlash(k); if (cut) { cx.globalAlpha *= cut; R(x, y, w, CELL, 'rgba(232,164,104,.55)'); frame(x, y, w, '#fff6d8', true); cx.globalAlpha = lit || !heldSlots.now ? 1 : 0.5; } // 备件 (BACKLOG 227)
 }
@@ -263,7 +263,7 @@ function drawBooks(): void {
     if (b.sum <= 0) continue; const k = 1 + 0.5 * clamp(b.sum / Math.max(1, b.m.kind === 'post' || b.m.kind === 'boss' ? b.m.maxHp * 0.1 : b.m.maxHp), 0, 1), size = 8 * k * (game.atime - b.at < 0.08 ? 1.2 : 1);
     const t = TXT.hudBook + ' ' + Math.round(b.sum), w = 8 * k * (1.4 + String(Math.round(b.sum)).length * 0.62), x = clamp(b.m.x - game.camX - view.x0, 24, view.w - 24); let y = view.top + b.m.y - b.m.z - flyLift(b.m) - b.m.h - 14;
     for (let i = 0; i < 6; i++) { const o = put.find((p) => Math.abs(p[0] - x) < (p[2] + w) / 2 && Math.abs(p[1] - y) < 11); if (!o) break; y = o[1] - 11; } put.push([x, y, w]);
-    T(t, x, y, size, '#cdb5ff', 'center', 900, '#231540');
+    T(t, x, y, size, '#cdb5ff', 'center', 900, '#231540'); if (Number.isFinite(b.of)) watchDial(x - w / 2 - 5, y, 1 - b.left / b.of); // 怀表 2 件 (BACKLOG 268)
   }
 }
 export function drawNums(): void {

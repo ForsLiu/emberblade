@@ -10,6 +10,8 @@ import { drawLight } from './clearView';
 import { heldStar, starHigh, starSize } from './mageSets';
 import type { MageMove } from '../logic/mageSets';
 import { faded, pale, paleRing } from './pastFx';
+import { lineIn } from '../logic/portal';
+import { rayOuts, slitOuts } from './chronoGear';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', TIME = '#9b6bff', TIME_LT = '#cdb5ff', DARK = '#140c22', STONE = '#8d8496', GRASS = '#6f7a58';
 /** An ellipse of the floor, outlined. */
@@ -67,11 +69,13 @@ function starBurst(p: StarProj, cam: number): void {
   for (let i = 0; i < 12; i++) { const q = i * 2.4 + p.cast, d = r * 0.9 * Math.sqrt(u) * (0.5 + (i % 4) / 6), up = 30 * u * (1 + (i % 3)) - 80 * u * u; g.globalAlpha = a * (1 - u); px(x + Math.cos(q) * d - 1, p.y + Math.sin(q) * d * 0.4 - Math.max(0, up) - 2, i % 3 ? 3 : 2, i % 3 ? 3 : 2, i % 2 ? GOLD : STAR); }
   g.globalAlpha = a;
 }
+/** What comes out of the other door (钟楼 5 件, BACKLOG 268): as it is now, or was as it split. */
+const viaOf = (p: SlitProj): SlitProj['via'] => (p.split ? p.via : lineIn(p, p.box[1])?.outs);
 /** Where 空间切割 is, on the picture. */
 const slitAt = (p: SlitProj, cam: number): { lo: number; w: number; y: number } => { const b = p.box, x0 = p.x + p.face * b[0] - cam, x1 = p.x + p.face * b[1] - cam; return { lo: Math.round(Math.min(x0, x1)), w: Math.round(Math.abs(x1 - x0)), y: Math.round(p.y - p.z - 22) }; };
 /** 空间切割 before it splits: a hair of 奇术紫 drawn from the hero out, a point of light running along it until the moment comes. */
 export function drawSlit(p: SlitProj, cam: number): void {
-  if (p.split) return; const { lo, w, y } = slitAt(p, cam), a = g.globalAlpha, u = clamp(p.t / 0.06, 0, 1), l = Math.round(w * u); px(p.face > 0 ? lo : lo + w - l, y, l, 1, TIME);
+  if (p.split) return; const { lo, w, y } = slitAt(p, cam), a = g.globalAlpha, u = clamp(p.t / 0.06, 0, 1), l = Math.round(w * u); px(p.face > 0 ? lo : lo + w - l, y, l, 1, TIME); const V = viaOf(p); if (V) slitOuts(V, cam, u, 0);
   if (u >= 1) { const q = Math.round(((p.t - 0.06) / p.L.after) * w); g.globalAlpha = a * 0.9; px((p.face > 0 ? lo + q : lo + w - q) - 5, y, 10, 1, STAR); g.globalAlpha = a; }
 }
 /** How much of the picture above and below the cut slips, px. */
@@ -82,7 +86,7 @@ let sheet: CanvasRenderingContext2D | null = null;
  * down, each less the further from the cut; in the gap, widest in the middle, the night with its stars; a thin violet edge on both sides.
  */
 function cutPaper(p: SlitProj, cam: number): void {
-  const { lo, w, y } = slitAt(p, cam), u = clamp((p.t - p.L.after) / SPLIT, 0, 1), k = Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.22)); if (k <= 0.02) return;
+  const { lo, w, y } = slitAt(p, cam), u = clamp((p.t - p.L.after) / SPLIT, 0, 1), k = Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.22)); if (k <= 0.02) return; if (p.via) slitOuts(p.via, cam, 1, k);
   const a = g.globalAlpha, slip = 3 * k, gape = 3.2 * k, x0 = Math.max(0, lo), x1 = Math.min(buf.width, lo + w), W0 = x1 - x0, top = y - FLAP, off = Math.round(g.getTransform().f || 0); if (W0 < 4 || top + off < 0 || y + FLAP + off > buf.height) return; // `off`: the picture shaken
   const half = (x: number): number => Math.max(0, Math.round(gape * Math.sqrt(Math.max(0, 1 - (2 * (x - lo) / w - 1) ** 2)) + (((x >> 2) * 7) % 3 === 0 ? 0.4 : 0)));
   if (!sheet) { const c = document.createElement('canvas'); c.width = buf.width; c.height = FLAP * 2; sheet = frameCtx(c, false); }
@@ -108,9 +112,10 @@ export function drawRay(cam: number): void {
   const beam = (x: number, y: number, face: number, l: number, end: number, w: number, col: string): void => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x + face * 27 - cam, y - 20); g.lineTo(x + face * l - cam, end - 5); g.stroke(); };
   for (const q of trail) { g.globalAlpha = a * 0.3 * (1 - (now - q.at) / TRAIL); beam(q.x, q.y, q.face, q.l, q.y, 2, GOLD); } g.globalAlpha = a;
   if (!h || !m || h.mt < m.from - 0.03 || h.mt > m.to + 0.03) return;
-  const l = m.box[1], last = trail.at(-1); if (!last || now - last.at > 0.03) trail.push({ x: h.x, y: h.y, face: h.face, l, at: now });
+  const via = lineIn(h, m.box[1]), l = m.box[1], last = trail.at(-1); /* 钟楼 5 件 (BACKLOG 268) */ if (!last || now - last.at > 0.03) trail.push({ x: h.x, y: h.y, face: h.face, l, at: now });
   const end = trail.find((q) => now - q.at < 0.12)?.y ?? h.y, big = bigOf(h), fl = Math.floor(now * 30) % 2; // the end follows a moment later
   drawLight(h.mt - m.from, () => {
+  if (via) rayOuts(via.outs, cam, 8 * big);
   g.globalAlpha = a * 0.25; beam(h.x, h.y, h.face, l, end, (10 + fl * 2) * big, GOLD); g.globalAlpha = a; beam(h.x, h.y, h.face, l, end, 6 * big, GOLD); beam(h.x, h.y, h.face, l, end, (2 + fl) * big, '#ffffff');
   const x = Math.round(h.x + h.face * l - cam), y = Math.round(end - 4); g.globalAlpha = a * 0.6; px(x - 8, y + 2, 16, 3, GOLD); g.globalAlpha = a; px(x - 4, y - 3, 8, 6, STAR); px(x - 2, y - 5 - fl, 4, 10, '#ffffff');
   const bx = Math.round(h.x + h.face * 27 - cam), by = Math.round(h.y - 20); px(bx - 4, by - 4, 8, 8, GOLD); px(bx - 3, by - 3, 6, 6, '#ffffff');

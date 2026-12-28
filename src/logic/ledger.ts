@@ -16,13 +16,14 @@ import type { Box, HaltSpec, MoveSpec, Way } from './data';
 import type { DmgTerms } from './damage';
 import { stands, stillBook, stillNow, stillBooks } from './still';
 import { corridorBursts } from './corridor';
+import { haltAs } from './chronoGear';
 import type { Hero, Mon } from './types';
 
 const TIME = '#9b6bff', STAR = '#fff6d8';
 type Entry = { key: string; v: number; way: Exclude<Way, 'cost'>; terms?: DmgTerms; row?: string };
 /** `stop`: s it still stands still; `left`: s until it is settled; `sum`: what is in it; `at`: game time of the last entry (the drawing). */
-export interface Book { m: Mon; K: Pick<HaltSpec, 'more' | 'cap' | 'hit'>; cast: number; stop: number; left: number; sum: number; at: number; rows: Entry[] }
-export const bookFor = (m: Mon, K: Book['K'], cast: number, stop = 0, left = Infinity): Book => ({ m, K, cast, stop, left, sum: 0, at: -Infinity, rows: [] });
+export interface Book { m: Mon; K: Pick<HaltSpec, 'more' | 'cap' | 'hit'>; cast: number; stop: number; left: number; /** s it was opened for */ of: number; sum: number; at: number; rows: Entry[] }
+export const bookFor = (m: Mon, K: Book['K'], cast: number, stop = 0, left = Infinity): Book => ({ m, K, cast, stop, left, of: left, sum: 0, at: -Infinity, rows: [] });
 const S = { books: new Map<Mon, Book>(), beat: 0, last: -Infinity, /** when they were opened */ open: -Infinity };
 
 /** A new run or room, 一键复位, a fall, another branch or class: void, everybody goes on. */
@@ -42,13 +43,13 @@ export const settledAt = (): number => S.last;
 
 /** Each step of 时停: at `t`, everybody in front. */
 export function haltMove(e: Hero, d: MoveSpec, t: number): void {
-  const K = d.halt; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); S.open = game.atime; const box = K.box as Box, lo = e.x + (e.face > 0 ? box[0] : -box[1]); dbgPush(lo, lo + box[1] - box[0], e.y, box[2], box[3], box[4], 0, 0.16);
+  if (!d.halt || t < d.halt.t || e.hitDone.has(-1)) return; const K = haltAs(d.halt); e.hitDone.add(-1); S.open = game.atime; const box = K.box as Box, lo = e.x + (e.face > 0 ? box[0] : -box[1]); dbgPush(lo, lo + box[1] - box[0], e.y, box[2], box[3], box[4], 0, 0.16);
   sfx('halt'); shake(2); S.beat = 0; for (let i = 0; i < 10; i++) burst(e.x + e.face * (box[0] + (box[1] - box[0]) * (i / 9)), e.y, 4 + (i % 3) * 14, 1, TIME, 24, 0.5, 2);
   for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && boxHit(e, box, m)) { const r = tierOf(m); S.books.set(m, bookFor(m, K, e.cast, r === 'boss' ? 0 : r === 'elite' ? K.stop * K.elite : K.stop, K.book)); }
 }
 /** 时空回廊 (BACKLOG 265): a book on `m` though it goes on moving. False: none can be, or there is one. */
 export function openBook(h: Hero, m: Mon): boolean {
-  const K = skillSpec('halt')?.halt; if (!K || S.books.has(m) || m.dead || m.remove || m.state === 'spawn' || inert(m.kind)) return false;
+  const K0 = skillSpec('halt')?.halt, K = K0 && haltAs(K0); if (!K || S.books.has(m) || m.dead || m.remove || m.state === 'spawn' || inert(m.kind)) return false;
   if (!S.books.size) S.beat = 0; S.open = game.atime; S.books.set(m, bookFor(m, K, h.cast, 0, K.book)); sfx('tick'); burst(m.x, m.y, m.z + m.h * 0.55, 10, TIME, 100, 0.4, 2); return true;
 }
 /** The hero's side takes `v` off `m`: true, it is in the book instead. */
@@ -87,5 +88,5 @@ function pay(h: Hero): void { const l = settleAll(h, S.books, { src: 'halt', und
 /** How far the book open longest has come, 0 to 1, with s left and the sum of them all (the HUD); null: none. */
 export function ledgerNow(): { left: number; k: number; sum: number } | null {
   const W0 = stillNow(); if (W0) return { left: W0.left, k: 1 - W0.left / W0.of, sum: Math.round(stillBooks().reduce((n, b) => n + b.sum, 0)) };
-  const l = booksNow(); if (!l.length) return null; const left = Math.max(0, Math.min(...l.map((b) => b.left))), of = skillSpec('halt')?.halt?.book ?? 1; return { left, k: 1 - left / of, sum: Math.round(l.reduce((n, b) => n + b.sum, 0)) };
+  const l = booksNow(); if (!l.length) return null; const left = Math.max(0, Math.min(...l.map((b) => b.left))), of = Math.max(...l.map((b) => b.of)); return { left, k: 1 - left / of, sum: Math.round(l.reduce((n, b) => n + b.sum, 0)) };
 }

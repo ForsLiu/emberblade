@@ -47,6 +47,10 @@ export function setVars(id: string, c: number): Vars {
     case 'threeColors.2': return { 个数: n(b.more) };
     case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
     case 'covenant.2': return { 百分比: pct(n(b.hold) * W.D.skills.salamander.spirit!.hold), 数字: pct(n(b.hold) * W.D.skills.stoneGolem.spirit!.hold) };
+    case 'belfry.3': return { 百分比: pct(n(obj(b.self).mult)) };
+    case 'belfry.5': return { 百分比: pct(n(obj(b.split).mult)) };
+    case 'pocketWatch.2': return { 秒: n(obj(b.book).time), 百分比: pct(n(obj(b.book).more)) };
+    case 'pocketWatch.3': return { 秒: n(obj(b.undo).within) };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -65,6 +69,8 @@ export function epicVars(fx: string): Vars {
     case 'requiemBlade': return { 秒: n(e.life) };
     case 'queenBee': case 'rod': case 'fireTrail': return { 秒: n(e.life) };
     case 'guideLamp': return { 次数: n(e.every), 半血次数: n(e.low), 百分比: pct(n(e.heal)) };
+    case 'hourglass': return { 百分比: pct(1 - n(e.cd)) };
+    case 'seashell': return { 倍数: n(e.mult) };
     case 'swordCase': return { 个数: n(e.awake) };
     default: return {};
   }
@@ -110,11 +116,11 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
  * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
  * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
  */
+const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.skill); // 怀表 3 件 is 逆转's (BACKLOG 268)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {
-    if (setSpec(id)!.skill !== k) continue;
-    const on = setOn(id); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
+    const on = [5, 3, 2].find((c) => c <= setOn(id) && hangsOn(id, c) === k && setSpec(id)!.bonus[String(c) as '2']); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
   }
   const fx = epicNow(), e = fx ? epicSpec(fx) : null, wb = save.bag[save.worn.weapon];
   if (fx && e?.skills?.includes(k) && wb) out.push(fill(TXT.gear.skillEpic, { 装备名: W.D.equipment[wb.id].name, 效果: epicEffect(fx) }));

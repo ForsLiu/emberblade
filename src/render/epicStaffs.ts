@@ -5,6 +5,7 @@ import { W, game, save } from '../logic/state';
 import { epicHeld } from '../logic/sets';
 import { crystalNow } from '../logic/crystal';
 import { phaseTurn } from '../logic/elementGear';
+import { glassNow } from '../logic/chronoGear';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { g, px } from './gfx';
 import type { Pix } from './pix';
@@ -12,7 +13,7 @@ import type { Pix } from './pix';
 /** Star gold a shade darker than a light that is on, for what lies next to the lights. */
 const HEAP = '#c08a3a';
 const IVORY = '#efe3c8', IVORY_DK = '#bdb4a0', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#9494a4', COPPER = '#c9a24a', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048', OFF = '#2d3f7c', INK = '#10142a', CLOTH = '#cfc8cc';
-const THUNDER_TIP = '#e6d98a';
+const THUNDER_TIP = '#e6d98a', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a';
 /** How long 哑钟 flares when an interrupt lands (s). */
 const FLARE = 0.15;
 
@@ -84,7 +85,24 @@ const LOOKS: Record<string, (t: number) => void> = {
     hang(29, () => { px(0, 1, 1, 3, STONE_LT); const x = s; g.globalAlpha = a * 0.22; px(x - 6, 3, 13, 12, IVORY); g.globalAlpha = a; px(x - 3, 4, 7, 1, WOOD_DK); px(x - 4, 5, 9, 1, WOOD_LT); px(x - 4, 6, 1, 7, WOOD); px(x + 4, 6, 1, 7, WOOD_DK); px(x - 3, 6, 7, 7, '#5a4a30'); px(x - 4, 13, 9, 1, WOOD_LT); px(x - 2, 14, 5, 1, WOOD_DK); px(x - 3, 8 - f, 2, 2, IVORY); px(x + 2, 8 - f, 2, 2, IVORY); px(x - 1, 8, 3, 4, IVORY); px(x, 9, 2, 2, '#ffffff'); });
     lights([[12, -1], [14, -1], [26, -4]]);
   },
+  // 倒悬沙漏 (BACKLOG 268): an hourglass set in its head, the sand running up, along the staff; rings of a scale down the wood; while a skill is free it is all light
+  hourglass: (t) => {
+    shaft('#4a3a7c', '#6b55a8', '#2c2150', BRASS_DK); for (const x of [1, 4, 14, 17, 20]) { px(x, -1, 1, 2, BRASS); } px(21, -5, 2, 10, BRASS_DK); px(21, -5, 1, 10, BRASS); px(33, -5, 2, 10, BRASS); px(34, -5, 1, 10, BRASS_DK);
+    const N = glassNow(), on = !!N && N.left > 0, a = g.globalAlpha; for (let i = 0; i < 10; i++) { const r = Math.max(1, Math.round(Math.abs(i - 4.5) * 0.85)); g.globalAlpha = a * 0.75; px(23 + i, -r, 1, r * 2, on ? '#cdb5ff' : '#9b6bff'); } g.globalAlpha = a;
+    px(29, -2, 1, 4, IVORY); px(30, -3, 3, 6, IVORY); px(31, -3, 1, 6, on ? GOLD : '#d8ccb0'); px(23, -2, 1, 4, IVORY); for (let i = 0; i < 3; i++) px(24 + ((t * (on ? 16 : 7) + i * 2) % 6), i === 1 ? 0 : -1, 1, 1, on ? STAR : IVORY); // up: away from the hand
+    lights([[7, -4], [10, -4], [13, -4]]);
+  },
+  // 回音 (BACKLOG 268): a sea shell wound round and round, its mouth violet; a paler one a step behind it as it goes
+  seashell: (t) => {
+    shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); const a = g.globalAlpha, full = !!crystalNow()?.full; if (W.hero?.state === 'move') { g.globalAlpha = a * 0.35; shellAt(23, 4, t, false); g.globalAlpha = a; } shellAt(26, 0, t, full);
+    lights([[15, -1], [18, -1], [21, -1]]);
+  },
 };
+/** The shell from `x` on: whorls winding up to a point, the dark seam between two running aslant; its mouth, wider than the shell, open to one side. */
+function shellAt(x: number, y: number, t: number, lit: boolean): void {
+  const SEAM = '#7d6f5c'; for (let i = 0; i < 15; i++) { const r = Math.max(1, Math.round(6 - i * 0.38)); for (let v = -r; v < r; v++) { const seam = (i * 2 + v + 12) % 8; px(x + i, y + v, 1, 1, seam === 0 ? SEAM : seam === 1 || v > r - 3 ? IVORY_DK : IVORY); } } px(x + 15, y - 1, 1, 1, IVORY);
+  for (const [d, h, w] of [[-3, 5, 3], [-2, 5, 6], [0, 5, 8], [2, 5, 9], [4, 5, 8], [6, 5, 5]] as const) { px(x + d, y + h - 2, 2, w, IVORY_DK); px(x + d, y + h - 1, 2, w - 2, '#5b3f9e'); if (w > 5) px(x + d, y + h, 2, w - 4, lit || Math.sin(t * 3) > 0.3 ? '#cdb5ff' : '#9b6bff'); } if (lit) px(x + 1, y + 6, 2, 3, STAR);
+}
 /** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
 function bell(x: number, y: number, c: string, lt: string, dk: string): void { px(x - 2, y, 4, 1, c); px(x - 3, y + 1, 6, 5, c); px(x - 3, y + 1, 1, 5, lt); px(x - 4, y + 6, 8, 2, c); px(x - 4, y + 6, 8, 1, lt); px(x - 3, y + 8, 6, 1, dk); px(x + 1, y + 7, 1, 1, dk); px(x, y + 5, 1, 2, dk); px(x + 1, y + 3, 1, 2, dk); }
 /** A little stone, `r` px round, turned by `a`: its pits go by. */
@@ -111,4 +129,6 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },
   chorusOrb: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: STONE_LT, a: '#3fcf6e', b: '#1f6b3c', c: GOLD }, head: ['.......GG...', '......aaaG..', '.....aabaaG.', '.....abcabG.', '.....aabab..', '......Gaa...'] },
   guideLamp: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: '#c9b37a', a: IVORY, b: GOLD, c: WOOD_DK }, head: ['.....WWW....', '....WD.DW...', '....W...c...', '....WG.ccc..', '.....W.aba..', '.....WDccc..'] },
+  hourglass: { col: { W: '#6b55a8', D: '#4a3a7c', C: BRASS_DK, G: BRASS, a: '#9b6bff', b: IVORY, c: BRASS }, head: ['.......cccc.', '.......bbba.', '........ba..', '.......aba..', '......abba..', '......cccc..'] },
+  seashell: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: IVORY, b: IVORY_DK, c: '#9b6bff' }, head: ['..........a.', '........aab.', '.......abaa.', '......abaab.', '......aaabcc', '......Gabccc'] },
 };

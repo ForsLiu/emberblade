@@ -43,6 +43,8 @@ const pays = (k: string): boolean => { const s = isSkillKey(k) ? skillSpec(k) : 
 export const crystalFree = (k: string): boolean => isFull() && pays(k);
 /** Skill `k` goes out now, as cast `cast`: a full crystal goes dark for it. */
 export function crystalSpend(k: string, cast: number): void { if (!crystalFree(k)) return; S.lit = 0; S.quick = cast; branchTally.freeCasts++; }
+/** A full crystal paid for cast `cast` (回音, BACKLOG 268). */
+export const quickened = (cast: number): boolean => !!mage() && S.quick === cast;
 /** How long what comes before `key` strikes takes, × this: under way, as it set out; else as it would now. */
 export function crystalCast(key: string | null | undefined): number {
   const C = mage()?.crystal, h = W.hero; if (!C || !key || !h) return 1;

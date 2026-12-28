@@ -12,11 +12,13 @@ import { branchTally } from './stats';
 import { driftOn } from './drift';
 import type { Box, HitSpec, MoveSpec, PastCore } from './data';
 import { corridorNow } from './corridor';
+import { doorLine, selfK, shellCast, shellDone, shellK, shellLeaves } from './chronoGear';
+import type { MageMove } from './mageSets';
 import type { BallProj, DartProj, Hero, PitProj, SlitProj, StarProj } from './types';
 
 type Thrown = StarProj | PitProj | SlitProj | BallProj | DartProj;
 /** One who was: move `key` of cast `cast` from (`x`, `y`); `fire`: game time he does the first of it, `mt0` s into the move then; `last`: the last of it; `deeds`: what is still to do. */
-export interface Past { /** how hard his blows are, × the hero's own */ k: number; /** He came of no skill: he throws a 大飞弹 (时空回廊, BACKLOG 265) */ lone?: true; /** he has begun */ begun?: true; key: string; move: MoveSpec; cast: number; x: number; y: number; z: number; face: number; born: number; /** s from his skill to his turn: sooner in a 时差 (BACKLOG 261) */ wait: number; fire: number; mt0: number; last: number; deeds: { at: number; y: number; run: (q: Past) => void }[] }
+export interface Past { /** how hard his blows are, × the hero's own */ k: number; /** 回音 has him twice as hard (BACKLOG 268; the drawing) */ loud?: true; /** He came of no skill: he throws a 大飞弹 (时空回廊, BACKLOG 265) */ lone?: true; /** he has begun */ begun?: true; key: string; move: MoveSpec; cast: number; x: number; y: number; z: number; face: number; born: number; /** s from his skill to his turn: sooner in a 时差 (BACKLOG 261) */ wait: number; fire: number; mt0: number; last: number; deeds: { at: number; y: number; run: (q: Past) => void }[] }
 const S = { all: [] as Past[] };
 /** How long he is still seen after the last of it, s (the drawing). */
 export const FADE = 0.45;
@@ -27,11 +29,13 @@ export const pastName = (): string => W.D.branches.chrono.passives[0];
 /** A blow of his: on a boss it is no more than its number (and a 重击 a 重击), or he would never let it begin a move. */
 export const byPast = (key: string): boolean => key === pastName() && !!pastCore();
 /** Skill `k` leaves one behind now. */
-export const leavesPast = (k: string | null | undefined): boolean => !!k && !!pastCore() && (!!skillSpec(k as never)?.past || !!corridorNow()?.also.includes(k));
+export const leavesPast = (k: string | null | undefined): boolean => !!k && !!pastCore() && (!!skillSpec(k as never)?.past || !!corridorNow()?.also.includes(k) || shellLeaves(k));
 /** How much sooner he comes in a 时差 (BACKLOG 261), ×. */
 export const pastSooner = (): number => { const C = pastCore(), D = driftOn(); return C && D ? Math.min(1, D.past / C.after) : 1; };
 /** How hard the blows of those of cast `cast` are, or would be, × the hero's own. */
-export const pastK = (cast: number): number => S.all.find((q) => !q.lone && q.cast === cast)?.k ?? corridorNow()?.mult ?? pastCore()?.mult ?? 1;
+export const pastK = (cast: number): number => S.all.find((q) => !q.lone && q.cast === cast)?.k ?? pastBase() * shellK(cast);
+/** How hard any of them strikes now, × the hero's own: 时空回廊's or the branch's, or 钟楼 3 件's (the passive's info too). */
+export const pastBase = (): number => { const N = corridorNow(), C = pastCore(); return N ? selfK(N.mult, true) : C ? selfK(C.mult, false) : 1; };
 /** A new run or room, 一键复位, a fall, another branch or class. */
 export function resetPast(): void { S.all = []; }
 export const pastsNow = (): readonly Past[] => S.all;
@@ -41,7 +45,7 @@ export const pastsWait = (): { left: number; of: number }[] => { const C = pastC
 /** The hero's skill has just done something: the one of that cast (in 时空回廊 three, one after another: BACKLOG 265) will do `run` when his time comes. */
 function later(h: Hero, run: (q: Past) => void): void {
   const C = pastCore(); if (!C || !leavesPast(h.mkey) || !h.move) return; let l = S.all.filter((o) => !o.lone && o.cast === h.cast); const move = h.move;
-  if (!l.length) { const k = pastK(h.cast), soon = pastSooner(); l = (corridorNow()?.after ?? [C.after]).map((s): Past => ({ k, key: h.mkey!, move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, wait: s * soon, fire: game.atime + s * soon, mt0: h.mt, last: 0, deeds: [] })); S.all.push(...l); }
+  if (!l.length) { const k = pastK(h.cast), soon = pastSooner(), loud = shellCast(h.cast) ? { loud: true as const } : {}; l = (corridorNow()?.after ?? [C.after]).map((s): Past => ({ k, key: h.mkey!, move, cast: h.cast, x: h.x, y: h.y, z: h.z, face: h.face, born: game.atime, wait: s * soon, fire: game.atime + s * soon, mt0: h.mt, last: 0, deeds: [], ...loud })); S.all.push(...l); if (loud.loud) shellDone(); }
   for (const q of l) { q.last = game.atime + q.wait; q.deeds.push({ at: q.last, y: h.y, run }); }
 }
 /** One who came of no skill stands at (`x`, `y`): `wait` s from now he does move `move`, from `mt0` s into it on, `run` at that moment. */
@@ -53,9 +57,9 @@ export const pastDoes = later;
 const weaker = <T extends HitSpec>(s: T, k: number): T => ({ ...s, mult: (s.mult ?? 1) * k, stop: 0 });
 /** 气浪 or one strike of 扫光 went out (logic/hero.ts moveStep). */
 export function pastHit(h: Hero, hit: HitSpec & { box: Box }): void {
-  if (!leavesPast(h.mkey)) return; const spec = weaker(hit, pastK(h.cast)), b = hit.box;
+  if (!leavesPast(h.mkey)) return; const spec = weaker(hit, pastK(h.cast)), b = hit.box, ray = !!h.move?.moveY && !!h.move.multi && !(h.move as MageMove).sweep;
   later(h, (q) => {
-    const now = W.hero; if (!now) return; const lo = q.x + (q.face > 0 ? b[0] : -b[1]); dbgPush(lo, lo + b[1] - b[0], q.y, b[2], q.z + b[3], q.z + b[4], 0, 0.1);
+    const now = W.hero; if (!now) return; if (ray) doorLine(q, b, spec, (m, s, from) => byHim(() => hitTarget(now, m, s, from, pastName(), q.cast))); /* 钟楼 5 件 (BACKLOG 268) */ const lo = q.x + (q.face > 0 ? b[0] : -b[1]); dbgPush(lo, lo + b[1] - b[0], q.y, b[2], q.z + b[3], q.z + b[4], 0, 0.1);
     for (const m of W.ents) if (!m.dead && !m.remove && boxHit(q, b, m)) byHim(() => hitTarget(now, m, spec, q.x, pastName(), q.cast));
   });
 }

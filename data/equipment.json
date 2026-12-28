@@ -451,5 +451,15 @@
   {"name": "音叉的叉坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "tuningFork", "branch": "summon", "affix": {"fai": 10}, "desc": "敲一下，隔着三间屋子的精灵都抬头。"},
   {"name": "音叉的嗡鸣戒", "slot": "ring", "lv": 40, "tier": 3, "set": "tuningFork", "branch": "summon", "ring": "range", "affix": {"fai": 10}, "desc": "敲一下，隔着三间屋子的精灵都抬头。"},
   {"name": "共鸣宝珠", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "chorusOrb", "branch": "summon", "affix": {"int": 20, "fai": 10}, "desc": "里头有回声。你喊一声，它应一群。"},
-  {"name": "引路灯", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "guideLamp", "branch": "summon", "affix": {"int": 24}, "desc": "提着它，光精灵就不会迷路。"}
+  {"name": "引路灯", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "guideLamp", "branch": "summon", "affix": {"int": 24}, "desc": "提着它，光精灵就不会迷路。"},
+  {"name": "钟楼的齿纹长袍", "slot": "top", "lv": 40, "tier": 3, "set": "belfry", "branch": "chrono", "affix": {"int": 14}, "desc": "钟楼看门人穿的。那口钟早就不准了。"},
+  {"name": "钟楼的扫灰裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "belfry", "branch": "chrono", "affix": {"int": 14}, "desc": "钟楼看门人穿的。那口钟早就不准了。"},
+  {"name": "钟楼的守夜帽", "slot": "head", "lv": 40, "tier": 3, "set": "belfry", "branch": "chrono", "affix": {"int": 14}, "desc": "钟楼看门人穿的。那口钟早就不准了。"},
+  {"name": "钟楼的软底鞋", "slot": "shoes", "lv": 40, "tier": 3, "set": "belfry", "branch": "chrono", "affix": {"int": 14}, "desc": "钟楼看门人穿的。那口钟早就不准了。"},
+  {"name": "钟楼的拨针手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "belfry", "branch": "chrono", "affix": {"int": 14}, "desc": "钟楼看门人穿的。那口钟早就不准了。"},
+  {"name": "怀表的链镯", "slot": "bracelet", "lv": 40, "tier": 3, "set": "pocketWatch", "branch": "chrono", "affix": {"cspd": 0.01}, "desc": "停在十二年前的冬至夜，再没走过。"},
+  {"name": "怀表的停针坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "pocketWatch", "branch": "chrono", "affix": {"cspd": 0.01}, "desc": "停在十二年前的冬至夜，再没走过。"},
+  {"name": "怀表的发条戒", "slot": "ring", "lv": 40, "tier": 3, "set": "pocketWatch", "branch": "chrono", "ring": "cdr", "affix": {"cspd": 0.01}, "desc": "停在十二年前的冬至夜，再没走过。"},
+  {"name": "倒悬沙漏", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "hourglass", "branch": "chrono", "affix": {"int": 20, "cspd": 0.05}, "desc": "砂子往上走，时候往回走。"},
+  {"name": "回音", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "seashell", "branch": "chrono", "affix": {"int": 24}, "desc": "说出口的话，过两秒再听一遍。"}
 ]

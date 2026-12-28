@@ -10,6 +10,7 @@ import { hitTarget } from './combat';
 import { strikable } from './props';
 import { striking } from './machines';
 import { corridorOpens } from './corridor';
+import { splitDone, splitNow } from './chronoGear';
 import type { MoveSpec, PortalSpec } from './data';
 import type { BackProj, BallProj, BoltProj, DartProj, Hero, Mon } from './types';
 
@@ -61,6 +62,24 @@ export function goesThrough(p: BallProj | DartProj | BoltProj, x0: number): bool
   if (m && Math.hypot(m.x - o.x, m.y - o.y) >= Math.hypot(m.x - p.x, m.y - p.y)) return false;
   p.ported = true; const dx = o.x - q.x; p.x += dx; p.y = clamp(p.y + o.y - q.y, ROOM.top, ROOM.bot); if (p.k !== 'bolt') p.x0 += dx; else { p.was = []; p.t = 0; } puff(q, o); return true;
 }
+
+/** 钟楼 5 件 (BACKLOG 268): what has just come out of the far door is two, one going up the room and one down it, each × `mult`. */
+export function splitOut(p: BallProj | DartProj | BoltProj): void {
+  const K = splitNow(); if (!K || p.dead) return; splitDone(); const less = <T extends { mult?: number }>(s: T): T => ({ ...s, mult: (s.mult ?? 1) * K.mult });
+  const y = (d: number): number => clamp(p.y + d * K.gap, ROOM.top, ROOM.bot), up = y(-1), down = y(1);
+  if (p.k === 'ball') { p.B = { ...p.B, blast: less(p.B.blast) }; const v = p.B.speed * K.slant; W.projs.push({ ...p, y: down, vy: v, half: 1 }); Object.assign(p, { y: up, vy: -v, half: -1 }); }
+  else if (p.k === 'dart') { p.D = less(p.D); const v = p.D.speed * K.slant; W.projs.push({ ...p, y: down, vy: p.vy + v, half: 1, hit: new Set(p.hit) }); Object.assign(p, { y: up, vy: p.vy - v, half: -1 }); }
+  else { p.h = less(p.h); const v = Math.atan(K.slant * 3) /* it bends back to whom it is after */, s = Math.sign(Math.cos(p.dir)) || 1; W.projs.push({ ...p, y: down, dir: p.dir + s * v, half: 1, was: [] }); Object.assign(p, { y: up, dir: p.dir - s * v, half: -1 }); }
+}
+/** One of the two a line comes out of the far door as: from (`x`, `y`) `l` px on, `slant` px across the room for each. */
+export interface Out { x: number; y: number; z: number; face: number; l: number; slant: number }
+/** A line from `q` that reaches `reach` px (扫光, 空间切割) with 钟楼 5 件: the door he stands in or the first in its way, and the two that come out of the other as well, with what was left of it there (itself it goes on to its end). Null: no door, no set. */
+export function lineIn(q: { x: number; y: number; z: number; face: number }, reach: number): { doors: [Door, Door]; outs: Out[] } | null {
+  const K = splitNow(); if (!K || S.left <= 0 || q.z >= S.K!.top) return null; const d = S.doors.find((o) => Math.abs(o.x - q.x) <= S.K!.half && deep(o, q.y)) /* he stands in it */ ?? inWay(q.x, q.x + q.face * reach, q.y); if (!d) return null;
+  const o = other(d), l = Math.abs(d.x - q.x), y = clamp(o.y + q.y - d.y, ROOM.top, ROOM.bot); return { doors: [d, o], outs: [-1, 1].map((s) => ({ x: o.x, y, z: q.z, face: q.face, l: reach - l, slant: s * K.slant })) };
+}
+/** Something has gone through both of `l`: they bulge; a line that stays, once in a while. */
+export function doorsBulge(l: readonly Door[]): void { if (l.some((q) => game.atime - q.puff > 0.3)) puff(...l); }
 
 /** The door that takes what an enemy sent from `x0` to `x1` in row `y` (`r` px round), or null (the shot stops there; the aim line: render/warnings.ts). */
 export const doorOn = (x0: number, x1: number, y: number, r = 0): number | null => inWay(x0, x1, y, r)?.x ?? null;

@@ -3,6 +3,7 @@ import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
 import type { AmmoId, AttackData, BlastSpec, BoltSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PortalSpec, BallSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
 import type { Lane } from './zones';
+import type { Out } from './portal';
 import type { FxTable } from './afflict';
 
 export interface Pos { x: number; y: number; z: number }
@@ -189,7 +190,7 @@ export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number;
 /** One of 迫击炮's shells (BACKLOG 214, logic/barrage.ts), the `i`th: out of the tube at (x0, y0), down on (x, y) after `T` s. 天降重装's too (BACKLOG 218): `drop`, a bomb of 地毯轰炸, straight down out of the sky (`big` the last); `at`: the shoulder gun's, over in an arc from `z0` px up at whoever it was sent after. */
 export interface MortarProj { isProj: true; k: 'mortar'; x: number; y: number; x0: number; y0: number; face: number; i: number; t: number; T: number; B: BlastSpec; cast: number; src: string; big: number; dead?: boolean; drop?: 'small' | 'big'; at?: Mon; z0?: number; /** 炮匠 3 件's (BACKLOG 221): hopping on in a low arc */ skip?: true }
 /** One of the 魔法师's 飞弹 (BACKLOG 247, logic/mage.ts): on its way `dir` (radians on the floor) after `aim`; `from`: where it set out, until its first step; `was`: where it has been, for its tail; `big`: 大飞弹. */
-export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** been through a 传送门 (BACKLOG 261) */ ported?: true; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; /** a 旧我's (时空回廊, BACKLOG 265) */ past?: true; was: [number, number, number][]; dead?: boolean }
+export interface BoltProj { isProj: true; k: 'bolt'; x: number; y: number; z: number; dir: number; from?: number; aim: Mon | null; t: number; h: BoltSpec; src: string; cast: number; big: boolean; /** been through a 传送门 (BACKLOG 261) */ ported?: true; /** one of the two 钟楼 5 件 has made of it: the one up the room or down it (BACKLOG 268) */ half?: -1 | 1; /** 元素师's colour (BACKLOG 252) */ mark?: 'fire' | 'ice' | 'thunder' | null; /** a 旧我's (时空回廊, BACKLOG 265) */ past?: true; was: [number, number, number][]; dead?: boolean }
 /** What the three of logic/arcane.ts have in common (BACKLOG 249). */
 interface Arcane { isProj: true; x: number; y: number; face: number; t: number; src: string; cast: number; big: number; dead?: boolean; /** 旧我's (BACKLOG 254, logic/past.ts) */ past?: true }
 /** 引星's, down `T` s after it was called. */
@@ -197,11 +198,11 @@ export interface StarProj extends Arcane { k: 'star'; T: number; S: StarSpec; /*
 /** 引力井: thrown from (`x0`, `y0`); `n` small blows so far. */
 export interface PitProj extends Arcane { k: 'pit'; x0: number; y0: number; n: number; P: PitSpec }
 /** 空间切割: along `box` in front of where the hero stood; `split`: it has gone off. */
-export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean }
+export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: SlitSpec; split: boolean; /** Through a 传送门 (钟楼 5 件, BACKLOG 268): the two out of the other door. */ via?: Out[] }
 /** 火球 (BACKLOG 250, logic/element.ts): from `x0` on along its row; `out`: s since it went off (the floor is scorched a while), null before. */
-export interface BallProj extends Arcane { k: 'ball'; ported?: true; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
+export interface BallProj extends Arcane { k: 'ball'; ported?: true; half?: -1 | 1; vy?: number; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
 /** One of 冰锥's: `vy` px/s across the room; `hit`: whom it has gone through. */
-export interface DartProj extends Arcane { k: 'dart'; ported?: true; /** a piece of 天气房's wall (BACKLOG 266): 跟出来的伤害 under this name */ extra?: string; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
+export interface DartProj extends Arcane { k: 'dart'; ported?: true; half?: -1 | 1; /** a piece of 天气房's wall (BACKLOG 266): 跟出来的伤害 under this name */ extra?: string; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
 /** 冰墙 (BACKLOG 259, logic/weather.ts), its middle at `x`; `n`: how often it has chilled; `seen`: where each small monster stood last, and on which side of it; `rang`: when and on which row it last stopped something (the drawing). */
 export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; seen: Map<Mon, { x: number; side: number }>; rang?: { at: number; y: number } }
 /** 火雨: its middle; `n` of them are down. */

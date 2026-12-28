@@ -18,5 +18,7 @@
   "threePhase":   { "every": 3 },
   "rod":          { "life": 6, "gap": 0.4, "hit": { "mult": 0.9, "stop": 0, "flash": 0.03, "light": true } },
   "chorusOrb":    { "wide": 2, "r": 40, "yScale": 0.35, "top": 60, "hit": { "mult": 1, "stop": 0, "flash": 0.04, "light": true } },
-  "guideLamp":    { "every": 15, "low": 8, "under": 0.5, "gap": 0.4, "heal": 0.04 }
+  "guideLamp":    { "every": 15, "low": 8, "under": 0.5, "gap": 0.4, "heal": 0.04 },
+  "hourglass":    { "skills": ["turnBack"], "cd": 0.7, "within": 6 },
+  "seashell":     { "mult": 2 }
 }

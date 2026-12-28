@@ -11,7 +11,7 @@ import { blast } from './blast';
 import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { bigOf } from './pace';
-import { goesThrough } from './portal';
+import { goesThrough, splitOut } from './portal';
 import { pastThrow } from './past';
 import { dealt } from './arcane';
 import { extraHit } from './extraHit';
@@ -65,9 +65,9 @@ const spent = (p: BallProj | DartProj, range: number): boolean => Math.abs(p.x -
 /** 火球, slow along its row: it goes off on the first it meets, or where its way ends; then only the scorched floor is left. */
 export function updateBall(p: BallProj, dt: number): void {
   if (p.out !== null) { p.out += dt; if (p.out >= SCORCH) p.dead = true; return; }
-  const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt;
+  const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt; if (p.vy) p.y = clamp(p.y + p.vy * dt, ROOM.top, ROOM.bot);
   const wall = wallInWay(x0, p.x); if (wall) fireOnWall(wall.x, 0); // 天气房 5 件 (BACKLOG 266): his own wall goes up in steam as it flies through
-  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
+  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && goesThrough(p, was) /* BACKLOG 261 */) { splitOut(p); return; } if (!m && !spent(p, B.range)) return;
   p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); if (!p.past) shake(4); sfx('boom', { past: p.past });
   dealt(p, () => blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, own: !p.past, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) })); fireOnWall(p.x, B.blast.r * p.big);
 }
@@ -92,6 +92,6 @@ export function updateDart(p: DartProj, dt: number): void {
     burst(p.x, p.y, p.z, 4, ICE, 90, 0.3, 2);
   }
   if (!p.past && !p.extra) strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
-  if (goesThrough(p, was)) return; // 传送门 (BACKLOG 261)
+  if (goesThrough(p, was)) { splitOut(p); return; } // 传送门 (BACKLOG 261), 钟楼 5 件 (BACKLOG 268)
   if (spent(p, D.range) || p.y < ROOM.top - 6 || p.y > ROOM.bot + 6) { p.dead = true; burst(p.x, p.y, p.z, 5, ICE, 60, 0.25, 2); }
 }
