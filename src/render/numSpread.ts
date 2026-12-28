@@ -24,7 +24,7 @@ export function standOf(n: Num): Stand {
 export const runsInto = (a: Stand, b: Stand, line: number): boolean => Math.abs(a.y - b.y) < line && Math.abs(a.x - b.x) - a.half - b.half < Math.min(a.size, b.size) * DIGIT;
 
 /** Where to look for room, in this order (BACKLOG 272): up to `HIGH` steps up, then the same beside it, right and left. Ten hits of one moment make a block, not a tower. */
-const HIGH = 2, COLUMNS = [0, 1, -1] as const, SLOTS = COLUMNS.flatMap((col) => Array.from({ length: HIGH + 1 }, (_, up) => ({ col, up })));
+const HIGH = 2, COLUMNS = [0, 1, -1, 2, -2] as const, SLOTS = COLUMNS.flatMap((col) => Array.from({ length: HIGH + 1 }, (_, up) => ({ col, up })));
 
 /** Px a number is drawn above its place, and beside it. */
 export interface Shift { up: number; side: number }

@@ -26,9 +26,9 @@ describe('numbers of one moment', () => {
     for (const n of l) n.t = 0.2; expect(ups(l)).toEqual([...was.values()].map((d) => d.up));
     expect(new Set([...was.values()].map((d) => d.up)).size).toBeGreaterThan(1);
   });
-  it('twelve hits of one moment (BACKLOG 272): none on another for the first nine, and never a tower', () => {
-    const l = Array.from({ length: 12 }, (_, i) => num(100 + i % 3, String(120 + i))), d = nums.numShifts(l), at = l.map((n) => { const s = nums.standOf(n), q = d.get(n)!; return { ...s, x: s.x + q.side, y: s.y - q.up }; });
-    for (let i = 0; i < 9; i++) for (let j = 0; j < i; j++) expect(nums.runsInto(at[i], at[j], 8.5), `${i} on ${j}`).toBe(false);
+  it('fifteen hits of one moment (BACKLOG 272): none on another, and never a tower', () => {
+    const l = Array.from({ length: 15 }, (_, i) => num(100 + i % 3, String(120 + i))), d = nums.numShifts(l), at = l.map((n) => { const s = nums.standOf(n), q = d.get(n)!; return { ...s, x: s.x + q.side, y: s.y - q.up }; });
+    for (let i = 0; i < 15; i++) for (let j = 0; j < i; j++) expect(nums.runsInto(at[i], at[j], 8.5), `${i} on ${j}`).toBe(false);
     expect(Math.max(...ups(l))).toBeLessThanOrEqual(20);
   });
   it('far enough apart, on another line, words, and beside one going out: left where they are', () => {

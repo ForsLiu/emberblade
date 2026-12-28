@@ -58,6 +58,11 @@ describe("the first chapter's redrawn bosses (BACKLOG 177)", () => {
     }
   });
 
+  it('哈罗德 struck white with the gauntlet raised: the gold is where the lantern is, not at the place in the data (BACKLOG 272)', () => {
+    const at = (over: Partial<Mon>): string => { const e = boss('harold', { flash: 0.1, ...over }); M.gfx.frame.n++; laid = []; M.gfx.setTint('#ffffff'); M.kit.struckWhite(e, 0, 0, () => DRAW.harold(e)); M.gfx.setTint(null); return JSON.stringify(laid.filter((l) => JSON.stringify(l).includes('#b08d57'))); };
+    const rest = at({}), up = at({ state: 'wind', mv: 'bars', st: 0.5 }); expect(rest).not.toBe('[]'); expect(up).not.toBe('[]'); expect(up).not.toBe(rest);
+  });
+
   it('draw the weapon at least as long as its hit box reaches, up to the length in bosses.json `parts`', () => {
     for (const [id, mv, part] of [['hawk', 'sweep', '长戟'], ['hawk', 'thrust', '长戟'], ['buck', 'maul', '木槌'], ['harold', 'punch', '铁手套'], ['foreman', 'stamp', '冲压铁臂'], ['baul', 'ram', '蒸汽王座']] as const) {
       const D = M.st.W.D.bosses[id], ahead = reach(paint(id, { state: 'act', mv, st: 0.15 })).ahead;

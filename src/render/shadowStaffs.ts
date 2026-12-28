@@ -94,7 +94,7 @@ export function staffSwing(e: Mon, A: BossAttack, k: number): boolean {
 export function wolfHead(e: Mon): void {
   if (e.mv !== 'iceWolf' || (e.state !== 'act' && e.state !== 'wind')) return;
   const act = e.state === 'act', u = act ? 1 : clamp(e.st / 0.5, 0, 1), jaw = act ? 9 + 2 * Math.sin(e.st * 30) : 4, a = g.globalAlpha; g.globalAlpha = a * (act ? 1 : u * 0.8);
-  g.save(); g.translate(act ? 20 : 12, act ? -50 : -44);
+  g.save(); g.translate(act ? 20 : 47, act ? -50 : -16); // held at its waist first: the hollow in its chest has to be seen to light up (BACKLOG 272)
   inked(() => { g.moveTo(4, 6); g.lineTo(26, 8 + jaw); g.lineTo(22, 13 + jaw); g.lineTo(0, 17); }, DEEP); // the lower jaw
   inked(() => { g.moveTo(-26, 14); g.lineTo(-34, 2); g.lineTo(-24, 0); g.lineTo(-32, -14); g.lineTo(-14, -9); g.lineTo(-20, -28); g.lineTo(-1, -13); g.lineTo(12, -9); g.lineTo(30, -1); g.lineTo(30, 5); g.lineTo(6, 8); g.lineTo(-4, 18); }, BODY); // ruff, ear, brow, muzzle: straight ridges, it is ice
   g.fillStyle = LIT; g.beginPath(); g.moveTo(-18, -24); g.lineTo(-3, -12); g.lineTo(12, -8); g.lineTo(28, -1); g.lineTo(4, -3); g.lineTo(-12, -6); g.closePath(); g.fill();

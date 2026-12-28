@@ -75,8 +75,8 @@ export function updateBall(p: BallProj, dt: number): void {
 function fireball(x: number, y: number, r: number): void {
   for (let i = 0; i < 7; i++) W.parts.push({ t: 'smoke', x: x + rnd(-16, 16), y, z: rnd(18, 38), vx: rnd(-24, 24), vz: rnd(18, 40), life: 0.6, max: 0.6, size: rnd(4, 7), col: SMOKE });
   W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: (r - 6) / 0.18, life: 0.2, max: 0.2, col: LAMP });
-  // a ring of fire, hollow: whoever stands in it is seen (BACKLOG 272); its heart only a flash. `from`: how far out it begins
-  for (const [n, col, size, out, from, life] of [[30, FIRE, 12, 0.66, 0.68, 0.2], [18, LAMP, 9, 0.56, 0.74, 0.17], [7, GOLD, 9, 0.22, 0, 0.06]] as const)
+  // the ring of tongues is render/element.ts drawBlaze (BACKLOG 272); sparks fly off it. `from`: how far out they begin
+  for (const [n, col, size, out, from, life] of [[16, FIRE, 3, 0.8, 0.8, 0.26], [10, LAMP, 3, 0.7, 0.8, 0.22], [7, GOLD, 4, 0.22, 0, 0.06]] as const)
     for (let i = 0; i < n; i++) { const a = i * 2.4, q = (from + (1 - from) * Math.sqrt((i + 0.5) / n)) * r * out; W.parts.push({ t: 'spark', x: x + Math.cos(a) * q, y, z: 20 + Math.sin(a) * q * 0.7, vx: Math.cos(a) * (from ? 40 + (i % 4) * 25 : 40), vz: 24 + Math.sin(a) * (from ? 30 + (i % 4) * 14 : 20), life, max: life, size, col }); }
   for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x, y, z: 8, vx: rnd(-r * 2.4, r * 2.4), vz: rnd(50, 190), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 ? FIRE : LAMP, g: 460 });
   dust(x, y, 6);

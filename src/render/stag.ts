@@ -21,7 +21,7 @@ function look(cam: number): (Look & { back: number }) | null {
   const l = stand(); if (!l) return null; const x = l.x - cam + l.face * l.back, room = l.face > 0 ? VW - x : x; l.tuck = l.gone ? 0 : clamp(REACH - room, 0, TUCK) * (1 - clamp(l.nod * 1.5, 0, 1)); /* (its head right down it would lie on him) */ return l;
 }
 /** px of its neck and head beyond its feet; the most of it that it draws in. */
-const REACH = 58, TUCK = 30;
+const REACH = 58, TUCK = 46;
 /** How far it has stepped back from under him as he slides down its neck, px. */
 const BACK = 20, backAt = (t: number, K: StagSpec): number => -BACK * smooth(clamp((t - K.mount - K.time) / 0.2, 0, 1));
 function stand(): (Look & { back: number }) | null {
@@ -45,7 +45,7 @@ export function seatOf(h: Hero): number {
 }
 /** Where the threads leave the antlers, on the screen. */
 export function rootOf(cam: number): [number, number] { const l = look(cam); if (!l) return [0, 0]; const [x, y] = headAt(l); return [l.x - cam + l.face * (x + l.back - 6), l.y + (1 - l.rise) * SUNK + y - 6]; }
-function headAt(l: Look): [number, number, number] { const [x, y, a] = headOut(l), k = l.tuck / TUCK; return [x - l.tuck, y - 5 * k * (1 - Math.max(0, l.nod)), a + 0.25 * k]; }
+function headAt(l: Look): [number, number, number] { const [x, y, a] = headOut(l), k = l.tuck / TUCK; return [x - l.tuck, y - 8 * k * (1 - Math.max(0, l.nod)), a + 0.25 * k]; }
 function headOut(l: Look): [number, number, number] { const n = l.nod; return n >= 0 ? [mix(41, 50, n), mix(-60, -17, n) + l.bob, n * 1.05] : [mix(41, 34, -n), mix(-60, -68, -n) + l.bob, n * 0.7]; }
 
 /** One leg: from the hip, round its stride `q`, ends in a hoof 2 px off the floor. */
