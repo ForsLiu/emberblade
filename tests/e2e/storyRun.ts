@@ -4,12 +4,12 @@ import { cutInvitation, departTo, keepInvitation, leaveTrain, pickMaster, press,
 import { lakeByHand } from './lakeHand';
 import { choice, handOf, type End } from './shadowHand';
 
-// From 落星镇 to the credits, as a player would (BACKLOG 199; shared with fullrun8b.spec.ts since 230): the auto-fighter fights (its
+// From 落星镇 to the credits, as a player would (BACKLOG 199; shared with fullrun8b.spec.ts since 230, fullrun9b.spec.ts since 277): the auto-fighter fights (its
 // HP kept up), every panel, the gate, 拜师, 镜湖 and the last blow go by the real buttons, keys and touches. What a level is
-// short of is played for: the highlighted dungeon once more. Used by tests/whole/whole.spec.ts and fullrun8b.spec.ts.
+// short of is played for: the highlighted dungeon once more. Used by tests/whole/whole.spec.ts, fullrun8b.spec.ts and fullrun9b.spec.ts.
 export const END_TITLE = JSON.parse(fs.readFileSync('data/endings.json', 'utf8')) as Record<End, { title: string }>;
 const HOLE = 10, LAST = 9, LAKE_LV = 35, HOLE_LV = JSON.parse(fs.readFileSync('data/dungeons.json', 'utf8'))[HOLE].lv as number;
-type Branch = 'blood' | 'rune' | 'saint' | 'cannon' | 'clock' | 'pistol';
+type Branch = 'blood' | 'rune' | 'saint' | 'cannon' | 'clock' | 'pistol' | 'element' | 'summon' | 'chrono';
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const save = (page: Page) => page.evaluate(() => window.__game.save);
