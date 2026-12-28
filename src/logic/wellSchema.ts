@@ -113,7 +113,7 @@ export const WellData = z.object({
     topUp: Boon.extend({ every: int.min(1), mult: num.positive(), slant: num.min(0), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
     partingShot: Boon.extend({ n: int.min(1), at: num.min(0), gap: num.min(0), mult: num.positive(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
     // BACKLOG 269: the 魔法师's own (logic/boonMage.ts)
-    starfire: Boon.extend({ r: num.positive() }),
+    starfire: Boon.extend({ r: num.positive(), /** layers of 减速 handed on */ slow: int.min(1) }),
     applause: Boon.extend({ r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     tremor: Boon.extend({ time: num.positive(), wide: num.min(1), up: num.min(0) }),
     homing: Boon.extend({ r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), /** px off somebody may be */ far: num.positive(), speed: num.positive(), /** s before it sets off */ wind: num.min(0) }),

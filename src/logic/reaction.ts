@@ -37,7 +37,7 @@ const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOv
 /** One that is to react: `trig` struck it, `other` was on it; struck dead by it (`dead`), it still goes off where it fell. */
 interface Due { m: Mon; x: number; y: number; trig: Mark; other: Mark; frozen: boolean; dead: boolean; key: string; cast: number }
 /** A mark on its way from one to the next, there at `T`. */
-export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number; /** the how manieth of its cast sent it (the drawing) */ n: number; /** 星火's (BACKLOG 269): it only goes on, setting nothing off */ calm?: true }
+export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number; /** the how manieth of its cast sent it (the drawing) */ n: number; /** 星火's (BACKLOG 269): it only goes on, setting nothing off; so many layers of 减速 */ calm?: number }
 /** Hot steam on the floor, `t` s old, `n` of its ticks dealt. */
 export interface Cloud { x: number; y: number; r: number; ry: number; t: number; n: number; time: number; /** 三色 3 件: so much harder */ k: number }
 /** A reaction gone off (the drawing). */
@@ -148,12 +148,12 @@ function goOff(h: Hero, C: ReactCore, d: Due): void {
   for (const e of about(x, y, reach, reach * C.yScale, m)) if (!c.sent.has(e) && !inert(e.kind)) { c.sent.add(e); S.hops.push({ m: e, x, y, z: m.h * 0.5, mark: d.trig, key: d.key, cast: d.cast, n, t: 0, T: w * (0.6 + 0.8 * Math.min(1, Math.abs(e.x - x) / reach)) }); }
 }
 
-/** 星火 (BACKLOG 269): each mark on `m`, who falls, goes on to everybody within `r` px. False: none on it, or nobody there. */
-export function handOn(m: Mon, r: number): boolean {
+/** 星火 (BACKLOG 269): each mark on `m`, who falls, goes on to everybody within `r` px, 减速 in `slow` layers. False: none on it, or nobody there. */
+export function handOn(m: Mon, r: number, slow: number): boolean {
   const C = reactCore(); if (!C || inert(m.kind)) return false; let any = false;
   for (const mark of marksOn(m)) {
     const f = m.fx!, key = (mark === 'ice' ? f.slow ?? f.freeze : f[PUT[mark]])!.src;
-    for (const e of about(m.x, m.y, r, r * C.yScale, m)) if (!inert(e.kind) && !S.hops.some((q) => q.calm && q.m === e && q.mark === mark)) { any = true; S.hops.push({ m: e, x: m.x, y: m.y, z: m.z + m.h * 0.5, mark, key, cast: -1, n: 1, t: 0, T: C.hop, calm: true }); }
+    for (const e of about(m.x, m.y, r, r * C.yScale, m)) if (!inert(e.kind) && !S.hops.some((q) => q.calm && q.m === e && q.mark === mark)) { any = true; S.hops.push({ m: e, x: m.x, y: m.y, z: m.z + m.h * 0.5, mark, key, cast: -1, n: 1, t: 0, T: C.hop, calm: slow }); }
   }
   return any;
 }
@@ -163,7 +163,7 @@ const keep = (m: typeof game.focus): void => { if (m && !m.dead) game.focus = m;
 export function reactTick(h: Hero, dt: number): void {
   const C = reactCore(); if (!C) return;
   for (const p of S.pops) p.t += dt; if (S.pops.length) S.pops = S.pops.filter((p) => p.t < POP);
-  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; if (statusOf(q.m) === 'inv') continue; put(q.m, q.mark, q.key, false); if (q.calm) { if (q.mark === 'ice' && !has(q.m, 'freeze')) put(q.m, 'ice', q.key, false); /* two layers */ } else queue(q.m, q.mark, q.key, q.cast, false); }
+  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; if (statusOf(q.m) === 'inv') continue; put(q.m, q.mark, q.key, false); if (q.calm) { if (q.mark === 'ice') for (let i = 1; i < q.calm; i++) put(q.m, 'ice', q.key, false); } else queue(q.m, q.mark, q.key, q.cast, false); }
   if (S.hops.length) S.hops = S.hops.filter((q) => q.t < q.T && !q.m.dead && !q.m.remove);
   const seen = game.focus; // the HP bar stays with whom the hero fights
   for (const d of S.due.splice(0, C.each)) if (!d.m.remove || d.dead) goOff(h, C, d);

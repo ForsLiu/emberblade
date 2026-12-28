@@ -42,8 +42,8 @@ test('d: the six in the 修炼场', async ({ browser }) => {
   // 旧账
   await setUp(page, 'chrono', ['oldDebt'], [[45, 0], [150, 6]]); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[0].hp = 60; }); await skill(page, 'halt'); await page.evaluate(() => { const l = window.__game.ents.filter((m: E) => m.foe && !m.remove); l[1].x = window.__game.hero.x + 150; }); await page.keyboard.down('KeyX');
   await shot(page, `s.slips.length > 0 && s.slips[0] > 0.17`, 'oldDebt'); await page.keyboard.up('KeyX'); await shot(page, `!s.slips.length`, 'oldDebt_paid'); expect((await tally(page, 'oldDebt')).dmg).toBeGreaterThan(0);
-  // the panel's rows: one for each that struck
-  await page.evaluate(() => { window.__game.dojo.stats?.(); }); await page.screenshot({ path: `${SHOTS}/269_d_panel.png` });
+  // a line of its own in the panel's table
+  await page.click('#dkToggle'); const line = page.locator('#dkMoves tr[data-move="旧账"]'); await expect(line).toBeVisible(); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/269_d_panel.png` });
   expect(errors).toEqual([]); await ctx.close();
 });
 

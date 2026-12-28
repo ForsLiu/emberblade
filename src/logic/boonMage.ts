@@ -38,7 +38,7 @@ export const slipsNow = (): readonly Slip[] => S.slips;
 
 // ---- 元素师
 /** 星火: `m` has just come to 0 HP, whatever by, its marks still on it (combat.ts, ways.ts). */
-export function boonSpread(m: Mon): void { if (boonOn('starfire') && handOn(m, B('starfire').r * extraBig())) boonTally('starfire'); }
+export function boonSpread(m: Mon): void { if (boonOn('starfire') && handOn(m, B('starfire').r * extraBig(), B('starfire').slow)) boonTally('starfire'); }
 /** 满堂彩: a reaction went off (logic/reaction.ts). */
 export function boonReact(k: React): void {
   if (!boonOn('applause')) return; S.kinds.add(k); if (S.kinds.size < 3) return; S.kinds.clear(); S.cheer = true;

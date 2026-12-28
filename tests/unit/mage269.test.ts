@@ -21,6 +21,7 @@ import { hopsNow, resetReact } from '../../src/logic/reaction';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { isExtra } from '../../src/logic/sets';
 import { branchTally, runStats } from '../../src/logic/stats';
+import { stillBooks, stillNow } from '../../src/logic/still';
 import { fixedHit } from '../../src/logic/ways';
 import type { Mon } from '../../src/logic/types';
 
@@ -125,7 +126,12 @@ describe('奇术师', () => {
     const a = owe(true, 1000, 5000, 100, 500), far = foe(200); steps(60); expect(a.o.dead).toBe(true); expect(lost(far)).toBe(0); expect(t('oldDebt')).toEqual({ n: 1, dmg: 500 });
     const b = owe(true, 1000, 5000), n = foe(190); b.o.dead = true; b.o.remove = true; steps(30); expect(lost(n)).toBe(b.total - 1000);
     fresh('chrono', ['oldDebt']); const m = foe(60, 0, 1000), o = foe(90); cast('halt'); until(() => booksNow().length === 2); const [p, q] = booksNow(); Object.assign(p, { sum: 5000, rows: [{ key: 'slit', v: 5000, way: 'direct' }], left: 0 }); q.left = 60; expect(p.m).toBe(m); steps(30); expect(lost(o)).toBeGreaterThan(1000); expect(booksNow()[0].sum).toBe(0);
-    const big = owe(true, 1000, 300_000); let most = 0, was = big.o.hp; const nums: number[] = []; steps(40, () => { for (const x of W.nums) if (typeof x.v === 'number') nums.push(x.v); most = Math.max(most, was - big.o.hp); was = big.o.hp; }); expect(lost(big.o)).toBe(big.total - 1000); expect(Math.max(DEFAULT_DATA.skills.halt.halt!.cap)).toBeLessThan(100_000);
+    const big = owe(true, 1000, 300_000), cap = DEFAULT_DATA.skills.halt.halt!.cap; W.nums = []; const nums = new Map<object, number>(); steps(40, () => { for (const x of W.nums) if (x.kind === 'settle') nums.set(x, Number(x.v)); }); expect(lost(big.o)).toBe(big.total - 1000);
+    expect(cap).toBeLessThan(100_000); expect(nums.size).toBe(Math.ceil((big.total - 1000) / cap)); expect(nums.size).toBeGreaterThan(1); expect(Math.max(...nums.values())).toBeLessThanOrEqual(cap);
   });
-  it('旧账: 终焉时刻 settles too; another room: void', () => { const { o } = owe(true, 1000, 5000); expect(slipsNow()).toHaveLength(1); game.dojo = null; enterRoom(0); expect(slipsNow()).toHaveLength(0); expect(lost(o)).toBe(0); });
+  it('旧账: another room: void', () => { const { o } = owe(true, 1000, 5000); expect(slipsNow()).toHaveLength(1); game.dojo = null; enterRoom(0); expect(slipsNow()).toHaveLength(0); expect(lost(o)).toBe(0); });
+  it('旧账: 终焉时刻 settles too: what is over there goes on as well', () => {
+    fresh('chrono', ['oldDebt']); cast('corridor'); until(free); const m = foe(60, 0, 100), o = foe(150); cast('corridor'); until(() => stillNow() !== null); until(free); hitTarget(h(), m, { mult: 30, stop: 0 }, h().x, 'slit'); const b = stillBooks().find((q) => q.m === m)!; expect(b.sum).toBeGreaterThan(100); expect(m.dead).toBeFalsy(); const over = Math.round(b.sum * b.K.more) - 100;
+    until(() => !!m.dead, 8); const was = lost(o); until(() => t('oldDebt').dmg > 0); expect(t('oldDebt')).toEqual({ n: 1, dmg: over }); expect(lost(o) - was).toBeGreaterThanOrEqual(over);
+  });
 });
