@@ -11,6 +11,9 @@ const HOLE = 10;
 const GUN = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'gunner').weapon as number;
 /** The same save as a 枪手's: their first gun in hand. */
 const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
+/** And as a 魔法师's (BACKLOG 270): their first staff. */
+const WAND = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'mage').weapon as number;
+const MAGE = { cls: 'mage', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: WAND } : b)) };
 const SKILLS = {
   blood: ['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', 'bloodRush', 'guillotine'],
   rune: ['iceCircle', 'fireCircle', 'plagueCircle', 'requiem', 'deathKnight'],
@@ -19,13 +22,17 @@ const SKILLS = {
   cannon: ['bigShot', 'flamer', 'vent', 'gatling', 'mortar', 'starCannon', 'kick', 'scatter'],
   clock: ['windup', 'turret', 'overload', 'grenade', 'fanfire'],
   pistol: ['spinKick', 'hover', 'gunDance', 'twinRun', 'deadeye'],
+  // the 魔法师's 16 (BACKLOG 270)
+  element: ['fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'gust'],
+  summon: ['salamander', 'iceWolf', 'thunderbird', 'stoneGolem', 'chord'],
+  chrono: ['gravity', 'slit', 'starcall', 'ray'],
 } as const;
-const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], /* (not 加农炮: the bot steps out of its row, so it seldom starts) */ cannon: ['mortar', 'starCannon', 'flamer'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'] } as const;
+const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], /* (not 加农炮: the bot steps out of its row, so it seldom starts) */ cannon: ['mortar', 'starCannon', 'flamer'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'], element: ['strike', 'iceWall', 'stormCloud'], summon: ['thunderbird', 'stoneGolem', 'chord'], chrono: ['gravity', 'starcall', 'slit'] } as const;
 
 /** Into 天洞's boss room by the real buttons, the save having cast `uses` (one of version 2: from an older one the other branches' casts are dropped, BACKLOG 190); the shadow down and its lines over. */
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
   await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(['cannon', 'clock', 'pistol'].includes(branch) ? GUNNER : {}), branch, uses });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(['cannon', 'clock', 'pistol'].includes(branch) ? GUNNER : ['element', 'summon', 'chrono'].includes(branch) ? MAGE : {}), branch, uses });
   await openGame(page);
   await press(page, '#tCont', false); await press(page, '#ovTown button[data-act="depart"]', false);
   await page.locator(`#dgList button[data-dg="${HOLE}"]`).scrollIntoViewIfNeeded(); await press(page, `#dgList button[data-dg="${HOLE}"]`, false);
@@ -51,7 +58,7 @@ const stepUntil = (page: Page, cond: string): Promise<void> => page.evaluate((c)
 }), cond);
 const shot = async (page: Page, name: string): Promise<void> => { await page.waitForTimeout(60); await page.locator('#cv').screenshot({ path: `${SHOTS}/165_${name}.png` }); };
 
-for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const) {
+for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono'] as const) {
   test(`${branch}: 你的影子 takes the three cast most; each copied skill's wind-up, stroke and 慢半拍; a fight`, async ({ browser }) => {
     test.setTimeout(180_000);
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, `${branch} `);

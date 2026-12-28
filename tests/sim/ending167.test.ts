@@ -63,7 +63,7 @@ describe('the words of the endings (docs/STORY.md 三个结局)', () => {
       const rows = md.split('\n').filter((l) => /^\d\. /.test(l)); expect(ENDINGS[e].pages).toHaveLength(rows.length);
       ENDINGS[e].pages.forEach((p, i) => { for (const t of say([p])) expect(rows[i], t).toContain(t); expect(rows[i].split(' / ')).toHaveLength(p.length); });
     }
-    const world = part('世界记得的事（三个结局都接在后面）') + DOC.slice(DOC.indexOf('### 终幕和结局里枪手三派的句子')).split('\n### ')[0]; for (const t of say(ENDINGS.world)) expect(world, t).toContain(t === '那一夜，落星镇亮起了{人数}盏灯。' ? '亮起了{人数}盏灯。' : t);
+    const world = part('世界记得的事（三个结局都接在后面）') + ['枪手', '魔法师'].map((c) => DOC.slice(DOC.indexOf(`### 终幕和结局里${c}三派的句子`)).split('\n### ')[0]).join('\n'); for (const t of say(ENDINGS.world)) expect(world, t).toContain(t === '那一夜，落星镇亮起了{人数}盏灯。' ? '亮起了{人数}盏灯。' : t);
     expect(ENDS.map((e) => ENDINGS[e].title)).toEqual(['《归天》', '《斩影》', '《新月》']);
   });
 

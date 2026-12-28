@@ -9,7 +9,7 @@ import { W, sfx } from './state';
 import { clamp } from './util';
 import { statusOf } from './status';
 import { boxHit, go, hitTarget } from './combat';
-import { boxLane, type Lane } from './zones';
+import { boxLane, inEllipse, type Ellipse, type Lane } from './zones';
 import { burst, shake } from './fx';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
@@ -21,6 +21,9 @@ export const orbFloor = (e: Mon): { x: number; y: number } => ({ x: e.x + e.cdir
 
 /** Where the drag ends: `stop` px in front of the boss's body, in its row (inside the room). */
 export const pluckSpot = (e: Mon, d: Drag): { x: number; y: number } => ({ x: clamp(e.x + e.cdir * (e.w / 2 + d.stop), 10, ROOM.w - 10), y: e.y });
+
+/** How far a well opened on that spot drags from (`drag.reach`, 你的影子's 引力井, BACKLOG 270); null: from anywhere. */
+export const wellZone = (e: Mon, d: Drag): Ellipse | null => (d.reach ? { ...pluckSpot(e, d), rx: d.reach[0], ry: d.reach[1] } : null);
 
 /** The blast box in front of him (the direction locked at the start of the wind-up). */
 export const pluckBox = (e: Mon, A: BossAttack): Lane => boxLane({ x: e.x, y: e.y, face: e.cdir }, A.box!);
@@ -38,7 +41,7 @@ export function pluckWind(e: Mon, _A: BossAttack, w: number): void {
 export function pluckAct(e: Mon, A: BossAttack, dt: number, done: () => void): void {
   const d = A.drag!, h = W.hero!; e.vx = 0; e.vy = 0; e.face = e.cdir;
   if (e.st <= d.time + 1e-6) { // (the clock's float sum: the last frame of the drag lands a hair over `time`)
-    if (!draggable()) return;
+    const W0 = wellZone(e, d); if (!draggable() || (W0 && !inEllipse(W0, h.x, h.y))) return;
     const to = pluckSpot(e, d), dx = to.x - h.x, dy = to.y - h.y, dist = Math.hypot(dx, dy);
     const step = Math.min(dist, (d.max / d.time) * dt, d.max - (e.drug ?? 0));
     if (step <= 0 || dist <= 0) return;

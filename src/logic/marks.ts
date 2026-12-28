@@ -46,9 +46,19 @@ export function placeMarks(e: Mon, A: BossAttack): Mark[] {
     // a spot beyond the wall is left out, not pulled in on top of the others (playtest 170: by the wall one move hit two or
     // three times through what looked like one circle); with none left inside, the first lies at the wall
     const all = (A.marks ?? []).map(([mx, my], i) => ({ x: bx + f * mx, y: clamp(by + my, ROOM.top, ROOM.bot), at: at(i), done: false })), inside = all.filter((m) => m.x >= 0 && m.x <= ROOM.w);
+    if (A.follow) return all.slice(0, 1); // the others as the hero walks (followMarks)
     return inside.length ? inside : all.slice(0, 1).map((m) => ({ ...m, x: clamp(m.x, 20, ROOM.w - 20) }));
   }
   return pts.map(([x, y], i) => ({ x: clamp(x, 20, ROOM.w - 20), y: clamp(y, ROOM.top, ROOM.bot), at: at(i), done: false }));
+}
+
+/** A `follow` move (你的影子's 雷击, BACKLOG 270), `t` s after its wind-up began: the next spots, each laid under the hero `stagger` s after the last (so each is warned of as long as the first), and the same ones for its 慢半拍. */
+export function followMarks(e: Mon, A: BossAttack, t: number): void {
+  const n = A.follow && !e.ghost ? A.marks!.length : 0, h = W.hero!, gap = A.stagger ?? 0;
+  while (e.mk.length < n && t >= e.mk.length * gap) {
+    const m: Mark = { x: h.x, y: clamp(h.y, ROOM.top, ROOM.bot), at: (A.delay ?? 0) + e.mk.length * gap, done: false };
+    e.mk.push(m); if (e.echo && e.echo.t < 0) e.echo.g.mk.push({ ...m });
+  }
 }
 
 /** One step of the attack after the wind-up: each spot goes off at its time; the move ends after the last one. */
@@ -58,7 +68,7 @@ export function marksAct(e: Mon, A: BossAttack, done: () => void): void {
     if (m.done || e.st < m.at) continue;
     m.done = true;
     const z = markZone(m, A);
-    if (A.part === '夜雾' || A.part === '影剑' || A.part === '影枪') fogBurst(z); else if (A.part === '小炮') shellBurst(z); else barLand(z);
+    if (A.part === '夜雾' || A.part.startsWith('影')) fogBurst(z); else if (A.part === '小炮') shellBurst(z); else barLand(z);
     dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
     if (h && !h.dead && inEllipse(z, h.x, h.y) && h.z < (A.top ?? 0)) hitTarget(e, h, A.hit, m.x);
   }

@@ -9,16 +9,16 @@ import { sayOnce } from './bubbles';
 import { addNum, banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, lobKegs, rollCart } from './projectiles';
-import { beamLane, chargeEnd, chargeLane, inLane, ringZone, rollerPath, shotLane, type Ellipse, type Lane } from './zones';
+import { beamLane, chargeEnd, chargeLane, inEllipse, inLane, ringZone, rollerPath, shotLane, type Ellipse, type Lane } from './zones';
 import { executeFall, formStep, startExecute, startForm, throwBossChain } from './victor';
-import { markZone, marksAct, placeMarks } from './marks';
+import { followMarks, markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
 import { moveTag, recordBossStart } from './stats';
 import { pauseDue, pauseStep } from './bossPause';
 import { fireOrb } from './mobs5';
 import { rewindNow, rewindWorth, spillSand } from './rewind';
-import { orbFloor, pluckAct, pluckBox, pluckWind } from './pluck';
+import { orbFloor, pluckAct, pluckBox, pluckWind, wellZone } from './pluck';
 import { hintOnStart } from './bossHint';
 import { isCopy, moveOf } from './shadowCopy';
 import { echoStep, firstOver, startEcho } from './echo';
@@ -127,13 +127,14 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
       e.vx = 0; e.vy = 0;
       // 处刑斩 (BACKLOG 111): he turns where he stands, the open strip behind him is fixed; one blade fall for the whole floor
       if (!e.hitDone) { e.hitDone = true; if (A.safeBack) { startExecute(e, A); e.mk = [{ x: e.x, y: e.y, at: A.delay ?? 0, done: false }]; } else e.mk = placeMarks(e, A); }
+      followMarks(e, A, e.st);
       if (e.st > w) go(e, 'act');
     },
     act(e, A) {
       e.vx = 0; e.vy = 0;
       if (A.land) diveStep(e, A); // 赛琳娜's 俯冲 (BACKLOG 118): she comes down on the spot as it goes off
       if (A.safeBack) { const m = e.mk[0]; if (m && !m.done && e.st >= m.at) { m.done = true; executeFall(e, A); } if (!m || m.done) recover(e, A); return; }
-      marksAct(e, A, () => recover(e, A));
+      followMarks(e, A, windOf(e, A) + e.st); marksAct(e, A, () => recover(e, A));
     },
   },
   /** A slow magic orb along its row (赛勒斯's 星弹, BACKLOG 109): the hand raised through the wind-up, then the orb flies (logic/mobs5.ts). */
@@ -177,7 +178,7 @@ export interface MarkWarning { z: Ellipse; k: number }
 /** A `safeBack` move (处刑斩, BACKLOG 111): the floor is hit everywhere but the open strip `safe` [x0, x1]; `k` as for a spot. */
 export interface FloorWarning { safe: [number, number]; k: number }
 /** 摘星 (BACKLOG 119): the band over the floor from the hero (`from`) to the orb (`to`) while it pulls, and the blast `box`; `k` as for a spot. */
-export interface PullWarning { from: { x: number; y: number } | null; to: { x: number; y: number }; box: Lane; k: number }
+export interface PullWarning { from: { x: number; y: number } | null; to: { x: number; y: number }; box: Lane; k: number; /** How far a well drags from (引力井, BACKLOG 270), while it can. */ reach?: Ellipse }
 
 /** What a boss warns of on the ground. A lane's own `k` (as for a spot) and `t` (s it has fired) when they are not the boss's clock's (慢半拍, logic/echo.ts). */
 export type BossWarning = { lane: Lane; fire?: boolean; k?: number; t?: number } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | { pull: PullWarning };
@@ -197,8 +198,8 @@ export function bossWarning(e: Mon): BossWarning | null {
   if (A.do === 'beam' && (e.state === 'wind' || e.state === 'act')) return { lane: beamLane(e, A), fire: e.state === 'act' };
   // 摘星 (BACKLOG 119): the band from the hero to the orb through the wind-up and the drag, the blast box until it goes off
   if (A.do === 'pull' && (e.state === 'wind' || e.state === 'act')) {
-    const w = windOf(e, A), h = W.hero, drag = A.drag!.time, since = e.state === 'wind' ? e.st : w + e.st;
-    return { pull: { from: h && (e.state === 'wind' || e.st <= drag) ? { x: h.x, y: h.y } : null, to: orbFloor(e), box: pluckBox(e, A), k: Math.min(1, since / (w + drag || 1)) } };
+    const w = windOf(e, A), h = W.hero, drag = A.drag!.time, since = e.state === 'wind' ? e.st : w + e.st, on = e.state === 'wind' || e.st <= drag, well = wellZone(e, A.drag!);
+    return { pull: { ...(well && on ? { reach: well } : {}), from: h && on && (!well || inEllipse(well, h.x, h.y)) ? { x: h.x, y: h.y } : null, to: well ? { x: well.x, y: well.y } : orbFloor(e), box: pluckBox(e, A), k: Math.min(1, since / (w + drag || 1)) } };
   }
   if (A.do === 'marks' && (e.state === 'wind' || e.state === 'act') && e.mk.length) {
     const w = windOf(e, A), since = e.state === 'wind' ? e.st : w + e.st;

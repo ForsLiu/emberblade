@@ -5,7 +5,9 @@ import { inp } from './input';
 import { inert, ROOM } from './consts';
 import { clamp, rnd } from './util';
 import { burst, dbgPush, dust, shake } from './fx';
-import { hitTarget } from './combat';
+import { boxHit, hitTarget } from './combat';
+import { strikeSpots } from './choice';
+import { ENDINGS } from './endings';
 import { blast } from './blast';
 import { strikable } from './props';
 import { roomX } from './physics';
@@ -91,12 +93,14 @@ export function updateBolt(p: BoltProj, dt: number): void {
     burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); if (p.big && !p.past) shake(3);
     p.dead = true; return;
   }
+  // 天洞's last blow (BACKLOG 270): his own 飞弹, thrown from close by; from afar it flies past, as a 枪手's shots do
+  if (!p.past && strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - p.y) < s.depth && q.z <= p.z + s.r && Math.abs(q.x - W.hero!.x) - q.w / 2 <= ENDINGS.choice.near, { heavy: s.heavy, cast: p.cast, key: p.src })) { p.dead = true; burst(p.x, p.y, p.z, p.big ? 14 : 5, STAR, p.big ? 130 : 80, 0.3, 2); return; }
   if (goesThrough(p, was)) { p.aim ??= aimAt({ x: p.x, y: p.y, face: Math.cos(p.dir) < 0 ? -1 : 1 }, p.past); splitOut(p); /* 钟楼 5 件 (BACKLOG 268) */ return; } // 传送门 (BACKLOG 261)
   if (p.t >= s.life || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 3, GOLD, 40, 0.25, 2); }
 }
 
 /** 坠地: straight down, nothing sideways; where it lands the ring opens and the rest of the move is getting up. */
-export function plungeStep(e: Hero, d: MoveSpec): void { if (!d.plunge || e.slammed) return; e.vx = 0; e.vy = 0; if (e.z > 0) e.vz = -d.plunge.speed; else plungeLand(e); }
+export function plungeStep(e: Hero, d: MoveSpec): void { if (!d.plunge || e.slammed) return; e.vx = 0; e.vy = 0; if (e.z > 0) { e.vz = -d.plunge.speed; strikeSpots((s) => boxHit(e, d.plunge!.body, s), { cast: e.cast, key: e.mkey ?? undefined }); } else plungeLand(e); }
 /** The hero touched the floor in the middle of it (logic/physics.ts). False: no 坠地, or already down. */
 export function plungeLand(e: Hero): boolean {
   const P = e.move?.plunge; if (!P || e.slammed) return false;

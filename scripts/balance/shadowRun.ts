@@ -27,7 +27,10 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   cannon: { usual: ['bigShot', 'flamer', 'kick'], far: ['gatling', 'mortar', 'starCannon'], near: ['vent', 'scatter', 'flamer'] },
   clock: { usual: ['windup', 'turret', 'kick'], far: ['overload', 'grenade', 'fanfire'], near: ['scatter', 'kick', 'windup'] },
   pistol: { usual: ['spinKick', 'hover', 'scatter'], far: ['twinRun', 'deadeye', 'fanfire'], near: ['gunDance', 'spinKick', 'kick'] },
-  summon: { usual: [], far: [], near: [] }, chrono: { usual: [], far: [], near: [] }, element: { usual: [], far: [], near: [] }, // the shadow learns the 魔法师's with BACKLOG 270
+  // the 魔法师's 16 (BACKLOG 270)
+  element: { usual: ['fireball', 'icicle', 'gust'], far: ['strike', 'iceWall', 'stormCloud'], near: ['gust', 'fireRain', 'ray'] },
+  summon: { usual: ['salamander', 'iceWolf', 'gust'], far: ['thunderbird', 'stoneGolem', 'iceWolf'], near: ['chord', 'gust', 'stoneGolem'] },
+  chrono: { usual: ['gravity', 'slit', 'starcall'], far: ['ray', 'starcall', 'slit'], near: ['gravity', 'gust', 'ray'] },
 };
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'gunner' ? 2.8 : 1));
