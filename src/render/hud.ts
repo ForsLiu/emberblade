@@ -48,7 +48,7 @@ import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
 import { drawDriftHud, drawChronoHud } from './chronoOutfit';
-import { booksNow, ledgerNow } from '../logic/ledger';
+import { allBooks, ledgerNow } from '../logic/ledger'; import { stillNow } from '../logic/still';
 import { flyLift } from '../logic/fx';
 import { crystalFree } from '../logic/crystal';
 import { keptForLoad } from '../logic/gunner';
@@ -214,7 +214,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k) || (sk.halt ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k) || (sk.halt && !stillNow() ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
   frame(x, y, w, aw ? aw.col : lit || kept || ag || quickFor(k) ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quickFor(k)); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
@@ -259,7 +259,7 @@ function expBar(x: number, y: number, w: number): void {
 /** Over whoever is in a book, its sum so far, larger the more there is, up to half as large again (BACKLOG 254, docs/ART.md 时停). */
 function drawBooks(): void {
   const put: [number, number, number][] = []; // side by side they would read as one: the next one stands higher
-  for (const b of booksNow()) {
+  for (const b of allBooks()) {
     if (b.sum <= 0) continue; const k = 1 + 0.5 * clamp(b.sum / Math.max(1, b.m.kind === 'post' || b.m.kind === 'boss' ? b.m.maxHp * 0.1 : b.m.maxHp), 0, 1), size = 8 * k * (game.atime - b.at < 0.08 ? 1.2 : 1);
     const t = TXT.hudBook + ' ' + Math.round(b.sum), w = 8 * k * (1.4 + String(Math.round(b.sum)).length * 0.62), x = clamp(b.m.x - game.camX - view.x0, 24, view.w - 24); let y = view.top + b.m.y - b.m.z - flyLift(b.m) - b.m.h - 14;
     for (let i = 0; i < 6; i++) { const o = put.find((p) => Math.abs(p[0] - x) < (p[2] + w) / 2 && Math.abs(p[1] - y) < 11); if (!o) break; y = o[1] - 11; } put.push([x, y, w]);

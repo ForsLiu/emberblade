@@ -11,6 +11,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
 import { bossMove, bossWarning, windLeft } from './boss';
+import { stillNow } from './still';
 import { beatLeft, echoWarning } from './echo';
 import { notices, noticesShot, reactLook, resetReactBot } from './reactBot';
 import { bossOf, lastRoom } from './rooms';
@@ -271,7 +272,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
 export function walkStep(h: Hero, story = true, react = false): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
   const foe = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state !== 'spawn'); reactLook(react, foe);
-  if ((h.state === 'guard' || foe?.state !== 'wind' || notices()) && guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
+  if ((h.state === 'guard' || foe?.state !== 'wind' || notices()) && !stillNow() && guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
     // 百星井 (BACKLOG 157): the floor's last room cleared — a 残光, the 旧矿灯's chest, then the lamp or the 井口
@@ -286,6 +287,7 @@ export function walkStep(h: Hero, story = true, react = false): void {
     if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
   }
   const boss = alive.find((e) => e.kind === 'boss');
+  if (stillNow() && boss?.state !== 'pause') { attack(h, boss ?? alive.reduce((a, e) => (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) < Math.abs(a.x - h.x) + Math.abs(a.y - h.y) ? e : a))); return; } // 终焉时刻 (BACKLOG 265): nothing can come
   const slip = mageSlips(h, boss, act); if (slip === 'go') return; // 魔法师 (BACKLOG 247): it lets some blows come and goes through them as they land
   if (!slip && ringJump(h)) return;
   // 摘星 (BACKLOG 119): in the air the cage cannot drag the hero in, so jump just as the wind-up ends

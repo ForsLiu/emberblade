@@ -9,6 +9,7 @@ import { burst, dbgPush, shake } from './fx';
 import { hitTarget } from './combat';
 import { strikable } from './props';
 import { striking } from './machines';
+import { corridorOpens } from './corridor';
 import type { MoveSpec, PortalSpec } from './data';
 import type { BackProj, BallProj, BoltProj, DartProj, Hero, Mon } from './types';
 
@@ -31,7 +32,7 @@ export function doorsAt(e: { x: number; y: number; face: number }, K: PortalSpec
 export function portalMove(e: Hero, d: MoveSpec, t: number): void {
   const K = d.portal; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
   Object.assign(S, { K, doors: doorsAt(e, K).map((x) => ({ x, y: e.y, puff: -Infinity })), left: K.time, since: game.atime, cast: e.cast, until: game.atime + K.lock, inside: true, x: e.x });
-  for (const q of S.doors) { dbgPush(q.x - K.half, q.x + K.half, q.y, K.deep, 0, K.top, 0, 0.2); burst(q.x, q.y, 24, 12, TIME, 90, 0.35, 2); burst(q.x, q.y, 24, 5, BRASS, 70, 0.35, 2); } shake(2); sfx('portal');
+  for (const q of S.doors) { dbgPush(q.x - K.half, q.x + K.half, q.y, K.deep, 0, K.top, 0, 0.2); burst(q.x, q.y, 24, 12, TIME, 90, 0.35, 2); burst(q.x, q.y, 24, 5, BRASS, 70, 0.35, 2); } shake(2); sfx('portal'); corridorOpens(e, S.doors); // 时空回廊 (BACKLOG 265)
 }
 const deep = (q: Door, y: number): boolean => Math.abs(y - q.y) < S.K!.deep;
 const puff = (...l: Door[]): void => { for (const q of l) { q.puff = game.atime; burst(q.x, q.y, 24, 7, TIME, 80, 0.3, 2); } sfx('portalPass'); };

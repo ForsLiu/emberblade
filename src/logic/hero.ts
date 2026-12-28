@@ -84,6 +84,8 @@ import { chamberMove, chamberReact, chamberRing, chamberTick, rainMove } from '.
 import { cycleReact, cycleTick, stormCall, stormMove } from './orbs';
 import { comesBack, resonateReact } from './resonate';
 import { stagMove } from './stag';
+import { corridorLeft, corridorReact } from './corridor';
+import { stillMove, stillNow, stillTick } from './still';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -105,7 +107,7 @@ function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow()) { /* 天
 const swish = (n: 'swing' | 'heavy'): void => { if (traits().swish) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
-function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); } // 星尾 (BACKLOG 152): a star where it set off
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); corridorLeft(h); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131), 剑术院 5 件's cut back (BACKLOG 137) or 炮匠 2 件's second shell (BACKLOG 221), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k) ?? shellAgain(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
@@ -135,7 +137,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
-  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); resonateReact(h, k); sfx('skill');
+  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); resonateReact(h, k); corridorReact(h, k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
@@ -221,7 +223,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
   sweepStep(e, d, t); // 灰烬 5 件 (BACKLOG 256)
   if (d.multi && !(d as MageMove).sweep && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage()) sfx('swing'); } }
-  setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); stormMove(e); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
+  setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); stormMove(e); stillMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
   if (e === W.hero) tombStep(e, d, t); // 剑冢 2 件's ghost slash after the last hit (BACKLOG 136)
@@ -234,9 +236,9 @@ const walkK = (sp: Speeds): number => 1 + sp.ms;
 const STRUCK = ['hurt', 'air', 'down', 'getup'];
 export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
-  const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261): the cooldowns run fast for a while
+  const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); ledgerTick(h, dt); reactTick(h, dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

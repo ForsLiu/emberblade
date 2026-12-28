@@ -2,6 +2,7 @@
 // (logic/skillInfo.ts) and the 觉醒 icon's info on the HUD (logic/statusInfo.ts, BACKLOG 236) show the same.
 import { fill, TXT } from './text';
 import { crownFast } from './saintGear';
+import { pastSooner } from './past';
 import type { SkillSpec } from './data';
 
 /** Up to `d` decimals, no trailing zeros. */
@@ -24,6 +25,7 @@ export function awakenLines(data: SkillSpec, mine = true): string[] {
   const db = data.awaken?.chamber; if (db) { for (const l of [T.chamberTwo, T.chamberGlue, fill(T.chamberQuick, { 百分比: num(db.quick * 100, 1) }), T.chamberRing]) push(l); push(fill(T.chamberGuard, { 个数: db.guard })); push(T.chamberRain); } // 双弹舱 (BACKLOG 220)
   const cy = data.awaken?.cycle; if (cy) for (const l of [T.cycleOrb, T.cycleThrow, fill(T.cycleCd, { 百分比: num(cy.cd * 100, 1) }), T.cycleLent, T.cycleGuard, fill(T.cycleStorm, { 个数: data.unleash?.storm?.per ?? 0 })]) push(l); // 元素轮转 (BACKLOG 262)
   const rs = data.awaken?.resonate; if (rs) for (const l of [T.netPays, T.netPair, T.netOne, fill(T.netAgain, { 倍数: num(rs.again) }), T.netLit, fill(T.netCd, { 百分比: num(rs.cd * 100, 1) }), T.netTight, T.netGuard, ...(data.unleash?.stag ? [fill(T.netStag, { 秒: num(data.unleash.stag.time, 1) }), fill(T.netStagNet, { 倍数: num(data.unleash.stag.net) }), T.netStagKeys] : []), fill(T.netOver, { 百分比: num(rs.keep * 100, 1) })]) push(l); // 共鸣核心 (BACKLOG 263), 星灵 (264)
+  const cr = data.awaken?.corridor, sl = data.unleash?.still; if (cr && sl) for (const l of [fill(T.corThree, { 个数: cr.after.length }), fill(T.corAgain, { 秒: num(cr.after[0] * (mine ? pastSooner() : 1)), 百分比: num(cr.mult * 100, 1) }), T.corAlso, T.corLeft, T.corDoors, fill(T.corCd, { 百分比: num(cr.cd * 100, 1) }), T.corBurst, T.corGuard, fill(T.corStill, { 秒: num(sl.time, 1) }), fill(T.corBook, { 倍数: num(sl.cd) }), fill(T.corEnd, { 百分比: num((sl.more - 1) * 100, 1) }), T.corHeavy]) push(l); // 时空回廊, 终焉时刻 (BACKLOG 265)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

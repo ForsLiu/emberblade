@@ -61,7 +61,8 @@ import { resonateGuard } from './resonate';
 import { hornNow, hornSince } from './stag';
 import { bySpirit } from './bond';
 import { byPast } from './past';
-import { bookOf, enter, halted } from './ledger';
+import { enter, halted } from './ledger';
+import { corridorGuard } from './corridor';
 import { roomX } from './physics';
 
 /** Where the hero stands at the start of every room. */
@@ -108,15 +109,15 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
-  if (t.kind === 'prop') { const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
+  if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
   const status = statusOf(t), hero = W.hero, fromHero = a.team === 0;
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -127,12 +128,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (mark) h = { ...h, ...mark, light: undefined };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1 && h.fix === undefined;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
   const dmg = h.fix !== undefined ? h.fix : block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
-  const book = fromHero && !extra && bookOf(t) ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP (a 跟出来的伤害 is not booked: docs/CLASS.md, BACKLOG 257)
+  const book = fromHero && !extra && h.fix === undefined && !h.unbooked ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP (a 跟出来的伤害 is not booked: docs/CLASS.md, BACKLOG 257)
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
@@ -169,7 +170,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
-  if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
+  if (halted(t)) { if (fromHero && t.kind === 'boss' && t.state === 'seated') wakeBoss(t); /* 鲍尔 struck in 终焉时刻: up from the table, standing still */ if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
   const lone = fromHero && ((bySpirit(key) && !hornNow() /* 星灵's antlers are his own blow (BACKLOG 264) */) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
   if (fromHero && h.light) {
     const N = W.D.moves.mage.nudge;

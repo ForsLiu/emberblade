@@ -52,7 +52,7 @@ export function crowdSpot(h: Hero, R: Reach, rx: number, ry: number): { x: numbe
 }
 
 /** A blow of `p`: the hero's own, or his 旧我's (BACKLOG 254). */
-const dealt = <T>(p: { past?: true }, f: () => T): T => (p.past ? byHim(f) : f());
+export function dealt<T>(p: { past?: true }, f: () => T): T { return p.past ? byHim(f) : f(); }
 /** Each step of a move with one of the three: its time come, it is out. */
 export function arcaneMove(e: Hero, d: MoveSpec, t: number): void {
   const { star: S, pit: P, slit: L } = d; if ((!S && !P && !L) || e.hitDone.has(-1) || t < (S ?? P ?? L)!.t) return;

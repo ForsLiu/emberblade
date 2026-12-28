@@ -42,6 +42,8 @@ import { colossusNow, punchMult } from './colossus';
 import { rainRounds } from './chamber';
 import { stormWaves } from './orbs';
 import { netNow } from './resonate';
+import { corridorNow } from './corridor';
+import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
 import { burns } from './cannonGear';
 import { springK } from './clockGear';
@@ -67,7 +69,7 @@ type Timed = { mult?: number; t: number };
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag'] };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate'] };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor'] };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -138,6 +140,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const rn = s.unleash?.rain; if (rn) add('rain', rn.hit.mult, rainRounds(rn)); // 弹雨: as many rounds as it would be now
   if (s.awaken?.resonate) { add('netFlare', s.awaken.resonate.flare.mult); add('netPull', s.awaken.resonate.guard.hit.mult); } const sg = s.unleash?.stag; if (sg) { add('stag', sg.tread.mult!); add('antler', sg.horn.hit.mult!); } // 共鸣核心 (BACKLOG 263)
   if (s.awaken?.cycle) add('orb', s.awaken.cycle.hit.mult); const sm = s.unleash?.storm; if (sm) add('storm', sm.hit.mult, stormWaves(sm)); // 元素轮转, 元素天灾 (BACKLOG 262): as many waves as with the orbs about him now
+  const cr = s.awaken?.corridor; if (cr) { add('bigBolt', (W.D.moves.mage.atk3.bolts?.find((q) => q.heavy)?.mult ?? 0) * cr.bolt); add('again', cr.burst.mult); } // 时空回廊 (BACKLOG 265)
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
@@ -207,7 +210,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fromLine(data));
   push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? s.strike?.n ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
-  if (otherBranchSkill(k, b)) push(T.otherBranch);
+  if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
   // on a 枪手 (BACKLOG 211): 散弹 as 黄铜 5 件's balls, 快枪 with 灰烬 5 件's ring for its last shot
   const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
@@ -355,7 +358,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   for (const l of awakenLines(data, mine)) push(l); // 觉醒技 (its own lines: the status info shows them too, BACKLOG 236)
   // 元素师 (BACKLOG 252): only on their own 元素 skills
   const mk = data.mark; if (mk && b === data.school) push(fill(T.react, { 印名: [T.marks[mk], ...MARKS.filter((x) => x !== mk).map((x) => T.marks[x])] }));
-  const pc = data.past && b ? W.D.branches[b]?.core?.past : undefined; if (pc) push(fill(T.past, { 秒: num(pc.after), 百分比: num(pc.mult * 100) })); // 旧我 (BACKLOG 254)
+  const three = mine && leavesPast(k) ? corridorNow() : null; if (three) push(fill(T.corSkill, { 个数: three.after.length, 秒: num(three.after[0] * pastSooner()), 百分比: num(three.mult * 100) })); // 时空回廊 (BACKLOG 265)
+  const pc = data.past && b ? W.D.branches[b]?.core?.past : undefined; if (pc && !three) push(fill(T.past, { 秒: num(pc.after), 百分比: num(pc.mult * 100) })); // 旧我 (BACKLOG 254)
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)

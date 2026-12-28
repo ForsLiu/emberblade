@@ -15,10 +15,12 @@ import { HERO_FRAME } from './figure';
 import { drawHero } from './heroSprite';
 import { wave } from './staffMarks';
 import { withoutGlass } from './chronoOutfit';
+import { corridorNow } from '../logic/corridor';
+import { unswept } from './corridor';
 
 const IVORY = '#efe3c8', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a', GOLD = '#ffd36b';
 /** How many are drawn at most, the nearest (what they do is done all the same). */
-const SHOWN = 6;
+const SHOWN = 12;
 const parts = (c: string): [number, number, number] | null => { if (c[0] !== '#' || c.length !== 7) return null; const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const hex = (r: number, q: number, b: number): string => '#' + [r, q, b].map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 /** One colour to another, each worked out once. */
@@ -27,24 +29,26 @@ const shading = (f: (r: number, q: number, b: number, l: number) => [number, num
 export const FADED = shading((r, q, b, l) => { const v = 0.34 + 0.66 * l, k = r > q * 1.7 && r > b * 1.5 ? 0.55 : 0.2; return [239 * v * (1 - k) + r * k + 30 * k, 227 * v * (1 - k) + q * k, 200 * v * (1 - k) + b * k]; });
 /** Time stands still: one colour, by how light it was. */
 export const STILLED = shading((_r, _q, _b, l) => [38 + 190 * l, 24 + 158 * l, 82 + 173 * l]);
+/** The three behind him in 时空回廊 (BACKLOG 265): brass, by how light it was. */
+const BRASSY = shading((_r, _q, _b, l) => { const v = 0.42 + 0.85 * l; return [201 * v, 162 * v, 74 * v]; });
 /** `f` in the shading `s`. */
 function shaded(s: ((c: string) => string) | null, f: () => void): void { const was = shadesNow(); setShades(s); try { f(); } finally { setShades(was); } }
 /** Draws `m` as 时停 has it, if it is held. */
-export function stilled(m: object, f: () => void): void { if (halted(m) && !shadesNow()) shaded(STILLED, f); else f(); }
+export function stilled(m: { x: number; y: number }, f: () => void): void { if ((halted(m) || unswept(m)) && !shadesNow()) shaded(STILLED, f); else f(); }
 
 /** The body each is drawn with, and the picture of him waiting: painted once, he does not move. */
 const kept = new WeakMap<Past, { h: Hero; c: HTMLCanvasElement }>();
 const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
 function bodyOf(q: Past, h: Hero): { h: Hero; c: HTMLCanvasElement } {
   let k = kept.get(q); if (k) return k; const c = document.createElement('canvas'); c.width = FW; c.height = FH;
-  k = { h: { ...h, x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0, face: q.face, state: 'move', move: q.move, mkey: q.key, mt: Math.min(0.02, q.mt0), cast: q.cast, flash: 0, inv: 0 }, c }; const b = k.h, ctx = c.getContext('2d')!;
+  k = { h: { ...h, x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0, face: q.face, state: 'move', move: q.move, mkey: q.key, mt: q.lone ? q.mt0 - 0.04 : Math.min(0.02, q.mt0), cast: q.cast, flash: 0, inv: 0 }, c }; const b = k.h, ctx = c.getContext('2d')!;
   drawTo(ctx, () => shaded(FADED, () => drawHero(b, OX, OY, undefined, undefined, true))); kept.set(q, k); return k;
 }
-/** The clock face under the feet, 16 px across, its hand once round by the moment. */
-function dial(x: number, y: number, k: number, a: number): void {
+/** The clock face under the feet, 16 px across, a hand for each who stands there, once round by the moment. */
+function dial(x: number, y: number, ks: number[], a: number): void {
   g.globalAlpha = a * 0.75; g.strokeStyle = BRASS_DK; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 9, 3.6, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = BRASS; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8, 3, 0, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 4; i++) px(x + Math.cos(i * Math.PI / 2) * 8 - 1, y + Math.sin(i * Math.PI / 2) * 3 - 0.5, 2, 1, IVORY);
-  const q = -Math.PI / 2 + Math.PI * 2 * k; g.globalAlpha = a; g.strokeStyle = GOLD; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(q) * 7, y + Math.sin(q) * 2.7); g.stroke();
+  g.globalAlpha = a; g.strokeStyle = GOLD; g.lineWidth = 1.5; g.beginPath(); for (const k of ks) { const q = -Math.PI / 2 + Math.PI * 2 * k; g.moveTo(x, y); g.lineTo(x + Math.cos(q) * 7, y + Math.sin(q) * 2.7); } g.stroke();
 }
 /** 气浪 once more: the same wave out of the floor, paler. */
 function gustAgain(q: Past, t: number, cam: number): void {
@@ -70,14 +74,15 @@ function flare(x: number, y: number, u: number, a: number): void {
 /** Behind everybody (render/scene.ts). */
 export function drawPasts(cam: number): void {
   const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime;
+  const round = (q: Past): number => clamp((now - q.born) / (q.fire - q.born), 0, 1), faced = new Set<Past>();
   for (const q of l) {
     const x = Math.round(q.x - cam), y = Math.round(q.y - q.z); if (x < -80 || x > VW + 80) continue; const k = bodyOf(q, h), t = now - q.fire, gone = clamp((now - q.last - 0.1) / (FADE - 0.1), 0, 1);
-    if (!gone) dial(x, Math.round(q.y), clamp((now - q.born) / (q.fire - q.born), 0, 1), a);
+    if (!gone && !faced.has(q)) { const here = l.filter((o) => o === q || (o.x === q.x && o.y === q.y && now < o.last + 0.1)); for (const o of here) faced.add(o); dial(x, Math.round(q.y), here.map(round), a); }
     // several on one spot would be one grey heap: the next to strike is drawn, of the others the clock
     if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && o.fire < q.fire && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
-    if (t < -q.mt0) { g.globalAlpha = a * 0.5 * clamp((now - q.born) / 0.12, 0, 1); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
+    if (t < -q.mt0) { g.globalAlpha = a * 0.7 * clamp((now - q.born) / 0.12, 0, 1); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const back = t >= 0 && t < 0.18; if (t >= 0 && t < 0.26) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.9 : 0.5) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x, y, undefined, undefined, true)); g.restore();
+    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.9 : 0.7) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x - hid, y, undefined, undefined, true)); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }
@@ -94,11 +99,13 @@ const LAG = [[0.2, 0.1], [0.1, 0.2]] as const;
 /** An 奇术师 walking or running: two of himself behind him, faded, the farther the paler. Before he is drawn. */
 export function drawWake(h: Hero, sx: number, sy: number): void {
   const now = game.atime; while (trail.length && (trail[0].at > now || now - trail[0].at > 0.3)) trail.shift(); if (trail.at(-1)?.at !== now) trail.push({ x: h.x, y: h.y, face: h.face, at: now });
-  if (h.state !== 'walk' && h.state !== 'run') return; const a = g.globalAlpha;
+  if ((h.state !== 'walk' && h.state !== 'run') || corridorNow() /* there are three of him now */) return; const a = g.globalAlpha;
   for (const [lag, k] of LAG) { const q = trail.find((p) => now - p.at <= lag + 1e-6); if (!q || q.face !== h.face || Math.abs(q.x - h.x) > 60 || Math.abs(q.x - h.x) + Math.abs(q.y - h.y) < 4) continue; g.globalAlpha = a * k; withoutGlass(() => shaded(FADED, () => drawHero(h, Math.round(sx + q.x - h.x), Math.round(sy + q.y - h.y), undefined, undefined, true))); } g.globalAlpha = a;
 }
 /** The hero as `h` says, washed out, without his hourglass (逆转's ribbon, BACKLOG 261). */
 export const fadedHero = (h: Hero, x: number, y: number, draw: typeof drawHero): void => withoutGlass(() => shaded(FADED, () => draw(h, x, y, undefined, undefined, true)));
+/** One of the three behind him. */
+export const brassHero = (h: Hero, x: number, y: number, draw: typeof drawHero): void => withoutGlass(() => shaded(BRASSY, () => draw(h, x, y, undefined, undefined, true)));
 /** The picture cut by his 空间切割: solid, its edges and stars ivory. */
 export const faded = (p: { past?: true }, f: () => void): void => { if (p.past) shaded(FADED, f); else f(); };
 /** What a 旧我's skill throws, a shade paler, an ivory ring where it works. */

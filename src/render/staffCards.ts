@@ -37,6 +37,9 @@ export const STAFF_CARDS: Record<string, Card> = {
   // 262: both hands drawn in, up on his toes as the colours go up round him; 元素天灾: arms wide, the head back, both hands thrown down, and he stands under it
   cycle: lit([], card('0.08 握-5,-22 竖-1.65 倾3 沉4 扭-0.2 腿5/-5 手9,-20', '0.18! 握-9,-32 竖-1.75 倾-4 沉-2 扭0.2 腿3/-3 提2/2 手12,-37', '0.34 握-9,-33 竖-1.75 倾-4 沉-3 腿3/-3 提3/2 手12,-38', '0.46 握7,-24 竖-1.57 倾1 沉0 扭0 腿4/-4 手9,-25', '0.52 倾0 沉0 手10,-24')),
   cycleOut: lit([], card('0.14 握-12,-31 竖-1.9 倾-5 沉-1 扭0.3 腿7/-6 提1/0 手14,-33', '0.27 握-13,-38 竖-1.95 倾-7 沉-3 扭0.4 腿6/-5 提3/3 手14,-41', '0.35! 握-6,-14 竖2.9 倾9 沉8 扭0 腿12/-10 提0/0 手13,-11', '0.60 握-7,-15 竖2.85 倾7 沉7 腿12/-10 手14,-13', '1.70 握-9,-19 竖2.8 倾2 沉3 扭0.2 腿9/-8 手14,-25', '2.10 握-8,-18 竖2.9 倾1 沉2 腿8/-7 手10,-20'), { heavy: true }),
+  // 265: the butt down, the staff straight up over his head, the three behind him after him; then both palms about it, slowly apart
+  corridor: lit([], card('0.07 握11,-12 竖-1.5 倾3 沉4 扭-0.5 腿5/-5 手-9,-19', '0.18! 握9,-35 竖-1.57 倾-2 沉-2 扭0.3 腿4/-3 手-9,-24', '0.36 握9,-36 竖-1.57 倾-2 沉-2 扭0.3 腿4/-3 手-9,-24', '0.46 握11,-12 竖-1.55 倾1 沉3 扭0 腿5/-5 手-8,-19', '0.52 握11,-16 倾0 沉0 腿3/-3 手-7,-19')),
+  corridorOut: lit([], card('0.10 握9,-20 竖-1.57 倾3 沉3 扭0 腿4/-5 双', '0.30 握8,-24 竖-1.57 倾0 沉-1 扭0 腿3/-3 双', '0.45 握1,-24 竖-1.6 倾-1 沉-1 扭0.2 腿4/-4 手13,-26', '0.60! 握-9,-25 竖-1.65 倾-3 沉-1 扭0.4 腿7/-6 手18,-28', '0.65 握-9,-24 倾-2 沉0 手18,-26')),
   // 263: both hands on the cord, down by the hip, then up over his head with it; a breath, and it hangs
   resonate: lit([], card('0.08 握-6,-15 竖-1.7 倾4 沉5 扭-0.3 腿6/-6 手9,-14 换', '0.20! 握-7,-31 竖-1.65 倾-3 沉-1 扭0.2 腿6/-6 手6,-45', '0.36 握-7,-32 竖-1.65 倾-4 沉-1 腿6/-6 手7,-46', '0.48 握-6,-22 竖-1.6 倾1 沉2 扭0 腿5/-5 手12,-26', '0.54 倾0 沉1 手11,-22')),
   // 264: a hand to the stag's brow, a leg over its back; then forward over its neck, the staff level, a lance; at the end down its side

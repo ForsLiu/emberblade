@@ -2,7 +2,9 @@
 // only a little), and so does what they send through it; the hero in it has his cooldowns run faster, casts faster, and leaves a 旧我 who
 // comes sooner. It only ever makes a wind-up longer. A new room, a fall, another branch: gone. Numbers: `drift` in data/skills.json.
 import { sfx, W } from './state';
-import { inert } from './consts';
+import { inert, ROOM } from './consts';
+import { clamp } from './util';
+import { corridorOpens } from './corridor';
 import { burst, dbgPush, shake } from './fx';
 import { tierOf } from './afflict';
 import { bigOf } from './pace';
@@ -32,7 +34,7 @@ export function driftMove(e: Hero, d: MoveSpec, t: number): void {
   const D = d.drift; if (!D || t < D.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const r = D.r * bigOf(e);
   Object.assign(S, { D, z: { x: e.x, y: e.y, rx: r, ry: r * D.yScale }, left: D.time, turned: 0 }); dbgPush(e.x - r, e.x + r, e.y, r * D.yScale, 0, 10, 0, 0.2);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: (r - 8) / 0.22, life: 0.24, max: 0.24, col: TIME }); for (let i = 0; i < 12; i++) burst(e.x + Math.cos(i * Math.PI / 6) * r * 0.9, e.y + Math.sin(i * Math.PI / 6) * r * D.yScale * 0.9, 2, 1, i % 3 ? TIME : GOLD, 30, 0.4, 2);
-  shake(2); sfx('drift');
+  shake(2); sfx('drift'); corridorOpens(e, [-1, 1].map((s) => ({ x: clamp(e.x + s * r, 24, ROOM.w - 24), y: e.y }))); // 时空回廊 (BACKLOG 265)
 }
 /** Each step (game time; logic/hero.ts). */
 export function driftTick(h: Hero, dt: number): void {
