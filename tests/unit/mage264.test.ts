@@ -47,7 +47,7 @@ const go2 = (x: number, y = 0): void => { inp.pad = { x, y, run: false }; };
 
 describe('星灵', () => {
   it('the numbers of the table; pressed again in 共鸣核心: 0.6 s up, 霸体 and never 无敌, the very same as the outline says; about 6 s in all; once a state', () => {
-    expect([K.mount, K.time, K.speed, K.tread.every, K.tread.r, K.horn.hit.mult, K.horn.hit.lift, K.horn.hit.heavy, K.horn.every, K.net]).toEqual([0.6, 5, 260, 0.3, 70, 2.6, 300, true, 0.6, 1.5]);
+    expect([K.mount, K.time, K.speed, K.tread.every, K.tread.r, K.horn.hit.mult, K.horn.hit.lift, K.horn.hit.heavy, K.horn.every, K.net]).toEqual([0.6, 5, 260, 0.3, 70, 2.6, 300, true, 0.6, 3.5]);
     open(); const left = awakeNow()!.left, mp = h().mp; mount(); expect(heard).toContain('stag'); const n = h().cast; let t = 0; while (riding() && t < 600) { expect(statusOf(h())).toBe('armor'); t++; steps(1); }
     expect(t / 60).toBeCloseTo(S.resonate.unleash!.dur, 1); expect(free()).toBe(true); expect(left - awakeNow()!.left).toBeCloseTo(t / 60, 1); expect(h().mp).toBeGreaterThanOrEqual(mp - 1); expect(awakeStats()).toMatchObject({ opens: 1, releases: 1 });
     press('resonate'); steps(5); expect(riding()).toBeNull(); expect(h().cast).toBe(n);

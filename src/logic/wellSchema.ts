@@ -94,7 +94,7 @@ export const WellData = z.object({
     // BACKLOG 153: 回锋, 碎星, 连冲 (its 霸体 / 无敌 windows like a move's: null none, a [start, end] pair), 连珠
     riposte: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), from: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     shatter: Boon.extend({ time: num.positive(), rate: num.positive() }),
-    dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), turn: z.boolean(), back: num.min(0), armor: span, inv: span }),
+    dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), turn: z.boolean(), back: num.min(0), armor: span, inv: span, byCls: z.record(z.string(), z.object({ mult: num.positive() }).strict()).optional() /* BACKLOG 274 */ }),
     beads: Boon.extend({ every: int.min(1), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     // BACKLOG 154: the branches' two each (放血's `to` a share of max HP, `per` "deal more" per 1 % cut; 血债's `mul` of what
     // the line moved, `r` round the enemy; 回阵's `delay`; 阵眼's hit; 剑鸣's `mult` of 剑气斩, `dual` each of 双刀's two, `gap`

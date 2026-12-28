@@ -7,6 +7,7 @@ import { clone, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { awakeNow } from '../../src/logic/awake';
 import { bondMoved, bondName, bondUp, bonded, firstOut, heads, heldShare, heldSum, linesNow, mpCap, nextOut } from '../../src/logic/bond';
+import { plainDmg } from '../../src/logic/damage';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { clearPosts, endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -77,7 +78,7 @@ describe('立约人', () => {
     expect(JSON.stringify(statusInfo({ id: 'spirits' } as never))).toContain('身边 3 只'); expect(JSON.stringify(statusInfo({ id: 'spirits' } as never))).toContain('火蜥蜴 3 只：伤害 +24%'); call('iceWolf', 2); expect(spiritsOut()).toHaveLength(3); call('salamander', 1); expect(spiritsOut().filter((o) => o.src === 'salamander').map((o) => o.n)).toEqual([3, 1]);
   });
   it('5 件: it strikes 3.6 × as hard as one of three, and reaches as far as it is large', () => {
-    const blow = (names: string[]): number => { fresh(names); const m = foe(360); call('salamander', 3); const q = spiritsOut()[0]; for (const o of spiritsOut().slice(1)) o.next = 99; delete W.D.skills.salamander.spirit!.hit.status; q.M = { ...q.M, hit: { ...q.M.hit, status: undefined } }; until(() => q.next < 0.1 || !q.act); Object.assign(q, { act: null, next: 0 }); const d0 = by('salamander'); poke(m); until(() => by('salamander') > d0); return by('salamander') - d0; };
+    const blow = (names: string[]): number => { fresh(names); W.D.skills.salamander.spirit!.hit.mult! *= 100; /* the rounding not to show */ const m = foe(360); call('salamander', 3); const q = spiritsOut()[0]; for (const o of spiritsOut().slice(1)) o.next = 99; delete W.D.skills.salamander.spirit!.hit.status; q.M = { ...q.M, hit: { ...q.M.hit, status: undefined } }; until(() => q.next < 0.1 || !q.act); Object.assign(q, { act: null, next: 0 }); const d0 = by('salamander'); poke(m); until(() => by('salamander') > d0); return (by('salamander') - d0) / plainDmg(1000, 'mag', 0) /* the fifth piece makes the hero himself stronger */; };
     const a = blow(KIN.slice(0, 4)), b = blow(KIN); expect(b / a).toBeCloseTo(ONE.mult, 1); const q = spiritsOut()[0]; expect(q.big).toBeCloseTo(ONE.big); // (12%, so no 技能范围)
   });
   it('5 件: three 石魔像 stand as one where the last was put, and it comes down the wider', () => {

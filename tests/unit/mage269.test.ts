@@ -50,7 +50,7 @@ describe('whose, when, what they say', () => {
     fresh('element'); for (const b of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const) for (let s = 1; s < 30; s++) for (const d of [1, 2, 3, 4]) { const now = drawOffer(s, d, [], b, () => true), keep = W.D.well.boons; W.D.well.boons = Object.fromEntries(Object.entries(keep).filter(([id]) => !SIX.includes(id))) as typeof keep; const was = drawOffer(s, d, [], b, () => true); W.D.well.boons = keep; expect(was).toEqual(now); }
   });
   it('their words are STORY.md\'s; the bot takes its own before any other', () => {
-    fresh('element'); const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 残光（魔法师）')[1].split('\n## ')[0], FILL: Record<string, Record<string, string>> = { applause: { '{倍率}': '500' }, tremor: { '{秒}': '1.5', '{百分比}': '60' }, homing: { '{倍率}': '240' }, early: { '{秒}': '0.4', '{平时}': '2' } };
+    fresh('element'); const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 残光（魔法师）')[1].split('\n## ')[0], FILL: Record<string, Record<string, string>> = { applause: { '{倍率}': '500' }, tremor: { '{秒}': '1.5', '{百分比}': '100' }, homing: { '{倍率}': '400' }, early: { '{秒}': '0.4', '{平时}': '2' } };
     for (const [b, ids] of Object.entries(OWN)) { for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => FILL[id][m])); } expect(DEFAULT_DATA.well.bot.boons[b].slice(0, 2).sort()).toEqual([...ids].sort()); }
   });
 });
@@ -86,11 +86,11 @@ describe('元素师', () => {
 
 describe('召唤师', () => {
   const swap = (on: boolean): { w0: number; w1: number } => { fresh('summon', on ? ['tremor'] : []); cast('salamander'); until(free); steps(60); const w0 = linesNow()[0].half; cast('trade'); until(() => (on ? tremor() > 0 : free())); return { w0, w1: linesNow()[0].half }; };
-  it('余颤: 1.5 s after a 替身 the line is twice as wide and strikes 1.6 times as hard; then as ever; without it, never', () => {
+  it('余颤: 1.5 s after a 替身 the line is twice as wide and strikes twice as hard; then as ever; without it, never', () => {
     const a = swap(true); expect(a.w1 / a.w0).toBeCloseTo(2); expect(t('tremor').n).toBe(1); steps(Math.round(1.5 * 60) + 2); expect(tremor()).toBe(0); expect(linesNow()[0].half).toBeCloseTo(a.w0); const b = swap(false); expect(b.w1).toBeCloseTo(b.w0); expect(t('tremor').n).toBe(0);
     /** One blow of a line that only lies there. */
     const lies = (on: boolean): number => { swap(on); until(free); W.D.branches.summon.core!.bond!.hit.mult! *= 100; /* the rounding not to show */ const q = bonded()[0]; W.ents = []; const m = foe(0); Object.assign(m, { x: (h().x + q.x) / 2, y: (h().y + q.y) / 2 }); hitTarget(h(), m, { mult: 0.001, stop: 0 }, h().x, 'gust'); const was = lost(m); for (let i = 0; i < 40 && lost(m) === was; i++) tick(STEP); return runStats().moves['共鸣'] ? runStats().moves['共鸣'].dmg : 0; };
-    const x = lies(true), y = lies(false); expect(y).toBeGreaterThan(0); expect(x / y).toBeCloseTo(1.6, 1);
+    const x = lies(true), y = lies(false); expect(y).toBeGreaterThan(0); expect(x / y).toBeCloseTo(2, 1);
   });
   /** As many 火蜥蜴 as there is room for, then one more. */
   const crowd = (on: boolean, at: number | null): Mon | null => { fresh('summon', on ? ['homing'] : []); const n = Math.floor(1 / DEFAULT_DATA.skills.salamander.spirit!.hold + 1e-9); for (let i = 0; i < n; i++) cast('salamander'); until(free); expect(bonded()).toHaveLength(n); expect(t('homing').n).toBe(0); const m = at === null ? null : foe(at); cast('salamander'); until(() => bonded().at(-1)!.t < 0.1); expect(bonded()).toHaveLength(n); return m; };

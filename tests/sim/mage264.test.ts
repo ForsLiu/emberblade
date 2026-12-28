@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { awakeStats } from '../../src/logic/awake';
+import { awakeNow, awakeStats } from '../../src/logic/awake';
 import { placeNew } from '../../src/logic/skillbar';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -22,11 +22,12 @@ import type { DojoStats } from '../../src/logic/dojoStats';
 afterEach(() => { setBot(false); endDojo(); game.god = false; fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null }); inp.held.atk = false; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.mode = 'title'; });
 
 it.each([['one boss', 1, 'boss'], ['five small ones', 5, 'mob']] as const)('in the 修炼场, %s: pressing it is no loss', (name, posts, post) => {
-  const play = (seq: string[]): DojoStats => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('mage'), { started: true }); fixSeed(1); startDojo('title', true); setBranch('summon'); setHeroLv(DEFAULT_DATA.dojo.seqAwakeLv); setHeroSw({ learnAll: true, noCd: false, infMp: true }); let out: DojoStats | null = null; startRun({ seq, seconds: 60, post, posts }, (s) => { out = s; }); for (let i = 0; i < 60 * 600 && !out; i++) tick(STEP); const r = out!; endDojo(); return r; };
-  const sum = (m: DojoStats['moves']): number => Object.values(m).reduce((a, q) => a + q.dmg, 0), seq = DEFAULT_DATA.dojo.seqAwake.summon.split(','), A = play(seq).moves, a = sum(A), b = sum(play(seq.filter((k: string, i: number) => k !== 'resonate' || i === 0)).moves), U = A['resonate.unleash'];
+  /** `spent`: 星灵 counts as used already (a press of it does nothing), as mage262 and mage265 do (BACKLOG 274: the round's own first step let it go in both before). */
+  const play = (seq: string[], secs: number, spent = false): DojoStats => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('mage'), { started: true }); fixSeed(1); startDojo('title', true); setBranch('summon'); setHeroLv(DEFAULT_DATA.dojo.seqAwakeLv); setHeroSw({ learnAll: true, noCd: false, infMp: true }); let out: DojoStats | null = null; startRun({ seq, seconds: secs, post, posts }, (s) => { out = s; }); for (let i = 0; i < secs * 600 && !out; i++) { tick(STEP); const w = awakeNow(); if (spent && w) w.released = true; } const r = out!; endDojo(); return r; };
+  const sum = (m: DojoStats['moves']): number => Object.values(m).reduce((a, q) => a + q.dmg, 0), seq = DEFAULT_DATA.dojo.seqAwake.summon.split(','), A = play(seq, 60).moves, a = sum(A), b = sum(play(seq, 60, true).moves), at = [24, 30, 36].map((n) => sum(play(seq, n).moves) / sum(play(seq, n, true).moves)), U = A['resonate.unleash'];
   // (its row is the hooves' and the antlers'; what the net sweeps meanwhile is 共鸣's)
-  console.log(`[264] ${name}: with 星灵 ${Math.round(a / 60)} a second, without ${Math.round(b / 60)}: × ${(a / b).toFixed(3)}; ${Object.entries(A).sort((p, q) => q[1].dmg - p[1].dmg).map(([k, v]) => `${k} ${(v.dmg / a * 100).toFixed(0)} %`).join(', ')}`);
-  expect(U.dmg).toBeGreaterThan(0); expect(moveName('resonate.unleash')).toBe('星灵'); expect(a).toBeGreaterThan(b);
+  console.log(`[264] ${name}: with 星灵 ${Math.round(a / 60)} a second, without ${Math.round(b / 60)}: × ${(a / b).toFixed(3)} (${at.map((v) => v.toFixed(3)).join(', ')}); ${Object.entries(A).sort((p, q) => q[1].dmg - p[1].dmg).map(([k, v]) => `${k} ${(v.dmg / a * 100).toFixed(0)} %`).join(', ')}`);
+  expect(U.dmg).toBeGreaterThan(0); expect(moveName('resonate.unleash')).toBe('星灵'); expect(at.reduce((n, v) => n + v, 0) / at.length).toBeGreaterThan(1);
 });
 
 describe('the bots', () => {

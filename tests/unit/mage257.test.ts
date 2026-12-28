@@ -107,12 +107,12 @@ describe('the eight 通用 残光', () => {
     expect([lights(120), lights(30), lights(null)]).toEqual([1, 1, 0]);
     fresh(null); boons.dojo = ['chaseLight']; mon(170); inp.held.atk = true; const faces = new Set<number>(); steps(1.8, () => { if (h().mkey === 'atk3' && h().mt > 0.22) { inp.held.atk = false; h().face = -1; } for (const l of boonFx.lights) faces.add(l.face); }); expect(h().face).toBe(-1); expect([...faces]).toEqual([1]);
   });
-  it('重落: heavier after a 坠地; 连冲: a 杖扫 twice more, weaker, and back the other way', () => {
+  it('重落: heavier after a 坠地; 连冲: a 杖扫 twice more, as hard, and back the other way', () => {
     const land = (slam: boolean): number => { fresh(null); boons.dojo = ['heavyLand']; const m = mon(-60); m.y = h().y; press('jump'); steps(0.2); if (slam) press('atk'); steps(1.2, hold(m)); return by('重落'); };
     expect(land(true) / land(false)).toBeCloseTo(DEFAULT_DATA.well.boons.heavyLand.air as number, 1);
     fresh(null); boons.dojo = ['dashChain']; h().state = 'run'; inp.pad = { x: 1, y: 0, run: true }; steps(0.1); press('atk'); const mults = new Map<number, number>(), faces: number[] = [];
     steps(1.8, () => { if (h().mkey === 'dash') { if (!mults.has(h().cast)) { mults.set(h().cast, h().move!.hits![0].mult!); faces.push(h().face); } if (h().mt > 0.3 && boonMv.chain < 2) { inp.pad = { x: -1, y: 0, run: false }; press('atk'); } } }); inp.pad = null;
-    const d = DEFAULT_DATA.moves.mage.dash.hits![0].mult!; expect([...mults.values()].map((v) => Math.round(v * 100) / 100)).toEqual([d, d * 0.8, d * 0.8].map((v) => Math.round(v * 100) / 100)); expect(faces).toEqual([1, -1, -1]);
+    const d = DEFAULT_DATA.moves.mage.dash.hits![0].mult!; expect([...mults.values()].map((v) => Math.round(v * 100) / 100)).toEqual([d, d, d].map((v) => Math.round(v * 100) / 100)); expect(faces).toEqual([1, -1, -1]);
   });
   it('all eight go off and hurt on a 魔法师\'s own actions; not taken, none does', () => {
     const DO: Record<string, () => void> = {

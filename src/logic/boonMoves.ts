@@ -5,7 +5,7 @@
 // well.json, so logic/status.ts statusOf reads them like any move's) and 连珠 on the combo reaching each `every`. 回锋's
 // and 连珠's hits are 跟出来的 (logic/boonHits.ts boonHit: counted under the boon); 连冲's dashes are the 冲刺斩 itself.
 import { game, W } from './state';
-import { boonOn, boonTally } from './boons';
+import { boonOn, boonTally, boonNums } from './boons';
 import { boonHit, boonRing, boonFx, lightPasses } from './boonHits';
 import { extraBig } from './extraHit';
 import { burst } from './fx';
@@ -36,7 +36,7 @@ export function boonBreak(): void { if (boonOn('shatter')) { boonMv.shatter = B(
 export const cdRate = (): number => (boonMv.shatter > 0 && boonOn('shatter') ? B('shatter').rate : 1);
 
 interface DashChain { within: number; times: number; mult: number; turn: boolean; back: number; armor: [number, number] | null; inv: [number, number] | null }
-const chainData = (): DashChain => W.D.well.boons.dashChain as unknown as DashChain;
+const chainData = (): DashChain => boonNums('dashChain') as unknown as DashChain;
 
 /** A 冲刺斩 of the hero's own began (logic/hero.ts startAtk): 连冲 counts again. */
 export function dashStarted(): void { boonMv.chain = 0; boonMv.chainCast = -1; }

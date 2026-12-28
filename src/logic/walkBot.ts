@@ -85,7 +85,7 @@ function zones(boss: Mon | undefined): Zone[] {
     else if ('ring' in w) { if (!coversRoom(w.ring.rx)) out.push({ e: w.ring }); } // 夜潮 (BACKLOG 166) leaves nowhere to walk to: jumped, or stopped by a lamp
     // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
     else if ('floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
-    else if ('pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
+    else if ('pull' in w) out.push(...(w.pull.reach ? [{ e: w.pull.reach }] : []) /* 引力井: out of its rings (BACKLOG 274) */, { l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
     else for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act' && notices()) out.push({ l: chargeLane(boss, A) });
