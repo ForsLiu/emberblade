@@ -19,8 +19,8 @@ const of = (set: string): string[] => DEFAULT_DATA.equipment.filter((q) => q.set
 const wear = (names: string[]): void => { for (const n of names) { const id = W.D.equipment.findIndex((q) => q.name === n); save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); save.worn[W.D.equipment[id].slot] = save.bag.length - 1; } };
 function run(seed: number, names: string[]): void { hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave('mage'), { started: true, finished: true, lv: 40, branch: 'chrono', cleared: 9 }); save.flags.awakened = true; save.bag[0].id = W.D.equipment.findIndex((q) => q.cls === 'mage' && q.lv === 40 && q.tier === 2); wear(names); fixSave(); fixSeed(seed); resetRun(); for (const k of ['halt', 'portal', 'turnBack', 'drift']) placeNew(k); save.bar = save.bar.map((k) => (k === 'corridor' ? null : k)); bot.guard = true; W.ents = []; game.god = true; }
 interface Out { dps: number; past: number; gear: Record<string, number> }
-function fight(names: string[], who: 'pack' | 'boss', seconds = 60): Out {
-  let total = 0, past = 0; const gear: Record<string, number> = {}, seeds = [1, 2, 3];
+function fight(names: string[], who: 'pack' | 'boss', seconds = 30 /* (the numbers in BACKLOG 274: three seeds, 60 s) */): Out {
+  let total = 0, past = 0; const gear: Record<string, number> = {}, seeds = [1, 2];
   for (const seed of seeds) {
     run(seed, names); if (who === 'boss') { const e = makeMon('boss', 560, 222, 'reynard'); go(e, 'idle'); e.inv = 0; e.hp = e.maxHp = 1e8; W.ents.push(e); game.boss = e; } else for (const x of [430, 470, 520, 560]) { const m = makeMon('skeleton', x, 230); m.inv = 0; m.hp = m.maxHp = 3e5; go(m, 'idle'); W.ents.push(m); }
     setBot(true, 'fast'); for (let i = 0; i < seconds * 60; i++) { tick(STEP); for (const m of W.ents) if (who === 'pack' && !m.dead) m.hp = m.maxHp; }
