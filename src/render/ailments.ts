@@ -12,6 +12,7 @@ import { IVORY } from './thunderFx';
 import type { Ailment } from '../logic/data';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
+import { flush, rect } from './batch';
 
 import { AIL_COL } from './numLook';
 export { AIL_COL };
@@ -98,11 +99,14 @@ function bristle(e: Mon, sx: number, sy: number, t: number): void {
 /** 灼烧 (BACKLOG 271: sparks of one pixel were lost on anybody orange or dark): little flames lick up the body, a light heart in each, deep night blue behind them. */
 function flames(e: Mon, sx: number, sy: number, t: number): void {
   const n = Math.max(4, Math.min(8, Math.round(e.w / 6)));
-  for (let i = 0; i < n; i++) {
-    const p = (t * 1.1 + hash(i, 4)) % 1, x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = p < 0.6 ? 4 : 2;
-    g.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
-    px(x - 2, y - h, 5, h + 2, ICON_EDGE); px(x - 1, y - h + 1, 3, h, AIL_COL.burn); px(x, y - h - 1, 1, 2, AIL_COL.burn); if (h > 2) px(x, y - 1, 1, 2, '#ffb884');
-  }
+  const lick = (i: number, p: number): void => {
+    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = p < 0.6 ? 4 : 2;
+    rect(ICON_EDGE, x - 2, y - h, 5, h + 2); rect(AIL_COL.burn, x - 1, y - h + 1, 3, h); rect(AIL_COL.burn, x, y - h - 1, 1, 2); if (h > 2) rect('#ffb884', x, y - 1, 1, 2);
+  };
+  const at = Array.from({ length: n }, (_, i) => (t * 1.1 + hash(i, 4)) % 1);
+  // the whole ones in one go, then those going out at one depth: a fill a colour, not four a flame (the canvas budget, draw188)
+  at.forEach((p, i) => { if (p < 0.7) lick(i, p); }); flush(g);
+  g.globalAlpha = 0.5; at.forEach((p, i) => { if (p >= 0.7) lick(i, p); }); flush(g);
   g.globalAlpha = 1;
 }
 function motes(e: Mon, sx: number, sy: number, t: number): void {
