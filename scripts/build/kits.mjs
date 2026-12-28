@@ -48,7 +48,7 @@ export const kits = {
     return k && kitOf(importer) !== k ? SLOT + path.basename(to, '.ts') : undefined;
   },
   load(id) {
-    // a browser may keep a fetch that failed and never ask for that address again (CI's Chromium does): each further try goes to another
+    // a browser may keep a fetch that failed and never ask for that address again (as CI's Chromium seems to): each further try goes to another
     if (path.normalize(id) === PARTS) return `export default [${Object.keys(KITS).map((k) => `(n) => n ? import(/* @vite-ignore */ '${ADDRESS}${k}?' + n) : import('${KIT}${k}')`).join(', ')}];`;
     if (id.startsWith(SLOT)) { const f = file(id.slice(SLOT.length)); return { code: slotCode(exportsOf(fs.readFileSync(f, 'utf8'), f)), moduleType: 'js' }; }
     if (!id.startsWith(KIT)) return undefined;

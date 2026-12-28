@@ -14,7 +14,7 @@ test('the title is up without the classes\' files; 新游戏 waits for them, one
   await page.goto('./'); await expect(page.locator('#ovTitle')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(0);
   await page.click('[data-act="settings"]'); await expect(page.locator('#ovSettings')).toHaveClass(/show/); await page.click('#ovSettings [data-act="back"]'); // what draws no hero does not wait
   await page.click('#tNew'); await expect(page.locator('#loading')).toHaveText('正在点灯……'); await page.screenshot({ path: `${SHOTS}/d_265b_wait.png` });
-  await page.keyboard.press('Enter'); await expect.poll(() => mageTries, { timeout: 10_000 }).toBeGreaterThanOrEqual(3); expect(asked.size).toBe(mageTries); // each try another address: a browser may keep a fetch that failed (CI's does)
+  await page.keyboard.press('Enter'); await expect.poll(() => mageTries, { timeout: 10_000 }).toBeGreaterThanOrEqual(3); expect(asked.size).toBe(mageTries); // each try another address: a browser may keep a fetch that failed (CI's seems to)
   await expect(page.locator('#ovTitle')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(1); // the other one still out
   open(); await expect(page.locator('#ovRoster')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(0);
   await page.click('#rsCards [data-new="0"]'); await page.click('#nmOk'); await expect(page.locator('#ovClass')).toHaveClass(/show/);
