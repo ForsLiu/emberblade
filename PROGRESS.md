@@ -3520,6 +3520,7 @@
 - 怎么验证的：
   - `dojo`、`dojoGear`、`dojoBoons`、`farm`、`farmFight`、`late`、`wellDrops`、`wellRogue`、`wellDeep`（都加 `--cls mage`）、`clock`、`shadow`、`balance:ch1` 过线；`playthrough` 种子 1–20 过线。数在 `reports/15-balance.md`“276”。
   - `balance:same` 剑士、枪手八张表逐行相同。
+  - 审查第一次不通过，九条都改了，最要紧的一条：探底的机器人敲铁箱时站在井灯的光里，被送回镇，层数一直偏浅。试玩 `reports/276-魔法师装备.md`：没有必须改的，“可以以后改”的排进 277。
   - `check` 2064 条、`check:draw` 322 条（和 `check` 一起跑时有一条超时，单独跑过）、`check:sim` 1915 条过。相关 e2e 47 条过，整套由这个 PR 的 CI 跑。
 - 放宽了的线：捞星稀有装丢袋子，魔法师 15% → 10%（量到 14.2%，Q215，AI 代答）；“每派至少丢一次”从 20 趟变成 40 趟。立约人、钟楼的 5 件不再查“≥ 3 件的 1.3 倍”，只查整套。都是放松。
 - 改了的旧测试：跟着新数变；`digits` 一条检查自身的下限 10 改 7，上限没动。
