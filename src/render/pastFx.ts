@@ -29,6 +29,8 @@ const shading = (f: (r: number, q: number, b: number, l: number) => [number, num
 export const FADED = shading((r, q, b, l) => { const v = 0.34 + 0.66 * l, k = r > q * 1.7 && r > b * 1.5 ? 0.55 : 0.2; return [239 * v * (1 - k) + r * k + 30 * k, 227 * v * (1 - k) + q * k, 200 * v * (1 - k) + b * k]; });
 /** Time stands still: one colour, by how light it was. */
 export const STILLED = shading((_r, _q, _b, l) => [38 + 190 * l, 24 + 158 * l, 82 + 173 * l]);
+/** The three behind him in 时空回廊 (BACKLOG 265): brass, by how light it was. */
+const BRASSY = shading((_r, _q, _b, l) => { const v = 0.42 + 0.85 * l; return [201 * v, 162 * v, 74 * v]; });
 /** `f` in the shading `s`. */
 function shaded(s: ((c: string) => string) | null, f: () => void): void { const was = shadesNow(); setShades(s); try { f(); } finally { setShades(was); } }
 /** Draws `m` as 时停 has it, if it is held. */
@@ -78,9 +80,9 @@ export function drawPasts(cam: number): void {
     if (!gone && !faced.has(q)) { const here = l.filter((o) => o === q || (o.x === q.x && o.y === q.y && now < o.last + 0.1)); for (const o of here) faced.add(o); dial(x, Math.round(q.y), here.map(round), a); }
     // several on one spot would be one grey heap: the next to strike is drawn, of the others the clock
     if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && o.fire < q.fire && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
-    if (t < -q.mt0) { g.globalAlpha = a * 0.5 * clamp((now - q.born) / 0.12, 0, 1); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
+    if (t < -q.mt0) { g.globalAlpha = a * 0.7 * clamp((now - q.born) / 0.12, 0, 1); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const back = t >= 0 && t < 0.18; if (t >= 0 && t < 0.26) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.9 : 0.5) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x, y, undefined, undefined, true)); g.restore();
+    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.9 : 0.7) * (1 - gone * 0.5); shaded(back ? null : FADED, () => drawHero(k.h, x - hid, y, undefined, undefined, true)); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }
@@ -102,6 +104,8 @@ export function drawWake(h: Hero, sx: number, sy: number): void {
 }
 /** The hero as `h` says, washed out, without his hourglass (逆转's ribbon, BACKLOG 261). */
 export const fadedHero = (h: Hero, x: number, y: number, draw: typeof drawHero): void => withoutGlass(() => shaded(FADED, () => draw(h, x, y, undefined, undefined, true)));
+/** One of the three behind him. */
+export const brassHero = (h: Hero, x: number, y: number, draw: typeof drawHero): void => withoutGlass(() => shaded(BRASSY, () => draw(h, x, y, undefined, undefined, true)));
 /** The picture cut by his 空间切割: solid, its edges and stars ivory. */
 export const faded = (p: { past?: true }, f: () => void): void => { if (p.past) shaded(FADED, f); else f(); };
 /** What a 旧我's skill throws, a shade paler, an ivory ring where it works. */

@@ -1,5 +1,5 @@
 // What 时空回廊 and 终焉时刻 look like (BACKLOG 265, docs/ART.md 时空回廊的三个自己, 终焉时刻; the rules: logic/corridor.ts, logic/still.ts): three of himself behind him, one paler than the
-// other, each doing what the one before him did a moment ago; then the colour going out of the world toward his feet, and back out from them. Only the background and the floor
+// other, in brass, not the ivory of those who wait on the spot, each doing what the one before him did a moment ago; then the colour going out of the world toward his feet, and back out from them. Only the background and the floor
 // lose it, under every warning; who stands still is in the one colour of 时停. No random number is asked for.
 import { game, W } from '../logic/state';
 import { VH, VW } from '../logic/consts';
@@ -10,14 +10,17 @@ import { skillSpec } from '../logic/branch';
 import type { Actor, Hero, Proj } from '../logic/types';
 import { g, px, setShades, shadesNow } from './gfx';
 import { drawHero } from './heroSprite';
-import { fadedHero, STILLED } from './pastFx';
+import { pastsNow } from '../logic/past';
+import { brassHero, STILLED } from './pastFx';
 import { cx } from './screen';
 
 const IVORY = '#efe3c8', BRASS = '#c9a24a', BRASS_DK = '#7a5c2a', TIME = '#9b6bff', TIME_LT = '#cdb5ff', INK = '#141a33', INK_LINE = '#10142a';
 
 // ---- the three behind him
-/** From the nearest: how far behind him, how much of him is seen, how long ago he did what this one does now. */
-const SELVES = [{ off: 15, a: 0.5, lag: 0.08 }, { off: 28, a: 0.36, lag: 0.16 }, { off: 40, a: 0.24, lag: 0.24 }] as const;
+/** So near one who waits for his turn (px) they all but go out: two of him on one spot would be one heap. */
+const NEAR = 24;
+/** From the nearest: how far behind him, how much of him is seen (more of him while the world stands still: he does not), how long ago he did what this one does now. */
+const SELVES = [{ off: 22, a: 0.6, still: 0.85, lag: 0.08 }, { off: 42, a: 0.45, still: 0.7, lag: 0.16 }, { off: 62, a: 0.35, still: 0.55, lag: 0.24 }] as const;
 /** They come out from this moment of the opening on, one after another, each within `COME` s; how long the last ones fall to scraps, a turn takes. */
 const FROM = 0.1, NEXT = 0.08, COME = 0.15, GO = 0.35, TURN = 0.15;
 type Pose = Pick<Hero, 'state' | 'st' | 'move' | 'mkey' | 'mt' | 'anim' | 'face' | 'z' | 'vx' | 'vy' | 'vz' | 'cast' | 'stun'>;
@@ -31,13 +34,13 @@ export function drawSelves(h: Hero, sx: number, sy: number): void {
   const dt = now - M.at; M.at = now; if (!on && now - M.over > GO + 0.2) { M.was = []; return; }
   if (dt > 0 || !M.was.length) { M.was.push({ at: now, p: poseOf(h) }); while (M.was.length > 1 && now - M.was[1].at >= SELVES[2].lag) M.was.shift(); }
   M.side += clamp(-h.face - M.side, -Math.max(0, dt) * 2 / TURN, Math.max(0, dt) * 2 / TURN);
-  const a = g.globalAlpha;
+  const a = g.globalAlpha, waits = pastsNow().filter((q) => now < q.last + 0.1 && Math.abs(q.y - h.y) < 14);
   for (let i = 2; i >= 0; i--) {
     const S = SELVES[i], come = clamp((now - M.since - FROM - i * NEXT) / COME, 0, 1), gone = on ? 0 : clamp((now - M.over - (2 - i) * 0.1) / GO, 0, 1); if (come <= 0 || gone >= 1) continue;
-    const x = Math.round(sx + M.side * S.off * come), was = (M.was.filter((q) => now - q.at >= S.lag - 1e-6).at(-1) ?? M.was[0]).p, b = M.bodies[i], y = Math.round(sy + h.z - was.z);
-    Object.assign(b, was, { flash: 0, inv: 0 }); face(x, Math.round(sy + h.z), a * S.a * 2 * come * (1 - gone), now - M.since - FROM - i * NEXT < 0.3 && on);
-    g.save(); g.globalAlpha = a * S.a * come; if (gone) { g.beginPath(); g.rect(x - 60, y - 70, 120, 76 - Math.round(46 * gone)); g.clip(); } fadedHero(b, x, y, drawHero); g.restore();
-    if (gone) for (let j = 0; j < 8; j++) { g.globalAlpha = a * S.a * 1.6 * (1 - gone); px(x + ((j * 7) % 19) - 9, y - 46 * gone * ((j * 0.61) % 1) - 10 * gone, j % 3 ? 2 : 3, 2, IVORY); }
+    const x = Math.round(sx + M.side * S.off * come), was = (M.was.filter((q) => now - q.at >= S.lag - 1e-6).at(-1) ?? M.was[0]).p, b = M.bodies[i], wx = h.x + x - sx, k = waits.some((q) => Math.abs(q.x - wx) < NEAR) ? 0.15 : stillNow() ? S.still : S.a, y = Math.round(sy + h.z - was.z);
+    Object.assign(b, was, { flash: 0, inv: 0 }); face(x, Math.round(sy + h.z), a * k * 1.2 * come * (1 - gone), now - M.since - FROM - i * NEXT < 0.3 && on);
+    g.save(); g.globalAlpha = a * k * come; if (gone) { g.beginPath(); g.rect(x - 60, y - 70, 120, 76 - Math.round(46 * gone)); g.clip(); } brassHero(b, x, y, drawHero); g.restore();
+    if (gone) for (let j = 0; j < 8; j++) { g.globalAlpha = a * k * (1 - gone); px(x + ((j * 7) % 19) - 9, y - 46 * gone * ((j * 0.61) % 1) - 10 * gone, j % 3 ? 2 : 3, 2, BRASS); }
   }
   g.globalAlpha = a;
 }
