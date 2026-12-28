@@ -75,10 +75,10 @@ describe('星灵', () => {
     call('salamander'); call('iceWolf'); call('stoneGolem'); open(); const G = spiritsOut().find((q) => q.M.kind === 'golem')!, gx = G.x; for (const q of spiritsOut()) q.next = 0; const a = dealt('salamander'), w = dealt('iceWolf'), m = foe(560, 224); mount(); go2(1); const n = runStats().branch.sweepHits; until(() => h().x > 700, 4);
     expect(dealt('salamander') + dealt('iceWolf')).toBe(a + w); for (const q of spiritsOut()) if (q !== G) { expect(q.x).toBeLessThan(h().x - 40); expect(q.x).toBeGreaterThan(h().x - 160); } expect(G.x).toBe(gx); expect(runStats().branch.sweepHits).toBeGreaterThan(n); expect(lost(m)).toBeGreaterThan(0);
   });
-  it('× 1.5 exactly, against a plain sweep', () => {
+  it('× 3.5 exactly, against a plain sweep', () => {
     const one = (on: boolean): number => { for (const m of W.ents) m.remove = true; steps(1); const m = foe(500, 222), n = runStats().branch.sweepHits; let hp = 0; if (on) ride(); Object.assign(h(), { x: 420, y: 222, face: 1 }); spiritsOut().forEach((q) => { Object.assign(q, { x: 380, y: 222 }); }); poke(m);
       if (on) { m.x = 390; go2(1); } else { pin([600, 222]); go2(0, -1); m.x = 510; } hp = m.hp; while (runStats().branch.sweepHits === n) { hp = m.hp; steps(1); } inp.pad = null; return hp - m.hp; };
-    call('salamander'); open(); const plain = one(false); until(free); const drawn = one(true); expect(drawn / plain).toBeGreaterThan(1.4); expect(drawn / plain).toBeLessThan(1.6);
+    call('salamander'); open(); const plain = one(false); until(free); const drawn = one(true); expect(drawn / plain).toBeGreaterThan(3.4); expect(drawn / plain).toBeLessThan(3.6);
   });
 });
 
@@ -99,7 +99,7 @@ it('the bots get on it with enough of them to draw along, and it goes to and fro
 });
 it('the words: the skill page, the state on the HUD, the bar', () => {
   const t = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text); expect(skillInfo('resonate')!.parts.map((p) => p.part)).toEqual(['网亮', '收网', '鹿蹄', '鹿角']);
-  for (const l of ['星灵：骑 5 秒，拖着网跑。', '拖着的网扫过去，伤害再 ×1.5。', '普攻换成鹿角，能打断首领；后跳提前下来。', '觉醒里再按一次：解放「星灵」。']) expect(t('resonate')).toContain(l); open(); expect(barName('resonate')).toBe('星灵'); const s = (): string => statusInfo({ id: 'awake' })!.lines.map((l) => l.text).join(); const before = s(); expect(before).toContain('星灵'); ride(); expect(s()).not.toBe(before);
+  for (const l of ['星灵：骑 5 秒，拖着网跑。', '拖着的网扫过去，伤害再 ×3.5。', '普攻换成鹿角，能打断首领；后跳提前下来。', '觉醒里再按一次：解放「星灵」。']) expect(t('resonate')).toContain(l); open(); expect(barName('resonate')).toBe('星灵'); const s = (): string => statusInfo({ id: 'awake' })!.lines.map((l) => l.text).join(); const before = s(); expect(before).toContain('星灵'); ride(); expect(s()).not.toBe(before);
 });
 
 it('天洞: ridden through all three spots, the hooves choose no ending', () => {

@@ -13,6 +13,7 @@ import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { foes, spawnFoe } from '../../src/logic/dojoFoes';
 import { inp, keys, press } from '../../src/logic/input';
+import { setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { countUse, pickCopies, relearn, shadowInfo } from '../../src/logic/shadowCopy';
 import { linkMove, linkNow } from '../../src/logic/bloodLink';
@@ -247,6 +248,11 @@ describe('慢半拍', () => {
     const b = duel('gravity', { at: 229 }), h = W.hero!; tick(STEP); h.x = b.x - 232; const x = h.x; run(4, () => { b.cd = 99; return b.state === 'recover'; }); expect(h.x).toBe(x);
     const w = duel('gravity', { at: 150 }); tick(STEP); W.hero!.x = w.x - 232; const a = bossWarning(w)!; expect('pull' in a && [a.pull.reach!.x, a.pull.reach!.rx, a.pull.reach!.ry, a.pull.from]).toEqual([w.x - 80, 150, 40, null]);
     expect(go1(120, (h) => { h.x -= W.D.hero.run * STEP; }).hit).toBe(false); expect(go1(150).hit).toBe(true);
+  });
+
+  it('引力井: the walking bot runs out of its rings, not only off the strip it goes off on (BACKLOG 274)', () => {
+    let hit = 0; for (let n = 0; n < 40; n++) { fixSeed(n + 1); const b = duel('gravity', { at: 110 }), h = W.hero!, hp = h.hp; setBot(true, 'walk'); tick(STEP); expect(b.mv).toBe('gravity'); run(4, () => { b.cd = 99; return b.state === 'recover'; }); setBot(false); if (h.hp < hp) hit++; }
+    expect(hit).toBeLessThanOrEqual(4); // (24 of the 40 before)
   });
 
   it('only in rage; not for 大横斩 and 烟鞭', () => {

@@ -122,6 +122,12 @@ describe('the bots, the words', () => {
     open('strike'); for (const e of W.ents) if (e !== m) e.remove = true; steps(1); Object.assign(h(), { x: 400, y: 222, face: 1 }); m.x = 500; m.fx = {}; for (const k in h().cds) h().cds[k] = ['strike', 'fireball'].includes(k) ? 0 : 99; h().mp = h().maxMp; expect(magePick(h())).toBe('fireball');
     for (let i = 0; i < 3; i++) cast('strike'); until(free); for (const k in h().cds) h().cds[k] = 99; expect(magePick(h())).toBe('cycle'); until(() => orbsNow().length < 3, 9); expect(magePick(h())).toBeNull(); awakeNow()!.left = 4; expect(magePick(h())).toBe('cycle');
   });
+  it('of the other colours the one with the longest cooldown goes first; a cloud and a wall still there do not hold the next one back (BACKLOG 274)', () => {
+    open('strike'); foe(100, 0, 'boss'); const ready = (...l: string[]): void => { for (const k in h().cds) h().cds[k] = l.includes(k) ? 0 : 99; h().mp = h().maxMp; };
+    ready('strike', 'fireball', 'icicle', 'fireRain'); expect(magePick(h())).toBe('fireRain'); ready('strike', 'fireball', 'icicle'); expect(magePick(h())).toBe('icicle');
+    cast('stormCloud'); until(free); cast('fireball'); until(free); ready('stormCloud'); expect(magePick(h())).toBe('stormCloud'); // the first one hangs there yet
+    cast('strike'); until(free); ready('stormCloud'); expect(magePick(h())).toBeNull(); // the same colour as the last
+  });
   it('the skill page; the orbs on the HUD\'s word', () => {
     const t = skillInfo('cycle')!.lines.map((l) => l.text); for (const s of ['每放一个元素技能，留一颗法球。', '换一种放，别的颜色的球都砸向附近的敌人。', '换着放，冷却只剩 50%。', '别的技能，照飞弹的颜色引爆。', '完美格挡时，三颗球砸向它。', '元素天灾：身边每 3 颗球，多落一波。', '觉醒里再按一次：解放「元素天灾」。']) expect(t).toContain(s); expect(t.some((s) => s.startsWith('法球：80%'))).toBe(true); expect(t.some((s) => s.startsWith('天灾：800% × 3 段'))).toBe(true);
     open(); expect(statusInfo({ id: 'dye' })!.lines).toHaveLength(2); cast('strike'); cast('strike'); expect(statusInfo({ id: 'dye' })!.lines.map((l) => l.text)).toContain('身边 2 颗法球，最先散的还剩 8 秒。'); expect(dyeNow()!.mark).toBe('thunder');
