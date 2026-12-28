@@ -23,7 +23,7 @@ const Words = z.object({ title: z.string().min(1), pages: Pages }).strict();
 export const EndingsSchema = z.object({
   lamps: z.array(z.string()).length(12),
   choice: z.object({
-    still: num, quiet: num, come: num, look: num,
+    still: num, quiet: num, come: num, look: num, /** a 魔法师's 飞弹 strikes them only this near him, px (BACKLOG 270) */ near: num,
     star: z.object({ dx: num, z: z.tuple([num, num]), w: num }).strict(),
     hollow: z.object({ heavy: z.boolean(), w: num, h: num }).strict(),
     hand: z.object({ dx: num, w: num, h: num, hits: z.number().int().positive(), shards: z.number().int().nonnegative() }).strict(),

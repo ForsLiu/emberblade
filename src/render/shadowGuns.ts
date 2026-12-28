@@ -14,7 +14,7 @@ import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
 /** Muzzle of the long gun held level: px ahead of the feet, px up. */
 const TIP = 68, UP = 72;
 /** The body of what it throws and sets down: night ink a few shades up from the dark of 天洞 behind it, its lit side, its shaded one (playtest 225). */
-const BODY = '#2f3b6c', LIT = '#5d6fb0', DEEP = '#1a2142';
+export const BODY = '#2f3b6c', LIT = '#5d6fb0', DEEP = '#1a2142';
 /** Which gun a move takes: 1 the long gun, -1 held by its barrel (大横斩), and 重炮手's own: 2 the nozzle, 3 the cannon on the shoulder, 4 six barrels. */
 export const rifleFor = (mv: string): number => (mv === 'sweep' ? -1 : mv === 'flamer' ? 2 : mv === 'bigShot' || mv === 'starCannon' ? 3 : mv === 'gatling' ? 4 : 1);
 /** The long gun (sprite units along the arm, 40 long: 120 px), the hand at its middle, its butt edged cold cyan, a cold light down the barrel; `kind`: rifleFor. */
@@ -92,7 +92,7 @@ export function gunLine(b: Mon, cam: number): void {
 }
 
 /** Seconds until each circle of `b` goes off; Infinity for the pale shadow still waiting its beat. */
-const left = (b: Mon, A: BossAttack, at: number): number => (b.state === 'act' ? at - b.st : b.ghost ? Infinity : (b.phase === 2 ? A.rageWind ?? A.wind : A.wind) - b.st + at);
+export const left = (b: Mon, A: BossAttack, at: number): number => (b.state === 'act' ? at - b.st : b.ghost ? Infinity : (b.phase === 2 ? A.rageWind ?? A.wind : A.wind) - b.st + at);
 /** On its circles before they go off (shadowInk.ts drawInkBursts): shells coming down, 炮台 set up, machines wound tight. */
 export function gunFalls(b: Mon, cam: number): void {
   if (!['grenade', 'mortar', 'turret', 'overload'].includes(b.mv)) return;

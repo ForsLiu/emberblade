@@ -105,11 +105,15 @@ export const BossAttack = AttackData.extend({
    * 奥古斯丁's 摘星 (BACKLOG 119, `do: pull`): after the wind-up the hero is dragged toward the spot `stop` px in front of
    * the boss's body for `time` s, at most `max` px in all (not while in the air or invincible; the hero keeps the
    * controls), then the `box` in front goes off once. (Named `drag`, not SPEC's `pull`: 审判官's `pull` is a number.)
+   * `reach` [half width, half depth] of a well opened on that spot (你的影子's 引力井, BACKLOG 270): nobody farther off is dragged.
    */
-  drag: z.object({ time: num.positive(), max: num.positive(), stop: num.min(0) }).strict().optional(),
+  drag: z.object({ time: num.positive(), max: num.positive(), stop: num.min(0), reach: z.tuple([num.positive(), num.positive()]).optional() }).strict().optional(),
+  /** 你的影子's 雷击 (BACKLOG 270, `do: marks`, `from: hero`): its spots are laid one by one, `stagger` apart, each where the hero stands then. */
+  follow: z.literal(true).optional(),
 }).superRefine((a, ctx) => {
   if ((a.do === 'pull') !== !!a.drag || (a.do === 'pull' && !a.box)) ctx.addIssue({ code: 'custom', message: 'do pull 要写 drag 和 box，drag 只给 do pull 用' });
   if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.[0]?.some((v) => v !== 0) !== false)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、第一个落点在主角脚下的招式用' });
+  if (a.follow && (a.do !== 'marks' || a.from !== 'hero' || !a.stagger || !!a.land)) ctx.addIssue({ code: 'custom', message: 'follow 只给 do marks、from hero、写了 stagger、没有 land 的招式用' });
   if (a.hold && a.do !== 'box') ctx.addIssue({ code: 'custom', message: 'hold 只给 do box 用' });
   if ((a.weight === 0) !== !!a.timed) ctx.addIssue({ code: 'custom', path: ['weight'], message: '只有 timed 的招式写 0，别的都要大于 0' });
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });

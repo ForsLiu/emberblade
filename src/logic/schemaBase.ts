@@ -87,7 +87,7 @@ export const RingSpec = z.object({ t: num, r: z.tuple([num.positive(), num.posit
  */
 export const BoltSpec = z.object({ t: num, speed: num.positive(), life: num.positive(), turn: num.min(0), side: num.optional(), r: num.positive(), depth: num.positive(), top: num.positive(), ...hitFields }).strict();
 /** 坠地 (BACKLOG 247): straight down at `speed` px/s; the `blast` goes off where it lands. */
-export const PlungeSpec = z.object({ speed: num.positive(), blast: BlastSpec }).strict();
+export const PlungeSpec = z.object({ /** the 法杖 and he on the way down, against the three of 天洞 only (BACKLOG 270) */ body: Box, speed: num.positive(), blast: BlastSpec }).strict();
 /** 闪现 (BACKLOG 247): from `t` s, within `time` s, `dist` px the way held along the room and `deep` px across it (none held: the way faced); `at` s in, the `blast` goes off where the hero stood. In the air too. */
 export const BlinkSpec = z.object({ t: num.min(0), time: num.positive(), dist: num.positive(), deep: num.positive(), at: num.min(0), blast: BlastSpec }).strict();
 /** Where a throw may come down (logic/arcane.ts crowdSpot): `near` to `far` px in front, where the most enemies are; nobody there: `plain`. */

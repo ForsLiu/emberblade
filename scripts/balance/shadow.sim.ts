@@ -1,4 +1,4 @@
-// BACKLOG 170 (SPEC M6 11.), `npm run balance -- shadow [--cls gunner] [--branch blood] [--seeds 1,…]`: 你的影子's room alone, the three branches ×
+// BACKLOG 170 (SPEC M6 11.), `npm run balance -- shadow [--cls gunner|mage] [--branch blood] [--seeds 1,…]`: 你的影子's room alone, the three branches ×
 // 0, 3, 6, 12 lamps × three trios of the hero's most used skills (shadowRun.ts SETS), 10 trips each (seeds 1–10), the walking bot with
 // a person's reactions. Prints the time, HP taken, falls, 夜潮 (interrupted while drawn in, lamps held up, landed) per cell and
 // every copied move's wind-ups and hits. Checks (SPEC M6 验收“平衡” shadow, 验收“你的影子”): `shadowChecks`.
@@ -8,11 +8,11 @@ import { deserialize, serialize } from 'node:v8';
 import { expect, it } from 'vitest';
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks } from '../../src/logic/state';
-import { HP, SETS, SET_NAME, shadowTrip, type SetKind, type ShadowTrip } from './shadowRun';
+import { HP, hpOf, SETS, SET_NAME, shadowTrip, type SetKind, type ShadowTrip } from './shadowRun';
 import { BRANCHES, CLS } from '../cls';
 
 /** The 枪手 never stops shooting: lamps cost no time and save none, so no step up in them may cost more than 5% (BACKLOG 228). */
-const GUN = CLS === 'gunner';
+const GUN = CLS !== 'swordsman'; // the 魔法师 too: from afar as well (BACKLOG 270)
 const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
 // (the 枪手's take a small part of what the 剑士's do: 60 trips a cell, or the lamps drown in chance, BACKLOG 228, 245)
 const seeds = (process.env.SEEDS || Array.from({ length: GUN ? 60 : 10 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -61,7 +61,7 @@ it('shadow: 你的影子 with 0, 3, 6 and 12 lamps (SPEC M6 11.)', () => {
   const cs: Cell[] = [], moves: Record<string, { starts: number; hits: number; echoHits: number; broke: number }> = {};
   for (const b of brs) for (const k of KINDS) { const p = part(b, k); cs.push(...p.cells); if (p.real.length) reals.push({ b, t: p.real }); }
   for (const c of cs) for (const t of c.t) for (const [k, m] of Object.entries(t.moves)) { const o = (moves[k] ??= { starts: 0, hits: 0, echoHits: 0, broke: 0 }); o.starts += m.starts; o.hits += m.hits; o.echoHits += m.echoHits; o.broke += m.broke; }
-  const out = [`\n你的影子那一间（${HP === 1 ? '' : `影子的生命 ×${HP}，`}Lv41 同档稀有，“真人反应”的走位机器人，不保血，陨落就再来；每格 ${seeds.length} 趟）`, '| 派 | 影子学来的三招 | 灯 | 用时(秒，含陨落) | 打赢那次(秒) | 挨打 ÷ 最大生命 | 陨落 | 夜潮起手 / 吸气打断 / 举灯 / 打中 | 打断 |', '|---|---|---|---|---|---|---|---|---|'];
+  const out = [`\n你的影子那一间（${HP === 1 ? '' : `影子的生命 ×${brs.map((b) => hpOf(b)).join('、')}，`}Lv41 同档稀有，“真人反应”的走位机器人，不保血，陨落就再来；每格 ${seeds.length} 趟）`, '| 派 | 影子学来的三招 | 灯 | 用时(秒，含陨落) | 打赢那次(秒) | 挨打 ÷ 最大生命 | 陨落 | 夜潮起手 / 吸气打断 / 举灯 / 打中 | 打断 |', '|---|---|---|---|---|---|---|---|---|'];
   for (const c of cs) { const f = (g: (t: ShadowTrip) => number, n = 1): string => mean(c.t.map(g).filter(Number.isFinite)).toFixed(n); out.push(`| ${DEFAULT_DATA.branches[c.b].name} | ${SET_NAME[c.k]}（${SETS[c.b][c.k].map((s) => DEFAULT_DATA.skills[s].name).join('、')}） | ${c.lamps} | ${f((t) => t.time, 0)} | ${f((t) => t.clear, 0)} | ${f((t) => t.hurt, 2)} | ${f((t) => t.falls, 2)} | ${f((t) => t.tides)} / ${f((t) => t.broke)} / ${f((t) => t.lamps)} / ${f((t) => t.tideHits)} | ${f((t) => t.breaks)} |`); }
   out.push('\n| 招式 | 起手 | 第一下打中 | 慢半拍打中 | 被打断 |', '|---|---|---|---|---|');
   for (const [k, m] of Object.entries(moves).sort((x, y) => y[1].hits / y[1].starts - x[1].hits / x[1].starts)) out.push(`| ${DEFAULT_DATA.skills[k]?.name ?? { sweep: '大横斩', whip: '烟鞭', tide: '夜潮' }[k] ?? k} | ${m.starts} | ${m.hits}（${((m.hits / m.starts) * 100).toFixed(0)}%） | ${m.echoHits} | ${m.broke} |`);

@@ -144,10 +144,10 @@ describe('「温蒂的课」', () => {
 
 describe('doors not made for the 魔法师 yet (SPEC M9 6.\'s table)', () => {
   const D6 = (): number => chapterDungeons(2)[0], later = '后续版本';
-  it('王道关 is open once there is a branch (BACKLOG 261), 星阶 says 后续版本 as long as the 镜湖 is shut; the 镜湖 is not there without a branch; 玛格 never points at one of them', () => {
-    expect(TXT.classLocked).toBe(later); expect(CLASSES[2]).toMatchObject({ open: true /* BACKLOG 258 */, branches: ['element', 'summon', 'chrono'] /* BACKLOG 252, 253, 254 */, shut: ['lake'] /* BACKLOG 261 */ }); // the 训练场: BACKLOG 255, mage255.test; 百星井: 257, mage257.test
+  it('王道关 is open once there is a branch (BACKLOG 261), the 镜湖 and 星阶 after it too (270); the 镜湖 is not there without a branch; 玛格 never points at one of them', () => {
+    expect(TXT.classLocked).toBe(later); expect(CLASSES[2]).toMatchObject({ open: true /* BACKLOG 258 */, branches: ['element', 'summon', 'chrono'] /* BACKLOG 252, 253, 254 */ }); expect(CLASSES[2].shut).toBeUndefined(); /* BACKLOG 270 */ // the 训练场: BACKLOG 255, mage255.test; 百星井: 257, mage257.test
     fresh('mage', { lv: 40, cleared: 5, finished: true, branch: 'element' }); expect([unlocked(D6()), guideKey(save)]).toEqual([true, 'town.ch2']); expect(unlocked(4)).toBe(true);
-    save.cleared = 8; expect([unlocked(8), lockNote(8), guideKey(save)]).toEqual([false, later, 'town.done']); save.cleared = 5;
+    save.cleared = 8; save.flags.rescued.mag = true; expect([unlocked(8), lakeShown(), lakeOpen()]).toEqual([false, true, true]); expect(lockNote(8)).not.toBe(later); expect(guideKey(save)).toMatch(/^town\.d8/); save.cleared = 5;
     expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([true, null]); save.branch = null; save.flags.rescued.mag = true; save.cleared = 8; expect([lakeShown(), lakeOpen()]).toEqual([false, false]); expect(guideKey(save)).not.toMatch(/d8/); // shown greyed once there is a branch (BACKLOG 252)
   });
 });
