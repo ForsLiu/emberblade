@@ -65,6 +65,7 @@ import { elementMove } from './element';
 import { cloudStrikes, cloudTick, weatherMove } from './weather';
 import { spiritMove, spiritTick } from './spirits';
 import { reactTick } from './reaction';
+import { elementGearTick, phaseCast, rodStrikes } from './elementGear';
 import { bondTick, chordMove, mpCap, tradeMove } from './bond';
 import { pastHit, pastTick } from './past';
 import { portalMove, portalTick } from './portal';
@@ -98,7 +99,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); tombCast(key, e.cast); gearMoveStart(e, key); } // 换剑's next move (BACKLOG 137) // 剑冢 3 件's stacks go into a sword skill (BACKLOG 136) // a cast that 收招s (BACKLOG 133)
-  if (e === W.hero && !follow && isSkillKey(key)) cloudStrikes(e); // 雷云 (BACKLOG 259)
+  if (e === W.hero && !follow && isSkillKey(key)) { cloudStrikes(e); rodStrikes(e); } // 雷云 (BACKLOG 259), 避雷针 (BACKLOG 266)
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) twoShot(e); e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
@@ -137,7 +138,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
-  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); resonateReact(h, k); corridorReact(h, k); sfx('skill');
+  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
@@ -238,7 +239,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

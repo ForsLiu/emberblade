@@ -20,6 +20,7 @@ import { rangeK } from './pace';
 import { striking } from './machines';
 import { branchTally } from './stats';
 import { borrowed } from './orbs';
+import { allThree, chainK, pin, reactWide } from './elementGear';
 import type { Ailment, ReactCore } from './data';
 import type { Hero, Mon } from './types';
 
@@ -35,9 +36,9 @@ const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOv
 /** One that is to react: `trig` struck it, `other` was on it; struck dead by it (`dead`), it still goes off where it fell. */
 interface Due { m: Mon; x: number; y: number; trig: Mark; other: Mark; frozen: boolean; dead: boolean; key: string; cast: number }
 /** A mark on its way from one to the next, there at `T`. */
-export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number }
+export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number; /** the how manieth of its cast sent it (the drawing) */ n: number }
 /** Hot steam on the floor, `t` s old, `n` of its ticks dealt. */
-export interface Cloud { x: number; y: number; r: number; ry: number; t: number; n: number; time: number }
+export interface Cloud { x: number; y: number; r: number; ry: number; t: number; n: number; time: number; /** 三色 3 件: so much harder */ k: number }
 /** A reaction gone off (the drawing). */
 export interface Pop { k: React; x: number; y: number; h: number; r: number; t: number; seed: number; /** the how manieth of its cast */ n: number }
 /** One cast: who has reacted, to whom a mark was handed, how many reactions. */
@@ -76,8 +77,8 @@ function pairOf(e: Mon, trig: Mark): Mark | null {
 function castOf(id: number): Cast {
   let c = S.casts.find((q) => q.id === id); if (!c) { c = { id, done: new Set(), sent: new Set(), n: 0 }; S.casts.push(c); if (S.casts.length > KEPT) S.casts.shift(); } return c;
 }
-function queue(m: Mon, trig: Mark, key: string, cast: number, dead: boolean): void {
-  const c = castOf(cast), other = pairOf(m, trig); if (!other || c.done.has(m)) return;
+function queue(m: Mon, trig: Mark, key: string, cast: number, dead: boolean, other = pairOf(m, trig)): void {
+  const c = castOf(cast); if (!other || c.done.has(m)) return;
   c.done.add(m); S.due.push({ m, x: m.x, y: m.y, trig, other, frozen: has(m, 'freeze'), dead, key, cast });
 }
 /** Mark `mark` goes on `e`; a 飞弹 (`one`) never adds a second layer of 减速, it only keeps the last one on. */
@@ -87,12 +88,18 @@ function put(e: Mon, mark: Mark, key: string, one: boolean): void {
   if (mark === 'ice' && one && slowLayers(e) > 0) { const f = e.fx!.slow!; f.layers!.pop(); f.time = Math.max(0, ...f.layers!); }
   afflict(e, PUT[mark], key);
 }
+/** 三相 (BACKLOG 266): the blow brings the other two marks as well: one of them reacts with its own (with what was on `m` first), the one left over stays on. */
+function threeMarks(m: Mon, trig: Mark, key: string, cast: number, dead: boolean): void {
+  if (castOf(cast).done.has(m) || inert(m.kind)) return; const rest = MARKS.filter((k) => k !== trig), other = pairOf(m, trig) ?? rest[0];
+  if (!dead) for (const k of rest) if (!marked(m, k)) put(m, k, key, false);
+  queue(m, trig, key, cast, dead, other);
+}
 /** The mark a blow brings itself (BACKLOG 262), and the cast its reactions count under. */
 export interface OwnMark { k: Mark; id: number }
 /** The hero's blow `key` of cast `cast` landed on `m` (combat.hitTarget; its own ailment is on already, unless it `dead`): one of his 元素 skills sets off what is on it. */
 export function markHit(m: Mon, key: string, cast: number, dead: boolean, own?: OwnMark): void {
   if (!reactCore()) return; if (own) { queue(m, own.k, key, own.id, dead); return; } // 元素轮转 (BACKLOG 262): an orb, a wave of 元素天灾, a 大飞弹
-  const trig = markOf(key); if (trig) { if (skillSpec(key)?.school === save.branch) queue(m, trig, key, cast, dead); return; }
+  const trig = markOf(key); if (trig) { if (skillSpec(key)?.school === save.branch) (allThree(cast) ? threeMarks : queue)(m, trig, key, cast, dead); return; }
 }
 /**
  * 元素轮转 (BACKLOG 262): a blow of a skill that is no 元素 skill, in the colour of his 飞弹: it sets off what was on `m` before it (so this runs before the blow's own ailment goes on) and
@@ -119,24 +126,25 @@ function about(x: number, y: number, r: number, ry: number, skip?: Mon): Mon[] {
 /** One goes off. */
 function goOff(h: Hero, C: ReactCore, d: Due): void {
   const m = d.m, k = OF(d.trig, d.other), c = castOf(d.cast); if (!d.dead && !m.dead && !marked(m, d.other)) { c.done.delete(m); return; } // another cast has used it up while this one waited its turn
-  const n = ++c.n, big = rangeK(d.key), name = TXT.react[k]; branchTally.reacts[k]++; if (n === 2) branchTally.chains++;
+  const n = ++c.n, big = rangeK(d.key) * reactWide(), ck = chainK(n), name = TXT.react[k]; branchTally.reacts[k]++; if (n === 2) branchTally.chains++;
   if (!m.dead) { // both marks are used up; what the fire had left is paid at once
     for (const q of [d.trig, d.other]) { if (q === 'fire') settleBurn(m); else if (q === 'ice') { delFx(m, 'slow'); delFx(m, 'freeze'); } else delFx(m, 'shock'); }
   }
   const x = m.dead ? d.x : m.x, y = m.dead ? d.y : m.y, still = n > 1 ? { stop: 0 } : {}; // one hit-stop a cast, not one for each of the row
   const hit = (e: Mon, s: Parameters<typeof hitTarget>[2]): void => { striking(() => hitTarget(h, e, s, x, name, d.cast)); };
   let r: number;
-  if (k === 'steam') { r = C.steam.r * big; S.clouds.push({ x, y, r, ry: r * C.yScale, t: 0, n: 0, time: C.steam.time }); }
+  if (k === 'steam') { r = C.steam.r * big; S.clouds.push({ x, y, r, ry: r * C.yScale, t: 0, n: 0, time: C.steam.time, k: ck }); }
   else if (k === 'shatter') {
     const T = C.shatter; r = T.r * big;
-    if (!m.dead) hit(m, { ...T.own, mult: T.own.mult! * (d.frozen ? T.frozen : 1), ...still });
-    for (const e of about(x, y, r, r * C.yScale, m)) hit(e, { ...T.near, stop: 0 });
-  } else { r = C.overload.r * big; striking(() => blast({ x, y }, { ...C.overload, ...still }, { big, src: name, cast: d.cast, own: false })); shake(n > 1 ? 2 : 5); }
+    if (!m.dead) hit(m, { ...T.own, mult: T.own.mult! * (d.frozen ? T.frozen : 1) * ck, ...still });
+    for (const e of about(x, y, r, r * C.yScale, m)) hit(e, { ...T.near, mult: T.near.mult! * ck, stop: 0 });
+  } else { r = C.overload.r * big; striking(() => blast({ x, y }, { ...C.overload, mult: C.overload.mult! * ck, ...still }, { big, src: name, cast: d.cast, own: false })); shake(n > 1 ? 2 : 5); }
+  if (!m.dead) pin(m); // 避雷针 (BACKLOG 266)
   S.pops.push({ k, x, y, h: m.h, r, t: 0, seed: (Math.round(x * 7 + y * 13) + n) % 97, n });
   const heard = HEARD[k]; sfx(heard, { step: Math.min(n, W.D.sfx.sounds[heard].scale!.length) - 1 }); if (n > 1) addNum({ x: x + 14, y, z: 14, h: m.h }, '×' + n, 'chain');
   // on to those about: each is handed one a cast
   const reach = C.throw * big, w = C.hop;
-  for (const e of about(x, y, reach, reach * C.yScale, m)) if (!c.sent.has(e) && !inert(e.kind)) { c.sent.add(e); S.hops.push({ m: e, x, y, z: m.h * 0.5, mark: d.trig, key: d.key, cast: d.cast, t: 0, T: w * (0.6 + 0.8 * Math.min(1, Math.abs(e.x - x) / reach)) }); }
+  for (const e of about(x, y, reach, reach * C.yScale, m)) if (!c.sent.has(e) && !inert(e.kind)) { c.sent.add(e); S.hops.push({ m: e, x, y, z: m.h * 0.5, mark: d.trig, key: d.key, cast: d.cast, n, t: 0, T: w * (0.6 + 0.8 * Math.min(1, Math.abs(e.x - x) / reach)) }); }
 }
 
 const keep = (m: typeof game.focus): void => { if (m && !m.dead) game.focus = m; };
@@ -150,7 +158,7 @@ export function reactTick(h: Hero, dt: number): void {
   for (const d of S.due.splice(0, C.each)) if (!d.m.remove || d.dead) goOff(h, C, d);
   if (!S.clouds.length) { keep(seen); return; }
   const due = new Map<Mon, number>(); // several clouds on one: one number
-  for (const c of S.clouds) { c.t += dt; if (c.t < (c.n + 1) * C.steam.every - 1e-9) continue; c.n++; for (const e of about(c.x, c.y, c.r, c.ry)) if (!inert(e.kind) && e.z < C.steam.top) due.set(e, (due.get(e) ?? 0) + 1); }
-  for (const [e, n] of due) fixedHit(e, heroDot(e, C.steam.mult, TXT.react.steam) * n, 'dot', TXT.react.steam, 'burn');
+  for (const c of S.clouds) { c.t += dt; if (c.t < (c.n + 1) * C.steam.every - 1e-9) continue; c.n++; for (const e of about(c.x, c.y, c.r, c.ry)) if (!inert(e.kind) && e.z < C.steam.top) due.set(e, (due.get(e) ?? 0) + c.k); }
+  for (const [e, n] of due) fixedHit(e, Math.round(heroDot(e, C.steam.mult, TXT.react.steam) * n) /* n: 三色 3 件 makes it no whole number */, 'dot', TXT.react.steam, 'burn');
   S.clouds = S.clouds.filter((c) => c.t < c.time - 1e-9); keep(seen);
 }

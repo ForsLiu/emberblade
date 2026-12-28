@@ -201,7 +201,7 @@ export interface SlitProj extends Arcane { k: 'slit'; z: number; box: Box; L: Sl
 /** 火球 (BACKLOG 250, logic/element.ts): from `x0` on along its row; `out`: s since it went off (the floor is scorched a while), null before. */
 export interface BallProj extends Arcane { k: 'ball'; ported?: true; z: number; x0: number; from?: number; B: BallSpec; out: number | null }
 /** One of 冰锥's: `vy` px/s across the room; `hit`: whom it has gone through. */
-export interface DartProj extends Arcane { k: 'dart'; ported?: true; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
+export interface DartProj extends Arcane { k: 'dart'; ported?: true; /** a piece of 天气房's wall (BACKLOG 266): 跟出来的伤害 under this name */ extra?: string; z: number; x0: number; from?: number; vy: number; D: DartsSpec; hit: Set<object> }
 /** 冰墙 (BACKLOG 259, logic/weather.ts), its middle at `x`; `n`: how often it has chilled; `seen`: where each small monster stood last, and on which side of it; `rang`: when and on which row it last stopped something (the drawing). */
 export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; seen: Map<Mon, { x: number; side: number }>; rang?: { at: number; y: number } }
 /** 火雨: its middle; `n` of them are down. */

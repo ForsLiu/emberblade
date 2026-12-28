@@ -108,7 +108,14 @@ export const Hoard = z.object({ at: num.min(0), full: pos, walk: num.min(0), aim
 export const Sweep = z.object({ time: pos, every: pos, hits: z.number().int().min(1), r: pos, yScale: pos.max(1), mult: pos, /** hit-stop of each strike, s: none, or the light would go round in jerks */ stop: num.min(0), /** a bot uses it with an enemy within this share of `r` */ bot: z.object({ within: pos.max(1) }).strict() }).strict().refine((s) => s.every * s.hits * 2 < s.time, { message: '一圈要比一个敌人挨的几跳长得多' });
 export const Trail = z.object({ n: z.number().int().min(2), every: pos, blast: BlastSpec }).strict();
 const MageBonus = { hoard: Hoard.optional(), sweep: Sweep.optional(), trail: Trail.optional(), /** 闪现 goes × it (黄铜 3 件) */ dist: pos.optional() };
-const Bonus = z.looseObject({ ...MageBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 元素师's (BACKLOG 266, logic/elementGear.ts): `react` (天气房 3 件: reactions as wide × it), `melt` (5 件: fire on his own wall: steam `half` px to either side of where it stood, for `time` s, a tick each `every` s),
+ * `shards` (5 件: thunder on it: `n` pieces to either side, one a row); `more`, `chain` (三色 2, 3 件: so many more bolts of 雷击; the kth reaction of a cast × 1 + `chain` (k − 1)).
+ */
+export const Melt = z.object({ time: pos, every: pos, mult: pos, half: pos, top: pos }).strict();
+export const Shards = z.object({ n: z.number().int().min(1), speed: pos, range: pos, depth: pos, top: pos, mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict();
+const ElementBonus = { react: pos.optional(), melt: Melt.optional(), shards: Shards.optional(), more: z.number().int().min(1).optional(), chain: pos.optional() };
+const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -163,6 +170,10 @@ export const ClockHeart = EpicData.extend({ skills: z.array(z.string()).min(1), 
 export const SixShot = EpicData.extend({ n: z.number().int().min(2), mult: pos, speed: pos, depth: pos, top: pos, knock: num, stun: num.min(0) });
 /** 回头客 (BACKLOG 223): a bullet that flew turns (`turn` s) where it ended and flies back to the hero, × `mult`; gone after `life` s at the latest. */
 export const ComeBack = EpicData.extend({ mult: pos, turn: pos, speed: pos, knock: num, stun: num.min(0), life: pos });
+/** 三相 (BACKLOG 266): each `every`th of an 元素师's own 元素 skills brings all three marks. */
+export const ThreePhase = EpicData.extend({ every: z.number().int().min(2) });
+/** 避雷针 (BACKLOG 266): a rod for `life` s in the head of whoever reacted; each skill a bolt of `hit` on each, `gap` s apart at least. */
+export const Rod = EpicData.extend({ life: pos, gap: pos, hit: z.object({ mult: pos, stop: num.min(0), flash: num.min(0), light: z.literal(true) }).strict() });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -205,6 +216,10 @@ export type QueenBee = z.infer<typeof QueenBee>;
 export type ClockHeart = z.infer<typeof ClockHeart>;
 export type SixShot = z.infer<typeof SixShot>;
 export type ComeBack = z.infer<typeof ComeBack>;
+export type Melt = z.infer<typeof Melt>;
+export type Shards = z.infer<typeof Shards>;
+export type ThreePhase = z.infer<typeof ThreePhase>;
+export type Rod = z.infer<typeof Rod>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

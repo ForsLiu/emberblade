@@ -14,6 +14,8 @@ import { bigOf } from './pace';
 import { goesThrough } from './portal';
 import { pastThrow } from './past';
 import { dealt } from './arcane';
+import { extraHit } from './extraHit';
+import { fireOnWall, strikeMany, thunderOnWall, wallInWay } from './elementGear';
 import type { MoveSpec, StrikeSpec } from './data';
 import type { BallProj, DartProj, Hero, Mon } from './types';
 
@@ -35,7 +37,7 @@ export function elementMove(e: Hero, d: MoveSpec, t: number): void {
 }
 
 /** A bolt of 雷击 as it came down, `at` (game time), the `i`th of its cast (the drawing). */
-export interface Bolt { x: number; y: number; top: number; i: number; at: number; seed: number }
+export interface Bolt { x: number; y: number; top: number; i: number; at: number; seed: number; cast: number }
 const bolts: Bolt[] = [];
 /** How long what it burnt into the floor is seen, s. */
 export const FORK = 0.9;
@@ -44,11 +46,12 @@ export function resetStrike(): void { bolts.length = 0; }
 /** 雷击: one bolt each on the nearest in front, whoever can be broken off first; nobody there: one on the floor. */
 function strikeDown(e: Hero, K: StrikeSpec): void {
   const range = K.range * bigOf(e), ahead = (m: { x: number }): number => (m.x - e.x) * e.face, key = e.mkey ?? 'other', far = (m: Mon): number => Math.hypot(m.x - e.x, m.y - e.y);
-  const on = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && ahead(m) + m.w / 2 >= 0 && ahead(m) - m.w / 2 <= range).sort((a, b) => Number(breakable(b)) - Number(breakable(a)) || far(a) - far(b)).slice(0, K.n);
+  const on = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && ahead(m) + m.w / 2 >= 0 && ahead(m) - m.w / 2 <= range).sort((a, b) => Number(breakable(b)) - Number(breakable(a)) || far(a) - far(b)).slice(0, strikeMany(K.n));
   while (bolts.length && game.atime - bolts[0].at > FORK) bolts.shift();
-  const down = (x: number, y: number, top: number, i: number): void => { bolts.push({ x, y, top, i, at: game.atime, seed: e.cast * 7 + i }); for (let q = 0; q < (i ? 6 : 12); q++) W.parts.push({ t: 'spark', x: x + rnd(-4, 4), y, z: 2, vx: rnd(-110, 110), vz: rnd(40, i ? 130 : 200), life: 0.3, max: 0.3, size: i ? 2 : 3, col: q % 3 ? THUNDER : STAR, g: 460 }); };
+  const down = (x: number, y: number, top: number, i: number): void => { bolts.push({ x, y, top, i, at: game.atime, seed: e.cast * 7 + i, cast: e.cast }); for (let q = 0; q < (i ? 6 : 12); q++) W.parts.push({ t: 'spark', x: x + rnd(-4, 4), y, z: 2, vx: rnd(-110, 110), vz: rnd(40, i ? 130 : 200), life: 0.3, max: 0.3, size: i ? 2 : 3, col: q % 3 ? THUNDER : STAR, g: 460 }); };
   on.forEach((m, i) => { down(m.x, m.y, m.z + m.h, i); dbgPush(m.x - m.w / 2, m.x + m.w / 2, m.y, 10, 0, 60, 0, 0.12); hitTarget(e, m, i ? { ...K, heavy: false, stop: 0 } : K, e.x, key, e.cast); });
-  if (!on.length) down(clamp(e.x + e.face * K.plain, 10, ROOM.w - 10), e.y, 0, 0);
+  const walls = thunderOnWall(Math.min(e.x, e.x + e.face * range), Math.max(e.x, e.x + e.face * range), e.cast); walls.forEach((x, i) => down(x, e.y, 0, on.length + i)); // 天气房 5 件 (BACKLOG 266)
+  if (!on.length && !walls.length) down(clamp(e.x + e.face * K.plain, 10, ROOM.w - 10), e.y, 0, 0);
   strikeSpots((s) => ahead(s) >= 0 && ahead(s) <= range, { heavy: K.heavy, cast: e.cast, key }); shake(4); game.flashT = Math.max(game.flashT, 0.07); sfx('strike');
 }
 
@@ -63,9 +66,10 @@ const spent = (p: BallProj | DartProj, range: number): boolean => Math.abs(p.x -
 export function updateBall(p: BallProj, dt: number): void {
   if (p.out !== null) { p.out += dt; if (p.out >= SCORCH) p.dead = true; return; }
   const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt;
+  const wall = wallInWay(x0, p.x); if (wall) fireOnWall(wall.x, 0); // 天气房 5 件 (BACKLOG 266): his own wall goes up in steam as it flies through
   const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
   p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); if (!p.past) shake(4); sfx('boom', { past: p.past });
-  dealt(p, () => blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, own: !p.past, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) }));
+  dealt(p, () => blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, own: !p.past, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) })); fireOnWall(p.x, B.blast.r * p.big);
 }
 /** A lump of lamp orange opening, black smoke, a ring as wide as it strikes. */
 function fireball(x: number, y: number, r: number): void {
@@ -83,11 +87,11 @@ export function updateDart(p: DartProj, dt: number): void {
   const D = p.D, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * D.speed * dt; p.y += p.vy * dt;
   const depth = D.depth * p.big, top = D.top * p.big;
   for (const m of met(p, x0, 6, depth, top)) {
-    if (p.hit.has(m)) continue; p.hit.add(m); dealt(p, () => hitTarget(W.hero!, m, p.hit.size > 1 ? { ...D, stop: 0 } : D /* one stop a dart */, p.x - p.face * BEHIND, p.src, p.cast));
+    if (p.hit.has(m)) continue; p.hit.add(m); if (p.extra) extraHit(m, p.hit.size > 1 ? { ...D, stop: 0 } : D, p.x - p.face * BEHIND, p.extra, p.cast); else dealt(p, () => hitTarget(W.hero!, m, p.hit.size > 1 ? { ...D, stop: 0 } : D /* one stop a dart */, p.x - p.face * BEHIND, p.src, p.cast));
     for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x: m.x - p.face * rnd(2, m.w / 3), y: m.y + 0.5, z: m.z + p.z + rnd(-6, 6), vx: 0, vz: 0, life: 0.5, max: 0.5, size: 2, col: i % 2 ? ICE : STAR }); // what stays in it
     burst(p.x, p.y, p.z, 4, ICE, 90, 0.3, 2);
   }
-  if (!p.past) strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
+  if (!p.past && !p.extra) strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
   if (goesThrough(p, was)) return; // 传送门 (BACKLOG 261)
   if (spent(p, D.range) || p.y < ROOM.top - 6 || p.y > ROOM.bot + 6) { p.dead = true; burst(p.x, p.y, p.z, 5, ICE, 60, 0.25, 2); }
 }

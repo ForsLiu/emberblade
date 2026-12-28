@@ -14,6 +14,7 @@ import { striking } from './machines';
 import { bigOf, rangeK } from './pace';
 import { strikable } from './props';
 import { dye } from './reaction';
+import { cloudPhase, fireOnWall } from './elementGear';
 import type { CloudSpec, MoveSpec, WallSpec } from './data';
 import type { Hero, Mon, RainProj, WallProj } from './types';
 
@@ -120,7 +121,7 @@ export function cloudStrikes(h: Hero): void {
   const m = W.ents.filter((e) => !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && far(e) <= range).sort((a, b) => far(a) - far(b))[0]; if (!m) return;
   S.last = game.atime; S.zaps.push({ x0: h.x, y0: h.y - h.z - CLOUD_Z, x: m.x, y: m.y - m.z - m.h * 0.6, at: game.atime, seed: ++S.n });
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * 0.6, vx: rnd(-90, 90), vz: rnd(20, 120), life: 0.25, max: 0.25, size: 2, col: i % 3 ? THUNDER : STAR, g: 420 });
-  sfx('cloudZap'); striking(() => hitTarget(h, m, C.hit, h.x, 'stormCloud', -1000 - S.n));
+  sfx('cloudZap'); cloudPhase(-1000 - S.n); striking(() => hitTarget(h, m, C.hit, h.x, 'stormCloud', -1000 - S.n));
 }
 
 // ---- 火雨
@@ -136,6 +137,6 @@ export function updateRain(p: RainProj): void {
     const q = dropAt(p, p.n++), r = R.r * p.big; sfx('fireDrop'); shake(2); W.parts.push({ t: 'ringfx', x: q.x, y: q.y, z: 0, r: 5, vr: (r - 5) / 0.14, life: 0.16, max: 0.16, col: LAMP });
     for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 10), vx: rnd(-r * 2.6, r * 2.6), vz: rnd(50, 180), life: 0.35, max: 0.35, size: rnd(2, 5), col: i % 3 ? FIRE : LAMP, g: 460 });
     W.parts.push({ t: 'smoke', x: q.x, y: q.y, z: 14, vx: rnd(-10, 10), vz: 26, life: 0.5, max: 0.5, size: 5, col: SMOKE });
-    blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast });
+    blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast }); fireOnWall(q.x, r); // 天气房 5 件 (BACKLOG 266)
   }
 }

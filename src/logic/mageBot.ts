@@ -35,6 +35,7 @@ import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
 import { skillBonus } from './sets';
 import { aimHoard } from './mageSets';
+import { breaksWalls, strikeMany, wallToBreak } from './elementGear';
 import type { Hoard, SkillKey, Sweep } from './data';
 import type { Hero, Mon } from './types';
 
@@ -77,12 +78,13 @@ function elementPick(h: Hero): SkillKey | null | undefined {
   const near = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), front = (to: number): Mon[] => near.filter((e) => (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= to);
   if (ready(h, 'stormCloud') && (cloudNow()?.left ?? 0) <= S.stormCloud.bot!.left && front(S.stormCloud.bot!.to).length) return 'stormCloud'; // BACKLOG 259
   const shot = W.projs.some((p) => (p.k === 'orb' || p.k === 'shot' || p.k === 'chain') && !p.dead && (p.x - h.x) * h.face > S.iceWall.wall!.ahead + S.iceWall.wall!.half * 2 && p.vx * h.face < 0); // something on its way it would stop
-  if (ready(h, 'iceWall') && !wallsNow().length && (shot || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd) && front(S.iceWall.bot!.to).length) return 'iceWall';
+  if (ready(h, 'iceWall') && !wallsNow().length && (shot || h.hp < h.maxHp * S.iceWall.bot!.hurt || front(S.iceWall.bot!.to).filter((e) => tierOf(e) === 'mob').length >= S.iceWall.bot!.crowd || breaksWalls()) && front(S.iceWall.bot!.to).length) return 'iceWall';
+  if (wallToBreak(h, S.fireball.bot!.to)) for (const k of ['fireball', 'strike'] as const) if (ready(h, k)) return k; // 天气房 5 件 (BACKLOG 266)
   const hits = (k: (typeof KS)[number]): Mon[] => {
     const s = S[k], A = s.wall, R = s.rain; if (A) return near.filter((e) => Math.abs(wallAt(h, A) - e.x) - e.w / 2 <= A.half);
     if (R) { const w = R.wide / 2, z = crowdSpot(h, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w, R.deep + R.r * R.yScale); return z.n >= s.bot!.crowd || z.big > 0 ? near.filter((e) => inEllipse({ x: z.x, y: z.y, rx: w - R.r / 2, ry: R.deep + R.r * R.yScale }, e.x, e.y)) : []; }
     const row = near.filter((e) => (e.x - h.x) * h.face + e.w / 2 >= 0 && (e.x - h.x) * h.face - e.w / 2 <= s.bot!.to).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
-    if (s.strike) return row.slice(0, s.strike.n); const on = row.filter((e) => Math.abs(e.y - h.y) <= 10); if (!s.ball) return on;
+    if (s.strike) return row.slice(0, strikeMany(s.strike.n)); const on = row.filter((e) => Math.abs(e.y - h.y) <= 10); if (!s.ball) return on;
     const m = on[0], B = s.ball.blast; return m ? near.filter((e) => inEllipse({ x: m.x, y: m.y, rx: B.r, ry: B.r * B.yScale }, e.x, e.y)) : [];
   };
   let best: SkillKey | null = null, top = 0;
