@@ -15,7 +15,7 @@ import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
 import { cv, view } from '../render/screen';
 import { $ } from './dom';
-import { tipClear, tipPlace, type Box } from './tipPlace';
+import { hotAt, hotZones, inBox, tipClear, tipPlace, same, TIP_GAP, type Box } from './tipPlace';
 import { onPad } from '../logic/padKeys';
 import { focused } from './padFocus';
 import { padHold } from './skillPage';
@@ -35,6 +35,9 @@ export const tipInfo = { st: null as StatusRef | null, opt: null as PickId | nul
 /** How long a touch has to stay on a skill key while paused (ms). */
 const HOLD_MS = 450;
 
+/** The status being read (BACKLOG 271): the row shuffles as things run out, so it stays this one until the mouse leaves the place it was pointed at. */
+let held: { st: StatusRef; r: Box } | null = null;
+
 const tipEl = (): HTMLElement => $('skillTip');
 
 /** `data-tip` → the key and branch it names ("iceCircle@rune"; no branch: the save's), or a passive ("pas:blood:血怒"). */
@@ -48,7 +51,6 @@ function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null; pas?:
   if (!isSkillKey(k)) return null;
   return b && isBranchId(b) ? { k, b } : { k };
 }
-const inBox = (r: Box, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /** The 换剑 or 换弹 panel is open: the cell pointed at, else what is in hand; where a skill of the bar would show. */
 function optionTarget(): Target | null {
@@ -56,14 +58,21 @@ function optionTarget(): Target | null {
   return opt ? { k: opt in W.D.branches.saint.core!.weapons! ? 'swap' : 'ammo', opt, r: viewBox(), at: 'fight' } : null;
 }
 
+/** The status under (x, y), the one being read first; once that one has run out there is nothing there until the mouse moves. */
+function statusAt(x: number, y: number): Target | null {
+  const w = hotAt(hotZones(hudInfo.states), held, x, y); if (w === 'gone') return null;
+  held = w && { st: { id: w.id, who: w.who }, r: held && same(held.st, w) ? held.r : { x: w.x, y: w.y, w: w.w, h: w.h } };
+  return held && { st: held.st, r: held.r, at: 'fight' };
+}
+
 /** The skill under (x, y): a key of the desktop skill bar, the skill card (split evenly by its skills), or a `data-tip` element. */
 function targetAt(x: number, y: number): Target | null {
-  const o = optionTarget(); if (o) return o;
-  const el = document.elementFromPoint(x, y);
+  const o = optionTarget(); if (o) { held = null; return o; }
+  const el = document.elementFromPoint(x, y); if (el !== cv || ui.curOv) held = null; // a panel over the fight: not on it any more
   if (!el) return null;
   if (el === cv && !ui.curOv) {
     for (const [k, r] of Object.entries(hudInfo.keyRects)) if (isSkillKey(k) && inBox(r, x, y)) return { k, r, at: 'fight' };
-    const st = [...hudInfo.states].reverse().find((s) => inBox(s, x, y)); if (st) return { st: { id: st.id, who: st.who }, r: st, at: 'fight' };
+    const st = statusAt(x, y); if (st) return st;
     const c = cardInfo.rect;
     if (c && cardInfo.keys.length && inBox(c, x, y)) { const i = Math.min(cardInfo.keys.length - 1, Math.floor((x - c.x) / c.w * cardInfo.keys.length)); return { k: cardInfo.keys[i], r: c, at: 'fight' }; }
     return null;
@@ -82,18 +91,33 @@ function tipOf(e: HTMLElement | null): Target | null {
 /** The game view on screen (CSS px) below the portrait hero strip: where the fight and touch boxes go. */
 const viewBox = (): Box => ({ x: view.left, y: view.topPx + view.top * view.css, w: view.w * view.css, h: 0 });
 
+/** The lower edge of the boss's HP bar and what hangs from it (the lamps of 你的影子); undefined with no boss about. */
+const underBoss = (): number | undefined => (game.boss && !game.boss.remove && hudInfo.bossBar ? hudInfo.bossBar.y + hudInfo.bossBar.h + (game.boss.tide?.lamps.length ? LAMPS * view.css : 0) : undefined);
+/** The row of lamps under that bar, logical px. */
+const LAMPS = 11;
+/** More rows of text than this go in two columns (BACKLOG 271). */
+const ROWS = 9;
+/** Two columns when it is long, then lines closer together when it still runs off the window; no line is left out. */
+function fold(el: HTMLElement, t: Target): void {
+  el.classList.remove('cols', 'tight'); if (t.at !== 'fight' || t.opt) return;
+  const rows = [...el.querySelectorAll('p')].reduce((n, p) => n + Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)), 1);
+  el.classList.toggle('cols', rows > ROWS && !el.classList.contains('wide'));
+  const top = Math.max(viewBox().y, underBoss() ?? 0) + TIP_GAP; el.classList.toggle('tight', top + el.getBoundingClientRect().height + TIP_GAP > innerHeight);
+}
+
 /** Where the box goes for target `t` (ui/tipPlace.ts): fixed, whichever skill it is about and wherever the hero is. */
 function place(t: Target, w: number, h: number): Box {
   const win = { w: innerWidth, h: innerHeight };
   if (ui.touchMode && ui.curOv === 'ovSkills') { const b = $('skBar').getBoundingClientRect(); return tipClear({ x: b.left, y: b.top, w: b.width, h: b.height }, t.item ?? t.r, w, h, win); }
   if (t.at === 'panel') return tipPlace({ kind: 'panel', panel: t.r }, w, h, win);
-  return tipPlace({ kind: t.at, view: viewBox() }, w, h, win);
+  if (t.at === 'fight') return tipPlace({ kind: 'fight', view: viewBox(), under: t.opt ? undefined : underBoss() }, w, h, win);
+  return tipPlace({ kind: 'touch', view: viewBox() }, w, h, win);
 }
 
 function render(info: Pick<SkillInfo, 'name' | 'lines' | 'blocks'>): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const ps = (ls: SkillInfo['lines']): string => ls.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + esc(l.text) + '</p>').join('');
-  return '<b>' + esc(info.name) + '</b>' + ps(info.lines) + (info.blocks ? '<div class="opts">' + info.blocks.map((b) => '<div>' + ps(b) + '</div>').join('') + '</div>' : '');
+  return '<b>' + esc(info.name) + '</b><div class="ls">' + ps(info.lines) + '</div>' + (info.blocks ? '<div class="opts">' + info.blocks.map((b) => '<div>' + ps(b) + '</div>').join('') + '</div>' : '');
 }
 
 /** Shows the info of target `t` (rebuilt only when its text changed), or hides the box for null. */
@@ -104,8 +128,7 @@ function show(t: Target | null): void {
   if (!info) { show(null); return; }
   const html = render(info);
   const n = (info as Pick<SkillInfo, 'blocks'>).blocks?.length ?? 0; el.classList.toggle('wide', n > 0); el.classList.toggle('three', n > 4);
-  if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; }
-  el.hidden = false;
+  el.hidden = false; if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; el.style.left = el.style.top = '0'; el.style.setProperty('--half', Math.floor(view.w * view.css / 2) + 'px'); fold(el, t); }
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);
   el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px';
   tipInfo.k = t.k ?? null; tipInfo.st = t.st ?? null; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
@@ -118,8 +141,10 @@ export function updateSkillTip(): void {
   if (onPad() && !hold) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (hold || (ui.touchMode && tipInfo.sig)) { if (!touchTips()) { cancelHold(); show(null); } return; }
   if (ui.touchMode || !mouse.on) { if (tipInfo.sig) show(null); return; }
-  show(targetAt(mouse.x, mouse.y));
+  point(mouse.x, mouse.y);
 }
+/** The info of what is under the mouse; over the fight the arrow turns into a question mark where there is something to read (BACKLOG 271). */
+function point(x: number, y: number): void { const t = targetAt(x, y); show(t); cv.style.cursor = tipInfo.sig && t && !t.opt && t.at === 'fight' ? 'help' : ''; }
 
 /** Touch tips work while paused (skill keys) and in K's skill panel (skill names; BACKLOG 82). */
 const touchTips = (): boolean => (game.mode === 'pause' && ui.curOv === 'ovPause') || ui.curOv === 'ovSkills';
@@ -154,8 +179,8 @@ let carrying = false;
 export function setCarrying(on: boolean): void { carrying = on; if (on) { cancelHold(); show(null); } }
 
 export function installSkillTip(): void {
-  addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode && !onPad()) show(targetAt(mouse.x, mouse.y)); });
-  document.documentElement.addEventListener('mouseleave', () => { mouse.on = false; show(null); });
+  addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode && !onPad()) { if (held && !hudInfo.states.some((s) => same(s, held!.st))) held = null; point(mouse.x, mouse.y); } });
+  document.documentElement.addEventListener('mouseleave', () => { mouse.on = false; held = null; show(null); });
   addEventListener('pointerdown', onPointerDown, true);
   const end = (): void => cancelHold();
   addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);

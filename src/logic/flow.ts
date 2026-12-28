@@ -47,12 +47,12 @@ import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { trialPost } from './learn';
-import { say, sayMore, sayOnce, speakerOf, updateBubbles } from './bubbles';
+import { hushAll, say, sayMore, sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { kidLeft, spawnKid } from './shadeKid';
 import { leaveTown } from './town';
 import { lookAt, startScaffoldLook } from './victor';
-import { afterScene } from './bossEnd';
+import { afterScene, yielding } from './bossEnd';
 import { markBeat, staffDone } from './staff';
 import { passWait } from './bossPause';
 import { seatBoss } from './seat';
@@ -316,7 +316,7 @@ function endChapter2(): void {
   hooks.staffDone();
 }
 /** 陨落: a thing forgotten, saved; in 百星井 the run is over (BACKLOG 149: what was picked up stays in the bag). */
-function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); foldTime(); writeSave(); hooks.showGameOver(); }
+function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; hushAll(); pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); foldTime(); writeSave(); hooks.showGameOver(); }
 
 /** One step of the 夜雾, heard (BACKLOG 172); true when it reaches 0. */
 function fogRuns(r: NonNullable<typeof game.well>, dt: number, inLamp: boolean): boolean { const a = r.fog, end = !!fogStep(r, dt, inLamp), s = fogSound(a, r.fog); if (s) sfx(s); return end; }
@@ -374,7 +374,7 @@ export function update(dt: number): void {
   const end = game.choice; if (end?.end && !end.counted) { end.counted = true; collectLeftovers(); countClear(); game.msgs.length = 0; writeSave(); }
   if (end?.phase === 'done') showResult();
   if (game.well && game.cleared && lastRoom()) { const w = lastRoomStep(game.well, hero, dt); if (w === 'home') wellHome(); else if (w === 'sink') { trackLock(true, 0); sfx('cage'); } }
-  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait() && !(lastRoom() && yielding())) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
   if (!bossWords()) for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);

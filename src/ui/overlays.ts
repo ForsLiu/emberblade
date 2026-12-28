@@ -8,6 +8,7 @@ import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, testOn, W, save, writeSave } from '../logic/state';
+import { hushAll } from '../logic/bubbles';
 import { clamp, fmtTime } from '../logic/util';
 import { fixSave } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
@@ -67,7 +68,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld();
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard(); const said = game.talk.length > 0; hushAll(); if (foldTime() || said) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld();
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c); syncSaveNote();
   showOv('ovTitle');
 }
@@ -123,7 +124,7 @@ function syncHelp(): void {
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
 export function startGame(dungeon = game.dungeon, retry = false): void {
   const diff = game.diff;
-  if (foldTime()) writeSave();
+  const said = game.talk.length > 0; hushAll(); if (foldTime() || said) writeSave();
   resetRun(retry); ui.padPage = 0; ui.padBack = null; // every run starts on the first page of touch skill keys (BACKLOG 84)
   game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
   // the difficulty (SPEC M5 2.): a fresh run plays the picked tab when it is open here; 再来 and 重新开始 keep this run's

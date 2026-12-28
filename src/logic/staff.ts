@@ -9,7 +9,7 @@ import { ROOM } from './consts';
 import { game, W, save, writeSave } from './state';
 import { clamp } from './util';
 import { dust } from './fx';
-import { say } from './bubbles';
+import { cutTalk, say } from './bubbles';
 import { bossOf } from './rooms';
 import type { Mon } from './types';
 
@@ -19,7 +19,7 @@ export const giveLine = (e: Mon): string | undefined => bossOf(e).giveLines?.[St
 /** Beaten: holds the staff out and says its line. */
 export function giveStaff(e: Mon): void {
   e.end = 'give'; e.st = 0; e.vx = 0;
-  game.talk = game.talk.filter((b) => b.ent !== e); // a question still up gives way
+  cutTalk((b) => b.ent === e); // a question still up gives way
   const k = giveLine(e); if (k) say(k, e);
 }
 

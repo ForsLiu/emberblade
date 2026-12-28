@@ -1,7 +1,7 @@
 // Speech bubbles over heads (BACKLOG 25, docs/ART.md 特效·对白气泡): they follow the speaker, never pause the fight or
 // lock the hero, show one at a time in order, and vanish with the speaker.
 import { game, W, save } from './state';
-import { bubbleTime, moreLines, storyLine } from './story';
+import { bubbleTime, moreLines, STORY, storyLine } from './story';
 import type { Actor } from './types';
 
 /** One bubble: line `key` said by `who` (people.json) over `ent`; `t` s shown of `dur`. */
@@ -58,6 +58,20 @@ export function hushLow(): void {
   const cut = game.talk.filter((b) => b.low).map((b) => b.key); if (!cut.length) return;
   game.talk = game.talk.filter((b) => !b.low); save.flags.seen = save.flags.seen.filter((k) => !cut.includes(k));
 }
+
+/**
+ * Bubbles that `gone` picks give way (BACKLOG 271). One that never came up does not count as said, nor do the lines of its class or branch it
+ * belongs with (story.json `more`): they go together and come again the next time.
+ */
+export function cutTalk(gone: (b: Bubble) => boolean): void {
+  const sets = STORY.more.map((m) => m.lines), withIt = (keys: Set<string>): Set<string> => new Set([...keys, ...sets.filter((l) => l.some((k) => keys.has(k))).flat()]);
+  const keys = withIt(new Set(game.talk.filter(gone).map((b) => b.key))), cut = game.talk.filter((b) => gone(b) || keys.has(b.key)), never = withIt(new Set(cut.filter((b) => b.t === 0).map((b) => b.key)));
+  game.talk = game.talk.filter((b) => !cut.includes(b));
+  if (never.size) save.flags.seen = save.flags.seen.filter((k) => !never.has(k));
+}
+
+/** A run is left or lost with lines still waiting: they have not been said (before the save is written). */
+export const hushAll = (): void => cutTalk(() => true);
 
 /** Advances the bubble on screen (game time) and drops bubbles whose speaker is gone. */
 export function updateBubbles(dt: number): void {

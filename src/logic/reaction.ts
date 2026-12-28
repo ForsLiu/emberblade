@@ -9,6 +9,7 @@ import { TXT } from './text';
 import { addNum, shake } from './fx';
 import { hitTarget } from './combat';
 import { blast } from './blast';
+import { mergedFrom, REACT_NUM } from './numMerge';
 import { inEllipse } from './zones';
 import { inert, STEP } from './consts';
 import { statusOf } from './status';
@@ -132,14 +133,14 @@ function goOff(h: Hero, C: ReactCore, d: Due): void {
     for (const q of d.trig === 'fire' ? [d.other, d.trig] : [d.trig, d.other]) /* fire last: whoever falls to it has nothing left to hand on (星火) */ { if (q === 'fire') settleBurn(m); else if (q === 'ice') { delFx(m, 'slow'); delFx(m, 'freeze'); } else delFx(m, 'shock'); }
   }
   const x = m.dead ? d.x : m.x, y = m.dead ? d.y : m.y, still = n > 1 ? { stop: 0 } : {}; // one hit-stop a cast, not one for each of the row
-  const hit = (e: Mon, s: Parameters<typeof hitTarget>[2]): void => { striking(() => hitTarget(h, e, s, x, name, d.cast)); };
+  const hit = (e: Mon, s: Parameters<typeof hitTarget>[2]): void => { mergedFrom(REACT_NUM, () => striking(() => hitTarget(h, e, s, x, name, d.cast))); };
   let r: number;
   if (k === 'steam') { r = C.steam.r * big; S.clouds.push({ x, y, r, ry: r * C.yScale, t: 0, n: 0, time: C.steam.time, k: ck }); }
   else if (k === 'shatter') {
     const T = C.shatter; r = T.r * big;
     if (!m.dead) hit(m, { ...T.own, mult: T.own.mult! * (d.frozen ? T.frozen : 1) * ck, ...still });
     for (const e of about(x, y, r, r * C.yScale, m)) hit(e, { ...T.near, mult: T.near.mult! * ck, stop: 0 });
-  } else { r = C.overload.r * big; striking(() => blast({ x, y }, { ...C.overload, mult: C.overload.mult! * ck, ...still }, { big, src: name, cast: d.cast, own: false })); shake(n > 1 ? 2 : 5); }
+  } else { r = C.overload.r * big; mergedFrom(REACT_NUM, () => striking(() => blast({ x, y }, { ...C.overload, mult: C.overload.mult! * ck, ...still }, { big, src: name, cast: d.cast, own: false }))); shake(n > 1 ? 2 : 5); }
   if (!m.dead) pin(m); // 避雷针 (BACKLOG 266)
   S.pops.push({ k, x, y, h: m.h, r, t: 0, seed: (Math.round(x * 7 + y * 13) + n) % 97, n });
   const heard = HEARD[k]; sfx(heard, { step: Math.min(n, W.D.sfx.sounds[heard].scale!.length) - 1 }); if (n > 1) addNum({ x: x + 14, y, z: 14, h: m.h }, '×' + n, 'chain');

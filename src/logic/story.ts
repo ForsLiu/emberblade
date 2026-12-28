@@ -38,6 +38,8 @@ export const GateSchema = z.object({
  */
 export const TrainSchema = z.object({
   after: s, start: n, post: pos, near: pos,
+  /** BACKLOG 271: masters with a range of their own: tried from so near on, let go past so far (赛勒斯's 时停 has to reach the post; 卢恩's 替身 carries the hero off). */
+  own: z.record(s, z.tuple([pos, pos])),
   cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
   /** BACKLOG 49b: how far left of the door 再试试 and picking put the hero (px); the change of outfit (s, SPEC: 0.8). */
   back: pos, lock: z.number().positive().max(1),
@@ -103,7 +105,8 @@ export const StorySchema = z.object({
   wandYard: WandYardSchema,
   guide2: Guide2Schema,
   /** 落星镇的人记得的事 (BACKLOG 168, logic/town.ts): the order they are looked through, how many falls and interrupts it takes, and how long (s) one stays up past its reading time. */
-  talk: z.object({ order: z.array(s).min(1), falls: z.number().int().positive(), breaks: z.number().int().positive(), hold: z.number().min(0) }).strict(),
+  /** `again` (BACKLOG 271): the lines about someone left behind come again `every` so many visits. */
+  talk: z.object({ again: z.object({ every: z.number().int().positive(), keys: z.array(s).min(1) }).strict(), order: z.array(s).min(1), falls: z.number().int().positive(), breaks: z.number().int().positive(), hold: z.number().min(0) }).strict(),
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
   /** 第二章结尾 (BACKLOG 119): played one line per click after the hero picks up the 摘星杖, then the credits. */
@@ -133,7 +136,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
   if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
   if (q.success) for (const k of [...Object.values(q.data.byCls).flatMap((m) => Object.entries(m).flat()), ...q.data.more.flatMap((m) => [...m.after, ...m.lines])]) if (!q.data.lines[k]) out.push(`story 的 ${k} 在 lines 里没有`);
-  if (q.success) for (const k of q.data.talk.order) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
+  if (q.success) for (const k of [...q.data.talk.order, ...q.data.talk.again.keys]) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
   if (p.success && q.success) for (const who of Object.keys(q.data.guide2.away)) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
   return out;
 }

@@ -170,7 +170,7 @@ export interface Sold { e: BagEntry; at: number; gold: number; mat: number; n: n
  * many wind-ups the hero has interrupted.
  */
 export interface Flags {
-  rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[];
+  rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[]; /** visits to 落星镇 since someone left behind was last spoken of (BACKLOG 271); none until then */ visits?: number;
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
   shards: string[]; breaks: number;
 }

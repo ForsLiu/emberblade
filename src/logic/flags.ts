@@ -22,6 +22,7 @@ export function fixFlags(): void {
     f.awakened = o.awakened === true;
     if (Array.isArray(o.shards)) f.shards = [...new Set(o.shards.filter((k): k is string => typeof k === 'string' && Object.hasOwn(W.D.bosses, k)))];
     if (typeof o.breaks === 'number' && Number.isFinite(o.breaks)) f.breaks = Math.max(0, Math.floor(o.breaks));
+    if (typeof o.visits === 'number' && Number.isFinite(o.visits) && o.visits >= 0) f.visits = Math.floor(o.visits);
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
   // BACKLOG 231: he fell with her still bound (before his fall let her go): free all the same, so the story goes on

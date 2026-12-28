@@ -46,7 +46,7 @@ export function guideKey(s: Save): string {
  * from its start (BACKLOG 163 `town.shadow`; 168 `master.*`). `talk`: what the town remembers (docs/STORY.md
  * 落星镇的人记得的事, BACKLOG 168), after the guide line has been read, once per stay; `t` s of the town on screen so far.
  */
-const stay = { message: null as string | null, t: 0, talk: null as string | null, till: 0, talked: false };
+const stay = { message: null as string | null, t: 0, talk: null as string | null, till: 0, talked: false, /** this visit's line has counted as said */ said: false };
 /** The master's word first (after 第二章结尾, before 终幕 is over, once), then 奥娜's (a hero who woke before she said `lake.shadow`). */
 function messageWaits(s: Save): string | null {
   const seen = s.flags.seen;
@@ -57,7 +57,7 @@ function messageWaits(s: Save): string | null {
 /** The hero is in 落星镇 (ui/scenes.ts toTown, also coming back from a panel): takes the message that waits, if this stay has none yet. */
 export function arriveTown(s: Save): void { const k = stay.message ? null : messageWaits(s); if (k) { stay.message = k; s.flags.seen.push(k); } }
 /** The hero went out (a run starts) or another character came in. */
-export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, talk: null, till: 0, talked: false }); }
+export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, talk: null, till: 0, talked: false, said: false }); }
 
 /** When each of `talk.order` (story.json) holds. */
 export const TALKS: Record<string, (s: Save) => boolean> = {
@@ -76,10 +76,11 @@ export const TALKS: Record<string, (s: Save) => boolean> = {
   'talk.cageLeft': (s) => !!s.flags.rescued.harold && !s.flags.cage_broken,
   'talk.invite': (s) => !!s.branch && s.flags.invitation === 'cut',
 };
-/** The first of `talk.order` that holds, has not been said and whose speaker is in town; null when none is left. */
+/** The first of `talk.order` that holds, has not been said and whose speaker is in town; then, `again.every` visits after the last of them, whoever left behind was spoken of longest ago (BACKLOG 271); null when none is left. */
 export function talkKey(s: Save): string | null {
   const here = townPeople(s).map((p) => p.id);
-  return STORY.talk.order.find((k) => TALKS[k]?.(s) && !s.flags.seen.includes(k) && here.includes(STORY.lines[k][0])) ?? null;
+  const { order, again: A } = STORY.talk, now = order.filter((k) => TALKS[k]?.(s) && here.includes(STORY.lines[k][0]));
+  return now.find((k) => !s.flags.seen.includes(k)) ?? ((s.flags.visits ?? 0) >= A.every ? s.flags.seen.find((k) => A.keys.includes(k) && now.includes(k)) ?? null : null); // `seen` is in the order they were last said
 }
 /**
  * `dt` s more of the town itself on screen (main.ts): the guide line read, one `talk.*` comes up, then the guide line again.
@@ -88,13 +89,13 @@ export function talkKey(s: Save): string | null {
 export function stepTown(s: Save, dt: number): boolean {
   stay.t += dt;
   if (!stay.talked && stay.t >= bubbleTime(storyLine(stay.message ?? guideKey(s))?.text ?? '')) {
-    stay.talked = true; stay.talk = talkKey(s);
+    stay.talked = true; stay.said = false; if (s.flags.seen.some((k) => STORY.talk.again.keys.includes(k))) s.flags.visits = (s.flags.visits ?? 0) + 1; stay.talk = talkKey(s);
     if (stay.talk) stay.till = stay.t + bubbleTime(storyLine(stay.talk)!.text) + STORY.talk.hold;
   }
   const k = stay.talk; if (!k) return false;
   if (stay.t >= stay.till) stay.talk = null;
-  if (stay.t < stay.till - STORY.talk.hold || s.flags.seen.includes(k)) return false;
-  s.flags.seen.push(k); return true;
+  if (stay.t < stay.till - STORY.talk.hold || stay.said) return false;
+  stay.said = true; s.flags.seen = [...s.flags.seen.filter((q) => q !== k), k]; if (STORY.talk.again.keys.includes(k)) s.flags.visits = 0; return true;
 }
 
 /** Who stands in town: 玛格 and 皮普, then the people lit. */

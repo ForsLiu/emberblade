@@ -13,7 +13,7 @@ import { game, W, save, sfx, writeSave } from './state';
 import { coreSkill } from './chapter';
 import { clamp, rnd } from './util';
 import { burst, dissolve, dust } from './fx';
-import { say, sayMore, speakerOf } from './bubbles';
+import { cutTalk, say, sayMore, speakerOf } from './bubbles';
 import { moreLines } from './story';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
@@ -42,7 +42,7 @@ export function bossFell(e: Mon): void {
   if (e.pz) { e.struck = true; endPause(e); } // fell during its pause: the last hit was a strike (BACKLOG 107)
   fizzle(e);
   if (game.dojo) { e.end = 'shatter'; shatter(e); return; } // put down in the 修炼场 (BACKLOG 55): no story, it breaks like a star shade
-  if (B.freeOnFall && captiveWaits()) { game.talk = []; while (freeNext(B.captives ?? [])); } // 玛格 (BACKLOG 231): never interrupted, his fall lets her go; her line at once (an entrance talk still going gives way: the camera looks at her only for a moment), then his
+  if (B.freeOnFall && captiveWaits()) { cutTalk(() => true); while (freeNext(B.captives ?? [])); } // 玛格 (BACKLOG 231): never interrupted, his fall lets her go; her line at once (an entrance talk still going gives way: the camera looks at her only for a moment), then his
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (B.end === 'choice') startChoice(e); // 你的影子 (BACKLOG 166b): kneels; the hero's last blow is still to come (logic/choice.ts)
@@ -72,13 +72,15 @@ function fizzle(e: Mon): void {
 
 /** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; each over its speaker (bubbles.speakerOf). */
 function sayAll(e: Mon, keys: string[] | undefined): void {
-  game.talk = game.talk.filter((b) => b.ent !== e);
+  cutTalk((b) => b.ent === e);
   for (const k of keys ?? []) { const s = speakerOf(k, e); if (s) say(k, s); sayMore(k, e); }
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
 export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0) || (e.end === 'bow' && (e.st < W.D.props.bossKneel || talking(e))) || (e.end === 'sit' && (e.st < W.D.props.bossKneel || game.talk.length > 0))));
 
+/** One that gave up is still saying so: nobody leaves the last room over it (BACKLOG 271, `d8.yield`). The door itself opens as ever. */
+export const yielding = (): boolean => W.ents.some((e) => e.kind === 'boss' && e.end === 'yield' && talking(e));
 const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
 /**

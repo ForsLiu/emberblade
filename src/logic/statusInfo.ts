@@ -51,6 +51,10 @@ export interface StatusInfo { name: string; lines: InfoLine[]; blocks?: InfoLine
 const num = (v: number, d = 1): string => String(Number(v.toFixed(d)));
 const pct = (v: number): string => num(v * 100);
 const left = (v: number): number => Math.ceil(v);
+/** Seconds left to a tenth, where the text beside it has tenths too (BACKLOG 271). */
+const tenth = (v: number): string => num(Math.ceil(v * 10 - 1e-6) / 10);
+/** Why a set or a 史诗 does not work. */
+const offText = (c: GearCell): string => (c.why && 'branch' in c.why ? fill(TXT.status.set.off.branch, { 分支: c.why.branch }) : fill(TXT.status.set.off.lv, { 等级: c.why?.lv ?? 0 }));
 /** The lines of a status: what it is now, then how it comes and goes in small print. */
 const said = (name: string, now: (string | null)[], how: string[] = []): StatusInfo => ({ name, lines: [...now.filter((t): t is string => !!t).map((text) => ({ text })), ...how.map((text) => ({ text, col: 'dim' as const }))] });
 
@@ -62,7 +66,7 @@ const cellOf = (kind: GearCell['kind']): GearCell | undefined => gearCells().fin
 const setTold = (kind: 'armor' | 'acc') => (): StatusInfo | null => {
   const c = cellOf(kind), T = TXT.status.set; if (!c) return null;
   const rows = c.tiers.map((t): InfoLine => ({ text: fill(TXT.gear.setRow, { 件数: t, 效果: setEffect(c.id, t) }), ...(c.lit.includes(t) ? {} : { col: 'dim' as const }) }));
-  return { name: c.name, lines: [{ text: c.dim ? T.dim : fill(T.now, { 件数: c.n, 总件数: c.total }) }, ...rows] };
+  return { name: c.name, lines: [{ text: c.dim ? offText(c) : fill(T.now, { 件数: c.n, 总件数: c.total }) }, ...rows] };
 };
 
 /** What each status says now; null while it is not on. */
@@ -103,8 +107,8 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   heat: () => {
     const h = heatNow(), C = branchData()?.core?.heat, T = TXT.status.heat, load = loadSecs(); if (!h || !C) return null;
-    const now = h.lock > 0 ? T.lock.map((l) => fill(l, { 秒: left(h.lock) })) : [fill(T.now, { 数字: [num(h.v, 0), h.max], 百分比: pct(heatUp()) }), ...(h.red > 0 ? T.red.map((l) => fill(l, { 秒: left(h.red) })) : [])];
-    return said(T.name, [...now, ...(load ? T.load.map((l) => fill(l, { 秒: left(load) })) : [])], [fill(T.hot, { 秒: num(lockSecs()) }), fill(T.cool, { 秒: num(C.wait) }), T.vent]);
+    const now = h.lock > 0 ? T.lock.map((l) => fill(l, { 秒: tenth(h.lock) })) : [Math.round(h.v) ? fill(T.now, { 数字: [num(h.v, 0), h.max], 百分比: pct(heatUp()) }) : fill(T.none, { 数字: [0, h.max] }), ...(h.red > 0 ? T.red.map((l) => fill(l, { 秒: tenth(h.red) })) : [])];
+    return said(T.name, [...now, ...(load ? T.load.map((l) => fill(l, { 秒: tenth(load) })) : [])], [fill(T.hot, { 秒: num(lockSecs()) }), fill(T.cool, { 秒: num(C.wait) }), T.vent]);
   },
   machines: () => {
     const n = legionNow(), C = branchData()?.core, T = TXT.status.machines; if (!legionAll() || C?.legion === undefined) return null;
@@ -129,7 +133,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   armor: setTold('armor'), acc: setTold('acc'),
   epic: () => {
     const c = cellOf('epic'), b = save.bag[save.worn.weapon], fx = b && W.D.equipment[b.id]?.fx; if (!c || !fx) return null;
-    return { name: c.name, lines: [...(c.dim ? [{ text: TXT.status.set.dim }] : []), { text: epicEffect(fx), ...(c.dim ? { col: 'dim' as const } : {}) }] };
+    return { name: c.name, lines: [...(c.dim ? [{ text: offText(c) }] : []), { text: epicEffect(fx), ...(c.dim ? { col: 'dim' as const } : {}) }] };
   },
   boon: (who) => {
     const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;
