@@ -67,15 +67,30 @@ export function dragTick(dt: number, all: readonly End[], was: (q: End) => Pt, f
 export const dragged = (m: Mon): Pt | null => { const q = S.drag.get(m), D = fork().drag; return q && D && q.t < D.time ? q.v : null; };
 
 // ---- 共鸣宝珠
-/** Where two pieces of line go through one another: not where they hang on the same 精灵, nor on the hero. */
-export function crossings(all: readonly Line[]): Pt[] {
-  const l = all.filter((L) => !L.cut).flatMap((L) => L.ways), out: Pt[] = [];
+/**
+ * Where two pieces of line lie across one another: the heart of either within the width of both (the depth of the room counts × 1 / `ys`, as it does for whoever is on a line); at the point they
+ * are nearest. Two lines both from his hand only begin together there; they cross where the end of one, a 精灵, stands in the other. Two pieces of one line that hang on the same 精灵 do not cross.
+ */
+export function crossings(all: readonly Line[], ys = W.D.branches.summon.core!.bond!.yScale): Pt[] {
+  const l = all.filter((L) => !L.cut).flatMap((L) => L.ways.map((w) => ({ w, kind: L.kind, half: L.half }))), out: Pt[] = [];
   for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
-    const [a, b] = l[i], [c, d] = l[j]; if (a === c || a === d || b === c || b === d) continue;
-    const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y, k = rx * sy - ry * sx; if (Math.abs(k) < 1e-6) continue;
-    const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / k, v = ((c.x - a.x) * ry - (c.y - a.y) * rx) / k; if (t > 0 && t < 1 && v > 0 && v < 1) out.push({ x: a.x + rx * t, y: a.y + ry * t });
+    const [a, b] = l[i].w, [c, d] = l[j].w, near = Math.min(l[i].half, l[j].half), one = a === c || a === d || b === c || b === d; if (one && (l[i].kind === l[j].kind || a !== c)) continue;
+    if (Math.max(a.x, b.x) + near < Math.min(c.x, d.x) || Math.max(c.x, d.x) + near < Math.min(a.x, b.x)) continue;
+    const p = one ? standsIn(b, d, a, ys, near) : nearest(a, b, c, d, ys); if (p.d <= near) out.push({ x: p.x, y: p.y });
   }
   return out;
+}
+/** `b` and `d` hang on lines from `from`: the end of the shorter as it stands in the longer, well away from where both begin. */
+function standsIn(b: Pt, d: Pt, from: Pt, ys: number, near: number): Pt & { d: number } {
+  const far = (p: Pt): number => Math.hypot(p.x - from.x, (p.y - from.y) / ys), [p, q] = far(b) <= far(d) ? [b, d] : [d, b]; return far(p) <= near * 2 ? { ...p, d: Infinity } : nearest(p, p, from, q, ys);
+}
+/** Where the ways a–b and c–d are nearest to one another, half way between the two, and how far apart they are there. */
+function nearest(a: Pt, b: Pt, c: Pt, d: Pt, ys: number): Pt & { d: number } {
+  const rx = b.x - a.x, ry = (b.y - a.y) / ys, sx = d.x - c.x, sy = (d.y - c.y) / ys, wx = c.x - a.x, wy = (c.y - a.y) / ys, k = rx * sy - ry * sx;
+  if (Math.abs(k) > 1e-6) { const t = (wx * sy - wy * sx) / k, v = (wx * ry - wy * rx) / k; if (t >= 0 && t <= 1 && v >= 0 && v <= 1) return { x: a.x + rx * t, y: a.y + ry * t * ys, d: 0 }; }
+  let best = { x: 0, y: 0, d: Infinity }; // else one of the four ends is where they are nearest
+  const end = (p: Pt, q: Pt, r: Pt): void => { const ux = r.x - q.x, uy = (r.y - q.y) / ys, px = p.x - q.x, py = (p.y - q.y) / ys, m = ux * ux + uy * uy, t = m ? clamp((px * ux + py * uy) / m, 0, 1) : 0, D = Math.hypot(px - ux * t, py - uy * t); if (D < best.d) best = { x: (p.x + q.x + ux * t) / 2, y: (p.y + q.y + uy * t * ys) / 2, d: D }; };
+  end(a, c, d); end(b, c, d); end(c, a, b); end(d, a, b); return best;
 }
 export const orbHeld = (): boolean => !!orb();
 /** The hero sent out a skill (logic/hero.ts startMove): every crossing goes off; each enemy once, however many are over it. It staggers nobody. */

@@ -193,7 +193,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (duo && !p.kneel) beltRounds(x, by);
     if (adept && hero && !as && cut && h.state === 'idle') { const [u, v] = emptyHand(p, Math.round(x), by, cut); palmFire(u, v); } // 元素师 at rest (BACKLOG 252)
     if (bond && cut) { const [u, v] = (p.cut?.swap ?? 0) > 0.5 ? cut.hand : emptyHand(p, Math.round(x), by, cut); cordHand(u, v); if (hero && !as) noteCord(u, v); } // the lines begin there (BACKLOG 253)
-    if (bond && hero && !as) shoulderLight(h, Math.round(armX) - 5, Math.round(armY) - 6); // 引路灯 (BACKLOG 267)
+    if (bond && hero && !as) shoulderLight(h, Math.round(armX) - 14, Math.round(armY) - 4); // 引路灯 (BACKLOG 267)
     if (look === 'saint') sheathLight(Math.round(x), by);
     if (!cut?.behind && !free) glow();
     if (look === 'rune' && !as) wisps(t, by, false);

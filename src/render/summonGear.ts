@@ -21,7 +21,7 @@ export function collar(q: Spirit, x: number, y: number, h: number, flat = false)
 /** What a big one has more: the flames of its back one sail; ice down to the floor; five feathers; three stones' worth of shoulders. Under the body or over it (`over`). */
 export function grown(q: Spirit, over: boolean): void {
   if (q.n < 2) return; const f = game.atime * 9 + q.cast;
-  if (q.M.kind === 'salamander' && !over) for (let i = 0; i < 8; i++) { const h = Math.round(5 + 5 * Math.sin(((i + 1) / 9) * Math.PI) + Math.sin(f + i * 0.9)), x = -8 + i * 2; px(x, -7 - h, 2, h, FIRE); px(x, -6 - (h >> 1), 2, h >> 1, LAMP); if (i % 2) px(x, -7, 2, 2, GOLD); }
+  if (q.M.kind === 'salamander' && !over) for (let i = 0; i < 8; i++) { const lick = i % 3 === 1 ? 3 : i % 3 === 2 ? 0 : -1, h = Math.round(4 + 5 * Math.sin(((i + 1) / 9) * Math.PI) + lick + Math.sin(f + i * 0.9)), x = -8 + i * 2; px(x, -7 - h, 2, h, FIRE); px(x, -6 - Math.round(h * 0.6), 2, Math.round(h * 0.6), LAMP); px(x, -6 - Math.round(h * 0.3), 2, Math.round(h * 0.3), GOLD); if (i % 3 === 1) px(x - 2, -9 - h, 1, 2, LAMP); }
   if (q.M.kind === 'wolf' && over && !(q.act && q.act.t >= q.M.wind)) for (const [x, h] of [[-11, 9], [-8, 11], [-4, 10], [0, 8]] as const) { px(x, -11, 2, h, ICE_DK); px(x, -11, 1, h - 1, ICE); px(x, -12 + h, 1, 1, FROST); }
   if (q.M.kind === 'bird' && !over) for (const [x, h] of [[-4, 3], [6, 3]] as const) { px(x, -10 - h, 1, h + 1, CORN); px(x, -11 - h, 1, 2, INDIGO); }
   if (q.M.kind === 'golem' && over && q.t > 0.24) for (const x of [-13, 9]) { px(x, -37, 7, 6, STONE); px(x + 5, -37, 2, 6, STONE_DK); px(x, -32, 7, 1, STONE_DK); px(x, -37, 5, 1, MOSS); }
@@ -34,18 +34,20 @@ export function drawDragTracks(cam: number): void {
 }
 /** Two turns of line round the ankles of `m`. */
 function ankles(q: Path2D, m: Mon, cam: number): void { const x = m.x - cam, y = m.y - m.z, w = Math.max(5, m.w * 0.36); for (const [v, k] of [[-3, 1], [-7, 0.85]] as const) { q.moveTo(x + w * k, y + v); q.ellipse(x, y + v, w * k, 2.2, 0, 0, Math.PI * 2); } }
-/** How long a crossing is seen going off, s; how many knots are drawn. */
-const PLUCK = 0.24, KNOTS = 40;
+/** How long a crossing is seen going off, s; how many knots, how many going off are drawn: in 共鸣核心 there are dozens in a heap. */
+const PLUCK = 0.24, KNOTS = 12, STRINGS = 6;
+/** The first `n` of `l` that lie `px` apart. */
+function apart(l: readonly { x: number; y: number }[], n: number, px: number): { x: number; y: number }[] { const out: { x: number; y: number }[] = []; for (const p of l) { if (out.length >= n) break; if (out.every((q) => Math.hypot(p.x - q.x, (p.y - q.y) * 2) >= px)) out.push(p); } return out; }
 /** Over the actors, after the lines. */
 export function drawSummonGear(cam: number): void {
   const h = W.hero; if (!h) return; const a = g.globalAlpha;
   const held = W.ents.filter((m) => dragged(m)); if (held.length) { const q = new Path2D(); for (const m of held) ankles(q, m, cam); g.strokeStyle = LEAF; g.lineWidth = 2; g.stroke(q); g.strokeStyle = LEAF_LT; g.lineWidth = 0.8; g.stroke(q); }
   if (!orbHeld()) return;
   const B = orbBurst(), u = (game.atime - B.at) / PLUCK, on = u >= 0 && u < 1;
-  if (!trading(h)) { const q = new Path2D(), c = new Path2D(); for (const p of crossings(linesNow()).slice(0, KNOTS)) { const x = Math.round(p.x - cam), y = Math.round(p.y - 11); q.rect(x - 3, y - 1, 7, 3); q.rect(x - 1, y - 3, 3, 7); q.rect(x - 2, y - 2, 5, 5); c.rect(x - 1, y - 1, 2, 2); } g.fillStyle = LEAF; g.fill(q); g.fillStyle = LEAF_LT; g.fill(c); }
+  if (!trading(h)) { const q = new Path2D(), c = new Path2D(); for (const p of apart(crossings(linesNow()), KNOTS, 9)) { const x = Math.round(p.x - cam), y = Math.round(p.y - 11); q.rect(x - 3, y - 1, 7, 3); q.rect(x - 1, y - 3, 3, 7); q.rect(x - 2, y - 2, 5, 5); c.rect(x - 1, y - 1, 2, 2); } g.fillStyle = LEAF; g.fill(q); g.fillStyle = LEAF_LT; g.fill(c); }
   if (on) { // plucked: the string swings to and fro where it was knotted, the floor rings as far as it struck
     const ring = new Path2D(), string = new Path2D(), r = (W.D.epics.chorusOrb.r as number) * extraBig(), k = Math.min(1, u * 2.5);
-    for (const p of B.pts.slice(0, KNOTS)) { const x = p.x - cam, y = p.y; ring.moveTo(x + r * k, y); ring.ellipse(x, y, r * k, r * 0.35 * k, 0, 0, Math.PI * 2); for (const s of [-1, 1]) { const w = s * 9 * (1 - u) * Math.cos(u * 14); string.moveTo(x - 16, y - 11); string.quadraticCurveTo(x, y - 11 + w * 2, x + 16, y - 11); } }
+    for (const p of apart(B.pts, STRINGS, 26)) { const x = p.x - cam, y = p.y; ring.moveTo(x + r * k, y); ring.ellipse(x, y, r * k, r * 0.35 * k, 0, 0, Math.PI * 2); for (const s of [-1, 1]) { const w = s * 9 * (1 - u) * Math.cos(u * 14); string.moveTo(x - 16, y - 11); string.quadraticCurveTo(x, y - 11 + w * 2, x + 16, y - 11); } }
     g.globalAlpha = a * 0.7 * (1 - u); g.strokeStyle = LEAF; g.lineWidth = 2; g.stroke(ring); g.globalAlpha = a * (1 - u * u); g.lineWidth = 3; g.stroke(string); g.strokeStyle = STAR; g.lineWidth = 1; g.stroke(string);
   }
   g.globalAlpha = a;

@@ -96,7 +96,7 @@ describe('立约人', () => {
   });
   it('through a door it is as big as before; the bot fills a kind at a time', () => {
     fresh(KIN); call('salamander', 3); game.dojo = null; enterRoom(0); expect(spiritsOut().map((q) => q.n)).toEqual([3]);
-    fresh(KIN); foe(380); const got: string[] = []; for (let i = 0; i < 5; i++) { for (const k in h().cds) h().cds[k] = 0; for (const k of ['resonate', 'chord', 'trade']) h().cds[k] = 9; const k = magePick(h()); if (!k) break; if (S[k].spirit) got.push(k); call(k); } expect(got.slice(0, 5)).toEqual(['salamander', 'salamander', 'salamander', 'iceWolf', 'iceWolf']);
+    fresh(KIN); foe(380); const got: string[] = []; for (let i = 0; i < 5; i++) { for (const k in h().cds) h().cds[k] = 0; for (const k of ['resonate', 'chord', 'trade']) h().cds[k] = 9; const k = magePick(h()); if (!k) break; if (S[k].spirit) got.push(k); call(k); } expect(got.slice(0, 5)).toEqual(['thunderbird', 'thunderbird', 'thunderbird', 'iceWolf', 'iceWolf']);
   });
 });
 
@@ -132,9 +132,9 @@ describe('音叉', () => {
 describe('共鸣宝珠', () => {
   /** Two lines that cross at about (380, 222): one kind behind and before, the other the other way round. */
   const crossed = (names: string[]): void => { fresh(names); call('salamander', 2); call('iceWolf', 2); const l = [...spiritsOut()], s = l.filter((q) => q.src === 'salamander'), w = l.filter((q) => q.src === 'iceWolf'); Object.assign(h(), { x: 300, y: 222 }); pin(s, [340, 202], [420, 242]); pin(w, [340, 242], [420, 202]); };
-  it('the lines are twice as wide; with another staff as ever; no crossing where they only hang together', () => {
+  it('the lines are twice as wide; with another staff as ever; no crossing where they only hang together; one that stands in the other\'s line is one', () => {
     crossed([]); const a = linesNow().map((L) => L.half); expect(crossings(linesNow())).toHaveLength(1); crossed(['共鸣宝珠']); expect(linesNow().map((L) => L.half)).toEqual(a.map((x) => x * 2)); const [p] = crossings(linesNow()); expect([Math.round(p.x), Math.round(p.y)]).toEqual([380, 222]);
-    fresh(['共鸣宝珠']); call('salamander'); call('iceWolf'); expect(crossings(linesNow())).toEqual([]); const m = foe(320); cast('gust'); steps(5); expect(gear('共鸣宝珠')).toBe(0); void m;
+    fresh(['共鸣宝珠']); call('salamander'); call('iceWolf'); Object.assign(h(), { x: 300, y: 222 }); pin(spiritsOut(), [400, 192], [400, 252]); expect(crossings(linesNow())).toEqual([]); pin(spiritsOut(), [360, 222], [440, 224]); expect(crossings(linesNow())).toHaveLength(1); pin(spiritsOut(), [400, 192], [400, 252]); const m = foe(320); cast('gust'); steps(5); expect(gear('共鸣宝珠')).toBe(0); void m;
   });
   it('each skill, whichever: whoever is at a crossing takes 1.0, once a cast however many crossings are over it; the others none; 普攻 none', () => {
     crossed(['共鸣宝珠']); const m = foe(380), off = foe(380 + 40 + 30, 222); W.D.branches.summon.core!.bond!.hit.mult = 1e-9; const d = plain(1, '共鸣宝珠'); cast('ray'); expect(gear('共鸣宝珠')).toBe(1); expect(1e9 - m.hp).toBeGreaterThanOrEqual(d); expect(by('共鸣宝珠')).toBe(2 * d) /* (and the plain one) */; expect(off.hp).toBe(1e9); expect(m.state).toBe('idle');
