@@ -144,7 +144,9 @@ type BondBot = NonNullable<ReturnType<typeof bondBot>>;
 function bondPick(h: Hero, B: BondBot): SkillKey | null {
   if (openPick(h, 'resonate') || stagPick(h)) return 'resonate'; // 共鸣核心 (BACKLOG 263): in it they hold nothing, so it calls on and on
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
-  if (near && oneBig()) { // 立约人 5 件 (BACKLOG 267): three of a kind, then of the next; three begun are made up
+  if (near && oneBig() && netNow()) { // in 共鸣核心 they hold nothing and the net counts the kinds: one of each kind out first, then whatever makes up three (BACKLOG 276)
+    const G = W.D.skills.stoneGolem.bot!.to, l = (['salamander', 'iceWolf', 'thunderbird', 'stoneGolem'] as const).filter((q) => ready(h, q) && (q !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))), k = l.find((q) => !bondOf(q).length) ?? l[0]; if (k) return k;
+  } else if (near && oneBig()) { // 立约人 5 件 (BACKLOG 267): three of a kind, then of the next; three begun are made up
     const n = oneBig()!.n, l = (['thunderbird', 'iceWolf', 'salamander'] as const).filter((k) => inBar(k)), begun = l.find((k) => heads(bondOf(k)) % n > 0), k = begun ?? l.find((q) => !bondOf(q).length) ?? l[0]; if (k && (begun || heldShare() < B.held - 1e-9) && !crowded(holdOf(W.D.skills[k].spirit!)) && ready(h, k)) return k;
   } else if (near && heldShare() < B.held - 1e-9) {
     const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
