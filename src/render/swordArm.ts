@@ -14,8 +14,8 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-const OWN: Record<string, number> = { swordsman: 30, gunner: 30, mage: STAFF.head };
-export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN));
+const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head };
+export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN)());
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;
 /** Where the hand is along a weapon's own drawing (heroSprite.ts `weapon`: grip, hand, guard, then the blade). */
