@@ -51,6 +51,13 @@ describe("the first chapter's redrawn bosses (BACKLOG 177)", () => {
     }
   });
 
+  it('struck white, each keeps its weak spot: dark gold (red in rage) on an ink ground (BACKLOG 272)', () => {
+    for (const id of IDS) for (const [phase, gold] of [[1, '#b08d57'], [2, '#c8323a']] as const) {
+      const e = boss(id, { phase, flash: 0.1 }), run = (f: () => void): string => { M.gfx.frame.n++; laid = []; M.gfx.setTint('#ffffff'); f(); M.gfx.setTint(null); return JSON.stringify(laid); };
+      expect(run(() => DRAW[id](e)), id).not.toContain(gold); const on = run(() => M.kit.struckWhite(e, 0, 0, () => DRAW[id](e))); expect(on, id).toContain(gold); expect(on, id).toContain(M.fig.INK_LINE);
+    }
+  });
+
   it('draw the weapon at least as long as its hit box reaches, up to the length in bosses.json `parts`', () => {
     for (const [id, mv, part] of [['hawk', 'sweep', '长戟'], ['hawk', 'thrust', '长戟'], ['buck', 'maul', '木槌'], ['harold', 'punch', '铁手套'], ['foreman', 'stamp', '冲压铁臂'], ['baul', 'ram', '蒸汽王座']] as const) {
       const D = M.st.W.D.bosses[id], ahead = reach(paint(id, { state: 'act', mv, st: 0.15 })).ahead;
