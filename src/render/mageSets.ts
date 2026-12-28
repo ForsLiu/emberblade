@@ -12,7 +12,7 @@ import { heroPose } from './heroPose';
 import { STAFF } from './staffCards';
 import { heldAt } from './swordArm';
 
-const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', FIRE = '#ff8a2a', LAMP = '#ffb347', BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'];
+const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c9a24a', FIRE = '#ff8a2a', BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'];
 const TURN = Math.PI * 2;
 function disc(x: number, y: number, r: number, c: string): void { for (let v = -Math.floor(r); v <= Math.floor(r); v++) { const u = Math.round(Math.sqrt(Math.max(0, r * r - v * v))); if (u) px(x - u, y + v, u * 2, 1, c); } }
 function hoop(x: number, y: number, rx: number, ry: number, c: string, w: number): void { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, TURN); g.stroke(); }
@@ -65,10 +65,10 @@ function sweepBeam(h: Hero, cam: number, front: boolean): void {
 /** The balls of fire waiting along the way: brass-gold flames, each bigger than the one before, swelling before it goes. */
 function fires(cam: number): void {
   const now = game.atime, a = g.globalAlpha; for (const f of firesNow()) {
-    const u = clamp((now - f.lit) / Math.max(0.03, f.at - f.lit), 0, 1), r = (6 + f.i * 2.5) * (0.55 + 0.45 * u) * f.big, x = Math.round(f.x - cam), y = Math.round(f.y - r - 3), k = Math.floor(now * 20);
+    const u = clamp((now - f.lit) / Math.max(0.03, f.at - f.lit), 0, 1), r = (9 + f.i * 2.5) * (0.6 + 0.4 * u) * f.big, x = Math.round(f.x - cam), y = Math.round(f.y - r - 3), k = Math.floor(now * 20);
     g.globalAlpha = a * 0.3; hoop(x, f.y, f.B.r * f.big * u, f.B.r * f.big * f.B.yScale * u, BRASS, 1); g.globalAlpha = a;
-    for (let i = 0; i < 4; i++) { const h = r * (0.7 + 0.5 * ((k + i * 3) % 4) / 3); px(x - r + 1 + i * r * 0.5, y - h, Math.max(2, r * 0.35), h, i % 2 ? FIRE : BRASS); } // tongues
-    disc(x, y, r, BRASS_DK); disc(x, y, r * 0.86, FIRE); disc(x, y + 1, r * 0.62, LAMP); disc(x, y + 1, r * 0.32, STAR);
+    for (let i = 0; i < 4; i++) { const h = r * (0.7 + 0.5 * ((k + i * 3) % 4) / 3); px(x - r + 1 + i * r * 0.5, y - h, Math.max(2, r * 0.35), h, i % 2 ? FIRE : GOLD); } // tongues
+    disc(x, y, r, BRASS_DK); disc(x, y, r * 0.88, BRASS); disc(x, y + 1, r * 0.66, GOLD); disc(x, y + 1, r * 0.42, FIRE); disc(x, y + 1, r * 0.2, STAR); // brass outside, the fire at its heart (BACKLOG 272)
   }
 }
 

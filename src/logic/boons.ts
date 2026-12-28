@@ -112,11 +112,11 @@ const BOON_VARS: Record<string, Record<string, string | string[]>> = {
   starTail: { 秒: 'delay', 倍率: 'mult' }, chaseLight: { 倍率: 'mult' }, burst: { 倍率: 'mult' }, heavyLand: { 倍率: 'mult', 倍数: 'air' }, riposte: { 倍率: 'mult' }, shatter: { 秒: 'time', 倍数: 'rate' },
   dashChain: { 次数: 'times', 百分比: 'mult' }, beads: { 次数: 'every', 倍率: 'mult' }, bleedOut: { 百分比: 'to', 增伤: 'per' }, bloodDebt: { 百分比: 'mul' }, circleBack: { 秒: 'delay' }, circleEye: { 倍率: 'mult' },
   swordCall: { 百分比: ['mult', 'dual'], 秒: 'gap' }, edgeHold: { 秒: 'over', 间隔: 'every', 百分比: 'mult' }, embers: { 秒: 'life', 倍率: 'burn' }, backfire: { 倍率: 'mult' }, spareParts: { 留: 'life', 秒: 'time' },
-  tighten: { 百分比: 'mult', 秒: 'every' }, topUp: { 次数: 'every', 倍率: 'mult' }, partingShot: { 个数: 'n', 倍率: 'mult' }, applause: { 倍率: 'mult' }, tremor: { 秒: 'time', 百分比: 'up' }, homing: { 倍率: 'mult' },
+  tighten: { 百分比: 'mult', 秒: 'every' }, topUp: { 次数: 'every', 倍率: 'mult' }, partingShot: { 个数: 'n', 倍率: 'mult' }, applause: { 倍率: 'mult' }, tremor: { 秒: 'time', 百分比: 'up' }, homing: { 倍率: 'mult' }, early: { 秒: 'after', 平时: 'past' },
 };
-/** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json (余温 burns as any fire: status.json). */
+/** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json (余温 burns as any fire: status.json; 早到 also says what a 旧我 takes without it: branches.json). */
 export function boonLines(id: string): string[] {
-  const b = { ...boonNums(id), burn: W.D.status.burn.mult } as Record<string, unknown>;
+  const b = { ...boonNums(id), burn: W.D.status.burn.mult, past: W.D.branches.chrono.core?.past?.after } as Record<string, unknown>;
   const vars = Object.fromEntries(Object.entries(BOON_VARS[id] ?? {}).map(([p, k]) => [p, [k].flat().map((q) => { const v = typeof b[q] === 'number' ? (b[q] as number) : 0; return p === '倍率' || p === '百分比' ? Math.round(v * 1000) / 10 : v; })]));
   return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, vars));
 }

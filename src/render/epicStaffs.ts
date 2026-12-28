@@ -32,7 +32,7 @@ const LOOKS: Record<string, (t: number) => void> = {
   meteorRain: (t) => {
     shaft(IVORY, '#ffffff', IVORY_DK, '#d8ccb0'); px(22, -2, 2, 4, GOLD_DK);
     px(24, -4, 3, 8, IVORY_DK); px(24, -4, 2, 8, IVORY); px(26, -6, 3, 2, IVORY); px(26, 4, 3, 2, IVORY_DK); px(27, -4, 2, 8, HEAP); px(29, -2, 1, 4, HEAP); lights([[27, -4], [28, -1], [27, 2]]);
-    const a = g.globalAlpha, n = W.hero?.state === 'move' ? 7 : 3; for (let i = 0; i < n; i++) { const u = (t * 1.3 + i / n) % 1; g.globalAlpha = a * (1 - u); px(29 + u * 6 - (i % 3) * 5 * u, Math.round(Math.sin(i * 2.4) * 5 * (0.5 + u)) - 1, i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 2 ? STAR : GOLD); } g.globalAlpha = a;
+    const a = g.globalAlpha, n = W.hero?.state === 'move' ? 9 : 4; for (let i = 0; i < n; i++) { const u = (t * 1.3 + i / n) % 1, big = n > 4 ? 3 : 2, X = 29 + u * 14 - (i % 3) * 9 * u, Y = Math.round(Math.sin(i * 2.4) * 8 * (0.5 + u)); g.globalAlpha = a * (1 - u * u); if (i % 3 === 0) { px(X - 1, Y, big + 2, 1, STAR); px(X + (big >> 1), Y - 2, 1, 5, STAR); } else px(X, Y - 1, big, big, i % 2 ? STAR : GOLD); } // (BACKLOG 272: grains of a pixel or two were lost in a swing) g.globalAlpha = a;
   },
   // 晴雷: grey, copper wire wound along it, two prongs and an arc that never stops jumping between them
   thunder: (t) => {
@@ -123,8 +123,8 @@ export function drawEpicStaff(): boolean { const f = worn(); if (!f) return fals
 export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: readonly string[] }> = {
   meteorRain: { col: { W: IVORY, D: IVORY_DK, C: '#d8ccb0', G: GOLD_DK, a: IVORY, b: GOLD, c: STAR }, head: ['.......c..b.', '.....a.bb.c.', '.....abbbb..', '......abbba.', '......aaaa..', '......GGa...'] },
   thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
-  orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD }, head: ['.........cc.', '.......aac.c', '......aabbc.', '.....caabb..', '.....c.cb...', '......ccG...'] },
-  flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
+  orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD, d: '#ffffff' }, head: ['.......aa.cc', '......adaac.', '......aaccb.', '.....accbb..', '....cc.bb...', '....c.GG....'] },
+  flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#aab4d6', b: '#5a6496', c: INK }, head: ['......WDDG..', '......W.ab..', '.....W.aabb.', '.....W.aacb.', '....W..abcb.', '....WDaaabbb'] },
   threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['...aa.......', '...aa..bb...', '....W..bb...', '....WW.W..cc', '.....WWDDDcc', '......WD....'] },
   rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },
   chorusOrb: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: STONE_LT, a: '#3fcf6e', b: '#1f6b3c', c: GOLD }, head: ['.......GG...', '......aaaG..', '.....aabaaG.', '.....abcabG.', '.....aabab..', '......Gaa...'] },

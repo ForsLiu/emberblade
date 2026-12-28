@@ -50,7 +50,7 @@ describe('whose, when, what they say', () => {
     fresh('element'); for (const b of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const) for (let s = 1; s < 30; s++) for (const d of [1, 2, 3, 4]) { const now = drawOffer(s, d, [], b, () => true), keep = W.D.well.boons; W.D.well.boons = Object.fromEntries(Object.entries(keep).filter(([id]) => !SIX.includes(id))) as typeof keep; const was = drawOffer(s, d, [], b, () => true); W.D.well.boons = keep; expect(was).toEqual(now); }
   });
   it('their words are STORY.md\'s; the bot takes its own before any other', () => {
-    fresh('element'); const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 残光（魔法师）')[1].split('\n## ')[0], FILL: Record<string, Record<string, string>> = { applause: { '{倍率}': '500' }, tremor: { '{秒}': '1.5', '{百分比}': '60' }, homing: { '{倍率}': '240' } };
+    fresh('element'); const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('### 残光（魔法师）')[1].split('\n## ')[0], FILL: Record<string, Record<string, string>> = { applause: { '{倍率}': '500' }, tremor: { '{秒}': '1.5', '{百分比}': '60' }, homing: { '{倍率}': '240' }, early: { '{秒}': '0.4', '{平时}': '2' } };
     for (const [b, ids] of Object.entries(OWN)) { for (const id of ids) { const r = doc.split('\n').find((l) => l.startsWith(`| ${NAME(id)} |`))!.split('|').map((c) => c.trim()); expect(r[2]).toBe(DEFAULT_DATA.branches[b as BranchId].name); expect(boonLines(id).join(' / ')).toBe(r[3].replace(/\{.*?\}/g, (m) => FILL[id][m])); } expect(DEFAULT_DATA.well.bot.boons[b].slice(0, 2).sort()).toEqual([...ids].sort()); }
   });
 });

@@ -14,21 +14,28 @@ beforeAll(async () => {
   vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false }));
   st = await import('../../src/logic/state'); view = await import('../../src/render/clearView'); nums = await import('../../src/render/numSpread'); warn = await import('../../src/render/warnings');
 });
+/** Px up of each, as drawn. */
+const ups = (l: Num[]): number[] => [...nums.numShifts(l).values()].map((d) => d.up);
 const num = (x: number, v: string, o: Partial<Num> = {}): Num => ({ x, y: 200, z: 60, v, kind: 'dmg', t: 0, ref: {}, ...o }) as Num;
 
 describe('numbers of one moment', () => {
   it('three of four digits side by side: no two on one line, 10 px a step, and none moves as they float up', () => {
-    const l = [num(100, '8977'), num(118, '6767'), num(136, '9058')], ups = nums.numUps(l), at = l.map((n) => ({ ...nums.standOf(n), up: ups.get(n)! }));
+    const l = [num(100, '8977'), num(118, '6767'), num(136, '9058')], was = nums.numShifts(l), at = l.map((n) => { const s = nums.standOf(n), d = was.get(n)!; return { ...s, x: s.x + d.side, up: d.up }; });
     expect(at.map((a) => a.up % 10)).toEqual([0, 0, 0]);
     for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) expect(nums.runsInto({ ...at[i], y: at[i].y - at[i].up }, { ...at[j], y: at[j].y - at[j].up }, 10)).toBe(false);
-    for (const n of l) n.t = 0.2; expect([...nums.numUps(l).values()]).toEqual([...ups.values()]);
-    expect(new Set(ups.values()).size).toBeGreaterThan(1);
+    for (const n of l) n.t = 0.2; expect(ups(l)).toEqual([...was.values()].map((d) => d.up));
+    expect(new Set([...was.values()].map((d) => d.up)).size).toBeGreaterThan(1);
+  });
+  it('twelve hits of one moment (BACKLOG 272): none on another for the first nine, and never a tower', () => {
+    const l = Array.from({ length: 12 }, (_, i) => num(100 + i % 3, String(120 + i))), d = nums.numShifts(l), at = l.map((n) => { const s = nums.standOf(n), q = d.get(n)!; return { ...s, x: s.x + q.side, y: s.y - q.up }; });
+    for (let i = 0; i < 9; i++) for (let j = 0; j < i; j++) expect(nums.runsInto(at[i], at[j], 8.5), `${i} on ${j}`).toBe(false);
+    expect(Math.max(...ups(l))).toBeLessThanOrEqual(20);
   });
   it('far enough apart, on another line, words, and beside one going out: left where they are', () => {
-    expect([...nums.numUps([num(100, '8977'), num(160, '6767')]).values()]).toEqual([0, 0]);
-    expect([...nums.numUps([num(100, '89'), num(104, '67', { z: 69 })]).values()]).toEqual([0, 0]); // the usual stack
-    expect([...nums.numUps([num(100, '打断！', { kind: 'brk' }), num(104, '67')]).values()]).toEqual([0]);
-    expect([...nums.numUps([num(100, '89', { t: 0.6 }), num(104, '67', { t: 0.6 })]).values()]).toEqual([0, 0]);
+    expect(ups([num(100, '8977'), num(160, '6767')])).toEqual([0, 0]);
+    expect(ups([num(100, '89'), num(104, '67', { z: 69 })])).toEqual([0, 0]); // the usual stack
+    expect(ups([num(100, '打断！', { kind: 'brk' }), num(104, '67')])).toEqual([0]);
+    expect(ups([num(100, '89', { t: 0.6 }), num(104, '67', { t: 0.6 })])).toEqual([0, 0]);
   });
   it('four digits keep 4 px free on either side, three do not', () => { const w = (v: string): number => nums.standOf(num(0, v)).half * 2; expect(w('1000') - (w('100') / 3) * 4).toBeCloseTo(8); });
 });

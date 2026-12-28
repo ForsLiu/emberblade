@@ -291,7 +291,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
   if (s.blink) { push(T.blinkThrough); if (!made?.trail) push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
-  if (s.darts) push(T.icicleSlow); if (s.spirit) { const P = s.spirit; if (P.kind !== 'bird') push(T.spiritWait); if (P.kind === 'wolf') push(T.wolfSlow); if (P.blows) push(fill(T.birdBlows, { 次数: P.blows })); if (P.hit.pct) { push(fill(T.birdPct, { 百分比: num(P.hit.pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } if (P.land) { push(T.golemNear); push(T.golemTrade); } } // BACKLOG 250
+  if (s.darts) push(T.icicleSlow); if (s.spirit) { const P = s.spirit; if (P.kind !== 'bird') push(T.spiritWait); if (P.kind === 'wolf') push(T.wolfSlow); if (P.blows) push(fill(T.birdBlows, { 次数: P.blows })); if (P.hit.pct) { push(fill(T.birdPct, { 百分比: num(P.hit.pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } if (P.land) { push(T.golemNear); push(T.golemTrade); push(T.golemWhere); } } // BACKLOG 250
   if (s.wall) { push(T.wallHolds); push(T.wallBroken); push(T.wallChill); } if (s.cloud) { push(T.cloudCast); push(T.cloudBolt); } if (s.rain) push(T.rainFree); // BACKLOG 259
   if (s.strike || s.cloud) { const S = W.D.status.shock, fai = heroStats().fai; if (s.strike) push(T.strikeHeavy); push(fill(T.shock, { 秒: num(faithTime(S.time, fai)), 百分比: num(S.pct * faithPower(fai) * 100) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } // 雷击 (BACKLOG 252)
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
@@ -301,7 +301,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.halt) { const H = mine ? haltAs(s.halt) : s.halt; push(fill(T.haltBook, { 秒: num(H.book), 百分比: num((H.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); } // 时停 (BACKLOG 254)
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
   if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
-  if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
+  if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(T.chordSlack); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
   if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer

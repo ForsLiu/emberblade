@@ -5,7 +5,7 @@ import { DARK_GOLD } from '../logic/consts';
 import { cellFlash, cellLabel, gearCells, gearTags, type GearCell } from '../logic/gearHud';
 import { clamp } from '../logic/util';
 import { cx, S, view } from './screen';
-import { R, T } from './hud';
+import { hudInfo, R, T } from './hud';
 
 const IVORY = '#efe6d8', EPIC_GOLD = '#ffd23f', STARLIGHT = '#fff6d8', DOT_OFF = '#3a3058', BG = 'rgba(11,8,16,.62)';
 /** The smallest HUD words on a portrait phone, CSS px. */
@@ -79,4 +79,10 @@ export function drawGearTags(): void {
     if (g.star) star(x - w - 4, y, 2.4, EPIC_GOLD); else if (g.mark) mark(x - w - 8, y - 3.5, g.mark, g.ring, g.pip);
   });
   cx.globalAlpha = 1;
+}
+
+/** A line under the status whose info is up (BACKLOG 272): the row shuffles while it stays with that one. */
+export function drawRead(): void {
+  const r = hudInfo.read, b = r && hudInfo.states.find((s) => s.id === r.id && s.who === r.who); if (!b) return;
+  const x = (b.x - view.left) / view.css, y = (b.y + b.h - view.topPx) / view.css; R(x - 0.5, y - 0.5, b.w / view.css + 1, 2, '#0b0810'); R(x, y, b.w / view.css, 1, IVORY);
 }

@@ -41,7 +41,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'spirits', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -97,6 +97,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     const l = bonded(), T = TXT.status.spirits; if (!l.length) return null; const kinds = [...new Set(l.map((q) => q.src))], next = nextOut();
     return said(T.name, [netNow() ? T.free : fill(T.now, { 个数: heads(l), 百分比: pct(heldShare()) }), ...kinds.filter((k) => heads(bondOf(k)) > 1).map((k) => fill(T.row, { 精灵名: skillSpec(k as never)?.name ?? '', 个数: heads(bondOf(k)), 百分比: pct(bondUp(k)) }))], next ? [fill(T.next, { 精灵名: skillSpec(next.src as never)?.name ?? '' })] : []);
   },
+  held: () => { const k = heldShare(), T = TXT.status.spirits; return k > 0 ? said(T.name, [fill(T.held, { 百分比: pct(k) })]) : null; }, // the share of the MP bar they hold (BACKLOG 272)
   past: () => { const l = pastsWait(), T = TXT.status.past; return l.length ? said(T.name, [fill(T.now, { 个数: l.length, 秒: left(l[0].left) })], [corridorNow() ? fill(T.more, { 个数: corridorNow()!.after.length }) : T.how]) : null; }, // 奇术师 (BACKLOG 254)
   ledger: () => { const b = ledgerNow(), T = TXT.status.ledger; return b && said(T.name, [fill(T.now, { 数字: b.sum, 秒: left(b.left) })], [stillNow() ? T.still : T.how]); },
   drift: () => { const D = driftOn(), T = TXT.status.drift; return D && said(T.name, [fill(T.now, { 秒: [left(driftNow()!.left), num(D.past)], 倍数: num(D.cd) })], [TXT.tip.driftFoes]); }, // BACKLOG 261

@@ -54,6 +54,7 @@ const ON: Record<StatusId, () => void> = {
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
   mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
+  held: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   past: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; Object.assign(W.hero!, { mkey: 'gust', move: DEFAULT_DATA.skills.gust }); pastHit(W.hero!, DEFAULT_DATA.skills.gust.hits![0]); }, ledger: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; W.ents.forEach((e) => Object.assign(e, { x: 340, y: 224 })); W.hero!.hitDone.clear(); haltMove(W.hero!, DEFAULT_DATA.skills.halt, 1); },
   drift: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; Object.assign(W.hero!, { mkey: 'drift', move: DEFAULT_DATA.skills.drift, cast: W.hero!.cast + 1 }); W.hero!.hitDone.clear(); driftMove(W.hero!, DEFAULT_DATA.skills.drift, 1); }, // BACKLOG 261
   ammo: () => fresh('pistol'),
@@ -77,7 +78,7 @@ describe('every status on the HUD', () => {
   it.each(STATUS_IDS.map((id) => [id]))('%s: says its name, what it does, with every number filled in', (id) => {
     ON[id](); const who = id === 'boon' ? 'shatter' : undefined;
     expect(statusesOn().map((s) => s.id)).toContain(id);
-    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' ? 0 : 1);
+    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' || id === 'held' /* its one line is all there is to it (BACKLOG 272) */ ? 0 : 1);
     expect(text(id, who)).not.toMatch(/[{}]|NaN|undefined|Infinity/); for (const l of s.lines) expect(l.text).toBeTruthy();
   });
   it('one that is not on says nothing: no box', () => {

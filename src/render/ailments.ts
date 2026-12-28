@@ -33,7 +33,7 @@ const ICONS: Record<Icon, string[]> = {
   burn: ['..#..', '.##..', '.###.', '#####', '.###.'],
   poison: ['..##.', '..##.', '#....', '##.#.', '##...'],
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
-  shock: ['.#..#', '..##.', '.###.', '.##..', '#..#.'], // 感电 (BACKLOG 252; 271: slanted, or it read as 冰冻's snowflake): a spark on the skew
+  shock: ['#...#', '.#...', '.###.', '...#.', '#...#'], // 感电 (BACKLOG 252; 271: not 冰冻's snowflake; 272: nor a skewed cross): a jag of a spark, its four corners struck off it
 };
 
 /** 3×5 digits for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
@@ -98,10 +98,10 @@ function bristle(e: Mon, sx: number, sy: number, t: number): void {
 
 /** 灼烧 (BACKLOG 271: sparks of one pixel were lost on anybody orange or dark): little flames lick up the body, a light heart in each, deep night blue behind them. */
 function flames(e: Mon, sx: number, sy: number, t: number): void {
-  const n = Math.max(4, Math.min(8, Math.round(e.w / 6)));
+  const n = Math.max(4, Math.min(14, Math.round(e.w * e.h / 260)));
   const lick = (i: number, p: number): void => {
-    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = p < 0.6 ? 4 : 2;
-    rect(ICON_EDGE, x - 2, y - h, 5, h + 2); rect(AIL_COL.burn, x - 1, y - h + 1, 3, h); rect(AIL_COL.burn, x, y - h - 1, 1, 2); if (h > 2) rect('#ffb884', x, y - 1, 1, 2);
+    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), tall = Math.floor(hash(i, 23) * 4), h = p < 0.6 ? 2 + tall : 1, tip = 2 + (tall >> 1), s = Math.floor(t * 9 + i * 1.7) % 2 ? 1 : -1; // each its own height, a thin tip that licks to and fro (BACKLOG 272: all alike they were candles)
+    rect(ICON_EDGE, x - 2, y - h, 5, h + 2); rect(ICON_EDGE, x - 1, y - h - tip, 3, tip); rect(AIL_COL.burn, x - 1, y - h + 1, 3, h); rect(AIL_COL.burn, x, y - h - tip + 2, 1, tip - 1); rect(AIL_COL.burn, x + s, y - h - tip, 1, 2); if (h > 2) rect('#ffb884', x, y - 1, 1, 2);
   };
   const at = Array.from({ length: n }, (_, i) => (t * 1.1 + hash(i, 4)) % 1);
   // the whole ones in one go, then those going out at one depth: a fill a colour, not four a flame (the canvas budget, draw188)

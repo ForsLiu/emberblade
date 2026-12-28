@@ -37,6 +37,8 @@ const HOLD_MS = 450;
 
 /** The status being read (BACKLOG 271): the row shuffles as things run out, so it stays this one until the mouse leaves the place it was pointed at. */
 let held: { st: StatusRef; r: Box } | null = null;
+/** The lower edge of the boss's bar the box hangs under, kept while one status is read: the boss falling does not throw it up over the buttons (BACKLOG 272). */
+let hung: { st: StatusRef; y: number } | null = null;
 
 const tipEl = (): HTMLElement => $('skillTip');
 
@@ -110,7 +112,10 @@ function place(t: Target, w: number, h: number): Box {
   const win = { w: innerWidth, h: innerHeight };
   if (ui.touchMode && ui.curOv === 'ovSkills') { const b = $('skBar').getBoundingClientRect(); return tipClear({ x: b.left, y: b.top, w: b.width, h: b.height }, t.item ?? t.r, w, h, win); }
   if (t.at === 'panel') return tipPlace({ kind: 'panel', panel: t.r }, w, h, win);
-  if (t.at === 'fight') return tipPlace({ kind: 'fight', view: viewBox(), under: t.opt ? undefined : underBoss() }, w, h, win);
+  if (t.at === 'fight') {
+    const now = t.opt ? undefined : underBoss(); if (!t.st) hung = null; else if (now !== undefined) hung = { st: t.st, y: now }; else if (hung && !same(hung.st, t.st)) hung = null;
+    return tipPlace({ kind: 'fight', view: viewBox(), under: now ?? hung?.y }, w, h, win);
+  }
   return tipPlace({ kind: 'touch', view: viewBox() }, w, h, win);
 }
 
@@ -123,7 +128,7 @@ function render(info: Pick<SkillInfo, 'name' | 'lines' | 'blocks'>): string {
 /** Shows the info of target `t` (rebuilt only when its text changed), or hides the box for null. */
 function show(t: Target | null): void {
   const el = tipEl();
-  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.st = null; tipInfo.opt = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
+  hudInfo.read = null; if (!t) { hung = null; if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.st = null; tipInfo.opt = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
   const info = t.st ? statusInfo(t.st) : t.opt ? panelInfo(t.opt) : t.pas ? passiveInfo(t.pas.b, t.pas.name) : t.k ? skillInfo(t.k, t.b === undefined ? undefined : t.b) : null;
   if (!info) { show(null); return; }
   const html = render(info);
@@ -131,7 +136,7 @@ function show(t: Target | null): void {
   el.hidden = false; if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; el.style.left = el.style.top = '0'; el.style.setProperty('--half', Math.floor(view.w * view.css / 2) + 'px'); fold(el, t); }
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);
   el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px';
-  tipInfo.k = t.k ?? null; tipInfo.st = t.st ?? null; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
+  hudInfo.read = t.st ?? null; tipInfo.k = t.k ?? null; tipInfo.st = t.st ?? null; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
 }
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
