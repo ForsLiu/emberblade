@@ -11,10 +11,11 @@ const waiting: (() => void)[] = [];
 export const kitsIn = (): boolean => left === 0;
 /** Calls `f` once everything is in: at once when it is. */
 export function whenKits(f: () => void): void { if (kitsIn()) f(); else waiting.push(f); }
-/** Fetches them all, each until it comes. */
+/** Fetches them all, each until it comes; a further try goes to another address (a browser may keep a fetch that failed and never ask again). */
 export function fetchKits(): void {
   for (const part of parts) {
-    const go = (): void => { part().then(() => { if (--left === 0) for (const f of waiting.splice(0)) f(); }, () => { setTimeout(go, AGAIN); }); };
+    let tries = 0;
+    const go = (): void => { part(tries++).then(() => { if (--left === 0) for (const f of waiting.splice(0)) f(); }, () => { setTimeout(go, AGAIN); }); };
     go();
   }
 }

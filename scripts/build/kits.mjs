@@ -14,6 +14,8 @@ export const KITS = {
 };
 const DIR = path.resolve(import.meta.dirname, '../../src/render'), PARTS = path.join(DIR, 'kitParts.ts');
 const KIT = 'kit:' /* (the file's name comes from it: no \0, which would be written as _) */, SLOT = '\0slot:';
+/** Stands for a kit's file in the code until its name is known. */
+const ADDRESS = '__KIT__';
 const file = (n) => path.join(DIR, `${n}.ts`);
 /** The kit the file at `id` belongs to; undefined for one of the page's own. */
 export const kitOf = (id) => { const p = path.normalize(id.split('?')[0]); return Object.keys(KITS).find((k) => KITS[k].some((n) => file(n) === p)); };
@@ -46,7 +48,8 @@ export const kits = {
     return k && kitOf(importer) !== k ? SLOT + path.basename(to, '.ts') : undefined;
   },
   load(id) {
-    if (path.normalize(id) === PARTS) return `export default [${Object.keys(KITS).map((k) => `() => import('${KIT}${k}')`).join(', ')}];`;
+    // a browser may keep a fetch that failed and never ask for that address again (CI's Chromium does): each further try goes to another
+    if (path.normalize(id) === PARTS) return `export default [${Object.keys(KITS).map((k) => `(n) => n ? import(/* @vite-ignore */ '${ADDRESS}${k}?' + n) : import('${KIT}${k}')`).join(', ')}];`;
     if (id.startsWith(SLOT)) { const f = file(id.slice(SLOT.length)); return { code: slotCode(exportsOf(fs.readFileSync(f, 'utf8'), f)), moduleType: 'js' }; }
     if (!id.startsWith(KIT)) return undefined;
     // one after another by name: a namespace object for each would bring a helper file along
@@ -55,5 +58,9 @@ export const kits = {
       ...all.map(({ n, i, names }) => `import { ${names.map((x) => `${x} as ${x}_${i}`).join(', ')} } from ${JSON.stringify(file(n))};\nimport { fill as fill${i} } from '${SLOT.replace('\0', '\\0')}${n}';`),
       ...all.map(({ i, names }) => `fill${i}(${names.map((x) => `${x}_${i}`).join(', ')});`),
     ].join('\n') };
+  },
+  generateBundle(_options, bundle) {
+    const all = Object.values(bundle).filter((f) => f.type === 'chunk');
+    for (const f of all) f.code = f.code.replace(/__KIT__(\w+)/g, (_, k) => `./${path.basename(all.find((c) => c.facadeModuleId === KIT + k).fileName)}`);
   },
 };

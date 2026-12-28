@@ -54,12 +54,13 @@ it('a stand-in: functions that do nothing, values not there, until filled', () =
 afterEach(() => { vi.useRealTimers(); vi.doUnmock('../../src/render/kitParts'); });
 it('fetched again until each is in; what waits goes on then, once, and never before', async () => {
   vi.useFakeTimers(); vi.resetModules();
-  let tries = 0; const flaky = vi.fn(() => (++tries < 3 ? Promise.reject(new Error('no network')) : Promise.resolve())), fine = vi.fn(() => Promise.resolve());
+  let tries = 0; const flaky = vi.fn((_tries: number) => (++tries < 3 ? Promise.reject(new Error('no network')) : Promise.resolve())), fine = vi.fn(() => Promise.resolve());
   vi.doMock('../../src/render/kitParts', () => ({ default: [flaky, fine] }));
   const K = await import('../../src/render/kits'), f = vi.fn();
   expect(K.kitsIn()).toBe(false); K.whenKits(f); K.fetchKits();
   await vi.advanceTimersByTimeAsync(1000); expect(flaky).toHaveBeenCalledTimes(1); expect(f).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(2000); expect(flaky).toHaveBeenCalledTimes(2); expect(K.kitsIn()).toBe(false);
   await vi.advanceTimersByTimeAsync(2000); expect(K.kitsIn()).toBe(true); expect(f).toHaveBeenCalledTimes(1); expect(fine).toHaveBeenCalledTimes(1);
+  expect(flaky.mock.calls).toEqual([[0], [1], [2]]); // another address each time
   const g = vi.fn(); K.whenKits(g); expect(g).toHaveBeenCalledTimes(1);
 });

@@ -8,13 +8,13 @@ const inked = (page: Page, sel: string): Promise<number[]> => page.$$eval(`${sel
 
 test('the title is up without the classes\' files; 新游戏 waits for them, one failing twice, then every card is drawn', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
-  let open = (): void => {}, mageTries = 0; const held = new Promise<void>((r) => { open = r; });
+  let open = (): void => {}, mageTries = 0; const asked = new Set<string>(); const held = new Promise<void>((r) => { open = r; });
   await page.route(/kit_gunner/, async (r) => { await held; await r.continue(); });
-  await page.route(/kit_mage/, (r) => (++mageTries < 3 ? r.abort() : r.continue()));
+  await page.route(/kit_mage/, (r) => (asked.add(r.request().url()), ++mageTries < 3 ? r.abort() : r.continue()));
   await page.goto('./'); await expect(page.locator('#ovTitle')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(0);
   await page.click('[data-act="settings"]'); await expect(page.locator('#ovSettings')).toHaveClass(/show/); await page.click('#ovSettings [data-act="back"]'); // what draws no hero does not wait
   await page.click('#tNew'); await expect(page.locator('#loading')).toHaveText('正在点灯……'); await page.screenshot({ path: `${SHOTS}/d_265b_wait.png` });
-  await page.keyboard.press('Enter'); await expect.poll(() => mageTries, { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
+  await page.keyboard.press('Enter'); await expect.poll(() => mageTries, { timeout: 10_000 }).toBeGreaterThanOrEqual(3); expect(asked.size).toBe(mageTries); // each try another address: a browser may keep a fetch that failed (CI's does)
   await expect(page.locator('#ovTitle')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(1); // the other one still out
   open(); await expect(page.locator('#ovRoster')).toHaveClass(/show/); await expect(page.locator('#loading')).toHaveCount(0);
   await page.click('#rsCards [data-new="0"]'); await page.click('#nmOk'); await expect(page.locator('#ovClass')).toHaveClass(/show/);
