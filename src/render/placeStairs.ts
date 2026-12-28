@@ -13,7 +13,7 @@ import { crystal, dither, fade, glow, INK, INDIGO, landBelow, nightSky, NIGHT, p
 const GATE: Ramp = ['#b4c6de', '#6e84a6', '#475a7a'];
 const NEAR: Ramp = ['#8fa8cc', '#4a608a', '#2c3b5e'], BACK: Ramp = ['#566a92', '#34456a', '#222d4a'], DEEP: Ramp = ['#3d4c70', '#28344f', '#1b2338'];
 /** A colour greyer and darker: 赛琳娜's own room, or she is blue on blue (BACKLOG 273; she herself stays as she is). */
-const dull = (c: string): string => { const n = parseInt(c.slice(1), 16), p = [n >> 16, (n >> 8) & 255, n & 255], l = p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11; return '#' + p.map((q) => Math.round((q * 0.45 + l * 0.55) * 0.74).toString(16).padStart(2, '0')).join(''); };
+const dull = (c: string): string => { const n = parseInt(c.slice(1), 16), p = [n >> 16, (n >> 8) & 255, n & 255], l = p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11; return '#' + p.map((q) => Math.round((q * 0.72 + l * 0.28) * 0.72).toString(16).padStart(2, '0')).join(''); };
 const dulled = (r: Ramp): Ramp => [dull(r[0]), dull(r[1]), dull(r[2])];
 
 /** One landing of the stair: a slab of crystal lit along its lip, cut away underneath, a shard hanging from it. */
