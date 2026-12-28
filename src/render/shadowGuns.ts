@@ -81,7 +81,10 @@ function inkFlames(hi: number, depth: number, k: number): void {
     g.bezierCurveTo(q.x - w * 0.75, y - h * 0.62, q.x + w * 0.15 + m, y - h * 0.68, q.x - w * 0.12 + m * 1.6, y - h * b); g.bezierCurveTo(q.x + w * 0.62 + m, y - h * b * 0.76, q.x + w * 0.2, y - h * 0.5, q.x + w * 0.38, y - h * 0.36);
     g.bezierCurveTo(q.x + w * 0.75, y - h * 0.42, q.x + w * 0.55 + r, y - h * 0.55, q.x + w * 0.85 + r, y - h * c); g.bezierCurveTo(q.x + w * 1.3 + r, y - h * c * 0.7, q.x + w * 1.4, y - h * 0.2, q.x + w, y - 2); g.quadraticCurveTo(q.x, y + 4 * f + o, q.x - w, y - 2); g.closePath();
   };
-  const a = g.globalAlpha; for (const q of all) for (const [o, f, c] of [[1.6, 1, CYAN], [0, 1, BODY], [0, 0.66, LIT], [0, 0.4, DEEP]] as const) { g.globalAlpha = o ? a : a * 0.8; g.fillStyle = c; g.beginPath(); clump(q, o, f); g.fill(); } g.globalAlpha = a; // whoever stands in it is seen through it
+  const a = g.globalAlpha; for (const q of all) { // each colour only where the next is not, the cold edge a line: whoever stands behind it is seen through it
+    g.globalAlpha = a * 0.75; for (const [f, inner, c] of [[1, 0.66, BODY], [0.66, 0.4, LIT], [0.4, 0, DEEP]] as const) { g.fillStyle = c; g.beginPath(); clump(q, 0, f); if (inner) clump(q, 0, inner); g.fill('evenodd'); }
+    g.globalAlpha = a; g.strokeStyle = CYAN; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath(); clump(q, 0.8, 1); g.stroke();
+  }
   for (let i = 0; i < 9; i++) { const u = (t * 1.7 + i * 0.29) % 1, X = NEAR + (hi - NEAR) * ((i * 0.37 + 0.1) % 1); if ((X - NEAR) / (hi - NEAR) > k) continue; px(X + Math.sin(u * 7 + i) * 3, -26 - u * 52, u < 0.6 ? 3 : 2, u < 0.6 ? 3 : 2, i % 3 ? CYAN : CYAN_L); } // sparks torn off the points
   const m = Math.floor(t * 24) % 2; g.strokeStyle = CYAN; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const q of [-1, 0, 1]) { g.moveTo(34 + q * 3, -26); g.lineTo(38 + q * 7, -10 - m * 3); } g.stroke(); // what the bell spits at the floor
 }

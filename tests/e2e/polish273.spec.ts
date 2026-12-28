@@ -29,6 +29,7 @@ test('你的影子: 火焰喷射器 from the first moment to the last, the hand 
     for (let i = 0; i < 400 && !(e.mv === m && e.state === s && e.st > (t as number)); i++) { G.game.stepN = 1; while (G.game.stepN > 0) await new Promise((r) => requestAnimationFrame(r)); }
   }, [mv, state, st, dx] as const);
   for (const [i, [s, t]] of ([['wind', 0.5], ['act', 0.01], ['act', 0.04], ['act', 0.3], ['act', 0.5], ['act', 0.7]] as const).entries()) { await play('flamer', s, t, i > 3 ? 180 : 76); await picture(page, `flamer_${i}`); expect(await page.evaluate(() => window.__game.game.boss.mv)).toBe('flamer'); }
+  await play('flamer', 'act', 0.3, 88); await page.evaluate(() => { window.__game.hero.y = 214; }); await picture(page, 'flamer_behind');
   for (const k of ['thunderbird', 'stoneGolem', 'gravity', 'salamander']) { await play(k, 'wind', 0.45); await picture(page, `hand_${k}`); }
   await play('stoneGolem', 'act', 0.55); await picture(page, 'fist'); expect(errors).toEqual([]); await ctx.close();
 });
