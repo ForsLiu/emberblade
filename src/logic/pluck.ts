@@ -51,7 +51,7 @@ export function pluckAct(e: Mon, A: BossAttack, dt: number, done: () => void): v
   }
   // the cage shuts: one blast in front
   const L = pluckBox(e, A);
-  burst((L.x0 + L.x1) / 2, e.y, 30, 14, '#f2ead0', 120, 0.4, 2); shake(5); sfx('slam');
+  burst((L.x0 + L.x1) / 2, e.y, 30, 14, d.reach ? '#5fd0e0' : '#f2ead0', 120, 0.4, 2); shake(5); sfx('slam');
   if (!h.dead && boxHit({ x: e.x, y: e.y, z: e.z, face: e.cdir }, A.box!, h)) hitTarget(e, h, A.hit, e.x);
   done();
 }

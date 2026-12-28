@@ -5,6 +5,7 @@
 // what hits, and when, is logic/boss.ts and the warnings on the floor.
 import type { BossAttack, WeaponId } from '../logic/data';
 import { ROOM } from '../logic/consts';
+import { wellZone } from '../logic/pluck';
 import { moveOf } from '../logic/shadowCopy';
 import { game, W } from '../logic/state';
 import type { Mark, Mon } from '../logic/types';
@@ -118,16 +119,19 @@ function moon(b: Mon, A: BossAttack, cam: number, tall: number): void {
 /** The circles' spots seen last frame, and those that went off (the pale shadow is gone the very step its last one does, so the spots are remembered here). */
 let seen: { m: Mark; k: string; r: number }[] = [];
 const out: { m: Mark; k: string; r: number; at: number }[] = [];
+/** Wells (引力井, BACKLOG 270) about to shut, last frame, and where. */
+let wells = new Map<Mon, Mark>();
 /** How long a burst stands (s). */
 const STAND = 0.5;
 /** The bursts standing now (tests). */
 export const burstsOut = (): readonly { k: string; at: number }[] => out;
 /** On the floor, behind the actors: what each of 灵阵师's circles (and the 枪手's, BACKLOG 225, the 魔法师's, 270) sends up where it goes off, and what comes down on it before. */
 export function drawInkBursts(cam: number): void {
-  const now: typeof seen = [], t = game.atime;
-  for (const e of W.ents) if (e.kind === 'boss' && e.copies) for (const b of e.echo ? [e, e.echo.g] : [e]) if (b.mv === 'gravity') staffFalls(b, cam); else if (burstOf(b.mv) && (b.state === 'wind' || b.state === 'act')) { gunFalls(b, cam); staffFalls(b, cam); for (const m of b.mk) if (!m.done) now.push({ m, k: b.mv, r: moveOf(b, b.mv)?.radius ?? 0 }); }
+  const now: typeof seen = [], t = game.atime, shutting: typeof wells = new Map();
+  for (const e of W.ents) if (e.kind === 'boss' && e.copies) for (const b of e.echo ? [e, e.echo.g] : [e]) if (b.mv === 'gravity') { staffFalls(b, cam); const D = moveOf(b, b.mv)!.drag!, z = wellZone(b, D); if (z && b.state === 'act' && b.st > D.time - 0.2) shutting.set(b, { x: z.x, y: z.y, at: 0, done: true }); } else if (burstOf(b.mv) && (b.state === 'wind' || b.state === 'act')) { gunFalls(b, cam); staffFalls(b, cam); for (const m of b.mk) if (!m.done) now.push({ m, k: b.mv, r: moveOf(b, b.mv)?.radius ?? 0 }); }
   for (const s of seen) if (s.m.done) out.push({ ...s, at: t });
-  seen = now;
+  for (const [b, m] of wells) if (!shutting.has(b) && b.state === 'recover') out.push({ m, k: 'gravity', r: 50, at: t });
+  wells = shutting; seen = now;
   for (let i = out.length - 1; i >= 0; i--) { const age = t - out[i].at; if (age > STAND || age < 0) out.splice(i, 1); }
   for (const q of out) { g.save(); g.translate(Math.round(q.m.x - cam), Math.round(q.m.y)); burstOf(q.k)!(q.r, (t - q.at) / STAND); g.restore(); }
 }

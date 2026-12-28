@@ -108,15 +108,15 @@ export function wolfTrail(gone: number): void { for (let i = 0; i < 9; i++) { co
 export function staffLine(b: Mon, cam: number): void {
   if ((b.mv !== 'ray' && b.mv !== 'slit') || b.state !== 'act') return;
   const A = moveOf(b, b.mv)!, d = b.cdir, x0 = b.x - cam + d * 86, wall = (d > 0 ? ROOM.w : 0) - cam, len = Math.max(0, (wall - x0) * d), u = clamp(b.st / A.active!, 0, 1), a = g.globalAlpha;
-  if (b.mv === 'ray') { // the staff's crystal pours it out: level at the crystal's height, flat-ended, no wider than its strip
-    const h = A.half! * 2 * Math.min(1, b.st / 0.08) * (u > 0.9 ? (1 - u) * 10 : 1), y = b.y - 62, bar = (q: number, c: string): void => px(Math.min(x0, wall), y - q / 2, len, q, c);
+  if (b.mv === 'ray') { // the staff's crystal pours it out, held low so that it goes through the hero and not over his head (playtest 270): flat-ended, no wider than its strip
+    const h = A.half! * 2 * Math.min(1, b.st / 0.08) * (u > 0.9 ? (1 - u) * 10 : 1), y = b.y - 28, bar = (q: number, c: string): void => px(Math.min(x0, wall), y - q / 2, len, q, c);
     bar(h + 4, SMOKE); bar(h, CYAN); bar(h * 0.8, BODY); bar(h * 0.4, LIT); bar(h * 0.12, CYAN_L);
     for (let i = 0; i < 12; i++) px(x0 + d * ((i * 97 + b.st * 700) % Math.max(1, len)) - 12, y - h * 0.32 + (i * 7) % Math.max(1, Math.floor(h * 0.64)), 24, 1, CYAN_L);
     for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3 + b.st * 3; g.strokeStyle = i % 2 ? CYAN_L : CYAN; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + Math.cos(q) * 7, y + Math.sin(q) * 7); g.lineTo(x0 + Math.cos(q) * 20, y + Math.sin(q) * 20); g.stroke(); }
     ell(x0, y, 8, h * 0.55, CYAN); ell(x0, y, 5, h * 0.35, CYAN_L); return;
   }
   // the air cut like paper: two torn lips drawn apart, nothing between them
-  const y = b.y - 40, gap = 13 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.1)), lip = (s: number, q: number): void => { for (let i = 0; i <= 26; i++) { const v = i / 26; g.lineTo(x0 + d * len * v, y + s * (gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 7) % 5) / 4) + q)); } };
+  const y = b.y - 34, gap = 13 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.1)), lip = (s: number, q: number): void => { for (let i = 0; i <= 26; i++) { const v = i / 26; g.lineTo(x0 + d * len * v, y + s * (gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 7) % 5) / 4) + q)); } };
   const hole = (q: number, c: string): void => { g.fillStyle = c; g.beginPath(); lip(-1, q); for (let i = 26; i >= 0; i--) { const v = i / 26; g.lineTo(x0 + d * len * v, y + gap * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.4 * (0.72 + 0.28 * ((i * 3) % 5) / 4) + q); } g.closePath(); g.fill(); };
   hole(3.5, LIT); hole(2, CYAN_L); hole(0, '#04050a'); g.globalAlpha = a;
 }
@@ -185,6 +185,8 @@ export const STAFF_BURST: Record<string, (r: number, u: number) => void> = {
   stormCloud: (r, u) => thin(u, () => { if (u < 0.5) { bolt(-4, -132, 0, 0, 4 * (1 - u), 2 + Math.floor(u * 9)); bolt(-2, -70, r * 0.7, -26, 1.5, 4); } chips(r, u, 5, 14); }),
   fireRain: (r, u) => { const h = grow(u); for (const [q, H] of [[-0.8, 34], [0.8, 38], [-0.4, 52], [0.42, 56], [0, 72]] as const) tongue(q * r, H * h + 1, 10, Math.sin(u * 14 + q * 5) * 6); },
   thunderbird: (r, u) => thin(u, () => { for (const s of [-1, 1]) bolt(s * r * Math.min(1, u * 5), -26, 0, 0, 3 * (1 - u), s + 3); chips(r, u, 6, 30); }),
+  // 引力井 falls in and is thrown back out: a rim shutting, then ink standing up out of the middle
+  gravity: (r, u) => { const v = Math.min(1, u * 5); thin(u, () => { g.lineWidth = 4 * (1 - u) + 1; for (const [q, c] of [[1.1, CYAN], [0.75, CYAN_L]] as const) { g.strokeStyle = c; g.beginPath(); g.ellipse(0, 0, r * q * v, r * q * v * 0.4, 0, 0, Math.PI * 2); g.stroke(); } }); const h = grow(u); for (const [q, H] of [[-0.7, 34], [0.7, 38], [-0.36, 58], [0.36, 62], [0, 84]] as const) inked(() => { g.moveTo(q * r - 8, 3); g.quadraticCurveTo(q * r * 0.8, -H * h * 0.4, q * r * 1.25, -H * h); g.quadraticCurveTo(q * r * 0.8 + 5, -H * h * 0.3, q * r + 8, 3); }, BODY); chips(r, u, 9, 40); },
   stoneGolem: (r, u) => { thin(u, () => fist(0, 0, 1)); chips(r, u, 9, 34); },
 };
 
