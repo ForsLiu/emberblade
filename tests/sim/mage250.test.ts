@@ -120,7 +120,7 @@ describe('learned, said, played', () => {
     expect(of('fireball')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['火球', 1.7, 1]] }); has('fireball', /^灼烧：每跳 \d+，跳 \d+ 次$/);
     expect(of('icicle')).toMatchObject({ head: '元素师 · 元素 · 魔法', parts: [['冰锥', 0.85, 3]] }); has('icicle', '每中一根，叠一层减速。', /^每层减速/); expect(of('icicle').text.some((t) => t.includes('阵里'))).toBe(false);
     expect(of('salamander')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['喷火', 0.2, 1]] }); has('salamander', '你不动手，它不动手。', '留 9 秒。', /^灼烧：/);
-    expect(of('iceWolf')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['扑咬', 0.55, 1]] }); has('iceWolf', '你不动手，它不动手。', '扑中叠一层减速。', '留 12 秒。');
+    expect(of('iceWolf')).toMatchObject({ head: '召唤师 · 精灵 · 魔法', parts: [['扑咬', 0.5, 1]] }); has('iceWolf', '你不动手，它不动手。', '扑中叠一层减速。', '留 12 秒。');
     // the first blow of each, as the info says; the burn's ticks too
     overrideRandom(() => 0.99); const one = (k: string): number => skillInfo(k)!.parts[0].dmg; const m = foe(110);
     cast('fireball'); until(() => m.hp < m.maxHp, 2); expect(m.maxHp - m.hp).toBe(one('fireball')); m.fx = {}; until(free); let hp = m.hp; cast('icicle'); until(() => m.hp < hp, 1); expect(hp - m.hp).toBe(one('icicle')); steps(60); m.fx = {};

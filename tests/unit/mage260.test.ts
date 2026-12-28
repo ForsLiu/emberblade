@@ -93,7 +93,7 @@ describe('共鸣爆发', () => {
   });
   it('each 精灵 strikes once more at once, × 2, whatever its own time and on top of it', () => {
     const m = foe(345); for (const k of ['salamander', 'iceWolf', 'thunderbird', 'stoneGolem']) { setCrystal(3); call(k); } poke(m); steps(100); for (const q of spiritsOut()) Object.assign(q, { next: 60, act: null, due: false }); steps(10); const was = Object.fromEntries(['salamander', 'iceWolf', 'thunderbird', 'stoneGolem'].map((k) => [k, dealt(k)])); m.x = 345; m.hp = m.maxHp = 1; m.hp = m.maxHp = 1e6; cast('chord'); until(() => heard.includes('chord'), 0.4); steps(60);
-    for (const [k, mult] of [['iceWolf', 0.55], ['stoneGolem', 0.9]] as const) expect(dealt(k) - was[k], k).toBe(plainDmg(mult * K.again, 'mag', 0)); for (const k of ['salamander', 'thunderbird']) expect(dealt(k), k).toBeGreaterThan(was[k]);
+    for (const [k, mult] of [['iceWolf', 0.5], ['stoneGolem', 0.9]] as const) expect(dealt(k) - was[k], k).toBe(plainDmg(mult * K.again, 'mag', 0)); for (const k of ['salamander', 'thunderbird']) expect(dealt(k), k).toBeGreaterThan(was[k]);
   });
   it('× 2 to the number: a 火蜥蜴\'s fire, a 雷鸟\'s dive with its share of a boss\'s HP', () => {
     const b = foe(350, 222, 'boss'); call('salamander'); poke(b); steps(60); W.D.status.burn.mult = 0; Object.assign(spiritsOut()[0], { next: 60, act: null, M: { ...spiritsOut()[0].M, hit: { ...spiritsOut()[0].M.hit, status: undefined } } }); steps(400); poke(b); steps(60); const s0 = dealt('salamander'); spiritsAgain(K.again, K.wait); steps(30); expect(dealt('salamander') - s0).toBe(plainDmg(S.salamander.spirit!.hit.mult! * K.again, 'mag', 0)); expect(spiritsOut()[0].next).toBeGreaterThan(50); /* its own time runs on */

@@ -43,6 +43,7 @@ describe('替身 and the 石魔像', () => {
     set(30); expect(partner(h())!.M.kind).toBe('golem'); const m = W.ents.find((e) => e.kind === 'skeleton')!, hp = m.hp; press('trade'); steps(30); expect(h().x).toBeGreaterThan(445); expect(hp - m.hp).toBeGreaterThan(0); expect(spiritsOut().find((q) => q.M.kind === 'golem')!.x).toBeCloseTo(400, 0);
     set(null); expect(partner(h())!.M.kind).toBe('wolf'); set(200); expect(partner(h())!.M.kind).toBe('wolf');
   });
+  it('one so near that he would hardly have moved does not go first', () => { set(30); const g = spiritsOut().find((q) => q.M.kind === 'golem')!; g.x = 400 + W.D.skills.trade.trade!.off - 1; expect(partner(h())!.M.kind).toBe('wolf'); g.x += 2; expect(partner(h())!.M.kind).toBe('golem'); });
   it('one behind him is not picked while there is one ahead', () => { set(30); spiritsOut().find((q) => q.M.kind === 'golem')!.x = 340; expect(partner(h())!.M.kind).toBe('wolf'); });
 });
 

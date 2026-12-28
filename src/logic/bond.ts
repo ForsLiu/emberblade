@@ -134,7 +134,7 @@ export const tradeNow = (): Readonly<typeof S.trade> | null => (S.trade.cast < 0
 /** Whom 替身 changes places with: on the side he faces a 石魔像 that would come down on somebody where he stands now (BACKLOG 275), else the farthest there; nobody there, the nearest. */
 export function partner(h: Hero): Spirit | null {
   const far = (q: Spirit): number => Math.hypot(q.x - h.x, q.y - h.y), all = [...spiritsOut()].sort((a, b) => far(a) - far(b)); const ahead = all.filter((q) => (q.x - h.x) * h.face > 0);
-  return ahead.filter((q) => q.M.land && W.ents.some((m) => landsOn(q, h, m))).at(-1) ?? ahead.at(-1) ?? all[0] ?? null;
+  return ahead.filter((q) => q.M.land && far(q) >= W.D.skills.trade.trade!.off /* nearer than that he would hardly have moved */ && W.ents.some((m) => landsOn(q, h, m))).at(-1) ?? ahead.at(-1) ?? all[0] ?? null;
 }
 /** Each step of 替身: he is pulled along the line, there at `t`; the 精灵 stands where he was, and whoever is on the way between takes the blow. */
 export function tradeMove(e: Hero, d: MoveSpec, t: number): void {

@@ -35,7 +35,7 @@ describe('the pictures of BACKLOG 273', () => {
       M.g.drawTo(c as CanvasRenderingContext2D, () => { M.s.gunSwing({ mv: 'flamer', st: 0.3 } as unknown as Mon, A as never, k); }); return out;
     };
     for (let t = 0; t < 1; t += 0.07) { M.st.game.atime = 10 + t; const p = seen(1); expect(Math.max(...p.map((q) => q.x))).toBeLessThanOrEqual(hi + 8); expect(Math.max(...p.map((q) => q.x))).toBeGreaterThan(hi - 14); const top = (a: number, b: number): number => -Math.min(...p.filter((q) => q.x >= a && q.x < b).map((q) => q.y)); expect(top(88, 130)).toBeGreaterThan(top(30, 56)); }
-    const solid: number[] = [], pen = { globalAlpha: 1, fill: () => { solid.push(pen.globalAlpha); } } as Record<string, unknown> & { globalAlpha: number }; M.g.drawTo(new Proxy(pen, { get: (o, p) => (p in o ? o[p as string] : () => {}) }) as unknown as CanvasRenderingContext2D, () => { M.s.gunSwing({ mv: 'flamer', st: 0.3 } as unknown as Mon, A as never, 1); });
+    let bell = false; /* the gun's own mouth (BACKLOG 275), drawn in a frame of its own, is a solid thing */ const solid: number[] = [], pen = { globalAlpha: 1, translate: () => { bell = true; }, restore: () => { bell = false; }, fill: () => { if (!bell) solid.push(pen.globalAlpha); } } as Record<string, unknown> & { globalAlpha: number }; M.g.drawTo(new Proxy(pen, { get: (o, p) => (p in o ? o[p as string] : () => {}) }) as unknown as CanvasRenderingContext2D, () => { M.s.gunSwing({ mv: 'flamer', st: 0.3 } as unknown as Mon, A as never, 1); });
     expect(solid.length).toBeGreaterThan(8); expect(Math.max(...solid)).toBeLessThanOrEqual(0.8); // nothing solid laid under them: the hero shows through
     expect(Math.max(...seen(0.2).map((q) => q.x))).toBeLessThan(NEXT);
   });

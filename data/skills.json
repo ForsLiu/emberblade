@@ -501,7 +501,7 @@
   "slit": {
     "name": "空间切割", "abbr": "切割", "desc": "隔空划一道线，慢半拍裂开。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "baul"}, "lv": 17, "past": true, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3,
-    "slit": {"t": 0.1, "after": 0.3, "box": [10, 260, 20, 0, 60], "mult": 3.4, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 10, "to": 250}
+    "slit": {"t": 0.1, "after": 0.3, "box": [10, 260, 20, 0, 60], "mult": 4, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 10, "to": 250}
   },
   "fireball": {
     "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
@@ -563,13 +563,13 @@
     "name": "冰狼", "desc": "召一只冰狼，扑得远。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "foreman"}, "lv": 13, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 40, "cd": 8, "dur": 0.42, "cancel": 0.3,
     "spirit": {"kind": "wolf", "t": 0.2, "ahead": 30, "life": 12, "speed": 200, "every": 1.4, "wind": 0.16, "stand": 44, "reach": 90, "deep": 30, "top": 50, "leap": 0.26, "hold": 0.15, "row": 15, "behind": 22,
-      "hit": {"mult": 0.55, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03, "status": "slow"}},
+      "hit": {"mult": 0.5, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03, "status": "slow"}},
     "bot": {"to": 260}
   },
   "trade": {
     "name": "替身", "desc": "和你面朝那边最远的精灵换位。", "school": "summon", "cls": "mage", "cat": "other", "from": {"master": "luen"}, "lv": 20, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.2], "mp": 10, "cd": 3, "dur": 0.3, "cancel": 0.2,
-    "trade": {"t": 0.1, "from": 0.04, "half": 14, "top": 60, "mult": 2, "knock": 60, "stun": 0.45, "stop": 0.07, "heavy": true}
+    "trade": {"off": 40, "t": 0.1, "from": 0.04, "half": 14, "top": 60, "mult": 2, "knock": 60, "stun": 0.45, "stop": 0.07, "heavy": true}
   },
   "thunderbird": {
     "name": "雷鸟", "desc": "召一只雷鸟，在天上跟着你。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct", "pct"],

@@ -118,7 +118,7 @@ export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf', 'bird',
  */
 export const StrikeSpec = z.object({ t: num.min(0), n: num.int().positive(), range: num.positive(), plain: num.positive(), ...hitFields }).strict();
 /** 替身 (BACKLOG 253, logic/bond.ts): the hero goes along the line from `from` s on and is there at `t` s, the 精灵 where he was; whoever is within `half` px of the way, under `top` px, takes the blow. */
-export const TradeSpec = z.object({ t: num.positive(), from: num.min(0), half: num.positive(), top: num.positive(), ...hitFields }).strict();
+export const TradeSpec = z.object({ /** a 石魔像 that would come down on somebody goes first, from so many px off on (BACKLOG 275) */ off: num.min(0), t: num.positive(), from: num.min(0), half: num.positive(), top: num.positive(), ...hitFields }).strict();
 /**
  * 共鸣爆发 (BACKLOG 260, logic/bond.ts): at `t` s every line that is not slack goes off on all who are on it, once each, `more` harder for each further line over the same one; every 精灵
  * strikes once more at once, × `again`, one with nobody in reach within `wait` s; the lines are whole again `off` s later.
