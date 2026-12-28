@@ -38,9 +38,9 @@ const standing = (p: { k: string; dead?: boolean }): p is WallProj => p.k === 'w
 export const wallsNow = (): WallProj[] => W.projs.filter(standing);
 /** Its edge and `m`'s, px apart (0: they touch). */
 const off = (p: WallProj, m: Mon): number => Math.max(0, Math.abs(m.x - p.x) - m.w / 2 - wallHalf(p));
-/** Where it comes up in front of `e`: at the feet of an elite or a boss, if one is nearer than it would stand. */
+/** Where it comes up in front of `e`: at the feet of the nearest there, if that one is nearer than it would stand: nobody is left on his side of it (BACKLOG 275). */
 export function wallAt(e: Hero, A: WallSpec): number {
-  const d = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && breaks(m) && (m.x - e.x) * e.face + m.w / 2 >= 0).map((m) => (m.x - e.x) * e.face);
+  const d = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && (m.x - e.x) * e.face + m.w / 2 >= 0).map((m) => (m.x - e.x) * e.face);
   return clamp(e.x + e.face * clamp(Math.min(A.ahead, ...d), A.close, A.ahead), WALL, ROOM.w - WALL);
 }
 /** Up it comes, all the way across the room: whoever stands there is struck, and from then on is on its far side. */

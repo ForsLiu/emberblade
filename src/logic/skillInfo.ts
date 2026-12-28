@@ -302,7 +302,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
   if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
   if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(T.chordSlack); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
-  if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeNone); }
+  if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeGolem); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }

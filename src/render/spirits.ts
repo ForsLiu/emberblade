@@ -68,8 +68,9 @@ function bird(q: Spirit, back: number): void {
 }
 /** A dive: the whole bird one jagged bolt, from where it was to where it is. */
 function dive(q: Spirit, u: number, cam: number): void {
-  const A = q.act!, x0 = A.from.x - cam, y0 = A.from.y - A.from.z - 6, x1 = q.x - cam, y1 = q.y - q.z - 4, a = g.globalAlpha; g.lineJoin = 'miter';
-  for (const [w, c, k] of [[5, INDIGO, 0.6], [3, CORN, 1], [1, STAR, 1]] as const) { g.globalAlpha = a * k * (0.5 + 0.5 * u); g.strokeStyle = c; g.lineWidth = w * bigK(q); g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i < 5; i++) { const v = i / 5; g.lineTo(Math.round(x0 + (x1 - x0) * v + (i % 2 ? 6 : -6)), Math.round(y0 + (y1 - y0) * v + (i % 2 ? 3 : -3))); } g.lineTo(x1, y1); g.stroke(); } g.globalAlpha = a;
+  const A = q.act!, x0 = A.from.x - cam, y0 = A.from.y - A.from.z - 6, x1 = q.x - cam, y1 = q.y - q.z - 4, a = g.globalAlpha, bolt = new Path2D(); g.lineJoin = 'miter';
+  bolt.moveTo(x0, y0); for (let i = 1; i < 5; i++) { const v = i / 5; bolt.lineTo(Math.round(x0 + (x1 - x0) * v + (i % 2 ? 6 : -6)), Math.round(y0 + (y1 - y0) * v + (i % 2 ? 3 : -3))); } bolt.lineTo(x1, y1);
+  for (const [w, c, k] of [[5, INDIGO, 0.6], [3, CORN, 1], [1, STAR, 1]] as const) { g.globalAlpha = a * k * (0.5 + 0.5 * u); g.strokeStyle = c; g.lineWidth = w * bigK(q); g.stroke(bolt); } g.globalAlpha = a;
 }
 /** 石魔像, 40 px high: boundary stones piled up, no neck, fists bigger than its head. `lift` 0 to 1: the fists over its head; `down`: on the floor in front, hard; `sq`: how far it has come together, 0 to 1. */
 function golem(lift: number, down: number, sq: number): void {

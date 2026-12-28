@@ -48,6 +48,7 @@ import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { heldShare, mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
 import { drawDriftHud, drawChronoHud } from './chronoOutfit';
+import { bookRows } from './bookRows';
 import { allBooks, ledgerNow } from '../logic/ledger'; import { stillNow } from '../logic/still';
 import { flyLift } from '../logic/fx';
 import { crystalFree } from '../logic/crystal';
@@ -258,13 +259,11 @@ function expBar(x: number, y: number, w: number): void {
 
 /** Over whoever is in a book, its sum so far, larger the more there is, up to half as large again (BACKLOG 254, docs/ART.md 时停). */
 function drawBooks(): void {
-  const put: [number, number, number][] = []; // side by side they would read as one: the next one stands higher
-  for (const b of allBooks()) {
-    if (b.sum <= 0) continue; const k = 1 + 0.5 * clamp(b.sum / Math.max(1, b.m.kind === 'post' || b.m.kind === 'boss' ? b.m.maxHp * 0.1 : b.m.maxHp), 0, 1), size = 8 * k * (game.atime - b.at < 0.08 ? 1.2 : 1);
-    const t = TXT.hudBook + ' ' + Math.round(b.sum), w = 8 * k * (1.4 + String(Math.round(b.sum)).length * 0.62), x = clamp(b.m.x - game.camX - view.x0, 24, view.w - 24); let y = view.top + b.m.y - b.m.z - flyLift(b.m) - b.m.h - 14;
-    for (let i = 0; i < 6; i++) { const o = put.find((p) => Math.abs(p[0] - x) < (p[2] + w) / 2 && Math.abs(p[1] - y) < 11); if (!o) break; y = o[1] - 11; } put.push([x, y, w]);
-    T(t, x, y, size, '#cdb5ff', 'center', 900, '#231540'); if (Number.isFinite(b.of)) watchDial(x - w / 2 - 5, y, 1 - b.left / b.of); // 怀表 2 件 (BACKLOG 268)
-  }
+  const l = allBooks().filter((b) => b.sum > 0).map((b) => {
+    const k = 1 + 0.5 * clamp(b.sum / Math.max(1, b.m.kind === 'post' || b.m.kind === 'boss' ? b.m.maxHp * 0.1 : b.m.maxHp), 0, 1), v = String(Math.round(b.sum));
+    return { b, t: TXT.hudBook + ' ' + v, size: 8 * k * (game.atime - b.at < 0.08 ? 1.2 : 1), w: 8 * k * (1.4 + v.length * 0.62), x: clamp(b.m.x - game.camX - view.x0, 24, view.w - 24), y: view.top + b.m.y - b.m.z - flyLift(b.m) - b.m.h - 14 };
+  }), h = W.hero, ys = bookRows(l, h && !h.dead ? { x: h.x - game.camX - view.x0, y: view.top + h.y - h.z } : null);
+  l.forEach(({ b, t, size, w, x }, i) => { T(t, x, ys[i], size, '#cdb5ff', 'center', 900, '#231540'); if (Number.isFinite(b.of)) watchDial(x - w / 2 - 5, ys[i], 1 - b.left / b.of); }); // 怀表 2 件 (BACKLOG 268)
 }
 export function drawNums(): void {
   drawBooks();

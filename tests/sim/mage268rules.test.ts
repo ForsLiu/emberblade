@@ -76,7 +76,7 @@ describe('钟楼', () => {
   it('5 件, 空间切割: to its end as ever, and the rest of it from the door on out of the other in two, 0.7 each, slanting apart; four pieces: straight on', () => {
     const run = (names: string[]): number[] => { doors(names); const l = [foe(275), foe(360), foe(500), foe(630, 222 - 16), foe(630, 222 + 16), foe(690, 248), foe(655, 245)]; cast('slit'); steps(40); return l.map(lost); };
     const four = run(TOWER.slice(0, 4)); expect(four.map((v) => v > 0)).toEqual([true, true, true, false, false, false, false]); // (to 500, and no door takes it)
-    const l = run(TOWER), one = plain(3.4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1] / one).toBeCloseTo(1, 1); expect(l[2] / one).toBeCloseTo(1, 1); /* 500: his own line takes it, once */ expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); expect(l[6]).toBeGreaterThan(0); // 260 px in all: 60 to the door, 200 out of the other
+    const l = run(TOWER), one = plain(4, 'slit'); expect(l[0] / one).toBeCloseTo(1, 1); expect(l[1] / one).toBeCloseTo(1, 1); expect(l[2] / one).toBeCloseTo(1, 1); /* 500: his own line takes it, once */ expect(l[3] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[4] / one).toBeCloseTo(SPLIT.mult, 1); expect(l[5]).toBe(0); expect(l[6]).toBeGreaterThan(0); // 260 px in all: 60 to the door, 200 out of the other
     expect(gear('钟楼（5 件）')).toBe(1);
   });
   it('5 件, standing in the near door as he does when he has just opened them: to its end as ever, and out of the far one in two; wherever he stands nobody is struck less than without, nobody twice', () => {

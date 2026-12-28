@@ -501,7 +501,7 @@
   "slit": {
     "name": "空间切割", "abbr": "切割", "desc": "隔空划一道线，慢半拍裂开。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "baul"}, "lv": 17, "past": true, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3,
-    "slit": {"t": 0.1, "after": 0.3, "box": [10, 260, 20, 0, 60], "mult": 3.4, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 10, "to": 250}
+    "slit": {"t": 0.1, "after": 0.3, "box": [10, 260, 20, 0, 60], "mult": 4, "knock": 40, "stun": 0.45, "stop": 0.08}, "bot": {"from": 10, "to": 250}
   },
   "fireball": {
     "name": "火球", "desc": "一颗慢吞吞的大火球，打中就炸。", "school": "element", "cls": "mage", "cat": "element", "from": {"level": 3}, "lv": 3, "mark": "fire", "type": "mag", "ways": ["direct", "dot"],
@@ -563,27 +563,27 @@
     "name": "冰狼", "desc": "召一只冰狼，扑得远。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "foreman"}, "lv": 13, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 40, "cd": 8, "dur": 0.42, "cancel": 0.3,
     "spirit": {"kind": "wolf", "t": 0.2, "ahead": 30, "life": 12, "speed": 200, "every": 1.4, "wind": 0.16, "stand": 44, "reach": 90, "deep": 30, "top": 50, "leap": 0.26, "hold": 0.15, "row": 15, "behind": 22,
-      "hit": {"mult": 0.55, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03, "status": "slow"}},
+      "hit": {"mult": 0.5, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03, "status": "slow"}},
     "bot": {"to": 260}
   },
   "trade": {
     "name": "替身", "desc": "和你面朝那边最远的精灵换位。", "school": "summon", "cls": "mage", "cat": "other", "from": {"master": "luen"}, "lv": 20, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.2], "mp": 10, "cd": 3, "dur": 0.3, "cancel": 0.2,
-    "trade": {"t": 0.1, "from": 0.04, "half": 14, "top": 60, "mult": 2, "knock": 60, "stun": 0.45, "stop": 0.07, "heavy": true}
+    "trade": {"off": 40, "t": 0.1, "from": 0.04, "half": 14, "top": 60, "mult": 2, "knock": 60, "stun": 0.45, "stop": 0.07, "heavy": true}
   },
   "thunderbird": {
     "name": "雷鸟", "desc": "召一只雷鸟，在天上跟着你。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "reynard"}, "lv": 20, "type": "mag", "ways": ["direct", "pct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.4, "cancel": 0.3,
     "spirit": {"kind": "bird", "t": 0.16, "ahead": 10, "life": 12, "speed": 240, "every": 0.5, "wind": 0.1, "stand": 4, "reach": 90, "deep": 60, "top": 400, "leap": 0.14, "hold": 0.15, "row": 12, "behind": 18, "high": 40, "blows": 3,
-      "hit": {"mult": 0.2, "pct": 0.01, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
+      "hit": {"mult": 0.1, "pct": 0.008, "knock": 8, "stun": 0.15, "stop": 0, "flash": 0.03}},
     "bot": {"to": 260}
   },
   "stoneGolem": {
     "name": "石魔像", "abbr": "石像", "desc": "立一尊石魔像，它不跟着你走。", "school": "summon", "cls": "mage", "cat": "spirit", "from": {"core": "cyrus"}, "lv": 25, "type": "mag", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 60, "cd": 16, "dur": 0.6, "cancel": 0.5,
     "spirit": {"kind": "golem", "t": 0.36, "ahead": 34, "life": 12, "speed": 1, "every": 2, "wind": 0.3, "stand": 0, "reach": 50, "deep": 17.5, "top": 60, "hold": 0.25, "row": 0, "behind": 0, "fall": 0.1, "after": 0.6,
-      "land": {"r": 60, "yScale": 0.35, "top": 60, "mult": 2.4, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.07, "heavy": true},
-      "hit": {"mult": 1.4, "knock": 50, "stun": 0.35, "stop": 0, "flash": 0.05}},
+      "land": {"r": 60, "yScale": 0.35, "top": 60, "mult": 1.5, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.07, "heavy": true},
+      "hit": {"mult": 0.9, "knock": 50, "stun": 0.35, "stop": 0, "flash": 0.05}},
     "bot": {"to": 90}
   },
   "chord": {
@@ -596,11 +596,11 @@
     "name": "共鸣核心", "abbr": "核心", "desc": "你的精灵都不占魔力了。", "school": "summon", "cls": "mage", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "resonate": {
-      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.35, "again": 0.25, "wait": 1.5, "keep": 0.6, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
+      "pair": 2, "near": 2, "wide": 1.5, "cd": 0.4, "again": 0.1, "wait": 1.5, "keep": 0.6, "flare": {"mult": 0.3, "knock": 0, "stop": 0, "flash": 0.04, "light": true},
       "guard": {"near": 160, "hit": {"mult": 1.2, "knock": 0, "stun": 0.4, "stop": 0.05}}}},
     "unleash": {"name": "星灵", "abbr": "星灵", "dur": 5.9, "armor": [0, 5.9], "inv": null, "stag": {
       "mount": 0.6, "time": 5, "speed": 260, "depth": 110, "turn": 12, "net": 3.5, "trail": {"from": 46, "gap": 26, "row": 16, "slant": 8, "widen": 3, "pull": 9},
-      "tread": {"every": 0.3, "r": 70, "yScale": 0.3, "top": 60, "mult": 5, "knock": 40, "stun": 0.25, "stop": 0.01},
+      "tread": {"every": 0.3, "sum": 3, "r": 70, "yScale": 0.3, "top": 60, "mult": 5, "knock": 40, "stun": 0.25, "stop": 0.01},
       "horn": {"every": 0.6, "wind": 0.12, "up": 0.18, "hit": {"box": [0, 70, 26, 0, 80], "mult": 2.6, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.08, "shake": 6, "heavy": true}}}},
     "bot": {"near": 240, "crowd": 3, "out": 7, "left": 6}
   },

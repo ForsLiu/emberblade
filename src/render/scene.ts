@@ -10,7 +10,7 @@ import { drawCloud, drawFireRain, drawRainFloor, drawWallRows } from './weather'
 import { drawBonds } from './bondFx';
 import { drawPastDials, drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
 import { drawReactFloor, drawReacts, FIERY, inBlaze } from './reactFx';
-import { struckWhite } from './bossFigure';
+import { spotOver, struckWhite } from './bossFigure';
 import { washed, whiteOf, WHITE } from './whiteHit';
 import { drawGearFloor, drawGearFx } from './elementGear';
 import { drawDragTracks } from './summonGear';
@@ -133,7 +133,7 @@ function drawEnt(e: Actor, cam: number): void {
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; const white = e.kind === 'hero' ? (e.flash > WHITE ? 1 : 0) : whiteOf(e), solid = g.globalAlpha; setTint(white === 1 ? '#ffffff' : null);
   stilled(e, () => (e.kind === 'boss' && white === 1 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy)));
-  if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (pulled) g.restore();
+  if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (white > 0 && white < 1 && e.kind === 'boss' && !e.dead && !e.ghost) spotOver(); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
@@ -327,7 +327,8 @@ export function render(): void {
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   const hole = (p: Part): boolean => p.t === 'gash' && !!(p.hole || p.bell); // 冷枪's and 哑钟's over the light of the blow (BACKLOG 212, 257)
-  for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
+  const soft = (p: Part): boolean => p.t === 'dust' || p.t === 'smoke' || p.t === 'ember'; for (const p of W.parts) if (soft(p) && !hole(p)) drawPart(p, cam); // under the sparks: between them each would lay down all that was gathered (BACKLOG 275)
+  for (const p of W.parts) if (soft(p)) continue; else if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
   if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)

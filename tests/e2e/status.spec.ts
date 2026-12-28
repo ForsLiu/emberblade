@@ -128,6 +128,9 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   // boss swing wind-up: red-yellow while the weak spot is lit (a first clear again, so it is 老霍克 himself, not his star shade)
   await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.save.cleared = 0; G.save.lv = 1; G.room(2); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state), { timeout: 15000 }).toMatch(/idle|walk/);
+  // the dust of its landing settles first (it lives 0.45 s): frozen in it, the outline laid over a grain at its feet is no pixel of the outline's own colour (BACKLOG 275)
+  const down = await page.evaluate(() => { const G = window.__game; Object.assign(G.game.boss, { cd: 99 }); G.hero.inv = 9; return G.game.atime as number; });
+  await expect.poll(() => page.evaluate(() => window.__game.game.atime as number)).toBeGreaterThan(down + 0.6);
   await page.evaluate(() => {
     const G = window.__game, b = G.game.boss; G.hero.x = b.x - 140; G.hero.y = b.y; G.hero.inv = 0;
     Object.assign(b, { state: 'wind', mv: 'sweep', st: 0.1, brkCd: 0, vx: 0, kb: 0 }); G.game.frozen = true;

@@ -118,7 +118,7 @@ export const SpiritSpec = z.object({ kind: z.enum(['salamander', 'wolf', 'bird',
  */
 export const StrikeSpec = z.object({ t: num.min(0), n: num.int().positive(), range: num.positive(), plain: num.positive(), ...hitFields }).strict();
 /** 替身 (BACKLOG 253, logic/bond.ts): the hero goes along the line from `from` s on and is there at `t` s, the 精灵 where he was; whoever is within `half` px of the way, under `top` px, takes the blow. */
-export const TradeSpec = z.object({ t: num.positive(), from: num.min(0), half: num.positive(), top: num.positive(), ...hitFields }).strict();
+export const TradeSpec = z.object({ /** a 石魔像 that would come down on somebody goes first, from so many px off on (BACKLOG 275) */ off: num.min(0), t: num.positive(), from: num.min(0), half: num.positive(), top: num.positive(), ...hitFields }).strict();
 /**
  * 共鸣爆发 (BACKLOG 260, logic/bond.ts): at `t` s every line that is not slack goes off on all who are on it, once each, `more` harder for each further line over the same one; every 精灵
  * strikes once more at once, × `again`, one with nobody in reach within `wait` s; the lines are whole again `off` s later.
@@ -207,12 +207,12 @@ export const GunMoves = z.object({ mag: z.number().int().positive(), /** The thi
  * The 魔法师's own moves (BACKLOG 247, SPEC M9 5., docs/CLASS.md 水晶): `moveAtk` and `keep` as the 枪手's; a 飞弹 goes after the nearest within `aim` ([px ahead, px off the row]).
  * `crystal`: `n` lights fill it, one for each blow of 普攻 that lands, with `mp` back; full, the next skill costs none and what comes before it strikes takes × `cast`; a hit then
  * does × `guard` and puts it out. `spirits` (BACKLOG 250): they fight for `active` s after the hero's own last hit; else they stay about the hero, the next `gap` px behind the one before, `row` px off the row by turns (each row `slant` px beyond the next, so nobody stands in one column); they change sides once the hero is `past` px beyond the edge of whom they fight, or beyond its middle for `stays` s (a step to and fro does not set them all running),
- * and farther than `far` px from where they belong run × `hurry`. `nudge` (BACKLOG 258): a small 飞弹 (`light`) staggers nobody, but moves a boss × `boss` of its `push`, a small enemy `mob` px. `bot`: the walking bot's distances (logic/mageBot.ts).
+ * and farther than `far` px from where they belong run × `hurry`. `nudge` (BACKLOG 258): a small 飞弹 (`light`) staggers nobody, but moves a boss × `boss` of its `push`, a small enemy `mob` px; a 大飞弹 a boss × `big` of its `pushHeavy` (BACKLOG 275). `bot`: the walking bot's distances (logic/mageBot.ts).
  */
 export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tuple([num.positive(), num.positive()]),
   crystal: z.object({ n: num.int().positive(), mp: num.min(0), cast: num.positive().max(1), guard: prob }).strict(),
-  nudge: z.object({ boss: prob, mob: num.min(0) }).strict(),
-  spirits: z.object({ active: num.positive(), gap: num.positive(), row: num.min(0), far: num.positive(), hurry: num.min(1), slant: num.min(0), past: num.min(0), stays: num.min(0) }).strict(),
+  nudge: z.object({ boss: prob, mob: num.min(0), big: prob }).strict(),
+  spirits: z.object({ active: num.positive(), gap: num.positive(), row: num.min(0), far: num.positive(), hurry: num.min(1), slant: num.min(0), past: num.min(0), stays: num.min(0), /** changing sides each sets off `apart` s after the one before, `turns` of them at most one after another (BACKLOG 275) */ apart: num.min(0), turns: num.int().positive() }).strict(),
   bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), /** somebody bound: it stands within that share of the reach of the move that lets them go */ lure: prob, row: num.positive(), line: num.positive(), prop: num.positive(),
     /** how often it lets a blow come and goes through it, how long before it lands it sets off, from when on it stands ready for it, s */ slip: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();

@@ -144,13 +144,14 @@ function icons(e: Mon, sx: number, sy: number): void {
   let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), 0) - 1) / 2);
   for (const k of on) {
     const f = hot && (k === 'burn' || k === 'slow' || k === 'shock') ? fx[k] : undefined, y = y0 - (f && f.age < 0.16 ? Math.round(4 * Math.sin(f.age / 0.16 * Math.PI)) : 0); // 元素师 (BACKLOG 252): a mark just put on jumps
-    px(x, y, 7, 7, ICON_EDGE);
-    ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, k === 'link' ? LINK_COL : k === 'mark' ? MARK_COL : AIL_COL[k]); });
+    rect(ICON_EDGE, x, y, 7, 7); // the whole row a fill a colour, not one a pixel (the canvas budget, BACKLOG 275)
+    ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') rect(k === 'link' ? LINK_COL : k === 'mark' ? MARK_COL : AIL_COL[k], x + 1 + c, y + 1 + r, 1, 1); });
     const d = digit(k);
     if (d) { // a 夜空蓝 patch with the small ghost-blue figure
-      px(x + 6, y + 3, 5, 7, ICON_EDGE);
-      d.forEach((row, r) => { for (let c = 0; c < 3; c++) if (row[c] === '#') px(x + 7 + c, y + 4 + r, 1, 1, AIL_COL.slow); });
+      rect(ICON_EDGE, x + 6, y + 3, 5, 7);
+      d.forEach((row, r) => { for (let c = 0; c < 3; c++) if (row[c] === '#') rect(AIL_COL.slow, x + 7 + c, y + 4 + r, 1, 1); });
     }
     x += wide(k);
   }
+  flush(g);
 }

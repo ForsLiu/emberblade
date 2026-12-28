@@ -25,6 +25,7 @@ import { closeWind, inReach } from './guardBot';
 import { lureAt, openPick } from './gunBot';
 import { cycleNow, lastMark, orbsNow } from './orbs';
 import { netNow, resonateCd } from './resonate';
+import { landsOn } from './spirits';
 import { riding, stagRuns } from './stag';
 import { awakeNow } from './awake';
 import { corridorNow } from './corridor';
@@ -167,7 +168,7 @@ export function rideBot(h: Hero, t: Mon | null = null, off = false): boolean {
 function chordPays(big: number): boolean { const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && linesOver(e) > 0); return on.length >= W.D.skills.chord.bot!.crowd || on.filter((e) => tierOf(e) !== 'mob').length >= big; }
 function tradePays(h: Hero, B: BondBot, t?: Mon): boolean {
   const q = ready(h, 'trade') ? partner(h) : null; if (!q || Math.abs(q.x - h.x) < B.trade) return false;
-  return (t ? [t] : W.ents).some((e) => { const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && ((netNow() && linesOver(e) > 0) /* 共鸣核心: the whole net */ || u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale); });
+  return (t ? [t] : W.ents).some((e) => { if (landsOn(q, h, e)) return true; /* a 石魔像 dropped on it (BACKLOG 275) */ const u = (e.x - h.x) / (q.x - h.x); return !e.dead && e.state !== 'spawn' && !inert(e.kind) && ((netNow() && linesOver(e) > 0) /* 共鸣核心: the whole net */ || u > 0 && u < 1 && Math.abs(h.y + (q.y - h.y) * u - e.y) < (W.D.skills.trade.trade!.half + e.w / 2) * W.D.branches.summon.core!.bond!.yScale); });
 }
 /** The side of whom he fights he means to be on, and since when: he runs to and fro past it, so the lines sweep. */
 let ground = { side: 1, at: -Infinity };

@@ -95,7 +95,7 @@ export function sweepStep(e: Hero, d: MageMove, t: number): void {
   const big = (d as { big?: number }).big ?? 1, all = Math.round(S.time / S.every), k = e.mkey ?? 'other', h = { mult: S.mult, knock: M.knock, stun: M.stun, stop: S.stop };
   while (L.n <= all && t >= M.from + L.n * S.every - 1e-9) {
     const turn = TURN * (L.n++) / all, r = S.r * big; dbgPush(e.x - r, e.x + r, e.y, r * S.yScale, 0, M.box[4], 0, S.every);
-    for (const m of passed(e, S, turn, big, M.box[4])) { const n = L.got.get(m) ?? 0; if (n < S.hits && hitTarget(e, m, h, e.x, k, e.cast)) L.got.set(m, n + 1); }
+    for (const m of passed(e, S, turn, big, M.box[4])) { const n = L.got.get(m) ?? 0; if (n < S.hits && hitTarget(e, m, n ? h : { ...h, stop: S.first }, e.x, k, e.cast)) L.got.set(m, n + 1); }
     if (game.choice) strikeSpots((s) => inEllipse({ x: e.x, y: e.y, rx: r, ry: r * S.yScale }, s.x, s.y), { cast: e.cast, key: k });
     if (L.n % 3 === 1) sfx('ray', { step: Math.round((L.n / all) * (W.D.sfx.sounds.ray.scale!.length - 1)) });
     pastDoes(e, (q) => {
@@ -113,7 +113,7 @@ let fires: Fire[] = [];
 export const firesNow = (): readonly Fire[] => fires;
 /** 闪现 is over, from (`x0`, `y0`) to where the hero stands. */
 export function layTrail(e: Hero, T: Trail, x0: number, y0: number, big: number): void {
-  for (let i = 0; i < T.n; i++) { const u = i / (T.n - 1); fires.push({ x: x0 + (e.x - x0) * u, y: y0 + (e.y - y0) * u, at: game.atime + i * T.every, lit: game.atime, i, n: T.n, big, src: e.mkey ?? 'other', cast: e.cast, B: T.blast }); }
+  for (let i = 0; i < T.n; i++) { const u = i / (T.n - 1); fires.push({ x: x0 + (e.x - x0) * u, y: y0 + (e.y - y0) * u, at: game.atime + T.first + i * T.every, lit: game.atime, i, n: T.n, big, src: e.mkey ?? 'other', cast: e.cast, B: T.blast }); }
 }
 /** The star held is lost when the hero is struck, or lets it go for a dodge, before it was thrown (BACKLOG 272): it comes apart over his head. */
 function starLost(): void {

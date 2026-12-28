@@ -143,13 +143,13 @@ describe('灰烬: 扫光', () => {
 describe('黄铜: 闪现', () => {
   const gone = (n: number, way = { x: 1, y: 0 }): [number, number] => { fresh('brass', n); const x0 = h().x, y0 = h().y; inp.pad = { ...way, run: false }; press('blink'); let x = 0, y = 0; for (let i = 0; i < 9; i++) { tick(STEP); x = h().x - x0; y = h().y - y0; } inp.pad = null; return [x, y]; };
   it('3 件: 1.4 times as far, up and down too', () => { const [a, b] = [gone(2)[0], gone(3)[0]]; expect(b - a).toBeCloseTo(48, 0); expect(Math.abs(a - 120)).toBeLessThan(8); { fresh('brass', 3); h().y = 256; inp.pad = { x: 0, y: -1, run: false }; press('blink'); for (let i = 0; i < 9; i++) tick(STEP); expect(256 - h().y).toBeCloseTo(56, -1); } expect(Math.abs(gone(3, { x: 0, y: -1 })[1])).toBeCloseTo(36, 0); /* as far as the room goes */ });
-  it('5 件: three balls of fire, where he was, half-way and where he is, 0.15 s after one another, 1.4 each in 40 px, 闪现\'s own; in place of its burst', () => {
+  it('5 件: three balls of fire, where he was, half-way and where he is, the first 0.12 s after he is there, 0.15 s after one another, 1.4 each in 40 px, 闪现\'s own; in place of its burst', () => {
     fresh('brass', 3); const m3 = mon(0); cast('blink', 0.6); const one = dmgs(m3); expect(one).toHaveLength(1);
     fresh('brass', 5); const x0 = h().x, a = mon(0), b = mon(84), c = mon(168), out = mon(-70), first = new Map<Mon, number>(); let most = 0; cast('blink', 0.7, (t) => { most = Math.max(most, firesNow().length); for (const m of [a, b, c]) if (!first.has(m) && lost(m) > 0) first.set(m, t); });
-    expect(h().x - x0).toBeCloseTo(168, 0); expect(most).toBe(2); expect([a, b, c].map((m) => dmgs(m).length)).toEqual([1, 1, 1]); expect(lost(out)).toBe(0); expect(dmgs(a)[0] / one[0]).toBeCloseTo(1.4 / 0.8, 1); expect(first.get(b)! - first.get(a)!).toBeCloseTo(0.15, 1); expect(first.get(c)! - first.get(b)!).toBeCloseTo(0.15, 1);
+    expect(h().x - x0).toBeCloseTo(168, 0); expect(most).toBe(3); expect([a, b, c].map((m) => dmgs(m).length)).toEqual([1, 1, 1]); expect(lost(out)).toBe(0); expect(dmgs(a)[0] / one[0]).toBeCloseTo(1.4 / 0.8, 1); expect(first.get(b)! - first.get(a)!).toBeCloseTo(0.15, 1); expect(first.get(c)! - first.get(b)!).toBeCloseTo(0.15, 1);
     expect(runStats().moves.blink?.dmg).toBeCloseTo(lost(a) + lost(b) + lost(c), 0); expect(firesNow()).toHaveLength(0);
   });
-  it('against a wall they lie closer together, all inside the room', () => { fresh('brass', 5); h().x = 60; h().face = -1; let xs: number[] = []; cast('blink', 0.2, () => { if (!xs.length) xs = firesNow().map((f) => f.x); }); expect(xs).toHaveLength(2); expect(Math.min(...xs)).toBeGreaterThan(0); });
+  it('against a wall they lie closer together, all inside the room', () => { fresh('brass', 5); h().x = 60; h().face = -1; let xs: number[] = []; cast('blink', 0.2, () => { if (!xs.length) xs = firesNow().map((f) => f.x); }); expect(xs).toHaveLength(3); expect(Math.min(...xs)).toBeGreaterThan(0); });
 });
 
 describe('晨曦: 气浪', () => {
@@ -177,7 +177,7 @@ describe('one piece fewer, a wider reach, another room', () => {
   });
   it('技能范围 +100%: the star, the round and the fires twice as wide', () => {
     fresh('nightwatch', 5); setAttrs({ range: 1 }); const p = held(3); expect(p.S.r * p.big).toBeGreaterThan(80.6 * 1.6 * 1.95);
-    const at = (id: 'ash' | 'brass', dx: number, wide: boolean): boolean => { fresh(id, 5); if (wide) setAttrs({ range: 1 }); const m = mon(dx); cast(SETS[id], id === 'ash' ? 1.2 : 0.2); return lost(m) > 0; };
+    const at = (id: 'ash' | 'brass', dx: number, wide: boolean): boolean => { fresh(id, 5); if (wide) setAttrs({ range: 1 }); const m = mon(dx); cast(SETS[id], id === 'ash' ? 1.2 : 0.32); return lost(m) > 0; };
     expect([at('ash', -350, false), at('ash', -350, true), at('brass', -70, false), at('brass', -70, true)]).toEqual([false, true, false, true]);
   });
   it('through a door half-way: no fires lie in the new room, the ones left stay behind; the light goes on from where it was, a held star keeps what it has', () => {

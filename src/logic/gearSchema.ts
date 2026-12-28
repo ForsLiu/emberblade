@@ -105,8 +105,9 @@ const PistolBonus = { volley: z.object({ every: pos, reach: pos, mult: pos, spee
  */
 const pair = z.tuple([pos, pos]).refine(([a, b]) => a <= b, { message: '从小到大' });
 export const Hoard = z.object({ at: num.min(0), full: pos, walk: num.min(0), aim: pos, mult: pair, r: pair, bot: z.object({ full: num.min(0).max(1) }).strict() }).strict();
-export const Sweep = z.object({ time: pos, every: pos, hits: z.number().int().min(1), r: pos, yScale: pos.max(1), mult: pos, /** hit-stop of each strike, s: none, or the light would go round in jerks */ stop: num.min(0), /** a bot uses it with an enemy within this share of `r` */ bot: z.object({ within: pos.max(1) }).strict() }).strict().refine((s) => s.every * s.hits * 2 < s.time, { message: '一圈要比一个敌人挨的几跳长得多' });
-export const Trail = z.object({ n: z.number().int().min(2), every: pos, blast: BlastSpec }).strict();
+export const Sweep = z.object({ time: pos, every: pos, hits: z.number().int().min(1), r: pos, yScale: pos.max(1), mult: pos, /** hit-stop of each strike, s: none, or the light would go round in jerks */ stop: num.min(0), /** that of the first on each enemy, s (BACKLOG 275) */ first: num.min(0), /** a bot uses it with an enemy within this share of `r` */ bot: z.object({ within: pos.max(1) }).strict() }).strict().refine((s) => s.every * s.hits * 2 < s.time, { message: '一圈要比一个敌人挨的几跳长得多' });
+/** `first`: s till the one where he set off goes, the others `every` s after one another. */
+export const Trail = z.object({ n: z.number().int().min(2), first: num.min(0), every: pos, blast: BlastSpec }).strict();
 const MageBonus = { hoard: Hoard.optional(), sweep: Sweep.optional(), trail: Trail.optional(), /** 闪现 goes × it (黄铜 3 件) */ dist: pos.optional() };
 /**
  * 元素师's (BACKLOG 266, logic/elementGear.ts): `react` (天气房 3 件: reactions as wide × it), `melt` (5 件: fire on his own wall: steam `half` px to either side of where it stood, for `time` s, a tick each `every` s),

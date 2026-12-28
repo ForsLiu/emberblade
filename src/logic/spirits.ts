@@ -31,9 +31,9 @@ const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', I
  * `act`: striking at `m`, `t` s into it, `from` where it leapt off, `done`: it has struck; `prints`: where a 冰狼 last trod. */
 export interface Spirit { M: SpiritSpec; src: string; /** how many of its kind it is made of (立约人 5 件, BACKLOG 267); `met`: when they came together, and from where (the drawing) */ n: number; met?: { at: number; from: { x: number; y: number }[] }; /** what it was one of till `at`, a big one at (x, y), and all it fell into (the drawing, BACKLOG 272) */ split?: { at: number; x: number; y: number; of: Spirit[] }; /** a 旧我 called it: its blows are his (时空回廊, BACKLOG 265) */ past?: true; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** on its way out at the end of 共鸣核心 */ parts?: true; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
 
-const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1, /** which side of `m` they keep to, and for how long the hero has been on that same side */ side: { m: null as Mon | null, dir: 1, wrong: 0 }, /** 立约人 2 件 as it was a step ago */ hold: 1 };
+const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1, /** which side of `m` they keep to, and for how long the hero has been on that same side */ side: { m: null as Mon | null, dir: 1, wrong: 0, /** game time it last changed */ at: -Infinity }, /** 立约人 2 件 as it was a step ago */ hold: 1 };
 /** A new run, 一键复位, another branch or class: none. */
-export function resetSpirits(): void { S.all = []; S.cast = -1; S.side = { m: null, dir: 1, wrong: 0 }; }
+export function resetSpirits(): void { S.all = []; S.cast = -1; S.side = { m: null, dir: 1, wrong: 0, at: -Infinity }; }
 /** Every one that is out, the first come first. */
 export const spiritsOut = (): readonly Spirit[] => S.all;
 
@@ -108,14 +108,16 @@ function fought(h: Hero): Mon | null {
 const rowOf = (i: number): number => ((i + 1) % ABREAST) - 1;
 /** Which side of `m` they belong on: the one the hero is not. */
 function sideOf(h: Hero, m: Mon, dt: number): void {
-  const s = S.side, P = W.D.moves.mage.spirits, to = Math.sign(m.x - h.x) || h.face; if (s.m !== m) { s.m = m; s.dir = to; s.wrong = 0; return; }
-  if (to === s.dir) { s.wrong = 0; return; } s.wrong += dt; if (s.wrong >= P.stays || Math.abs(m.x - h.x) - m.w / 2 > P.past) { s.dir = to; s.wrong = 0; }
+  const s = S.side, P = W.D.moves.mage.spirits, to = Math.sign(m.x - h.x) || h.face; if (s.m !== m) { s.m = m; s.dir = to; s.wrong = 0; s.at = -Infinity; return; }
+  if (to === s.dir) { s.wrong = 0; return; } s.wrong += dt; if (s.wrong >= P.stays || Math.abs(m.x - h.x) - m.w / 2 > P.past) { s.dir = to; s.wrong = 0; s.at = game.atime; }
 }
-/** Its place (the `i`th of its kind; of all, with nobody to fight): beyond whom it fights, seen from the hero; with nobody to fight, behind the hero (on the side it is on already). */
-function place(q: Spirit, i: number, h: Hero, m: Mon | null): { x: number; y: number } {
+/** The side the `i`th that is out keeps to now: they change over one after another, not all in one step (BACKLOG 275). */
+const sideFor = (i: number): number => { const s = S.side, P = W.D.moves.mage.spirits; return game.atime - s.at < (i % P.turns) * P.apart - 1e-9 ? -s.dir : s.dir; };
+/** Its place (the `i`th of its kind, on `side` of whom it fights; of all, with nobody to fight): beyond whom it fights, seen from the hero; with nobody to fight, behind the hero (on the side it is on already). */
+function place(q: Spirit, i: number, h: Hero, m: Mon | null, side = S.side.dir): { x: number; y: number } {
   const P = W.D.moves.mage.spirits, row = rowOf(i), back = Math.floor(i / ABREAST); let x: number, y: number;
   if (m) {
-    const side = S.side.dir, half = m.w / 2, stand = standOf(q), room = side > 0 ? m.x < ROOM.w - WALL - 6 : m.x > WALL + 6 /* nowhere to stand beyond one at the wall */, near = room && (q.x - m.x) * side < 0 && Math.abs(q.x - m.x) < half + 30;
+    const half = m.w / 2, stand = standOf(q), room = side > 0 ? m.x < ROOM.w - WALL - 6 : m.x > WALL + 6 /* nowhere to stand beyond one at the wall */, near = room && (q.x - m.x) * side < 0 && Math.abs(q.x - m.x) < half + 30;
     x = m.x + side * (half + Math.min(stand + back * q.M.behind + (row + 1) * P.slant, farOff(q)) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * q.M.row);
     if (x < WALL || x > ROOM.w - WALL) x = clamp(x, WALL, ROOM.w - WALL);
   } else { const side = Math.sign(q.x - h.x) || -h.face; x = h.x + side * (20 + (i + 1) * P.gap); if (x < WALL || x > ROOM.w - WALL) x = h.x - side * (20 + (i + 1) * P.gap); x = clamp(x, WALL, ROOM.w - WALL); y = h.y + (i % 2 ? P.row : -P.row); }
@@ -182,6 +184,8 @@ function stones(q: Spirit, r: number): void {
   dust(q.x, q.y, 10); W.parts.push({ t: 'ringfx', x: q.x, y: q.y, z: 0, r: 6, vr: (r - 6) / 0.16, life: 0.18, max: 0.18, col: GREEN });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-14, 14), y: q.y, z: 3, vx: rnd(-130, 130), vz: rnd(70, 190), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 ? STONE : GREEN, g: 460 });
 }
+/** Let go of at `at`, 石魔像 `q` would come down on `m` (logic/bond.ts partner, the bot). */
+export const landsOn = (q: Spirit, at: { x: number; y: number }, m: Mon): boolean => { const L = q.M.land; return !!L && foe(m) && m.z < L.top && inEllipse({ x: at.x, y: at.y, rx: L.r * q.big, ry: L.r * L.yScale * q.big }, m.x - Math.sign(m.x - at.x) * Math.min(m.w / 2, Math.abs(m.x - at.x)), m.y); };
 /** 替身 with a 石魔像 (logic/bond.ts): it drops where he stood, and what is there takes a 重击 of his. */
 export function spiritFalls(q: Spirit, cast: number): void { if (q.M.kind !== 'golem') return; q.x = clamp(q.x, WALL, ROOM.w - WALL); q.act = null; q.fall = { left: q.M.fall!, cast }; q.z = FALL_Z; }
 const FALL_Z = 34;
@@ -224,7 +228,7 @@ export function spiritTick(h: Hero, dt: number): void {
     const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
     if (q.M.kind === 'golem') return; const to = sentAt(q) ?? (q.again && netNow() ? m : null); /* 共鸣核心: a blow asked of it, straight there */ if (q.M.high) flutter(q, to ?? m, dt);
     if (to) { q.rest = false; walk(q, { x: clamp(to.x + (Math.sign(q.x - to.x) || -h.face) * (to.w / 2 + Math.min(standOf(q), farOff(q))), WALL, ROOM.w - WALL), y: to.y }, dt); return; }
-    walk(q, place(q, m ? k : i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
+    walk(q, place(q, m ? k : i, h, m, sideFor(i)), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });
   S.all = S.all.filter((q) => q.left > 0);
 }
