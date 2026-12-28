@@ -23,7 +23,34 @@ test('the title is up without the classes\' files; 新游戏 waits for them, one
   expect(errors).toEqual([]);
 });
 
-test('no network once the title is up: another class\'s character is played all the same, every branch on the guild\'s cards', async ({ page, context }) => {
+/** Every picture there, no two alike. */
+async function pictures(page: Page, sel: string, n: number): Promise<void> {
+  const ink = await inked(page, sel); expect(ink).toHaveLength(n); for (const k of ink) expect(k).toBeGreaterThan(300);
+  expect(new Set(await page.$$eval(`${sel} canvas`, (all) => all.map((c) => (c as HTMLCanvasElement).toDataURL()))).size).toBe(n);
+}
+for (const [cls, branches] of [['gunner', ['cannon', 'clock', 'pistol']], ['mage', ['element', 'summon', 'chrono']]] as const) {
+  test(`${cls}: a saved character waits at 继续, then 落星镇, every 转职 card and 选择角色 are drawn`, async ({ page }) => {
+    const errors = collectErrors(page); await openGame(page, '?dev');
+    await page.click('#tNew'); await page.click('#rsCards [data-new="0"]'); await page.click('#nmOk'); await page.click(`#clsCards [data-cls="${cls}"]`); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory');
+    await expect.poll(() => page.evaluate(() => !!window.__game.state().yard)).toBe(true);
+    let open = (): void => {}; const held = new Promise<void>((r) => { open = r; }); await page.route(/kit_/, async (r) => { await held; await r.continue(); });
+    await page.goto('./?dev'); await page.click('#tCont'); await expect(page.locator('#loading')).toBeVisible(); await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+    open(); await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await page.click('#ovTown button[data-act="change"]'); await expect(page.locator('#chCards .pcard')).toHaveCount(4); await pictures(page, '#chCards', 4); await page.screenshot({ path: `${SHOTS}/d_265b_change_${cls}.png` });
+    for (const b of branches) await expect(page.locator(`#chCards [data-change="${b}"]`)).toHaveCount(1);
+    await page.click(`#chCards [data-change="${branches[0]}"]`); await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe(branches[0]);
+    await page.goto('./'); await page.click('#tNew'); await expect(page.locator('#ovRoster')).toHaveClass(/show/); await pictures(page, '#rsCards', 1); await page.screenshot({ path: `${SHOTS}/d_265b_roster_${cls}.png` });
+    expect(errors).toEqual([]);
+  });
+}
+
+test('?dev: 应用并重新开始 waits too', async ({ page }) => {
+  const errors = collectErrors(page); let open = (): void => {}; const held = new Promise<void>((r) => { open = r; }); await page.route(/kit_/, async (r) => { await held; await r.continue(); });
+  await page.goto('./?dev'); await page.click('#ovTitle [data-act="edit"]'); await page.click('[data-act="apply"]'); await expect(page.locator('#loading')).toBeVisible();
+  open(); await expect(page.locator('#loading')).toHaveCount(0); await expect.poll(() => page.evaluate(() => window.__game?.game.mode)).toBe('play'); await page.waitForTimeout(200); expect(errors).toEqual([]);
+});
+
+test('no network once the title is up: another class\'s character is played all the same, whatever the branch', async ({ page, context }) => {
   const errors = collectErrors(page); await openGame(page); await context.setOffline(true);
   await page.evaluate(() => { const G = window.__game; G.goto('town'); });
   for (const [cls, branch] of [['swordsman', null], ['gunner', null], ['gunner', 'cannon'], ['gunner', 'clock'], ['gunner', 'pistol'], ['mage', null], ['mage', 'element'], ['mage', 'summon'], ['mage', 'chrono']] as const) {

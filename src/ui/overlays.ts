@@ -222,7 +222,7 @@ export function setMute(m: boolean): void { Sfx.mute(m); save.mute = m; $('bMute
 function toggleFS(): void { try { if (document.fullscreenElement) document.exitFullscreen(); else { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch { /* not allowed */ } }
 
 /** The title's buttons behind which a hero is drawn: they wait for the classes' pictures (render/kits.ts, BACKLOG 265b), under the words of the page's own start. */
-const HERO_ACTS: ReadonlySet<string> = new Set(['cont', 'new', 'dojo']);
+const HERO_ACTS: ReadonlySet<string> = new Set(['cont', 'new', 'dojo', 'apply']); // (应用并重新开始: only with ?dev, from its own panel)
 function lightUp(): void {
   if (document.getElementById('loading')) return;
   const e = document.createElement('div'); e.id = 'loading'; e.setAttribute('role', 'status'); e.textContent = TXT.loading; document.body.append(e);
@@ -231,7 +231,7 @@ function lightUp(): void {
 export function act(a: string): void {
   // the portrait 菜单 folds up again once one of its buttons was used (the sound toggle keeps it open to show the state)
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
-  if (HERO_ACTS.has(a) && !kitsIn()) { lightUp(); whenKits(() => { document.getElementById('loading')?.remove(); if (ui.curOv === 'ovTitle') act(a); }); return; }
+  if (HERO_ACTS.has(a) && !kitsIn()) { const from = ui.curOv; lightUp(); whenKits(() => { document.getElementById('loading')?.remove(); if (ui.curOv === from) act(a); }); return; }
   if (sceneAct(a) || pickAct(a)) return;
   switch (a) {
     case 'again': if (game.well) act('wellOut'); else startGame(game.dungeon, true); break; // 百星井: no 再来 (docs/STORY.md 陨落和被夜雾吞没); Enter on the 陨落 panel goes the way 回落星镇 does

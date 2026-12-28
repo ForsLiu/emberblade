@@ -7,7 +7,7 @@ import { exportsOf, KITS, kitOf, slotCode } from '../../scripts/build/kits.mjs';
 
 const all = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? all(path.join(dir, f.name)) : f.name.endsWith('.ts') ? [path.resolve(dir, f.name)] : []));
 
-/** Names of a kit that a file uses while it loads (not inside a function), and names it hands on. */
+/** Names of a kit that a file uses while it loads (not inside a function, unless that one is called on the spot: `[1].map(() => …)`), and names it hands on. A function called by name while the file loads is not looked into. */
 function tooSoon(name: string, code: string): string[] {
   const src = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, true), mine = kitOf(name), names = new Set<string>(), bad: string[] = [];
   for (const s of src.statements) {
@@ -19,8 +19,9 @@ function tooSoon(name: string, code: string): string[] {
     const b = s.importClause?.namedBindings; if (!b || !ts.isNamedImports(b)) { bad.push(s.getText()); continue; }
     for (const e of b.elements) if (!e.isTypeOnly) names.add(e.name.text);
   }
+  const onTheSpot = (n: ts.Node): boolean => { let p = n.parent; while (ts.isParenthesizedExpression(p)) p = p.parent; return ts.isCallExpression(p); };
   const walk = (n: ts.Node): void => {
-    if (ts.isImportDeclaration(n) || ts.isTypeNode(n) || ts.isFunctionLike(n)) return;
+    if (ts.isImportDeclaration(n) || ts.isTypeNode(n) || (ts.isFunctionLike(n) && !onTheSpot(n))) return;
     if (ts.isIdentifier(n) && names.has(n.text) && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n) && !(ts.isPropertyAssignment(n.parent) && n.parent.name === n)) bad.push(n.text);
     ts.forEachChild(n, walk);
   };
@@ -32,6 +33,7 @@ it('no file outside a kit uses its names while it loads: in the built page they 
   const at = path.resolve('src/render/x.ts');
   expect(tooSoon(at, "import { STAFF } from './staffCards'; const a = { b: STAFF.head };")).toEqual(['STAFF']);
   expect(tooSoon(at, "import { STAFF } from './staffCards'; const a = { b: () => STAFF.head }; function f() { return STAFF; }")).toEqual([]);
+  expect(tooSoon(at, "import { STAFF } from './staffCards'; const a = [1].map(() => STAFF.head), b = (() => STAFF)();")).toEqual(['STAFF', 'STAFF']);
   for (const f of all('src')) expect(tooSoon(f, fs.readFileSync(f, 'utf8')), f).toEqual([]);
 });
 

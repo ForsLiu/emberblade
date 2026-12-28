@@ -1,5 +1,5 @@
 // The 枪手's and the 魔法师's pictures come in files of their own (BACKLOG 265b, scripts/build/kits.mjs), so that the title is up sooner.
-// They are fetched as soon as it is. Whatever draws a hero lies behind three buttons of the title, and those wait here (ui/overlays.ts
+// They are fetched as soon as it is. Whatever draws a hero lies behind a few buttons of the title, and those wait here (ui/overlays.ts
 // `act`): past them nothing is ever missing, whoever is played, looked at in the guild or in another character's save.
 import parts from './kitParts';
 
