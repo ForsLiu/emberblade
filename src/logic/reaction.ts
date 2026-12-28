@@ -159,6 +159,6 @@ export function reactTick(h: Hero, dt: number): void {
   if (!S.clouds.length) { keep(seen); return; }
   const due = new Map<Mon, number>(); // several clouds on one: one number
   for (const c of S.clouds) { c.t += dt; if (c.t < (c.n + 1) * C.steam.every - 1e-9) continue; c.n++; for (const e of about(c.x, c.y, c.r, c.ry)) if (!inert(e.kind) && e.z < C.steam.top) due.set(e, (due.get(e) ?? 0) + c.k); }
-  for (const [e, n] of due) fixedHit(e, heroDot(e, C.steam.mult, TXT.react.steam) * n, 'dot', TXT.react.steam, 'burn');
+  for (const [e, n] of due) fixedHit(e, Math.round(heroDot(e, C.steam.mult, TXT.react.steam) * n) /* n: 三色 3 件 makes it no whole number */, 'dot', TXT.react.steam, 'burn');
   S.clouds = S.clouds.filter((c) => c.t < c.time - 1e-9); keep(seen);
 }

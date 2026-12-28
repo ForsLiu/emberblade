@@ -9,7 +9,7 @@
 import { game, sfx, W } from './state';
 import { inert, ROOM, VW } from './consts';
 import { rnd } from './util';
-import { shake } from './fx';
+import { flyLift, shake } from './fx';
 import { heroDot } from './damage';
 import { fixedHit } from './ways';
 import { extraHit } from './extraHit';
@@ -103,7 +103,7 @@ export function rodStrikes(h: Hero): void {
   const R = rod(), name = epicName('rod'); if (!R || !name || !S.pins.size || game.atime - S.struck < R.gap - 1e-9) return;
   S.struck = game.atime; sfx('cloudZap');
   for (const [m, p] of [...S.pins]) {
-    if (m.dead || m.remove) continue; p.at = game.atime; S.bolts.push({ x: m.x, y: m.y, top: m.z + m.h + 8, at: game.atime, seed: ++S.seed });
+    if (m.dead || m.remove) continue; p.at = game.atime; S.bolts.push({ x: m.x, y: m.y, top: m.z + (m.held ?? 0) + flyLift(m) + m.h + 8, at: game.atime, seed: ++S.seed });
     for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h, vx: rnd(-90, 90), vz: rnd(20, 120), life: 0.25, max: 0.25, size: 2, col: i % 2 ? '#e6d98a' : '#fff6d8', g: 420 });
     striking(() => extraHit(m, R.hit, h.x, name));
   }

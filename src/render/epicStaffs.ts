@@ -64,10 +64,10 @@ const LOOKS: Record<string, (t: number) => void> = {
   },
   // 避雷针 (BACKLOG 266): long and thin, all iron, burnt in three places, its tip sharp; a bit of chain trails from the butt
   rod: () => {
-    px(-3, 0, 35, 1, STONE_DK); px(-3, -1, 33, 1, STONE_LT); px(7, -1, 5, 2, STONE_DK); for (const x of [2, 14, 19]) px(x, -1, 2, 2, '#2a1c18');
+    px(-3, 0, 35, 1, STONE_DK); px(-3, -1, 33, 1, STONE_LT); px(7, -1, 5, 2, STONE_DK); for (const x of [1, 14, 19]) px(x, -1, 3, 2, '#4a2414');
     px(24, -2, 2, 4, STONE_DK); px(32, -1, 3, 1, THUNDER_TIP); px(30, -1, 2, 1, THUNDER_TIP); px(35, -1, 1, 1, STAR);
     hang(-3, () => { for (let i = 0; i < 3; i++) { px(-1 + (i % 2), 1 + i * 2, 1, 2, i % 2 ? STONE : STONE_LT); } });
-    lights([[21, -1], [26, -1], [28, -1]]);
+    px(24, -5, 1, 10, STONE_LT); lights([[24, -6], [26, -4], [26, 3]]); // beside the iron, clear of the burns
   },
 };
 /** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
@@ -92,6 +92,6 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
   orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD }, head: ['.........cc.', '.......aac.c', '......aabbc.', '.....caabb..', '.....c.cb...', '......ccG...'] },
   flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
-  threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['.....aa..bb.', '.....aa..bb.', '......W.W...', '......WWD.cc', '......WDDDcc', '......WD....'] },
-  rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['..........b.', '.........a..', '........aa..', '.......WD...', '......WG....', '.....WWD....'] },
+  threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['...aa.......', '...aa..bb...', '....W..bb...', '....WW.W..cc', '.....WWDDDcc', '......WD....'] },
+  rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },
 };

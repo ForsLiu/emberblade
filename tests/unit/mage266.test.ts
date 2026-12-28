@@ -73,10 +73,10 @@ describe('天气房', () => {
     const far = (names: string[]): [number, boolean] => { fresh(names); W.D.skills.strike.strike!.n = 1; const a = mon(70), b = mon(70 + C.throw * 1.25); b.w = 1; afflict(a, 'slow', 'icicle'); cast('strike', 0.3); const on = popsNow()[0]?.r ?? 0; steps(0.3); return [on, marksOn(b).length > 0]; };
     const two = far(ROOM5.slice(0, 2)), three = far(ROOM5.slice(0, 3)); expect(three[0]).toBeCloseTo(two[0] * 1.3, 6); expect(two).toEqual([C.shatter.r, false]); expect(three[1]).toBe(true);
   });
-  it('5 件: 火球 on the wall: it goes off there, the wall is gone, steam stands 4 s across the whole room, 8 ticks under the set\'s name, no 蒸汽 of it', () => {
-    fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x - 30, 30), off = mon(x - h().x + 120); cast('fireball', 0.7);
+  it('5 件: 火球 through the wall: the wall is gone, steam stands 4 s across the whole room, 8 ticks under the set\'s name, no 蒸汽 of it', () => {
+    fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x - 30, 30), off = mon(x - h().x + 130, 0); cast('fireball', 1.1);
     expect(wallsNow()).toHaveLength(0); expect(mistsNow()).toHaveLength(1); expect(mistsNow()[0].x).toBe(x); steps(4.2); expect(mistsNow()).toHaveLength(0);
-    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 0.5, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(off.hp).toBe(1e9);
+    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 0.5, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(by('fireball')).toBeGreaterThan(0); expect(off.hp).toBeLessThan(1e9); // the ball went on to whoever stood behind
   });
   it('5 件: 火雨 on it too; four pieces: the fire goes by and the wall stands', () => {
     fresh(ROOM5); cast('iceWall'); mon(wallsNow()[0].x - h().x + 20); cast('fireRain', 1.2); expect(mistsNow()).toHaveLength(1);
@@ -115,7 +115,7 @@ describe('三色', () => {
 it('三色 3 件: 蒸汽 and 过载 too', () => {
   for (const [first, k, name] of [['ice', 'fireball', '蒸汽'], ['fire', 'strike', '过载']] as const) {
     const all = (chain: boolean): number => { fresh(COL3); if (!chain) delete W.D.sets.threeColors.bonus['3']!.chain; delete W.D.sets.threeColors.bonus['2']!.more; W.D.skills.strike.strike!.n = 1; W.D.skills.fireball.ball!.blast.r = 8; for (let i = 0; i < 4; i++) afflict(mon(50 + i * 60), first === 'ice' ? 'slow' : 'burn', 'icicle'); cast(k, 3.4); return by(name); };
-    expect(all(true) / all(false), name).toBeGreaterThan(1.15);
+    expect(all(true) / all(false), name).toBeGreaterThan(1.15); expect(Number.isInteger(by(name))).toBe(true);
   }
 });
 

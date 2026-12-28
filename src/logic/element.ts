@@ -66,8 +66,8 @@ const spent = (p: BallProj | DartProj, range: number): boolean => Math.abs(p.x -
 export function updateBall(p: BallProj, dt: number): void {
   if (p.out !== null) { p.out += dt; if (p.out >= SCORCH) p.dead = true; return; }
   const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt;
-  const wall = wallInWay(x0, p.x); if (wall && !wall.dead) p.x = Math.abs(wall.x - x0) < Math.abs(p.x - x0) ? wall.x : p.x; // 天气房 5 件 (BACKLOG 266): it goes off on his own wall
-  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && !wall && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
+  const wall = wallInWay(x0, p.x); if (wall) fireOnWall(wall.x, 0); // 天气房 5 件 (BACKLOG 266): his own wall goes up in steam as it flies through
+  const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
   p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); if (!p.past) shake(4); sfx('boom', { past: p.past });
   dealt(p, () => blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, own: !p.past, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) })); fireOnWall(p.x, B.blast.r * p.big);
 }
