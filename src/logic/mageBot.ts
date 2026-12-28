@@ -37,6 +37,8 @@ import { blastZone, inEllipse, inLane } from './zones';
 import { ringDist } from './tide';
 import { notices, noticesShot } from './reactBot';
 import { skillBonus } from './sets';
+import { boonOn } from './boons';
+import { chainWay } from './boonMoves';
 import { aimHoard } from './mageSets';
 import { holdOf, oneBig } from './summonGear';
 import { breaksWalls, strikeMany, wallToBreak } from './elementGear';
@@ -142,12 +144,15 @@ type BondBot = NonNullable<ReturnType<typeof bondBot>>;
 function bondPick(h: Hero, B: BondBot): SkillKey | null {
   if (openPick(h, 'resonate') || stagPick(h)) return 'resonate'; // 共鸣核心 (BACKLOG 263): in it they hold nothing, so it calls on and on
   const near = W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= W.D.skills.salamander.bot!.to);
-  if (near && oneBig()) { // 立约人 5 件 (BACKLOG 267): three of a kind, then of the next; three begun are made up
+  if (near && oneBig() && netNow()) { // in 共鸣核心 they hold nothing and the net counts the kinds: one of each kind out first, then whatever makes up three (BACKLOG 276)
+    const G = W.D.skills.stoneGolem.bot!.to, l = (['salamander', 'iceWolf', 'thunderbird', 'stoneGolem'] as const).filter((q) => ready(h, q) && (q !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))), k = l.find((q) => !bondOf(q).length) ?? l[0]; if (k) return k;
+  } else if (near && oneBig()) { // 立约人 5 件 (BACKLOG 267): three of a kind, then of the next; three begun are made up
     const n = oneBig()!.n, l = (['thunderbird', 'iceWolf', 'salamander'] as const).filter((k) => inBar(k)), begun = l.find((k) => heads(bondOf(k)) % n > 0), k = begun ?? l.find((q) => !bondOf(q).length) ?? l[0]; if (k && (begun || heldShare() < B.held - 1e-9) && !crowded(holdOf(W.D.skills[k].spirit!)) && ready(h, k)) return k;
   } else if (near && heldShare() < B.held - 1e-9) {
     const G = W.D.skills.stoneGolem.bot!.to; // BACKLOG 260: one of each of the later two first, the 石魔像 where somebody is
     for (const k of ['thunderbird', 'stoneGolem'] as const) if (ready(h, k) && !bondOf(k).length && (k !== 'stoneGolem' || W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= G))) return k;
     const n = bondOf('salamander').length; for (const k of n < 2 || bondOf('iceWolf').length ? ['salamander', 'iceWolf'] as const : ['iceWolf', 'salamander'] as const) if (ready(h, k)) return k; }
+  if (near && boonOn('homing') && heldShare() >= B.held - 1e-9) for (const k of ['salamander', 'iceWolf'] as const) if (ready(h, k)) return k; // 归巢 (BACKLOG 276): on and on, for the ones that give their place up
   if (ready(h, 'chord') && chordPays(1)) return 'chord';
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead); if (boss && !breakable(boss) && boss.brkCd <= W.D.skills.trade.cd * resonateCd('trade')) return null; // kept for the next wind-up that can be broken off
   return tradePays(h, B) ? 'trade' : null;
@@ -225,7 +230,10 @@ export function mageSlips(h: Hero, boss: Mon | undefined, act: Act): 'go' | 'wai
 /** Fights `t`; false for any other class. */
 export function mageAttacks(h: Hero, t: Mon, steer: (dx: number, dy: number, run?: boolean) => void, act: Act): boolean {
   const B = cfg(); if (!B) return false;
+  const more = chainWay(h); if (more) { act('atk', more); return true; } // 连冲 (BACKLOG 276): every 杖扫 it can add
   const dx = t.x - h.x, dy = t.y - h.y, dir = Math.sign(dx) || h.face, edge = Math.abs(dx) - t.w / 2, free = FREE.includes(h.state);
+  // with 连冲 it runs all the way in to a crowd and strikes from the run, as the player who took it would (not at a boss: he strikes back)
+  if (boonOn('dashChain') && t.kind !== 'boss' && t.kind !== 'prop' && Math.abs(dy) <= B.row && (h.state === 'run' || (free && edge > B.stand * 1.5))) { steer(dx, dy, true); if (h.state === 'run' && edge <= B.stand && h.face === dir && Math.abs(dy) <= B.line) act('atk', dir); return true; }
   if (t.kind === 'prop') { if (edge > B.prop || Math.abs(dy) > B.line) steer(edge > B.prop ? dx : 0, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; } return true; }
   if (edge > B.far || Math.abs(dy) > B.row) { steer(edge > ((save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand) ? dx : 0, dy, edge > B.far); return true; }
   const stand = (save.branch && W.D.branches[save.branch].bot?.stand) ?? B.stand, gust = ready(h, 'gust'); if (gust && gustAt(h, t, dir) && (free || h.state === 'move')) { act('gust', dir); return true; }

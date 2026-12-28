@@ -8,6 +8,7 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { W, game, save, newSave, hooks } from '../../src/logic/state';
 import { STEP } from '../../src/logic/consts';
 import { fixSave } from '../../src/logic/gear';
+import { setBranch } from '../../src/logic/branch';
 import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
 import { bot, setBot } from '../../src/logic/bot';
@@ -114,6 +115,12 @@ describe('旧矿灯: the bot knocks the chest three times', () => {
     expect(game.well!.chests.map((x) => x.d)).toEqual([5]);
     botUntil(() => game.mode !== 'play');
     expect(game.well!.end).toBe('home'); expect(c.prop!.hits).toBe(3);
+  });
+
+  it('a 魔法师 knocks it from outside the light of the 井灯 and goes on down (BACKLOG 276)', () => {
+    load(CH2); save.cls = 'mage'; fixSave(); setBranch('summon'); W.D.well.bot.abyss.maxFloor = 9; startWell('abyss', 21, 5, true); clearFloor();
+    const c = chestNow()!; Object.assign(W.hero!, { x: 640, y: 222 }); botUntil(() => c.state === 'open'); expect(c.prop!.hits).toBe(DEFAULT_DATA.well.abyss.chest.hits);
+    botUntil(() => game.well!.d > 5 || !!game.well!.end); expect([game.well!.d, game.well!.end]).toEqual([6, null]); setBranch(null);
   });
 
   it('探底 goes down below `bot.abyss.maxFloor`', () => {

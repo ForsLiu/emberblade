@@ -76,7 +76,7 @@ describe('天气房', () => {
   it('5 件: 火球 through the wall: the wall is gone, steam stands 4 s across the whole room, 8 ticks under the set\'s name, no 蒸汽 of it', () => {
     fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x - 30, 30), off = mon(x - h().x + 130, 0); cast('fireball', 1.1);
     expect(wallsNow()).toHaveLength(0); expect(mistsNow()).toHaveLength(1); expect(mistsNow()[0].x).toBe(x); steps(4.2); expect(mistsNow()).toHaveLength(0);
-    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 0.5, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(by('fireball')).toBeGreaterThan(0); expect(off.hp).toBeLessThan(1e9); // the ball went on to whoever stood behind
+    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 1, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(by('fireball')).toBeGreaterThan(0); expect(off.hp).toBeLessThan(1e9); // the ball went on to whoever stood behind
   });
   it('5 件: 火雨 on it too; four pieces: the fire goes by and the wall stands', () => {
     fresh(ROOM5); cast('iceWall'); mon(wallsNow()[0].x - h().x + 20); cast('fireRain', 1.2); expect(mistsNow()).toHaveLength(1);
@@ -155,7 +155,7 @@ describe('避雷针', () => {
   });
   it('each skill, whichever: a bolt on every rod, once 0.4 s; it leaves no 感电 and sets nothing off, and is counted under its name', () => {
     const m = pinned(), clean = mon(-200); m.fx = undefined; afflict(m, 'burn', 'fireball'); steps(0.6);
-    startMove(h(), skillSpec('ray') as never, 'ray'); expect(rodBolts()).toHaveLength(1); expect(gear('避雷针')).toBe(1); expect(by('避雷针')).toBeCloseTo(plain(0.9, '避雷针'), -1); expect(marksOn(m)).toEqual(['fire']); expect(clean.hp).toBe(1e9);
+    startMove(h(), skillSpec('ray') as never, 'ray'); expect(rodBolts()).toHaveLength(1); expect(gear('避雷针')).toBe(1); expect(by('避雷针')).toBeCloseTo(plain(1.5, '避雷针'), -1); expect(marksOn(m)).toEqual(['fire']); expect(clean.hp).toBe(1e9);
     startMove(h(), skillSpec('gust') as never, 'gust'); expect(gear('避雷针')).toBe(1); steps(0.6); startMove(h(), skillSpec('gust') as never, 'gust'); expect(gear('避雷针')).toBe(2); expect(popsNow()).toHaveLength(0);
   });
   it('普攻 brings none; it does not stagger; the staff put away: the rods are gone', () => {

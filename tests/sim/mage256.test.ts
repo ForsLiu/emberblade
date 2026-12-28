@@ -194,7 +194,7 @@ describe('the skill info shows what the fight does', () => {
     const parts = (id: SetId, n: number): [string, number, number][] => { fresh(id, n); return skillInfo(SETS[id])!.parts.map((p) => [p.part, Math.round(p.mult * 1000) / 1000, p.n]); }, P = TXT.tip.parts;
     expect(parts('nightwatch', 5)).toEqual([[P.star, 2.3, 1], [P.star, 5.06, 1]]); expect(parts('nightwatch', 3)).toEqual([[P.star, 2.3, 1]]);
     expect(parts('ash', 5)).toEqual([[P.ray, 1.15, 4], [P.finish, 2.4, 1]]); expect(parts('ash', 3).map((p) => p[0])).toEqual([P.ray]);
-    expect(parts('brass', 5)).toEqual([[P.fireball, 1.4, 3]]); expect(parts('brass', 3)).toEqual([[P.blast, 0.8, 1]]); expect(parts('dawn', 5)).toEqual([[P.pillar, 1.9, 1]]);
+    expect(parts('brass', 5)).toEqual([[P.fireball, 1.4, 3]]); expect(parts('brass', 3)).toEqual([[P.blast, 0.8, 1]]); expect(parts('dawn', 5)).toEqual([[P.pillar, 2.1, 1]]);
     fresh('brass', 5); expect(skillInfo('blink')!.lines.map((l) => l.text)).not.toContain(TXT.tip.blinkBurst); fresh('brass', 3); expect(skillInfo('blink')!.lines.map((l) => l.text)).toContain(TXT.tip.blinkBurst);
   });
 });

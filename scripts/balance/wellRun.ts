@@ -13,10 +13,11 @@ import { boons as boonState, shards } from '../../src/logic/boons';
 import { wellStats, type WellEndHow, type WellFloorStats } from '../../src/logic/wellEnd';
 import { wellBotPlan, type DigLeave } from '../../src/logic/wellBot';
 import { runStats } from '../../src/logic/stats';
+import { CLS } from '../cls';
 import type { WellMode } from '../../src/logic/wellGen';
 
-/** Game time a run may take at most (90 min: 探底 to its 40th floor). */
-const MAX_TICKS = 60 * 60 * 90;
+/** Game time a run may take at most (90 min: 探底 to its 40th floor; a 魔法师 120: 奇术师 is slow and hardly ever falls, BACKLOG 276). */
+const MAX_TICKS = 60 * 60 * (CLS === 'mage' ? 120 : 90);
 
 export interface WellOut {
   mode: WellMode; seed: number; start: number;

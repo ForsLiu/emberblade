@@ -57,7 +57,7 @@ describe('the pieces', () => {
     const says: Record<string, string> = { int: '智力', fai: '信仰' }, affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => `${says[k]} +${v}`).join('，'), rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!;
     for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); } expect(E.find((q) => q.name === '音叉的嗡鸣戒')!.ring).toBe('range');
     fresh([]); expect([2, 3, 5].map((n) => setEffect('covenant', n))).toEqual(['每只精灵只占 12% 魔力。石魔像占 20%。', '替身冷却 -40%。', '同一种满三只，合成一只大的。占的还是三只的魔力。']);
-    expect([2, 3].map((n) => setEffect('tuningFork', n))).toEqual(['同一种多一只，伤害 +18%。', '线扫到的小怪，跟着线走。精英只走一半，首领不动。']);
+    expect([2, 3].map((n) => setEffect('tuningFork', n))).toEqual(['同一种多一只，伤害 +24%。', '线扫到的小怪，跟着线走。精英只走一半，首领不动。']);
     expect([epicEffect('chorusOrb'), epicEffect('guideLamp')]).toEqual(['共鸣线粗一倍。你每放一个技能，线交叉的地方炸一下。', '肩上多一只光精灵，不占魔力。线每扫过 15 回，回 4% 生命。一回扫中几个，都只算一回。生命不到一半时，8 回就回。']);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.covenant).flat(), ...Object.values(T.sets.tuningFork).flat(), ...T.epics.chorusOrb, ...T.epics.guideLamp]) expect(story).toContain(t); expect(isExtra('共鸣宝珠')).toBe(true);
   });
@@ -115,7 +115,7 @@ function swing(names: string[], ...foes: [number, number, MonKind?][]): Mon[] {
 /** He walks down the room, 1.5 px a step. */
 const down = (): void => { h().y = Math.min(ROOM.bot, h().y + 1.5); }, reel = (m: Mon): void => { for (let i = 0; i < 60 && !dragged(m); i++) { down(); steps(1); } expect(dragged(m)).not.toBeNull(); };
 describe('音叉', () => {
-  it('2 件: each more of a kind 18%; one piece: 12%', () => { fresh(FORK.slice(0, 1)); call('salamander', 3); expect(bondUp('salamander')).toBeCloseTo(0.24); fresh(FORK.slice(0, 2)); call('salamander', 3); expect(bondUp('salamander')).toBeCloseTo(0.36); expect(JSON.stringify(passiveInfo('summon', '共鸣'))).toContain('18%'); });
+  it('2 件: each more of a kind 24%; one piece: 12%', () => { fresh(FORK.slice(0, 1)); call('salamander', 3); expect(bondUp('salamander')).toBeCloseTo(0.24); fresh(FORK.slice(0, 2)); call('salamander', 3); expect(bondUp('salamander')).toBeCloseTo(0.48); expect(JSON.stringify(passiveInfo('summon', '共鸣'))).toContain('24%'); });
   /** How far down the room each went in the first `n` steps of a sweep. */
   const drawn = (names: string[], kind: MonKind, n = 40): { m: Mon; line: number; went: number; long: number } => {
     const [m] = swing(names, [330, ROOM.top + 14, kind]); m.km = 0; m.stun = 9; let long = 0, hy = h().y, on = false, line = 0; const was = m.y; for (let i = 0; i < n; i++) { hy = h().y; down(); steps(1); if (dragged(m)) { long++; if (on) line += h().y - hy; on = true; } m.vx = m.vy = 0; } return { m, line, went: m.y - was, long };

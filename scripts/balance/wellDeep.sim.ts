@@ -13,7 +13,7 @@ import { loadSave } from './playthrough';
 import { dress, OUT_NAME, OUTFITS } from './outfit';
 import { wellRun } from './wellRun';
 import { deepChecks, floorTable, lateTable, rankTable, runTable, type WellCell } from './wellTable';
-import { BRANCHES } from '../cls';
+import { BRANCHES, CLS } from '../cls';
 
 const RUNS = Number(process.env.WELL_RUNS || 20);
 const MODES: { m: WellMode; name: string; seed: number }[] = [{ m: 'dig', name: '捞星', seed: 2001 }, { m: 'abyss', name: '探底', seed: 3001 }];
@@ -27,7 +27,7 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
       dress(b, o);
       const kept = JSON.stringify(save), c: WellCell = { label: OUT_NAME[o], branch: b, outs: [] };
       let pity = save.pity.well;
-      for (let k = 0; k < RUNS * (m === 'dig' && o === 'full' ? 2 : 1); k++) // (满装 捞星 twice as many, BACKLOG 170: its shares are checked closely)
+      for (let k = 0; k < RUNS * (m === 'dig' && (o === 'full' || CLS === 'mage') ? 2 : 1); k++) // (满装 捞星 twice as many, BACKLOG 170: its shares are checked closely; a 魔法师's 稀有 too, BACKLOG 276: “one lost at the least” out of 20 is luck)
         { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
       cells.push(c); if (process.env.ROWS) for (const x of c.outs) console.log(`ROW ${m} ${o} ${b} ${x.end} ${x.d} ${(x.secs / x.went).toFixed(1)} ${(x.hurt / x.maxHp / x.went).toFixed(3)} ${x.epics}`); // `--rows`: every run, while tuning
     }
