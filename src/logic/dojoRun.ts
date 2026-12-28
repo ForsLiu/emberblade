@@ -4,6 +4,7 @@
 // is skipped (counted); with the hero free and more than `near` px from the nearest post, walk up first; then press.
 // A press the hero cannot take yet (say a back-step during a skill that does not allow it) is pressed again until it is
 // taken. The numbers are the 修炼场 damage stats, with the timer started at once for the run's length.
+import { rideBot } from './mageBot';
 import { shellReady } from './cannonGear';
 import { dancePick } from './pistolGear';
 import { game, W } from './state';
@@ -98,6 +99,7 @@ export function runStep(dt: number): void {
   if (timerDone() || !game.dojo) { const done = r.done; stopRun(); done?.(dojoStats()); return; }
   inp.ax = 0; inp.ay = 0; inp.run = false;
   const p = nearest(h); if (!p) return;
+  if (rideBot(h, p)) { inp.held[r.act] = r.act === 'atk'; return; } // 星灵 (BACKLOG 264): to and fro over them
   const dir = p.x >= h.x ? 1 : -1; let s = r.seq[r.i % r.seq.length];
   const cw = chainWay(h); if (cw) { inp.ax = cw; press('atk'); return; } // 连冲 ticked on (BACKLOG 161b): every dash it can add, back through the post
   switch (r.phase) {
@@ -148,7 +150,7 @@ export function runStep(dt: number): void {
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
     // a 觉醒技 in its state (BACKLOG 117): the 解放 once (no cost or cooldown), skipped after it (awake.awakePress)
     if (sk?.halt && booked()) { press(k as Action); next(r); return; } // 时停 again: the book is settled, no move starts (BACKLOG 254)
-    const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released || !sk?.unleash /* 星灵: BACKLOG 264 */ : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
+    const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
     if (!sk || !knows(k) || !inBar(k) || cool || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }

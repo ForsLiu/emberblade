@@ -66,7 +66,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm'] };
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag'] };
   awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate'] };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
@@ -136,7 +136,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const co = s.unleash?.colossus; if (co) add('colossus', punchMult(co, colossusNow()?.n ?? machinesOut().filter((q) => q.M.kind !== 'windup').length)); // 总装巨像: of as many as are out now
   const db = s.awaken?.chamber; if (db) { add('extra', db.extra.mult, db.extra.n); add('bullet', db.ring.mult, db.ring.n); add('blast', db.glue.blast.mult); } // 双弹舱 (BACKLOG 220)
   const rn = s.unleash?.rain; if (rn) add('rain', rn.hit.mult, rainRounds(rn)); // 弹雨: as many rounds as it would be now
-  if (s.awaken?.resonate) { add('netFlare', s.awaken.resonate.flare.mult); add('netPull', s.awaken.resonate.guard.hit.mult); } // 共鸣核心 (BACKLOG 263)
+  if (s.awaken?.resonate) { add('netFlare', s.awaken.resonate.flare.mult); add('netPull', s.awaken.resonate.guard.hit.mult); } const sg = s.unleash?.stag; if (sg) { add('stag', sg.tread.mult!); add('antler', sg.horn.hit.mult!); } // 共鸣核心 (BACKLOG 263)
   if (s.awaken?.cycle) add('orb', s.awaken.cycle.hit.mult); const sm = s.unleash?.storm; if (sm) add('storm', sm.hit.mult, stormWaves(sm)); // 元素轮转, 元素天灾 (BACKLOG 262): as many waves as with the orbs about him now
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害

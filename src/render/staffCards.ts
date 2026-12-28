@@ -39,6 +39,8 @@ export const STAFF_CARDS: Record<string, Card> = {
   cycleOut: lit([], card('0.14 握-12,-31 竖-1.9 倾-5 沉-1 扭0.3 腿7/-6 提1/0 手14,-33', '0.27 握-13,-38 竖-1.95 倾-7 沉-3 扭0.4 腿6/-5 提3/3 手14,-41', '0.35! 握-6,-14 竖2.9 倾9 沉8 扭0 腿12/-10 提0/0 手13,-11', '0.60 握-7,-15 竖2.85 倾7 沉7 腿12/-10 手14,-13', '1.70 握-9,-19 竖2.8 倾2 沉3 扭0.2 腿9/-8 手14,-25', '2.10 握-8,-18 竖2.9 倾1 沉2 腿8/-7 手10,-20'), { heavy: true }),
   // 263: both hands on the cord, down by the hip, then up over his head with it; a breath, and it hangs
   resonate: lit([], card('0.08 握-6,-15 竖-1.7 倾4 沉5 扭-0.3 腿6/-6 手9,-14 换', '0.20! 握-7,-31 竖-1.65 倾-3 沉-1 扭0.2 腿6/-6 手6,-45', '0.36 握-7,-32 竖-1.65 倾-4 沉-1 腿6/-6 手7,-46', '0.48 握-6,-22 竖-1.6 倾1 沉2 扭0 腿5/-5 手12,-26', '0.54 倾0 沉1 手11,-22')),
+  // 264: a hand to the stag's brow, a leg over its back; then forward over its neck, the staff level, a lance; at the end down its side
+  resonateOut: { ...lit([], card('0.12 握-6,-15 竖-1.6 倾3 沉3 扭0.2 腿7/-6 手15,-26', '0.30 握-6,-17 竖-1.6 倾4 沉4 扭0.3 腿8/-7 手16,-28', '0.44 握-4,-22 竖-0.9 倾9 沉1 扭0.5 腿12/-9 提12/0 手13,-24', '0.60 握3,-19 竖-0.12 倾9 沉3 扭0.3 腿9/3 提2/4 手14,-21', '5.60 握3,-19 竖-0.12 倾9 沉3 扭0.3 腿9/3 提2/4 手14,-21', '5.84 握6,-15 竖-1.2 倾2 沉4 扭0 腿6/-6 手9,-18')), own: true },
   salamander: call, iceWolf: call,
   // 260: a hand up to the sky; three thumps with the butt, each harder, then hands off it and a step back; both hands pull the lines apart, a flick, shaken out
   thunderbird: lit([], card('0.06 握-10,-15 竖-1.65 倾3 沉5 扭-0.3 腿6/-6 手9,-22 换', '0.11 倾0 沉2 手9,-33', '0.16! 倾-4 沉-1 扭0.3 腿7/-5 手8,-43', '0.22 倾-3 沉0 手10,-41', '0.30 倾1 沉2 扭0 手14,-26')),

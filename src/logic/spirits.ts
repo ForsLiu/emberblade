@@ -13,6 +13,7 @@ import { mergedFrom } from './numMerge';
 import { bigOf } from './pace';
 import { bondCore, bondMoved, crowded, tradedWith } from './bond';
 import { comeTogether, netNow } from './resonate';
+import { riding, stagRuns, trailAt } from './stag';
 import { skillSpec } from './branch';
 import { save } from './state';
 import { blowsNow, foe, gap, lastStruck, striking } from './machines';
@@ -173,13 +174,17 @@ function prey(q: Spirit, m: Mon | null, h: Hero): { m: Mon; k: number; /** on to
 
 /** Each step (game time): their time runs, they go where they belong and strike; its time over, one is gone in a puff of light. */
 export function spiritTick(h: Hero, dt: number): void {
-  if (!S.all.length) return; const m = fought(h), nth = new Map<string, number>(); if (m) sideOf(h, m, dt); else S.side.m = null;
+  if (!S.all.length) return; const m = fought(h), nth = new Map<string, number>(); const up = riding(h), ride = stagRuns(h); let drawn = 0; if (m) sideOf(h, m, dt); else S.side.m = null;
   if (h.dead) { for (const q of S.all) if (q.bound) leaves(q); S.all = S.all.filter((q) => !q.bound); } // fallen: the bonds are gone
   S.all.forEach((q, i) => {
     const k = nth.get(q.src) ?? 0; nth.set(q.src, k + 1);
     q.t += dt; q.left -= dt; q.next = Math.max(0, q.next - dt); if (q.left <= 0) { leaves(q); return; }
     if (h.dead) { q.act = null; q.z = 0; q.target = null; return; }
     q.target = m; if (q.M.blows && blowsNow() - q.blows >= q.M.blows) { q.blows += q.M.blows; q.due = true; } // one owed at a time
+    if (up && q.bound && q.M.kind !== 'golem') { // 星灵 (BACKLOG 264): they look up as it rises, then are drawn along behind; none strikes of itself
+      q.act = null; q.again = null; q.rest = !ride; if (q.M.high) flutter(q, null, dt); else q.z = 0; if (!ride) { q.face = Math.sign(h.x - q.x) || h.face; return; }
+      const to = trailAt(h, ride, drawn++), s = Math.min(1, ride.trail.pull * dt), dx = (to.x - q.x) * s, dy = (to.y - q.y) * s; q.x += dx; q.y += dy; q.ran += Math.hypot(dx, dy); if (Math.abs(dx) > 0.5) q.face = Math.sign(dx); return;
+    }
     if (tradedWith(q)) return; if (q.fall) { falling(q, dt); return; } if (q.act) { acting(q, h, dt); return; }
     const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
     if (q.M.kind === 'golem') return; const to = sentAt(q) ?? (q.again && netNow() ? m : null); /* 共鸣核心: a blow asked of it, straight there */ if (q.M.high) flutter(q, to ?? m, dt);

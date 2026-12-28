@@ -4,7 +4,7 @@
 // - each skill he uses: every 精灵 strikes once more, × `again`, and the net flares over whoever is on it;
 // - 替身 and 共鸣爆发 come back in `cd` × their time; 替身 draws the whole net tight, 共鸣爆发 leaves no gap (both: logic/bond.ts);
 // - a 完美格挡: the net draws in on whoever struck, and the 精灵 near go for them.
-// The state over: they hold his MP again, `keep` of it at most, so he has some to go on with; the rest go one after another, the first come first. Pressed again: 星灵 (BACKLOG 264). Numbers: data/skills.json `resonate`.
+// The state over: they hold his MP again, `keep` of it at most, so he has some to go on with; the rest go one after another, the first come first. Pressed again: 星灵 (BACKLOG 264, logic/stag.ts). Numbers: data/skills.json `resonate`.
 import { game, save, sfx, W } from './state';
 import { burst, shake } from './fx';
 import { awakeNow, recordReact, type Awake } from './awake';
@@ -14,6 +14,7 @@ import { foe, striking } from './machines';
 import { mergedFrom } from './numMerge';
 import { bonded, bondCore, heldSum, linesNow, linesOver, piecesOver } from './bond';
 import { spiritsAgain, spiritsPart, type Spirit } from './spirits';
+import { resetStag, stagTick } from './stag';
 import type { SkillSpec } from './data';
 import type { Attacker, Hero, Mon } from './types';
 
@@ -24,7 +25,7 @@ type Pt = { x: number; y: number };
 /** `over`: when the state was over; `flare`: when the net flared last, `lit`: the pieces somebody was on; `pull`: whom it drew in on, when, and from where (the drawing). */
 const S = { state: null as Awake | null, keep: 1, at: -Infinity, over: -Infinity, flare: -Infinity, lit: [] as { a: End; b: End; u: number }[], pull: null as { m: Mon; at: number; from: Pt[] } | null };
 /** A new run, 一键复位, another branch or class. */
-export function resetResonate(): void { Object.assign(S, { state: null, at: -Infinity, over: -Infinity, flare: -Infinity, lit: [], pull: null }); }
+export function resetResonate(): void { Object.assign(S, { state: null, at: -Infinity, over: -Infinity, flare: -Infinity, lit: [], pull: null }); resetStag(); }
 /** A new room: what was seen stays in the last one. */
 export function resonateLeaves(): void { S.pull = null; S.flare = -Infinity; }
 /** For the drawing. */
@@ -71,6 +72,7 @@ export function resonateGuard(by: Attacker): void {
 
 /** Each step, right after the state's own clock (logic/flow.ts). */
 export function resonateTick(h: Hero): void {
+  stagTick(h);
   const a = netNow() ? awakeNow() : null; if (h.dead) { resetResonate(); return; }
   if (a && S.state !== a) { S.state = a; S.keep = netNow()!.keep; S.at = game.atime; sfx('resonate'); for (const q of bonded()) burst(q.x, q.y, q.z + 10, 5, LEAF, 60, 0.4, 2); }
   else if (!a && S.state) { S.state = null; S.over = game.atime; S.pull = null; for (let n = 0; heldSum() > S.keep + 1e-9 && spiritsPart(0.1 * n); n++); }
