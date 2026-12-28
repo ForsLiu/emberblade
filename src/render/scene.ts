@@ -327,7 +327,8 @@ export function render(): void {
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   const hole = (p: Part): boolean => p.t === 'gash' && !!(p.hole || p.bell); // 冷枪's and 哑钟's over the light of the blow (BACKLOG 212, 257)
-  for (const p of W.parts) if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
+  const soft = (p: Part): boolean => p.t === 'dust' || p.t === 'smoke' || p.t === 'ember'; for (const p of W.parts) if (soft(p) && !hole(p)) drawPart(p, cam); // under the sparks: between them each would lay down all that was gathered (BACKLOG 275)
+  for (const p of W.parts) if (soft(p)) continue; else if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
   if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)

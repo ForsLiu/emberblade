@@ -14,6 +14,9 @@ import { endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { partner } from '../../src/logic/bond';
 import { spiritsOut } from '../../src/logic/spirits';
+import { placeNew } from '../../src/logic/skillbar';
+import { setBot } from '../../src/logic/bot';
+import { magePick } from '../../src/logic/mageBot';
 import type { Mon } from '../../src/logic/types';
 
 const h = () => W.hero!, steps = (n: number, each?: () => void): void => { for (let i = 0; i < n; i++) { each?.(); tick(STEP); } };
@@ -44,6 +47,10 @@ describe('替身 and the 石魔像', () => {
     set(null); expect(partner(h())!.M.kind).toBe('wolf'); set(200); expect(partner(h())!.M.kind).toBe('wolf');
   });
   it('one so near that he would hardly have moved does not go first', () => { set(30); const g = spiritsOut().find((q) => q.M.kind === 'golem')!; g.x = 400 + W.D.skills.trade.trade!.off - 1; expect(partner(h())!.M.kind).toBe('wolf'); g.x += 2; expect(partner(h())!.M.kind).toBe('golem'); });
+  it('the bots use it for that: a boss at him who is not on the way to it', () => {
+    fresh('summon'); call('stoneGolem'); const g = spiritsOut()[0], b = mon(-14, 'boss'); Object.assign(g, { x: 490, y: 222 }); b.brkCd = 99; /* (nearly breakable again, it would keep the 替身 for that) */ placeNew('trade'); for (const k in h().cds) h().cds[k] = k === 'trade' ? 0 : 99; h().face = 1; expect(magePick(h())).toBe('trade'); b.x = 200; expect(magePick(h())).not.toBe('trade');
+    b.x = 386; const hp = b.hp; setBot(true, 'walk'); press('trade'); steps(24); setBot(false); expect(hp - b.hp).toBeGreaterThan(0);
+  });
   it('one behind him is not picked while there is one ahead', () => { set(30); spiritsOut().find((q) => q.M.kind === 'golem')!.x = 340; expect(partner(h())!.M.kind).toBe('wolf'); });
 });
 
