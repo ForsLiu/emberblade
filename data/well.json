@@ -6,7 +6,7 @@
     "shapes": { "hawk": "trees", "buck": "timber", "harold": "bones", "foreman": "gears", "baul": "pillars", "reynard": "gate", "cyrus": "spire", "victor": "arches", "selene": "crystal", "augustine": "frames", "shadow": "ripples" }
   },
   "rank": { "time": [60, 70, 80, 95, 110], "hurt": [0.3, 0.45, 0.6, 0.7, 0.85],
-    "byCls": { "gunner": { "time": [42, 49, 56, 66, 77], "hurt": [0.15, 0.22, 0.3, 0.35, 0.42] } } },
+    "byCls": { "gunner": { "time": [42, 49, 56, 66, 77], "hurt": [0.15, 0.22, 0.3, 0.35, 0.42] }, "mage": { "time": [50, 58, 66, 74, 82], "hurt": [0.16, 0.24, 0.32, 0.38, 0.44] } } },
   "mix": { "from": 2, "per": 0.12, "max": 0.8 },
   "elite": { "n": 1, "more": 2, "mobs": [2, 3] },
   "rogue": {

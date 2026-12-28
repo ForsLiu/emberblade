@@ -5,7 +5,7 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { inp, keys, press, tap } from '../../src/logic/input';
-import { startDojo, tick } from '../../src/logic/flow';
+import { rating, startDojo, tick } from '../../src/logic/flow';
 import { go, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -43,4 +43,9 @@ it('连冲: it runs in and strikes on from the run; without it, it never does', 
     const steer = (dx: number, dy: number, run = false): void => { inp.ax = Math.sign(dx); inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; inp.run = run; }, act = (a: Parameters<typeof press>[0], dir: number): void => { inp.ax = dir; press(a); };
     for (let i = 0; i < 180; i++) { Object.assign(inp, { ax: 0, ay: 0, run: false }); inp.held.atk = false; mageAttacks(h(), m, steer, act); keys.ArrowRight = inp.ax > 0; keys.ArrowLeft = inp.ax < 0; tap.runDir = inp.run ? Math.sign(inp.ax) : 0; /* the keys a player would hold: a step reads them */ steps(1); Object.assign(m, { x: 580, y: 222, state: 'idle', cd: 99 }); if (h().mkey === 'dash' && h().cast !== was) { was = h().cast; dashes++; } } if (on) expect(dashes).toBeGreaterThan(1); else expect(dashes).toBe(0);
   }
+});
+it('百星井: a run home is lettered by the 魔法师\'s own lines, closer than the 剑士\'s', () => {
+  const R = DEFAULT_DATA.well.rank, mine = R.byCls.mage; mine.time.forEach((v, i) => expect(v).toBeLessThan(R.time[i])); mine.hurt.forEach((v, i) => expect(v).toBeLessThan(R.hurt[i]));
+  const letter = (cls: string): string => { fresh('element'); save.cls = cls as typeof save.cls; const was = game.well; game.well = { end: 'home', d: 5, start: 1 } as unknown as typeof game.well; game.stats.t = 62 * 5; const r = rating(); game.well = was; return r ?? ''; };
+  expect(letter('swordsman')).toBe('SS'); expect(letter('mage')).toBe('S');
 });
