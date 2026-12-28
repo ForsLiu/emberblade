@@ -33,8 +33,8 @@ const SEEDS = [1, 2, 3], mean = (turret: boolean, foes: () => Mon[], left = 1) =
 describe('普攻 held, standing (QUESTIONS Q214)', () => {
   const MANY: [string, () => Mon[]][] = [['three 骷髅兵', () => [mob(90), mob(150), mob(-140)]], ['巴克', () => [boss('buck')]], ['哈罗德', () => [boss('harold')]]];
   it.each(MANY)('%s: struck for eight tenths of the HP a minute, five times what the walking bot is', (_n, foes) => { const a = mean(true, foes), b = mean(false, foes); expect(a.hurt).toBeGreaterThanOrEqual(0.8); expect(a.hurt).toBeGreaterThanOrEqual(b.hurt * 5); });
-  it('one 骷髅兵, 老霍克: they begin a move ten times a minute and more; 老霍克 with four tenths of his HP strikes home', () => {
-    expect(mean(true, () => [mob(150)]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')], 0.4).hurt).toBeGreaterThanOrEqual(0.2);
+  it('one 骷髅兵, 老霍克: they begin a move ten times a minute and more; 老霍克 strikes home, whole or with four tenths of his HP', () => {
+    expect(mean(true, () => [mob(150)]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')]).winds).toBeGreaterThanOrEqual(10); expect(mean(true, () => [boss('hawk')], 0.4).hurt).toBeGreaterThanOrEqual(0.2); expect(mean(true, () => [boss('hawk')]).hurt).toBeGreaterThanOrEqual(0.2); // and with all of them (BACKLOG 275)
   });
 });
 

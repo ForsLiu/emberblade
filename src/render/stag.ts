@@ -73,12 +73,12 @@ function antler(c: CanvasRenderingContext2D, dx: number, col: string, wide: numb
 }
 function front(c: CanvasRenderingContext2D, l: Look): void {
   const [hx, hy, turn] = headAt(l), b = l.bob;
-  const bx = 21, by = -44 + b, d = Math.hypot(hx - bx, hy - by) || 1, nx = (hy - by) / d, ny = -(hx - bx) / d, mx = (bx + hx) / 2, my = (by + hy) / 2, slim = clamp(l.nod, 0, 1), W0 = 11 - 2 * slim, W1 = 7 - 2.5 * slim; // as thick whichever way it goes
+  const bx = 21, by = -44 + b, d = Math.hypot(hx - bx, hy - by) || 1, nx = (hy - by) / d, ny = -(hx - bx) / d, mx = (bx + hx) / 2, my = (by + hy) / 2, slim = clamp(l.nod, 0, 1), W0 = 11 - 4.5 * slim, W1 = 7 - 3.5 * slim; // as thick whichever way it goes
   c.beginPath(); c.moveTo(bx + nx * W0, by + ny * W0); c.quadraticCurveTo(mx + nx * W1, my + ny * W1, hx + nx * 5, hy + ny * 5); c.lineTo(hx - nx * 6, hy - ny * 6); c.quadraticCurveTo(mx - nx * (W1 + 1), my - ny * (W1 + 1), bx - nx * W0, by - ny * W0); c.closePath(); c.fillStyle = STAR; c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
   c.save(); c.translate(hx, hy); c.rotate(turn); antler(c, -6, DUSK, 2);
   c.fillStyle = STAR; c.beginPath(); c.moveTo(-6, -5); c.quadraticCurveTo(2, -9, 7, -4); c.lineTo(17, 2); c.lineTo(16, 6); c.lineTo(5, 7); c.quadraticCurveTo(-5, 7, -6, -5); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(-5, -4); c.lineTo(-13, -7); c.lineTo(-6, 0); c.closePath(); c.fill(); c.fillStyle = DEEP; c.fillRect(4, -2, 2, 2); c.fillRect(15, 3, 2, 1);
-  antler(c, 0, GOLD, 4); antler(c, 0, STAR, 2); const lit = l.fling > 0.2; TIPS.forEach(([x, y], i) => { c.fillStyle = lit || Math.floor(game.atime * 3 + i * 1.3) % 4 ? '#ffffff' : PALE; star(c, x + Math.round(Math.sin(game.atime * 2.5 + i * 2)), y, lit ? 3 : 2); });
+  antler(c, 0, GOLD, 4); antler(c, 0, STAR, 2); const lit = l.fling > 0.2; TIPS.forEach(([x, y], i) => { c.fillStyle = lit || Math.floor(game.atime * 3 + i * 1.3) % 4 ? '#ffffff' : PALE; const X = x + Math.round(Math.sin(game.atime * 2.5 + i * 2)), r = lit ? 5 : 4, white = c.fillStyle; c.fillStyle = GOLD; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) star(c, X + u, y + v, r); c.fillStyle = white; star(c, X, y, r); /* white on white antlers nobody saw them (BACKLOG 275) */ });
   c.restore();
   if (l.fling > 0.25) { c.lineCap = 'butt'; for (const [i, [x0, y0, x1, y1]] of ([[82, -26, 80, -42], [77, -53, 70, -67], [74, -20, 73, -32]] as const).entries()) { c.strokeStyle = i ? PALE : '#ffffff'; c.lineWidth = 3 - i * 0.7; c.globalAlpha = l.fling; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } c.globalAlpha = 1; } // three short pieces, never one bow
 }

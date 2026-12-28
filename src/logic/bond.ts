@@ -13,7 +13,7 @@ import { strikable } from './props';
 import { bigOf } from './pace';
 import { roomX } from './physics';
 import { foe, lastStruck, striking } from './machines';
-import { spiritFalls, spiritsAgain, spiritsOut, type Spirit } from './spirits';
+import { landsOn, spiritFalls, spiritsAgain, spiritsOut, type Spirit } from './spirits';
 import { netNow, netWays } from './resonate';
 import { stagRuns } from './stag';
 import { boonTraded, tremorHard, tremorWide } from './boonMage';
@@ -131,9 +131,10 @@ export const trading = (h: Hero): boolean => h.state === 'move' && !!h.move?.tra
 export const tradedWith = (q: Spirit): boolean => S.trade.q === q && !!W.hero && trading(W.hero);
 /** The way he went last, where he is on it and when the line was drawn tight (the drawing); null: none. */
 export const tradeNow = (): Readonly<typeof S.trade> | null => (S.trade.cast < 0 ? null : S.trade);
-/** Whom 替身 changes places with: the farthest on the side he faces; nobody there, the nearest. */
+/** Whom 替身 changes places with: on the side he faces a 石魔像 that would come down on somebody where he stands now (BACKLOG 275), else the farthest there; nobody there, the nearest. */
 export function partner(h: Hero): Spirit | null {
-  const far = (q: Spirit): number => Math.hypot(q.x - h.x, q.y - h.y), all = [...spiritsOut()].sort((a, b) => far(a) - far(b)); return all.filter((q) => (q.x - h.x) * h.face > 0).at(-1) ?? all[0] ?? null;
+  const far = (q: Spirit): number => Math.hypot(q.x - h.x, q.y - h.y), all = [...spiritsOut()].sort((a, b) => far(a) - far(b)); const ahead = all.filter((q) => (q.x - h.x) * h.face > 0);
+  return ahead.filter((q) => q.M.land && W.ents.some((m) => landsOn(q, h, m))).at(-1) ?? ahead.at(-1) ?? all[0] ?? null;
 }
 /** Each step of 替身: he is pulled along the line, there at `t`; the 精灵 stands where he was, and whoever is on the way between takes the blow. */
 export function tradeMove(e: Hero, d: MoveSpec, t: number): void {

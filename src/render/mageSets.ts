@@ -63,8 +63,9 @@ function sweepBeam(h: Hero, cam: number, front: boolean): void {
   if (front) drawLight(h.mt - d.multi!.from, paint); else paint(); g.globalAlpha = a;
 }
 /** The balls of fire waiting along the way: brass-gold flames, each bigger than the one before, swelling before it goes. */
-function fires(cam: number): void {
-  const now = game.atime, a = g.globalAlpha; for (const f of firesNow()) {
+function fires(cam: number, under: boolean): void {
+  const h = W.hero, now = game.atime, a = g.globalAlpha; for (const f of firesNow()) {
+    if ((!!h && Math.abs(f.x - h.x) < 22 && Math.abs(f.y - h.y) < 10) !== under) continue; // the one where he stands burns behind him (BACKLOG 275)
     const u = clamp((now - f.lit) / Math.max(0.03, f.at - f.lit), 0, 1), r = (9 + f.i * 2.5) * (0.6 + 0.4 * u) * f.big, x = Math.round(f.x - cam), y = Math.round(f.y - r - 3), k = Math.floor(now * 20);
     g.globalAlpha = a * 0.3; hoop(x, f.y, f.B.r * f.big * u, f.B.r * f.big * f.B.yScale * u, BRASS, 1); g.globalAlpha = a;
     for (let i = 0; i < 4; i++) { const h = r * (0.7 + 0.5 * ((k + i * 3) % 4) / 3); px(x - r + 1 + i * r * 0.5, y - h, Math.max(2, r * 0.35), h, i % 2 ? FIRE : GOLD); } // tongues
@@ -73,6 +74,6 @@ function fires(cam: number): void {
 }
 
 /** Under everybody, on the floor. */
-export function drawMageSetFloor(cam: number): void { const h = W.hero; if (!h) return; hoardSpot(cam); sweepFloor(h, cam); sweepBeam(h, cam, false); }
+export function drawMageSetFloor(cam: number): void { const h = W.hero; if (!h) return; hoardSpot(cam); sweepFloor(h, cam); sweepBeam(h, cam, false); fires(cam, true); }
 /** Over the crowd. */
-export function drawMageSets(cam: number): void { const h = W.hero; if (!h) return; sweepBeam(h, cam, true); hoardStar(h, cam); fires(cam); }
+export function drawMageSets(cam: number): void { const h = W.hero; if (!h) return; sweepBeam(h, cam, true); hoardStar(h, cam); fires(cam, false); }

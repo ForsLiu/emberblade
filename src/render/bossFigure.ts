@@ -140,11 +140,14 @@ export function lightOn(e: object, x: number, y: number, rx: number, ry: number,
   g.globalAlpha = a;
 }
 /** The boss just being drawn struck white all over, and whether its weak spot was laid on it (BACKLOG 272). */
-const white = { e: null as Mon | null, laid: false };
+const white = { e: null as Mon | null, laid: false, /** its weak spot, to be laid once more on top (BACKLOG 275): how, and where the picture was then */ spot: [] as { f: () => void; T: DOMMatrix }[] };
+const again = (f: () => void): void => { white.spot.push({ f, T: g.getTransform() }); };
+/** The weak spot of the one drawn white last, by itself and solid: under a white of only some depth it was as pale as that. */
+export function spotOver(): void { const l = white.spot; white.spot = []; setTint(null); for (const { f, T } of l) { g.save(); g.setTransform(T); f(); g.restore(); } }
 /** Draws `e` white, by `draw`: only the weak spot keeps its dark gold, an ink line round it. Feet at (sx, sy), for a boss whose weak spot is no thing laid over its figure. */
 export function struckWhite(e: Mon, sx: number, sy: number, draw: () => void): void {
-  white.e = e; white.laid = false; try { draw(); } finally { white.e = null; }
-  if (white.laid) return; const [wx, wy] = bossOf(e).weak; setTint(null); goldSpot(e, sx + e.face * wx - 4, sy - wy - 4, 8, 8);
+  white.e = e; white.laid = false; white.spot = []; try { draw(); } finally { white.e = null; }
+  if (white.laid) return; const [wx, wy] = bossOf(e).weak; setTint(null); const f = (): void => goldSpot(e, sx + e.face * wx - 4, sy - wy - 4, 8, 8); f(); again(f);
 }
 /** The weak spot of one struck white: ink all round, the gold in it. */
 function goldSpot(e: Mon, x: number, y: number, w: number, h: number): void {
@@ -157,7 +160,7 @@ function plain(f: () => void): void { const t = tintColor(); setTint(null); try 
 export const spotRamp = (e: Mon | null): Ramp => (!e ? SPOT.brk : e.dead && !e.shade ? SPOT.off : flashing(e) ? SPOT.star : breakable(e) ? SPOT.brk : e.phase === 2 ? SPOT.rage : SPOT.gold);
 /** Lays a weak spot of its own shape over the figure: solid on a star shade too, its flash over what is round it (`w` × `h` from (x, y)); not on a silhouette. */
 export function overlaySpot(e: Mon, x: number, y: number, w: number, h: number, paint: (c: Ramp) => void): void {
-  if (white.e === e) plain(() => { white.laid = true; const ink: Ramp = [INK_LINE, INK_LINE, INK_LINE]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.save(); g.translate(dx, dy); paint(ink); g.restore(); } paint(e.phase === 2 ? SPOT.rage : SPOT.gold); }); // weak spot
+  if (white.e === e) { const f = (): void => { white.laid = true; const ink: Ramp = [INK_LINE, INK_LINE, INK_LINE]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.save(); g.translate(dx, dy); paint(ink); g.restore(); } paint(e.phase === 2 ? SPOT.rage : SPOT.gold); }; plain(f); again(f); } // weak spot
   if (tinted()) return; const a = g.globalAlpha; x = Math.round(x); y = Math.round(y);
   if (e.shade && !e.dead) g.globalAlpha = 1;
   if (flashing(e)) { const b = g.globalAlpha; g.globalAlpha = b * 0.55; glow(e, x, y, w, h, '#fff6d8'); g.globalAlpha = b; } // weak spot
@@ -170,7 +173,7 @@ export const flashing = (e: Mon): boolean => breakable(e) && Math.floor(game.ati
  * gold, red in rage, starlight white flashing while a wind-up can be interrupted; `off` once the boss has fallen (null: not drawn).
  */
 export function core(e: Mon, x: number, y: number, w: number, h: number, off: string | null = '#3a3440'): void {
-  if (white.e === e) plain(() => goldSpot(e, x, y, w, h)); // weak spot
+  if (white.e === e) { const f = (): void => goldSpot(e, x, y, w, h); plain(f); again(f); } // weak spot
   if (tinted()) return; // part of the silhouette
   x = Math.round(x); y = Math.round(y);
   if (e.dead && !e.shade) { if (off) px(x, y, w, h, off); return; }

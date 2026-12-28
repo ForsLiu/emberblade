@@ -318,8 +318,8 @@ export function drawBullet(p: WaveProj, sx: number): void {
   if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(kind) ?? FIRE;
     sx -= f * Math.round(p.vy ? (p.vy > 0 ? 14 : 7) : 0); // the outer two a little behind the middle one, never one over another like lamps on a post (playtest 211)
-    for (let i = 0; i < 6; i++) { g.globalAlpha = a * (0.85 - i * 0.13); const r = 7 - i; px(sx - f * (5 + i * 5) - (r >> 1), y - (r >> 1) + ((i + w) % 2) * 2 - 1, r, r, i % 2 ? c : i < 3 ? FIRE : BRASS); }
-    g.globalAlpha = a; for (const [q, k] of [[6, BRASS], [4, FIRE]] as const) for (let v = -q; v < q; v++) { const u = Math.round(Math.sqrt(q * q - (v + 0.5) ** 2)); px(sx - u, y + v, u * 2, 1, k); }
+    for (let i = 0; i < 6; i++) { g.globalAlpha = a * (0.85 - i * 0.13); const r = 7 - i; px(sx - f * (5 + i * 5) - (r >> 1), y - (r >> 1) + ((i + w) % 2) * 2 - 1, r, r, i % 2 ? c === FIRE ? '#7a5a22' : c : BRASS); }
+    g.globalAlpha = a; for (const [q, k] of [[7, '#7a5a22'], [6, BRASS], [3, GOLD]] as const) /* brass, as the card has it: lamp orange was any other fire (BACKLOG 275) */ for (let v = -q; v < q; v++) { const u = Math.round(Math.sqrt(q * q - (v + 0.5) ** 2)); px(sx - u, y + v, u * 2, 1, k); }
     px(sx - 2 + f, y - 2, 4, 4, GOLD); px(sx - 1 + f, y - 1, 2, 2, STAR); return;
   }
   if (kind && kind !== 'fire' && kind !== 'glue') { // told apart by shape too (playtest 209): 爆裂弹 a fat round ball, 穿甲弹 a long needle, 跳弹 a small disc turning

@@ -7,6 +7,9 @@ import type { Num, NumKind } from './types';
 
 /** The source whose hits merge their numbers while it runs, or null (the hero's own moves: one number a hit). */
 let cur: string | null = null;
+/** Of that source's own, over data/view.json `mergeGap`: how long after one hit the next still adds, s; how many hits at most make one number (BACKLOG 275: 星灵's treads). */
+export interface Run { gap: number; most: number }
+let run: Run | null = null;
 
 /** The reactions of 元素反应 going off about one enemy (BACKLOG 271): one number, without its "×{次数}", which would read as 连锁's. */
 export const REACT_NUM = 'react';
@@ -14,12 +17,13 @@ export const REACT_NUM = 'react';
 export const timesOf = (n: Pick<Num, 'n' | 'src'>): number => ((n.n ?? 1) > 1 && n.src !== REACT_NUM ? n.n! : 0);
 
 /** Runs `f` with direct-damage numbers merged under source `src` (nested calls: the inner source wins while it runs). */
-export function mergedFrom<T>(src: string, f: () => T): T {
-  const o = cur; cur = src;
-  try { return f(); } finally { cur = o; }
+export function mergedFrom<T>(src: string, f: () => T, own: Run | null = null): T {
+  const o = cur, r = run; cur = src; run = own;
+  try { return f(); } finally { cur = o; run = r; }
 }
 /** The merging source now (fx.addNum reads it). */
 export const mergeSrc = (): string | null => cur;
+export const mergeRun = (): Run | null => run;
 
 let gash = false;
 /** 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创): the number `f` pops is a 重创's (its own look, never merged). */
@@ -36,12 +40,12 @@ export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'cr
 /**
  * Adds a direct hit of `v` from source `src` on `ref` to the number it merges into among `nums`, at game time `now`:
  * the last number from that source on that enemy, if it took a hit no more than `gap` s ago. Returns false (nothing
- * changed) when there is none: the caller pops a new one.
+ * changed) when there is none, or it holds `most` hits already: the caller pops a new one.
  */
-export function mergeInto(nums: Num[], ref: object, v: number, kind: NumKind, src: string, now: number, gap: number): boolean {
+export function mergeInto(nums: Num[], ref: object, v: number, kind: NumKind, src: string, now: number, gap: number, most = Infinity): boolean {
   let n: Num | undefined;
   for (let i = nums.length - 1; i >= 0 && !n; i--) { const x = nums[i]; if (x.ref === ref && x.src === src) n = x; }
-  if (!n || n.at === undefined || now - n.at > gap + 1e-9) return false;
+  if (!n || n.at === undefined || now - n.at > gap + 1e-9 || (n.n ?? 1) >= most) return false;
   n.v = String(Number(n.v) + v); n.n = (n.n ?? 1) + 1; n.at = now;
   if (kind === 'crit') n.kind = 'crit';
   // it pops again and stays up while the hits keep coming (drawNums: the pop is the first 0.08 s after `pop`)

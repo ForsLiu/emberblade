@@ -86,7 +86,10 @@ function inkFlames(hi: number, depth: number, k: number): void {
     g.globalAlpha = a; g.strokeStyle = CYAN; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath(); clump(q, 0.8, 1); g.stroke();
   }
   for (let i = 0; i < 9; i++) { const u = (t * 1.7 + i * 0.29) % 1, X = NEAR + (hi - NEAR) * ((i * 0.37 + 0.1) % 1); if ((X - NEAR) / (hi - NEAR) > k) continue; px(X + Math.sin(u * 7 + i) * 3, -26 - u * 52, u < 0.6 ? 3 : 2, u < 0.6 ? 3 : 2, i % 3 ? CYAN : CYAN_L); } // sparks torn off the points
-  const m = Math.floor(t * 24) % 2; g.strokeStyle = CYAN; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const q of [-1, 0, 1]) { g.moveTo(34 + q * 3, -26); g.lineTo(38 + q * 7, -10 - m * 3); } g.stroke(); // what the bell spits at the floor
+  // the bell itself, over the arm that holds it: a short pipe opening wide at the floor, its rim cold, one lick of fire out of it (BACKLOG 275: three lines side by side were a claw)
+  const m = Math.floor(t * 24) % 2; g.save(); g.translate(28, -42); g.rotate(-0.42);
+  inked(() => { g.moveTo(-4, -8); g.lineTo(4, -8); g.lineTo(4, 8); g.quadraticCurveTo(5, 16, 12, 20); g.lineTo(-12, 20); g.quadraticCurveTo(-5, 16, -4, 8); g.closePath(); }, LIT);
+  px(-5, 0, 10, 3, DEEP); px(-5, 7, 10, 2, DEEP); g.globalAlpha *= 0.9; ell(0, 25, 6, 8 + m * 2, CYAN); ell(0, 24, 3, 5 + m, CYAN_L); g.fillStyle = DEEP; ell(0, 20, 12, 4, CYAN); ell(0, 20, 9, 2.5, DEEP); g.restore();
 }
 /** One shot, its head at x, y, its tail back along (dx, dy). */
 function bullet(x: number, y: number, dx: number, dy: number): void { g.lineCap = 'round'; for (const [w, c] of [[5, CYAN], [3, INK]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - dx, y - dy); g.lineTo(x, y); g.stroke(); } ell(x, y, 1.5, 1.5, CYAN_L); }
