@@ -20,6 +20,7 @@ import { rangeK } from './pace';
 import { striking } from './machines';
 import { branchTally } from './stats';
 import { borrowed } from './orbs';
+import { boonReact } from './boonMage';
 import { allThree, chainK, pin, reactWide } from './elementGear';
 import type { Ailment, ReactCore } from './data';
 import type { Hero, Mon } from './types';
@@ -36,7 +37,7 @@ const HEARD = { steam: 'reactSteam', shatter: 'reactShatter', overload: 'reactOv
 /** One that is to react: `trig` struck it, `other` was on it; struck dead by it (`dead`), it still goes off where it fell. */
 interface Due { m: Mon; x: number; y: number; trig: Mark; other: Mark; frozen: boolean; dead: boolean; key: string; cast: number }
 /** A mark on its way from one to the next, there at `T`. */
-export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number; /** the how manieth of its cast sent it (the drawing) */ n: number }
+export interface Hop { m: Mon; x: number; y: number; z: number; mark: Mark; key: string; cast: number; t: number; T: number; /** the how manieth of its cast sent it (the drawing) */ n: number; /** 星火's (BACKLOG 269): it only goes on, setting nothing off; so many layers of 减速 */ calm?: number }
 /** Hot steam on the floor, `t` s old, `n` of its ticks dealt. */
 export interface Cloud { x: number; y: number; r: number; ry: number; t: number; n: number; time: number; /** 三色 3 件: so much harder */ k: number }
 /** A reaction gone off (the drawing). */
@@ -126,9 +127,9 @@ function about(x: number, y: number, r: number, ry: number, skip?: Mon): Mon[] {
 /** One goes off. */
 function goOff(h: Hero, C: ReactCore, d: Due): void {
   const m = d.m, k = OF(d.trig, d.other), c = castOf(d.cast); if (!d.dead && !m.dead && !marked(m, d.other)) { c.done.delete(m); return; } // another cast has used it up while this one waited its turn
-  const n = ++c.n, big = rangeK(d.key) * reactWide(), ck = chainK(n), name = TXT.react[k]; branchTally.reacts[k]++; if (n === 2) branchTally.chains++;
+  const n = ++c.n, big = rangeK(d.key) * reactWide(), ck = chainK(n), name = TXT.react[k]; branchTally.reacts[k]++; boonReact(k); if (n === 2) branchTally.chains++;
   if (!m.dead) { // both marks are used up; what the fire had left is paid at once
-    for (const q of [d.trig, d.other]) { if (q === 'fire') settleBurn(m); else if (q === 'ice') { delFx(m, 'slow'); delFx(m, 'freeze'); } else delFx(m, 'shock'); }
+    for (const q of d.trig === 'fire' ? [d.other, d.trig] : [d.trig, d.other]) /* fire last: whoever falls to it has nothing left to hand on (星火) */ { if (q === 'fire') settleBurn(m); else if (q === 'ice') { delFx(m, 'slow'); delFx(m, 'freeze'); } else delFx(m, 'shock'); }
   }
   const x = m.dead ? d.x : m.x, y = m.dead ? d.y : m.y, still = n > 1 ? { stop: 0 } : {}; // one hit-stop a cast, not one for each of the row
   const hit = (e: Mon, s: Parameters<typeof hitTarget>[2]): void => { striking(() => hitTarget(h, e, s, x, name, d.cast)); };
@@ -147,12 +148,22 @@ function goOff(h: Hero, C: ReactCore, d: Due): void {
   for (const e of about(x, y, reach, reach * C.yScale, m)) if (!c.sent.has(e) && !inert(e.kind)) { c.sent.add(e); S.hops.push({ m: e, x, y, z: m.h * 0.5, mark: d.trig, key: d.key, cast: d.cast, n, t: 0, T: w * (0.6 + 0.8 * Math.min(1, Math.abs(e.x - x) / reach)) }); }
 }
 
+/** 星火 (BACKLOG 269): each mark on `m`, who falls, goes on to everybody within `r` px, 减速 in `slow` layers. False: none on it, or nobody there. */
+export function handOn(m: Mon, r: number, slow: number): boolean {
+  const C = reactCore(); if (!C || inert(m.kind)) return false; let any = false;
+  for (const mark of marksOn(m)) {
+    const f = m.fx!, key = (mark === 'ice' ? f.slow ?? f.freeze : f[PUT[mark]])!.src;
+    for (const e of about(m.x, m.y, r, r * C.yScale, m)) if (!inert(e.kind) && !S.hops.some((q) => q.calm && q.m === e && q.mark === mark)) { any = true; S.hops.push({ m: e, x: m.x, y: m.y, z: m.z + m.h * 0.5, mark, key, cast: -1, n: 1, t: 0, T: C.hop, calm: slow }); }
+  }
+  return any;
+}
+
 const keep = (m: typeof game.focus): void => { if (m && !m.dead) game.focus = m; };
 /** Each step (game time; logic/hero.ts): marks arrive, a few reactions go off, the steam burns. */
 export function reactTick(h: Hero, dt: number): void {
   const C = reactCore(); if (!C) return;
   for (const p of S.pops) p.t += dt; if (S.pops.length) S.pops = S.pops.filter((p) => p.t < POP);
-  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; if (statusOf(q.m) === 'inv') continue; put(q.m, q.mark, q.key, false); queue(q.m, q.mark, q.key, q.cast, false); }
+  for (const q of S.hops) { q.t += dt; if (q.t < q.T || q.m.dead || q.m.remove) continue; if (statusOf(q.m) === 'inv') continue; put(q.m, q.mark, q.key, false); if (q.calm) { if (q.mark === 'ice') for (let i = 1; i < q.calm; i++) put(q.m, 'ice', q.key, false); } else queue(q.m, q.mark, q.key, q.cast, false); }
   if (S.hops.length) S.hops = S.hops.filter((q) => q.t < q.T && !q.m.dead && !q.m.remove);
   const seen = game.focus; // the HP bar stays with whom the hero fights
   for (const d of S.due.splice(0, C.each)) if (!d.m.remove || d.dead) goOff(h, C, d);

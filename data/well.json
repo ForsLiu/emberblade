@@ -45,9 +45,9 @@
       "cannon": ["embers", "backfire", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "clock":  ["tighten", "spareParts", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "pistol": ["topUp", "partingShot", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "element": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "summon":  ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "chrono":  ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "element": ["starfire", "applause", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "summon":  ["homing", "tremor", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "chrono":  ["oldDebt", "early", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,
@@ -71,6 +71,12 @@
     "spareParts": { "name": "备件", "branch": "clock", "on": "scrap", "glyph": "cog", "life": 8, "near": 24, "time": 1, "hop": 0.4, "out": 40 },
     "tighten":    { "name": "拧紧", "branch": "clock", "need": "rally", "on": "wind", "glyph": "key", "mult": 0.8, "every": 2 },
     "topUp":      { "name": "满膛", "branch": "pistol", "need": "ammo", "on": "ammo", "glyph": "six", "every": 6, "mult": 0.6, "slant": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 44, "knock": 10, "stun": 0.2 },
-    "partingShot":{ "name": "回马枪", "branch": "pistol", "on": "back", "glyph": "backArrow", "n": 3, "at": 0.08, "gap": 0.06, "mult": 0.8, "speed": 620, "range": 230, "depth": 14, "top": 60, "knock": 25, "stun": 0.28 }
+    "partingShot":{ "name": "回马枪", "branch": "pistol", "on": "back", "glyph": "backArrow", "n": 3, "at": 0.08, "gap": 0.06, "mult": 0.8, "speed": 620, "range": 230, "depth": 14, "top": 60, "knock": 25, "stun": 0.28 },
+    "starfire":   { "name": "星火", "branch": "element", "on": "markedKill", "glyph": "sparks", "r": 90, "slow": 2 },
+    "applause":   { "name": "满堂彩", "branch": "element", "need": "strike", "on": "reactions", "glyph": "rounds", "r": 90, "mult": 5.0, "lift": 160, "stun": 0.5 },
+    "tremor":     { "name": "余颤", "branch": "summon", "need": "trade", "on": "trade", "glyph": "wave", "time": 1.5, "wide": 2, "up": 0.6 },
+    "homing":     { "name": "归巢", "branch": "summon", "on": "giveWay", "glyph": "nest", "r": 46, "mult": 2.4, "lift": 120, "stun": 0.4, "far": 360, "speed": 460, "wind": 0.14 },
+    "early":      { "name": "早到", "branch": "chrono", "on": "fullCrystal", "glyph": "pair", "after": 0.4 },
+    "oldDebt":    { "name": "旧账", "branch": "chrono", "need": "halt", "on": "settleKill", "glyph": "slip", "r": 160, "fly": 0.35, "knock": 60, "stun": 0.4 }
   }
 }

@@ -16,6 +16,7 @@ import { foe, lastStruck, striking } from './machines';
 import { spiritFalls, spiritsAgain, spiritsOut, type Spirit } from './spirits';
 import { netNow, netWays } from './resonate';
 import { stagRuns } from './stag';
+import { boonTraded, tremorHard, tremorWide } from './boonMage';
 import { dragTick, holdOf, lampSwept, lineK, oneBig, snags, summonGearLeaves, upEach } from './summonGear';
 import { branchTally, fighting } from './stats';
 import type { BondCore, HitSpec, MoveSpec } from './data';
@@ -67,7 +68,7 @@ export interface Line { kind: string; on: End[]; ways: [End, End][]; loose: [End
 export const NET = 'net';
 export function linesNow(): Line[] {
   const C = bondCore(), h = W.hero; if (!C || !h || h.dead) return []; const all = bonded(); if (!all.length) return [];
-  const lit = game.atime - lastStruck().at <= W.D.moves.mage.spirits.active || !!stagRuns(h) /* 星灵 (BACKLOG 264) */, far = (q: Pt): number => Math.hypot(q.x - h.x, q.y - h.y), big = oneBig()?.half ?? 0, wide = (n: number, l: readonly Spirit[]): number => (C.half + (n - 1) * C.more + (l.some((q) => q.n > 1) ? big : 0)) * lineK(), cut = game.atime < S.snap.until - 1e-9, N = netNow();
+  const lit = game.atime - lastStruck().at <= W.D.moves.mage.spirits.active || !!stagRuns(h) /* 星灵 (BACKLOG 264) */, far = (q: Pt): number => Math.hypot(q.x - h.x, q.y - h.y), big = oneBig()?.half ?? 0, wide = (n: number, l: readonly Spirit[]): number => (C.half + (n - 1) * C.more + (l.some((q) => q.n > 1) ? big : 0)) * lineK() * tremorWide() /* 余颤 (BACKLOG 269) */, cut = game.atime < S.snap.until - 1e-9, N = netNow();
   if (N) { // 共鸣核心: a piece too long is slack by itself; as wide and as strong as the kind there are most of
     const each = new Map<string, number>(), ways: [End, End][] = [], loose: [End, End][] = []; let len = 0; for (const q of all) each.set(q.src, (each.get(q.src) ?? 0) + q.n);
     for (const w of netWays(h, all, N.near)) { const l = Math.hypot(w[1].x - w[0].x, w[1].y - w[0].y); len += l; (l > C.far ? loose : ways).push(w); }
@@ -110,7 +111,7 @@ export function bondTick(h: Hero, dt: number): void {
         }
       }
       if (!on) continue; next.set(m, game.atime + C.every); const kb = m.kb;
-      striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * L.kinds * C.sweep * (ride?.net ?? 1) } : { ...C.hit, mult: C.hit.mult! * L.kinds, light: true }, h.x, name, h.cast))); m.kb = kb;
+      striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * L.kinds * C.sweep * (ride?.net ?? 1) * tremorHard() } : { ...C.hit, mult: C.hit.mult! * L.kinds * tremorHard(), light: true }, h.x, name, h.cast))); m.kb = kb;
       branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { if (L.kind === NET) blade(...by); else for (const q of L.on.slice(1, L.on.indexOf(by[1]) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; snags(m, ...by); /* 音叉 3 件 (BACKLOG 267) */ burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
     }
   }
@@ -141,7 +142,7 @@ export function tradeMove(e: Hero, d: MoveSpec, t: number): void {
   if (T.done || !T.q) return; e.vx = 0; e.vy = 0;
   const u = clamp((t - K.from) / (K.t - K.from), 0, 1); e.x = T.x0 + (T.x1 - T.x0) * u; e.y = T.y0 + (T.y1 - T.y0) * u; if (t < K.t) return;
   const q = T.q, a = { x: T.x0, y: T.y0 }, b = { x: T.x1, y: T.y1 }, half = K.half * bigOf(e), ys = W.D.branches.summon.core!.bond!.yScale, key = e.mkey ?? 'other', on = (m: Pt & { w: number }): boolean => off(a, b, m, ys).d <= half + m.w / 2;
-  Object.assign(q, { ...a, rest: false, prints: [] }); spiritFalls(q, e.cast); T.done = true; T.at = game.atime; branchTally.trades++; S.was = new WeakMap();
+  Object.assign(q, { ...a, rest: false, prints: [] }); spiritFalls(q, e.cast); T.done = true; T.at = game.atime; branchTally.trades++; boonTraded(); S.was = new WeakMap();
   dbgPush(Math.min(a.x, b.x) - half, Math.max(a.x, b.x) + half, (a.y + b.y) / 2, Math.abs(a.y - b.y) / 2 + half * ys, 0, K.top, 0, 0.12);
   const net = netNow() ? linesNow() : [], taut = (o: Pt & { w: number }): boolean => on(o) || linesOver(o, 1, net) > 0; T.net = net.flatMap((L) => L.ways.map((w) => w.map((o) => ({ x: o.x, y: o.y })))); // 共鸣核心: the whole net, as they stand now
   const met = W.ents.filter((o) => !o.dead && !o.remove && o.state !== 'spawn' && strikable(o) && o.z < K.top && taut(o)); if (met.some((o) => on(o) && (o.x - a.x) * (o.x - b.x) < 0)) e.face = a.x > b.x ? 1 : -1; // he comes out facing whom he went through (BACKLOG 258)
