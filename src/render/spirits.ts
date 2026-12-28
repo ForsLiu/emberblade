@@ -9,7 +9,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { netNow } from '../logic/resonate';
 import { stepBack } from './clearView';
-import { figure, INK_LINE, tone, WARM_LINE, type Frame, type Ramp } from './figure';
+import { figure, INK_LINE, ready, tone, WARM_LINE, type Frame, type Ramp } from './figure';
 import { ell, g, px } from './gfx';
 import { FAINT, solidity } from './summons';
 
@@ -23,6 +23,7 @@ const BIG: Frame = { w: 80, h: 84, ox: 40, oy: 72 };
 const CORN = '#e6d98a', CORN_LT = '#fff3b8', CORN_DK = '#a8915a', INDIGO = '#2b2f63', STONE: Ramp = ['#a9a5b0', '#7c7885', '#504c5c'], MOSS = '#5f7f4a', LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8';
 /** Room for a big one of three (立约人 5 件, BACKLOG 267), a 石魔像's fists over its head too. */
 const HUGE: Frame = { w: 136, h: 142, ox: 68, oy: 120 };
+for (const f of [FRAME, BIG, HUGE]) ready(f); // no canvas is made in the middle of a fight (BACKLOG 272)
 /** How many times as large a big one is painted. */
 const bigK = (q: Spirit): number => (q.n > 1 ? oneBig()?.big ?? 1.6 : 1);
 export const spiritSize = (q: Spirit): readonly [number, number] => { const [w, h] = SIZE[q.M.kind], k = bigK(q); return k === 1 ? SIZE[q.M.kind] : [w * k, h * k]; };

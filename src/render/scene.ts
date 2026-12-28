@@ -10,7 +10,7 @@ import { drawCloud, drawFireRain, drawRainFloor, drawWallRows } from './weather'
 import { drawBonds } from './bondFx';
 import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
 import { drawReactFloor, drawReacts, FIERY, inBlaze } from './reactFx';
-import { spotOnWhite } from './bossFigure';
+import { struckWhite } from './bossFigure';
 import { drawGearFloor, drawGearFx } from './elementGear';
 import { drawDragTracks } from './summonGear';
 import { drawUndoPrints } from './chronoGear';
@@ -131,8 +131,8 @@ function drawEnt(e: Actor, cam: number): void {
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
-  stilled(e, () => draw(sx, sy)); if (pulled) g.restore();
-  setTint(null); g.globalAlpha = 1; if (e.kind === 'boss' && e.flash > 0.06 && !e.dead && !e.ghost) spotOnWhite(e, sx, sy); if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
+  stilled(e, () => (e.kind === 'boss' && e.flash > 0.06 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy))); if (pulled) g.restore();
+  setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }

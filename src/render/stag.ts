@@ -11,7 +11,7 @@ const STAR = '#fff6d8', GOLD = '#ffd36b', PALE = '#ffe9b0', DEEP = '#3a4478', DU
 const SEAT = 29, SUNK = 92, DOWN = 0.14, GONE = 0.35;
 /** The sheet it is painted on; its feet there. */
 const SW = 170, SH = 130, FX = 76, FY = 118;
-let sheet: CanvasRenderingContext2D | null = null;
+const sheet = frameCtx(Object.assign(document.createElement('canvas'), { width: SW, height: SH }), false);
 const smooth = (q: number): number => q * q * (3 - 2 * q), mix = (a: number, b: number, q: number): number => a + (b - a) * q;
 
 /** How it stands now: `rise` 0 to 1 out of the floor, `gone` 0 to 1 to dust, `leg` round its stride, `go` how hard it runs, `bob`; the head, `nod`: 1 right down, -1 thrown up. */
@@ -74,7 +74,7 @@ function front(c: CanvasRenderingContext2D, l: Look): void {
 }
 /** `over` false: the body, before the hero is drawn; true: neck, head and antlers, after. */
 export function drawStag(cam: number, over: boolean): void {
-  const l = look(); if (!l) return; const x = Math.round(l.x - cam), y = Math.round(l.y), c = (sheet ??= frameCtx(Object.assign(document.createElement('canvas'), { width: SW, height: SH }), false));
+  const l = look(); if (!l) return; const x = Math.round(l.x - cam), y = Math.round(l.y), c = sheet;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH); c.save(); c.beginPath(); c.rect(0, 0, SW, FY + 1); c.clip(); c.translate(FX, FY + Math.round((1 - l.rise) * SUNK)); if (over) front(c, l); else body(c, l); c.restore();
   if (l.gone) { const from = SW * l.gone; c.clearRect(0, 0, from, SH); for (let i = 0; i < 60; i++) c.clearRect(from + (i * 37) % 34, (i * 53) % SH, 3, 5); } // from the tail on, ragged
   const a = g.globalAlpha; g.save(); g.translate(x, y); if (!over) { g.globalAlpha = a * 0.3 * l.rise * (1 - l.gone); g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(0, 0, 34, 6, 0, 0, Math.PI * 2); g.fill(); }
