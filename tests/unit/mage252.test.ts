@@ -22,6 +22,7 @@ import { overrideRandom } from '../../src/logic/rng';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { statusInfo } from '../../src/logic/statusInfo';
 import { runStats } from '../../src/logic/stats';
+import { REACT_NUM, timesOf } from '../../src/logic/numMerge';
 import { upgrade } from '../../src/logic/saveVersion';
 import type { BoltProj, Mon } from '../../src/logic/types';
 
@@ -73,6 +74,11 @@ describe('元素反应', () => {
   it('过载: a blast on everybody within 64 px, up into the air, a 重击: it breaks a boss\'s wind-up', () => {
     const m = foe(100), by = foe(140), out = foe(190); afflict(m, 'burn', 'fireball'); blow(m, 'strike', 900, 'shock'); steps(1); for (const e of [m, by]) { expect(e.state).toBe('air'); expect(e.maxHp - e.hp).toBeGreaterThanOrEqual(plainDmg(2.2, 'mag', 0)); } expect(out.hp).toBe(out.maxHp); expect(b().reacts.overload).toBe(1);
     const boss = foe(300, 0, 'boss'); boss.foe = { act: true } as Mon['foe']; afflict(boss, 'shock', 'strike'); go(boss, 'wind'); boss.mv = 'sweep'; boss.brkCd = 0; blow(boss, 'fireball', 901, 'burn'); expect(boss.state).toBe('wind'); until(() => boss.state !== 'wind', 0.3); expect(boss.state).toBe('interrupted');
+  });
+  it('a row of 过载 going off about one another: one number of the reactions over each, all it took of them (BACKLOG 271)', () => {
+    const row = [100, 130, 160, 190].map((d) => foe(d)); for (const m of row) afflict(m, 'burn', 'fireball'); steps(30); W.nums = []; const name = '过载', was = dealt(name);
+    blow(row[0], 'strike', 900, 'shock'); until(() => b().reacts.overload === 4, 1); steps(1); const l = W.nums.filter((n) => n.src === REACT_NUM);
+    expect(new Set(l.map((n) => n.ref))).toEqual(new Set(row)); expect(l).toHaveLength(4); expect(Math.max(...l.map((n) => n.n!))).toBeGreaterThan(1); expect(l.every((n) => timesOf(n) === 0)).toBe(true); expect(l.reduce((s, n) => s + Number(n.v), 0)).toBe(dealt(name) - was);
   });
   it('a boss reacts as well: never frozen, its last four layers of 减速 stay on; for anybody else the fifth still clears them', () => {
     const boss = foe(100, 0, 'boss'); for (let i = 0; i < 7; i++) afflict(boss, 'slow', 'icicle'); expect(has(boss, 'freeze')).toBe(false); expect(slowLayers(boss)).toBe(4); blow(boss, 'strike', 900, 'shock'); steps(1); expect(b().reacts.shatter).toBe(1);

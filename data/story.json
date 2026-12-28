@@ -256,6 +256,7 @@
     "start": 60,
     "post": 58,
     "near": 110,
+    "own": { "luen": [110, 175], "cyrus": [70, 70] },
     "cd": 0.25,
     "hp": 0.45,
     "back": 70,
@@ -303,6 +304,7 @@
     "away": { "mag": "cyrus" }
   },
   "talk": {
+    "again": { "every": 3, "keys": ["talk.brunoLeft", "talk.tillyLeft", "talk.lyraLeft", "talk.amyLeft"] },
     "order": ["talk.moreEnd", "talk.pipCyrus", "talk.brunoLeft", "talk.tillyLeft", "talk.lyraLeft", "talk.amyLeft", "talk.king", "talk.kingLit", "talk.falls", "talk.breaks", "talk.cage", "talk.cageLeft", "talk.invite"],
     "falls": 10, "breaks": 30, "hold": 2
   },

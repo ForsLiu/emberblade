@@ -4,6 +4,7 @@ import { pityLine } from '../logic/pity';
 import { DIFF_IDS, type DiffId } from '../logic/data';
 import { installChange, showChange } from './change';
 import { game, W, save, writeSave, type Backdrop } from '../logic/state';
+import { hushAll } from '../logic/bubbles';
 import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
 import { installRoster, rosterAct, showRoster } from './roster';
 import { clearWorld } from '../logic/title';
@@ -100,7 +101,7 @@ export function toTown(): void {
   settleChoice(); // 天洞 left before the last blow (BACKLOG 166b)
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
-  endLake(); endYard();
+  endLake(); endYard(); hushAll();
   save.started = true; arriveTown(save); writeSave();
   $('townName').textContent = TXT.townName;
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here

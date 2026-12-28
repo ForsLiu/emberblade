@@ -53,7 +53,7 @@ test('cannon: fired until it overheats, the bar says how long it is locked, and 
   const errors = collectErrors(page); await dojo(page, 'gunner', 'cannon'); await page.evaluate(() => { window.__game.heat(95); });
   await pressSkill(page, 'bigShot', false); await expect.poll(() => page.evaluate(() => window.__game.state().heat.lock)).toBeGreaterThan(0);
   await over(page, 'heat', ['过热了：重火器锁住，还剩', '锁住时，热量不加伤害。'], 'cannon-locked');
-  await expect(tip(page)).toContainText('满了是 100：伤害 +0%'); expect(errors).toEqual([]); // the box follows it
+  await expect(tip(page)).toContainText('热量 0，满了是 100。'); expect(errors).toEqual([]); // the box follows it
 });
 
 test('down the well, each 残光 taken says what it does', async ({ page }) => {

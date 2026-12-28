@@ -109,7 +109,7 @@ describe('the numbers are the fight\'s', () => {
   it('过热: the heat and its bonus; locked, the seconds left', () => {
     ON.heat(); const a = statusInfo({ id: 'heat' })!.lines[0].text; expect(a).toContain('60'); expect(a).toContain(pct(heatUp())); expect(heatUp()).toBeCloseTo(0.24);
     setHeat(99.9); cast('bigShot'); expect(heatNow()!.lock).toBeGreaterThan(0); expect(heatLocks('bigShot')).toBe(true);
-    expect(statusInfo({ id: 'heat' })!.lines[0].text).toContain(`${Math.ceil(heatNow()!.lock)} 秒`); expect(heatUp()).toBe(0); expect(text('heat')).toContain(`${lockSecs()} 秒`);
+    expect(statusInfo({ id: 'heat' })!.lines[0].text).toContain(`还剩 ${Number((Math.ceil(heatNow()!.lock * 10 - 1e-6) / 10).toFixed(1))} 秒`); expect(heatUp()).toBe(0); expect(text('heat')).toContain(`${lockSecs()} 秒`);
   });
   it('弹巢, 机械: what is left, how many', () => {
     ON.mag(); expect(text('mag')).toContain(String(magNow()!.n));

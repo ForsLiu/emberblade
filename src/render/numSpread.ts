@@ -1,6 +1,7 @@
 // Numbers of one moment do not run into one another (BACKLOG 249b, docs/ART.md 画面让路 5: two of four digits read as 897767):
 // one that comes up less than a digit beside another, on the same line, stands a step higher. Only where it is drawn.
 import { dbg, W } from '../logic/state';
+import { timesOf } from '../logic/numMerge';
 import type { Num, NumKind } from '../logic/types';
 import { numLookOf, numRise } from './numLook';
 
@@ -18,7 +19,7 @@ const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poi
 /** Where a number stands: its middle, its half width with what it keeps free, its size (logical px). */
 export interface Stand { x: number; y: number; half: number; size: number }
 export function standOf(n: Num): Stand {
-  const L = numLookOf(n), times = (n.n ?? 1) > 1 ? `×${n.n}` : '', w = n.v.length * L.size * DIGIT, more = times.length * L.size * 0.75 * DIGIT, side = n.v.length >= LONG ? SIDE : 0;
+  const L = numLookOf(n), times = timesOf(n) ? `×${n.n}` : '', w = n.v.length * L.size * DIGIT, more = times.length * L.size * 0.75 * DIGIT, side = n.v.length >= LONG ? SIDE : 0;
   return { x: n.x + (L.dx ?? 0) + more / 2, y: n.y - n.z - 8 - numRise(n), half: (w + more) / 2 + side, size: L.size };
 }
 /** The two would be read as one: the same line, less than a digit between them. */

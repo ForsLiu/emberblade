@@ -12,6 +12,7 @@ import { IVORY } from './thunderFx';
 import type { Ailment } from '../logic/data';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
+import { flush, rect } from './batch';
 
 import { AIL_COL } from './numLook';
 export { AIL_COL };
@@ -32,7 +33,7 @@ const ICONS: Record<Icon, string[]> = {
   burn: ['..#..', '.##..', '.###.', '#####', '.###.'],
   poison: ['..##.', '..##.', '#....', '##.#.', '##...'],
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
-  shock: ['#.#.#', '.###.', '#####', '.###.', '#.#.#'], // 感电 (BACKLOG 252): a round burr, eight short spikes
+  shock: ['.#..#', '..##.', '.###.', '.##..', '#..#.'], // 感电 (BACKLOG 252; 271: slanted, or it read as 冰冻's snowflake): a spark on the skew
 };
 
 /** 3×5 digits for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
@@ -95,18 +96,32 @@ function bristle(e: Mon, sx: number, sy: number, t: number): void {
   for (const s of [-1, 1]) for (const u of [0.35, 0.65]) for (let k = 0; k < l; k++) px(sx + s * (w + k), sy - h * u - (k >> 1), 1, 1, lit ? '#f6f2c4' : AIL_COL.shock);
 }
 
+/** 灼烧 (BACKLOG 271: sparks of one pixel were lost on anybody orange or dark): little flames lick up the body, a light heart in each, deep night blue behind them. */
+function flames(e: Mon, sx: number, sy: number, t: number): void {
+  const n = Math.max(4, Math.min(8, Math.round(e.w / 6)));
+  const lick = (i: number, p: number): void => {
+    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = p < 0.6 ? 4 : 2;
+    rect(ICON_EDGE, x - 2, y - h, 5, h + 2); rect(AIL_COL.burn, x - 1, y - h + 1, 3, h); rect(AIL_COL.burn, x, y - h - 1, 1, 2); if (h > 2) rect('#ffb884', x, y - 1, 1, 2);
+  };
+  const at = Array.from({ length: n }, (_, i) => (t * 1.1 + hash(i, 4)) % 1);
+  // the whole ones in one go, then those going out at one depth: a fill a colour, not four a flame (the canvas budget, draw188)
+  at.forEach((p, i) => { if (p < 0.7) lick(i, p); }); flush(g);
+  g.globalAlpha = 0.5; at.forEach((p, i) => { if (p >= 0.7) lick(i, p); }); flush(g);
+  g.globalAlpha = 1;
+}
 function motes(e: Mon, sx: number, sy: number, t: number): void {
   const fx = e.fx ?? {};
   const kinds: [Ailment, number][] = [['bleed', 1], ['burn', -1], ['poison', -1], ['break', 1]];
   for (const [k, dir] of kinds) {
     if (!fx[k]) continue;
+    if (k === 'burn') { flames(e, sx, sy, t); continue; }
     for (let i = 0; i < 5; i++) {
-      const p = (t * (k === 'burn' ? 1.4 : 0.9) + hash(i, k.length)) % 1, x = sx + (hash(i, 7 + k.length) - 0.5) * e.w;
+      const p = (t * 0.9 + hash(i, k.length)) % 1, x = sx + (hash(i, 7 + k.length) - 0.5) * e.w;
       const base = dir > 0 ? sy - e.h * 0.7 : sy - e.h * 0.2, y = base + dir * p * e.h * 0.6;
       g.globalAlpha = 1 - p;
       if (k === 'poison') { px(x - 1, y - 1, 3, 3, ICON_EDGE); px(x, y, 1, 1, AIL_COL.poison); px(x - 1, y, 1, 1, AIL_COL.poison); }
       else if (k === 'break') px(x, y, 2, 1, AIL_COL.break);
-      else px(x, y, k === 'burn' ? 1 : 2, 2, AIL_COL[k]);
+      else px(x, y, 2, 2, AIL_COL[k]);
     }
   }
   g.globalAlpha = 1;

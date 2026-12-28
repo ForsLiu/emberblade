@@ -62,7 +62,7 @@ export const needsTraining = (s: Save = save): boolean => !s.branch && !!masters
 /** Index into `dungeons` whose first clear 拜师 needs (黄铜大厅). */
 export const pickAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().pick.after);
 /** 黄铜大厅 has been cleared and no master picked: 玛格 says 拜师 is next (`town.pick` at the level, `town.lv` below it). */
-export const pickWaits = (s: Save = save): boolean => !s.branch && !!mastersOf(s.cls) && pickAfter() >= 0 && s.cleared > pickAfter();
+export const pickWaits = (s: Save = save): boolean => !(s === save && game.train?.near ? game.train.real : s.branch) /* one being tried is not one's own (BACKLOG 271) */ && !!mastersOf(s.cls) && pickAfter() >= 0 && s.cleared > pickAfter();
 /** 拜师 can happen now (SPEC M3.6 5.): no branch yet, 黄铜大厅 cleared and level `pick.lv` reached. */
 export const canPick = (s: Save = save): boolean => pickWaits(s) && s.lv >= trainData().pick.lv;
 
@@ -101,10 +101,10 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
 
 const masterEnt = (who: string): Mon | undefined => W.ents.find((e) => e.prop?.kind === 'master' && e.prop.who === who && !e.remove);
 
-/** The master the hero is near (within `near` px along the room, the nearest one), or null. */
-export function nearMaster(x: number): string | null {
-  const T = trainData(); let best: string | null = null, d = T.near;
-  for (const [who, [mx]] of Object.entries(myMasters()?.at ?? {})) { const dx = Math.abs(x - mx); if (dx <= d) { d = dx; best = who; } }
+/** The master the hero is near (within `near` px along the room or their own range, the nearest one), or null; `cur`, being tried, is let go only past their second number (BACKLOG 271). */
+export function nearMaster(x: number, cur: string | null = null): string | null {
+  const T = trainData(); let best: string | null = null, d = Infinity;
+  for (const [who, [mx]] of Object.entries(myMasters()?.at ?? {})) { const dx = Math.abs(x - mx), [on, off] = T.own[who] ?? [T.near, T.near]; if (dx <= (who === cur ? off : on) && dx <= d) { d = dx; best = who; } }
   return best;
 }
 
@@ -163,7 +163,7 @@ export function updateTrain(dt = 0): void {
   for (const e of W.ents) if (e.prop?.kind === 'master') e.face = h.x >= e.x ? 1 : -1;
   // a move in progress keeps the branch it was cast with (拔刀术 dashes up to 200 px, its cut comes after; 饮血突进 too)
   // once a master is picked the hero has their own branch: nobody else's skills to try
-  const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
+  const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x, r.near);
   if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); } else if (who) watch(r, who, dt);
   if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
   if (r.real || !canPick()) {

@@ -740,6 +740,8 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 #skillTip.wide{max-width:min(560px,calc(100vw - 12px))}
 #skillTip .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(176,141,87,.4);font-size:12px;line-height:1.35}
 #skillTip.wide.three{max-width:min(780px,calc(100vw - 12px))}#skillTip.three .opts{grid-template-columns:repeat(3,minmax(0,1fr))} /* 换弹's five: three across, or a full set of gear runs off a 720 px screen */
+#skillTip.cols{max-width:min(560px,var(--half))}#skillTip.cols .ls{column-count:2;column-gap:16px}#skillTip.cols p{break-inside:avoid} /* a long one in the fight, clear of the boss's HP bar (BACKLOG 271) */
+#skillTip.tight{line-height:1.2}#skillTip.tight .opts{line-height:1.15;gap:4px 16px;margin-top:4px}
 #skillTip .head{color:#ffd9a0;font-size:13px;font-weight:700}
 #skillTip .mp{color:#8ab4ff}
 #skillTip .hp{color:#ff5a5a}

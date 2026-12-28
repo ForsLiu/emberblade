@@ -5,7 +5,7 @@
 // (cooldowns, reach) never light a cell. Pure logic: the drawing is render/gearHud.ts.
 import { W, game, save } from './state';
 import { wornGear } from './heroStats';
-import { epicNow, setCounts, setOn, tierOf } from './sets';
+import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
 import { fill, TXT } from './text';
 import { SET_TIERS } from './data';
 
@@ -18,6 +18,8 @@ export interface GearCell {
   tiers: number[]; lit: number[];
   /** Another branch's own, of a higher level or otherwise not working: the whole cell dimmed. */
   dim: boolean;
+  /** Why it does not work: another branch's own, or the level it takes (BACKLOG 271). */
+  why?: { branch: string } | { lv: number };
   /** The set's mark colour (`ring`: an accessory set's hollow mark). */
   mark?: string; ring?: boolean;
   /** Game time (game.atime) of its last going off, -1 if not this run; `flashAt` of its last flash (at most one per view.chipGap s). */
@@ -37,6 +39,13 @@ function wornOf(): Record<string, number> {
   return out;
 }
 
+/** Why pieces `ids` do not work, `need` of them being enough: the branch they are for, else the level at which that many count. */
+function whyOff(ids: number[], need: number): GearCell['why'] {
+  const l = ids.map((i) => W.D.equipment[i]), own = l.filter((q) => ownPiece(q)), other = l.find((q) => !ownPiece(q) && q.branch);
+  if (own.length < need && other) return { branch: W.D.branches[other.branch!]?.name ?? '' };
+  return { lv: own.map((q) => q.lv).sort((a, b) => a - b)[need - 1] ?? 0 };
+}
+
 /** The gear row, left to right: the armor set, the accessory set, the 史诗 weapon (each only when there is one). */
 export function gearCells(): GearCell[] {
   const worn = wornOf(), counts = setCounts(), out: GearCell[] = [];
@@ -49,10 +58,10 @@ export function gearCells(): GearCell[] {
     }
     if (!best) continue;
     const s = W.D.sets[best], n = counts[best] ?? 0, on = tierOf(best, n), tiers = [...SET_TIERS[kind]];
-    out.push({ id: best, kind, name: s.name, n, total: tiers.at(-1) ?? 0, tiers, lit: tiers.filter((t) => t <= on), dim: on === 0, mark: s.mark, ...(kind === 'acc' ? { ring: true } : {}), at: fx.at.get(best) ?? -1, flashAt: fx.flashAt.get(best) ?? -1 });
+    out.push({ id: best, kind, name: s.name, n, total: tiers.at(-1) ?? 0, tiers, lit: tiers.filter((t) => t <= on), dim: on === 0, ...(on ? {} : { why: whyOff(wornGear().filter((g) => W.D.equipment[g.id]?.set === best).map((g) => g.id), tiers[0]) }), mark: s.mark, ...(kind === 'acc' ? { ring: true } : {}), at: fx.at.get(best) ?? -1, flashAt: fx.flashAt.get(best) ?? -1 });
   }
   const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id];
-  if (q && q.slot === 'weapon' && q.tier === 4) out.push({ id: 'epic', kind: 'epic', name: q.name, n: 0, total: 0, tiers: [], lit: [], dim: !epicNow(), at: fx.at.get('epic') ?? -1, flashAt: fx.flashAt.get('epic') ?? -1 });
+  if (q && q.slot === 'weapon' && q.tier === 4) out.push({ id: 'epic', kind: 'epic', name: q.name, n: 0, total: 0, tiers: [], lit: [], dim: !epicNow(), ...(epicNow() ? {} : { why: whyOff([b.id], 1) }), at: fx.at.get('epic') ?? -1, flashAt: fx.flashAt.get('epic') ?? -1 });
   return out;
 }
 
