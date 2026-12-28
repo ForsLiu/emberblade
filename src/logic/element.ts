@@ -2,7 +2,7 @@
 // out (logic/projectiles.ts steps them); 雷击 (BACKLOG 252), which is there at once. What their marks do: logic/reaction.ts. Numbers: `ball`, `darts`
 // and `strike` in data/skills.json.
 import { game, sfx, W } from './state';
-import { ROOM } from './consts';
+import { inert, ROOM } from './consts';
 import { clamp, rnd } from './util';
 import { burst, dbgPush, dust, shake } from './fx';
 import { dye } from './reaction';
@@ -53,9 +53,9 @@ function strikeDown(e: Hero, K: StrikeSpec): void {
 }
 
 /** Those `p` touches between `x0` (where it was) and where it is now, within `r` px, `depth` px off its row, lower than `top`: the nearest to where it was first. */
-function met(p: { x: number; y: number }, x0: number, r: number, depth: number, top: number): Mon[] {
+function met(p: { x: number; y: number; past?: true }, x0: number, r: number, depth: number, top: number): Mon[] {
   const lo = Math.min(x0, p.x) - r, hi = Math.max(x0, p.x) + r; dbgPush(lo, hi, p.y, depth, 0, top, 0, 0.04);
-  return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && m.x + m.w / 2 >= lo && m.x - m.w / 2 <= hi && Math.abs(m.y - p.y) < depth && m.z < top).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
+  return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && !(p.past && inert(m.kind)) && m.x + m.w / 2 >= lo && m.x - m.w / 2 <= hi && Math.abs(m.y - p.y) < depth && m.z < top).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
 }
 const spent = (p: BallProj | DartProj, range: number): boolean => Math.abs(p.x - p.x0) >= range * p.big || p.x < 4 || p.x > ROOM.w - 4;
 

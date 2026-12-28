@@ -15,7 +15,7 @@ import { bondCore, bondMoved, crowded, tradedWith } from './bond';
 import { comeTogether, netNow } from './resonate';
 import { riding, stagRuns, trailAt } from './stag';
 import { skillSpec } from './branch';
-import { leavesPast, pastDoes, pastK } from './past';
+import { byHim, leavesPast, pastDoes, pastK, pastName } from './past';
 import { corridorNow } from './corridor';
 import { save } from './state';
 import { blowsNow, foe, gap, lastStruck, striking } from './machines';
@@ -27,7 +27,7 @@ import type { Hero, Mon } from './types';
 const GOLD = '#ffd36b', GREEN = '#3fcf6e', FIRE = '#ff8a2a', LAMP = '#ffb347', ICE = '#bcd7ff', BOLT = '#e6d98a', STONE = '#8b8794';
 /** `left`: s it still stays; `next`: s until it may strike again; `t`: s since it was called; `ran`: px it has gone (its legs); `row`: which of those about the hero (looks and place); `rest`: it is where it belongs;
  * `act`: striking at `m`, `t` s into it, `from` where it leapt off, `done`: it has struck; `prints`: where a 冰狼 last trod. */
-export interface Spirit { M: SpiritSpec; src: string; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** on its way out at the end of 共鸣核心 */ parts?: true; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
+export interface Spirit { M: SpiritSpec; src: string; /** a 旧我 called it: its blows are his (时空回廊, BACKLOG 265) */ past?: true; cast: number; x: number; y: number; z: number; face: number; big: number; left: number; t: number; next: number; ran: number; rest: boolean; target: Mon | null; act: { m: Mon; t: number; gone: number; done: boolean; /** its blow × this (共鸣爆发) */ k: number; /** where a 雷鸟 dives from */ from: { x: number; y: number; z: number }; /** px off its row a 冰狼 comes down, so several do not lie on one spot */ off: number } | null; prints: { x: number; y: number; at: number }[]; /** 立约: it stays, and holds some of his MP. */ bound: boolean; /** on its way out at the end of 共鸣核心 */ parts?: true; /** Game time the line up to it last swept somebody. */ swept: number; /** The hero's blows it has dived for (雷鸟); one it still owes. */ blows: number; due: boolean; /** 共鸣爆发 called on it: it strikes at once, × `k`, as soon as somebody is in reach, until then. */ again: { k: number; until: number; /** 共鸣核心's 完美格挡: this one and nobody else, it goes there */ at: Mon | null } | null; /** A 石魔像 that changed places: s it still falls, and whose cast it is. */ fall: { left: number; cast: number } | null }
 
 const S = { all: [] as Spirit[], /** the cast that called the last one */ cast: -1, /** which side of `m` they keep to, and for how long the hero has been on that same side */ side: { m: null as Mon | null, dir: 1, wrong: 0 } };
 /** A new run, 一键复位, another branch or class: none. */
@@ -50,7 +50,7 @@ export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
   const src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
   if (bound) while (crowded(M.hold)) { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) break; leaves(o); S.all = S.all.filter((q) => q !== o); } // no room: the first come gives its place up
   for (let i = 0; i < (bound ? comeTogether(M.kind) : 1); i++) comes(h, M, src, bound, i); // two at a time in 共鸣核心 (BACKLOG 263)
-  if (leavesPast(src)) { const k = pastK(h.cast), stay = corridorNow()?.stay ?? 0, own: SpiritSpec = { ...M, life: Math.min(M.life, stay), hit: { ...M.hit, mult: (M.hit.mult ?? 1) * k } }; pastDoes(h, (q) => comes({ ...h, x: q.x, y: q.y, face: q.face }, own, src, false, 0)); } // 时空回廊 (BACKLOG 265)
+  if (leavesPast(src)) { const k = pastK(h.cast), big = bigOf(h), stay = corridorNow()?.stay ?? 0, own: SpiritSpec = { ...M, life: Math.min(M.life, stay), hit: { ...M.hit, mult: (M.hit.mult ?? 1) * k } }; pastDoes(h, (q) => { comes({ ...h, x: q.x, y: q.y, face: q.face, cast: q.cast }, own, src, false, 0); Object.assign(S.all.at(-1)!, { big, past: true }); }); } // 时空回廊 (BACKLOG 265)
 }
 function comes(h: Hero, M: SpiritSpec, src: string, bound: boolean, i: number): void {
   const x = clamp(h.x + h.face * (M.ahead - i * 6), WALL, ROOM.w - WALL), y = i ? clamp(h.y + (h.y + 16 > ROOM.bot ? -16 : 16), ROOM.top, ROOM.bot) : h.y;
@@ -111,7 +111,7 @@ function reaches(q: Spirit, m: Mon): boolean {
   return q.M.leap ? gap(q, m) <= q.M.reach && dy <= q.M.deep : gap(q, m) <= q.M.reach * q.big - 6 && dy <= q.M.deep * q.big - 2;
 }
 /** One blow of `q`'s: the skill's own, several on one enemy in one number; a boss is not pushed about by it. */
-function strike(h: Hero, q: Spirit, m: Mon): void { const kb = m.kb, k = q.act?.k ?? 1, hit = k === 1 ? q.M.hit : { ...q.M.hit, mult: (q.M.hit.mult ?? 1) * k, pctK: k }; striking(() => mergedFrom(q.src, () => hitTarget(h, m, hit, q.x, q.src, q.cast))); m.kb = kb; }
+function strike(h: Hero, q: Spirit, m: Mon): void { const kb = m.kb, k = q.act?.k ?? 1, hit = k === 1 ? q.M.hit : { ...q.M.hit, mult: (q.M.hit.mult ?? 1) * k, pctK: k }; if (q.past) byHim(() => hitTarget(h, m, hit, q.x, pastName(), q.cast)); else striking(() => mergedFrom(q.src, () => hitTarget(h, m, hit, q.x, q.src, q.cast))); m.kb = kb; }
 
 /** Each step of one that is striking. */
 function acting(q: Spirit, h: Hero, dt: number): void {

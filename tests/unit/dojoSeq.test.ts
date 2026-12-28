@@ -69,7 +69,7 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
       for (const x of seq) expect(() => parseStep(x), `${b}: ${x}`).not.toThrow();
       for (const k of skills) { expect(['common', b], `${b}: ${k}`).toContain(skillSpec(k)!.school); expect(skillSpec(k)!.lv).toBeLessThanOrEqual(DEFAULT_DATA.dojo.seqAwakeLv); }
       const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b);
-      expect(own.filter((k) => !skills.includes(k)), `${b}: every own skill`).toEqual([]);
+      expect(own.filter((k) => !skills.includes(k) && k !== 'portal' /* as above: it takes him off the post */), `${b}: every own skill`).toEqual([]);
       const ak = own.find((k) => DEFAULT_DATA.skills[k].awaken)!;
       expect(seq.filter((x) => x === ak).length, `${b}: ${ak} opened and let go`).toBe(2);
     }

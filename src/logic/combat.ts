@@ -112,7 +112,7 @@ export const lastHit = { dmg: 0 };
 export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
-  if (t.kind === 'prop') { const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
+  if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
   const status = statusOf(t), hero = W.hero, fromHero = a.team === 0;
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
@@ -170,7 +170,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
-  if (halted(t)) { if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
+  if (halted(t)) { if (fromHero && t.kind === 'boss' && t.state === 'seated') wakeBoss(t); /* 鲍尔 struck in 终焉时刻: up from the table, standing still */ if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
   const lone = fromHero && ((bySpirit(key) && !hornNow() /* 星灵's antlers are his own blow (BACKLOG 264) */) || byPast(key)); // a 精灵's, a line's, a 旧我's: on a boss only its number
   if (fromHero && h.light) {
     const N = W.D.moves.mage.nudge;

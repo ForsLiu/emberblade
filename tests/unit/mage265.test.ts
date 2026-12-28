@@ -7,7 +7,7 @@ import { game, hooks, newSave, save, W, type SfxName } from '../../src/logic/sta
 import { clearPosts, endDojo, setAttrs, setClass, setHeroLv } from '../../src/logic/dojo';
 import { enterRoom, resetRun, startDojo, tick } from '../../src/logic/flow';
 import { fixSave } from '../../src/logic/gear';
-import { setBranch } from '../../src/logic/branch';
+import { barName, setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { hurryPasts, pastName, pastsNow } from '../../src/logic/past';
 import { allBooks, bookOf, booksNow, halted, ledgerNow } from '../../src/logic/ledger';
@@ -25,6 +25,9 @@ import { overrideRandom } from '../../src/logic/rng';
 import { skillCd } from '../../src/logic/sets';
 import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { statusInfo } from '../../src/logic/statusInfo';
+import { magePick } from '../../src/logic/mageBot';
 import type { Hero, Mon, Proj } from '../../src/logic/types';
 
 const S = DEFAULT_DATA.skills, N = S.corridor.awaken!.corridor!, K = S.corridor.unleash!.still!, H = S.halt.halt!, BIG = DEFAULT_DATA.moves.mage.atk3.bolts![0].mult!, heard: SfxName[] = [], sfx0 = hooks.sfx;
@@ -57,7 +60,7 @@ describe('时空回廊', () => {
   it('those of the other two, and the 大飞弹, as well; small 飞弹 none; a 精灵 one of them calls is gone in 3 s', () => {
     foe(420).w = 60; for (const k of ['fireball', 'icicle']) { done(k); expect(pastsNow(), k).toEqual([]); } open(); steps(200); W.projs = [];
     for (const k of ['fireball', 'icicle']) { const p = past(); done(k); expect(pastsNow(), k).toHaveLength(3); steps(280); expect(past(), k).toBeGreaterThan(p); expect(pastsNow(), k).toEqual([]); }
-    const e = B().echoes; done('salamander'); expect(pastsNow()).toHaveLength(3); const own = spiritsOut().length; until(() => spiritsOut().length === own + 1, 2); expect(spiritsOut().at(-1)!.left).toBeCloseTo(N.stay, 1); steps(60 * 7); expect(spiritsOut().length).toBe(own); expect(B().echoes - e).toBe(3);
+    const e = B().echoes; done('salamander'); expect(pastsNow()).toHaveLength(3); const own = spiritsOut().length; until(() => spiritsOut().length === own + 1, 2); expect(spiritsOut().at(-1)!).toMatchObject({ past: true, cast: pastsNow()[0].cast }); expect(spiritsOut().at(-1)!.left).toBeCloseTo(N.stay, 1); steps(60 * 7); expect(spiritsOut().length).toBe(own); expect(B().echoes - e).toBe(3);
     W.projs = []; for (const k of ['atk1', 'atk2', 'atk3']) { inp.held.atk = true; until(() => h().mkey === k, 1); } inp.held.atk = false; until(free, 2); expect(pastsNow().map((q) => q.key)).toEqual(['atk3', 'atk3', 'atk3']); until(() => W.projs.some((p) => p.k === 'bolt' && p.past), 2); expect(W.projs.find((p) => p.k === 'bolt' && p.past)).toMatchObject({ h: { mult: BIG * N.mult, stop: 0 }, src: pastName() });
   });
   it.each(['back', 'roll', 'blink'])('%s: one where it set off, a second later a 大飞弹 × 0.6 at the nearest, whichever way', (k) => {
@@ -112,3 +115,16 @@ describe('终焉时刻', () => {
   });
   it('broken off before his hands are apart: nothing stops', () => { open(); cast('corridor'); steps(5); h().state = 'hurt'; h().stun = 0.3; h().move = null; h().mkey = null; steps(60); expect(stillNow()).toBeNull(); expect(awakeNow()!.released).toBe(true); });
 });
+
+it('the words say what the fight does, in the state and out of it', () => {
+  const t = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text), of = (id: 'past' | 'ledger'): string[] => statusInfo({ id })!.lines.map((l) => l.text); expect(skillInfo('corridor')!.parts.map((p) => [p.part, Math.round(p.mult * 100)])).toEqual([['大飞弹', 78], ['再炸', 80]]);
+  for (const l of ['每个伤人的技能，留 3 个旧我。', '每隔 1 秒放一遍，力道 55%。', '引力井、切割、时停、逆转：冷却只剩 50%。', '终焉时刻：全停 4 秒，首领也停。', '停着时打的都记账，冷却快 2 倍。', '时间一动，一起结清，多掉 25%。']) expect(t('corridor')).toContain(l);
+  const three = '留 3 个旧我，每隔 1 秒放一遍，力道 55%。', other = '别派的技能，不吃你这一派的被动。'; expect(t('fireball')).toContain(other); expect(t('fireball')).not.toContain(three); expect(t('gust')).toContain('2 秒后，旧我再放一遍，80%。'); expect(barName('corridor')).toBe('回廊'); open(); expect(barName('corridor')).toBe('终焉');
+  for (const k of ['gust', 'fireball', 'iceWolf']) { expect(t(k), k).toContain(three); expect(t(k), k).not.toContain(other); } done('gust'); expect(of('past')).toContain('放一个伤人的技能，就留 3 个。'); stop(); hit(foe(360)); expect(of('ledger')).toContain('时间一动，一起结清。');
+});
+it('both bots open it by a crowd and stop the world with something at hand to put into it', () => { for (const x of [360, 380, 400]) foe(x); h().mp = h().maxMp; expect(magePick(h())).toBe('corridor'); open(); h().mp = h().maxMp; for (const k in h().cds) h().cds[k] = 0; expect(magePick(h())).toBe('corridor'); stop(); expect(magePick(h())).not.toBe('corridor'); });
+it('a 旧我 takes no 残光 and lights nobody for him: what lies there waits for a blow of his own', () => {
+  open(); const p = makeMon('prop', 340, 222); p.prop = { kind: 'ona' } as Mon['prop']; p.state = 'idle'; W.ents.push(p); const at: string[] = []; for (const k of ['gust', 'fireball', 'icicle']) { cast(k); until(free, 2); p.st = 0; W.projs = []; const was = JSON.stringify(p.prop); steps(220); at.push(`${k} ${JSON.stringify(p.prop) === was && W.ents.includes(p)}`); }
+  expect(at).toEqual(['gust true', 'fireball true', 'icicle true']); expect(hitTarget(h(), p, { mult: 1 }, 300, pastName(), 999)).toBe(false);
+});
+it('鲍尔 at his table struck in it gets up, as ever, and stands still', () => { stop(); const b = foe(360, 222, 'boss', 'baul'); b.foe = undefined; go(b, 'seated'); hit(b); expect(b.state).not.toBe('seated'); expect(halted(b)).toBe(true); expect(lost(b)).toBe(0); });
