@@ -69,6 +69,8 @@ export function wellBotStep(r: WellRun, h: Hero, m: BotMoves): void {
     return;
   }
   const c = chestNow();
+  // a 魔法师 would knock from as far off as the 井灯 stands, in its light, and be home on the third (BACKLOG 276): out of it first
+  if (c && c.state === 'idle' && save.cls === 'mage' && inLight(h.x, h.y, h.z)) { m.steer(c.x - h.x, c.y - h.y); return; }
   if (c && c.state === 'idle') { m.attack(h, c); return; }
   if (plan.run !== r || plan.d !== r.d) Object.assign(plan, { run: r, d: r.d }, wellWay(r, h));
   const G = W.D.well.gear;
