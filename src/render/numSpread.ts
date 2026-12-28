@@ -14,11 +14,20 @@ const OLD = 0.5;
 /** Those that are a loss of HP; the words (打断！, 闪避…) have their own places. */
 const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'settle'];
 
+/** The row of status icons over a head, with what it keeps free (px, render/ailments.ts). */
+const ICONS = 13, lifted = new WeakMap<Num, number>();
+/** So much higher a loss of HP comes up over one who has icons over the head (BACKLOG 273: it lay on them); settled as it comes up. */
+export function overIcons(n: Num): number {
+  if (!COUNTS.includes(n.kind) || dbg.noClear) return 0; let up = lifted.get(n);
+  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = fx && Object.values(fx).some(Boolean) ? ICONS : 0; lifted.set(n, up); }
+  return up;
+}
+
 /** Where a number stands: its middle, its half width with what it keeps free, its size (logical px). */
 export interface Stand { x: number; y: number; half: number; size: number }
 export function standOf(n: Num): Stand {
   const L = numLookOf(n), times = timesOf(n) ? `×${n.n}` : '', w = n.v.length * L.size * DIGIT, more = times.length * L.size * 0.75 * DIGIT, side = n.v.length >= LONG ? SIDE : 0;
-  return { x: n.x + (L.dx ?? 0) + more / 2, y: n.y - n.z - 8 - numRise(n), half: (w + more) / 2 + side, size: L.size };
+  return { x: n.x + (L.dx ?? 0) + more / 2, y: n.y - n.z - 8 - numRise(n) - overIcons(n), half: (w + more) / 2 + side, size: L.size };
 }
 /** The two would be read as one: the same line, less than a digit between them. */
 export const runsInto = (a: Stand, b: Stand, line: number): boolean => Math.abs(a.y - b.y) < line && Math.abs(a.x - b.x) - a.half - b.half < Math.min(a.size, b.size) * DIGIT;

@@ -74,10 +74,12 @@ function sheathed(b: Worn): void {
   px(1 + len, y, 2, w, LAMP_EDGE);
 }
 
+/** The lit side of the sheath held at the hip. */
+const SHEATH_LT = '#9fb4ea';
 /** 太刀 in its sheath held at the hip for a 拔刀术 (BACKLOG 241), in the hand's own frame, the sheath along -x: the hilt out ahead of the fist, a gold guard pushed open by the thumb, a clear azure sheath behind. */
 export function sheathedHeld(): void {
-  px(-22, -2, 21, 4, INK); px(-21, -1, 19, 1, AZURE_LT); px(-21, 0, 19, 1, AZURE); for (const x of [-20, -13, -6]) px(x, -1, 1, 2, LAMP_EDGE); px(-23, -1, 2, 2, LAMP_EDGE);
-  px(-2, -3, 2, 6, LAMP_EDGE); px(0, -1, 2, 2, STAR); px(2, -3, 2, 6, LAMP_EDGE); px(4, -2, 10, 4, INK); px(4, -1, 9, 2, IVORY_DK); for (const x of [6, 9, 12]) px(x, -1, 1, 2, AZURE); px(13, -1, 1, 2, LAMP_EDGE);
+  px(-27, -3, 26, 6, INK); px(-26, -2, 24, 2, SHEATH_LT); px(-26, 0, 24, 2, AZURE_LT); for (const x of [-21, -13, -5]) px(x, -2, 2, 4, LAMP_EDGE); px(-28, -2, 3, 4, LAMP_EDGE); // as thick as his arm and paler than his coat (BACKLOG 273)
+  px(-2, -4, 2, 8, LAMP_EDGE); px(0, -1, 2, 2, STAR); px(2, -4, 2, 8, LAMP_EDGE); px(4, -3, 13, 6, INK); px(4, -2, 12, 4, IVORY_DK); for (const x of [5, 8, 11, 14]) { px(x, -2, 1, 2, AZURE); px(x + 1, 0, 1, 2, AZURE); } px(16, -2, 2, 4, LAMP_EDGE);
 }
 const inHandNow = (hand?: WeaponId): WeaponId => hand ?? heroWeapon() ?? 'great';
 /**
@@ -167,7 +169,7 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
     g.globalAlpha = 0.25; px(-90, -4, 94, 8, STAR); g.globalAlpha = 0.6; px(-90, -2, 94, 4, STAR); g.globalAlpha = 1; px(-60, -1, 66, 2, '#ffe9b0'); px(4, -2, 3, 4, STAR);
   } else {
     // 'line', 剑气斩 (BACKLOG 87, docs/ART.md): a straight white-gold line skimming the ground, thickest at its head (BACKLOG 241)
-    g.globalAlpha = 0.18; px(-50, -6, 50, 11, '#ffe9b0'); g.globalAlpha = 0.4; px(-40, -4, 43, 7, STAR); g.globalAlpha = 0.6; px(-50, -1, 26, 1, STAR); g.globalAlpha = 1; px(-28, -2, 32, 3, STAR); px(1, -3, 4, 5, STAR); px(5, -1, 2, 1, STAR);
+    g.globalAlpha = 0.2; px(-52, -8, 52, 15, '#ffe9b0'); g.globalAlpha = 0.45; px(-42, -5, 45, 10, STAR); g.globalAlpha = 0.6; px(-54, -1, 30, 2, STAR); g.globalAlpha = 1; px(-30, -3, 34, 5, STAR); px(1, -5, 4, 9, STAR); px(5, -2, 3, 3, STAR); // two px wider (BACKLOG 273)
   }
   g.restore(); return true;
 }

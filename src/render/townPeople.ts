@@ -125,7 +125,7 @@ function toby(x: number, y: number): void {
 }
 
 /** 奥德里克国王 (M4): on the bench under the beacon tower, keeping the lamp for 玛格 (render/king.ts). */
-const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing, selene: drawTownSelene, magYard: (x, y) => mag(x, y, false) };
+const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing, selene: (x, y) => drawTownSelene(x, y) /* (in a kit, scripts/build/kits.mjs) */, magYard: (x, y) => mag(x, y, false) };
 
 /** Draws one of the people drawn here (`id` in DRAW) with the foot at x, y, facing `face`, no shadow; false if there is no drawing. */
 export function drawFolk(id: string, x: number, y: number, face: number): boolean {

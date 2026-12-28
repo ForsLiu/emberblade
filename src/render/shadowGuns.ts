@@ -34,7 +34,7 @@ export function gunCopyPose(e: Mon, p: Pose, struck: boolean): void {
   if (k === 'hover' && e.z > 0) { p.arm = 0.95 - 0.12 * j; p.legA = 5; p.legB = -4; p.liftA = 6; }
   if (!struck) return;
   if (k === 'bigShot' || k === 'starCannon') { p.arm = 0.3; p.lean = -2; } // level with the ball it lets go
-  else if (k === 'flamer') { p.arm = 0.3; p.lean = 2; }
+  else if (k === 'flamer') { p.arm = 0.85; p.lean = 4; } // the bell held down at the floor (BACKLOG 273)
   if (k === 'kick') { p.legA = 21; p.liftA = 30; p.legB = -3; }
   else if (k === 'spinKick') { p.spin = true; p.legA = 17; p.liftA = 12; p.legB = 0; }
   else if (k === 'gunDance') { p.spin = true; p.legA = j ? 6 : -6; p.legB = -p.legA; }
@@ -52,15 +52,7 @@ export function gunSwing(e: Mon, A: BossAttack, k: number): boolean {
     }
     return true;
   }
-  if (e.mv === 'flamer') { // out of the bell a short tongue of ink, then balls of it rolling out to where it ends, the last ones coming loose and up (a whole cone read as a blade, BACKLOG 242)
-    const x0 = 46, L = (hi - x0) * k, y0 = -58, at = (u: number): number => y0 + 22 * u, wide = (u: number): number => 4 + 25 * u;
-    const tongue = (o: number): void => { g.beginPath(); g.moveTo(x0, y0 - 3 - o); for (const u of [0.12, 0.24]) g.lineTo(x0 + L * u, at(u) - wide(u) * 0.9 - o + Math.sin(t * 31 - u * 14) * 2); g.lineTo(x0 + L * 0.34 + o, at(0.34)); for (const u of [0.24, 0.12]) g.lineTo(x0 + L * u, at(u) + wide(u) * 0.9 + o + Math.sin(t * 29 - u * 17) * 2); g.lineTo(x0, y0 + 3 + o); g.closePath(); g.fill(); };
-    const balls = Array.from({ length: 12 }, (_, i) => { const u = (t * 1.6 + i / 12) % 1, r = Math.min(5 + 19 * u, wide(u)) * (u > 0.8 ? 1 - (u - 0.8) * 1.6 : 1), v = ((i * 5) % 7) / 3 - 1; return { u, r, x: x0 + Math.max(0, (L - r * 0.8) * u), y: at(u) + v * Math.max(0, wide(u) - r) - (u > 0.75 ? (u - 0.75) * 50 : 0) }; }).sort((a, b) => a.u - b.u);
-    const licks = (o: number): void => { for (const [i, b] of balls.entries()) for (const s of [-1, 1]) { const r = b.r + o, f = Math.sin(t * 27 + i * 2.3 + s) * 0.25, up = r * (1.75 + 0.3 * Math.sin(t * 23 + i * 1.7 + s)), x = b.x + s * r * 0.45; g.beginPath(); g.moveTo(x - r * 0.5, b.y - r * 0.3); g.quadraticCurveTo(x - r * 0.2, b.y - r, x + r * (0.35 + f), b.y - up); g.quadraticCurveTo(x + r * 0.55, b.y - r * 0.9, x + r * 0.5, b.y - r * 0.2); g.closePath(); g.fill(); } }; // points of flame leaning on ahead: bare balls were a water-skin (BACKLOG 229)
-    g.fillStyle = CYAN; tongue(1.5); licks(1.5); for (const b of balls) ell(b.x, b.y, b.r + 1.5, b.r + 1.5, CYAN); g.fillStyle = BODY; tongue(0); licks(0); for (const b of balls) ell(b.x, b.y, b.r, b.r, BODY);
-    for (const b of balls) { ell(b.x + b.r * 0.15, b.y + b.r * 0.2, b.r * 0.6, b.r * 0.55, DEEP); ell(b.x - b.r * 0.25, b.y - b.r * 0.35, b.r * 0.35, b.r * 0.25, LIT); }
-    return true;
-  }
+  if (e.mv === 'flamer') { inkFlames(hi, depth, k); return true; }
   if (e.mv === 'vent') { // hot breath rolling out along the floor, one low bank of it, no higher than a jump clears
     const rx = hi * k, ry = (depth - 5) * k, puffs = (o: number, c: string): void => { for (let i = 0; i < 30; i++) { const a = i * Math.PI / 15, r = 9 + (i * 5) % 4; ell(Math.cos(a) * (rx - 12), Math.sin(a) * ry - Math.min(r, top / 2), r * 1.25 + o, Math.min(r, top / 2) + o, c); } };
     puffs(1.5, CYAN); puffs(0, BODY); for (let i = 0; i < 30; i++) { const a = i * Math.PI / 15 + 0.05 * Math.sin(i * 7), r = 9 + (i * 5) % 4; g.strokeStyle = LIT; g.lineWidth = 2 + i % 2; g.beginPath(); g.ellipse(Math.cos(a) * (rx - 12), Math.sin(a) * ry - Math.min(r, top / 2) + 1, r * (0.6 + (i * 3 % 5) * 0.12), Math.min(r, top / 2) * 0.62, 0, Math.PI * 1.1 + (i % 3) * 0.3, Math.PI * 1.75); g.stroke(); } // the lit crest of each roll
@@ -71,6 +63,30 @@ export function gunSwing(e: Mon, A: BossAttack, k: number): boolean {
     const a = i * Math.PI / 4 + t * 5, u = (t * 3 + i * 0.37) % 1, x = Math.cos(a) * (50 + ((hi - lo) / 2 - 66) * u), y = -34 + Math.sin(a) * depth * 0.8 * u; bullet(x, y, Math.cos(a) * 14, Math.sin(a) * 5);
   }
   return false;
+}
+/** 火焰喷射器 (BACKLOG 273, docs/ART.md 影子的喷火重画): nothing comes flying out of the bell. A row of ink fires shoots up out of the floor, one clump after another from near to far, three points
+ * in each licking up half a beat apart, the farthest clump the tallest; as far as it hits, `hi` ahead and `depth` either way. The floor between them stays bare: fires, no cloud. */
+const CLUMPS = 4, NEAR = 36;
+function inkFlames(hi: number, depth: number, k: number): void {
+  const t = game.atime, gap = (hi - NEAR) / CLUMPS, all: { x: number; y: number; w: number; h: number; tip: number[]; s: number[] }[] = [];
+  for (let i = 0; i < CLUMPS; i++) {
+    const up = clamp(k * CLUMPS * 1.2 - i, 0, 1); if (!up) continue; const beat = (j: number): number => 0.85 + 0.15 * Math.sin(t * 15 + i * 1.7 + j * Math.PI * 2 / 3);
+    all.push({ x: NEAR + gap * (i + 0.5), y: [0.75, -0.85, 0.9, -0.25][i] * depth, w: gap * 0.62, h: (34 + 40 * i / (CLUMPS - 1)) * up, tip: [0.62 * beat(0), beat(1), 0.7 * beat(2)], s: [0, 1, 2].map((j) => 4 * Math.sin(t * 11 + i * 2.1 + j * 1.9)) });
+  }
+  all.sort((a, b) => a.y - b.y);
+  // one clump: a round foot on the floor, three points curling up out of it, soft hollows between; `f` its size (the hearts in it are the same shape, smaller)
+  const clump = (q: (typeof all)[number], o: number, f: number): void => {
+    const w = q.w * f + o, h = q.h * f + o, y = q.y - (1 - f) * 3, [a, b, c] = q.tip, [p, m, r] = q.s.map((v) => v * f); g.moveTo(q.x - w, y - 2);
+    g.bezierCurveTo(q.x - w * 1.45, y - h * 0.3, q.x - w * 0.7 + p, y - h * 0.3, q.x - w * 1.05 + p, y - h * a); g.bezierCurveTo(q.x - w * 0.4 + p, y - h * a * 0.8, q.x - w * 0.6, y - h * 0.34, q.x - w * 0.34, y - h * 0.36);
+    g.bezierCurveTo(q.x - w * 0.75, y - h * 0.62, q.x + w * 0.15 + m, y - h * 0.68, q.x - w * 0.12 + m * 1.6, y - h * b); g.bezierCurveTo(q.x + w * 0.62 + m, y - h * b * 0.76, q.x + w * 0.2, y - h * 0.5, q.x + w * 0.38, y - h * 0.36);
+    g.bezierCurveTo(q.x + w * 0.75, y - h * 0.42, q.x + w * 0.55 + r, y - h * 0.55, q.x + w * 0.85 + r, y - h * c); g.bezierCurveTo(q.x + w * 1.3 + r, y - h * c * 0.7, q.x + w * 1.4, y - h * 0.2, q.x + w, y - 2); g.quadraticCurveTo(q.x, y + 4 * f + o, q.x - w, y - 2); g.closePath();
+  };
+  const a = g.globalAlpha; for (const q of all) { // each colour only where the next is not, the cold edge a line: whoever stands behind it is seen through it
+    g.globalAlpha = a * 0.75; for (const [f, inner, c] of [[1, 0.66, BODY], [0.66, 0.4, LIT], [0.4, 0, DEEP]] as const) { g.fillStyle = c; g.beginPath(); clump(q, 0, f); if (inner) clump(q, 0, inner); g.fill('evenodd'); }
+    g.globalAlpha = a; g.strokeStyle = CYAN; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath(); clump(q, 0.8, 1); g.stroke();
+  }
+  for (let i = 0; i < 9; i++) { const u = (t * 1.7 + i * 0.29) % 1, X = NEAR + (hi - NEAR) * ((i * 0.37 + 0.1) % 1); if ((X - NEAR) / (hi - NEAR) > k) continue; px(X + Math.sin(u * 7 + i) * 3, -26 - u * 52, u < 0.6 ? 3 : 2, u < 0.6 ? 3 : 2, i % 3 ? CYAN : CYAN_L); } // sparks torn off the points
+  const m = Math.floor(t * 24) % 2; g.strokeStyle = CYAN; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const q of [-1, 0, 1]) { g.moveTo(34 + q * 3, -26); g.lineTo(38 + q * 7, -10 - m * 3); } g.stroke(); // what the bell spits at the floor
 }
 /** One shot, its head at x, y, its tail back along (dx, dy). */
 function bullet(x: number, y: number, dx: number, dy: number): void { g.lineCap = 'round'; for (const [w, c] of [[5, CYAN], [3, INK]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - dx, y - dy); g.lineTo(x, y); g.stroke(); } ell(x, y, 1.5, 1.5, CYAN_L); }

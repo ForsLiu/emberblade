@@ -50,15 +50,17 @@ function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
   return { hand: handOf(k, L.r), out: [cx + a[0] * len, Math.min(y, f)], far: inside(k, L.r), back: a[0] < -0.02 };
 }
 
-/** How a weapon's light is laid (BACKLOG 241): how strong at `v` of the way from the hand (0) to the edge (1), and how thick its bright rim is at the head (px). 巨剑 a heavy sheet; 太刀 a slim crescent, the rest a breath; 双刀 a short band; 光剑 bright all through. */
+/** How a weapon's light is laid (BACKLOG 241): how strong at `v` of the way from the hand (0) to the edge (1), and how thick its bright rim is at the head (px). 巨剑 a heavy sheet; 太刀 a slim crescent, the rest a breath; 双刀 a short band (both thinner and paler since BACKLOG 273); 光剑 bright all through. */
 type Cloth = { rim: number; at: (v: number) => number };
 const outer = (from: number, low: number, top: number) => (v: number): number => low + top * Math.max(0, (v - from) / (1 - from));
 const CLOTHS = {
   plain: { rim: 2.6, at: (v) => 0.12 + 0.62 * v * v }, heavy: { rim: 4, at: (v) => 0.18 + 0.68 * v * v }, great: { rim: 5, at: (v) => 0.28 + 0.6 * v },
-  tachi: { rim: 2.2, at: outer(0.74, 0.21, 0.6) }, dual: { rim: 2, at: outer(0.55, 0.16, 0.5) }, light: { rim: 3.6, at: (v) => 0.35 + 0.5 * v },
+  tachi: { rim: 1.8, at: outer(0.78, 0.21, 0.5) }, dual: { rim: 1.6, at: outer(0.66, 0.11, 0.42) }, light: { rim: 3.6, at: (v) => 0.35 + 0.5 * v },
 } satisfies Record<string, Cloth>;
 /** Over so many px the light comes up from nothing at the hero's own shoulder, where it does not go on behind him. */
 const FEATHER = 12;
+/** So far either side of him (px) are his legs and the hem of his coat. */
+const LEGS = 15;
 
 /** Lays one blow at move time `t`. */
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
@@ -92,7 +94,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
         const v = r / R, x = hx + dx * v; let k = (1 - age * (blunt || (behind && !s.span) ? 0.45 : 1)) * power * (behind ? 1 : clamp((x - x0) / FEATHER, 0.2, 1)); // thinner and thinner to its tail; one that strikes behind him too stays bright all the way round
         if (jag) k *= clamp((0.6 + 0.7 * Math.abs((v * 4) % 1 - 0.5) - age) / 0.12, 0, 1); // 血刃's ends in teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < Math.max(1.2, cloth.rim * (1 - age * (blunt ? 0 : behind && !s.span ? 0.45 : 1))); put(x, hy + dy * v, rim ? CORE : col, rim ? Math.min(1, 1.5 * k) : cloth.at(v) * k * (s.span && !thin && !far ? 0.6 : 1), far); // a crescent's edge; 旋刃's near half thin: the legs show through
+        const rim = R - r < Math.max(1.2, cloth.rim * (1 - age * (blunt ? 0 : behind && !s.span ? 0.45 : 1))); put(x, hy + dy * v, rim ? CORE : col, (rim ? Math.min(1, 1.5 * k) : cloth.at(v) * k) * (s.span && !thin && !far ? (Math.abs(x) < LEGS ? (rim ? 0.45 : 0.15) : rim ? 0.8 : 0.4) : 1), far); // a crescent's edge; 旋刃's near half thin, over his legs hardly there (BACKLOG 273)
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away
