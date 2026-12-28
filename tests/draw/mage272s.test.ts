@@ -18,7 +18,7 @@ const differ = (a: Uint32Array, b: Uint32Array): number => a.reduce((n, v, i) =>
 describe('召唤师, 272', () => {
   it('星灵 at either wall: where the threads leave its antlers is in the picture; in the open the head is where it was', () => {
     for (const [x, face] of [[20, -1], [VW - 20, 1]] as const) { const h = rider(x, face, 2); expect(M.ride.riding(h)).not.toBeNull(); const [X] = M.stag.rootOf(0); expect(X).toBeGreaterThan(0); expect(X).toBeLessThan(VW); }
-    rider(240, 1, 2); expect(M.stag.rootOf(0)[0]).toBe(240 + 41 - 6);
+    rider(240, 1, 2); expect(Math.abs(M.stag.rootOf(0)[0] - (240 + 41 - 6)), "but for its nod").toBeLessThan(1);
   });
   it('石魔像: fists down, fists up and at rest are three shapes', () => { const rest = shape(spirit('golem', null)), up = shape(spirit('golem', 0.29)), down = shape(spirit('golem', 0.31)); expect(differ(rest, down)).toBeGreaterThan(250); expect(differ(up, down)).toBeGreaterThan(400); });
   it('火蜥蜴 and 冰狼 look up as 星灵 rises, and only then', () => { for (const k of ['salamander', 'wolf']) { rider(100, 1, 0.3); const up = shape(spirit(k, null)); rider(100, 1, 3); const on = shape(spirit(k, null)); M.st.W.hero = null; const none = shape(spirit(k, null)); expect(differ(on, none), k).toBe(0); expect(differ(up, none), k).toBeGreaterThan(15); } });
