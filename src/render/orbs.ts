@@ -2,7 +2,7 @@
 // out, comets with a tail; 元素天灾: the place a shade darker (under every warning and outline), big lumps of hail, straw-yellow lightning on everybody's head, a rain of fire, one over
 // another. No outline: none of it is a state of an actor. No random number is asked for.
 import { LINGER, orbAt, orbsNow, stormNow, thrownAt, thrownNow, waveAt, waveMark, type Storm } from '../logic/orbs';
-import { MARKS, type Mark } from '../logic/reaction';
+import { dyeNow, MARKS, type Mark } from '../logic/reaction';
 import { ROOM, VH, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -55,21 +55,27 @@ const fill = (q: Path2D, c: string, f: number, a: number): void => { g.globalAlp
 /** The lumps of a wave: where each comes down, spread over the picture and the floor; how far down it is at `u` (1: on the floor). */
 const spot = (i: number, n: number, s: number): { x: number; y: number; lag: number } => ({ x: ((i + 0.2 + 0.6 * hash(i, s)) / n) * (VW + 40) - 20, y: ROOM.top + ((i * 0.618 + hash(i, s + 3) * 0.2) % 1) * (ROOM.bot - ROOM.top), lag: 0.12 * hash(i, s + 1) });
 const HAIL = 34, FIRES = 26;
+/** A lump of ice at (x, y), about `r` px, six corners none alike, turned `q`: its whole, the facet the light is on, the one away from it. */
+function chunk(body: Path2D, lit: Path2D, dark: Path2D, x: number, y: number, r: number, s: number, q: number): void {
+  const at = Array.from({ length: 6 }, (_, k): [number, number] => { const w = q + ((k + 0.7 * hash(k, s)) / 6) * Math.PI * 2, d = r * (0.62 + 0.62 * hash(k, s + 5)); return [x + Math.cos(w) * d, y + Math.sin(w) * d * 1.15]; });
+  const face = (p: Path2D, l: readonly (readonly [number, number])[]): void => { l.forEach(([X, Y], k) => (k ? p.lineTo(X, Y) : p.moveTo(X, Y))); p.closePath(); };
+  face(body, at); const up = at.reduce((b, p, k) => (p[0] + p[1] < at[b][0] + at[b][1] ? k : b), 0), low = (up + 3) % 6, c = [x + r * 0.1, y + r * 0.1] as const; face(lit, [at[up], at[(up + 1) % 6], c]); face(dark, [at[low], at[(low + 1) % 6], c]);
+}
 function hail(t: number, fall: number, s: number, a: number): void {
-  const body = new Path2D(), lit = new Path2D(), dark = new Path2D(), bits = new Path2D(); let late = 0;
+  const body = new Path2D(), lit = new Path2D(), dark = new Path2D(), tail = new Path2D(), bits = new Path2D(); let late = 0;
   for (let i = 0; i < HAIL; i++) {
-    const p = spot(i, HAIL, s), u = (t + p.lag * 0.6) / fall, r = 4 + Math.round(5 * hash(i, s + 2)); if (u < 0) continue;
-    if (u < 1) { const x = Math.round(p.x - 46 * (1 - u)), y = Math.round(p.y - 250 * (1 - u)); if (onHead(x, y)) continue; body.rect(x - r, y - r * 2, r * 2, r * 2); body.rect(x - r + 2, y - r * 2 - 2, r * 2 - 4, r * 2 + 4); lit.rect(x - r + 1, y - r * 2, r, 2); lit.rect(x - r, y - r * 2 + 1, 2, r); dark.rect(x, y - 2, r, 2); for (let k = 1; k < 4; k++) lit.rect(x - k * 5 - r * 0.4, y - r * 2 - k * 20, 1, 11); continue; }
-    const v = (u - 1) * fall / LINGER; if (v >= 1) continue; late = Math.max(late, v); for (let k = 0; k < 6; k++) { const d = (hash(k, i + s) * 2 - 1) * (7 + 26 * v), up = 60 * v * (0.3 + hash(k, i)) - 62 * v * v, z = Math.max(1, Math.round(r * (0.3 + 0.6 * hash(k, i + 7)) * (1 - v))); bits.rect(Math.round(p.x + d), Math.round(p.y + (k % 3) * 2 - Math.max(0, up) - z), z, z); }
+    const p = spot(i, HAIL, s), u = (t + p.lag * 0.6) / fall, r = 3 + 9 * hash(i, s + 2) ** 1.8; if (u < 0) continue; // many small ones, a few as big as a head
+    if (u < 1) { const x = Math.round(p.x - 46 * (1 - u)), y = Math.round(p.y - 250 * (1 - u)) - r; if (onHead(x, y)) continue; chunk(body, lit, dark, x, y, r, i + s, i + t * (hash(i, 9) - 0.5) * 14); for (let k = 1; k < 2 + (i % 3); k++) tail.rect(x - k * 4 - r * 0.4, y - r - k * 16 - 8 * hash(i, k), 1, 5 + 14 * hash(i, k + 3)); continue; }
+    const v = (u - 1) * fall / LINGER; if (v >= 1) continue; late = Math.max(late, v); for (let k = 0; k < 6; k++) { const d = (hash(k, i + s) * 2 - 1) * (7 + 26 * v), up = 60 * v * (0.3 + hash(k, i)) - 62 * v * v, z = Math.max(1, r * (0.3 + 0.6 * hash(k, i + 7)) * (1 - v)), X = Math.round(p.x + d), Y = Math.round(p.y + (k % 3) * 2 - Math.max(0, up)); bits.moveTo(X, Y); bits.lineTo(X + z * 1.1, Y - z * 0.4); bits.lineTo(X + z * (0.2 + 0.6 * hash(k, i + 2)), Y - z * 1.3); bits.closePath(); }
   }
-  fill(body, MARK_COL.ice, 0.95, a); fill(dark, ICE_DK, 1, a); fill(lit, FROST, 0.95, a); fill(bits, FROST, 0.9 * (1 - late * late), a);
+  fill(tail, FROST, 0.6, a); fill(body, MARK_COL.ice, 0.95, a); fill(dark, ICE_DK, 1, a); fill(lit, FROST, 0.95, a); fill(bits, FROST, 0.9 * (1 - late * late), a);
 }
 function fires(t: number, fall: number, s: number, a: number): void {
   const L = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], lick = new Path2D(), heart = new Path2D(); let late = 0;
   for (let i = 0; i < FIRES; i++) {
     const p = spot(i, FIRES, s), u = (t + p.lag * 0.6) / fall; if (u < 0) continue;
     if (u < 1) { const x = p.x + 60 * (1 - u), y = p.y - 250 * (1 - u); if (onHead(x, y)) continue; [[7, 46], [5, 34], [3, 20], [2, 9]].forEach(([w, l], k) => { L[k].moveTo(x - w, y - 5); L[k].quadraticCurveTo(x, y + w, x + w, y - 5); L[k].lineTo(x + l * 0.26 + Math.sin(t * 50 + i) * 3, y - l); L[k].closePath(); }); continue; }
-    const v = (u - 1) * fall / LINGER; if (v >= 1) continue; late = Math.max(late, v); for (let k = 0; k < 5; k++) { const h = Math.round((7 + (k === 2 ? 9 : 0) + 8 * hash(k, i) + 4 * ((Math.floor(t * 16) + k) % 2)) * (1 - v)), x = Math.round(p.x + (k - 2) * 4 + 3 * hash(k, i + 4)), y = Math.round(p.y + (k % 2) * 2); lick.rect(x - 2, y - Math.round(h * 0.55), 5, Math.round(h * 0.55)); lick.rect(x - 1, y - Math.round(h * 0.8), 3, Math.round(h * 0.3)); lick.rect(x, y - h, 1, Math.round(h * 0.3)); heart.rect(x - 1, y - Math.round(h * 0.4), 3, Math.round(h * 0.4)); heart.rect(x, y - Math.round(h * 0.55), 1, 3); }
+    const v = (u - 1) * fall / LINGER; if (v >= 1) continue; late = Math.max(late, v); for (let k = 0; k < 5; k++) { const h = Math.round((4 + (k === 2 ? 4 + 9 * hash(i, 6) : 0) + 9 * hash(k, i) + 4 * ((Math.floor(t * 16) + k) % 2)) * (1 - v)), x = Math.round(p.x + (hash(k, i + 4) * 2 - 1) * (6 + 7 * hash(i, 8))), y = Math.round(p.y + (k % 2) * 2); lick.rect(x - 2, y - Math.round(h * 0.55), 5, Math.round(h * 0.55)); lick.rect(x - 1, y - Math.round(h * 0.8), 3, Math.round(h * 0.3)); lick.rect(x, y - h, 1, Math.round(h * 0.3)); heart.rect(x - 1, y - Math.round(h * 0.4), 3, Math.round(h * 0.4)); heart.rect(x, y - Math.round(h * 0.55), 1, 3); }
   }
   [FIRE_DK, MARK_COL.fire, LAMP, GOLD].forEach((c, k) => fill(L[k], c, k ? 0.95 : 0.7, a)); fill(lick, MARK_COL.fire, 0.95 * (1 - late * late), a); fill(heart, GOLD, 0.95 * (1 - late * late), a);
 }
@@ -93,15 +99,15 @@ export function drawStorm(cam: number): void {
   g.globalAlpha = a;
 }
 
-/** The orbs on the HUD, in the place of the three dots (docs/ART.md 法球): a cell a colour, how many after it. (`x`, `y`): the first, logical px. `T`: how the HUD writes. Their end; null: none about him. */
+/** The orbs on the HUD, in the place of the three dots (docs/ART.md 法球): a cell a colour, how many after it; the colour his 飞弹 carry now a size bigger in a ring of starlight, there with no orb of it too. (`x`, `y`): the first, logical px. `T`: how the HUD writes. Their end; null: none about him. */
 export function drawOrbsHud(x: number, y: number, T: (txt: string, x: number, y: number) => number): number | null {
-  const l = orbsNow(); if (!l.length) return null;
+  const l = orbsNow(), dye = dyeNow()?.mark; if (!l.length) return null;
   for (const k of MARKS) {
-    const n = l.filter((o) => o.mark === k).length; if (!n) continue;
-    for (const [r, c] of [[3.9, INK], [3, MARK_COL[k]]] as const) { cx.fillStyle = c; cx.beginPath(); cx.arc(x * S, y * S, r * S, 0, Math.PI * 2); cx.fill(); } cx.fillStyle = STAR; cx.beginPath(); cx.arc((x - 0.8) * S, (y - 0.8) * S, 0.9 * S, 0, Math.PI * 2); cx.fill();
-    x += 5; x += T('×' + n, x, y) + 6;
+    const n = l.filter((o) => o.mark === k).length, on = k === dye; if (!n && !on) continue;
+    for (const [r, c] of on ? [[5.2, INK], [4.4, STAR], [3.4, INK], [2.9, MARK_COL[k]]] as const : [[3.4, INK], [2.5, MARK_COL[k]]] as const) { cx.fillStyle = c; cx.beginPath(); cx.arc(x * S, y * S, r * S, 0, Math.PI * 2); cx.fill(); } cx.fillStyle = STAR; cx.beginPath(); cx.arc((x - 0.8) * S, (y - 0.8) * S, 0.9 * S, 0, Math.PI * 2); cx.fill();
+    x += on ? 6 : 5; x += (n ? T('×' + n, x, y) : -2) + 7;
   }
-  return x - 6;
+  return x - 7;
 }
 /** The icon of the 觉醒 (docs/ART.md 元素轮转的觉醒图标): a whole ring of three colours, each swelling to a point where it meets the next, a grain of starlight in the middle. (`x`, `y`): canvas px; `u`: one logical px. */
 export function cycleIcon(x: number, y: number, u: number): void {

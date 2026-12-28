@@ -22,6 +22,7 @@ let you: typeof import('../../src/render/yourShadow'), clog: typeof import('../.
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() });
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('Path2D', class { moveTo(): void {} ellipse(): void {} quadraticCurveTo(): void {} closePath(): void {} }); // 你的影子's smoke is one path (BACKLOG 272)
   ink = await import('../../src/render/shadowInk'); moves = await import('../../src/render/shadowMoves'); gfx = await import('../../src/render/gfx'); st = await import('../../src/logic/state'); hs = await import('../../src/render/heroSprite');
   fig = await import('../../src/render/figure'); sum = await import('../../src/render/summons'); epic = await import('../../src/render/epicBlade'); kn = await import('../../src/render/knight'); klog = await import('../../src/logic/knight');
   you = await import('../../src/render/yourShadow'); clog = await import('../../src/logic/commander'); com = await import('../../src/render/commander'); rep = await import('../../src/logic/runeEpics'); rg = await import('../../src/render/runeGear'); sf = await import('../../src/render/swordField'); slog = await import('../../src/logic/swordField');

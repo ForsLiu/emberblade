@@ -62,7 +62,7 @@ function smoke(pts: [number, number, number][]): void {
   // solid, the puffs of one colour go down as one shape (BACKLOG 188); fading out they lie over each other, thicker where they do
   const lay = (at: (p: [number, number, number], i: number) => [number, number, number, number], c: string): void => {
     if (g.globalAlpha < 1) { pts.forEach((p, i) => ell(...at(p, i), c)); return; }
-    g.fillStyle = tintColor() ?? shadeOf(c); g.beginPath(); pts.forEach((p, i) => { const [x, y, rx, ry] = at(p, i); g.moveTo(x + rx, y); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }); g.fill();
+    const q = new Path2D(); pts.forEach((p, i) => { const [x, y, rx, ry] = at(p, i); q.moveTo(x + rx, y); q.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }); g.fillStyle = tintColor() ?? shadeOf(c); g.fill(q); // (one path, one call: it is drawn four times over beside a 时差, BACKLOG 272)
   };
   lay(([x, y, r], i) => [x, y, r * rough(i) + 1.5, r * 0.75 * rough(i) + 1.5], SMOKE);
   lay(([x, y, r], i) => [x, y + 0.5, r * rough(i), r * 0.7 * rough(i)], SMOKE_D);
@@ -103,13 +103,14 @@ function crescent(reach: number, fade: number): void {
 
 /** Over the hero's own short hair (sprite units, the head's corner at hx, hy): thin threads of ink drifting up and coming apart. */
 function flame(hx: number, hy: number, c: string): void {
-  const t = game.atime; g.fillStyle = c;
+  const t = game.atime, q = new Path2D();
   for (let i = 0; i < 6; i++) {
     const x = hx - 2 + i * 1.7, up = 3 + (i % 2) * 1.2 + Math.sin(t * 4 + i * 2.1) * 1.1, sway = Math.sin(t * 2.5 + i * 1.7) * 1.4 - 0.8;
-    g.beginPath(); g.moveTo(x - 0.9, hy - 1); g.quadraticCurveTo(x - 0.6, hy - 2 - up * 0.6, x + sway, hy - 2 - up); g.quadraticCurveTo(x + 0.9, hy - 2 - up * 0.5, x + 1.1, hy - 1); g.closePath(); g.fill();
+    q.moveTo(x - 0.9, hy - 1); q.quadraticCurveTo(x - 0.6, hy - 2 - up * 0.6, x + sway, hy - 2 - up); q.quadraticCurveTo(x + 0.9, hy - 2 - up * 0.5, x + 1.1, hy - 1); q.closePath();
     if (tintColor()) continue; // the loose flecks get no outline: ringed, they read as bubbles
     const u = (t * 0.7 + i * 0.37) % 1; ell(x + sway - u, hy - 3 - up - u * 5, (1 - u) * 0.9, (1 - u) * 0.9, c);
   }
+  g.fillStyle = c; g.fill(q);
 }
 
 /** The far arm thrown up before its eyes against a lamp (sprite units; playtest 166): shoulder, elbow out in front, the forearm slanting up across the brow, the open hand past it with the fingers spread; lamplight only along the side it comes from. */

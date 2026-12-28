@@ -3,9 +3,10 @@
 // step frames, the weak spot, statue grey for the ones who are out, and a star shade's one deep indigo. Looks only.
 import { game, W } from '../logic/state';
 import { breakable } from '../logic/combat';
+import { bossOf } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { BOSS_FRAME, figure, INK_LINE, limb, pictureOf, type Ramp } from './figure';
-import { g, px, setShades, shadeOf, shadesNow, tinted } from './gfx';
+import { g, px, setShades, setTint, shadeOf, shadesNow, tintColor, tinted } from './gfx';
 import type { Pix } from './pix';
 
 /** Statue grey (docs/ART.md 灰像灰) in the shades every grey part shares, and the cold cyan of the veins. */
@@ -138,10 +139,25 @@ export function lightOn(e: object, x: number, y: number, rx: number, ry: number,
   for (let j = -Math.floor(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + 0.5)) ** 2))); glow(of, x - w, y + j, w * 2 + 1, 1, c); }
   g.globalAlpha = a;
 }
+/** The boss just being drawn struck white all over, and whether its weak spot was laid on it (BACKLOG 272). */
+const white = { e: null as Mon | null, laid: false };
+/** Draws `e` white, by `draw`: only the weak spot keeps its dark gold, an ink line round it. Feet at (sx, sy), for a boss whose weak spot is no thing laid over its figure. */
+export function struckWhite(e: Mon, sx: number, sy: number, draw: () => void): void {
+  white.e = e; white.laid = false; try { draw(); } finally { white.e = null; }
+  if (white.laid) return; const [wx, wy] = bossOf(e).weak; setTint(null); goldSpot(e, sx + e.face * wx - 4, sy - wy - 4, 8, 8);
+}
+/** The weak spot of one struck white: ink all round, the gold in it. */
+function goldSpot(e: Mon, x: number, y: number, w: number, h: number): void {
+  x = Math.round(x); y = Math.round(y); const [lt, md, dk] = e.phase === 2 ? SPOT.rage : SPOT.gold; white.laid = true; // weak spot
+  px(x - 1, y, w + 2, h, INK_LINE); px(x, y - 1, w, h + 2, INK_LINE); px(x, y, w, h, md); px(x + 1, y + 1, 2, 2, lt); px(x + 1, y + h - 1, w - 1, 1, dk); px(x + w - 1, y + 1, 1, h - 1, dk); // weak spot
+}
+/** `f` with no tint, then the tint again. */
+function plain(f: () => void): void { const t = tintColor(); setTint(null); try { f(); } finally { setTint(t); } }
 /** The three shades of a weak spot that is a thing of its own shape (a lantern's frame, a cage, an hourglass); null: as while a wind-up can be interrupted, between flashes. */
 export const spotRamp = (e: Mon | null): Ramp => (!e ? SPOT.brk : e.dead && !e.shade ? SPOT.off : flashing(e) ? SPOT.star : breakable(e) ? SPOT.brk : e.phase === 2 ? SPOT.rage : SPOT.gold);
 /** Lays a weak spot of its own shape over the figure: solid on a star shade too, its flash over what is round it (`w` × `h` from (x, y)); not on a silhouette. */
 export function overlaySpot(e: Mon, x: number, y: number, w: number, h: number, paint: (c: Ramp) => void): void {
+  if (white.e === e) plain(() => { white.laid = true; const ink: Ramp = [INK_LINE, INK_LINE, INK_LINE]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.save(); g.translate(dx, dy); paint(ink); g.restore(); } paint(e.phase === 2 ? SPOT.rage : SPOT.gold); }); // weak spot
   if (tinted()) return; const a = g.globalAlpha; x = Math.round(x); y = Math.round(y);
   if (e.shade && !e.dead) g.globalAlpha = 1;
   if (flashing(e)) { const b = g.globalAlpha; g.globalAlpha = b * 0.55; glow(e, x, y, w, h, '#fff6d8'); g.globalAlpha = b; } // weak spot
@@ -154,6 +170,7 @@ export const flashing = (e: Mon): boolean => breakable(e) && Math.floor(game.ati
  * gold, red in rage, starlight white flashing while a wind-up can be interrupted; `off` once the boss has fallen (null: not drawn).
  */
 export function core(e: Mon, x: number, y: number, w: number, h: number, off: string | null = '#3a3440'): void {
+  if (white.e === e) plain(() => goldSpot(e, x, y, w, h)); // weak spot
   if (tinted()) return; // part of the silhouette
   x = Math.round(x); y = Math.round(y);
   if (e.dead && !e.shade) { if (off) px(x, y, w, h, off); return; }

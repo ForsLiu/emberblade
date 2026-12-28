@@ -5,7 +5,7 @@ import { clamp } from '../logic/util';
 import { isPillar } from '../logic/setForms';
 import { hoardNow, type MageMove } from '../logic/mageSets';
 import type { Hero } from '../logic/types';
-import { ell, g, px } from './gfx';
+import { ell, g, px, shadeOf, tintColor } from './gfx';
 import { STAFF } from './staffCards';
 import { haltAs } from '../logic/chronoGear';
 import { swordAt } from './swordCards';
@@ -18,12 +18,14 @@ function faint(k: number, f: () => void): void { if (k <= 0) return; const a = g
 /** 气浪: a wave of light welling up out of the floor, running outward as far as it strikes, higher and higher; its crest breaks forward at the height of a chest, foam flying off it, and it sinks back. */
 export function wave(t: number, front: number, deep: number): void {
   const tall = (x: number): number => { const q = x / front, u = (t - q * 0.05) / 0.21; return u <= 0 || u >= 1 ? 0 : (14 + 30 * q) * Math.sin(Math.PI * Math.min(1, u * 1.2 + 0.08)) * (0.94 + 0.06 * Math.sin(x * 0.7)); };
-  const k = 1 - clamp((t - 0.12) / 0.16, 0, 1) ** 2;
+  const k = 1 - clamp((t - 0.12) / 0.16, 0, 1) ** 2, body = new Map<string, Path2D>(), crest = new Map<string, Path2D>(); // some three hundred little blocks, a fill a colour and strength (BACKLOG 272)
+  const add = (l: Map<string, Path2D>, f: number, x: number, y: number, w: number, h: number, c: string): void => { const n = Math.round(Math.min(1, f) * 12); if (n <= 0) return; const id = `${n} ${c}`; let q = l.get(id); if (!q) l.set(id, q = new Path2D()); q.rect(Math.round(x), Math.round(y), w, h); };
   for (let x = -4; x <= front; x += 2) {
     const h = Math.round(tall(Math.max(0, x))); if (h < 2) continue; const lean = h * 0.18, y = Math.round(deep * 0.22 * Math.sin(x * 0.12));
-    for (let v = 0; v < h; v += 4) faint(k * (0.22 + 0.5 * (v / h) ** 1.5), () => px(x + lean * (v / h) ** 2, y - v - 4, 2, 4, v > h * 0.55 ? GOLD : GOLD_DK)); // thin at the foot, thicker to the crest
-    faint(k, () => { px(x + lean, y - h - 1, 3, 2, STAR); px(x + lean, y - h + 1, 2, 2, GOLD); }); if (x % 8 === 0) faint(0.55 * k, () => px(x + lean * 0.4, y - h * 0.7, 1, h * 0.45, STAR)); // streaks going up in it
+    for (let v = 0; v < h; v += 4) add(body, k * (0.22 + 0.5 * (v / h) ** 1.5), x + lean * (v / h) ** 2, y - v - 4, 2, 4, v > h * 0.55 ? GOLD : GOLD_DK); // thin at the foot, thicker to the crest
+    add(crest, k, x + lean, y - h - 1, 3, 2, STAR); add(crest, k, x + lean, y - h + 1, 2, 2, GOLD); if (x % 8 === 0) add(crest, 0.55 * k, x + lean * 0.4, y - h * 0.7, 1, h * 0.45, STAR); // streaks going up in it
   }
+  for (const l of [body, crest]) for (const [id, q] of l) { const i = id.indexOf(' '), c = id.slice(i + 1); faint(Number(id.slice(0, i)) / 12, () => { g.fillStyle = tintColor() ?? shadeOf(c); g.fill(q); }); }
   const h = tall(front - 1); if (h > 6) faint(k, () => { const x = front + h * 0.18; px(x, -h, 5, 2, STAR); px(x + 4, -h + 1, 3, 3, GOLD); px(x + 5, -h + 4, 2, 3, GOLD); }); // the lip curling over
   for (let i = 0; i < 9; i++) { const x = front * (0.25 + 0.75 * i / 9), u = (t - 0.04 - 0.05 * x / front) / 0.22; if (u > 0 && u < 1) faint(1 - u, () => px(x + 14 * u + 4, -tall(x) - 3 - 16 * u + 18 * u * u - (i % 3) * 3, i % 3 ? 2 : 1, i % 3 ? 2 : 1, i % 2 ? GOLD : STAR)); }
   const u = t / 0.24; if (u > 0 && u < 1) faint(0.7 * (1 - u), () => { for (const s of [-1, 1]) for (let i = 0; i < 9; i++) px(4 + i * front / 9, s * deep * 0.5 * Math.min(1, u * 3) * (i / 9), 5, 1, i % 3 ? GOLD : STAR); });
@@ -52,7 +54,8 @@ export function drawStaffMarks(h: Hero): void {
   else if (k === 'air' && h.slammed && d.plunge) { // the ring opens to where it strikes
     const u = (t - at) / 0.24, B = d.plunge.blast, r = B.r * Math.min(1, 0.25 + 1.1 * u); if (u >= 0 && u < 1) for (const [w, c, f] of [[4, GOLD, 0.45], [1.5, STAR, 1]] as const) faint(f * (1 - u * u), () => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, r, r * B.yScale, 0, 0, Math.PI * 2); g.stroke(); });
     puff(t - at, 4, 30, 12);
-  } else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
+  } else if (k === 'air') faint(0.8 * clamp((t - 0.05) / 0.05, 0, 1), () => { for (const [x, y, l, c] of [[-7, -30, 26, GOLD_DK], [-3, -44, 34, STAR], [2, -46, 40, GOLD], [7, -34, 24, GOLD_DK]] as const) px(x, y - l, 1, l, c); }); // coming down he is one straight line
+  else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
   else if (k === 'ray' && d.multi && !(d as MageMove).sweep) { // pushed back by it: the feet scrape two lines the light runs away from
     const on = clamp((t - at) / 0.5, 0, 1), off = clamp((t - d.multi.to) / 0.12, 0, 1); if (on > 0) faint(0.75 * (1 - off), () => { for (const [x, y] of [[16, 0], [-9, 3]]) { px(x, y, 5 + 13 * on, 2, DIRT_DK); px(x + 1, y - 1, 3 + 11 * on, 1, DIRT); } px(-20, 0, 5, 2, DIRT); px(-19, -1, 3, 1, DIRT_DK); });
     if (on > 0 && off < 1) for (let i = 0; i < 4; i++) { const u = (t * 3 + i / 4) % 1; faint(0.6 * (1 - u) * (1 - off), () => px(-12 - u * 12 + (i % 2) * 14, -1 - u * 6 - (i % 3), 2, 2, i % 2 ? DIRT : DIRT_DK)); }

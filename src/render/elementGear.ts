@@ -45,9 +45,10 @@ export function drawGearFx(cam: number): void {
   const lit = new Map<number, Path2D>(); // all that came down at one moment are one stroke
   for (const b of rodBolts()) {
     const t = game.atime - b.at, x = b.x - cam, y = b.y - b.top; if (t < 0.03 || t > ROD_BOLT) continue; const q = lit.get(b.at) ?? new Path2D(); lit.set(b.at, q); // the rod shines first
-    for (let i = 0; i <= 6; i++) { const X = x + 5 + (i === 6 ? 0 : (hash(i, b.seed) - 0.5) * 18), Y = (y * i) / 6; if (i) q.lineTo(X, Y); else q.moveTo(X, Y); }
+    const X = x + 5, Y = y - 2; for (let i = 0; i <= 5; i++) { const v = Y - 58 + (58 * i) / 5, u = X + (i === 5 ? 0 : (i % 2 ? 4 : -4) + (hash(i, b.seed) - 0.5) * 3); if (i) q.lineTo(u, v); else q.moveTo(u, v); } // called down by the rod: short, thin, out of the air over it (雷击's comes from the top of the picture, thick, and forks)
+    for (const [dx, dy] of [[-9, -3], [9, -3], [-6, 5], [7, 5]]) { q.moveTo(X + dx * 0.4, Y + dy * 0.4); q.lineTo(X + dx, Y + dy); } // and a burr of light at its tip
   }
-  for (const [at, q] of lit) { g.globalAlpha = a * (1 - (game.atime - at - 0.03) / (ROD_BOLT - 0.03)); for (const [w, c] of [[5, THUNDER], [2, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); } }
+  for (const [at, q] of lit) { g.globalAlpha = a * (1 - (game.atime - at - 0.03) / (ROD_BOLT - 0.03)); for (const [w, c] of [[3, THUNDER], [1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); } }
   g.globalAlpha = a;
 }
 /** Where `m`'s feet are drawn (render/scene.ts): up with one that flies or is held. */

@@ -29,7 +29,7 @@ export function drawScorch(p: BallProj, cam: number): void {
 }
 /** 冰锥, one of three: long, see-through, frost at its tail; a piece shorter for each it went through. */
 export function drawDart(p: DartProj, cam: number): void {
-  if (p.extra || p.half) { halfMark(p, Math.round(p.x - cam) - p.face * 8, Math.round(p.y - p.z)); const l = Math.max(13, 24 - p.hit.size * 3), f = p.face; g.save(); g.translate(Math.round(p.x - cam), Math.round(p.y - p.z)); stamp(`shard${f}|${l}`, 'kept', [-32, -5, 64, 10], () => piece(f, l)); g.restore(); return; } // a dozen of them at once (天气房, BACKLOG 266; 钟楼 5 件, BACKLOG 268): painted once
+  if (p.extra || p.half) { halfMark(p, Math.round(p.x - cam) - p.face * 8, Math.round(p.y - p.z)); const l = Math.max(13, 24 - p.hit.size * 3), f = p.face, lag = p.extra ? 26 * ((p.y * 0.137) % 1) * clamp(1 - p.t / 0.18, 0, 1) : 0; /* off one after another, not as a ladder */ g.save(); g.translate(Math.round(p.x - cam - f * lag), Math.round(p.y - p.z)); stamp(`shard${f}|${l}`, 'kept', [-32, -5, 64, 10], () => piece(f, l)); g.restore(); return; } // a dozen of them at once (天气房, BACKLOG 266; 钟楼 5 件, BACKLOG 268): painted once
   const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, f = p.face, l = Math.max(13, 24 - p.hit.size * 3), at = (d: number, w: number): number => (f > 0 ? x - d - w : x + d);
   g.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) px(at(l + 2 + i * 5, 3), y - 1 + ((i + Math.floor(p.t * 20)) % 3) - 1, 3 - (i >> 1), 1, i % 2 ? ICE : FROST);
   // a cone: broad and broken off behind, running out to a point; each `d` px back from the tip

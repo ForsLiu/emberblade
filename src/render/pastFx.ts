@@ -48,9 +48,12 @@ export function stilled(m: { x: number; y: number }, f: () => void): void {
 /** The body each is drawn with, and the picture of him waiting: painted once, he does not move. */
 const kept = new WeakMap<Past, { h: Hero; c: HTMLCanvasElement }>();
 const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
+const page = (): CanvasRenderingContext2D => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; return c.getContext('2d')!; };
+/** The canvases they are painted on, made before the first fight (BACKLOG 272: one a past was made in the middle of it); the one longest used is painted over. More than are ever shown at once. */
+const pages = Array.from({ length: 12 }, () => ({ x: page(), of: null as Past | null }));
 function bodyOf(q: Past, h: Hero): { h: Hero; c: HTMLCanvasElement } {
-  let k = kept.get(q); if (k) return k; const c = document.createElement('canvas'); c.width = FW; c.height = FH;
-  k = { h: { ...h, x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0, face: q.face, state: 'move', move: q.move, mkey: q.key, mt: q.lone ? q.mt0 - 0.04 : Math.min(0.02, q.mt0), cast: q.cast, flash: 0, inv: 0 }, c }; const b = k.h, ctx = c.getContext('2d')!;
+  let k = kept.get(q); if (k) return k; const p = pages.shift()!, ctx = p.x, c = ctx.canvas; if (p.of) kept.delete(p.of); p.of = q; pages.push(p); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, FW, FH);
+  k = { h: { ...h, x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0, face: q.face, state: 'move', move: q.move, mkey: q.key, mt: q.lone ? q.mt0 - 0.04 : Math.min(0.02, q.mt0), cast: q.cast, flash: 0, inv: 0 }, c }; const b = k.h;
   drawTo(ctx, () => shaded(FADED, () => drawHero(b, OX, OY, undefined, undefined, true))); kept.set(q, k); return k;
 }
 /** The clock face under the feet, 16 px across, a hand for each who stands there, once round by the moment. */
@@ -85,9 +88,9 @@ function flare(x: number, y: number, u: number, a: number): void {
 }
 /** The picture `c` of one who strikes twice as hard (回音, BACKLOG 268): a second edge of himself on either side, ivory, 2 px off. */
 function twice(c: HTMLCanvasElement, x: number, y: number): void { const a = g.globalAlpha; g.globalAlpha = a * 0.55; for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3]] as const) g.drawImage(c, x + dx, y + dy); g.globalAlpha = a; }
-let sheet: CanvasRenderingContext2D | null = null;
+const sheet = page();
 /** A clean sheet as large as he is, the same each time. */
-function again(): CanvasRenderingContext2D { if (!sheet) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; sheet = c.getContext('2d')!; } sheet.clearRect(0, 0, FW, FH); return sheet; }
+function again(): CanvasRenderingContext2D { sheet.clearRect(0, 0, FW, FH); return sheet; }
 /** Behind everybody (render/scene.ts). */
 export function drawPasts(cam: number): void {
   over.length = 0; const h = W.hero, all = pastsNow(); if (!h || !all.length) return; const far = (q: Past): number => Math.abs(q.x - h.x) + Math.abs(q.y - h.y), l = (all.length > SHOWN ? [...all].sort((a, b) => far(a) - far(b)).slice(0, SHOWN) : [...all]).sort((a, b) => a.y - b.y), a = g.globalAlpha, now = game.atime, solid = selfK(0, false) ? 0.85 : 0.7; // 钟楼 3 件: a shade more solid (BACKLOG 268)

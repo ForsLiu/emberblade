@@ -37,11 +37,13 @@ function blank(size: Frame): Kept {
   const c = canvas(size), img = c.getContext('2d')!.createImageData(size.w, size.h);
   return { size, of: null, frame: 0, shades: null, pix: new Pix(size.w, size.h, size.ox, size.oy, new Uint32Array(img.data.buffer)), img, c, flat: canvas(size), flatCol: null, used: 0, at: null, owner: null };
 }
+/** The pictures of a size, made if there are none yet: a class whose figures first come up in a fight asks for them as it loads (BACKLOG 272). */
+export function ready(size: Frame): void { if (!kept.some((q) => q.size === size)) for (let i = 0; i < KEEP; i++) kept.push(blank(size)); }
 function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {
   const shades = shadesNow(), hit = kept.find((k) => k.of === of && k.frame === frame.n && k.shades === shades);
   if (hit) { hit.used = ++clock; return { k: hit, fresh: false }; }
   // all of a size are made the first time one is wanted, none in the middle of a fight (BACKLOG 188)
-  if (!kept.some((q) => q.size === size)) for (let i = 0; i < KEEP; i++) kept.push(blank(size));
+  ready(size);
   const k = kept.reduce<Kept | null>((a, b) => (b.size === size && (!a || b.used < a.used) ? b : a), null)!;
   k.of = of; k.frame = frame.n; k.shades = shades; k.flatCol = null; k.owner = null; k.at = null; k.used = ++clock;
   return { k, fresh: true };
