@@ -8,6 +8,7 @@ import { leapDip } from '../logic/hudDodge';
 import type { RainProj, WallProj } from '../logic/types';
 import { MARK_COL } from './elementOutfit';
 import { threeEdges } from './elementGear';
+import { allThree, cloudThree } from '../logic/elementGear';
 import { g, px } from './gfx';
 
 const ICE = MARK_COL.ice, ICE_DK = '#7fa3dc', FROST = '#eef5ff', THUNDER = MARK_COL.thunder, STAR = '#fff6d8', FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b';
@@ -32,6 +33,7 @@ function pillar(p: WallProj, i: number, cam: number): void {
   g.globalAlpha = a * (0.34 + 0.4 * hit); shape([L, TL, T, TR, R], ICE); g.globalAlpha = a * 0.38; shape([[x + w * 0.1, y], T, TR, R], ICE_DK); // its far side darker
   g.globalAlpha = a * 0.85; line([L, TL, T], 1, FROST); g.globalAlpha = a * 0.5; line([T, [x + w * 0.1, y]], 1, FROST); g.globalAlpha = a * 0.6; line([R, TR, T], 1, ICE_DK); const c = i % 2 ? 1 : -1; shape([[x + c * w * 0.5, y + 1], [x + c * (w + 4), y - 7 - 4 * hash(i, s + 5)], [x + c * (w + 1), y + 1]], ICE); // its outer edge, a splinter by its foot
   const worn = clamp((p.t / p.A.time - 0.35) / 0.65, 0, 1), n = Math.floor(worn * 4.99); if (n) { g.globalAlpha = a * 0.9; for (let k = 0; k < n; k++) { const v = y - tall * (0.2 + 0.17 * k), d = (hash(k, s + i) - 0.5) * w; line([[x - w * 0.6 + d * 0.3, v], [x + d * 0.4, v - 5], [x + w * 0.6, v - 2 + d * 0.5]], 1, k % 2 ? '#ffffff' : ICE_DK); } }
+  if (allThree(p.cast)) { g.globalAlpha = a * 0.9 * sink; for (const [d, c] of [[-2, MARK_COL.fire], [2, MARK_COL.thunder]] as const) line([[x - w + d, y], [x + lean * 0.5 + d + w * Math.sin(p.t * 6 + i), y - tall * 0.5], [x + lean + d, y - tall]], 1, c); } // 三相 (BACKLOG 266)
   g.globalAlpha = a;
 }
 /** The pillars whose feet are in the rows after `from` up to `to`, for render/scene.ts to put between the actors. */
@@ -78,6 +80,7 @@ export function drawCloud(cam: number): void {
     const lit = C.struck < 0.12 || Math.floor(game.atime * 11) % 9 === 0, low = C.left < 2 && Math.floor(game.atime * 8) % 2 === 0 ? 0.55 : 1; // it thins out before it goes
     g.globalAlpha = a * 0.92 * going * low;
     for (const [col, dy, k] of [[CLOUD[0], 1, 1], [CLOUD[1], 0, 0.85], [CLOUD[2], -2, 0.5]] as const) for (const [i, [dx, v, r]] of LUMPS.entries()) { const R = Math.max(1, Math.round((r + (Math.sin(game.atime * 3 + i * 2) > 0.4 ? 1 : 0)) * k * grow)); px(x + dx - R, y + v + dy - (R >> 1), R * 2, R, col); px(x + dx - (R >> 1), y + v + dy - R + (R >> 2), R, R * 2 - (R >> 1), col); }
+    if (cloudThree()) for (let i = 0; i < 18; i++) { const q = (i / 18) * Math.PI * 2 + game.atime * 4; px(Math.round(x + Math.cos(q) * 19), Math.round(y + Math.sin(q) * 9), 2, 1, [MARK_COL.fire, MARK_COL.ice, MARK_COL.thunder][Math.floor(i / 2) % 3]); } // 三相 (BACKLOG 266)
     if (lit) { px(x - 4, y, 3, 1, THUNDER); px(x - 2, y + 1, 4, 1, THUNDER); px(x + 1, y + 2, 3, 1, STAR); }
   }
   for (const z of zapsNow()) {

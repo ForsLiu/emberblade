@@ -5,20 +5,23 @@ import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type Equip, type SkillKey } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { inp } from '../../src/logic/input';
-import { startDojo, tick } from '../../src/logic/flow';
-import { go, makeMon } from '../../src/logic/combat';
+import { inp, press } from '../../src/logic/input';
+import { enterRoom, startDojo, tick } from '../../src/logic/flow';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { startMove } from '../../src/logic/hero';
-import { afflict, has } from '../../src/logic/afflict';
+import { afflict } from '../../src/logic/afflict';
 import { overrideRandom, fixSeed } from '../../src/logic/rng';
 import { endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { skillSpec } from '../../src/logic/branch';
 import { bigMove } from '../../src/logic/pace';
 import { boons } from '../../src/logic/boons';
-import { marksOn, popsNow, reactLeaves } from '../../src/logic/reaction';
+import { stormNow } from '../../src/logic/orbs';
+import { placeNew } from '../../src/logic/skillbar';
+import { heroDot } from '../../src/logic/damage';
+import { marksOn, popsNow } from '../../src/logic/reaction';
 import { boltsNow } from '../../src/logic/element';
-import { elementGearLeaves, mistsNow, phaseCast, phaseTurn, pinOf, rodBolts } from '../../src/logic/elementGear';
+import { mistsNow, phaseCast, phaseTurn, pinOf, rodBolts, stormOnWall } from '../../src/logic/elementGear';
 import { wallsNow } from '../../src/logic/weather';
 import { isExtra, setCd } from '../../src/logic/sets';
 import { epicEffect, setEffect } from '../../src/logic/gearInfo';
@@ -45,14 +48,17 @@ function mon(dx: number, dy = 0, kind: 'skeleton' | 'boss' = 'skeleton'): Mon {
 const steps = (s: number): void => { const at = W.ents.map((m) => [m, m.x] as const); for (let i = 0; i < s / STEP; i++) { tick(STEP); for (const [m, x] of at) if (!m.dead) { Object.assign(m, { x, vx: 0, cd: 99 }); if (m.state !== 'dead') m.state = 'idle'; } } };
 /** The move of skill `k`, as the hero uses it. */
 function cast(k: SkillKey, s = 0.6): void { startMove(h(), bigMove(skillSpec(k) as never, 1), k); phaseCast(h(), k); steps(s); }
+/** What one plain blow × `mult` of his under `name` takes off somebody. */
+const plain = (mult: number, name: string): number => { const m = mon(-250); hitTarget(h(), m, { mult, stop: 0 }, h().x, name); m.remove = true; return 1e9 - m.hp; };
 const by = (name: string): number => runStats().moves[name]?.dmg ?? 0, gear = (name: string): number => runStats().gear[name]?.n ?? 0;
 
 describe('the pieces', () => {
   it('names, slots, affixes and words as CLASS.md\'s and STORY.md\'s tables have them; at the end of the list; the branch\'s own', () => {
     const mine = E.slice(433, 443); expect(mine.every((q) => q.branch === 'element' && q.lv === 40)).toBe(true); expect([ROOM5.length, COL3.length]).toEqual([5, 3]);
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 元素师')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（魔法师）')[1];
-    for (const q of mine) { expect(doc).toContain(q.name); expect(doc).toContain(q.desc); }
-    expect(doc).toContain('| 智力 +14 |'); expect(doc).toContain('| 施放速度 +1% |'); expect(doc).toContain('| 智力 +20，暴击率 +4% |'); expect(doc).toContain('| 智力 +24 |');
+    const says: Record<string, (v: number) => string> = { int: (v) => `智力 +${v}`, crit: (v) => `暴击率 +${v * 100}%`, cspd: (v) => `施放速度 +${v * 100}%` }, affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => says[k](v as number)).join('，');
+    const rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!; // (the last table with it: 「M9 定」)
+    for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); }
     fresh([]); expect([2, 3, 5].map((n) => setEffect('weatherRoom', n))).toEqual(['冰墙冷却 -25%。', '反应炸得更大，印带得更远。', '火打在冰墙上，炸成一片热汽。雷打在冰墙上，冰碴往两边飞。']);
     expect([2, 3].map((n) => setEffect('threeColors', n))).toEqual(['雷击多劈 2 个敌人。', '一次连锁里，每多炸一个，后面 +20%。']);
     expect([epicEffect('threePhase'), epicEffect('rod')]).toEqual(['每放第三个元素技能，三种印一起带。', '反应过的敌人头上插一根针，留 6 秒。你每放一个技能，每根针落一道雷。']);
@@ -70,7 +76,7 @@ describe('天气房', () => {
   it('5 件: 火球 on the wall: it goes off there, the wall is gone, steam stands 4 s across the whole room, 8 ticks under the set\'s name, no 蒸汽 of it', () => {
     fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x - 30, 30), off = mon(x - h().x + 120); cast('fireball', 0.7);
     expect(wallsNow()).toHaveLength(0); expect(mistsNow()).toHaveLength(1); expect(mistsNow()[0].x).toBe(x); steps(4.2); expect(mistsNow()).toHaveLength(0);
-    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(off.hp).toBe(1e9);
+    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 0.5, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(off.hp).toBe(1e9);
   });
   it('5 件: 火雨 on it too; four pieces: the fire goes by and the wall stands', () => {
     fresh(ROOM5); cast('iceWall'); mon(wallsNow()[0].x - h().x + 20); cast('fireRain', 1.2); expect(mistsNow()).toHaveLength(1);
@@ -79,10 +85,18 @@ describe('天气房', () => {
   it('5 件: 雷击 on it: six pieces to either side, through everybody within 160 px, 0.7 each, no mark, nothing set off; the wall is gone', () => {
     fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, near = mon(x - h().x + 100, 200 - h().y), past = mon(x - h().x + 230); afflict(near, 'burn', 'fireball'); startMove(h(), skillSpec('strike') as never, 'strike'); W.D.skills.strike.strike!.n = 0;
     for (let i = 0; i < 60 && wallsNow().length; i++) tick(STEP); expect(wallsNow()).toHaveLength(0); const flying = W.projs.filter((p) => p.k === 'dart'); expect(flying).toHaveLength(12); expect(new Set(flying.map((p) => p.y)).size).toBe(6); expect(flying.filter((p) => p.face > 0)).toHaveLength(6);
-    const was = past.hp; steps(0.6); expect(gear('天气房')).toBeGreaterThan(0); expect(has(near, 'slow')).toBe(false); expect(past.hp).toBe(was); expect(W.projs.filter((p) => p.k === 'dart')).toHaveLength(0);
+    const was = past.hp; steps(0.6); expect(gear('天气房')).toBe(2); /* he stands between two rows */ expect(by('天气房') / 2).toBeCloseTo(plain(0.7, '天气房'), -1); expect(marksOn(near)).toEqual(['fire']); expect(popsNow()).toHaveLength(0); expect(past.hp).toBe(was); expect(W.projs.filter((p) => p.k === 'dart')).toHaveLength(0);
   });
-  it('another branch in all five: nothing; the next room: the steam stays behind', () => {
-    fresh(ROOM5, 'summon'); setHeroSw({ learnAll: true }); expect(mistsNow()).toHaveLength(0); fresh(ROOM5); cast('iceWall'); cast('fireball', 0.7); expect(mistsNow()).toHaveLength(1); reactLeaves(); elementGearLeaves(); expect(mistsNow()).toHaveLength(0);
+  it('another branch in all five: the wall stands, whatever strikes it', () => {
+    fresh(ROOM5); setBranch('summon'); startMove(h(), bigMove(S.iceWall as never, 1), 'iceWall'); steps(0.6); expect(wallsNow()).toHaveLength(1);
+    for (const k of ['fireball', 'strike'] as const) { startMove(h(), bigMove(S[k] as never, 1), k); steps(0.7); } expect(wallsNow()).toHaveLength(1); expect(mistsNow()).toHaveLength(0); expect(W.projs.some((p) => p.k === 'dart')).toBe(false);
+  });
+  it('the next room: the steam and the rods stay behind', () => {
+    fresh([...ROOM5, '避雷针']); const m = mon(60); afflict(m, 'slow', 'icicle'); cast('strike', 0.4); cast('iceWall'); cast('fireball', 0.7); expect(mistsNow()).toHaveLength(1); expect(pinOf(m)).not.toBeNull(); enterRoom(0); expect(mistsNow()).toHaveLength(0); expect(pinOf(m)).toBeNull();
+  });
+  it('元素天灾 comes down on it as well: fire makes steam, thunder pieces, ice nothing', () => {
+    for (const [mark, mist, darts] of [['ice', 0, 0], ['fire', 1, 0], ['thunder', 0, 12]] as const) { fresh(ROOM5); cast('iceWall'); stormOnWall(mark, 1); expect(mistsNow()).toHaveLength(mist); expect(W.projs.filter((p) => p.k === 'dart')).toHaveLength(darts); }
+    fresh(ROOM5); setHeroSw({ learnAll: true, noCd: true, infMp: true }); cast('iceWall'); mon(40); placeNew('cycle'); press('cycle'); steps(1); press('cycle'); steps(1.6); expect(stormNow() !== null || gear('天气房') > 0).toBe(true); expect(wallsNow()).toHaveLength(0);
   });
 });
 
@@ -98,7 +112,21 @@ describe('三色', () => {
   });
 });
 
+it('三色 3 件: 蒸汽 and 过载 too', () => {
+  for (const [first, k, name] of [['ice', 'fireball', '蒸汽'], ['fire', 'strike', '过载']] as const) {
+    const all = (chain: boolean): number => { fresh(COL3); if (!chain) delete W.D.sets.threeColors.bonus['3']!.chain; delete W.D.sets.threeColors.bonus['2']!.more; W.D.skills.strike.strike!.n = 1; W.D.skills.fireball.ball!.blast.r = 8; for (let i = 0; i < 4; i++) afflict(mon(50 + i * 60), first === 'ice' ? 'slow' : 'burn', 'icicle'); cast(k, 3.4); return by(name); };
+    expect(all(true) / all(false), name).toBeGreaterThan(1.15);
+  }
+});
+
 describe('三相', () => {
+  it('struck dead by it: it goes off where it fell, and hands the mark on', () => {
+    fresh(['三相']); const m = mon(60), next = mon(110, 6); W.D.skills.strike.strike!.n = 1; cast('strike'); cast('strike'); m.fx = next.fx = undefined; m.hp = 1; cast('strike', 0.4); expect(m.dead).toBe(true); expect(popsNow()[0].k).toBe('overload'); expect(marksOn(next)).toContain('thunder');
+  });
+  it('a 雷云 that struck nobody takes them with it; the staff put away too', () => {
+    fresh(['三相']); for (const k of ['strike', 'strike', 'stormCloud'] as const) cast(k); steps(13); const m = mon(60); cast('stormCloud'); expect(phaseTurn()).toBe(1); cast('gust', 0.3); expect(gear('三相')).toBe(1); expect(popsNow()).toHaveLength(0);
+    fresh(['三相']); for (const k of ['strike', 'strike', 'stormCloud'] as const) cast(k); save.worn.weapon = 0; steps(0.1); mon(60); cast('gust', 0.3); expect(popsNow()).toHaveLength(0); void m;
+  });
   it('every third of his own 元素 skills: a clean enemy reacts at once, the mark left over stays on; the first two only mark', () => {
     fresh(['三相']); const m = mon(60);
     expect(phaseTurn()).toBe(0); cast('strike'); expect(phaseTurn()).toBe(1); m.fx = undefined; cast('strike'); expect(phaseTurn()).toBe(2); expect(popsNow()).toHaveLength(0); m.fx = undefined;
@@ -121,11 +149,12 @@ describe('避雷针', () => {
   });
   it('each skill, whichever: a bolt on every rod, once 0.4 s; it leaves no 感电 and sets nothing off, and is counted under its name', () => {
     const m = pinned(), clean = mon(-200); m.fx = undefined; afflict(m, 'burn', 'fireball'); steps(0.6);
-    startMove(h(), skillSpec('ray') as never, 'ray'); expect(rodBolts()).toHaveLength(1); expect(gear('避雷针')).toBe(1); expect(by('避雷针')).toBeGreaterThan(0); expect(marksOn(m)).toEqual(['fire']); expect(clean.hp).toBe(1e9);
+    startMove(h(), skillSpec('ray') as never, 'ray'); expect(rodBolts()).toHaveLength(1); expect(gear('避雷针')).toBe(1); expect(by('避雷针')).toBeCloseTo(plain(0.9, '避雷针'), -1); expect(marksOn(m)).toEqual(['fire']); expect(clean.hp).toBe(1e9);
     startMove(h(), skillSpec('gust') as never, 'gust'); expect(gear('避雷针')).toBe(1); steps(0.6); startMove(h(), skillSpec('gust') as never, 'gust'); expect(gear('避雷针')).toBe(2); expect(popsNow()).toHaveLength(0);
   });
   it('普攻 brings none; it does not stagger; the staff put away: the rods are gone', () => {
     const m = pinned(); steps(0.6); startMove(h(), W.D.moves.mage.atk1 as never, 'atk1'); expect(gear('避雷针')).toBe(0); m.state = 'idle'; startMove(h(), skillSpec('ray') as never, 'ray'); expect(gear('避雷针')).toBe(1); expect(m.state).toBe('idle');
+    const b = mon(90, 0, 'boss'); afflict(b, 'slow', 'icicle'); cast('strike', 0.6); expect(pinOf(b)).not.toBeNull(); steps(0.6); b.kb = 0; const n = gear('避雷针'); startMove(h(), skillSpec('ray') as never, 'ray'); expect(gear('避雷针')).toBe(n + 2); expect(b.kb).toBe(0); // nor push a boss
     save.worn.weapon = 0; steps(0.1); expect(pinOf(m)).toBeNull();
   });
 });

@@ -37,7 +37,7 @@ export function elementMove(e: Hero, d: MoveSpec, t: number): void {
 }
 
 /** A bolt of 雷击 as it came down, `at` (game time), the `i`th of its cast (the drawing). */
-export interface Bolt { x: number; y: number; top: number; i: number; at: number; seed: number }
+export interface Bolt { x: number; y: number; top: number; i: number; at: number; seed: number; cast: number }
 const bolts: Bolt[] = [];
 /** How long what it burnt into the floor is seen, s. */
 export const FORK = 0.9;
@@ -48,7 +48,7 @@ function strikeDown(e: Hero, K: StrikeSpec): void {
   const range = K.range * bigOf(e), ahead = (m: { x: number }): number => (m.x - e.x) * e.face, key = e.mkey ?? 'other', far = (m: Mon): number => Math.hypot(m.x - e.x, m.y - e.y);
   const on = W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && ahead(m) + m.w / 2 >= 0 && ahead(m) - m.w / 2 <= range).sort((a, b) => Number(breakable(b)) - Number(breakable(a)) || far(a) - far(b)).slice(0, strikeMany(K.n));
   while (bolts.length && game.atime - bolts[0].at > FORK) bolts.shift();
-  const down = (x: number, y: number, top: number, i: number): void => { bolts.push({ x, y, top, i, at: game.atime, seed: e.cast * 7 + i }); for (let q = 0; q < (i ? 6 : 12); q++) W.parts.push({ t: 'spark', x: x + rnd(-4, 4), y, z: 2, vx: rnd(-110, 110), vz: rnd(40, i ? 130 : 200), life: 0.3, max: 0.3, size: i ? 2 : 3, col: q % 3 ? THUNDER : STAR, g: 460 }); };
+  const down = (x: number, y: number, top: number, i: number): void => { bolts.push({ x, y, top, i, at: game.atime, seed: e.cast * 7 + i, cast: e.cast }); for (let q = 0; q < (i ? 6 : 12); q++) W.parts.push({ t: 'spark', x: x + rnd(-4, 4), y, z: 2, vx: rnd(-110, 110), vz: rnd(40, i ? 130 : 200), life: 0.3, max: 0.3, size: i ? 2 : 3, col: q % 3 ? THUNDER : STAR, g: 460 }); };
   on.forEach((m, i) => { down(m.x, m.y, m.z + m.h, i); dbgPush(m.x - m.w / 2, m.x + m.w / 2, m.y, 10, 0, 60, 0, 0.12); hitTarget(e, m, i ? { ...K, heavy: false, stop: 0 } : K, e.x, key, e.cast); });
   const walls = thunderOnWall(Math.min(e.x, e.x + e.face * range), Math.max(e.x, e.x + e.face * range), e.cast); walls.forEach((x, i) => down(x, e.y, 0, on.length + i)); // 天气房 5 件 (BACKLOG 266)
   if (!on.length && !walls.length) down(clamp(e.x + e.face * K.plain, 10, ROOM.w - 10), e.y, 0, 0);

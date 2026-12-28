@@ -3,7 +3,7 @@
 // way from one to the next. The hero's side: lamp orange, pale blue, straw yellow; no ink line, no cold cyan. No random number is asked for.
 import { boltsNow, FORK } from '../logic/element';
 import { cloudsNow, hopsNow, POP, popsNow, type Cloud } from '../logic/reaction';
-import { chained } from '../logic/elementGear';
+import { allThree, chained } from '../logic/elementGear';
 import { game } from '../logic/state';
 import { clamp } from '../logic/util';
 import { onHead } from './clearView';
@@ -73,9 +73,10 @@ export function drawReacts(cam: number): void {
     g.lineJoin = 'miter'; for (const [w, c, f] of [[first ? 12 : 6, THUNDER, 0.35], [first ? 6 : 3, THUNDER, 1], [first ? 2 : 1, STAR, 1]] as const) { g.globalAlpha = a * on * f; line(pts, w, c); }
     const [bx, by] = pts[4]; g.globalAlpha = a * on; line([[bx, by], [bx + (b.seed % 2 ? 11 : -11), by + 12], [bx + (b.seed % 2 ? 15 : -15), by + 25]], first ? 2 : 1, THUNDER); // a branch of it
     g.globalAlpha = a * on; line([[x, y], [x, b.y]], first ? 4 : 2, THUNDER);
+    if (allThree(b.cast)) for (const [d, c] of [[-7, FIRE], [7, ICE]] as const) line(pts.map(([X, Y], i) => [X + d * (i % 2 ? 1 : -1), Y] as const), 2, c); // 三相 (BACKLOG 266): fire and ice wound about it
   }
   const wider = chained(); for (const q of hopsNow()) { // (三色 3 件, BACKLOG 266: bigger the later in the row) a mark on its way: a grain of its colour in a low arc
-    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * (1 - i * 0.22); const s = (i ? 3 : 4) + (wider ? Math.min(3, q.n >> 1) : 0); px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
+    const c = MARK_COL[q.mark]; for (let i = 3; i >= 0; i--) { const u = q.t / q.T - i * 0.13; if (u < 0) continue; const x = q.x + (q.m.x - q.x) * u - cam, y = q.y + (q.m.y - q.y) * u - q.z - 22 * Math.sin(u * Math.PI); g.globalAlpha = a * Math.min(1, (1 - i * 0.22) * (wider ? 0.75 + 0.1 * q.n : 1)); const s = (i ? 3 : 4) + (wider ? Math.min(3, q.n >> 1) : 0); px(x - s / 2, y - s / 2, s, s, c); if (!i) px(x - 1, y - 1, 2, 2, STAR); }
   }
   g.globalAlpha = a;
 }

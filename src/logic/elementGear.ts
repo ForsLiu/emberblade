@@ -78,6 +78,7 @@ export function stormOnWall(mark: 'fire' | 'ice' | 'thunder', cast: number): voi
 const three = (): ThreePhase | null => (epicName('threePhase') ? (W.D.epics.threePhase as ThreePhase) : null);
 /** He used skill `k`, its move `cast` (logic/hero.ts): each `every`th of his own 元素 skills is the one. */
 export function phaseCast(h: Hero, k: string): void {
+  if (isSkillKey(k) && skillSpec(k)?.cloud) S.cloud = false; // another cloud: what the last one never struck with is gone
   const T = three(), s = isSkillKey(k) ? skillSpec(k) : null; if (!T || !s?.mark || s.school !== save.branch || s.awaken) return;
   S.turn = (S.turn + 1) % T.every; if (S.turn) return;
   if (s.cloud) S.cloud = true; else { S.three.add(h.cast); if (S.three.size > 12) S.three.delete([...S.three][0]); } // the cloud itself strikes nobody: its first bolt does
@@ -87,7 +88,9 @@ export function phaseCast(h: Hero, k: string): void {
 /** Cast `cast` brings all three marks. */
 export const allThree = (cast: number): boolean => S.three.has(cast);
 /** The cloud strikes, a cast of its own: the first one after a 雷云 that was the one brings them too. */
-export function cloudPhase(cast: number): void { if (S.cloud) { S.cloud = false; S.three.add(cast); } }
+export function cloudPhase(cast: number): void { if (S.cloud) { S.cloud = false; if (three()) S.three.add(cast); } }
+/** The cloud overhead still has them to bring (the drawing). */
+export const cloudThree = (): boolean => S.cloud && !!three();
 /** How many of his 元素 skills since the last one with all three (the twigs of the staff); null: another staff. */
 export const phaseTurn = (): number | null => (three() ? S.turn : null);
 
