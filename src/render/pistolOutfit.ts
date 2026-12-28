@@ -23,18 +23,20 @@ function hatBack(x: number, by: number, s: number): void {
 }
 /** Flown up this far it is blown open (滞空射击, BACKLOG 242; `Pose.flare`). */
 const OPEN = 2.5;
-/** The cape blown open over the shoulders: half a round, 17 px either side and 10 high, three ribs in it, its hem in three hollows, shaking with the guns. */
-function parasol(x: number, y: number): void {
-  y += Math.floor(game.atime / 0.049) % 2;
-  for (let v = -10; v < 5; v++) {
-    const half = v < 0 ? Math.round(17 * Math.sqrt(1 - (v / 10.5) ** 2)) : 17; let from: number | null = null;
-    for (let u = -half; u <= half + 1; u++) { const hem = 4 - 4 * Math.abs(Math.sin(((u + 17) / 34) * Math.PI * 3)), on = u <= half && (v < 0 || v < hem); if (on && from === null) from = u; if (!on && from !== null) { px(x + from, y + v, u - from, 1, v < -7 ? CAPE[0] : v < 0 ? CAPE[1] : CAPE[2]); from = null; } }
+/** The cape thrown up by the air under him (BACKLOG 273: a half round over his head was a parachute): one piece of cloth still held at the collar, blown up and out behind him, wider to its hem; slow folds
+ * run along it from the collar out, the hem waves and has two tears in it. */
+function blown(x: number, y: number): void {
+  const t = game.atime * 11, n = 13;
+  for (let i = 0; i < n; i++) { // laid side by side with no gap from the lowest, straight out behind, to the highest beside his head
+    const v = i / (n - 1), a = Math.PI + 0.12 + v * 1.02, l = 25 - 5 * v + 2.5 * Math.sin(t + v * 5) - (i === 4 || i === 9 ? 5 : 0), fold = Math.sin(v * 9 - 0.6), sag = 3 * Math.sin(t * 0.8 + v * 4);
+    const c: Ramp = fold > 0.35 ? CAPE : fold > -0.4 ? [CAPE[1], CAPE[1], CAPE[2]] : [CAPE[2], CAPE[2], CAPE[2]], sx = x - 3 + v * 4, sy = y + 3 - v * 4, mx = sx + Math.cos(a) * l * 0.5, my = sy + Math.sin(a) * l * 0.5 + 2 + sag * 0.4;
+    limb(sx, sy, mx, my, 2, 3, c); limb(mx, my, sx + Math.cos(a) * l, sy + Math.sin(a) * l + sag * 0.6, 3, 4, c);
   }
-  for (const r of [-0.6, 0, 0.6]) for (let v = -9; v < 1; v++) px(x + Math.round(r * 17 * Math.sqrt(1 - (v / 10.5) ** 2)), y + v, 1, 1, CAPE[2]);
+  px(x - 3, y, 7, 2, CAPE[0]); // the collar it hangs by
 }
 /** The cape behind: from the shoulders to the waist, in three folds, each a little later than the last; `f`: how it flies. */
 export function cape(x: number, by: number, sway: number, f: { back: number; up: number }): void {
-  x = Math.round(x); if (f.up >= OPEN) { parasol(x - 1, -34 + by); hatBack(x, by - 2, 0); return; }
+  x = Math.round(x); if (f.up >= OPEN) { hatBack(x, by - 2, 0); blown(x - 1, -29 + by); return; }
   const s = Math.max(-2, sway) * 0.8, up = Math.max(0, f.up);
   for (let i = 2; i >= 0; i--) {
     const ex = x - 6 - i * 2.6 - s * (0.5 + i * 0.3) - f.back * (5 + i * 2) - up * 3, ey = -16 - i + by - f.back * (3 + i * 1.5) - up * (7 + i * 2);

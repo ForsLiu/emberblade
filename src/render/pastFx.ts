@@ -78,6 +78,8 @@ function rayAgain(q: Past, cam: number): void {
 }
 /** So near one another two would be one heap, px. */
 const CLOSE = 26;
+/** Nearer the hero than this he keeps his washed-out colour as he strikes, px. */
+const BESIDE = 46;
 /** The clock faces of those on the hero's own spot, drawn over him (BACKLOG 272: he hid them). */
 const over: [number, number, number[]][] = [];
 export function drawPastDials(): void { const a = g.globalAlpha; for (const [x, y, ks] of over) dial(x, y, ks, a); g.globalAlpha = a; }
@@ -102,7 +104,7 @@ export function drawPasts(cam: number): void {
     if (t < -q.mt0 && l.some((o) => o !== q && now < o.last + 0.1 && (!!o.loud === !!q.loud ? o.fire < q.fire : !!o.loud) && Math.abs(o.x - q.x) < CLOSE && Math.abs(o.y - q.y) < CLOSE / 2)) continue;
     if (t < -q.mt0) { g.globalAlpha = a * (q.loud || q.soon ? 0.95 : solid) * clamp((now - q.born) / 0.12, 0, 1); if (q.loud) twice(k.c, x - OX, y - OY); g.drawImage(k.c, x - OX, y - OY); g.globalAlpha = a; continue; }
     Object.assign(k.h, { y: q.y, mt: Math.min(q.move.dur - 0.01, q.mt0 + t) }); g.save(); if (gone) { g.beginPath(); g.rect(x - 70, y - OY, 140, OY + 6 - Math.round(46 * gone)); g.clip(); }
-    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && !q.soon && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); const as = (X: number, Y: number): void => shaded(back && !q.soon /* so near him two in full colour would be two heroes (BACKLOG 272) */ ? null : FADED, () => drawHero(k.h, X, Y, undefined, undefined, true)); if (q.loud) { const c = again(), own = g.globalAlpha; drawTo(c, () => { g.globalAlpha = 1; as(OX, OY); }); g.globalAlpha = own; const v = g.globalAlpha; twice(c.canvas, x - hid - OX, y - OY); g.globalAlpha = Math.max(v, 0.95 * a * (1 - gone * 0.5)); g.drawImage(c.canvas, x - hid - OX, y - OY); } else as(x - hid, y); g.restore();
+    const now1 = t >= 0 && t < 0.26, back = t >= 0 && t < (corridorNow() ? 0.26 : 0.18), hid = now1 && !q.soon && Math.abs(q.x - h.x) < 16 && Math.abs(q.y - h.y) < 10 ? Math.round(q.face * 18 * Math.sin(Math.PI * Math.min(1, t / 0.26 + 0.2))) : 0; /* the hero on the very spot: a step back, or nobody sees who does it (playtest 265) */ if (now1) flare(x, y, t / 0.26, a); g.globalAlpha = a * (back ? 0.95 : solid) * (1 - gone * 0.5); const as = (X: number, Y: number): void => shaded(back && !q.soon && Math.abs(q.x - h.x) > BESIDE /* so near him two in full colour would be two heroes (BACKLOG 272, 273) */ ? null : FADED, () => drawHero(k.h, X, Y, undefined, undefined, true)); if (q.loud) { const c = again(), own = g.globalAlpha; drawTo(c, () => { g.globalAlpha = 1; as(OX, OY); }); g.globalAlpha = own; const v = g.globalAlpha; twice(c.canvas, x - hid - OX, y - OY); g.globalAlpha = Math.max(v, 0.95 * a * (1 - gone * 0.5)); g.drawImage(c.canvas, x - hid - OX, y - OY); } else as(x - hid, y); g.restore();
     if (gone) for (let i = 0; i < 12; i++) { const v = ((i * 0.37) % 1) * gone, X = x + ((i * 7) % 19) - 9 + Math.round(Math.sin(i + gone * 6) * 3), Y = y - 46 * gone * ((i * 0.61) % 1) - 14 * v; g.globalAlpha = a * (1 - gone); px(X, Y, i % 3 ? 2 : 3, 2, i % 4 ? IVORY : '#d9a08c'); }
     g.globalAlpha = a; if (q.key === 'gust') gustAgain(q, t, cam); rayAgain(q, cam);
   }

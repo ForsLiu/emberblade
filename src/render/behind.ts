@@ -15,10 +15,13 @@ type Thing = object & { x: number; y: number };
 /** By kind, never by the height drawn: a walking monster bobs up and down past any line. */
 const isBig = (o: Thing): o is Mon => 'kind' in o && (o.kind === 'boss' || W.D.view.behind.kinds.includes(o.kind as string));
 
-/** Of `list` (in drawing order), the big enemies drawn after `h` and near enough to cover them, in that order. */
+/** A small one this near covers part of them (px, across and down the floor). */
+const BY = 22, UNDER = 34;
+/** Of `list` (in drawing order), the big enemies drawn after `h` and near enough to cover them, in that order; a pack of small ones as well (BACKLOG 273: only white hair was left of the hero). */
 export function inFront(list: readonly Thing[], h: Hero | null): Mon[] {
   const from = h ? list.indexOf(h as Thing) : -1;
-  return from < 0 ? [] : list.slice(from + 1).filter((o): o is Mon => isBig(o) && Math.abs(o.x - h!.x) < FAR);
+  if (from < 0) return []; const after = list.slice(from + 1), small = (o: Thing): o is Mon => 'kind' in o && !isBig(o) && Math.abs(o.x - h!.x) < BY && o.y - h!.y < UNDER, pack = after.filter(small).length >= W.D.view.behind.many;
+  return after.filter((o): o is Mon => (isBig(o) && Math.abs(o.x - h!.x) < FAR) || (pack && small(o)));
 }
 
 /** Both only as big as the hero's own picture, 2 px to spare. */

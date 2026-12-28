@@ -73,8 +73,8 @@ function antler(c: CanvasRenderingContext2D, dx: number, col: string, wide: numb
 }
 function front(c: CanvasRenderingContext2D, l: Look): void {
   const [hx, hy, turn] = headAt(l), b = l.bob;
-  const bx = 21, by = -44 + b, d = Math.hypot(hx - bx, hy - by) || 1, nx = (hy - by) / d, ny = -(hx - bx) / d, mx = (bx + hx) / 2, my = (by + hy) / 2; // as thick whichever way it goes
-  c.beginPath(); c.moveTo(bx + nx * 11, by + ny * 11); c.quadraticCurveTo(mx + nx * 7, my + ny * 7, hx + nx * 5, hy + ny * 5); c.lineTo(hx - nx * 6, hy - ny * 6); c.quadraticCurveTo(mx - nx * 8, my - ny * 8, bx - nx * 11, by - ny * 11); c.closePath(); c.fillStyle = STAR; c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
+  const bx = 21, by = -44 + b, d = Math.hypot(hx - bx, hy - by) || 1, nx = (hy - by) / d, ny = -(hx - bx) / d, mx = (bx + hx) / 2, my = (by + hy) / 2, slim = clamp(l.nod, 0, 1), W0 = 11 - 2 * slim, W1 = 7 - 2.5 * slim; // as thick whichever way it goes
+  c.beginPath(); c.moveTo(bx + nx * W0, by + ny * W0); c.quadraticCurveTo(mx + nx * W1, my + ny * W1, hx + nx * 5, hy + ny * 5); c.lineTo(hx - nx * 6, hy - ny * 6); c.quadraticCurveTo(mx - nx * (W1 + 1), my - ny * (W1 + 1), bx - nx * W0, by - ny * W0); c.closePath(); c.fillStyle = STAR; c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1; c.stroke();
   c.save(); c.translate(hx, hy); c.rotate(turn); antler(c, -6, DUSK, 2);
   c.fillStyle = STAR; c.beginPath(); c.moveTo(-6, -5); c.quadraticCurveTo(2, -9, 7, -4); c.lineTo(17, 2); c.lineTo(16, 6); c.lineTo(5, 7); c.quadraticCurveTo(-5, 7, -6, -5); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(-5, -4); c.lineTo(-13, -7); c.lineTo(-6, 0); c.closePath(); c.fill(); c.fillStyle = DEEP; c.fillRect(4, -2, 2, 2); c.fillRect(15, 3, 2, 1);
@@ -91,5 +91,5 @@ export function drawStag(cam: number, over: boolean): void {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH); c.save(); c.beginPath(); c.rect(0, 0, SW, FY + 1); c.clip(); c.translate(FX, FY + Math.round((1 - l.rise) * SUNK)); if (over) front(c, l); else body(c, l); c.restore();
   if (l.gone) { const from = SW * l.gone; c.clearRect(0, 0, from, SH); for (let i = 0; i < 60; i++) c.clearRect(from + (i * 37) % 34, (i * 53) % SH, 3, 5); } // from the tail on, ragged
   const a = g.globalAlpha; g.save(); g.translate(x, y); if (!over) { g.globalAlpha = a * 0.3 * l.rise * (1 - l.gone); g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(0, 0, 34, 6, 0, 0, Math.PI * 2); g.fill(); }
-  g.scale(l.face, 1); g.globalAlpha = a * (over ? 0.88 - 0.4 * hid(l) : 0.55); g.drawImage(c.canvas, -FX, -FY); g.restore(); g.globalAlpha = a;
+  g.scale(l.face, 1); g.globalAlpha = a * (over ? mix(0.88, 0.6, clamp(l.nod, 0, 1) * (l.back ? 1 : 0)) /* he is sliding down it: as solid as the body, or it came off it like a funnel (BACKLOG 273) */ - 0.4 * hid(l) * (l.back ? 0.5 : 1) : 0.55); g.drawImage(c.canvas, -FX, -FY); g.restore(); g.globalAlpha = a;
 }

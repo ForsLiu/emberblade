@@ -56,7 +56,7 @@ function steam(c: Cloud, cam: number, n: number): void {
 /** Over everybody. */
 export function drawReacts(cam: number): void {
   const a = g.globalAlpha, clouds = cloudsNow(), n = Math.max(3, 13 - clouds.length); for (const c of clouds) steam(c, cam, n);
-  const pops = popsNow(), fires = pops.filter((p) => p.k === 'overload' && p.t < POP * 0.5).length, many = Math.min(1, 0.45 + 1.1 / Math.max(1, fires)); // a crowd of them: each thinner
+  const pops = popsNow(), fires = pops.filter((p) => p.k === 'overload' && p.t < POP * 0.5).length, many = Math.min(1, 0.45 + 1.1 / Math.max(1, fires)), first = pops.find((p) => p.k === 'overload' && p.t < POP * 0.5); // a crowd of them: each thinner, the crack only under the first (BACKLOG 273: several over one another were roots)
   for (const p of pops) {
     const u = p.t / POP, x = p.x - cam, y = p.y - p.h * 0.5;
     if (p.n > 1 && u < 0.7 && chained()) { const k = Math.min(6, p.n), q = Math.min(1, u * 4), r = (9 + 4 * k) * (0.5 + 0.5 * q); g.globalAlpha = a * (1 - u / 0.7); for (const [w, c] of [[1 + k * 0.7, COL[p.k]], [1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); g.stroke(); } } // 三色 3 件: a hoop about it, wider and thicker the later in the row
@@ -76,7 +76,7 @@ export function drawReacts(cam: number): void {
       if (on > 0) for (const [k, c, f] of [[1, FIRE, 0.8], [0.72, LAMP, 0.9], [0.4, GOLD, 1]] as const) { const B = new Path2D(), n = 26, ring = (R: number, tooth: number, seed: number): void => { for (let i = 0; i < n; i++) { const w = (i + 0.5 * hash(i, seed)) / n * Math.PI * 2, d = R * (i % 2 ? 1 + tooth * hash(i, seed + 1) : 1 - tooth * hash(i, seed + 2)), X = x + Math.cos(w) * d, Y = y + Math.sin(w) * d * 0.78; if (i) B.lineTo(X, Y); else B.moveTo(X, Y); } B.closePath(); };
         const out = k + (1 - 0.3 * (1 - k) - k) * open, hole = open * (0.52 + 0.14 * (1 - k)); ring(r * out, 0.22, p.seed + k * 10); if (hole > 0.05) ring(r * hole, 0.3, p.seed + 5 + k * 10); // tongues out, tongues in
         g.globalAlpha = a * on * f; g.fillStyle = c; g.fill(B, 'evenodd'); }
-      if (u < 0.5) { g.globalAlpha = a * (1 - u / 0.5); const crack = strokes(); for (let i = 0; i < 6; i++) { const w = (i + hash(i, p.seed)) / 6 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.8, R = r * 1.35; const pts = [[x, y], [x + c * R * 0.45 - s * 5, y + s * R * 0.45 + c * 5], [x + c * R * 0.7 + s * 4, y + s * R * 0.7 - c * 4], [x + c * R, y + s * R]] as [number, number][]; crack.add(pts); } crack.ink(3, THUNDER); crack.ink(1, STAR); }
+      if (u < 0.5 && p === first) { g.globalAlpha = a * (1 - u / 0.5); const crack = strokes(); for (let i = 0; i < 6; i++) { const w = (i + hash(i, p.seed)) / 6 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.8, R = r * 1.35; const pts = [[x, y], [x + c * R * 0.45 - s * 5, y + s * R * 0.45 + c * 5], [x + c * R * 0.7 + s * 4, y + s * R * 0.7 - c * 4], [x + c * R, y + s * R]] as [number, number][]; crack.add(pts); } crack.ink(3, THUNDER); crack.ink(1, STAR); }
     }
   }
   for (const b of boltsNow()) {

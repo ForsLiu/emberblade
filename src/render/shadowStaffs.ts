@@ -55,7 +55,7 @@ function ridge(x: number, y: number, w: number, h: number, s: number): void {
 
 /** Its free hand held out ahead, at its feet facing right, open or shut; `low`: the arm from the side, under the hollow in its chest, which has to be seen to light up (BACKLOG 272). */
 function palm(x1: number, y1: number, open: boolean, low = false): void {
-  const x0 = low ? 18 : 10, y0 = low ? -48 : -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
+  const x0 = low ? 21 : 10, y0 = low ? -46 : -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
   line(13, CYAN); line(10, BODY); const a = Math.atan2(y1 - my, x1 - mx);
   for (const [w, c] of [[6, CYAN], [3.5, BODY]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = -2; i <= 2; i++) { const q = a + i * (open ? 0.42 : 0.18), r = open ? 17 : 11; g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(q) * r, y1 + Math.sin(q) * r); } g.stroke(); }
   ell(x1, y1, 7, 7, BODY); ell(x1 - 1, y1 - 2, 3, 2, LIT);
@@ -65,10 +65,10 @@ export function staffHand(e: Mon, A: BossAttack): void {
   if (!HANDS.has(e.mv) || (e.state !== 'wind' && e.state !== 'act' && !(e.state === 'recover' && e.st < 0.25))) return;
   const wind = e.state === 'wind', u = wind ? clamp(e.st / ((e.phase === 2 ? A.rageWind ?? A.wind : A.wind) * 0.6), 0, 1) : 1, k = e.mv;
   if (k === 'salamander') palm(36 + 8 * u, wind ? -48 + 10 * u : -20, !wind, wind); // laid on the floor: it crawls off the palm
-  else if (k === 'thunderbird') palm(24 + 6 * u, wind ? -70 - 32 * u : -84, true);
-  else if (k === 'stoneGolem') palm(38, wind ? -66 - 28 * u : -46, false);
+  else if (k === 'thunderbird') palm(30 + 6 * u, wind ? -60 - 42 * u : -84, true, wind);
+  else if (k === 'stoneGolem') palm(40, wind ? -58 - 36 * u : -46, false, wind);
   else if (k === 'chord') palm(wind ? 42 - 6 * u : 48, wind ? -44 + 9 * u : -56, !wind, wind);
-  else palm(40 + 6 * u, -62, wind ? u > 0.5 : e.st < (A.drag?.time ?? 0));
+  else palm(42 + 6 * u, wind ? -50 : -62, wind ? u > 0.5 : e.st < (A.drag?.time ?? 0), wind);
 }
 
 /** Swings out of its own hands, at its feet facing right, `k` 0 to 1 of the first moment; false: the common swing (shadowMoves.ts). */
@@ -175,7 +175,7 @@ function bird(x: number, y: number, f: number, v: number): void {
 /** 石魔像's fist: four knuckles standing out below, a thumb across them, cracked, its wrist broken rock with gaps between (BACKLOG 272: a square block on a square stub was a crate). */
 function fist(x: number, y: number, f: number): void {
   g.save(); g.translate(x, y); g.scale(f, 1);
-  inked(() => { g.moveTo(-8, -84); g.lineTo(7, -88); g.lineTo(11, -74); g.lineTo(-5, -70); }, DEEP); inked(() => { g.moveTo(-14, -66); g.lineTo(-2, -70); g.lineTo(15, -66); g.lineTo(12, -52); g.lineTo(-11, -50); }, DEEP); // loose rock for a wrist
+  for (const [X, Y, r] of [[13, -74, 4], [-9, -66, 5], [7, -58, 7], [-8, -53, 5]] as const) inked(() => { g.moveTo(X - r, Y + r * 0.3); g.lineTo(X - r * 0.3, Y - r); g.lineTo(X + r, Y - r * 0.5); g.lineTo(X + r * 0.7, Y + r * 0.8); g.lineTo(X - r * 0.4, Y + r); }, DEEP); // loose rock for a wrist: small, none over another (BACKLOG 273: two big ones were crates)
   inked(() => { g.moveTo(-31, -14); g.lineTo(-27, -34); g.lineTo(-15, -46); g.lineTo(16, -48); g.lineTo(28, -36); g.lineTo(31, -14); }, BODY); g.fillStyle = LIT; g.beginPath(); g.moveTo(-27, -34); g.lineTo(-15, -46); g.lineTo(16, -48); g.lineTo(21, -43); g.lineTo(-13, -39); g.closePath(); g.fill();
   for (let i = 0; i < 4; i++) { const X = -23 + i * 15.3, d = i === 1 || i === 2 ? 5 : 0; inked(() => { g.moveTo(X - 7, -20); g.lineTo(X - 6, -4 + d); g.lineTo(X - 2, 1 + d); g.lineTo(X + 3, 1 + d); g.lineTo(X + 7, -4 + d); g.lineTo(X + 7, -20); }, i % 2 ? '#3a4880' : BODY); px(X - 4, -18, 8, 3, LIT); } // the fingers, folded
   inked(() => { g.moveTo(-34, -30); g.lineTo(-24, -34); g.lineTo(-4, -24); g.lineTo(-6, -15); g.lineTo(-27, -17); }, LIT); // the thumb over them

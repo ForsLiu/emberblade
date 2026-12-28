@@ -4,7 +4,7 @@
 import { skillSpec } from '../logic/branch';
 import { chargeNow } from '../logic/draw';
 import { heroWeapon } from '../logic/saint';
-import { setFxOf } from '../logic/setMoves';
+import { ASH_OUT, setFxOf } from '../logic/setMoves';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -12,7 +12,7 @@ import { swordAt } from './swordCards';
 import { swordLen } from './swordArm';
 import { clockOf, keyAt, lineOf, type Line } from './swordPose';
 
-const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', GHOST = '#bcd7ff', GOLD = '#ffe9b0', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', STAR = '#fff6d8', ASH = '#efe3c8', FIRE = ['#ff8a2a', '#ffb347'] as const;
+const DIRT = '#8a7a78', DIRT_DK = '#5d4e57', GHOST = '#bcd7ff', GOLD = '#ffe9b0', BLOOD = '#b3202a', LIT = '#e04a52', NIGHT = '#20141a', POISON = '#b6e04a', STAR = '#fff6d8', ASH = '#efe3c8', FIRE = ['#ff8a2a', '#ffb347'] as const;
 /** 0 to 1, the same for one speck of one cast. */
 const spot = (h: Hero, i: number): number => ((i * 37 + h.cast * 11) % 10) / 10;
 
@@ -42,6 +42,12 @@ function dirt(h: Hero, L: Line, t: number): void {
   else if (k === 'meteor') { specks(h, t - s.at, 9, 20, (i) => 24 + i * 12); specks(h, t - s.at, 9, -26, (i) => -24 - i * 12); }
   else if (k === 'dash' || k === 'bloodRush') specks(h, t - s.t1, 6, 14, (i) => 30 + i * 12);
   else if (k === 'rise') specks(h, t - s.t0 - 0.02, 8, 4, (i) => 20 + i * 14);
+}
+/** 瘟魂阵 (BACKLOG 273): what the hand pushes into the floor is squeezed out flat all round it. */
+function press(h: Hero, L: Line, t: number): void {
+  const at = L.keys.find((o) => o.hit >= 0)?.t ?? 0, q = (t - at) / 0.22; if (q <= 0 || q >= 1) return; const a = g.globalAlpha, r = 5 + 15 * (1 - (1 - q) ** 2); g.globalAlpha = a * (1 - q * q);
+  g.strokeStyle = POISON; g.lineWidth = 2; g.beginPath(); g.ellipse(17, 0, r, r * 0.34, 0, 0, Math.PI * 2); g.stroke(); px(12, -2, 10, 3, POISON);
+  for (let i = 0; i < 8; i++) { const u = i / 8 * Math.PI * 2 + spot(h, i); px(17 + Math.cos(u) * r * 1.15, Math.sin(u) * r * 0.4 - 7 * Math.sin(Math.PI * q) * spot(h, i + 3), 2, 2, i % 3 ? POISON : DIRT); } g.globalAlpha = a;
 }
 /** 裂骨斩 pulled out of the ground: a string of drops off the point. */
 function drops(h: Hero, L: Line, t: number): void {
@@ -83,8 +89,13 @@ function plunge(h: Hero, L: Line, t: number): void {
 }
 /** 灰烬 5 件's last cut (BACKLOG 241): ash thrown all the way round, a grain and a longer flake by turns. */
 function ashes(h: Hero, L: Line, t: number): void {
-  const s = L.strokes[0], q = (t - s.at) / 0.3; if (q <= 0 || q >= 1) return; const a = g.globalAlpha; g.globalAlpha = a * (1 - q);
-  for (let i = 0; i < 28; i++) { const u = i / 28 * Math.PI * 2 + spot(h, i), r = 40 + 38 * q * (0.6 + spot(h, i + 4)); px(Math.cos(u) * r, -14 + Math.sin(u) * r * 0.42 - 9 * Math.sin(Math.PI * q) * spot(h, i + 2), i % 3 ? 2 : 3, i % 2 ? 1 : 2, i % 4 === 3 ? FIRE[0] : i % 4 ? ASH : DIRT); }
+  const s = L.strokes[0], a = g.globalAlpha, R0 = (L.hits?.[0]?.[1] ?? 44) * ASH_OUT, v = (t - s.t0) / 0.26;
+  if (v > 0 && v < 1) { // one broad arc of it right round him with the blade, a size over 旋刃's ring (BACKLOG 273)
+    const go = Math.min(1, v * 2.2), from = Math.PI * 0.9, to = from - Math.PI * 1.9 * go, tail = Math.min(from, to + Math.PI * 1.5 * (1 - v * 0.5)); g.lineCap = 'butt';
+    for (const [w, r, c, k] of [[9, -4, DIRT, 0.45], [5, -1, ASH, 0.75], [1.5, 2, STAR, 0.95]] as const) { g.globalAlpha = a * k * (1 - v * v); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, -16, R0 + r, (R0 + r) * 0.4, 0, tail, to, true); g.stroke(); }
+  }
+  const q = (t - s.at) / 0.3; g.globalAlpha = a; if (q <= 0 || q >= 1) return; g.globalAlpha = a * (1 - q);
+  for (let i = 0; i < 28; i++) { const u = i / 28 * Math.PI * 2 + spot(h, i), r = R0 * 0.7 + 38 * q * (0.6 + spot(h, i + 4)); px(Math.cos(u) * r, -14 + Math.sin(u) * r * 0.42 - 9 * Math.sin(Math.PI * q) * spot(h, i + 2), i % 3 ? 2 : 3, i % 2 ? 1 : 2, i % 4 === 3 ? FIRE[0] : i % 4 ? ASH : DIRT); }
   g.globalAlpha = a;
 }
 /** 轮斩 (BACKLOG 241): the one done with flashes home at the back, the next out at the hip. */
@@ -100,7 +111,7 @@ function change(L: Line, t: number): void {
 export function drawMarks(h: Hero, far: boolean): void {
   const L = lineOf(h); if (!L) return; const t = clockOf(h, L), k = h.mkey;
   if (far) { if (k === 'bloodRush') band(h); if (k === 'bloodStar' && L.strokes.length) crack(h, L); return; }
-  dirt(h, L, t); stone(h, L, t); click(L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
+  dirt(h, L, t); if (k === 'plagueCircle') press(h, L, t); stone(h, L, t); click(L, t); drops(h, L, t); if (k === 'fireCircle') flames(L, t);
   if (k === 'meteor' && L.lands !== undefined) plunge(h, L, t); if (k === 'wheel') change(L, t); if (k === 'spin' && setFxOf(h.move)?.kind === 'finish') ashes(h, L, t);
 }
 

@@ -12,6 +12,7 @@
   "mergeGap": 0.25,
   "settle": { "scale": 1.5, "hold": 0.4 },
   "flashGap": 0.2,
+  "white": { "again": 0.2, "deep": 0.4 },
   "slowEpic": { "scale": 0.2, "time": 0.3 },
   "pillarWait": 0.3,
   "epicFlash": 0.033,
@@ -25,7 +26,7 @@
   "goldDots": ["ash"],
   "bannerY": 0.25,
   "numUnder": 0.4,
-  "behind": { "alpha": 0.75, "kinds": ["golem", "wraith"] },
+  "behind": { "alpha": 0.75, "kinds": ["golem", "wraith"], "many": 3 },
   "clear": { "own": 0.4, "near": 3, "line": 0.6, "core": 0.1, "after": 0.6, "num": 10 },
   "res": { "steps": [3, 2, 1.5, 1], "secs": 2, "slow": 0.022, "share": 0.25, "gain": 0.9 }
 }

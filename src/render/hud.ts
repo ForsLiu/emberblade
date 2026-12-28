@@ -3,7 +3,7 @@ import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { numShifts } from './numSpread'; import { timesOf } from '../logic/numMerge';
+import { numShifts, overIcons } from './numSpread'; import { timesOf } from '../logic/numMerge';
 import { critLabelDy, numLookOf, numRise, yields } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
@@ -216,8 +216,8 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
   const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || (hero.mp < mp && !undoLeft(k)) || !castable(k)), ag = againShare(k) || undoLeft(k) /* 怀表 3 件 (BACKLOG 268) */ || (sk.halt && !stillNow() ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
-  frame(x, y, w, aw ? aw.col : lit || kept || ag || quickFor(k) ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quickFor(k)); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
+  const quick = !cd && quickFor(k) /* a cell still cooling lights when it is ready (BACKLOG 273) */, kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
+  frame(x, y, w, aw ? aw.col : lit || kept || ag || quick ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quick); if (quick) cutArrow(x + w, y + CELL); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), lit ? IVORY : low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
@@ -236,6 +236,8 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
 /** The group of slots held on the gamepad (docs/ART.md 按住 RB、RT、LB、LT). */
 /** On the short cooldown if used now: 双弹舱's after a 换弹, 元素轮转's of another colour (BACKLOG 262). */
 const quickFor = (k: string): boolean => quickGun(k) || cycleFor(k);
+/** "The cooldown is shorter now" (BACKLOG 273): a small arrow down in the corner whose end is (`x`, `y`). */
+function cutArrow(x: number, y: number): void { R(x - 6.5, y - 7, 6, 6.5, 'rgba(14,16,36,.9)'); R(x - 4.25, y - 6.5, 1.5, 3, IVORY); for (let i = 0; i < 3; i++) R(x - 6 + i * 0.75, y - 3.75 + i * 0.9, 5 - i * 1.5, 0.95, IVORY); }
 const IVORY = '#efe6d8', LIT_BG = '#2b3258';
 const frame = (x: number, y: number, w: number, col: string, thick = false): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5) * (thick ? 2 : 1); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 
@@ -274,7 +276,7 @@ export function drawNums(): void {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
-    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n) - (moved.get(n)?.up ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0) + (moved.get(n)?.side ?? 0);
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n) - overIcons(n) - (moved.get(n)?.up ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0) + (moved.get(n)?.side ?? 0);
     const half = n.kind === 'copy' ? n.v.length * L.size / 2 + 4 : 0, xx = half ? clamp(x0, half, view.w - half) : x0; // 你的影子's skill name stays on screen when it is off it (playtest 165)
     cx.globalAlpha = yields(n) || n.kind === 'hurt' || n.kind === 'cost' ? a * underWords(yy, size, view.top) : a; // the boss's big words (BACKLOG 182)
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');

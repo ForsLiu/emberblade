@@ -64,11 +64,11 @@ function chunk(body: Path2D, lit: Path2D, dark: Path2D, x: number, y: number, r:
 function hail(t: number, fall: number, s: number, a: number): void {
   const body = new Path2D(), lit = new Path2D(), dark = new Path2D(), tail = new Path2D(), bits = new Path2D(); let late = 0;
   for (let i = 0; i < HAIL; i++) {
-    const p = spot(i, HAIL, s), u = (t + p.lag * 0.6) / fall, r = 3 + 9 * hash(i, s + 2) ** 1.8; if (u < 0) continue; // many small ones, a few as big as a head
+    const p = spot(i, HAIL, s), u = (t + p.lag * 0.6) / fall, r = 4.5 + 9 * hash(i, s + 2) ** 1.6; if (u < 0) continue; // many small ones, a few as big as a head
     if (u < 1) { const x = Math.round(p.x - 46 * (1 - u)), y = Math.round(p.y - 250 * (1 - u)) - r; if (onHead(x, y)) continue; chunk(body, lit, dark, x, y, r, i + s, i + t * (hash(i, 9) - 0.5) * 14); for (let k = 1; k < 2 + (i % 3); k++) tail.rect(x - k * 4 - r * 0.4, y - r - k * 16 - 8 * hash(i, k), 1, 5 + 14 * hash(i, k + 3)); continue; }
     const v = (u - 1) * fall / LINGER; if (v >= 1) continue; late = Math.max(late, v); for (let k = 0; k < 6; k++) { const d = (hash(k, i + s) * 2 - 1) * (7 + 26 * v), up = 60 * v * (0.3 + hash(k, i)) - 62 * v * v, z = Math.max(1, r * (0.3 + 0.6 * hash(k, i + 7)) * (1 - v)), X = Math.round(p.x + d), Y = Math.round(p.y + (k % 3) * 2 - Math.max(0, up)); bits.moveTo(X, Y); bits.lineTo(X + z * 1.1, Y - z * 0.4); bits.lineTo(X + z * (0.2 + 0.6 * hash(k, i + 2)), Y - z * 1.3); bits.closePath(); }
   }
-  fill(tail, FROST, 0.6, a); fill(body, MARK_COL.ice, 0.95, a); fill(dark, ICE_DK, 1, a); fill(lit, FROST, 0.95, a); fill(bits, FROST, 0.9 * (1 - late * late), a);
+  fill(tail, MARK_COL.ice, 0.6, a); fill(body, MARK_COL.ice, 1, a); fill(dark, ICE_DK, 1, a); fill(lit, FROST, 0.8, a); fill(bits, MARK_COL.ice, 0.9 * (1 - late * late), a);
 }
 function fires(t: number, fall: number, s: number, a: number): void {
   const L = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], lick = new Path2D(), heart = new Path2D(); let late = 0;
