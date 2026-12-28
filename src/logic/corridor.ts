@@ -4,7 +4,7 @@
 // - the skills in `quick` come back in `cd` × their time; 时停 settled bursts once more at the feet of each it was settled on (`burst`);
 // - a 完美格挡 opens a book on whoever struck (logic/ledger.ts).
 // Pressed again: 终焉时刻 (logic/still.ts). The state over: those still waiting do their part all the same. Numbers: data/skills.json `corridor`.
-import { save, W } from './state';
+import { game, save, sfx, W } from './state';
 import { awakeNow, recordReact } from './awake';
 import { skillSpec } from './branch';
 import { hitTarget } from './combat';
@@ -20,7 +20,12 @@ import type { SkillSpec } from './data';
 import type { Attacker, Hero, Mon } from './types';
 
 export type Corridor = NonNullable<NonNullable<SkillSpec['awaken']>['corridor']>;
-const TIME = '#9b6bff', STAR = '#fff6d8';
+const TIME = '#9b6bff';
+/** Where 时停 burst once more at somebody's feet, and when (the drawing). */
+const rings: { x: number; y: number; r: number; at: number }[] = [];
+export const ringsNow = (): readonly { x: number; y: number; r: number; at: number }[] => rings;
+/** How long one is seen, s. */
+export const RING = 0.2;
 
 /** The state's data while it is on, else null. */
 export const corridorNow = (): Corridor | null => { const a = awakeNow(), s = a && skillSpec(a.key); return s && s.school === save.branch ? s.awaken?.corridor ?? null : null; };
@@ -29,7 +34,7 @@ export const corridorCd = (k: string): number => { const N = corridorNow(); retu
 
 /** The hero used skill `k` (logic/hero.ts; he stands where it set off). */
 export function corridorReact(h: Hero, k: string): void {
-  const N = corridorNow(), s = skillSpec(k); if (!N || !s || s.awaken) return;
+  const N = corridorNow(), s = skillSpec(k); if (s?.awaken?.corridor) sfx('corridor'); if (!N || !s || s.awaken) return;
   if (s.past || N.also.includes(k) || N.quick.includes(k) || s.blink || s.portal || s.drift) recordReact(k); if (s.blink) corridorLeft(h);
 }
 /** 后跳, 前滚翻 or 闪现 sets off: one stays where it did. */
@@ -43,6 +48,6 @@ export function corridorBursts(h: Hero, l: readonly Mon[], cast: number): void {
   const N = corridorNow(), key = TXT.tip.parts.settle; if (!N) return;
   for (const { x, y } of l.map((m) => ({ x: m.x, y: m.y }))) {
     striking(() => mergedFrom(key, () => blast({ x, y }, N.burst, { big: 1, src: key, cast, own: false, by: (m, hit, from) => m.kind !== 'prop' && hitTarget(h, m, { ...hit, unbooked: true }, from, key, cast) })));
-    W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: (N.burst.r - 6) / 0.18, life: 0.2, max: 0.2, col: TIME }); burst(x, y, 6, 8, TIME, 110, 0.3, 2); burst(x, y, 6, 4, STAR, 80, 0.3, 2);
+    while (rings.length && Math.abs(game.atime - rings[0].at) > RING) rings.shift(); rings.push({ x, y, r: N.burst.r, at: game.atime }); burst(x, y, 6, 6, TIME, 110, 0.3, 2);
   }
 }

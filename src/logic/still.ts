@@ -15,7 +15,7 @@ import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon, Proj } from './types';
 
 export type StillSpec = NonNullable<NonNullable<SkillSpec['unleash']>['still']>;
-const TIME = '#9b6bff', STAR = '#fff6d8';
+const STAR = '#fff6d8';
 /** `on`: it stands still, `left` s more; `at`, `over`: when it stopped and when it went on again, `x`, `y`: where he stood then (the drawing). */
 const S = { on: null as { K: StillSpec; cast: number; left: number } | null, key: '' as SkillKey, books: new Map<Mon, Book>(), beat: 0, at: -Infinity, over: -Infinity, x: 0, y: 0 };
 /** A new run or room, 一键复位, a fall, another branch or class: it goes on, what was booked is void. */
@@ -41,8 +41,9 @@ export const hangs = (p: Proj): boolean => !!S.on && THEIRS.has(p.k);
 
 /** Each step of a move of his (logic/hero.ts): his hands are apart, the world stops. */
 export function stillMove(h: Hero, t: number): void {
-  const U = h.mkey ? skillSpec(h.mkey)?.unleash : undefined, K = U?.still; if (!K || h.move?.name !== U!.name || t < K.t || h.hitDone.has(-1)) return;
-  h.hitDone.add(-1); S.books.clear(); Object.assign(S, { key: h.mkey, on: { K, cast: h.cast, left: K.time }, beat: 0, at: game.atime, over: -Infinity, x: h.x, y: h.y }); shake(4); sfx('still');
+  const U = h.mkey ? skillSpec(h.mkey)?.unleash : undefined, K = U?.still; if (!K || h.move?.name !== U!.name || t < K.from || h.hitDone.has(-1)) return;
+  if (!h.hitDone.has(-2)) { h.hitDone.add(-2); sfx('still'); } if (t < K.t) return;
+  h.hitDone.add(-1); S.books.clear(); Object.assign(S, { key: h.mkey, on: { K, cast: h.cast, left: K.time }, beat: 0, at: game.atime, over: -Infinity, x: h.x, y: h.y }); shake(4);
 }
 /** Each step (game time; logic/hero.ts), before 时停's own books. */
 export function stillTick(h: Hero, dt: number): void {
@@ -50,10 +51,10 @@ export function stillTick(h: Hero, dt: number): void {
   if (Q) {
     Q.left -= dt; const beat = S.beat; S.beat += dt; if (Math.floor(S.beat) > Math.floor(beat) && Q.left > 0.2) sfx('tick');
     if (Q.left > 1e-9 && !heroLocked()) return;
-    Object.assign(S, { on: null, over: game.atime, x: h.x, y: h.y }); shake(6); sfx('stillEnd'); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 10, vr: 700, life: 0.35, max: 0.35, col: TIME }); burst(h.x, h.y, 20, 16, STAR, 160, 0.4, 2);
+    Object.assign(S, { on: null, over: game.atime, x: h.x, y: h.y }); shake(6); sfx('stillEnd'); burst(h.x, h.y, 20, 16, STAR, 160, 0.4, 2);
     for (const b of S.books.values()) b.left = 0;
   }
   if (!S.books.size) return;
   for (const m of S.books.keys()) if (m.dead || m.remove || !W.ents.includes(m)) S.books.delete(m);
-  if (settleAll(h, S.books, { src: S.key, under: S.key, row: S.key + '.unleash' })) game.flashT = Math.max(game.flashT, 0.06);
+  settleAll(h, S.books, { src: S.key, under: S.key, row: S.key + '.unleash' });
 }

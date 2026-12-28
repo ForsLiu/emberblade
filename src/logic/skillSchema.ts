@@ -124,7 +124,7 @@ const Resonate = z.object({ pair: num.int().positive(), near: num.int().positive
  */
 const Corridor = z.object({ after: z.array(num.positive()).min(1), mult: num.positive(), also: z.array(z.string().min(1)), stay: num.positive(), bolt: num.positive(), quick: z.array(z.string().min(1)), cd: num.positive().max(1), burst: BlastSpec }).strict().refine((c) => c.after.every((s, i) => !i || s > c.after[i - 1]), '时空回廊的 after 要一个比一个晚');
 /** 终焉时刻 (BACKLOG 265, logic/still.ts): at `t` s all but the hero stands still, for `time` s; his cooldowns run `cd` × as fast; then all that was booked, × `more`, in `hit` (more than `cap`: in as many as it takes). */
-const Still = z.object({ t: num.positive(), time: num.positive(), cd: num.min(1), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict();
+const Still = z.object({ /** the colour begins to go (the drawing, the sound) */ from: num.min(0), t: num.positive(), time: num.positive(), cd: num.min(1), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.from < s.t, '终焉时刻要 from < t');
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 /**

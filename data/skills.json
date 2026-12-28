@@ -635,7 +635,7 @@
     "awaken": {"time": 25, "corridor": {
       "after": [1, 2, 3], "mult": 0.55, "also": ["fireball", "icicle", "salamander", "iceWolf", "atk3"], "stay": 3, "bolt": 0.6, "quick": ["gravity", "slit", "halt", "turnBack"], "cd": 0.5,
       "burst": {"r": 40, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 20, "stun": 0.2, "stop": 0}}},
-    "unleash": {"name": "终焉时刻", "abbr": "终焉", "dur": 0.66, "armor": [0, 0.66], "inv": [0, 0.3], "still": {"t": 0.6, "time": 4, "cd": 2, "more": 1.25, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.12, "heavy": true}}},
+    "unleash": {"name": "终焉时刻", "abbr": "终焉", "dur": 0.66, "armor": [0, 0.66], "inv": [0, 0.3], "still": {"from": 0.3, "t": 0.6, "time": 4, "cd": 2, "more": 1.25, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true}}},
     "bot": {"near": 240, "crowd": 3, "hand": 3, "left": 7}
   }
 }
