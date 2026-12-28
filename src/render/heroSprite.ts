@@ -48,6 +48,8 @@ import { shoulderLight } from './summonGear';
 import { ballGlass, CHRONO_DRESS, CLOAK, hourglass, TICKS } from './chronoOutfit';
 import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeCloth, robeFront } from './mageOutfit';
 export { kneelPose, type Pose } from './heroPose';
+/** Off his feet: the crystal's arc, which stands in front of him, does not lie down with him (BACKLOG 272). */
+const LAID: ReadonlySet<Hero['state']> = new Set<Hero['state']>(['air', 'down', 'dead', 'getup']);
 
 /** The edge of a 魔法师 lit by the full crystal (BACKLOG 251). */
 const GLOW = '#b08d57';
@@ -200,7 +202,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
-  if (hero && !as && !p.ball) drawShield(); // 水晶 full (BACKLOG 247)
+  if (hero && !as && !p.ball && !LAID.has(h.state)) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();

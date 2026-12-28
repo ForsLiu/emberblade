@@ -9,7 +9,8 @@ import { drawBall as drawFireball, drawDart, drawScorch } from './element';
 import { drawCloud, drawFireRain, drawRainFloor, drawWallRows } from './weather';
 import { drawBonds } from './bondFx';
 import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
-import { drawReactFloor, drawReacts } from './reactFx';
+import { drawReactFloor, drawReacts, FIERY, inBlaze } from './reactFx';
+import { spotOnWhite } from './bossFigure';
 import { drawGearFloor, drawGearFx } from './elementGear';
 import { drawDragTracks } from './summonGear';
 import { drawUndoPrints } from './chronoGear';
@@ -131,7 +132,7 @@ function drawEnt(e: Actor, cam: number): void {
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   stilled(e, () => draw(sx, sy)); if (pulled) g.restore();
-  setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
+  setTint(null); g.globalAlpha = 1; if (e.kind === 'boss' && e.flash > 0.06 && !e.dead && !e.ghost) spotOnWhite(e, sx, sy); if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
@@ -216,6 +217,7 @@ const CRUMBS: ReadonlySet<Part['t']> = new Set(['shell', 'ember', 'chip', 'key']
 const OUT: Partial<Record<Part['t'], number>> = { ember: 9, smoke: 40, dust: 40, shell: 12 };
 function drawPart(p: Part, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), sx = p.x - cam, sy = p.y - p.z;
+  if ((p.t === 'spark' || p.t === 'smoke') && !FIERY.has(p.col) && inBlaze(sx, sy, cam)) return; // (BACKLOG 272)
   if (p.t === 'spark') { const s = Math.max(1, Math.round(p.size * k + 0.5)); if (onHead(sx, sy + shakeY)) return; if (sx > -9 && sx < VW + 9) rect(p.col, Math.round(sx), Math.round(sy), s, s); return; } // gathered (render/batch.ts), laid down before whatever comes over them
   if (CRUMBS.has(p.t) && onHead(sx, sy + shakeY)) return; if (OUT[p.t] && (sx < -OUT[p.t]! || sx > VW + OUT[p.t]!)) return; flush(g);
   if (p.t === 'key') drawKeyLight(sx, sy, k);

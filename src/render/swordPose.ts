@@ -168,6 +168,8 @@ interface Mem { id: string; state: string; at: number; st: number; seen: number;
 const mems = new WeakMap<Hero, Mem>();
 /** Not drawn for this long (s), the hero starts afresh. */
 const GAP = 0.3, BLEND = 0.08;
+/** How long the 法杖 is leant on in taking off, s. */
+const PUSH = 0.08;
 const CLOCKED = new Set(['hurt', 'air', 'down', 'getup', 'dead']);
 function enter(h: Hero): Mem {
   const t = game.atime, m = mems.get(h), air = h.state === 'jump' && h.airAtk ? '*' : '', swap = h === W.hero && h.state === 'idle' && heroWeapon() ? (swapOpen() ? ' 换剑' : sinceSwap() < SWAP.time ? ' drawn' : '') : '', id = h.state === 'move' ? `${h.mkey} ${h.cast}` : h.state + air + swap;
@@ -186,7 +188,9 @@ function still(h: Hero, m: Mem, p: Pose): Key {
   if (s === 'run') return into(rest({ ...S.run, ...legs, far: [2 - p.legA, -20 - Math.round(Math.abs(p.legA) * 0.3)] })); // the empty hand swings against the leg
   if (s === 'jump') {
     if (h.airAtk && m.was === 'air' && from) { const q = smooth(clamp(t / 0.3, 0, 1)); return { ...from, u: from.u + 0.35 * q, crouch: from.crouch + 2 * q, cy: from.cy + 2 * q, legA: from.legA + 5 * q, legB: from.legB - 2 * q }; } // the 空中斩 leaves the sword low until the floor, the legs reaching for it
-    return into(through([S.jump.up, S.jump.top, S.jump.fall].map(rest), h.vz, 150));
+    const up = through([S.jump.up, S.jump.top, S.jump.fall].map(rest), h.vz, 150);
+    if (staff() && t < PUSH + 0.06 && h.vz > 0 && m.was !== 'air' && m.was !== 'back') { const k = STAFF_STILL.jump.push; return t < PUSH ? to(from ?? breath(), k, smooth(clamp(t / 0.025, 0, 1))) : to(k, up, smooth((t - PUSH) / 0.06)); } // off the butt of the staff (BACKLOG 272)
+    return into(up);
   }
   if (s === 'hurt') {
     const all = h.st + Math.max(0, h.stun || 0), half = Math.max(0.04, all / 2), out = Math.max(half, all - 0.08), [a, b, c] = S.hurt;

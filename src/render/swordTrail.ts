@@ -69,7 +69,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
   const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), from = s.span ? Math.max(s.t0, head - s.span) : s.t0, tail = from + (head - from) * gone * 0.8, power = 1 - gone * 0.75, col = s.left ? PLAIN : L.ink ? INK[L.ink] : heavy ? HEAVY : w && w !== 'great' ? INK.gold : PLAIN;
-  const front = box ? box[1] : 0, staff = save.cls === 'mage', behind = (!!box && box[0] < -10) || s.kind === 'round'; if (head <= tail) return;
+  const front = box ? box[1] : 0, staff = save.cls === 'mage', blunt = L.ink === 'bolt' /* 雷击: a chop, its light no sickle (BACKLOG 272) */, behind = (!!box && box[0] < -10) || s.kind === 'round'; if (head <= tail) return;
   if (s.kind === 'drop') { // the point going straight down (坠星斩, 冰魂阵): a needle of light standing over it
     const b = swordAt(at0(head), L.r, long, 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
     for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 5 : 4) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
@@ -89,10 +89,10 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
       const q = j / m, age = 1 - (i + q) / n, hx = a.hand[0] + (b.hand[0] - a.hand[0]) * q, hy = a.hand[1] + (b.hand[1] - a.hand[1]) * q, dx = a.out[0] + (b.out[0] - a.out[0]) * q - hx, dy = a.out[1] + (b.out[1] - a.out[1]) * q - hy, R = Math.max(1, Math.hypot(dx, dy)), far = a.far;
       if (h.mkey === 'flurry' || h.mkey === 'wheel') for (const r of [R + 0.7, R + 1.4]) put(hx + dx * r / R, hy + dy * r / R, LINE, 0.55 * power * (1 - age), far); // blow on blow in a crowd turning white: the edge still reads (BACKLOG 242)
       for (let r = 0; r <= R; r += 0.7) {
-        const v = r / R, x = hx + dx * v; let k = (1 - age * (behind && !s.span ? 0.45 : 1)) * power * (behind ? 1 : clamp((x - x0) / FEATHER, 0.2, 1)); // thinner and thinner to its tail; one that strikes behind him too stays bright all the way round
+        const v = r / R, x = hx + dx * v; let k = (1 - age * (blunt || (behind && !s.span) ? 0.45 : 1)) * power * (behind ? 1 : clamp((x - x0) / FEATHER, 0.2, 1)); // thinner and thinner to its tail; one that strikes behind him too stays bright all the way round
         if (jag) k *= clamp((0.6 + 0.7 * Math.abs((v * 4) % 1 - 0.5) - age) / 0.12, 0, 1); // 血刃's ends in teeth
         if (soul && age > 0.72) { if (SPARKS.some(([g0, v0]) => Math.abs(age - g0) * m * n < 1.6 && Math.abs(v - v0) * R < 1.6)) put(hx + dx * v, hy + dy * v, SOUL, 0.9 * power, far); continue; }
-        const rim = R - r < Math.max(1.2, cloth.rim * (1 - age * (behind && !s.span ? 0.45 : 1))); put(x, hy + dy * v, rim ? CORE : col, rim ? Math.min(1, 1.5 * k) : cloth.at(v) * k * (s.span && !thin && !far ? 0.6 : 1), far); // a crescent's edge; 旋刃's near half thin: the legs show through
+        const rim = R - r < Math.max(1.2, cloth.rim * (1 - age * (blunt ? 0 : behind && !s.span ? 0.45 : 1))); put(x, hy + dy * v, rim ? CORE : col, rim ? Math.min(1, 1.5 * k) : cloth.at(v) * k * (s.span && !thin && !far ? 0.6 : 1), far); // a crescent's edge; 旋刃's near half thin: the legs show through
       }
       if (kept) for (const [x0, x1, c] of kept === 'great' ? [[1.02, 1.25, SHADE]] : kept === 'tachi' ? [[1.12, 1.15, SHADE]] : kept === 'dual' ? [[0.6 + 0.5 * age, 0.63 + 0.5 * age, SHADE], [1.1 - 0.5 * age, 1.13 - 0.5 * age, SHADE]] : [[1.02, 1.1, SHADE_LIGHT]])
         for (let v = x0; v <= x1; v += 0.7 / R) put(hx + dx * v, hy + dy * v, c, (kept === 'dual' ? 0.9 : 0.5) * power * (1 - 0.6 * age), far); // 白冠 3 件: the shadow of the weapon put away

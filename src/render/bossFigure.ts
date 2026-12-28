@@ -3,6 +3,7 @@
 // step frames, the weak spot, statue grey for the ones who are out, and a star shade's one deep indigo. Looks only.
 import { game, W } from '../logic/state';
 import { breakable } from '../logic/combat';
+import { bossOf } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { BOSS_FRAME, figure, INK_LINE, limb, pictureOf, type Ramp } from './figure';
 import { g, px, setShades, shadeOf, shadesNow, tinted } from './gfx';
@@ -163,4 +164,9 @@ export function core(e: Mon, x: number, y: number, w: number, h: number, off: st
   px(x, y, w, h, blink ? '#fff6d8' : brk ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
   if (!brk) { px(x + 1, y + 1, 2, 2, rage ? '#ff6b6b' : '#d8b878'); px(x + 1, y + h - 1, w - 1, 1, rage ? '#7a1e2a' : '#7a6440'); px(x + w - 1, y + 1, 1, h - 1, rage ? '#7a1e2a' : '#7a6440'); }
   g.globalAlpha = a0;
+}
+/** Struck white all over, feet at (sx, sy): the weak spot alone keeps its dark gold, an ink line round it (BACKLOG 272). */
+export function spotOnWhite(e: Mon, sx: number, sy: number): void {
+  const [wx, wy] = bossOf(e).weak, x = Math.round(sx + e.face * wx), y = Math.round(sy - wy), [lt, md, dk] = e.phase === 2 ? SPOT.rage : SPOT.gold; // weak spot
+  px(x - 4, y - 5, 8, 10, INK_LINE); px(x - 5, y - 4, 10, 8, INK_LINE); px(x - 3, y - 4, 6, 8, md); px(x - 4, y - 3, 8, 6, md); px(x - 3, y - 3, 2, 3, lt); px(x - 3, y + 3, 6, 1, dk); px(x + 3, y - 2, 1, 5, dk); // weak spot
 }

@@ -12,6 +12,8 @@ import { allThree, cloudThree } from '../logic/elementGear';
 import { g, px } from './gfx';
 
 const ICE = MARK_COL.ice, ICE_DK = '#7fa3dc', FROST = '#eef5ff', THUNDER = MARK_COL.thunder, STAR = '#fff6d8', FIRE = '#ff8a2a', FIRE_DK = '#c4501a', LAMP = '#ffb347', GOLD = '#ffd36b';
+/** A crack in the ice, seen against it. */
+const CRACK = '#35558f';
 const CLOUD = ['#3f3b49', '#565162', '#77728a'] as const;
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 91.7 + s * 47.3) * 43758.5453; return v - Math.floor(v); };
 type Pts = readonly (readonly [number, number])[];
@@ -32,7 +34,10 @@ function pillar(p: WallProj, i: number, cam: number): void {
   const L: [number, number] = [x - w, y], R: [number, number] = [x + w, y], T: [number, number] = [x + lean + w * 0.15, y - tall], TL: [number, number] = [x + lean - w * 0.6, y - tall * 0.82], TR: [number, number] = [x + lean + w * 0.75, y - tall * 0.7];
   g.globalAlpha = a * (0.34 + 0.4 * hit); shape([L, TL, T, TR, R], ICE); g.globalAlpha = a * 0.38; shape([[x + w * 0.1, y], T, TR, R], ICE_DK); // its far side darker
   g.globalAlpha = a * 0.85; line([L, TL, T], 1, FROST); g.globalAlpha = a * 0.5; line([T, [x + w * 0.1, y]], 1, FROST); g.globalAlpha = a * 0.6; line([R, TR, T], 1, ICE_DK); const c = i % 2 ? 1 : -1; shape([[x + c * w * 0.5, y + 1], [x + c * (w + 4), y - 7 - 4 * hash(i, s + 5)], [x + c * (w + 1), y + 1]], ICE); // its outer edge, a splinter by its foot
-  const worn = clamp((p.t / p.A.time - 0.35) / 0.65, 0, 1), n = Math.floor(worn * 4.99); if (n) { g.globalAlpha = a * 0.9; for (let k = 0; k < n; k++) { const v = y - tall * (0.2 + 0.17 * k), d = (hash(k, s + i) - 0.5) * w; line([[x - w * 0.6 + d * 0.3, v], [x + d * 0.4, v - 5], [x + w * 0.6, v - 2 + d * 0.5]], 1, k % 2 ? '#ffffff' : ICE_DK); } }
+  const worn = clamp((p.t / p.A.time - 0.3) / 0.6, 0, 1), n = Math.floor(worn * 4.99); if (n) { // dark on the pale ice, a white lip under each; in its last second they flash
+    const q = new Path2D(), lip = new Path2D(); for (let k = 0; k < n; k++) { const v = y - tall * (0.18 + 0.19 * k), d = (hash(k, s + i) - 0.5) * w, b = k % 2 ? 1 : -1; for (const [P, o] of [[q, 0], [lip, 1]] as const) { P.moveTo(x - b * w * 0.8 + d * 0.3, v + o); P.lineTo(x + d * 0.4, v - 5 + o); P.lineTo(x + b * w * 0.35, v - 1 + o); P.lineTo(x + b * w * 0.85, v - 7 + o); P.moveTo(x + d * 0.4, v - 5 + o); P.lineTo(x + d * 0.4 - b * 2, v - 11 + o); } }
+    const pale = left < 1 && Math.floor(left * 8) % 2 === 1; g.globalAlpha = a * (0.5 + 0.4 * worn); for (const [P, c] of [[lip, '#ffffff'], [q, pale ? '#ffffff' : CRACK]] as const) { g.strokeStyle = c; g.lineWidth = pale ? 2 : 1; g.stroke(P); }
+  }
   if (allThree(p.cast)) { g.globalAlpha = a * 0.9 * sink; for (const [d, c] of [[-2, MARK_COL.fire], [2, MARK_COL.thunder]] as const) line([[x - w + d, y], [x + lean * 0.5 + d + w * Math.sin(p.t * 6 + i), y - tall * 0.5], [x + lean + d, y - tall]], 1, c); } // 三相 (BACKLOG 266)
   g.globalAlpha = a;
 }
@@ -46,6 +51,8 @@ export function drawWallRows(cam: number, from: number, to: number): void {
 export function drawRainFloor(p: RainProj, cam: number): void {
   const R = p.R, a = g.globalAlpha, on = clamp(p.t / 0.15, 0, 1) * clamp((R.time + LICK - p.t) / LICK, 0, 1), rx = (R.wide / 2) * p.big, ry = (R.deep + R.r * R.yScale) * p.big;
   for (const [k, f] of [[1, 0.1], [0.72, 0.13]] as const) { g.globalAlpha = a * f * on * (1 + 0.15 * Math.sin(p.t * 26)); g.fillStyle = LAMP; g.beginPath(); g.ellipse(p.x - cam, p.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = a * 0.6 * on; g.strokeStyle = LAMP; g.lineWidth = 1; g.setLineDash([7, 5]); g.beginPath(); g.ellipse(p.x - cam, p.y, rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); // its edge, broken: no warning is
+  for (let i = p.n; i < R.n; i++) { const q = dropAt(p, i), u = 1 - (q.at - p.t) / R.fall; if (u < 0) break; const r = R.r * p.big * (1 - 0.45 * u); g.globalAlpha = a * (0.25 + 0.65 * u); g.strokeStyle = u > 0.7 ? GOLD : FIRE; g.beginPath(); g.ellipse(q.x - cam, q.y, r, r * R.yScale, 0, 0, Math.PI * 2); g.stroke(); } // where each is coming down, closing in
   g.globalAlpha = a * on; threeEdges(p.cast, p.x - cam, p.y, rx * 0.95, ry * 0.95, p.t * 0.3); // 三相 (BACKLOG 266)
   for (let i = 0; i < R.n; i++) {
     const q = dropAt(p, i), u = (p.t - q.at) / LICK; if (u < 0 || u >= 1) continue; const x = q.x - cam, r = R.r * p.big;
@@ -64,6 +71,7 @@ export function drawFireRain(cam: number): void {
     for (const [w, len, c, f] of [[7, 1, FIRE_DK, 0.75], [5.5, 0.78, FIRE, 0.95], [3.5, 0.5, LAMP, 1], [2, 0.28, GOLD, 1]] as const) {
       g.globalAlpha = a * f; shape([at(-0.1 * len, 0), at(0.02, w * 0.75), at(0.13, w), at(len * 0.38, w * 0.55), at(len * 0.52, w * 0.75), at(len * 0.72, w * 0.18), at(len, 0), at(len * 0.6, -w * 0.3), at(len * 0.44, -w * 0.8), at(len * 0.3, -w * 0.5), at(0.13, -w), at(0.02, -w * 0.75)], c); // a round head, tongues licking off both sides
     }
+    if (allThree(p.cast)) for (const [d, c] of [[-1, MARK_COL.ice], [1, MARK_COL.thunder]] as const) line([0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => at(k, d * (9 - 5 * k) * Math.cos(k * 9 + p.t * 20))), 2, c); // 三相: every drop with the other two wound about it
     g.globalAlpha = a; px(Math.round(X) - 1, Math.round(Y) - 3, 2, 3, STAR); for (let k = 0; k < 3; k++) { const q = at(0.5 + 0.25 * k, (hash(k, i) - 0.5) * 16); px(Math.round(q[0]), Math.round(q[1]), 2, 2, k % 2 ? LAMP : FIRE); }
   }
   g.globalAlpha = a;

@@ -51,7 +51,8 @@ export function drawStaffMarks(h: Hero): void {
   else if (k === 'air' && h.slammed && d.plunge) { // the ring opens to where it strikes
     const u = (t - at) / 0.24, B = d.plunge.blast, r = B.r * Math.min(1, 0.25 + 1.1 * u); if (u >= 0 && u < 1) for (const [w, c, f] of [[4, GOLD, 0.45], [1.5, STAR, 1]] as const) faint(f * (1 - u * u), () => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, r, r * B.yScale, 0, 0, Math.PI * 2); g.stroke(); });
     puff(t - at, 4, 30, 12);
-  } else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
+  } else if (k === 'air') faint(0.8 * clamp((t - 0.05) / 0.05, 0, 1), () => { for (const [x, y, l, c] of [[-7, -30, 26, GOLD_DK], [-3, -44, 34, STAR], [2, -46, 40, GOLD], [7, -34, 24, GOLD_DK]] as const) px(x, y - l, 1, l, c); }); // coming down he is one straight line
+  else if (k === 'starcall') puff(t - at - 0.02, 14, 12);
   else if (k === 'ray' && d.multi && !(d as MageMove).sweep) { // pushed back by it: the feet scrape two lines the light runs away from
     const on = clamp((t - at) / 0.5, 0, 1), off = clamp((t - d.multi.to) / 0.12, 0, 1); if (on > 0) faint(0.75 * (1 - off), () => { for (const [x, y] of [[16, 0], [-9, 3]]) { px(x, y, 5 + 13 * on, 2, DIRT_DK); px(x + 1, y - 1, 3 + 11 * on, 1, DIRT); } px(-20, 0, 5, 2, DIRT); px(-19, -1, 3, 1, DIRT_DK); });
     if (on > 0 && off < 1) for (let i = 0; i < 4; i++) { const u = (t * 3 + i / 4) % 1; faint(0.6 * (1 - u) * (1 - off), () => px(-12 - u * 12 + (i % 2) * 14, -1 - u * 6 - (i % 3), 2, 2, i % 2 ? DIRT : DIRT_DK)); }

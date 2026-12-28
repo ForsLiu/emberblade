@@ -17,6 +17,12 @@ const line = (pts: readonly (readonly [number, number])[], w: number, c: string)
 const strokes = (): { add: (pts: readonly (readonly [number, number])[]) => void; ink: (w: number, c: string) => void } => { const q = new Path2D(); return { add: (pts) => pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))), ink: (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); } }; };
 /** A lump of whole pixels, `r` px about (x, y), as one shape: three bars across one another. */
 function lump(q: Path2D, x: number, y: number, r: number): void { const X = Math.round(x), Y = Math.round(y), R = Math.max(1, Math.round(r)), a = Math.round(R * 0.75), b = Math.round(R * 0.4); q.rect(X - R, Y - b, R * 2, b * 2); q.rect(X - a, Y - a, a * 2, a * 2); q.rect(X - b, Y - R, b * 2, R * 2); }
+/** 三色's hoop, by the reaction. */
+const COL = { steam: FIRE, shatter: ICE, overload: THUNDER } as const;
+/** (x, y), on the picture, is in the fire of a 过载: what is not fire flying there looks like a fault in it. */
+export const inBlaze = (x: number, y: number, cam: number): boolean => popsNow().some((p) => p.k === 'overload' && p.t < POP * 0.62 && ((x - p.x + cam) / (p.r * 0.75)) ** 2 + ((y - p.y + p.h * 0.5) / (p.r * 0.6)) ** 2 < 1);
+/** What may fly in it: fire, gold, starlight. */
+export const FIERY: ReadonlySet<string> = new Set([FIRE, LAMP, GOLD, STAR, '#ffffff']);
 /** How long a bolt stands, s. */
 const LIT = 0.11;
 
@@ -50,20 +56,24 @@ function steam(c: Cloud, cam: number, n: number): void {
 /** Over everybody. */
 export function drawReacts(cam: number): void {
   const a = g.globalAlpha, clouds = cloudsNow(), n = Math.max(3, 13 - clouds.length); for (const c of clouds) steam(c, cam, n);
-  for (const p of popsNow()) {
+  const pops = popsNow(), fires = pops.filter((p) => p.k === 'overload' && p.t < POP * 0.5).length, many = Math.min(1, 0.45 + 1.1 / Math.max(1, fires)); // a crowd of them: each thinner
+  for (const p of pops) {
     const u = p.t / POP, x = p.x - cam, y = p.y - p.h * 0.5;
+    if (p.n > 1 && u < 0.7 && chained()) { const k = Math.min(6, p.n), q = Math.min(1, u * 4), r = (9 + 4 * k) * (0.5 + 0.5 * q); g.globalAlpha = a * (1 - u / 0.7); for (const [w, c] of [[1 + k * 0.7, COL[p.k]], [1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); g.stroke(); } } // 三色 3 件: a hoop about it, wider and thicker the later in the row
     if (p.k === 'steam' && u < 0.4) { const q = u / 0.4; g.globalAlpha = a * 0.7 * (1 - q); for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, d = 6 + p.r * 0.6 * q; px(x + Math.cos(w) * d - 2, y + Math.sin(w) * d * 0.6 - 2, 5, 4, i % 2 ? HOT : LAMP); } }
     if (p.k === 'shatter') { // the ice on it bursts: long splinters, a bit of yellow at their tails
       if (u < 0.16) { g.globalAlpha = a * 0.9; px(x - 9, y - p.h * 0.35, 18, p.h * 0.7, '#eef5ff'); px(x - 12, y - 4, 24, 8, '#eef5ff'); }
-      const q = 1 - (1 - Math.min(1, u * 1.5)) ** 2; g.lineCap = 'butt'; const tail = strokes(), ice = strokes(), edge = strokes(); for (let i = 0; i < 9; i++) {
-        const w = (i + hash(i, p.seed) * 0.6) / 9 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.62, d = 6 + p.r * 0.85 * q, l = 13 - 4 * hash(i, 5);
-        const at = (k: number): [number, number] => [x + c * k, y + s * k + 26 * u * u]; tail.add([at(d - 6), at(d)]); ice.add([at(d), at(d + l)]); edge.add([at(d + 1), at(d + l + 3)]);
+      const q = 1 - (1 - Math.min(1, u * 1.5)) ** 2, tail = strokes(), ice = new Path2D(), dark = new Path2D(), edge = strokes();
+      for (let i = 0; i < 13; i++) { // lumps of it, no two alike, tumbling
+        const w = (i + hash(i, p.seed) * 0.6) / 13 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.62, d = 6 + p.r * (0.45 + 0.5 * hash(i, 2)) * q, X = x + c * d, Y = y + s * d + 30 * u * u, r = (2.5 + 5 * hash(i, 5)) * (1 - 0.4 * u), turn = i + u * (i % 2 ? 7 : -7);
+        const at = (k: number): [number, number] => { const v = turn + ((k + 0.6 * hash(i, k + 11)) / 5) * Math.PI * 2, R = r * (0.65 + 0.6 * hash(i, k + 17)); return [X + Math.cos(v) * R, Y + Math.sin(v) * R]; }, P = [0, 1, 2, 3, 4].map(at);
+        P.forEach(([a, b], k) => (k ? ice.lineTo(a, b) : ice.moveTo(a, b))); ice.closePath(); dark.moveTo(...P[2]); dark.lineTo(...P[3]); dark.lineTo(X, Y); dark.closePath(); edge.add([P[4], P[0], P[1]]); if (i % 2) tail.add([[X - c * (r + 5), Y - s * (r + 5)], [X - c * r, Y - s * r]]);
       }
-      g.globalAlpha = a * (1 - u * u); tail.ink(2, THUNDER); ice.ink(4, ICE); edge.ink(1.5, '#ffffff');
+      g.lineCap = 'butt'; g.globalAlpha = a * (1 - u * u); tail.ink(2, THUNDER); g.fillStyle = ICE; g.fill(ice); g.fillStyle = '#7fa3dc'; g.fill(dark); edge.ink(1, '#ffffff');
     }
     if (p.k === 'overload') { // fire forced out of a yellow crack
-      const q = 1 - (1 - Math.min(1, u * 2.6)) ** 2, late = p.n > 1, r = (7 + p.r * 0.62 * q) * (late ? 0.62 : 1), on = (1 - clamp((u - (late ? 0.12 : 0.22)) / (late ? 0.25 : 0.4), 0, 1)) * (late ? 0.65 : 1); // those after the first smaller and thinner: a row of them is no wall of fire
-      if (on > 0) for (const [k, c, f] of [[1, FIRE, 0.8], [0.72, LAMP, 0.9], [0.4, GOLD, 1]] as const) { const B = new Path2D(); lump(B, x, y, r * k * 0.7); for (let i = 0; i < 9; i++) { const w = (i + hash(i, p.seed) * 0.6) / 9 * Math.PI * 2, R = r * k * (0.5 + 0.22 * hash(i, p.seed + 5)); lump(B, x + Math.cos(w) * R, y + Math.sin(w) * R * 0.75, r * k * (0.24 + 0.16 * hash(i, p.seed + 9))); } g.globalAlpha = a * on * f; g.fillStyle = c; g.fill(B); }
+      const q = 1 - (1 - Math.min(1, u * 2.6)) ** 2, late = p.n > 1, r = (7 + p.r * 0.62 * q) * (late ? 0.62 : 1), on = (1 - clamp((u - (late ? 0.12 : 0.22)) / (late ? 0.25 : 0.4), 0, 1)) * (late ? 0.65 : 1) * many, open = clamp((u - 0.08) / 0.16, 0, 1); // those after the first smaller and thinner: a row of them is no wall of fire; it opens in the middle, whoever stands in it is seen
+      if (on > 0) for (const [k, c, f] of [[1, FIRE, 0.8], [0.72, LAMP, 0.9], [0.4, GOLD, 1]] as const) { const B = new Path2D(), K = k + (0.86 - k) * open; if (open < 0.25) lump(B, x, y, r * k * 0.7); for (let i = 0; i < 11; i++) { const w = (i + hash(i, p.seed) * 0.6) / 11 * Math.PI * 2, R = r * K * (0.5 + 0.22 * hash(i, p.seed + 5) + 0.3 * open); lump(B, x + Math.cos(w) * R, y + Math.sin(w) * R * 0.75, r * k * (0.24 + 0.16 * hash(i, p.seed + 9)) * (1 - 0.35 * open)); } g.globalAlpha = a * on * f; g.fillStyle = c; g.fill(B); }
       if (u < 0.5) { g.globalAlpha = a * (1 - u / 0.5); const crack = strokes(); for (let i = 0; i < 6; i++) { const w = (i + hash(i, p.seed)) / 6 * Math.PI * 2, c = Math.cos(w), s = Math.sin(w) * 0.8, R = r * 1.35; const pts = [[x, y], [x + c * R * 0.45 - s * 5, y + s * R * 0.45 + c * 5], [x + c * R * 0.7 + s * 4, y + s * R * 0.7 - c * 4], [x + c * R, y + s * R]] as [number, number][]; crack.add(pts); } crack.ink(3, THUNDER); crack.ink(1, STAR); }
     }
   }
