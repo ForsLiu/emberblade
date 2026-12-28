@@ -8,7 +8,7 @@ import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMar
 import { drawBall as drawFireball, drawDart, drawScorch } from './element';
 import { drawCloud, drawFireRain, drawRainFloor, drawWallRows } from './weather';
 import { drawBonds } from './bondFx';
-import { drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
+import { drawPastDials, drawPasts, drawStillDust, drawWake, pale, stilled } from './pastFx';
 import { drawReactFloor, drawReacts } from './reactFx';
 import { drawGearFloor, drawGearFx } from './elementGear';
 import { drawDragTracks } from './summonGear';
@@ -309,7 +309,7 @@ export function render(): void {
   machines(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
-  drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
+  drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
   drawBonds(cam); drawFireRain(cam); drawCloud(cam); /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow

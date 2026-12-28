@@ -5,7 +5,7 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W, type Flags, type Save } from '../../src/logic/state';
 import { startTrain, resetRun, skipToRoom, startDojo, tick } from '../../src/logic/flow';
 import { endDojo } from '../../src/logic/dojo';
-import { canPick, endTrain, nearMaster, signUp, trainData } from '../../src/logic/train';
+import { canPick, endTrain, myMasters, nearMaster, signUp, trainData } from '../../src/logic/train';
 import { arriveTown, leaveTown, stepTown, townView } from '../../src/logic/town';
 import { fixFlags } from '../../src/logic/flags';
 import { bossFell, yielding } from '../../src/logic/bossEnd';
@@ -33,7 +33,7 @@ const run = (s: number): void => { for (let i = 0; i < s / STEP; i++) tick(STEP)
 describe('the 训练场', () => {
   const yard = (cls: string): void => { fresh({ cls, lv: 20, cleared: 5 }); startTrain('town'); tick(STEP); };
   it('beside a master, their branch in hand, 拜师 is as open as before: the board does not come back (all three classes)', () => {
-    for (const [cls, at] of [['swordsman', 530], ['gunner', 530], ['mage', 530]] as const) {
+    for (const [cls, at] of [['swordsman', 530], ['gunner', 530], ['mage', 470]] as const) {
       yard(cls); expect([canPick(), signUp()]).toEqual([true, false]);
       W.hero!.x = at; tick(STEP); expect(game.train!.near, cls).not.toBeNull(); expect(save.branch).not.toBeNull(); expect([canPick(), signUp()], cls).toEqual([true, false]);
     }
@@ -44,10 +44,10 @@ describe('the 训练场', () => {
     const post = W.ents.filter((e) => e.kind === 'post').find((e) => Math.abs(e.x - 790 - trainData().post) < 1)!; expect(post).toBeTruthy(); expect(statusInfo({ id: 'ledger' })).not.toBeNull();
   });
   it('卢恩: 替身 from the edge of her range does not end the try; walking well away does', () => {
-    yard('mage'); const [on, off] = trainData().own.luen; W.hero!.x = 530 + on; tick(STEP); expect(game.train!.near).toBe('luen');
-    expect(nearMaster(530 + on + 51, 'luen')).toBe('luen'); expect(nearMaster(530 + on + 51)).not.toBe('luen'); // the 51 px of the playtest
-    run(3); W.hero!.mp = 9999; W.hero!.x = 530 + on; W.hero!.face = 1; press('trade'); run(0.6); expect(game.train!.near).toBe('luen');
-    W.hero!.x = 530 - off - 1; tick(STEP); expect(game.train!.near).not.toBe('luen');
+    yard('mage'); const [on, off] = trainData().own.luen, at = myMasters()!.at.luen[0]; W.hero!.x = at + on; tick(STEP); expect(game.train!.near).toBe('luen');
+    expect(nearMaster(at + on + 51, 'luen')).toBe('luen'); expect(nearMaster(at + on + 51)).not.toBe('luen'); // the 51 px of the playtest
+    run(3); W.hero!.mp = 9999; W.hero!.x = at + on; W.hero!.face = 1; press('trade'); run(0.6); expect(game.train!.near).toBe('luen');
+    W.hero!.x = at - off - 1; tick(STEP); expect(game.train!.near).not.toBe('luen');
   });
 });
 
