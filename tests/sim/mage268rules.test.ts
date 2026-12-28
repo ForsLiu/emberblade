@@ -57,7 +57,7 @@ describe('the pieces', () => {
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 奇术师')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（魔法师）')[1];
     const affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => (k === 'int' ? `智力 +${v}` : `施放速度 +${v * 100}%`)).join('，'), rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!;
     for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); } expect(E.find((q) => q.name === '怀表的发条戒')!.ring).toBe('cdr');
-    fresh([]); expect([2, 3, 5].map((n) => setEffect('belfry', n))).toEqual(['引力井冷却 -25%。', '旧我的力道从 80% 提到 100%。', '传送门开着，法术穿过门变成两道。每道是原来的 70%。']);
+    fresh([]); expect([2, 3, 5].map((n) => setEffect('belfry', n))).toEqual(['引力井冷却 -25%。', '旧我的力道从 80% 提到 100%。回廊里从 46% 提到 58%。', '传送门开着，法术穿过门变成两道。每道是原来的 70%。']);
     expect([2, 3].map((n) => setEffect('pocketWatch', n))).toEqual(['时停多记 1 秒，结账再多掉 15%。', '逆转后 3 秒内再按，又回到刚才。']);
     expect(epicEffect('hourglass')).toBe('逆转以后，下一个技能不进冷却。逆转冷却 -30%。'); expect(epicEffect('seashell')).toBe(`大飞弹也留旧我。水晶亮满时放的技能，旧我力道 ×${DEFAULT_DATA.epics.seashell.mult}。`);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.belfry).flat(), ...Object.values(T.sets.pocketWatch).flat(), ...T.epics.hourglass, ...T.epics.seashell]) expect(story).toContain(t);

@@ -47,7 +47,7 @@ export function setVars(id: string, c: number): Vars {
     case 'threeColors.2': return { 个数: n(b.more) };
     case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
     case 'covenant.2': return { 百分比: pct(n(b.hold) * W.D.skills.salamander.spirit!.hold), 数字: pct(n(b.hold) * W.D.skills.stoneGolem.spirit!.hold) };
-    case 'belfry.3': return { 平时: pct(W.D.branches.chrono.core!.past!.mult), 百分比: pct(n(obj(b.self).mult)) };
+    case 'belfry.3': return { 平时: pct(W.D.branches.chrono.core!.past!.mult), 回廊平时: pct(W.D.skills.corridor.awaken!.corridor!.mult), 回廊: pct(n(obj(b.self).corridor)), 百分比: pct(n(obj(b.self).mult)) };
     case 'belfry.5': return { 百分比: pct(n(obj(b.split).mult)) };
     case 'pocketWatch.2': return { 秒: n(obj(b.book).time), 百分比: pct(n(obj(b.book).more)) };
     case 'pocketWatch.3': return { 秒: n(obj(b.undo).within) };

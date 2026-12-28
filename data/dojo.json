@@ -43,7 +43,10 @@
     "saint": "wind,rise,atk,atk,atk,wind,rift,atk,atk,atk",
     "cannon": "wind,kick,atk,atk,atk,wind,bigShot,atk,atk,atk",
     "clock": "turret,wind,rally,atk,atk,atk,wind,kick,atk,atk,atk",
-    "pistol": "wind,kick,atk,atk,atk,wind,spinKick,atk,atk,atk"
+    "pistol": "wind,kick,atk,atk,atk,wind,spinKick,atk,atk,atk",
+    "element": "wind,gust,atk,atk,atk,wind,strike,atk,atk,atk",
+    "summon": "salamander,iceWolf,wind,gust,atk,atk,atk,wind,trade,atk,atk,atk",
+    "chrono": "wind,gust,atk,atk,atk,wind,halt,atk,atk,atk"
   },
   "seqCrowd": {
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,drain,rise,meteor,spin,arc",
