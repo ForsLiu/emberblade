@@ -79,6 +79,8 @@ describe('attack data (BACKLOG 19)', () => {
       // the 枪手's 18 (BACKLOG 225)
       'shadow+kick:sweep', 'shadow+scatter:sweep', 'shadow+grenade:area', 'shadow+fanfire:line', 'shadow+bigShot:projectile', 'shadow+flamer:sweep', 'shadow+vent:sweep', 'shadow+gatling:line', 'shadow+mortar:area',
       'shadow+starCannon:line', 'shadow+windup:line', 'shadow+turret:area', 'shadow+overload:area', 'shadow+spinKick:sweep', 'shadow+hover:area', 'shadow+gunDance:sweep', 'shadow+twinRun:line', 'shadow+deadeye:line',
+      // the 魔法师's 16 (BACKLOG 270)
+      'shadow+gust:sweep', 'shadow+starcall:area', 'shadow+ray:line', 'shadow+fireball:projectile', 'shadow+icicle:line', 'shadow+strike:area', 'shadow+iceWall:area', 'shadow+stormCloud:area', 'shadow+fireRain:area', 'shadow+salamander:line', 'shadow+iceWolf:line', 'shadow+thunderbird:area', 'shadow+stoneGolem:area', 'shadow+chord:sweep', 'shadow+gravity:area', 'shadow+slit:line',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });

@@ -60,7 +60,10 @@ const FAST = 4;
  * scenes walked by hand are never sped up; a check of something shown while it still fights drops to 1 first. The
  * one exception is which speech bubbles came up (fullrun2's recordLines): a bubble stays 1.8 s or more, a frame here is at most 0.33 s.
  */
-export const fastFights = (page: Page): Promise<void> => page.evaluate((n) => { window.__game.speed(n); }, FAST);
+export async function fastFights(page: Page): Promise<void> {
+  await page.waitForFunction(() => !!window.__game); // just after a reload the title's HTML is there before the script has run (CI, PR 300)
+  await page.evaluate((n) => { window.__game.speed(n); }, FAST);
+}
 
 /** Auto-fight bot from prototype/tests/test_game.py: keeps HP above 50%, walks to the nearest foe and attacks. */
 export function startBot(page: Page): Promise<void> {

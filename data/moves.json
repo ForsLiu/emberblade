@@ -101,6 +101,6 @@
     "dash": { "name": "杖扫", "type": "mag", "ways": ["direct"], "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250],
       "hits": [{ "t": 0.1, "box": [0, 44, 16, 0, 30], "mult": 1.2, "knock": 60, "lift": 160, "stun": 0.45 }] },
     "air": { "name": "坠地", "type": "mag", "ways": ["direct"], "dur": 0.4, "cancel": 0.4,
-      "plunge": { "speed": 420, "blast": { "r": 48, "yScale": 0.35, "top": 40, "mult": 1.3, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.05 } } }
+      "plunge": { "body": [-10, 24, 18, 0, 48], "speed": 420, "blast": { "r": 48, "yScale": 0.35, "top": 40, "mult": 1.3, "knock": 60, "lift": 120, "stun": 0.4, "stop": 0.05 } } }
   }
 }

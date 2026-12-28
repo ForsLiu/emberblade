@@ -85,6 +85,7 @@
     "forge.epic": ["bruno", "史诗啊。这一锤我得先洗个手。"],
     "d10.cut": ["augustine", "请帖砍了，你还是来了。"],
     "d10.cutGun": ["augustine", "请帖打下来了，你还是来了。"],
+    "d10.cutWand": ["augustine", "请帖打落了，你还是来了。"],
     "d10.kept": ["augustine", "你把请帖收着。我很高兴。"],
     "d10.look": ["augustine", "我不逼你。我只请你看。"],
     "d10.q1": ["augustine", "你恨我吗？"],
@@ -199,6 +200,9 @@
     "master.cannon": ["pip", "奥托托我带话：炮口朝上打，别怕响。"],
     "master.clock": ["pip", "吉莉托我带话：发条上满了再出门。"],
     "master.pistol": ["pip", "杰西托我带话：这一把，全押你。"],
+    "master.element": ["pip", "伊莎贝拉托我带话：上头冷，带上火。"],
+    "master.summon": ["pip", "卢恩托我带话：它们商量过了，都跟你去。"],
+    "master.chrono": ["pip", "大法师托我带话：表停了，天还是会亮。"],
     "talk.moreEnd": ["pip", "角落里那个小影子，你见过吗？"],
     "talk.brunoLeft": ["mag", "布鲁诺还在旧矿坑里站着。去把他敲醒。"],
     "talk.tillyLeft": ["mag", "蒂莉还在灰烬林里站着。去把她敲醒。"],
@@ -229,7 +233,7 @@
       "harold": [168, 192], "finn": [22, 208], "lyra": [50, 210], "grin": [80, 206], "toby": [108, 210]
     }
   },
-  "byCls": { "gunner": { "d10.cut": "d10.cutGun", "talk.invite": "talk.inviteGun" }, "mage": { "talk.invite": "talk.inviteWand" } },
+  "byCls": { "gunner": { "d10.cut": "d10.cutGun", "talk.invite": "talk.inviteGun" }, "mage": { "d10.cut": "d10.cutWand", "talk.invite": "talk.inviteWand" } },
   "more": [
     { "after": ["d5.fight", "d5.again"], "for": "gunner", "lines": ["d5.gun", "d5.gunReply"] },
     { "after": ["d6.reply"], "for": "gunner", "lines": ["d6.gun"] },

@@ -1,7 +1,7 @@
 // The skills 你的影子 takes from the hero (BACKLOG 165, SPEC M6 6.): the save counts every skill cast in a dungeon or down
 // 百星井 (`save.uses`); when the shadow comes into its room it takes the three used most among those it can do
 // (bosses.json `copies`), the later learned first when tied; too few counted, the branch's own fill up (`copyDefault`). Of a
-// 枪手's three at least two are the branch's own (`copyOwn`, BACKLOG 225).
+// 枪手's or 魔法师's three at least two are the branch's own (`copyOwn`, BACKLOG 225, 270).
 import { game, save, W } from './state';
 import { skillIds, skillSpec } from './branch';
 import { classSkill, myBranches } from './heroClass';

@@ -1,4 +1,4 @@
-// One class's pictures apart from the page (BACKLOG 265b, QUESTIONS Q199): what only the 枪手 or only the 魔法师 is drawn with goes into
+// One class's pictures (and two late bosses') apart from the page (BACKLOG 265b, QUESTIONS Q199): what only the 枪手 or only the 魔法师 is drawn with goes into
 // a file of its own, fetched once the title is up (src/render/kits.ts). The source knows nothing of it: everywhere else imports these files as
 // ever, and in dev and in the unit tests that is what happens. Only in the built page does a file outside a kit get a stand-in instead,
 // with the same names: functions that do nothing and values that are undefined until the kit is in and fills them (an imported name
@@ -10,7 +10,8 @@ import { parseSync } from 'vite';
 /** Files of src/render/ by class. One that is wanted elsewhere too (render/batch.ts, summons.ts, thunderFx.ts) stays in the page. */
 export const KITS = {
   gunner: ['boonGun', 'cannonOutfit', 'chamber', 'clockOutfit', 'epicGuns', 'exosuit', 'gunFire', 'gunMasters', 'gunYard', 'gunner', 'gunnerOutfit', 'heat', 'machines', 'machinesBig', 'muster', 'pistolGear', 'pistolOutfit', 'shadowGuns'],
-  mage: ['arcane', 'bondFx', 'boonMage', 'chronoGear', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonGear', 'summonOutfit', 'wandYard', 'weather'],
+  mage: ['arcane', 'bondFx', 'boonMage', 'chronoGear', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'shadowStaffs', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonGear', 'summonOutfit', 'wandYard', 'weather'],
+  late: ['augustine', 'victor'], // nobody's: bosses of the second chapter, never seen before the title's buttons (BACKLOG 270)
 };
 const DIR = path.resolve(import.meta.dirname, '../../src/render'), PARTS = path.join(DIR, 'kitParts.ts');
 const KIT = 'kit:' /* (the file's name comes from it: no \0, which would be written as _) */, SLOT = '\0slot:';

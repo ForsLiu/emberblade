@@ -56,7 +56,7 @@ function floorWarning([a, b]: [number, number], k: number, cam: number): void {
 
 /** 摘星's warning: a red band over the floor from the hero to the orb (while it can pull), the blast box edged, brighter as it comes. */
 function pullWarning(w: PullWarning, cam: number, ink: boolean): void {
-  const L = w.box, k = w.k;
+  const L = w.box, k = w.k; if (w.reach) ellipse(w.reach, cam, 0.06 + 0.06 * k, 0.4 + 0.3 * k); // 引力井: how far it drags from (BACKLOG 270)
   if (w.from) {
     const { from: a, to: b } = w, len = Math.hypot(b.x - a.x, b.y - a.y) || 1, half = ink ? 9 : 6, nx = -(b.y - a.y) / len * half, ny = (b.x - a.x) / len * half;
     if (!lines) { g.globalAlpha = (ink ? 0.24 : 0.12) + 0.18 * k; g.fillStyle = RED; g.beginPath();

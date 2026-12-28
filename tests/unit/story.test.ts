@@ -26,6 +26,7 @@ const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n'
   + '\n' + sub(section('M8 用的文案'), '转职「三位师父」（枪手）') + '\n' + sub(section('M8 用的文案'), '首领对枪手的专属台词') // BACKLOG 210
   + '\n' + sub(section('M9 用的文案'), '转职「三位师父」（魔法师）') + '\n' + sub(section('M9 用的文案'), '首领对魔法师的专属台词') // BACKLOG 255
   + '\n| talk.pipCyrus | | pip | ' + /`talk\.pipCyrus`，pip）：(.+)/.exec(DOC)![1] + ' |\n| talk.inviteWand | | toby | ' + /`talk\.inviteWand`（toby）(.+) \|/.exec(DOC)![1] + ' |\n| d4.gun | | lyra | ' + /`d4\.gun`（莉拉.+：(走近点.+)/.exec(DOC)![1] + ' |'
+  + '\n' + sub(section('M9 用的文案'), '终幕和结局里魔法师三派的句子').split('\n').filter((l) => /^\| master\./.test(l)).join('\n') + '\n| d10.cutWand | | augustine | ' + /`d10\.cutWand`（augustine）(.+) \|$/m.exec(section('M9 用的文案'))![1] + ' |\n' // BACKLOG 270
   + '\n' + section('M8 用的文案').replace(/^\|.*`((?:talk|d10)\.\w+Gun)`（(\w+)）(.+) \|$/gm, '\n| $1 | | $2 | $3 |\n').split('\n').filter((l) => /^\| (?:talk\.|d10\.cutGun |master\.)/.test(l)).join('\n'); // master.*, d10.cutGun: BACKLOG 225 // (its table has the 剑士's and the 枪手's side by side)
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */

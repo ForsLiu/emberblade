@@ -15,6 +15,7 @@ import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
 import { ink } from './shadowInk';
 import { rifleFor } from './shadowGuns';
+import { staffFor } from './shadowStaffs';
 import { perClass } from '../logic/heroClass';
 import { limb } from './figure';
 
@@ -127,8 +128,8 @@ function star(x: number, y: number, r: number, c: string): void {
   g.closePath(); g.fill();
 }
 
-/** What it holds (`mv`: the move under way) as its hero's class: the great sword (0), a 枪手's long gun; a 魔法师's staff is BACKLOG 270's. */
-const LONG: Record<string, (mv: string) => number> = { swordsman: () => 0, gunner: (mv) => (mv ? rifleFor(mv) : 1), mage: () => 0 };
+/** What it holds (`mv`: the move under way) as its hero's class: the great sword (0), a 枪手's long gun, a 魔法师's long staff. */
+const LONG: Record<string, (mv: string) => number> = { swordsman: () => 0, gunner: (mv) => (mv ? rifleFor(mv) : 1), mage: (mv) => staffFor(mv) }; // (looked up when drawn: it is in a kit, scripts/build/kits.mjs)
 /** Drawn round its feet at (0, 0), facing right (drawCardBoss moves and mirrors it). */
 export function drawYourShadow(e: Mon): void {
   const h = W.hero; if (!h) return;

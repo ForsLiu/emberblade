@@ -6,8 +6,9 @@ import { collectErrors, newMobilePage, openGame, VIEWPORTS } from './helpers';
 // of the auto-fighter in the six heaviest places for each branch, then the title and 落星镇 with everybody lit: 95 frames of
 // 100 take at most 1500 calls, and no canvas is made or read back once a fight is a second old. The loading words are gone.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8')), MOST = 1500, SECS = 3;
-const GUNS = ['cannon', 'clock', 'pistol'], GUN = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'gunner').weapon as number;
+const GUNS = ['cannon', 'clock', 'pistol'], WANDS = ['element', 'summon', 'chrono'], WAND = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'mage').weapon as number, GUN = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'gunner').weapon as number;
 /** The same save as a 枪手's (BACKLOG 225). */
+const MAGE = { cls: 'mage', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: WAND } : b)) };
 const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
 const PLACES = { '黑泥洼第 1 间': [0, 0], '发条矿场首领': [3, 2], '星塔第 1 间': [6, 0], '探底第 6 层': 'dig', '天洞第 1 间': [10, 0], '影子': [10, 2] } as const;
 interface Count { n: number; frames: number[]; made: number; read: number }
@@ -25,7 +26,7 @@ function counting(): void {
 }
 async function load(page: Page, branch: string): Promise<void> {
   await page.addInitScript(counting); await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(GUNS.includes(branch) ? GUNNER : {}), branch, well: { runs: 3, best: 6, dig: 6, open: true } });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(GUNS.includes(branch) ? GUNNER : WANDS.includes(branch) ? MAGE : {}), branch, well: { runs: 3, best: 6, dig: 6, open: true } });
   await openGame(page, '?seed=188'); await expect(page.locator('#loading')).toHaveCount(0);
 }
 /** The next SECS seconds from what is on screen now; `fight`: a canvas made or read back counts as wrong. */
@@ -69,7 +70,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
 
 // The outline and the cold rim of 你的影子, and the hero's, are laid down from one silhouette cut to a box round them: in every move of the
 // shadow, sword raised or swung out, and each of the hero's 7 basic moves they are the same as painted over the whole picture (the soft edge of its smoke rounds a shade apart).
-for (const branch of ['blood', 'rune', 'saint', ...GUNS]) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
+for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 270 */]) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   await page.evaluate(() => { const G = window.__game; G.goto('play', 10); G.room(2); G.game.god = true; });
   await page.waitForFunction(() => { const b = window.__game.game.boss; return b && b.bid === 'shadow' && b.state !== 'spawn'; }, undefined, { timeout: 10_000 });
@@ -85,5 +86,5 @@ for (const branch of ['blood', 'rune', 'saint', ...GUNS]) test(`d: ${branch}: no
     if (cls === 'swordsman') for (const mkey of Object.keys(G.D.moves)) for (const k of [0.2, 0.5, 0.8]) { const move = G.D.moves[mkey]; if (!(move.dur > 0)) continue; Object.assign(h, { inv: 1, state: 'move', mkey, move, mt: move.dur * k }); await both(`hero ${mkey} ${k}`); }
     return { n, most, moves: own.length, cut };
   });
-  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(GUNS.includes(branch) ? 18 : 19); expect(r.n).toBeGreaterThan(GUNS.includes(branch) ? 120 : 130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
+  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(WANDS.includes(branch) ? 16 : GUNS.includes(branch) ? 18 : 19); expect(r.n).toBeGreaterThan(WANDS.includes(branch) ? 110 : GUNS.includes(branch) ? 120 : 130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
 });
