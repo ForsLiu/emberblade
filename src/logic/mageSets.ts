@@ -15,7 +15,7 @@ import { statusOf } from './status';
 import { heroSpeeds } from './pace';
 import { crowdSpot, WALL } from './arcane';
 import { noteBurst } from './setForms';
-import { byHim, pastCore, pastDoes, pastName, type Past } from './past';
+import { byHim, pastDoes, pastName, type Past } from './past';
 import { lerp } from './blade';
 import { skillBonus } from './sets';
 import type { Hoard, MoveSpec, StarSpec, Sweep, Trail } from './data';
@@ -99,7 +99,7 @@ export function sweepStep(e: Hero, d: MageMove, t: number): void {
     if (game.choice) strikeSpots((s) => inEllipse({ x: e.x, y: e.y, rx: r, ry: r * S.yScale }, s.x, s.y), { cast: e.cast, key: k });
     if (L.n % 3 === 1) sfx('ray', { step: Math.round((L.n / all) * (W.D.sfx.sounds.ray.scale!.length - 1)) });
     pastDoes(e, (q) => {
-      let got = pasts.get(q); if (!got) pasts.set(q, got = new Map()); const now = W.hero, w = { ...h, mult: S.mult * pastCore()!.mult, stop: 0 }; if (!now) return;
+      let got = pasts.get(q); if (!got) pasts.set(q, got = new Map()); const now = W.hero, w = { ...h, mult: S.mult * q.k, stop: 0 }; if (!now) return;
       for (const m of passed(q, S, turn, big, M.box[4])) { const n = got.get(m) ?? 0; if (n < S.hits && byHim(() => hitTarget(now, m, w, q.x, pastName(), q.cast))) got.set(m, n + 1); }
     });
   }

@@ -118,6 +118,13 @@ const Cycle = z.object({ life: num.positive(), cd: num.positive().max(1), range:
  * strike × `again` within `wait` s, and the net `flare`; a 完美格挡: `guard.hit` on whoever struck, and those within `guard.near` px go for them.
  */
 const Resonate = z.object({ pair: num.int().positive(), near: num.int().positive(), wide: num.min(1), cd: num.positive().max(1), again: num.positive(), wait: num.positive(), /** the share of his MP they may hold once it is over */ keep: num.positive().max(1), flare: z.object(hitFields).strict(), guard: z.object({ near: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict();
+/**
+ * 时空回廊 (BACKLOG 265, logic/corridor.ts): each skill that leaves a 旧我, and those in `also` (a move of his too: the 大飞弹), leaves one for each of `after` (s), × `mult`; a 精灵 called so stays `stay` s; one who only
+ * throws a 大飞弹 throws × `bolt`; the skills in `quick` on `cd` × their cooldown; `burst`: at the feet of each 时停 is settled on.
+ */
+const Corridor = z.object({ after: z.array(num.positive()).min(1), mult: num.positive(), also: z.array(z.string().min(1)), stay: num.positive(), bolt: num.positive(), quick: z.array(z.string().min(1)), cd: num.positive().max(1), burst: BlastSpec }).strict().refine((c) => c.after.every((s, i) => !i || s > c.after[i - 1]), '时空回廊的 after 要一个比一个晚');
+/** 终焉时刻 (BACKLOG 265, logic/still.ts): at `t` s all but the hero stands still, for `time` s; his cooldowns run `cd` × as fast; then all that was booked, × `more`, in `hit` (more than `cap`: in as many as it takes). */
+const Still = z.object({ t: num.positive(), time: num.positive(), cd: num.min(1), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict();
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 /**
@@ -235,9 +242,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

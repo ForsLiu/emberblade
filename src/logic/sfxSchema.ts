@@ -55,6 +55,8 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'resonate', 'netFlare', 'netPull',
   // BACKLOG 264: 星灵 standing up, its hooves, its antlers
   'stag', 'hoof', 'antler',
+  // BACKLOG 265: 时空回廊 opened; 终焉时刻: the world stops, and goes on
+  'corridor', 'still', 'stillEnd',
   // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
   'knell'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */

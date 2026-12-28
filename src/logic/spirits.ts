@@ -15,6 +15,8 @@ import { bondCore, bondMoved, crowded, tradedWith } from './bond';
 import { comeTogether, netNow } from './resonate';
 import { riding, stagRuns, trailAt } from './stag';
 import { skillSpec } from './branch';
+import { leavesPast, pastDoes, pastK } from './past';
+import { corridorNow } from './corridor';
 import { save } from './state';
 import { blowsNow, foe, gap, lastStruck, striking } from './machines';
 import { blast } from './blast';
@@ -48,6 +50,7 @@ export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
   const src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
   if (bound) while (crowded(M.hold)) { const o = S.all.find((q) => q.bound && q.M.hold > 0); if (!o) break; leaves(o); S.all = S.all.filter((q) => q !== o); } // no room: the first come gives its place up
   for (let i = 0; i < (bound ? comeTogether(M.kind) : 1); i++) comes(h, M, src, bound, i); // two at a time in 共鸣核心 (BACKLOG 263)
+  if (leavesPast(src)) { const k = pastK(h.cast), stay = corridorNow()?.stay ?? 0, own: SpiritSpec = { ...M, life: Math.min(M.life, stay), hit: { ...M.hit, mult: (M.hit.mult ?? 1) * k } }; pastDoes(h, (q) => comes({ ...h, x: q.x, y: q.y, face: q.face }, own, src, false, 0)); } // 时空回廊 (BACKLOG 265)
 }
 function comes(h: Hero, M: SpiritSpec, src: string, bound: boolean, i: number): void {
   const x = clamp(h.x + h.face * (M.ahead - i * 6), WALL, ROOM.w - WALL), y = i ? clamp(h.y + (h.y + 16 > ROOM.bot ? -16 : 16), ROOM.top, ROOM.bot) : h.y;

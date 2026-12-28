@@ -30,6 +30,7 @@ import { updateBolt } from './mage';
 import { updateBall, updateDart } from './element';
 import { doorOn, sendBack, updateBack } from './portal';
 import { driftShot } from './drift';
+import { hangs } from './still';
 import { updateRain, updateWall, wallStops } from './weather';
 import { updatePit, updateSlit, updateStar } from './arcane';
 import { comesBack, strikeWith, turnBack, volleyOver } from './ammo';
@@ -202,6 +203,7 @@ function waveSpots(p: WaveProj): boolean {
 }
 export function updateProjs(real: number): void {
   for (const p of W.projs) {
+    if (hangs(p)) continue; // 终焉时刻 (BACKLOG 265)
     const dt = real * driftShot(p); p.t += dt; // 时差 (BACKLOG 261): an enemy's, slower inside it
     if (p.k === 'wave' || p.k === 'gwave') {
       if (p.k === 'wave' && p.look === 'home' && !homeStep(p)) continue; // 回头客 (BACKLOG 223)

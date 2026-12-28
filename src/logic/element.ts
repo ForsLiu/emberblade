@@ -12,6 +12,8 @@ import { strikeSpots } from './choice';
 import { strikable } from './props';
 import { bigOf } from './pace';
 import { goesThrough } from './portal';
+import { pastThrow } from './past';
+import { dealt } from './arcane';
 import type { MoveSpec, StrikeSpec } from './data';
 import type { BallProj, DartProj, Hero, Mon } from './types';
 
@@ -27,8 +29,8 @@ const BEHIND = 40;
 export function elementMove(e: Hero, d: MoveSpec, t: number): void {
   const { ball: B, darts: D, strike: K } = d; if ((!B && !D && !K) || e.hitDone.has(-1) || t < (B ?? D ?? K)!.t) return;
   e.hitDone.add(-1); dye(e.mkey ?? ''); const by = { isProj: true, x: e.x + e.face * TIP, y: e.y, x0: e.x, from: e.x, face: e.face, t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e) } as const;
-  if (B) { W.projs.push({ ...by, k: 'ball', z: e.z + BALL_Z, B, out: null }); burst(by.x, e.y, e.z + BALL_Z, 6, LAMP, 70, 0.25, 2); sfx('fireball'); }
-  if (D) { for (let i = 0; i < D.n; i++) W.projs.push({ ...by, k: 'dart', z: e.z + DART_Z, vy: (i - (D.n - 1) / 2) * D.spread * D.speed, D, hit: new Set() }); burst(by.x, e.y, e.z + DART_Z, 6, ICE, 80, 0.25, 2); sfx('icicle'); }
+  if (B) { const p: BallProj = { ...by, k: 'ball', z: e.z + BALL_Z, B, out: null }; W.projs.push(p); pastThrow(e, p); burst(by.x, e.y, e.z + BALL_Z, 6, LAMP, 70, 0.25, 2); sfx('fireball'); }
+  if (D) { for (let i = 0; i < D.n; i++) { const p: DartProj = { ...by, k: 'dart', z: e.z + DART_Z, vy: (i - (D.n - 1) / 2) * D.spread * D.speed, D, hit: new Set() }; W.projs.push(p); pastThrow(e, p); } burst(by.x, e.y, e.z + DART_Z, 6, ICE, 80, 0.25, 2); sfx('icicle'); }
   if (K) strikeDown(e, K);
 }
 
@@ -62,8 +64,8 @@ export function updateBall(p: BallProj, dt: number): void {
   if (p.out !== null) { p.out += dt; if (p.out >= SCORCH) p.dead = true; return; }
   const B = p.B, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * B.speed * dt;
   const m = met(p, x0, B.r * p.big, B.depth * p.big, B.top * p.big)[0]; if (!m && (goesThrough(p, was) /* BACKLOG 261 */ || !spent(p, B.range))) return;
-  p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); shake(4); sfx('boom');
-  blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) });
+  p.out = 0; fireball(p.x, p.y, B.blast.r * p.big); if (!p.past) shake(4); sfx('boom', { past: p.past });
+  dealt(p, () => blast(p, B.blast, { big: p.big, src: p.src, cast: p.cast, own: !p.past, ...(m ? { on: m, from: p.x - p.face * BEHIND, knock: B.blast.knock } : {}) }));
 }
 /** A lump of lamp orange opening, black smoke, a ring as wide as it strikes. */
 function fireball(x: number, y: number, r: number): void {
@@ -81,11 +83,11 @@ export function updateDart(p: DartProj, dt: number): void {
   const D = p.D, was = p.x, x0 = p.from ?? was; p.from = undefined; p.x += p.face * D.speed * dt; p.y += p.vy * dt;
   const depth = D.depth * p.big, top = D.top * p.big;
   for (const m of met(p, x0, 6, depth, top)) {
-    if (p.hit.has(m)) continue; p.hit.add(m); hitTarget(W.hero!, m, p.hit.size > 1 ? { ...D, stop: 0 } : D /* one stop a dart */, p.x - p.face * BEHIND, p.src, p.cast);
+    if (p.hit.has(m)) continue; p.hit.add(m); dealt(p, () => hitTarget(W.hero!, m, p.hit.size > 1 ? { ...D, stop: 0 } : D /* one stop a dart */, p.x - p.face * BEHIND, p.src, p.cast));
     for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x: m.x - p.face * rnd(2, m.w / 3), y: m.y + 0.5, z: m.z + p.z + rnd(-6, 6), vx: 0, vz: 0, life: 0.5, max: 0.5, size: 2, col: i % 2 ? ICE : STAR }); // what stays in it
     burst(p.x, p.y, p.z, 4, ICE, 90, 0.3, 2);
   }
-  strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
+  if (!p.past) strikeSpots((s) => { const on = !p.hit.has(s) && Math.abs(s.x - p.x) < 6 + s.w / 2 && Math.abs(s.y - p.y) < depth && s.z < top; if (on) p.hit.add(s); return on; }, { cast: p.cast, key: p.src });
   if (goesThrough(p, was)) return; // 传送门 (BACKLOG 261)
   if (spent(p, D.range) || p.y < ROOM.top - 6 || p.y > ROOM.bot + 6) { p.dead = true; burst(p.x, p.y, p.z, 5, ICE, 60, 0.25, 2); }
 }

@@ -25,6 +25,8 @@ import { cycleNow, lastMark, orbsNow } from './orbs';
 import { netNow, resonateCd } from './resonate';
 import { riding, stagRuns } from './stag';
 import { awakeNow } from './awake';
+import { corridorNow } from './corridor';
+import { hangs, stands, stillNow } from './still';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { crowdSpot } from './arcane';
 import { cloudNow, wallAt, wallsNow } from './weather';
@@ -98,9 +100,15 @@ function stormPick(h: Hero): boolean {
 }
 /** 奇术师 (BACKLOG 254, SPEC M9 自动战斗): a well, the cut into it, then 时停 over whoever is there, a boss or two and more, with something at hand to put in the book. */
 function chronoPick(h: Hero): SkillKey | null {
+  if (openPick(h, 'corridor') || stillPick(h)) return 'corridor'; // 时空回廊 (BACKLOG 265)
   const S = W.D.skills, late = chronoLate(h); if (late) return late; if (ready(h, 'gravity') && crowdPays(h, 'gravity')) return 'gravity'; if (ready(h, 'slit') && inRow(h, S.slit.bot!.from, S.slit.bot!.to, S.slit.slit!.box[2] as number)) return 'slit';
-  if (!ready(h, 'halt')) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= S.halt.bot!.to && Math.abs(e.y - h.y) <= (S.halt.halt!.box[2] as number));
+  if (!ready(h, 'halt') || stillNow()) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && (e.x - h.x) * h.face >= 0 && (e.x - h.x) * h.face - e.w / 2 <= S.halt.bot!.to && Math.abs(e.y - h.y) <= (S.halt.halt!.box[2] as number));
   return on.length > 1 || on.some((e) => tierOf(e) !== 'mob') ? 'halt' : null;
+}
+/** 终焉时刻 (BACKLOG 265): with `hand` of his blows ready to go into it, no book of 时停's open, or under `left` s of the state left, somebody near. */
+function stillPick(h: Hero): boolean {
+  const a = awakeNow(), B = W.D.skills.corridor.bot!; if (!corridorNow() || !a || a.released || !inBar('corridor') || booksNow().length) return false;
+  return (['gravity', 'slit', 'gust', 'starcall', 'ray', 'fireball', 'icicle'].filter((k) => ready(h, k)).length >= B.hand || a.left < B.left) && W.ents.some((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= B.near);
 }
 /**
  * His three of chapter two (BACKLOG 261): 逆转 once a good share of the HP has gone in the last seconds; 传送门 when something is on its way that the far door would take before it is
@@ -108,13 +116,13 @@ function chronoPick(h: Hero): SkillKey | null {
  */
 function chronoLate(h: Hero): SkillKey | null {
   const S = W.D.skills, P = S.portal, back = turnTo(); if (ready(h, 'turnBack') && back && back.hp - h.hp > h.maxHp * S.turnBack.bot!.hurt) return 'turnBack';
-  if (ready(h, 'portal') && !portalNow()) { const far = doorsAt(h, P.portal!)[1]; if (W.projs.some((p) => (p.k === 'orb' || p.k === 'shot') && !p.dead && p.vx * h.face < 0 && (p.x - far) * h.face > 0 && Math.abs(p.x - h.x) <= P.bot!.to && Math.abs(p.y - h.y) < P.portal!.deep)) return 'portal'; }
+  if (ready(h, 'portal') && !portalNow() && !stillNow()) { const far = doorsAt(h, P.portal!)[1]; if (W.projs.some((p) => (p.k === 'orb' || p.k === 'shot') && !p.dead && p.vx * h.face < 0 && (p.x - far) * h.face > 0 && Math.abs(p.x - h.x) <= P.bot!.to && Math.abs(p.y - h.y) < P.portal!.deep)) return 'portal'; }
   if (!ready(h, 'drift') || driftNow()) return null; const on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) - e.w / 2 <= S.drift.bot!.to);
   return on.length >= S.drift.bot!.crowd || on.some((e) => tierOf(e) !== 'mob') ? 'drift' : null;
 }
 /** The book open: settled once it is nearly full, or when a boss in it winds up something a heavy blow breaks off. */
 function settles(): void {
-  const l = booksNow(); if (l.some((b) => b.sum > 0) && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.skills.halt.bot!.wind) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
+  if (stillNow()) return; const l = booksNow(); if (l.some((b) => b.sum > 0) && knows('halt') && (l.some((b) => b.sum > 0 && breakable(b.m) && b.m.st > W.D.skills.halt.bot!.wind) || Math.min(...l.map((b) => b.left)) <= W.D.skills.halt.bot!.settle)) press('halt');
 }
 const bondBot = () => (save.branch ? W.D.branches[save.branch].bot?.bond ?? null : null);
 type BondBot = NonNullable<ReturnType<typeof bondBot>>;
@@ -166,17 +174,17 @@ function windKey(e: Mon): object { const w = winds.get(e); if (w && e.st >= w.st
 function coming(h: Hero, boss: Mon | undefined): Coming[] {
   const out: Coming[] = [];
   for (const e of W.ents) {
-    if (e.dead || inert(e.kind)) continue;
+    if (e.dead || inert(e.kind) || stands(e)) continue;
     const w = closeWind(e); if (w && (e !== boss || notices()) && inReach(e, w.A, h)) out.push({ key: windKey(e), left: w.left + ((w.A as { hitAt?: number }).hitAt ?? 0), from: e.x });
   }
   const A = boss && bossMove(boss);
-  if (boss && A && notices()) {
+  if (boss && A && notices() && !stands(boss)) {
     const w = bossWarning(boss), wait = boss.state === 'wind' ? windLeft(boss) : 0;
     if (w && 'lane' in w && inLane(w.lane, h.x, h.y) && (A.do === 'beam' || A.do === 'dash')) out.push({ key: windKey(boss), left: wait + (A.do === 'dash' ? Math.max(0, Math.abs(h.x - boss.x) - (A.box?.[1] ?? 0)) / (A.speed ?? 1) : 0), from: boss.x });
     if (w && 'marks' in w) for (const m of boss.mk) if (!m.done && inEllipse({ x: m.x, y: m.y, rx: A.radius ?? 0, ry: A.hitDepth ?? 0 }, h.x, h.y)) out.push({ key: m, left: boss.state === 'wind' ? wait + m.at : m.at - boss.st, from: m.x });
   }
   for (const p of W.projs) {
-    if (p.dead || ((p.k === 'bomb' || p.k === 'cart' || p.k === 'orb' || p.k === 'ring') && !noticesShot(p))) continue;
+    if (p.dead || hangs(p) || ((p.k === 'bomb' || p.k === 'cart' || p.k === 'orb' || p.k === 'ring') && !noticesShot(p))) continue;
     if (p.k === 'bomb') { if (inEllipse(blastZone(p.tx, p.ty, p.A), h.x, h.y)) out.push({ key: p, left: p.T - p.t, from: p.tx }); }
     else if (p.k === 'ring') { const gap = ringDist(p, h) - p.r - (p.A.band ?? 0); if (!p.hitHero && gap > -(p.A.band ?? 0) && ringDist(p, h) < (p.A.radius ?? 0) + (p.A.band ?? 0)) out.push({ key: p, left: Math.max(0, gap) / (p.A.speed ?? 1), from: p.x }); }
     else if (p.k === 'orb' || ((p.k === 'shot' || p.k === 'cart') && !p.hitHero && inLane(p.lane, h.x, h.y))) {
