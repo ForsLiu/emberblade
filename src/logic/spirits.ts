@@ -114,11 +114,13 @@ function place(q: Spirit, i: number, h: Hero, m: Mon | null): { x: number; y: nu
   const P = W.D.moves.mage.spirits, row = rowOf(i), back = Math.floor(i / ABREAST); let x: number, y: number;
   if (m) {
     const side = S.side.dir, half = m.w / 2, stand = standOf(q), room = side > 0 ? m.x < ROOM.w - WALL - 6 : m.x > WALL + 6 /* nowhere to stand beyond one at the wall */, near = room && (q.x - m.x) * side < 0 && Math.abs(q.x - m.x) < half + 30;
-    x = m.x + side * (half + Math.min(stand + back * q.M.behind + (row + 1) * P.slant, q.M.reach * q.big - 10) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * q.M.row);
+    x = m.x + side * (half + Math.min(stand + back * q.M.behind + (row + 1) * P.slant, farOff(q)) /* the last row too can reach */); y = m.y + (near ? (q.y < m.y ? -1 : 1) * 16 /* round it, not through it */ : row * q.M.row);
     if (x < WALL || x > ROOM.w - WALL) x = clamp(x, WALL, ROOM.w - WALL);
   } else { const side = Math.sign(q.x - h.x) || -h.face; x = h.x + side * (20 + (i + 1) * P.gap); if (x < WALL || x > ROOM.w - WALL) x = h.x - side * (20 + (i + 1) * P.gap); x = clamp(x, WALL, ROOM.w - WALL); y = h.y + (i % 2 ? P.row : -P.row); }
   return { x, y: clamp(y, ROOM.top, ROOM.bot) };
 }
+/** The farthest off it still can strike, px: a leap is as long however large it is (as `reaches` has it). */
+const farOff = (q: Spirit): number => q.M.reach * (q.M.leap ? 1 : q.big) - 10;
 /** px off whom it fights: a big one is longer. */
 const standOf = (q: Spirit): number => q.M.stand * (q.n > 1 ? oneBig()?.big ?? 1 : 1);
 /** On its feet, one step to (x, y); there: it rests until its place is well away again. */
@@ -219,7 +221,7 @@ export function spiritTick(h: Hero, dt: number): void {
     if (tradedWith(q)) return; if (q.fall) { falling(q, dt); return; } if (q.act) { acting(q, h, dt); return; }
     const p = prey(q, m, h); if (p) { q.act = { m: p.m, k: p.k, t: 0, gone: 0, done: false, off: rowOf(k) * W.D.moves.mage.spirits.row, from: { x: q.x, y: q.y, z: q.z } }; if (!p.more) q.next = q.M.every; if (p.m.x !== q.x) q.face = Math.sign(p.m.x - q.x); return; }
     if (q.M.kind === 'golem') return; const to = sentAt(q) ?? (q.again && netNow() ? m : null); /* 共鸣核心: a blow asked of it, straight there */ if (q.M.high) flutter(q, to ?? m, dt);
-    if (to) { q.rest = false; walk(q, { x: clamp(to.x + (Math.sign(q.x - to.x) || -h.face) * (to.w / 2 + Math.min(standOf(q), q.M.reach * q.big - 10)), WALL, ROOM.w - WALL), y: to.y }, dt); return; }
+    if (to) { q.rest = false; walk(q, { x: clamp(to.x + (Math.sign(q.x - to.x) || -h.face) * (to.w / 2 + Math.min(standOf(q), farOff(q))), WALL, ROOM.w - WALL), y: to.y }, dt); return; }
     walk(q, place(q, m ? k : i, h, m), dt); if (q.rest) { const at = m ? m.x - q.x : 0; q.face = at ? Math.sign(at) : h.face; }
   });
   S.all = S.all.filter((q) => q.left > 0);

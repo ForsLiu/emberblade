@@ -68,13 +68,13 @@ export const dragged = (m: Mon): Pt | null => { const q = S.drag.get(m), D = for
 
 // ---- 共鸣宝珠
 /**
- * Where two pieces of line lie across one another: the heart of either within the width of both (the depth of the room counts × 1 / `ys`, as it does for whoever is on a line); at the point they
+ * Where two pieces of line lie across one another: the heart of one within the width of the other (the depth of the room counts × 1 / `ys`, as it does for whoever is on a line); at the point they
  * are nearest. Two lines both from his hand only begin together there; they cross where the end of one, a 精灵, stands in the other. Two pieces of one line that hang on the same 精灵 do not cross.
  */
 export function crossings(all: readonly Line[], ys = W.D.branches.summon.core!.bond!.yScale): Pt[] {
   const l = all.filter((L) => !L.cut).flatMap((L) => L.ways.map((w) => ({ w, kind: L.kind, half: L.half }))), out: Pt[] = [];
   for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
-    const [a, b] = l[i].w, [c, d] = l[j].w, near = Math.min(l[i].half, l[j].half), one = a === c || a === d || b === c || b === d; if (one && (l[i].kind === l[j].kind || a !== c)) continue;
+    const [a, b] = l[i].w, [c, d] = l[j].w, near = Math.max(l[i].half, l[j].half), one = a === c || a === d || b === c || b === d; if (one && (l[i].kind === l[j].kind || a !== c)) continue;
     if (Math.max(a.x, b.x) + near < Math.min(c.x, d.x) || Math.max(c.x, d.x) + near < Math.min(a.x, b.x)) continue;
     const p = one ? standsIn(b, d, a, ys, near) : nearest(a, b, c, d, ys); if (p.d <= near) out.push({ x: p.x, y: p.y });
   }

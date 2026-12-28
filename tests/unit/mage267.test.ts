@@ -2,11 +2,11 @@
 // branch, a new room; three that become one, come apart as they give way, and come together again in 共鸣核心.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { ROOM, STEP, type MonKind } from '../../src/logic/consts';
+import { ROOM, ROOM_EDGE, STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { awakeNow } from '../../src/logic/awake';
-import { bondName, bondUp, bonded, firstOut, heads, heldShare, heldSum, linesNow, mpCap, nextOut } from '../../src/logic/bond';
+import { bondMoved, bondName, bondUp, bonded, firstOut, heads, heldShare, heldSum, linesNow, mpCap, nextOut } from '../../src/logic/bond';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { clearPosts, endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -19,7 +19,7 @@ import { netNow } from '../../src/logic/resonate';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { isExtra, skillCd } from '../../src/logic/sets';
 import { skillInfo } from '../../src/logic/skillInfo';
-import { spiritFalls, spiritsOut, type Spirit } from '../../src/logic/spirits';
+import { MEET, spiritFalls, spiritsOut, type Spirit } from '../../src/logic/spirits';
 import { runStats } from '../../src/logic/stats';
 import { statusInfo } from '../../src/logic/statusInfo';
 import { TXT } from '../../src/logic/text';
@@ -89,6 +89,13 @@ describe('立约人', () => {
     fresh(KIN); W.D.skills.stoneGolem.spirit!.hold = 0.4; call('salamander', 3); call('iceWolf', 3); expect(firstOut()!.src).toBe('salamander'); call('stoneGolem'); expect(heldSum()).toBeLessThanOrEqual(1 + 1e-9); expect(spiritsOut().map((q) => [q.src, q.n])).toEqual([['salamander', 1], ['salamander', 1], ['iceWolf', 3], ['stoneGolem', 1]]);
     call('salamander'); expect(heads(spiritsOut().filter((q) => q.src === 'salamander'))).toBe(2); // full: one goes, one comes
   });
+  it('a pack of big 冰狼 in the state: every one of them gets to bite; a crowd of small ones with 技能范围 as well', () => {
+    for (const names of [KIN, ['音叉的嗡鸣戒']]) { fresh(names); cast('resonate'); until(free); call('iceWolf', names === KIN ? 6 : 4); const l = [...spiritsOut()], m = foe(420), bit = new Set<Spirit>(); m.km = 0; expect(l.length).toBeGreaterThanOrEqual(names === KIN ? 4 : 8); for (let i = 0; i < 480; i++) { if (i % 30 === 0) poke(m); steps(1); m.x = 420; for (const q of l) if (q.act?.done) bit.add(q); } expect(bit.size).toBe(l.length); }
+  });
+  it('as three become one it strikes nobody; the blow they owe goes along; one still falling is not taken', () => {
+    fresh(KIN); call('salamander', 2); const m = foe(330); poke(m); spiritsOut()[0].again = { k: 2, until: game.atime + 9, at: null }; spiritsOut()[1].due = true; spiritsOut().forEach((q) => { q.M = { ...q.M, reach: 1 }; }); cast('salamander'); until(() => spiritsOut().length === 1); const q = spiritsOut()[0]; expect([q.again?.k, q.due]).toEqual([2, true]); q.M = S.salamander.spirit!; let t = 0; while (!q.act && t < 90) { if (t % 20 === 0) poke(m); steps(1); t++; } expect(game.atime - q.met!.at).toBeGreaterThanOrEqual(MEET - 1e-6); expect(q.act?.k).toBe(2);
+    fresh(KIN); call('stoneGolem', 2); spiritFalls(spiritsOut()[0], 1); spiritsOut()[0].fall!.left = 9; call('stoneGolem'); expect(spiritsOut()).toHaveLength(3); spiritsOut()[0].fall!.left = 0.01; steps(3); expect(spiritsOut()).toHaveLength(1);
+  });
   it('the set put away: they are three again', () => { fresh(KIN); call('iceWolf', 3); expect(spiritsOut()).toHaveLength(1); off('top'); steps(2); expect(spiritsOut().map((q) => q.n)).toEqual([1, 1, 1]); expect(spiritsOut().every((q) => Math.abs(q.big - 1) < 1e-9)).toBe(true); expect(new Set(spiritsOut().map((q) => Math.round(q.x))).size).toBe(3); });
   it('共鸣核心: two a call, so big ones by twos and threes; at the end small ones go first and what is left holds 60 % at most, nobody lost on the way', () => {
     fresh(KIN); cast('resonate'); until(free); expect(netNow()).not.toBeNull(); call('salamander', 6); expect(spiritsOut().map((q) => q.n)).toEqual([3, 3, 3, 3]); expect(linesNow()[0].n).toBe(12); call('iceWolf', 2); expect(heads(spiritsOut())).toBe(16); expect(heldShare()).toBe(0);
@@ -121,10 +128,14 @@ describe('音叉', () => {
   it('3 件: one second at most, then a second let be, and never out of the room', () => {
     const [m] = swing(FORK, [330, ROOM.top + 14]); let run = 0, most = 0, off = 0, least = 99, had = false; for (let i = 0; i < 600; i++) { h().y = (ROOM.top + ROOM.bot) / 2 + Math.sin(i / 7) * ((ROOM.bot - ROOM.top) / 2 - 1); if (i % 60 === 0) poke(m); steps(1); if (dragged(m)) { if (had && off) least = Math.min(least, off); off = 0; run++; had = true; most = Math.max(most, run); } else { off++; run = 0; } expect(m.y).toBeGreaterThanOrEqual(ROOM.top); expect(m.y).toBeLessThanOrEqual(ROOM.bot); }
     expect(had).toBe(true); expect(most * STEP).toBeLessThanOrEqual(DRAG.time + 6 * STEP) /* (the clock stands still at a hit-stop) */; expect(least * STEP).toBeGreaterThanOrEqual(DRAG.rest - 2 * STEP);
-    const [w] = swing(FORK, [330, ROOM.top + 14]); reel(w); for (let i = 0; i < 20; i++) { h().x -= 40; if (h().x < 16) h().x = 16; spiritsOut()[0].x = Math.max(10, spiritsOut()[0].x - 60); steps(1); } expect(w.x).toBeGreaterThan(0);
+    for (const side of [-1, 1]) {
+      const [w] = swing(FORK, [330, ROOM.top + 14]); reel(w); const edge = side < 0 ? ROOM_EDGE : ROOM.w - ROOM_EDGE, q = spiritsOut()[0], by0 = q.x - h().x; w.x = edge - side * 40;
+      h().x = side < 0 ? edge + 20 : edge - 20 - by0; q.x = h().x + by0; bondMoved(); steps(1); let n = 0; for (let i = 0; i < 30; i++) { h().x += side * 4; q.x += side * 4; w.stun = 9; steps(1); if (dragged(w)) n++; expect(w.x).toBeGreaterThanOrEqual(ROOM_EDGE); expect(w.x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); } expect(n).toBeGreaterThan(5); expect(Math.abs(w.x - edge)).toBeLessThan(12);
+    }
   });
   it('a line cut, a 精灵 gone, a new room: it lets go', () => {
     const held = (): Mon => { const [m] = swing(FORK, [330, ROOM.top + 14]); reel(m); return m; };
+    for (const k of ['chord', 'trade']) { const c = held(); until(free); cast(k); until(() => !dragged(c), 0.4); expect(dragged(c), k).toBeNull(); }
     let m = held(); spiritsOut()[0].left = 0; steps(2); expect(dragged(m)).toBeNull(); m = held(); game.dojo = null; enterRoom(0); expect(dragged(m)).toBeNull(); m = held(); off('ring'); steps(2); expect(dragged(m)).toBeNull();
   });
 });
@@ -135,6 +146,10 @@ describe('共鸣宝珠', () => {
   it('the lines are twice as wide; with another staff as ever; no crossing where they only hang together; one that stands in the other\'s line is one', () => {
     crossed([]); const a = linesNow().map((L) => L.half); expect(crossings(linesNow())).toHaveLength(1); crossed(['共鸣宝珠']); expect(linesNow().map((L) => L.half)).toEqual(a.map((x) => x * 2)); const [p] = crossings(linesNow()); expect([Math.round(p.x), Math.round(p.y)]).toEqual([380, 222]);
     fresh(['共鸣宝珠']); call('salamander'); call('iceWolf'); Object.assign(h(), { x: 300, y: 222 }); pin(spiritsOut(), [400, 192], [400, 252]); expect(crossings(linesNow())).toEqual([]); pin(spiritsOut(), [360, 222], [440, 224]); expect(crossings(linesNow())).toHaveLength(1); pin(spiritsOut(), [400, 192], [400, 252]); const m = foe(320); cast('gust'); steps(5); expect(gear('共鸣宝珠')).toBe(0); void m;
+  });
+  it('one line in the wide one\'s width is enough; three of a kind in a row do not cross themselves', () => {
+    fresh(['共鸣宝珠']); call('salamander', 4); call('iceWolf', 1); Object.assign(h(), { x: 300, y: 190 }); const l = spiritsOut().filter((q) => q.src === 'salamander'), w = spiritsOut().filter((q) => q.src === 'iceWolf'), [a, b] = [linesNow().find((L) => L.kind === 'salamander')!.half, linesNow().find((L) => L.kind === 'iceWolf')!.half], ys = 0.35; expect(a).toBeGreaterThan(b);
+    const at = (d: number): number => { pin(l, [400, 222], [440, 222], [480, 222], [520, 222]); pin(w, [460, 222 - d * ys]); /* from above, its end the nearest */ return crossings(linesNow()).length; }; expect(at((a + b) / 2)).toBeGreaterThan(0); expect(at(a + 6)).toBe(0); w.forEach((q) => { q.left = 0; }); steps(2); expect(crossings(linesNow())).toEqual([]);
   });
   it('each skill, whichever: whoever is at a crossing takes 1.0, once a cast however many crossings are over it; the others none; 普攻 none', () => {
     crossed(['共鸣宝珠']); const m = foe(380), off = foe(380 + 40 + 30, 222); W.D.branches.summon.core!.bond!.hit.mult = 1e-9; const d = plain(1, '共鸣宝珠'); cast('ray'); expect(gear('共鸣宝珠')).toBe(1); expect(1e9 - m.hp).toBeGreaterThanOrEqual(d); expect(by('共鸣宝珠')).toBe(2 * d) /* (and the plain one) */; expect(off.hp).toBe(1e9); expect(m.state).toBe('idle');

@@ -27,7 +27,7 @@ test('d: 立约人, 音叉, 共鸣宝珠, 引路灯', async ({ browser }) => {
   // three of each kind, one after another
   await setUp(page, [...KIN, ...FORK, '共鸣宝珠'], [[90, -8], [120, 8]]); await skill(page, 'salamander'); await skill(page, 'salamander'); await shot(page, `h.state === 'idle'`, 'two'); await skill(page, 'salamander');
   await shot(page, `s.met > 0.1 && s.met < 0.3`, 'meet'); await expect.poll(heads).toBe(1); await page.keyboard.press('KeyX'); await shot(page, `G.state().spirits.some((q) => q.act > 0.24)`, 'big_salamander');
-  for (let i = 0; i < 3; i++) await skill(page, 'iceWolf'); await expect.poll(heads).toBe(2); await page.keyboard.press('KeyX'); await shot(page, `h.state === 'idle'`, 'big_wolf'); await shot(page, `s.crossings > 0 || h.state === 'idle'`, 'orb');
+  for (let i = 0; i < 3; i++) await skill(page, 'iceWolf'); await expect.poll(heads).toBe(2); await page.keyboard.press('KeyX'); await shot(page, `s.met > 0.6 && h.state === 'idle'`, 'big_wolf');
   // up and down past them: whoever is swept goes along
   await page.keyboard.press('KeyX'); await page.keyboard.down('ArrowDown'); await shot(page, `s.dragged > 0`, 'drag'); await page.keyboard.up('ArrowDown'); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(250); await page.keyboard.up('ArrowUp'); expect(errors).toEqual([]);
   // the other two kinds
