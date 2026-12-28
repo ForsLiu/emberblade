@@ -19,9 +19,9 @@ function drawBlaze(p: BallProj, cam: number): void {
   const u = p.out! / BLAZE; if (u >= 1) return; const a = g.globalAlpha, open = 1 - (1 - Math.min(1, u * 2.4)) ** 2, R = p.B.blast.r * p.big * 0.62 * (0.5 + 0.5 * open), x = Math.round(p.x - cam), y = Math.round(p.y - 20), hole = 0.35 + 0.5 * open, k = Math.floor(p.out! * 24);
   g.globalAlpha = a * (u < 0.55 ? 1 : (1 - u) / 0.45);
   for (const [c, out, lick, inn] of [[FIRE_DK, 1, 0.42, 0], [FIRE, 0.96, 0.34, 0.03], [LAMP, 0.9, 0.18, 0.06], [GOLD, 0.84, 0.05, 0.1]] as const) {
-    const at = (q: number, r: number, up = 0): [number, number] => [x + Math.cos(q) * R * r, y + Math.sin(q) * R * 0.72 * r - up]; g.fillStyle = c; g.beginPath();
-    for (let i = 0; i < TONGUES; i++) { const q = i / TONGUES * Math.PI * 2, w = Math.PI / TONGUES, l = lick * (0.55 + 0.45 * ((i * 7 + k * 3) % 5) / 4); if (i) g.lineTo(...at(q - w, out)); else g.moveTo(...at(q - w, out)); g.quadraticCurveTo(...at(q, out + l * 0.3), ...at(q + w * 0.5, out + l, R * l * 0.35)); }
-    g.closePath(); const h = Math.min(hole + inn, out - 0.02); for (let i = 0; i <= 20; i++) { const q = -i / 20 * Math.PI * 2, z = h * (i % 2 ? 1 : 0.93); if (i) g.lineTo(...at(q, z)); else g.moveTo(...at(q, z)); } g.closePath(); g.fill('evenodd');
+    const at = (q: number, r: number, up = 0): [number, number] => [x + Math.cos(q) * R * r, y + Math.sin(q) * R * 0.72 * r - up]; const f = new Path2D(); // a layer is one call (the canvas budget): several go off at once with a 旧我 and a door
+    for (let i = 0; i < TONGUES; i++) { const q = i / TONGUES * Math.PI * 2, w = Math.PI / TONGUES, l = lick * (0.55 + 0.45 * ((i * 7 + k * 3) % 5) / 4); if (i) f.lineTo(...at(q - w, out)); else f.moveTo(...at(q - w, out)); f.quadraticCurveTo(...at(q, out + l * 0.3), ...at(q + w * 0.5, out + l, R * l * 0.35)); }
+    f.closePath(); const h = Math.min(hole + inn, out - 0.02); for (let i = 0; i <= 20; i++) { const q = -i / 20 * Math.PI * 2, z = h * (i % 2 ? 1 : 0.93); if (i) f.lineTo(...at(q, z)); else f.moveTo(...at(q, z)); } f.closePath(); g.fillStyle = c; g.fill(f, 'evenodd');
   }
   g.globalAlpha = a;
 }
