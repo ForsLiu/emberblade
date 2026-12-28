@@ -62,7 +62,7 @@ let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { inkRifle(rifle); return; }
-  const arms = perClass(ARMS); if (arms === 'staff') { if (lookBranch() === 'summon') forkRing(HEAD); drawStaff(); return; }
+  const arms = perClass(ARMS); if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -140,7 +140,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
-      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : chrono ? ballGlass : undefined); else ball(look, red > 0); return;
+      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : chrono ? ballGlass : undefined); else ball(look, red > 0); return;
     }
     if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();

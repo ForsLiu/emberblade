@@ -47,7 +47,7 @@ export function drawSummonGear(cam: number): void {
   if (!trading(h)) { const q = new Path2D(), c = new Path2D(); for (const p of apart(crossings(linesNow()), KNOTS, 9)) { const x = Math.round(p.x - cam), y = Math.round(p.y - 11); q.rect(x - 3, y - 1, 7, 3); q.rect(x - 1, y - 3, 3, 7); q.rect(x - 2, y - 2, 5, 5); c.rect(x - 1, y - 1, 2, 2); } g.fillStyle = LEAF; g.fill(q); g.fillStyle = LEAF_LT; g.fill(c); }
   if (on) { // plucked: the string swings to and fro where it was knotted, the floor rings as far as it struck
     const ring = new Path2D(), string = new Path2D(), r = (W.D.epics.chorusOrb.r as number) * extraBig(), k = Math.min(1, u * 2.5);
-    for (const p of apart(B.pts, STRINGS, 26)) { const x = p.x - cam, y = p.y; ring.moveTo(x + r * k, y); ring.ellipse(x, y, r * k, r * 0.35 * k, 0, 0, Math.PI * 2); for (const s of [-1, 1]) { const w = s * 9 * (1 - u) * Math.cos(u * 14); string.moveTo(x - 16, y - 11); string.quadraticCurveTo(x, y - 11 + w * 2, x + 16, y - 11); } }
+    for (const p of apart(B.pts, STRINGS, 26)) { const x = p.x - cam, y = p.y; ring.moveTo(x + r * k, y); ring.ellipse(x, y, r * k, r * 0.35 * k, 0, 0, Math.PI * 2); const w = 9 * (1 - u) * Math.cos(u * 14); string.moveTo(x - 16, y - 11); string.quadraticCurveTo(x, y - 11 + w * 2, x + 16, y - 11); }
     g.globalAlpha = a * 0.7 * (1 - u); g.strokeStyle = LEAF; g.lineWidth = 2; g.stroke(ring); g.globalAlpha = a * (1 - u * u); g.lineWidth = 3; g.stroke(string); g.strokeStyle = STAR; g.lineWidth = 1; g.stroke(string);
   }
   g.globalAlpha = a;

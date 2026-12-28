@@ -11,7 +11,7 @@ import { netNow } from '../logic/resonate';
 import { stepBack } from './clearView';
 import { figure, INK_LINE, tone, WARM_LINE, type Frame, type Ramp } from './figure';
 import { ell, g, px } from './gfx';
-import { solidity } from './summons';
+import { FAINT, solidity } from './summons';
 
 const COAL = '#6b3a3c', BACK = '#4a2a33', WINE = '#94403c', WINE_LT = '#c4684a', FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8';
 const FUR = '#9aa3b4', FUR_LT = '#c5ccd8', FUR_DK = '#6b7488', ICE = '#bcd7ff', ICE_DK = '#7fa3dc', FROST = '#eef5ff', DARK = '#1b1720';
@@ -117,12 +117,14 @@ function meets(q: Spirit, u: number, cam: number): void {
   });
   g.globalAlpha = a * u; g.strokeStyle = LEAF; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x - cam, q.y, wide * k * (1.4 - u * 0.6), wide * k * 0.35 * (1.4 - u * 0.6), 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a;
 }
+/** A big 石魔像 with somebody behind it is seen through: his wind-up must show (playtest 267). */
+const hides = (q: Spirit): boolean => q.n > 1 && q.M.kind === 'golem' && W.ents.some((m) => !m.dead && m.kind !== 'prop' && m.y < q.y && q.y - m.y < 60 && Math.abs(m.x - q.x) < spiritSize(q)[0] / 2 + m.w / 2);
 /** One 精灵, stepped `back` when it is one too many on a boss. */
 export function drawSpirit(q: Spirit, cam: number, back = false): void {
   const x = Math.round(q.x - cam); if (x < -50 || x > VW + 50) return;
   const met = q.met ? (game.atime - q.met.at) / MEET : 1; if (met >= 0 && met < 1) { meets(q, met, cam); return; }
   const a = g.globalAlpha, h = W.hero, K = bigK(q), A = q.act, wind = q.M.wind, w = A ? clamp(A.t / wind, 0, 1) : 0, on = !!A && A.t >= wind, rise = clamp(q.t / 0.18, 0.15, 1);
-  g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, spiritSize(q)[0] / 2) : 1, stepBack(q, back)) * (q.left < 1.5 && Math.floor(q.left * 8) % 2 ? 0.55 : 1); // its last second and a half: it flickers
+  g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, spiritSize(q)[0] / 2) : 1, stepBack(q, back), hides(q) ? FAINT : 1) * (q.left < 1.5 && Math.floor(q.left * 8) % 2 ? 0.55 : 1); // its last second and a half: it flickers
   g.save(); g.translate(x, Math.round(q.y - q.z)); g.scale((q.face * q.big) / K, (q.big / K) * rise);
   if (q.M.kind === 'golem') { const up = q.fall ? 1 : on ? 0 : w, v = on ? clamp((A!.t - wind) / SLAM, 0, 1) : 1, sq = clamp(q.t / 0.24, 0, 1); g.scale(1, 1 / rise); pose(q, q, () => golem(up, on ? 1 - v * v : 0, sq), INK_LINE, BIG); g.restore(); g.globalAlpha = a; return; }
   if (q.M.kind === 'bird') { if (!on) pose(q, q, () => bird(q, A ? w : 0), INK_LINE, FRAME); g.restore(); if (on) dive(q, clamp((A!.t - wind) / q.M.leap!, 0, 1), cam); g.globalAlpha = a; return; }

@@ -40,27 +40,30 @@ export const humming = (): boolean => fork().bond !== undefined;
 /** The lines are so many times as wide (共鸣宝珠). */
 export const lineK = (): number => orb()?.wide ?? 1;
 
-/** `drag`: whom a line has hold of: the piece, how far along it, for how long; `t` past `drag.time`: let go, and not taken again yet. */
-interface Held { a: End; b: End; u: number; t: number; /** px/s it goes (the drawing) */ v: Pt }
+/** `drag`: whom a line has hold of: the piece, for how long; `t` past `drag.time`: let go, and not taken again yet. */
+interface Held { a: End; b: End; t: number; /** px/s it goes (the drawing) */ v: Pt }
 const S = { drag: new Map<Mon, Held>(), burst: { at: -Infinity, pts: [] as Pt[] }, lamp: { n: 0, at: -Infinity, healed: -Infinity } };
 export function resetSummonGear(): void { S.drag.clear(); S.burst = { at: -Infinity, pts: [] }; S.lamp = { n: 0, at: -Infinity, healed: -Infinity }; }
 /** A new room: whom it dragged stays in the last one; what the light has gathered comes along. */
 export function summonGearLeaves(): void { S.drag.clear(); S.burst.pts = []; }
 
 // ---- 音叉 3 件
-/** The piece from `a` to `b` swept `m`, `u` of the way along (logic/bond.ts): it has hold of it. */
-export function snags(m: Mon, a: End, b: End, u: number): void {
+/** The piece from `a` to `b` swept `m` (logic/bond.ts): it has hold of it. */
+export function snags(m: Mon, a: End, b: End): void {
   if (!fork().drag || S.drag.has(m) || inert(m.kind) || m.kind === 'post' || tierOf(m) === 'boss') return;
-  S.drag.set(m, { a, b, u, t: 0, v: { x: 0, y: 0 } }); recordSetFx('tuningFork', 3);
+  S.drag.set(m, { a, b, t: 0, v: { x: 0, y: 0 } }); recordSetFx('tuningFork', 3);
 }
-/** Each step, once the lines have struck: whoever is held goes as its place on the line went since `was`. `all`: those on the lines, `far`: px a piece may be long. */
-export function dragTick(dt: number, all: readonly End[], was: (q: End) => Pt, far: number, cut: boolean): void {
+/**
+ * Each step, once the lines have struck: whoever is held goes as the hero's hand went, `dx`, `dy` px. Not as the other end goes: a 精灵 runs after whom it fights, and the two would drive one
+ * another down the room (playtest 267). `all`: those on the lines, `far`: px a piece may be long, `cut`: there are no lines now.
+ */
+export function dragTick(dt: number, dx: number, dy: number, all: readonly End[], far: number, cut: boolean): void {
   if (!S.drag.size) return; const D = fork().drag;
   for (const [m, q] of S.drag) {
     q.t += dt; if (!D || m.dead || m.remove || q.t >= D.time + D.rest - 1e-9) { S.drag.delete(m); continue; }
-    if (q.t >= D.time - 1e-9) continue; const { a, b, u } = q; if (cut || !foe(m) || !all.includes(a) || !all.includes(b) || Math.hypot(a.x - b.x, a.y - b.y) > far) { q.t = D.time; continue; }
-    const a0 = was(a), b0 = was(b), k = tierOf(m) === 'elite' ? D.elite : 1, x0 = m.x, y0 = m.y; if (m.state === 'hurt') m.vx = 0; // it goes with the line, not with the blow
-    m.x = roomX(m.x + ((a.x - a0.x) * (1 - u) + (b.x - b0.x) * u) * k); m.y = clamp(m.y + ((a.y - a0.y) * (1 - u) + (b.y - b0.y) * u) * k, ROOM.top, ROOM.bot); q.v = { x: (m.x - x0) / dt, y: (m.y - y0) / dt };
+    if (q.t >= D.time - 1e-9) continue; const { a, b } = q; if (cut || !foe(m) || !all.includes(a) || !all.includes(b) || Math.hypot(a.x - b.x, a.y - b.y) > far) { q.t = D.time; continue; }
+    const k = tierOf(m) === 'elite' ? D.elite : 1, x0 = m.x, y0 = m.y; if (m.state === 'hurt') m.vx = 0; // it goes with the line, not with the blow
+    m.x = roomX(m.x + dx * k); m.y = clamp(m.y + dy * k, ROOM.top, ROOM.bot); q.v = { x: (m.x - x0) / dt, y: (m.y - y0) / dt };
   }
 }
 /** A line has hold of `m` now: how fast it is drawn, px/s; else null. */

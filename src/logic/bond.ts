@@ -101,20 +101,20 @@ export function bondTick(h: Hero, dt: number): void {
     const go = Math.max(...L.on.map((q) => Math.hypot(q.x - at(q).x, q.y - at(q).y))), looks = Math.max(1, Math.ceil(go / LOOK));
     for (const m of W.ents) {
       if (!foe(m) || m.z >= C.top || (next.get(m) ?? -Infinity) > game.atime + 1e-9) continue;
-      let on = false, by: [End, Spirit] | null = null, along = 0; // on it at all; the piece that sweeps
+      let on = false, by: [End, Spirit] | null = null; // on it at all; the piece that sweeps
       for (const [a, b] of L.ways) {
         if (by) break; const a0 = at(a), b0 = at(b);
         for (let k = 1; k <= looks; k++) {
           const q = k / looks, o = off({ x: a0.x + (a.x - a0.x) * q, y: a0.y + (a.y - a0.y) * q }, { x: b0.x + (b.x - b0.x) * q, y: b0.y + (b.y - b0.y) * q }, m, C.yScale); if (o.d > L.half + m.w / 2) continue;
-          on = true; if (runs && (ride || sideways(a, b, a0, b0, o.u, C.yScale, dt) > C.fast)) { by = [a, b as Spirit]; along = o.u; } break;
+          on = true; if (runs && (ride || sideways(a, b, a0, b0, o.u, C.yScale, dt) > C.fast)) by = [a, b as Spirit]; break;
         }
       }
       if (!on) continue; next.set(m, game.atime + C.every); const kb = m.kb;
       striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * L.kinds * C.sweep * (ride?.net ?? 1) } : { ...C.hit, mult: C.hit.mult! * L.kinds, light: true }, h.x, name, h.cast))); m.kb = kb;
-      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { if (L.kind === NET) blade(...by); else for (const q of L.on.slice(1, L.on.indexOf(by[1]) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; snags(m, ...by, along); /* 音叉 3 件 (BACKLOG 267) */ burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
+      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { if (L.kind === NET) blade(...by); else for (const q of L.on.slice(1, L.on.indexOf(by[1]) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; snags(m, ...by); /* 音叉 3 件 (BACKLOG 267) */ burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
     }
   }
-  dragTick(dt, [h, ...all], at, C.far, trading(h) || game.atime < S.snap.until - 1e-9); if (swept) lampSwept(h); // 音叉, 引路灯 (BACKLOG 267)
+  dragTick(dt, h.x - at(h).x, h.y - at(h).y, [h, ...all], C.far, trading(h) || game.atime < S.snap.until - 1e-9); if (swept) lampSwept(h); // 音叉, 引路灯 (BACKLOG 267)
   S.n = 0; if (swept) sfx('pluck', { step: Math.min(4, swept - 1) }); if (seen && !seen.dead) game.focus = seen; // the HP bar stays with whom he fights
   for (const q of [h, ...all]) S.was.set(q, { x: q.x, y: q.y });
 }

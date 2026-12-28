@@ -119,18 +119,21 @@ describe('音叉', () => {
   const drawn = (names: string[], kind: MonKind, n = 40): { m: Mon; line: number; went: number; long: number } => {
     const [m] = swing(names, [330, ROOM.top + 14, kind]); m.km = 0; m.stun = 9; let long = 0, hy = h().y, on = false, line = 0; const was = m.y; for (let i = 0; i < n; i++) { hy = h().y; down(); steps(1); if (dragged(m)) { long++; if (on) line += h().y - hy; on = true; } m.vx = m.vy = 0; } return { m, line, went: m.y - was, long };
   };
-  it('3 件: a small one goes along with the line as far as its place on it; with two pieces it stays', () => {
-    const three = drawn(FORK, 'skeleton'); expect(three.long).toBeGreaterThan(3); expect(three.went).toBeGreaterThan(three.line * 0.4); expect(three.went).toBeLessThan(three.line); /* it hangs nearer to him than to the other end, which stands */ expect(gear('音叉（3 件）')).toBe(1); const two = drawn(FORK.slice(0, 2), 'skeleton'); expect([two.long, Math.round(two.went)]).toEqual([0, 0]);
+  it('3 件: a small one goes as far as he does; with two pieces it stays', () => {
+    const three = drawn(FORK, 'skeleton'); expect(three.long).toBeGreaterThan(3); expect(three.went / three.line).toBeGreaterThan(0.95); expect(three.went / three.line).toBeLessThan(1.15); /* (his way before the clock went on after the hit-stop is not in `line`) */ expect(gear('音叉（3 件）')).toBe(1); const two = drawn(FORK.slice(0, 2), 'skeleton'); expect([two.long, Math.round(two.went)]).toEqual([0, 0]);
   });
   it('3 件: an elite half as far, a boss not at all', () => {
     const E1 = Object.entries(DEFAULT_DATA.monsters).find(([, q]) => (q as { elite?: boolean }).elite)?.[0] as MonKind; expect(E1).toBeTruthy(); const e = drawn(FORK, E1), b = drawn(FORK, 'boss'); expect(e.long).toBeGreaterThan(3); expect(e.went / drawn(FORK, 'skeleton').went).toBeCloseTo(DRAG.elite, 1); expect([b.long, Math.round(b.went)]).toEqual([0, 0]);
+  });
+  it('3 件: he stands still, so does it, however the 精灵 run about; he walks off to the left, it comes along, not the other way (playtest 267)', () => {
+    for (const go of [0, -1.5, 1.5]) { fresh(FORK); call('salamander', 2); call('iceWolf', 2); const m = foe(340); m.km = 0; poke(m); for (let i = 0; i < 90 && !dragged(m); i++) { h().y = 222 + Math.sin(i / 4) * 16; if (i % 30 === 0) poke(m); steps(1); } expect(dragged(m)).not.toBeNull(); const x = m.x, y = m.y, hx = h().x; for (let i = 0; i < 24; i++) { h().x += go; m.vx = m.vy = 0; m.stun = 9; steps(1); } expect(m.x - x).toBeCloseTo(h().x - hx, 0); expect(Math.sign(Math.round(m.x - x))).toBe(Math.sign(go)); expect(Math.abs(m.y - y)).toBeLessThan(1); }
   });
   it('3 件: one second at most, then a second let be, and never out of the room', () => {
     const [m] = swing(FORK, [330, ROOM.top + 14]); let run = 0, most = 0, off = 0, least = 99, had = false; for (let i = 0; i < 600; i++) { h().y = (ROOM.top + ROOM.bot) / 2 + Math.sin(i / 7) * ((ROOM.bot - ROOM.top) / 2 - 1); if (i % 60 === 0) poke(m); steps(1); if (dragged(m)) { if (had && off) least = Math.min(least, off); off = 0; run++; had = true; most = Math.max(most, run); } else { off++; run = 0; } expect(m.y).toBeGreaterThanOrEqual(ROOM.top); expect(m.y).toBeLessThanOrEqual(ROOM.bot); }
     expect(had).toBe(true); expect(most * STEP).toBeLessThanOrEqual(DRAG.time + 6 * STEP) /* (the clock stands still at a hit-stop) */; expect(least * STEP).toBeGreaterThanOrEqual(DRAG.rest - 2 * STEP);
     for (const side of [-1, 1]) {
-      const [w] = swing(FORK, [330, ROOM.top + 14]); reel(w); const edge = side < 0 ? ROOM_EDGE : ROOM.w - ROOM_EDGE, q = spiritsOut()[0], by0 = q.x - h().x; w.x = edge - side * 40;
-      h().x = side < 0 ? edge + 20 : edge - 20 - by0; q.x = h().x + by0; bondMoved(); steps(1); let n = 0; for (let i = 0; i < 30; i++) { h().x += side * 4; q.x += side * 4; w.stun = 9; steps(1); if (dragged(w)) n++; expect(w.x).toBeGreaterThanOrEqual(ROOM_EDGE); expect(w.x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); } expect(n).toBeGreaterThan(5); expect(Math.abs(w.x - edge)).toBeLessThan(12);
+      const [w] = swing(FORK, [330, ROOM.top + 14]); reel(w); const edge = side < 0 ? ROOM_EDGE : ROOM.w - ROOM_EDGE, q = spiritsOut()[0], by0 = q.x - h().x; w.x = edge - side * 15;
+      h().x = side < 0 ? edge + 60 : edge - 20 - by0; q.x = h().x + by0; bondMoved(); steps(1); let n = 0; for (let i = 0; i < 30; i++) { h().x += side * 4; q.x += side * 4; w.stun = 9; steps(1); if (dragged(w)) n++; expect(w.x).toBeGreaterThanOrEqual(ROOM_EDGE); expect(w.x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); } expect(n).toBeGreaterThan(5); expect(Math.abs(w.x - edge)).toBeLessThan(12);
     }
   });
   it('a line cut, a 精灵 gone, a new room: it lets go', () => {
