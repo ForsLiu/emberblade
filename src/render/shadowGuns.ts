@@ -70,7 +70,7 @@ const CLUMPS = 4, NEAR = 36;
 function inkFlames(hi: number, depth: number, k: number): void {
   const t = game.atime, gap = (hi - NEAR) / CLUMPS, all: { x: number; y: number; w: number; h: number; tip: number[]; s: number[] }[] = [];
   for (let i = 0; i < CLUMPS; i++) {
-    const up = clamp(k * CLUMPS * 1.2 - i, 0, 1); if (!up) continue; const beat = (j: number): number => 0.72 + 0.28 * Math.sin(t * 15 + i * 1.7 + j * Math.PI * 2 / 3);
+    const up = clamp(k * CLUMPS * 1.2 - i, 0, 1); if (!up) continue; const beat = (j: number): number => 0.85 + 0.15 * Math.sin(t * 15 + i * 1.7 + j * Math.PI * 2 / 3);
     all.push({ x: NEAR + gap * (i + 0.5), y: [0.35, -0.45, 0.5, -0.1][i] * depth, w: gap * 0.62, h: (34 + 40 * i / (CLUMPS - 1)) * up, tip: [0.62 * beat(0), beat(1), 0.7 * beat(2)], s: [0, 1, 2].map((j) => 4 * Math.sin(t * 11 + i * 2.1 + j * 1.9)) });
   }
   all.sort((a, b) => a.y - b.y);

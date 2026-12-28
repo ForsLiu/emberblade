@@ -34,7 +34,7 @@ import { frenzyStacks } from '../logic/frenzy';
 import { circles } from '../logic/rune';
 import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
-import { awakeCell, drawAwakeHud } from './awake';
+import { awakeCell, drawAwakeHud } from './awake'; import { cutArrow } from './cutArrow';
 import { heldSlots } from '../logic/pad';
 import { cdText } from '../logic/skillKey';
 import { choiceRects } from '../logic/padFade';
@@ -236,8 +236,6 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
 /** The group of slots held on the gamepad (docs/ART.md 按住 RB、RT、LB、LT). */
 /** On the short cooldown if used now: 双弹舱's after a 换弹, 元素轮转's of another colour (BACKLOG 262). */
 const quickFor = (k: string): boolean => quickGun(k) || cycleFor(k);
-/** "The cooldown is shorter now" (BACKLOG 273): a small arrow down in the corner whose end is (`x`, `y`). */
-function cutArrow(x: number, y: number): void { R(x - 6.5, y - 7, 6, 6.5, 'rgba(14,16,36,.9)'); R(x - 4.25, y - 6.5, 1.5, 3, IVORY); for (let i = 0; i < 3; i++) R(x - 6 + i * 0.75, y - 3.75 + i * 0.9, 5 - i * 1.5, 0.95, IVORY); }
 const IVORY = '#efe6d8', LIT_BG = '#2b3258';
 const frame = (x: number, y: number, w: number, col: string, thick = false): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5) * (thick ? 2 : 1); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 
