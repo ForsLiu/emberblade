@@ -31,9 +31,11 @@ function waves(pts: P[], sag: number, k: number): void {
     for (let j = 1; j <= n; j++) { const u = j / n, [x, y] = at(a, b, sag, u), w = j === n ? 0 : 6 * k * Math.sin(u * l / 9 + game.atime * 38) * Math.min(1, 4 * u * (1 - u) + 0.3); g.lineTo(x + nx * w, y + ny * w); }
   }
 }
+/** px: a piece longer than this has a fainter blade. */
+const LONG = 130;
 /** A blade like an ear of wheat from `a` to `b`: broad in the middle, awns standing off it, an edge of light. */
 function wheat(a: P, b: P, k: number): void {
-  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 6) return; const ux = dx / l, uy = dy / l, w = Math.min(7, l / 6) * k, A = g.globalAlpha;
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 6) return; k *= Math.min(1, LONG / l); /* a 石魔像 far off: thinner and paler, not a blade right across the picture (BACKLOG 272) */ const ux = dx / l, uy = dy / l, w = Math.min(7, l / 6) * k, A = g.globalAlpha;
   const leaf = (r: number): void => { g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(a[0] + dx * 0.55 - uy * r * 2, a[1] + dy * 0.55 + ux * r * 2, b[0], b[1]); g.quadraticCurveTo(a[0] + dx * 0.55 + uy * r * 2, a[1] + dy * 0.55 - ux * r * 2, a[0], a[1]); g.fill(); };
   g.fillStyle = LEAF; g.globalAlpha = A * 0.75 * k; leaf(w); g.strokeStyle = LEAF_LT; g.lineWidth = 1.5; g.beginPath();
   for (let i = 2; i < l / 9; i++) { const q = i * 9 / l; if (q > 0.94) break; const r = w * 4 * q * (1 - q) + 3, s = i % 2 ? 1 : -1, x = a[0] + dx * q, y = a[1] + dy * q; g.moveTo(x, y); g.lineTo(x + ux * 6 - uy * r * s, y + uy * 6 + ux * r * s); }
@@ -65,18 +67,18 @@ function mends(pts: P[]): void {
 /** 共鸣爆发: every line jagged for an instant, then in pieces flying apart; a small star hops off each 精灵. */
 function drawSnap(cam: number): void {
   const s = snapNow(), t = game.atime - s.at; if (t < 0 || t >= PIECES || !s.ways.length) return; const A = g.globalAlpha, u = t / PIECES;
-  const wide = new Path2D(), core = new Path2D(), cross = new Path2D(), heart = new Path2D(), on = new Set<string>(); // a path a colour: a net has dozens of pieces (BACKLOG 263)
+  const wide = new Path2D(), core = new Path2D(), over = new Path2D() /* what lies on a boss: faint (BACKLOG 272) */, foes = W.ents.filter((m) => !m.dead && m.kind === 'boss'), cross = new Path2D(), heart = new Path2D(), on = new Set<string>(); // a path a colour: a net has dozens of pieces (BACKLOG 263)
   s.ways.forEach((l) => l.slice(1).forEach((b, i) => {
     const a = l[i], n = Math.max(3, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 13)), jag = 7 + 5 * u; let x0 = a.x - cam, y0 = a.y - 16; 
     for (let k = 1; k <= n; k++) {
       const v = k / n, side = k % 2 ? 1 : -1, x1 = a.x + (b.x - a.x) * v - cam, y1 = a.y + (b.y - a.y) * v - 12 + (k < n ? side * jag : 0), d = u * u * 26, dx = side * d * 0.5, dy = side * d - 10 * u + 34 * u * u;
-      for (const q of [wide, core]) { q.moveTo(x0 + dx, y0 + dy); q.lineTo(x1 + dx, y1 + dy); } x0 = x1; y0 = y1;
+      const X0 = (x0 + x1) / 2 + dx + cam, Y0 = (y0 + y1) / 2 + dy, on = foes.some((m) => Math.abs(X0 - m.x) < m.w / 2 + 14 && Y0 > m.y - m.z - m.h - 6 && Y0 < m.y + 6); for (const q of on ? [over] : [wide, core]) { q.moveTo(x0 + dx, y0 + dy); q.lineTo(x1 + dx, y1 + dy); } x0 = x1; y0 = y1;
     }
     const id = `${b.x} ${b.y}`; if (on.has(id)) return; on.add(id);
     const h = 30 + 16 * Math.sin(Math.PI * Math.min(1, u * 1.1)), X = Math.round(b.x - cam), Y = Math.round(b.y - h); cross.rect(X - 3, Y, 7, 1); cross.rect(X, Y - 3, 1, 7); heart.rect(X - 1, Y - 1, 3, 3);
   }));
   g.lineCap = 'butt'; g.globalAlpha = A * (1 - u * u); for (const [q, w, c] of t < 0.06 ? [[wide, 6, LEAF], [core, 3, '#ffffff']] as const : [[wide, 3, LEAF], [core, 1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.stroke(q); }
-  g.fillStyle = GOLD; g.fill(cross); g.fillStyle = STAR; g.fill(heart); g.globalAlpha = A;
+  g.globalAlpha = A * 0.35 * (1 - u * u); g.strokeStyle = LEAF; g.lineWidth = 2; g.stroke(over); g.globalAlpha = A * (1 - u * u); g.fillStyle = GOLD; g.fill(cross); g.fillStyle = STAR; g.fill(heart); g.globalAlpha = A;
 }
 /** Over the actors. */
 export function drawBonds(cam: number): void {

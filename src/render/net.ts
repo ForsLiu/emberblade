@@ -22,12 +22,17 @@ const on = (q: End, cam: number): P => ('kind' in q && q.kind === 'hero' ? (q ==
 const own = new WeakMap<object, number>(); let made = 0;
 const hash = (a: End, b: End): number => { const c = (q: End): number => { let v = own.get(q); if (v === undefined) own.set(q, v = (++made * 0.618) % 1); return v; }; return (c(a) + c(b)) % 1; };
 /** Each line hangs by its own: px in the middle. */
-const sagOf = (a: P, b: P, r: number): number => 3 + Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05) * (0.5 + r) + 7 * tremor() * Math.sin(game.atime * 38 + r * 9); // 余颤 (BACKLOG 269): they tremble
+const sagOf = (a: P, b: P, r: number): number => 3 + Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05) * (0.5 + r) ;
 /** The point `u` of the way from `a` to `b`. */
 const at = (a: P, b: P, sag: number, u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * sag * u * (1 - u)];
 /** The part of it from `u0` to `u1`. */
 function run(q: Path2D, a: P, b: P, sag: number, u0 = 0, u1 = 1): void {
-  if (u1 <= u0) return; if (u0 === 0 && u1 === 1) { q.moveTo(...a); q.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * sag, ...b); return; }
+  if (u1 <= u0) return; const k = tremor();
+  if (k) { // 余颤 (BACKLOG 269, 272): in waves, as render/bondFx.ts's; the ends stay where they are
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(3, Math.round(l * (u1 - u0) / 8)), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+    for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n, p = at(a, b, sag, u), w = 5 * k * Math.sin(u * l / 7 + game.atime * 38) * Math.min(1, 4 * u * (1 - u)); if (i) q.lineTo(p[0] + nx * w, p[1] + ny * w); else q.moveTo(p[0] + nx * w, p[1] + ny * w); } return;
+  }
+  if (u0 === 0 && u1 === 1) { q.moveTo(...a); q.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * sag, ...b); return; }
   for (let i = 0; i <= 6; i++) { const p = at(a, b, sag, u0 + (u1 - u0) * i / 6); if (i) q.lineTo(...p); else q.moveTo(...p); }
 }
 /** An ear of wheat along it from `u0` to `u1`: the blade into `leaf`, its edge into `edge`. */
@@ -55,20 +60,26 @@ export function drawNet(cam: number): void {
   const L = linesNow().find((q) => q.kind === NET); if (!L || trading(h)) return; draw(L, cam, h, A); g.globalAlpha = A;
 }
 function draw(L: Line, cam: number, h: Hero, A: number): void {
-  const s = resonateSeen(), t = game.atime - s.at, all = bonded(), n = all.length, main = new Path2D(), thin = new Path2D(), loose = new Path2D(), veiled = new Path2D() /* what lies over the stag's body (BACKLOG 264): faint, or nothing is seen of it */, up = !!riding(), pool = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), fl = (game.atime - s.flare) / FLARE, pulled = pulls(cam);
+  const s = resonateSeen(), t = game.atime - s.at, all = bonded(), n = all.length, main = new Path2D(), thin = new Path2D(), loose = new Path2D(), veiled = new Path2D() /* what lies over the stag's body (BACKLOG 264): faint, or nothing is seen of it */, up = !!riding(), pool = new Path2D(), leaf = new Path2D(), edge = new Path2D(), pulled = pulls(cam);
   const grown = (q: End): number => clamp((t - 0.06 - (GROW * all.indexOf(q as Spirit)) / n) / 0.1, 0, 1), web = clamp((t - GROW - 0.12) / WEB, 0, 1);
   for (const q of all) { const x = q.x - cam; pool.moveTo(x + 13, q.y); pool.ellipse(x, q.y, 13, 4, 0, 0, Math.PI * 2); }
   for (const q of all) if (q.M.kind === 'bird' && q.z > 16) { const x = Math.round(q.x - cam); thin.moveTo(x, q.y - 14); thin.lineTo(x, q.y - q.z - 2); } // up from the floor to the bird itself
   last = L.ways.filter(([a]) => a !== h);
   for (const [ways, out] of [[L.ways, null], [L.loose, loose]] as const) for (const [a, b] of ways) {
     const mine = a === h, u = mine ? grown(b) : web; if (!u || (mine && pulled.some((q) => q.b === b))) continue; const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)); const u0 = up && mine && !out ? Math.min(0.7, VEIL / (Math.hypot(r[0] - p[0], r[1] - p[1]) || 1)) : 0; if (u0) run(veiled, p, r, sag, 0, Math.min(u0, u)); run(out ?? (mine ? main : thin), p, r, sag, u0, u);
-    if (fl >= 0 && fl < 1 && !out && u === 1) { const [x, y] = at(p, r, sag, fl); bead.rect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); const [x1, y1] = at(p, r, sag, Math.max(0, fl - 0.12)); bead.rect(Math.round(x1), Math.round(y1), 2, 2); }
   }
-  for (const q of litNow()) { const k = game.atime - s.flare; if (k > FLARE + 0.06) break; const p = on(q.a, cam), r = on(q.b, cam), l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, d = Math.min(0.5, 16 / l); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), Math.max(0, q.u - d), Math.min(1, q.u + d), 5 * (1 - (k / (FLARE + 0.06)) ** 2)); }
-  for (const q of bladesNow()) { const k = (game.atime - q.at) / BLADE; if (k < 0 || k >= 1) continue; const p = on(q.a, cam), r = on(q.b, cam); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), 0, 1, 5 * (1 - k * k)); }
+  for (const q of bladesNow()) { const k = (game.atime - q.at) / BLADE; if (k < 0 || k >= 1) continue; const p = on(q.a, cam), r = on(q.b, cam); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), 0, 1, 5 * (1 - k * k) * Math.min(1, 130 / (Math.hypot(r[0] - p[0], r[1] - p[1]) || 1))); /* a long one thinner (BACKLOG 272) */ }
   const lit = L.lit ? 1 : 0.7, K = lineK() * tremorWide(); /* 共鸣宝珠 (BACKLOG 267) */ g.lineJoin = 'round'; g.lineCap = 'round'; fill(pool, LEAF, A * 0.16 * lit);
   ink(veiled, LEAF, 1.5, A * 0.3 * lit); g.setLineDash([3, 5]); ink(loose, LEAF, 1.5, A * 0.5 * lit); g.setLineDash([]); ink(thin, LEAF, 1.5 * K, A * 0.6 * lit); ink(main, LEAF, Math.min(6, 3 + L.n) * K, A * 0.55 * lit); ink(main, LEAF_LT, 1, A * 0.9 * lit * lit);
-  fill(leaf, LEAF, A * 0.8); ink(edge, LEAF_LT, 1, A * 0.8); fill(edge, STAR, A * 0.9); fill(bead, STAR, A);
+  fill(leaf, LEAF, A * 0.8); ink(edge, LEAF_LT, 1, A * 0.8); fill(edge, STAR, A * 0.9);
+}
+/** 网亮, over the 精灵 (under them it was lost: BACKLOG 272): a bead of light with a tail runs out along every line, and where one lies on an enemy that piece is a bright ear of wheat. */
+function drawFlare(cam: number, A: number): void {
+  const h = W.hero, s = resonateSeen(), k = game.atime - s.flare; if (!h || !netNow() || trading(h) || k < 0 || k > FLARE + 0.06) return; const L = linesNow().find((q) => q.kind === NET); if (!L) return;
+  const fl = k / FLARE, tail = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), many = litNow().length > 6; // a crowd lit at once is not one white heap
+  if (fl < 1) for (const [a, b] of L.ways) { const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)), [x, y] = at(p, r, sag, fl), mine = a === h; if (mine) { for (let i = 0; i <= 3; i++) { const q = at(p, r, sag, Math.max(0, fl - 0.28 + i * 0.28 / 3)); if (i) tail.lineTo(...q); else tail.moveTo(...q); } bead.rect(Math.round(x) - 2, Math.round(y) - 1, 5, 3); bead.rect(Math.round(x) - 1, Math.round(y) - 2, 3, 5); } else bead.rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+  for (const q of litNow()) { const p = on(q.a, cam), r = on(q.b, cam), l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, d = Math.min(0.5, 20 / l); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), Math.max(0, q.u - d), Math.min(1, q.u + d), (many ? 5 : 8) * (1 - (k / (FLARE + 0.06)) ** 2)); }
+  g.lineCap = 'round'; g.lineJoin = 'round'; ink(tail, LEAF_LT, 3, A * 0.75); fill(leaf, LEAF, A * (many ? 0.6 : 0.85)); ink(edge, LEAF_LT, 1, A * 0.85); fill(edge, STAR, A * (many ? 0.6 : 1)); fill(bead, STAR, A); g.globalAlpha = A;
 }
 /** The lines that draw in on whoever struck him, as they are now: bent through his chest and back. */
 function pulls(cam: number): { a: P; b0: P; b: Spirit; c: P }[] {
@@ -77,7 +88,7 @@ function pulls(cam: number): { a: P; b0: P; b: Spirit; c: P }[] {
 }
 /** Over the actors: a net drawn in, a net drawn tight (替身). */
 export function drawNetTight(cam: number): void {
-  const A = g.globalAlpha, l = pulls(cam), T = tradeNow(), t = T ? game.atime - T.at : -1;
+  const A = g.globalAlpha; drawFlare(cam, A); const l = pulls(cam), T = tradeNow(), t = T ? game.atime - T.at : -1;
   if (l.length) {
     const q = new Path2D(), k = new Path2D(), m = resonateSeen().pull!.m, x = Math.round(m.x - cam), y = Math.round(m.y - m.z - m.h * 0.55); for (const o of l) { q.moveTo(...o.a); q.quadraticCurveTo(...o.c, ...o.b0); }
     g.lineCap = 'round'; ink(q, LEAF, 4, A * 0.7); ink(q, LEAF_LT, 1.5, A); k.rect(x - 4, y - 2, 9, 5); k.rect(x - 2, y - 4, 5, 9); fill(k, LEAF, A); const c = new Path2D(); c.rect(x - 1, y - 1, 3, 3); fill(c, STAR, A);
