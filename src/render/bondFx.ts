@@ -10,6 +10,8 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g, px } from './gfx';
 import { drawNetTight } from './net';
+import { humming, lineK } from '../logic/summonGear';
+import { drawSummonGear } from './summonGear';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', GOLD = '#ffd36b', DIM = '#1f6b3c';
 /** His left hand on the canvas as last drawn (render/heroSprite.ts), and when: the lines begin there. */
@@ -33,13 +35,13 @@ const aloft = (q: Spirit): boolean => q.M.kind === 'bird' && q.z > 16;
 function tether(L: Line, cam: number): void { const a = g.globalAlpha; for (const q of L.on.slice(1) as Spirit[]) if (aloft(q)) { const x = Math.round(q.x - cam); g.globalAlpha = a * (L.lit ? 0.7 : 0.3); for (let y = Math.round(q.y - q.z); y < q.y - 14; y += 5) px(x, y, 1, 3, L.lit ? LEAF : DIM); } g.globalAlpha = a; }
 function thread(L: Line, cam: number, from: P): void {
   const h = W.hero!, pts: P[] = [from, ...(L.on.slice(1) as Spirit[]).map((q): P => [Math.round(q.x - cam), Math.round(q.y - (aloft(q) ? 14 : q.z + (q.M.kind === 'golem' ? 24 : 7)))])]; if (pts.every((p) => p[0] < -20) || pts.every((p) => p[0] > VW + 20)) return;
-  if (L.cut) { mends(pts); return; } tether(L, cam); const A = g.globalAlpha, sag = 5 * (1 - clamp(Math.hypot(h.vx, h.vy) / 120, 0, 1)), wide = Math.min(5, 2 + L.n);
+  if (L.cut) { mends(pts); return; } tether(L, cam); const A = g.globalAlpha, sag = 5 * (1 - clamp(Math.hypot(h.vx, h.vy) / 120, 0, 1)), orb = lineK(), wide = (Math.min(5, 2 + L.n) + (L.on.some((q, i) => i > 0 && (q as Spirit).n > 1) ? 2 : 0)) * (1 + (orb - 1) * 0.5), motes = Math.max(1, Math.min(6, (L.n - 2) * orb)); // (a big one's, 共鸣宝珠's: BACKLOG 267)
   g.lineJoin = 'round'; g.lineCap = 'round'; way(pts, sag);
   if (!L.lit) { g.globalAlpha = A * 0.55; g.strokeStyle = DIM; g.lineWidth = 2; if (L.slack) g.setLineDash([3, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
   if (L.slack) { g.setLineDash([4, 5]); g.globalAlpha = A * 0.6; g.strokeStyle = LEAF; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
-  g.globalAlpha = A * 0.5; g.strokeStyle = LEAF; g.lineWidth = wide; g.stroke(); g.globalAlpha = A * 0.95; g.strokeStyle = LEAF_LT; g.lineWidth = 1; g.stroke();
+  g.globalAlpha = A * 0.5; g.strokeStyle = LEAF; g.lineWidth = wide; g.stroke(); g.globalAlpha = A * 0.95; g.strokeStyle = LEAF_LT; g.lineWidth = 1; g.stroke(); if (humming()) { g.globalAlpha = A * 0.8; for (const s of [-1, 1]) { way(pts, sag + s * (1.2 + 1.3 * Math.abs(Math.sin(game.atime * 45)))); g.stroke(); } g.globalAlpha = A * 0.95; } // 音叉: it hums (BACKLOG 267)
   for (let i = 1; i < pts.length; i++) { // motes running out along it: more of them, the more there are on it
-    for (let k = 0; k < Math.max(1, L.n - 2); k++) { const [x, y] = at(pts[i - 1], pts[i], sag, (game.atime * 1.3 + i * 0.37 + k / Math.max(1, L.n - 2)) % 1); px(Math.round(x) - 1, Math.round(y) - 1, 2, 2, STAR); }
+    for (let k = 0; k < motes; k++) { const [x, y] = at(pts[i - 1], pts[i], sag, (game.atime * 1.3 + i * 0.37 + k / motes) % 1); px(Math.round(x) - 1, Math.round(y) - 1, 2, 2, STAR); }
     const u = (game.atime - (L.on[i] as Spirit).swept) / BLADE; if (u >= 0 && u < 1) wheat(pts[i - 1], pts[i], 1 - u * u);
   }
   g.globalAlpha = A;
@@ -71,7 +73,7 @@ function drawSnap(cam: number): void {
 export function drawBonds(cam: number): void {
   const h = W.hero; if (!h) return; const m = g.getTransform?.(), T = tradeNow();
   const from: P = hand.at === game.atime && m && m.a !== undefined ? [hand.x - m.e, hand.y - m.f] : [Math.round(h.x - cam) + h.face * 6, Math.round(h.y - h.z) - 17];
-  if (!trading(h)) for (const L of linesNow()) if (L.kind !== NET /* on the floor: render/net.ts */) thread(L, cam, from); drawSnap(cam); drawNetTight(cam);
+  if (!trading(h)) for (const L of linesNow()) if (L.kind !== NET /* on the floor: render/net.ts */) thread(L, cam, from); drawSnap(cam); drawNetTight(cam); drawSummonGear(cam); /* BACKLOG 267 */
   const t = T ? game.atime - T.at : -1; if (!T || t < 0 || t > 0.5) return; const A = g.globalAlpha, a: P = [T.x0 - cam, T.y0 - 16], b: P = [T.x1 - cam, T.y1 - 16];
   if (t < TIGHT) { const k = 1 - t / TIGHT; g.lineCap = 'butt'; for (const [w, c, f] of [[7, LEAF, 0.8], [4, LEAF_LT, 0.9], [2, '#ffffff', 1]] as const) { g.globalAlpha = A * f; g.strokeStyle = c; g.lineWidth = Math.max(1, w * (0.5 + 0.5 * k)); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
   const u = t / 0.5; g.globalAlpha = A * (1 - u); for (const [x, y] of [a, b]) for (let i = 0; i < 5; i++) { const q = i * 1.257 + 0.4, r = 5 + 13 * u, X = Math.round(x + Math.cos(q) * r), Y = Math.round(y + Math.sin(q) * r * 0.7 - 6 * u); px(X - 1, Y, 4, 1, LEAF); px(X, Y - 1, 2, 3, i % 2 ? LEAF_LT : GOLD); } g.globalAlpha = A;

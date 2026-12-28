@@ -16,6 +16,7 @@ import { foe, lastStruck, striking } from './machines';
 import { spiritFalls, spiritsAgain, spiritsOut, type Spirit } from './spirits';
 import { netNow, netWays } from './resonate';
 import { stagRuns } from './stag';
+import { dragTick, holdOf, lampSwept, lineK, oneBig, snags, summonGearLeaves, upEach } from './summonGear';
 import { branchTally, fighting } from './stats';
 import type { BondCore, HitSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -33,7 +34,11 @@ export const bySpirit = (key: string): boolean => !!W.D.skills[key]?.spirit || !
 export const bonded = (): Spirit[] => spiritsOut().filter((q) => q.bound);
 export const bondOf = (k: string): Spirit[] => spiritsOut().filter((q) => q.bound && q.src === k);
 /** All that those with a bond would hold together, past 1 too. */
-export const heldSum = (): number => spiritsOut().reduce((n, q) => n + (q.bound ? q.M.hold : 0), 0);
+export const heldSum = (): number => spiritsOut().reduce((n, q) => n + (q.bound ? holdOf(q.M) * q.n : 0), 0);
+/** How many `l` count for: a big one for three (立约人 5 件, BACKLOG 267). */
+export const heads = (l: readonly Spirit[]): number => l.reduce((n, q) => n + q.n, 0);
+/** Who gives its place up first: the first come of the small ones; none, the first come of the big ones (one of the three it is made of). */
+export const firstOut = (): Spirit | null => { const l = bonded().filter((q) => q.M.hold > 0); return l.find((q) => q.n === 1) ?? l[0] ?? null; };
 /** The share of his MP they hold: none in 共鸣核心. */
 export const heldShare = (): number => (netNow() ? 0 : Math.min(1, heldSum()));
 /** The most MP the hero can have now: all of it but what the 精灵 hold. */
@@ -41,7 +46,7 @@ export const mpCap = (h: Hero): number => { const s = heldShare(); return s ? Ma
 /** Whether another that holds `hold` finds no room. */
 export const crowded = (hold: number): boolean => !netNow() && heldShare() + hold > 1 + 1e-9;
 /** Who gives its place up when the next one is called; null: there is room. */
-export const nextOut = (): Spirit | null => (crowded(W.D.skills.salamander.spirit!.hold) ? bonded().find((q) => q.M.hold > 0) ?? null : null);
+export const nextOut = (): Spirit | null => (crowded(holdOf(W.D.skills.salamander.spirit!)) ? firstOut() : null);
 
 /** `next`: when each may be struck again by the line of a kind; `was`: where those on the lines were a step ago; `n`: how many are on the line striking now. */
 const S = { next: new Map<string, WeakMap<Mon, number>>(), was: new WeakMap<object, Pt>(), n: 0, /** the pieces of the net that swept somebody lately (the drawing) */ blades: [] as { a: Hero | Spirit; b: Hero | Spirit; at: number }[], trade: { cast: -1, q: null as Spirit | null, x0: 0, y0: 0, x1: 0, y1: 0, at: -Infinity, done: true, /** the pieces of the net drawn tight with it (共鸣核心) */ net: [] as Pt[][] }, /** 共鸣爆发: when they went off, until when they are gone, where they were (the drawing) */ snap: { at: -Infinity, until: -Infinity, ways: [] as Pt[][] } };
@@ -52,7 +57,7 @@ export function bondMoved(): void { S.was = new WeakMap(); S.trade.at = -Infinit
 
 /** 共鸣, "deal more" (logic/damage.ts): for the 精灵 of skill `key`, and for the line striking now, by how many of the kind there are after the first. */
 export function bondUp(key: string | null | undefined): number {
-  const C = key ? bondCore() : null; if (!C) return 0; const n = key === bondName() ? S.n : bondOf(key!).length; return n > 1 ? (n - 1) * C.up : 0;
+  const C = key ? bondCore() : null; if (!C) return 0; const n = key === bondName() ? S.n : heads(bondOf(key!)); return n > 1 ? (n - 1) * upEach(C) : 0;
 }
 
 type End = Hero | Spirit;
@@ -62,15 +67,15 @@ export interface Line { kind: string; on: End[]; ways: [End, End][]; loose: [End
 export const NET = 'net';
 export function linesNow(): Line[] {
   const C = bondCore(), h = W.hero; if (!C || !h || h.dead) return []; const all = bonded(); if (!all.length) return [];
-  const lit = game.atime - lastStruck().at <= W.D.moves.mage.spirits.active || !!stagRuns(h) /* 星灵 (BACKLOG 264) */, far = (q: Pt): number => Math.hypot(q.x - h.x, q.y - h.y), wide = (n: number): number => C.half + (n - 1) * C.more, cut = game.atime < S.snap.until - 1e-9, N = netNow();
+  const lit = game.atime - lastStruck().at <= W.D.moves.mage.spirits.active || !!stagRuns(h) /* 星灵 (BACKLOG 264) */, far = (q: Pt): number => Math.hypot(q.x - h.x, q.y - h.y), big = oneBig()?.half ?? 0, wide = (n: number, l: readonly Spirit[]): number => (C.half + (n - 1) * C.more + (l.some((q) => q.n > 1) ? big : 0)) * lineK(), cut = game.atime < S.snap.until - 1e-9, N = netNow();
   if (N) { // 共鸣核心: a piece too long is slack by itself; as wide and as strong as the kind there are most of
-    const each = new Map<string, number>(), ways: [End, End][] = [], loose: [End, End][] = []; let len = 0; for (const q of all) each.set(q.src, (each.get(q.src) ?? 0) + 1);
+    const each = new Map<string, number>(), ways: [End, End][] = [], loose: [End, End][] = []; let len = 0; for (const q of all) each.set(q.src, (each.get(q.src) ?? 0) + q.n);
     for (const w of netWays(h, all, N.near)) { const l = Math.hypot(w[1].x - w[0].x, w[1].y - w[0].y); len += l; (l > C.far ? loose : ways).push(w); }
-    const n = Math.max(...each.values()); return [{ kind: NET, on: [h, ...all], ways, loose, n, kinds: each.size, half: wide(n) * N.wide, len, slack: !ways.length, lit, cut }];
+    const n = Math.max(...each.values()); return [{ kind: NET, on: [h, ...all], ways, loose, n, kinds: each.size, half: wide(n, all) * N.wide, len, slack: !ways.length, lit, cut }];
   }
   return [...new Set(all.map((q) => q.src))].map((kind) => {
-    const on = [h, ...all.filter((q) => q.src === kind).sort((a, b) => far(a) - far(b))], n = on.length - 1, all1 = on.slice(1).map((q, i): [End, End] => [on[i], q]), len = all1.reduce((d, [a, b]) => d + Math.hypot(b.x - a.x, b.y - a.y), 0), slack = len > C.far;
-    return { kind, on, ways: slack ? [] : all1, loose: slack ? all1 : [], n, kinds: 1, half: wide(n), len, slack, lit, cut };
+    const own = all.filter((q) => q.src === kind).sort((a, b) => far(a) - far(b)), on = [h, ...own], n = heads(own), all1 = own.map((q, i): [End, End] => [on[i], q]), len = all1.reduce((d, [a, b]) => d + Math.hypot(b.x - a.x, b.y - a.y), 0), slack = len > C.far;
+    return { kind, on, ways: slack ? [] : all1, loose: slack ? all1 : [], n, kinds: 1, half: wide(n, own), len, slack, lit, cut };
   });
 }
 /** How far (x, y) is from the way from `a` to `b`, and how far along it the nearest point is (0 to 1); the depth of the room counts × 1 / `ys`. */
@@ -87,8 +92,8 @@ const LOOK = 12;
 
 /** Each step (game time; logic/hero.ts): every line that is lit strikes whoever is on it. */
 export function bondTick(h: Hero, dt: number): void {
-  const C = bondCore(); if (!C || dt <= 0) return; const all = bonded(); if (!all.length) return;
-  if (fighting()) { branchTally.spiritT += all.length * dt; branchTally.heldT += heldShare() * dt; }
+  const C = bondCore(); if (!C || dt <= 0) return; const all = bonded(); if (!all.length) { summonGearLeaves(); return; }
+  if (fighting()) { branchTally.spiritT += heads(all) * dt; branchTally.heldT += heldShare() * dt; }
   if (S.snap.until > -Infinity && game.atime >= S.snap.until - 1e-9) { S.snap.until = -Infinity; sfx('chordBack'); }
   const at = (q: Pt): Pt => S.was.get(q) ?? q, runs = Math.hypot(h.x - at(h).x, (h.y - at(h).y) / C.yScale) / dt > C.fast /* he is on the move: standing still, the line only lies there, however the 精灵 leap about */, seen = game.focus, name = bondName(), ride = stagRuns(h) /* 星灵 (BACKLOG 264): whatever it draws them over is swept, and harder */; let swept = 0;
   if (!trading(h)) for (const L of linesNow()) {
@@ -106,9 +111,10 @@ export function bondTick(h: Hero, dt: number): void {
       }
       if (!on) continue; next.set(m, game.atime + C.every); const kb = m.kb;
       striking(() => mergedFrom(name, () => hitTarget(h, m, by ? { ...C.hit, mult: C.hit.mult! * L.kinds * C.sweep * (ride?.net ?? 1) } : { ...C.hit, mult: C.hit.mult! * L.kinds, light: true }, h.x, name, h.cast))); m.kb = kb;
-      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { if (L.kind === NET) blade(...by); else for (const q of L.on.slice(1, L.on.indexOf(by[1]) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
+      branchTally.lineHits++; branchTally.lineDmg += lastHit.dmg; if (by) { if (L.kind === NET) blade(...by); else for (const q of L.on.slice(1, L.on.indexOf(by[1]) + 1) as Spirit[]) q.swept = game.atime; /* seen from his hand on */ branchTally.sweepHits++; swept++; snags(m, ...by); /* 音叉 3 件 (BACKLOG 267) */ burst(m.x, m.y, m.z + 16, 3, LEAF, 90, 0.25, 2); } else burst(m.x, m.y, m.z + 14, 3, LEAF, 60, 0.28, 2); // where it touches: a few sparks, no blade
     }
   }
+  dragTick(dt, h.x - at(h).x, h.y - at(h).y, [h, ...all], C.far, trading(h) || game.atime < S.snap.until - 1e-9); if (swept) lampSwept(h); // 音叉, 引路灯 (BACKLOG 267)
   S.n = 0; if (swept) sfx('pluck', { step: Math.min(4, swept - 1) }); if (seen && !seen.dead) game.focus = seen; // the HP bar stays with whom he fights
   for (const q of [h, ...all]) S.was.set(q, { x: q.x, y: q.y });
 }

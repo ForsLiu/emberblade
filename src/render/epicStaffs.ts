@@ -69,6 +69,21 @@ const LOOKS: Record<string, (t: number) => void> = {
     hang(-3, () => { for (let i = 0; i < 3; i++) { px(-1 + (i % 2), 1 + i * 2, 1, 2, i % 2 ? STONE : STONE_LT); } });
     px(24, -5, 1, 10, STONE_LT); lights([[24, -6], [26, -4], [26, 3]]); // beside the iron, clear of the burns
   },
+  // 共鸣宝珠 (BACKLOG 267): a big emerald ball one can see into, a silver band round it, four little shades of 精灵 going slowly round a point of gold
+  chorusOrb: (t) => {
+    shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); px(21, -3, 3, 6, STONE); px(21, -3, 1, 6, STONE_LT); const a = g.globalAlpha, x = 30, r = 7;
+    for (let v = -r; v < r; v++) { const u = Math.round(Math.sqrt(r * r - (v + 0.5) ** 2)); g.globalAlpha = a * 0.72; px(x - u, v, u * 2, 1, v < -2 ? '#3fcf6e' : v < 3 ? '#2a9a52' : '#1f6b3c'); } g.globalAlpha = a;
+    px(x - 1, -1, 2, 2, GOLD); px(x - 4, -5, 3, 1, '#a8f0b8'); px(x - 5, -4, 1, 2, '#a8f0b8');
+    for (let i = 0; i < 4; i++) { const q = t * 0.7 + (i * Math.PI) / 2, X = Math.round(x + Math.cos(q) * 4), Y = Math.round(Math.sin(q) * 4); if (i === 0) { px(X - 2, Y, 4, 1, INK); px(X + 1, Y - 1, 1, 1, INK); } else if (i === 1) { px(X - 1, Y, 3, 1, INK); px(X + 1, Y - 1, 1, 1, INK); px(X - 1, Y + 1, 1, 1, INK); } else if (i === 2) { px(X - 1, Y - 1, 1, 1, INK); px(X, Y, 1, 1, INK); px(X + 1, Y - 1, 1, 1, INK); } else { px(X - 1, Y - 1, 2, 3, INK); } }
+    for (let v = -r - 1; v <= r; v++) px(x + (Math.abs(v) > 5 ? 1 : 2), v, 1, 1, v < 0 ? '#d8dae2' : STONE_LT); lights([[15, -1], [18, -1], [25, -1]]);
+  },
+  // 引路灯 (BACKLOG 267): its head bent to a hook wound with straw rope, a small lantern on it, a winged mote sitting in it instead of a flame
+  guideLamp: (t) => {
+    shaft(WOOD, WOOD_LT, WOOD_DK, CLOTH); px(24, -2, 4, 2, WOOD_LT); px(27, -1, 3, 2, WOOD); px(29, 0, 2, 3, WOOD_DK); for (const x of [17, 20, 23]) { px(x, -1, 1, 2, '#c9b37a'); px(x + 1, 0, 1, 1, '#5f7f4a'); }
+    const s = Math.round(Math.sin(t * 2.4)), f = Math.sin(t * 9) > 0 ? 1 : 0, a = g.globalAlpha;
+    hang(29, () => { px(0, 1, 1, 3, STONE_LT); const x = s; g.globalAlpha = a * 0.22; px(x - 6, 3, 13, 12, IVORY); g.globalAlpha = a; px(x - 3, 4, 7, 1, WOOD_DK); px(x - 4, 5, 9, 1, WOOD_LT); px(x - 4, 6, 1, 7, WOOD); px(x + 4, 6, 1, 7, WOOD_DK); px(x - 3, 6, 7, 7, '#5a4a30'); px(x - 4, 13, 9, 1, WOOD_LT); px(x - 2, 14, 5, 1, WOOD_DK); px(x - 3, 8 - f, 2, 2, IVORY); px(x + 2, 8 - f, 2, 2, IVORY); px(x - 1, 8, 3, 4, IVORY); px(x, 9, 2, 2, '#ffffff'); });
+    lights([[12, -1], [14, -1], [26, -4]]);
+  },
 };
 /** 哑钟's bell, its crown at (`x`, `y`): 8 wide at the mouth, 9 high, a crack up one side. */
 function bell(x: number, y: number, c: string, lt: string, dk: string): void { px(x - 2, y, 4, 1, c); px(x - 3, y + 1, 6, 5, c); px(x - 3, y + 1, 1, 5, lt); px(x - 4, y + 6, 8, 2, c); px(x - 4, y + 6, 8, 1, lt); px(x - 3, y + 8, 6, 1, dk); px(x + 1, y + 7, 1, 1, dk); px(x, y + 5, 1, 2, dk); px(x + 1, y + 3, 1, 2, dk); }
@@ -94,4 +109,6 @@ export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: rea
   flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#8a94b8', b: '#4a5480', c: INK }, head: ['.......WD...', '......WDGG..', '......W.ab..', '.....W..abb.', '.....W.aabb.', '....WD.accb.'] },
   threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['...aa.......', '...aa..bb...', '....W..bb...', '....WW.W..cc', '.....WWDDDcc', '......WD....'] },
   rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },
+  chorusOrb: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: STONE_LT, a: '#3fcf6e', b: '#1f6b3c', c: GOLD }, head: ['.......GG...', '......aaaG..', '.....aabaaG.', '.....abcabG.', '.....aabab..', '......Gaa...'] },
+  guideLamp: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: '#c9b37a', a: IVORY, b: GOLD, c: WOOD_DK }, head: ['.....WWW....', '....WD.DW...', '....W...c...', '....WG.ccc..', '.....W.aba..', '.....WDccc..'] },
 };

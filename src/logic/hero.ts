@@ -66,7 +66,8 @@ import { cloudStrikes, cloudTick, weatherMove } from './weather';
 import { spiritMove, spiritTick } from './spirits';
 import { reactTick } from './reaction';
 import { elementGearTick, phaseCast, rodStrikes } from './elementGear';
-import { bondTick, chordMove, mpCap, tradeMove } from './bond';
+import { orbStrikes } from './summonGear';
+import { bondTick, chordMove, linesNow, mpCap, tradeMove } from './bond';
 import { pastHit, pastTick } from './past';
 import { portalMove, portalTick } from './portal';
 import { turnMove, turnTick } from './turnBack';
@@ -99,7 +100,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); tombCast(key, e.cast); gearMoveStart(e, key); } // 换剑's next move (BACKLOG 137) // 剑冢 3 件's stacks go into a sword skill (BACKLOG 136) // a cast that 收招s (BACKLOG 133)
-  if (e === W.hero && !follow && isSkillKey(key)) { cloudStrikes(e); rodStrikes(e); } // 雷云 (BACKLOG 259), 避雷针 (BACKLOG 266)
+  if (e === W.hero && !follow && isSkillKey(key)) { cloudStrikes(e); rodStrikes(e); orbStrikes(e, linesNow); } // 雷云 (BACKLOG 259), 避雷针 (BACKLOG 266), 共鸣宝珠 (BACKLOG 267)
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) twoShot(e); e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }

@@ -441,5 +441,15 @@
   {"name": "三色的滴瓶坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "threeColors", "branch": "element", "affix": {"cspd": 0.01}, "desc": "伊莎贝拉吹的玻璃，一半烫手，一半冰手。"},
   {"name": "三色的棱镜戒", "slot": "ring", "lv": 40, "tier": 3, "set": "threeColors", "branch": "element", "ring": "dotUp", "affix": {"cspd": 0.01}, "desc": "伊莎贝拉吹的玻璃，一半烫手，一半冰手。"},
   {"name": "三相", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "threePhase", "branch": "element", "affix": {"int": 20, "crit": 0.04}, "desc": "红的，蓝的，黄的，轮着亮。"},
-  {"name": "避雷针", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "rod", "branch": "element", "affix": {"int": 24}, "desc": "雷总要找个地方落。你来挑。"}
+  {"name": "避雷针", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "rod", "branch": "element", "affix": {"int": 24}, "desc": "雷总要找个地方落。你来挑。"},
+  {"name": "立约人的绿袍", "slot": "top", "lv": 40, "tier": 3, "set": "covenant", "branch": "summon", "affix": {"int": 14}, "desc": "立约那天穿的，袖口还有牙印。"},
+  {"name": "立约人的草编裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "covenant", "branch": "summon", "affix": {"int": 14}, "desc": "立约那天穿的，袖口还有牙印。"},
+  {"name": "立约人的枝角冠", "slot": "head", "lv": 40, "tier": 3, "set": "covenant", "branch": "summon", "affix": {"int": 14}, "desc": "立约那天穿的，袖口还有牙印。"},
+  {"name": "立约人的苔底鞋", "slot": "shoes", "lv": 40, "tier": 3, "set": "covenant", "branch": "summon", "affix": {"int": 14}, "desc": "立约那天穿的，袖口还有牙印。"},
+  {"name": "立约人的缠藤手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "covenant", "branch": "summon", "affix": {"int": 14}, "desc": "立约那天穿的，袖口还有牙印。"},
+  {"name": "音叉的银环", "slot": "bracelet", "lv": 40, "tier": 3, "set": "tuningFork", "branch": "summon", "affix": {"fai": 10}, "desc": "敲一下，隔着三间屋子的精灵都抬头。"},
+  {"name": "音叉的叉坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "tuningFork", "branch": "summon", "affix": {"fai": 10}, "desc": "敲一下，隔着三间屋子的精灵都抬头。"},
+  {"name": "音叉的嗡鸣戒", "slot": "ring", "lv": 40, "tier": 3, "set": "tuningFork", "branch": "summon", "ring": "range", "affix": {"fai": 10}, "desc": "敲一下，隔着三间屋子的精灵都抬头。"},
+  {"name": "共鸣宝珠", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "chorusOrb", "branch": "summon", "affix": {"int": 20, "fai": 10}, "desc": "里头有回声。你喊一声，它应一群。"},
+  {"name": "引路灯", "slot": "weapon", "cls": "mage", "lv": 40, "tier": 4, "fx": "guideLamp", "branch": "summon", "affix": {"int": 24}, "desc": "提着它，光精灵就不会迷路。"}
 ]

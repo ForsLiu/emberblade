@@ -37,6 +37,7 @@ import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './bl
 import { turnMarks, type Turn } from './wheel';
 import { MARKS } from './reaction';
 import { strikeMany } from './elementGear';
+import { holdOf } from './summonGear';
 import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
@@ -369,7 +370,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
   const free = mine && trialFree(k), mp = free ? 0 : mine && !s.awaken?.resonate /* what they hold may pay: its own line says so */ ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
   if (mp) push(fill(s.hold ? T.holdMp : T.mp, { 数字: mp }), 'mp');
-  if (s.spirit && b === data.school && !(mine && netNow())) push(fill(T.held, { 百分比: num(s.spirit.hold * 100) }), 'mp'); // 立约 (BACKLOG 253)
+  if (s.spirit && b === data.school && !(mine && netNow())) push(fill(T.held, { 百分比: num((mine ? holdOf(s.spirit) : s.spirit.hold) * 100) }), 'mp'); // 立约 (BACKLOG 253)
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
   const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);

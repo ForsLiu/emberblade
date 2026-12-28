@@ -104,6 +104,7 @@
   "4": [
     "kits265b.spec.ts",
     "mage266.spec.ts",
+    "mage267.spec.ts",
     "carry195.spec.ts",
     "icon192.spec.ts",
     "desktop193.spec.ts",
