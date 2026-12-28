@@ -72,7 +72,7 @@ it.skipIf(!READY.length)('残光: each alone at most +60 % a second on its seque
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(id)) continue; // `--only spareParts,tighten`: while tuning
     const w = G.boons[id]; expect(w, `${B.name}: a sequence in dojo.json gear.boons`).toBeDefined();
-    for (const b of READY.filter((x) => !B.branch || x === B.branch)) {
+    for (const b of READY.filter((x) => (!B.branch || x === B.branch) && (DEFAULT_DATA.dojo[w.seq] as Partial<Record<BranchId, string>>)[x] /* the 魔法师 has no `seqBreak`, `seqDraw` (BACKLOG 269) */)) {
       const base = run(b, w, []), r = run(b, w, [id]), up = r.dps / base.dps - 1;
       console.log(`| ${B.name} | ${DEFAULT_DATA.branches[b].name} | ${w.seq}${w.add ? ` + ${w.add}` : ''}${w.hold ? `（按住 ${w.hold} 秒）` : ''} | ${base.dps.toFixed(1)} | ${r.dps.toFixed(1)} | ${up >= 0 ? '+' : ''}${(up * 100).toFixed(1)}% | ${r.n} |`);
       expect.soft(up, `${B.name} (${b})`).toBeLessThanOrEqual(MAX);

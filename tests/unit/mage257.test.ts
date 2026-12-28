@@ -132,8 +132,8 @@ describe('the eight 通用 残光', () => {
     fresh(null); const doc = STORY.split('### 残光（魔法师）')[1].split('\n### ')[0]; expect(Object.keys(TXT.well.boonFxByCls.mage)).toEqual(['chaseLight', 'heavyLand', 'riposte', 'dashChain']);
     for (const [id, words] of Object.entries(TXT.well.boonFxByCls.mage)) { expect(doc, id).toContain(words.join(' / ')); for (const l of boonLines(id)) expect(l).not.toMatch(/[{}]|\b0%|剑|重劈/); }
     const has = (k: SkillKey): boolean => k !== 'guard'; for (const b of ['element', 'summon', 'chrono'] as const) {
-      expect(boonPool([], b, has)).toHaveLength(7); // (their own six: BACKLOG 269)
-      for (let s = 1; s < 30; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, b, has); expect(o).toHaveLength(d === 4 ? Math.min(3, 7 - got.length) : 3); expect(o).toContain(boonPick(o, b, W.D)); got = [...got, o[0]]; } }
+      const all = boonPool([], b, has); expect(all).toHaveLength(9); // (their own two as well: BACKLOG 269)
+      for (let s = 1; s < 30; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, b, has); expect(o).toHaveLength(Math.min(3, all.length - got.length)); expect(o).toContain(boonPick(o, b, W.D)); got = [...got, o[0]]; } }
     }
   });
 });

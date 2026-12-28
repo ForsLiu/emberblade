@@ -43,7 +43,7 @@ export function boonFits(id: string, b: string | null, has: (k: SkillKey) => boo
   return (s.branch === undefined || s.branch === b) && (s.need === undefined || has(s.need as SkillKey));
 }
 /** The boons that do something so far: BACKLOG 153 and 154 add theirs here as they land (a boon that does nothing is never offered). */
-export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads', 'bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold', 'embers', 'backfire', 'spareParts', 'tighten', 'topUp', 'partingShot'];
+export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads', 'bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold', 'embers', 'backfire', 'spareParts', 'tighten', 'topUp', 'partingShot', 'starfire', 'applause', 'tremor', 'homing', 'early', 'oldDebt'];
 /** The boons a run could be offered now (data order): working, fitting, not taken yet. */
 export const boonPool = (taken: readonly string[], b: string | null = save.branch, has?: (k: SkillKey) => boolean): string[] =>
   Object.keys(W.D.well.boons).filter((id) => BOONS_READY.includes(id) && !taken.includes(id) && boonFits(id, b, has));
@@ -112,7 +112,7 @@ const BOON_VARS: Record<string, Record<string, string | string[]>> = {
   starTail: { 秒: 'delay', 倍率: 'mult' }, chaseLight: { 倍率: 'mult' }, burst: { 倍率: 'mult' }, heavyLand: { 倍率: 'mult', 倍数: 'air' }, riposte: { 倍率: 'mult' }, shatter: { 秒: 'time', 倍数: 'rate' },
   dashChain: { 次数: 'times', 百分比: 'mult' }, beads: { 次数: 'every', 倍率: 'mult' }, bleedOut: { 百分比: 'to', 增伤: 'per' }, bloodDebt: { 百分比: 'mul' }, circleBack: { 秒: 'delay' }, circleEye: { 倍率: 'mult' },
   swordCall: { 百分比: ['mult', 'dual'], 秒: 'gap' }, edgeHold: { 秒: 'over', 间隔: 'every', 百分比: 'mult' }, embers: { 秒: 'life', 倍率: 'burn' }, backfire: { 倍率: 'mult' }, spareParts: { 留: 'life', 秒: 'time' },
-  tighten: { 百分比: 'mult', 秒: 'every' }, topUp: { 次数: 'every', 倍率: 'mult' }, partingShot: { 个数: 'n', 倍率: 'mult' },
+  tighten: { 百分比: 'mult', 秒: 'every' }, topUp: { 次数: 'every', 倍率: 'mult' }, partingShot: { 个数: 'n', 倍率: 'mult' }, applause: { 倍率: 'mult' }, tremor: { 秒: 'time', 百分比: 'up' }, homing: { 倍率: 'mult' },
 };
 /** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json (余温 burns as any fire: status.json). */
 export function boonLines(id: string): string[] {

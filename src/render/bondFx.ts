@@ -11,6 +11,7 @@ import { clamp } from '../logic/util';
 import { g, px } from './gfx';
 import { drawNetTight } from './net';
 import { humming, lineK } from '../logic/summonGear';
+import { tremor, tremorWide } from '../logic/boonMage';
 import { drawSummonGear } from './summonGear';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', GOLD = '#ffd36b', DIM = '#1f6b3c';
@@ -22,6 +23,14 @@ type P = [number, number];
 /** The point `u` of the way from `a` to `b`, sagging `sag` px in the middle. */
 const at = (a: P, b: P, sag: number, u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * sag * u * (1 - u)];
 function way(pts: P[], sag: number): void { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * sag, b[0], b[1]); } }
+/** 余颤 (BACKLOG 269): the same way in waves, `k` of the trembling left; the ends stay where they are. */
+function waves(pts: P[], sag: number, k: number): void {
+  g.beginPath(); g.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(4, Math.round(l / 7)), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+    for (let j = 1; j <= n; j++) { const u = j / n, [x, y] = at(a, b, sag, u), w = j === n ? 0 : 6 * k * Math.sin(u * l / 9 + game.atime * 38) * Math.min(1, 4 * u * (1 - u) + 0.3); g.lineTo(x + nx * w, y + ny * w); }
+  }
+}
 /** A blade like an ear of wheat from `a` to `b`: broad in the middle, awns standing off it, an edge of light. */
 function wheat(a: P, b: P, k: number): void {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 6) return; const ux = dx / l, uy = dy / l, w = Math.min(7, l / 6) * k, A = g.globalAlpha;
@@ -35,8 +44,8 @@ const aloft = (q: Spirit): boolean => q.M.kind === 'bird' && q.z > 16;
 function tether(L: Line, cam: number): void { const a = g.globalAlpha; for (const q of L.on.slice(1) as Spirit[]) if (aloft(q)) { const x = Math.round(q.x - cam); g.globalAlpha = a * (L.lit ? 0.7 : 0.3); for (let y = Math.round(q.y - q.z); y < q.y - 14; y += 5) px(x, y, 1, 3, L.lit ? LEAF : DIM); } g.globalAlpha = a; }
 function thread(L: Line, cam: number, from: P): void {
   const h = W.hero!, pts: P[] = [from, ...(L.on.slice(1) as Spirit[]).map((q): P => [Math.round(q.x - cam), Math.round(q.y - (aloft(q) ? 14 : q.z + (q.M.kind === 'golem' ? 24 : 7)))])]; if (pts.every((p) => p[0] < -20) || pts.every((p) => p[0] > VW + 20)) return;
-  if (L.cut) { mends(pts); return; } tether(L, cam); const A = g.globalAlpha, sag = 5 * (1 - clamp(Math.hypot(h.vx, h.vy) / 120, 0, 1)), orb = lineK(), wide = (Math.min(5, 2 + L.n) + (L.on.some((q, i) => i > 0 && (q as Spirit).n > 1) ? 2 : 0)) * (1 + (orb - 1) * 0.5), motes = Math.max(1, Math.min(6, (L.n - 2) * orb)); // (a big one's, 共鸣宝珠's: BACKLOG 267)
-  g.lineJoin = 'round'; g.lineCap = 'round'; way(pts, sag);
+  if (L.cut) { mends(pts); return; } tether(L, cam); const A = g.globalAlpha, sag = 5 * (1 - clamp(Math.hypot(h.vx, h.vy) / 120, 0, 1)), orb = lineK() * tremorWide(), shake = tremor(), wide = (Math.min(5, 2 + L.n) + (L.on.some((q, i) => i > 0 && (q as Spirit).n > 1) ? 2 : 0)) * (1 + (orb - 1) * 0.5), motes = Math.max(1, Math.min(6, (L.n - 2) * orb)); // (a big one's, 共鸣宝珠's: BACKLOG 267)
+  g.lineJoin = 'round'; g.lineCap = 'round'; if (shake) waves(pts, sag, shake); else way(pts, sag);
   if (!L.lit) { g.globalAlpha = A * 0.55; g.strokeStyle = DIM; g.lineWidth = 2; if (L.slack) g.setLineDash([3, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
   if (L.slack) { g.setLineDash([4, 5]); g.globalAlpha = A * 0.6; g.strokeStyle = LEAF; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); g.globalAlpha = A; return; }
   g.globalAlpha = A * 0.5; g.strokeStyle = LEAF; g.lineWidth = wide; g.stroke(); g.globalAlpha = A * 0.95; g.strokeStyle = LEAF_LT; g.lineWidth = 1; g.stroke(); if (humming()) { g.globalAlpha = A * 0.8; for (const s of [-1, 1]) { way(pts, sag + s * (1.2 + 1.3 * Math.abs(Math.sin(game.atime * 45)))); g.stroke(); } g.globalAlpha = A * 0.95; } // 音叉: it hums (BACKLOG 267)

@@ -15,6 +15,7 @@ import { bondCore, bondMoved, crowded, firstOut, heldSum, tradedWith } from './b
 import { holdK, holdOf, oneBig } from './summonGear';
 import { comeTogether, netNow } from './resonate';
 import { riding, stagRuns, trailAt } from './stag';
+import { boonHome } from './boonMage';
 import { skillSpec } from './branch';
 import { byHim, leavesPast, pastDoes, pastK, pastName } from './past';
 import { corridorNow } from './corridor';
@@ -49,7 +50,7 @@ const made = (h: Hero, M: SpiritSpec, src: string, x: number, y: number, bound: 
 export function spiritMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.spirit; if (!M || t < M.t || S.cast === h.cast) return; S.cast = h.cast;
   const src = h.mkey ?? 'other', bound = !!bondCore() && skillSpec(src as never)?.school === save.branch;
-  if (bound) while (crowded(holdOf(M))) if (!gives()) break; // no room: the first come gives its place up
+  if (bound) while (crowded(holdOf(M))) if (!gives(true)) break; // no room: the first come gives its place up
   for (let i = 0; i < (bound ? comeTogether(M.kind) : 1); i++) comes(h, M, src, bound, i); // two at a time in 共鸣核心 (BACKLOG 263)
   if (leavesPast(src)) { const k = pastK(h.cast), big = bigOf(h), stay = corridorNow()?.stay ?? 0, own: SpiritSpec = { ...M, life: Math.min(M.life, stay), hit: { ...M.hit, mult: (M.hit.mult ?? 1) * k } }; pastDoes(h, (q) => { comes({ ...h, x: q.x, y: q.y, face: q.face, cast: q.cast }, own, src, false, 0); Object.assign(S.all.at(-1)!, { big, past: true }); }); } // 时空回廊 (BACKLOG 265)
 }
@@ -84,7 +85,8 @@ function parts(q: Spirit): Spirit[] {
 }
 /** The one whose turn it is to give its place up; of a big one, one of the three. */
 function oneOut(): Spirit | null { const o = firstOut(); return o && (o.n > 1 ? parts(o)[0] : o); }
-function gives(): boolean { const o = oneOut(); if (!o) return false; leaves(o); S.all = S.all.filter((q) => q !== o); return true; }
+/** `called`: for a new one (归巢, BACKLOG 269: it throws itself at somebody first). */
+function gives(called = false): boolean { const o = oneOut(); if (!o) return false; if (!called || !boonHome(o)) leaves(o); S.all = S.all.filter((q) => q !== o); return true; }
 /** Each step: enough small ones of a kind are one big one, where the last of them stands; the set put away, they are small again, and who then holds more than there is goes. */
 function gather(): void {
   const B = oneBig();

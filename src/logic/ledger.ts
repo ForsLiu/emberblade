@@ -16,6 +16,7 @@ import type { Box, HaltSpec, MoveSpec, Way } from './data';
 import type { DmgTerms } from './damage';
 import { stands, stillBook, stillNow, stillBooks } from './still';
 import { corridorBursts } from './corridor';
+import { boonOver } from './boonMage';
 import { haltAs } from './chronoGear';
 import type { Hero, Mon } from './types';
 
@@ -68,6 +69,7 @@ function settle(h: Hero, b: Book, first: boolean, as: As): void {
   const took = endless ? total - due : Math.min(total - due, hp - Math.max(0, m.hp)); let left = took; // (a boss may stop at a line of its story)
   // each entry under its own name, what came on top under `as.under`
   for (const r of b.rows) { const v = Math.min(left, r.v); if (v <= 0) break; left -= v; recordDmg(r.key, v, r.way, r.terms, r.row); } if (left > 0) recordDmg(as.under, left, 'direct', undefined, as.row);
+  if (m.dead) boonOver(m, total - took, K.cap, b.cast); // 旧账 (BACKLOG 269)
   branchTally.settles++; branchTally.settleDmg += took; burst(m.x, m.y, m.z + m.h * 0.55, 16, TIME, 150, 0.4, 3); burst(m.x, m.y, m.z + m.h * 0.55, 8, STAR, 110, 0.35, 2);
 }
 /** Settles whatever is due in `books`; those there was something in, or null: none was due. */
