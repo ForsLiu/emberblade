@@ -14,6 +14,8 @@ import { beltNow, landedOn, leftIn, stuckIn } from '../../src/logic/knives';
 import { clouds, hiddenIn, loses } from '../../src/logic/smoke';
 import { moveName, runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
+import { numLookOf } from '../../src/render/numLook';
+import { jolt } from '../../src/render/twitch';
 import { setBot } from '../../src/logic/bot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Hero, Mon } from '../../src/logic/types';
@@ -70,7 +72,7 @@ describe('插着、拔出来、自己回来', () => {
     setAttrs({ patk: 1000 }); const m = still('skeleton', 150); chain(3); expect([stuckIn(m), beltNow()!.left]).toEqual([4, N - 4]); m.x = h().x + 30; W.nums.length = 0; const was = runStats().moves; expect(was.pull).toBeUndefined();
     chain(2); expect(stuckIn(m)).toBe(4); const hp = m.hp; W.nums.length = 0; press('atk'); until(() => stuckIn(m) === 0); const lost = hp - m.hp;
     expect(beltNow()).toMatchObject({ left: N, stuck: 0 }); expect(runStats().branch).toMatchObject({ thrown: 4, pulled: 4 });
-    const mine = W.nums.filter((n) => n.ref === m), pulled = mine.find((n) => n.src === 'pull')!; expect(mine).toHaveLength(2); expect(pulled.n).toBe(4); expect(moveName('pull')).toBe('拔刀');
+    const mine = W.nums.filter((n) => n.ref === m), pulled = mine.find((n) => n.src === 'pull')!; expect(mine).toHaveLength(2); expect(pulled.n).toBe(4); expect(moveName('pull')).toBe('拔刀'); expect(numLookOf(pulled).size / numLookOf({ ...pulled, n: 1 }).size).toBeCloseTo(1.3); expect(numLookOf({ ...pulled, n: 40 }).size / numLookOf({ ...pulled, n: 1 }).size).toBeCloseTo(1.5);
     expect(Number(pulled.v)).toBe(runStats().moves.pull.dmg); expect(Number(pulled.v) / (lost - Number(pulled.v))).toBeCloseTo((4 * A.pull.mult) / A.atk3.hits![0].mult!, 1); expect(m.state).toBe('hurt'); // (拧刀 itself still staggers)
   });
   it('快刺 and 反撩 leave them in; 拧刀 only draws from whom it strikes', () => {
@@ -110,6 +112,14 @@ describe('绕到背后, by real presses', () => {
     hall(); press('jump'); run(0.25); press('atk'); steps(2); expect(h().mkey).toBe('air'); until(free); expect(h().z).toBe(0);
     hall(); h().x = 900; const w = foe('skeleton', 34); w.x = 936; press('jump'); run(0.2); press('atk'); until(free); expect(h().x).toBeLessThanOrEqual(960); expect(Number.isFinite(h().x)).toBe(true);
   });
+});
+
+describe('打首领看得出打中 (docs/ART.md 首领受击的反馈)', () => {
+  it('a 飞刀 moves his picture two px back, one px, home; at most once per `gap` s; where he stands is as it was', () => {
+    const J = DEFAULT_DATA.view.jolt, b = foe('boss', 140, 'hawk'); b.foe = { act: false } as Mon['foe']; expect(jolt(b)).toBe(0); press('atk'); until(() => stuckIn(b) > 0); const seen = [jolt(b)]; for (let i = 0; i < 3; i++) { game.atime += STEP; seen.push(jolt(b)); } expect(seen).toEqual([2, 1, 0, 0]); expect(J).toEqual({ px: [2, 1], gap: 0.12 });
+    hall(); const c = foe('boss', 140, 'hawk'); c.foe = { act: false } as Mon['foe']; jolt(c); let n = 0, was = 0; const t0 = game.atime; inp.held.atk = true; for (let i = 0; i < 120; i++) { tick(STEP); const j = jolt(c); if (j === 2 && was !== 2) n++; was = j; } inp.held.atk = false; expect(n).toBeGreaterThan(2); expect(n).toBeLessThanOrEqual((game.atime - t0) / J.gap);
+  });
+  it('one that stares sways; the other classes\' enemies never move', () => { const m = foe('skeleton'); steps(2); press('roll'); steps(1); until(free); const l = new Set<number>(); for (let i = 0; i < 20; i++) { tick(STEP); l.add(jolt(m) + 0); } expect([...l].sort()).toEqual([-1, 0, 1]); hall('mage'); expect(jolt(foe('boss', 60, 'hawk'))).toBe(0); });
 });
 
 describe('扫腿', () => {

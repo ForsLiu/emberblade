@@ -99,8 +99,8 @@ function twinShots(d: MoveSpec, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec {
   return { ...d, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * C.gap, mult: C.mult[key], stop: C.stop })) };
 }
 
-/** The 枪托 and 上踢 (BACKLOG 213) stay where they are with something already within its `stopNear` px: the step in would carry the hero past it. */
-export const buttStays = (e: Hero, d: MoveSpec): boolean => (e.mkey === 'atk3' || e.mkey === 'kick') && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
+/** The 枪托 and 上踢 (BACKLOG 213), the 刺客's 快刺 and 拧刀 (282) stay where they are with something already within its `stopNear` px: the step in would carry the hero past it. */
+export const buttStays = (e: Hero, d: MoveSpec): boolean => (((e.mkey === 'atk3' || e.mkey === 'kick') && !!gun()) || !!knife()) && d.stopNear !== undefined && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
 
 /** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢 (双枪客's lighter, twice as many); `ring`: the last of them goes out as 灰烬 5 件's ring. Any other skill as it is. */
 export function fanMove<T extends MoveSpec>(d: T, left = S.left, ring = false): T {

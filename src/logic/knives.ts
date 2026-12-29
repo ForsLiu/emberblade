@@ -68,7 +68,7 @@ export function knifeKey<T extends Atk | null>(h: Hero, key: T): T | 'atk1' { co
 /** 普攻 `key` as a 刺客 does it: the 匕首 on whoever is near; else a 飞刀, walking on; none left: 快刺 with a rush ahead. Null for any other class. */
 export function knifeAttack(h: Hero, key: Atk): MoveSpec | null {
   const A = knife(); if (!A) return null; if (close(h, A)) return A[key];
-  return left() > 0 ? ({ ...A[({ atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const)[key]], walk: A.moveAtk * W.D.hero.walk } as WeaponMove) : { ...A.atk1, lunge: A.empty };
+  return left() > 0 ? ({ ...A[({ atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const)[key]], walk: A.moveAtk * W.D.hero.walk } as WeaponMove) : { ...A.atk1, lunge: A.empty, stopNear: undefined };
 }
 
 /** The 飞刀 of the move under way whose time has come, as long as there are any. */
@@ -136,7 +136,7 @@ export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
   if (key === 'sweep') {
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; W.parts.push({ t: 'dust', x: e.x + 4 + Math.cos(a) * 38, y: e.y + Math.sin(a) * 10, z: 2, vx: Math.cos(a) * 40, vz: rnd(8, 26), life: 0.4, max: 0.4, size: rnd(2, 4), col: '#6a5a62' }); }
     W.parts.push({ t: 'ringfx', x: e.x + 4, y: e.y, z: 0, r: 16, vr: 180, life: 0.16, max: 0.16, col: '#cfc8cc' }); shake(3); sfx('sweep');
-  } else if (key === 'atk2') { W.parts.push({ t: 'arc', x: e.x + e.face * 8, y: e.y, z: e.z + 22, face: e.face, r: 24, a0: 0.9, a1: -1, col: GOLD, life: 0.1, max: 0.1, w: 2 }); sfx('stab', { step: 1 }); }
+  } else if (key === 'atk2') { W.parts.push({ t: 'arc', x: e.x + e.face * 4, y: e.y, z: e.z + 22, face: e.face, r: 21, a0: 0.9, a1: -1, col: GOLD, life: 0.1, max: 0.1, w: 2 }); sfx('stab', { step: 1 }); }
   else if (key === 'atk3' && h.heavy) {
     for (const [vx, vz] of [[90, 90], [-90, 90], [90, -90], [-90, -90]]) W.parts.push({ t: 'spark', x, y: e.y, z, vx, vz, life: 0.12, max: 0.12, size: 3, col: STAR, g: 0 });
     for (let i = 0; i < 4; i++) line(24 - i * 3, 22 + i * 3, -rnd(180, 320), rnd(20, 90), i % 2 ? GOLD : STAR); sfx('twist');

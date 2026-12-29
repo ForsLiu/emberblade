@@ -7,7 +7,7 @@ import { clouds, hiddenIn } from '../logic/smoke';
 import type { Hero, KnifeProj, Mon } from '../logic/types';
 import type { Pose } from './heroPose';
 import { ell, g, px } from './gfx';
-import { EYE, SCARF } from './heroBody';
+import { SCARF } from './heroBody';
 import { cx, S } from './screen';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', GRIP = '#4a3020', BAND = '#b08d57', STAR = '#fff6d8', GOLD = '#ffd36b', INK = '#0b0d18', CLOTH = '#efe3c8';
@@ -61,27 +61,28 @@ export function drawStuck(e: Mon, sx: number, sy: number): void {
   const n = Math.min(stuckIn(e), SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6;
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
-    px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL_LT); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 4, 2, CLOTH); g.restore();
+    px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, CLOTH); g.restore();
   }
 }
 /** An enemy left staring: a small tilted question mark over its head; one that has lost him in the smoke: a spot going round there. */
 export function drawPuzzled(e: Mon, sx: number, sy: number, staring: boolean): void {
   const y = sy - e.h - 13;
   if (!staring) { for (let i = 0; i < 3; i++) { const a = game.atime * 5 - i * 0.6; g.globalAlpha = 1 - i * 0.3; px(sx - 1 + Math.cos(a) * 5, y + Math.sin(a) * 2, 2, 2, CLOTH); } g.globalAlpha = 1; return; }
-  g.save(); g.translate(sx, y); g.rotate(0.3); const m = (c: string, o: number): void => { px(-2 - o, -4 - o, 4 + 2 * o, 1 + 2 * o, c); px(1 - o, -3 - o, 2 + 2 * o, 2 + 2 * o, c); px(-1 - o, -1 - o, 2 + 2 * o, 2 + 2 * o, c); px(-1 - o, 2 - o, 2 + 2 * o, 2 + 2 * o, c); px(-3 - o, -3 - o, 2 + 2 * o, 1 + 2 * o, c); }; m(INK, 1); m(CLOTH, 0); g.restore();
+  const M = ['.XXX.', 'X...X', '....X', '..XX.', '..X..', '.....', '..X..']; // (leaning: the upper half a px to the right)
+  for (const o of [1, 0]) M.forEach((r, v) => { for (let u = 0; u < 5; u++) if (r[u] === 'X') px(sx - 2 + u + (v < 3 ? 1 : 0) - o, y - 4 + v - o, 1 + 2 * o, 1 + 2 * o, o ? INK : CLOTH); });
 }
 
 /** The clouds over whoever is in them, some six tenths solid, turning; of him, hidden, only the light of his eyes and a corner of the scarf. */
 export function drawSmoke(cam: number): void {
   for (const c of clouds()) {
     const age = c.time - c.left, k = Math.min(1, age / 0.12) * Math.min(1, c.left / 0.5), r = c.r * (0.7 + 0.3 * Math.min(1, age / 0.18));
-    for (const [n, col, a, up] of [[9, '#565668', 0.42, 10], [9, '#8a8a9c', 0.34, 22], [6, '#b4b4c4', 0.2, 34]] as const) {
-      g.globalAlpha = a * k; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (i % 2 ? 0.7 : -0.5), q = 0.62 + 0.2 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * 0.2, r * 0.36, r * 0.25, col); }
+    for (const [n, col, a, up, far, size] of [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const) {
+      g.globalAlpha = a * k; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
     }
   }
   g.globalAlpha = 1; const h = W.hero; if (!h || !hiddenIn()) return;
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;
-  px(x + f * 3 - 1, y, 2, 2, EYE); px(x + f * 7 - 1, y, 2, 2, EYE); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);
+  px(x + f * 3 - 1, y, 2, 2, STAR); px(x + f * 7 - 1, y, 2, 2, STAR); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);
 }
 
 /** The belt on the HUD (docs/ART.md 腰带): six small knives upright; one thrown leaves its sheath, the next to come back fills from below; a spot under as many as stick in somebody. (`x`, `y`): the middle of the first, logical px. */
@@ -89,7 +90,7 @@ export function drawBeltHud(x: number, y: number): { left: number; n: number; st
   const b = beltNow(); if (!b) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); };
   for (let i = 0; i < b.n; i++) {
     const u = x + i * 2.9 - 1.1, v = y - 5, fill = i < b.left ? 1 : i === b.left ? b.next : 0; r(u - 0.4, v - 0.4, 3, 9.2, INK); r(u, v, 2.2, 8.4, '#33384a');
-    if (fill > 0) { const h = 8.4 * fill; cx.globalAlpha = fill < 1 ? 0.6 : 1; r(u, v + 8.4 - h, 2.2, h, STEEL); if (fill === 1) { r(u, v, 2.2, 3, BAND); r(u + 0.3, v + 3, 0.7, 5, STAR); } cx.globalAlpha = 1; }
+    if (fill > 0) { const h = 8.4 * fill; cx.globalAlpha = fill < 1 ? 0.6 : 1; r(u, v + 8.4 - h, 2.2, h, STEEL); if (fill === 1) { r(u, v, 2.2, 3, BAND); r(u + 0.3, v + 3, 0.7, 5, STAR); r(u, v + 7.2, 0.6, 1.2, INK); r(u + 1.6, v + 7.2, 0.6, 1.2, INK); } cx.globalAlpha = 1; }
     if (i >= b.left && i - b.left < b.stuck) r(u + 0.4, v + 9.6, 1.4, 1.4, GOLD);
   }
   return { left: b.left, n: b.n, stuck: b.stuck };

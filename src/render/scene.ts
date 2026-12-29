@@ -5,7 +5,7 @@ import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives';
-import { loses } from '../logic/smoke';
+import { hiddenIn, loses } from '../logic/smoke';
 import { stares } from '../logic/back';
 import { drawnIn } from '../logic/arcane';
 import { pastCore } from '../logic/past';
@@ -336,7 +336,7 @@ export function render(): void {
   const soft = (p: Part): boolean => p.t === 'dust' || p.t === 'smoke' || p.t === 'ember'; for (const p of W.parts) if (soft(p) && !hole(p)) drawPart(p, cam); // under the sparks: between them each would lay down all that was gathered (BACKLOG 275)
   for (const p of W.parts) if (soft(p)) continue; else if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
-  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
+  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero && !hiddenIn() /* the smoke is there to hide him (BACKLOG 282) */) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   drawCore(cam);
   drawTurnEdge(); // 逆转 (BACKLOG 261)
