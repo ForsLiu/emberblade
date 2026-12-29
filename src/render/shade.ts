@@ -43,7 +43,7 @@ export function drawSlip(cam: number): void {
   const pool = (x: number, y: number, k: number): void => { if (k <= 0) return; ell(x - cam, y, 17 * k, 5 * k, RIM); ell(x - cam, y, 17 * k - 1.2, 5 * k - 1, SHADE); };
   if (!s) { pool(h.x, h.y, clamp(t / K.t, 0, 1)); const u = clamp((t - K.t * 0.4) / (K.t * 0.6), 0, 1); if (u > 0) { g.globalAlpha = 0.7; ell(h.x + h.face * 22 * u - cam, h.y, 20 * u, 3, SHADE); g.globalAlpha = 1; } return; }
   const fade = clamp(1 - (t - K.t) / (h.move.dur - K.t), 0, 1), n = Math.max(2, Math.ceil(Math.abs(s.x1 - s.x0) / 8));
-  for (let i = 0; i <= n; i++) { const u = i / n, w = 2 + 3 * u; g.globalAlpha = fade * (0.35 + 0.5 * u); const x = s.x0 + (s.x1 - s.x0) * u - cam, y = s.y0 + (s.y1 - s.y0) * u; px(x - 5, y - w / 2, 10, w, SHADE); if (i % 2) px(x - 3, y - w / 2 + 1, 5, 1, RIM); }
+  for (let i = 0; i <= n; i++) { const u = i / n, w = 2 + 3 * u; g.globalAlpha = fade * (0.35 + 0.5 * u); const x = s.x0 + (s.x1 - s.x0) * u - cam, y = s.y0 + (s.y1 - s.y0) * u; px(x - 5, y - w / 2, 10, w, SHADE); px(x - 5, y + w / 2 - 1.5, 10, 1, RIM); }
   g.globalAlpha = 1; pool(s.x0, s.y0, fade * 0.7); pool(s.x1, s.y1, fade);
 }
 
@@ -57,6 +57,8 @@ function drawFan(h: Hero, cam: number): void {
     px(-7, -2, 9, 4, INK); px(-3, -1, 6, 2, STEEL_LT); px(-6, -1, 3, 2, '#8a6340'); px(-9, -1, 3, 1, CLOTH); g.restore();
   }
 }
+/** The hook flying right, its shank at the origin [x, y, w, h, colour]: a bow of iron bent back on itself, its point star gold. */
+const HOOK: readonly (readonly [number, number, number, number, string])[] = [[-3, -1, 5, 2, STEEL], [2, -2, 3, 2, STEEL_LT], [5, -1, 2, 5, STEEL_LT], [2, 4, 4, 2, STEEL], [-1, 3, 3, 2, STEEL], [-3, 1, 2, 2, GOLD], [-4, 0, 1, 1, STAR]];
 /** 锁链钩: iron links one by one from his hand to the hook, star gold at its point; taut and shaking as it hauls. */
 function drawChain(h: Hero, cam: number): void {
   const H = hookNow(h); if (!H) return; const K = h.move!.hook!, back = H.gone === null ? 0 : clamp((h.mt - H.gone) / 0.12, 0, 1); if (back >= 1) return;
@@ -66,7 +68,7 @@ function drawChain(h: Hero, cam: number): void {
     const u = (i + 0.5) / n, shake = m ? Math.round(Math.sin(game.atime * 90 + i * 2)) : Math.round(Math.sin(u * 9 - h.mt * 40) * 1.5 * u), x = Math.round(x0 + (x1 - x0) * u - cam), y = Math.round(h.y + (y1 - h.y) * u - (z0 + (z1 - z0) * u) + Math.sin(u * Math.PI) * sag + shake);
     if (i % 2) { px(x - 4, y - 2, 8, 5, INK); px(x - 3, y - 1, 6, 3, STEEL); px(x - 1, y, 2, 1, INK); } else { px(x - 3, y - 1, 6, 3, INK); px(x - 3, y, 6, 1, STEEL_DK); }
   }
-  const hx = Math.round(x1 - cam), hy = Math.round(y1 - z1); px(hx - 4, hy - 5, 9, 10, INK); px(hx - 3, hy - 1, 5, 2, STEEL); px(hx + (dir > 0 ? 2 : -3), hy - 4, 2, 7, STEEL_LT); px(hx + (dir > 0 ? -1 : 0), hy - 4, 3, 2, STEEL); px(hx + (dir > 0 ? -2 : 1), hy - 3, 2, 2, STAR); px(hx + (dir > 0 ? -1 : 0), hy + 2, 3, 2, STEEL); px(hx + (dir > 0 ? -2 : 1), hy + 1, 2, 2, GOLD);
+  const hx = Math.round(x1 - cam), hy = Math.round(y1 - z1); for (const o of [1, 0]) for (const [u, v, w, l, c] of HOOK) px(hx + (dir > 0 ? u : -u - w) - o, hy + v - o, w + 2 * o, l + 2 * o, o ? INK : c);
   if (H.self && m) for (const dy of [-2, 2]) { const w = Math.abs(h.x - H.from.x); g.globalAlpha = 0.5; px(Math.min(h.x, H.from.x) - cam, h.y + dy, w, 1, '#8a7f78'); g.globalAlpha = 1; } // his two heels along the floor
   if (K && !m && back === 0) { g.globalAlpha = 0.5; px(dir > 0 ? hx - 26 : hx + 6, hy, 20, 1, GOLD); g.globalAlpha = 1; }
 }
