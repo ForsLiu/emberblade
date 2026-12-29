@@ -11,18 +11,18 @@ import { ball } from './heroOutfit';
 
 /** 猎绿 and its bright side (docs/ART.md 颜色). */
 export const HUNT = '#4a6b3a', HUNT_LT = '#86a35c';
-const CLOAK: Ramp = [HUNT_LT, HUNT, '#2c4228'], WOOL: Ramp = [HUNT, '#2c4228', '#2c4228'], FUR: Ramp = [HAIR[0], HAIR[1], HAIR[2]], WOOD = '#9a7044', EDGE = '#e6ebf2';
+const CLOAK: Ramp = [HUNT_LT, HUNT, '#2c4228'], WOOL: Ramp = [HUNT, '#2c4228', '#2c4228'], FUR: Ramp = [HAIR[0], HAIR[1], HAIR[2]], WOOD = '#9a7044', STRING = '#e0423a', EDGE = '#e6ebf2';
 export const HUNT_DRESS: Dress = { coat: [LEATHER[0], LEATHER[1], INK_LINE], sleeve: WOOL, legs: [LEATHER[0], LEATHER[1], '#33241a'], trim: LEATHER[0] };
 /** From the hand on its middle to the point of either blade, px. */
 export const BOW = 18;
 
 /** The bow along +x, its middle at the origin, its back towards +y (upright, the way he faces). `pull`: the string drawn so far off it, px, an arrow on it. */
-export function longBow(pull = 0): void {
+export function longBow(pull = 0, /** 标记箭: the red string tied on, its ends hanging */ tied = false): void {
   const bend = 3 + Math.min(5, pull * 0.35), at = (u: number): number => Math.round(bend * (1 - (u / 13) ** 2) - bend * 0.55);
   if (pull > 0) { const n = 13; for (let i = 0; i <= n; i++) { const y = at(13) - (at(13) + pull) * (1 - i / n); px(i, y, 1, 1, EDGE); px(-i, y, 1, 1, EDGE); } } else px(-13, at(13) - 1, 26, 1, HAIR[1]);
   for (let u = -13; u <= 13; u++) { px(u, at(u), 1, 2, Math.abs(u) < 3 ? LEATHER[1] : WOOD); if (Math.abs(u) >= 3 && Math.abs(u) < 12) px(u, at(u) + 1, 1, 1, LEATHER[0]); }
   for (const s of [-1, 1]) { px(s > 0 ? 12 : -13, at(13) - 1, 2, 3, LAMP_EDGE); px(s > 0 ? 14 : -BOW, at(13), 4, 2, IRON[0]); px(s > 0 ? 14 : -BOW, at(13), 4, 1, EDGE); }
-  if (pull > 0) { const y = -Math.round(pull); g.save(); g.rotate(Math.PI / 2); px(y, 0, 15 - y, 1, WOOD); px(13, -1, 2, 3, IRON[0]); px(15, 0, 2, 1, EDGE); px(y, -1, 4, 1, SCARF[0]); px(y, 1, 4, 1, SCARF[1]); g.restore(); }
+  if (pull > 0) { const y = -Math.round(pull); g.save(); g.rotate(Math.PI / 2); px(y, 0, 15 - y, 1, WOOD); px(13, -1, 2, 3, IRON[0]); px(15, 0, 2, 1, EDGE); px(y, -1, 4, 1, SCARF[0]); px(y, 1, 4, 1, SCARF[1]); if (tied) { px(7, -2, 3, 5, INK_LINE); px(8, -2, 2, 5, STRING); for (let i = 0; i < 7; i++) { px(6 - Math.floor(i / 2), 3 + i, 2, 1, INK_LINE); px(7 - Math.floor(i / 2), 3 + i, 1, 1, STRING); } } g.restore(); }
 }
 /** How far the string is drawn now, from how far apart his hands are: only on the way to letting go. */
 export function drawn(h: Hero, near: readonly [number, number], far: readonly [number, number]): number {

@@ -68,6 +68,9 @@ describe('狩猎标记', () => {
       const b = runStats().branch; expect(b).toMatchObject({ traps: 1, trapDmg: bite, pinned: prey ? 4 : 0, preyDmg: prey ? lost(m) : 0 }); if (prey) expect(runStats().moves.pin.name).toBe('扎深');
     }
   });
+  it.each(['skeleton', 'slime', 'golem', 'echo'] as const)('he lays one and stands where he is: %s comes over it', (kind) => {
+    const m = foe(230, kind, true); m.cd = 0.5; game.god = true; cast('beartrap'); until(() => trapsNow().some((q) => !!q.bit), 9); game.god = false; expect(trapsNow().find((q) => q.bit)!.bit!.m).toBe(m);
+  });
   it('one number for all that is driven in; it can kill, and stops there', () => { const m = foe(100); mark(m); stickIn(m, 5, true); W.nums = []; pinDeep(h(), m, 1); expect(W.nums.filter((n) => n.ref === m)).toHaveLength(1); const w = foe(120); stickIn(w, 9, true); w.hp = 3; pinDeep(h(), w, 1); expect(w.dead).toBe(true); expect(pinDeep(h(), w, 1)).toBe(0); });
   it.each([['skeleton', undefined, 1.3], ['slime', undefined, 1.3], ['golem', undefined, 1.3], ['boss', 'hawk', 1.15]] as const)('%s walks so much faster, and its wind-up takes exactly as long', (kind, bid, k) => {
     const go1 = (prey: boolean): { way: number; wind: number } => { hall(); const m = foe(320, kind, true, bid); game.god = true; if (prey) mark(m); run(0.1); const x = m.x; run(1.6); const way = x - m.x; Object.assign(m, { x: h().x + 30, cd: 0 }); go(m, 'idle'); until(() => ['wind', 'throw', 'smash'].includes(m.state), 4); let n = 0; const s = m.state; while (m.state === s) { tick(STEP); n++; } return { way, wind: n }; };

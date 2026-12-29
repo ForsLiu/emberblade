@@ -31,10 +31,12 @@ function shut(x: number, y: number, r: number): void {
 }
 /** More of them than this are drawn with one fill a colour, and those farther off him than `FAR` px as a dark shape (docs/ART.md). */
 const MANY = 12, FAR = 200;
+/** Where his palms press on it, px ahead: from there it slides out as it opens (BACKLOG 289). */
+const HAND = 20;
 /** On the floor, under every warning: each open or opening, going pale in turns in its last two seconds. */
 export function drawTraps(cam: number): void {
   const all = trapsNow(); if (!all.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
-  const one = (q: Trap): void => { const x = Math.round(q.x - cam), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else jaws(x, y, armed(q) ? 1 : clamp(q.t / q.S.set, 0, 1)); };
+  const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else jaws(x, y, armed(q) ? 1 : u); };
   for (const q of all) if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
   flush(g); if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
 }

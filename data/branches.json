@@ -69,5 +69,5 @@
     "bot": { "venom": { "kinds": 4, "brk": 3, "late": 1.4 } } },
   "hunter": { "name": "猎人", "master": "ivy", "line": "惹毛猎物，让它踩着陷阱来找你", "col": "#86a35c", "sig": "brand", "passives": ["长弓", "狩猎标记"],
     "core": { "hunt": { "arrow": 0.3, "trap": 2, "walk": 0.3, "bossWalk": 0.15, "early": 0.25 } },
-    "bot": { "hunt": { "behind": 30, "off": 16, "row": 20, "hop": 70 } } }
+    "bot": { "hunt": { "behind": 36, "off": 16, "row": 20, "hop": 70 } } }
 }

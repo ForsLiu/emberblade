@@ -69,9 +69,9 @@ const ARMS: Record<string, 'sword' | 'gun' | 'staff' | 'knives'> = { swordsman: 
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 /** How far the string of a 猎人's bow is drawn this time (BACKLOG 289). */
-let bowPull = 0;
+let bowPull = 0, bowTied = false;
 /** The 匕首 as his branch has it. */
-const tooth = (): void => { if (lookBranch() === 'venom') fangBlade(); else if (lookBranch() === 'hunter') longBow(bowPull); else dagger(); };
+const tooth = (): void => { if (lookBranch() === 'venom') fangBlade(); else if (lookBranch() === 'hunter') longBow(bowPull, bowTied); else dagger(); };
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
   const arms = perClass(ARMS); if (arms === 'knives') { g.save(); g.translate(9, 0); tooth(); g.restore(); return; } if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
@@ -156,7 +156,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     }
     if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); if (knives) g.translate(8, -9 + 8 * q * q); else g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
-    const inTheHand = (): void => { if (p.cut?.bare) return; if (p.twirl) { g.translate(9, 0); g.rotate(p.twirl); g.translate(-9, 0); } weapon(blade, epic, swing, off ? 'tachi' : as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5); }, left = off && knives ? (): void => { if (p.toss) tossed(off, p.toss, tooth); else inHand(off, () => { g.translate(9, 0); tooth(); }); } : null, inFront = !!off && (!!p.toss || off.hand[0] > x + 6), slung = hunt && !free && !!cut && !!p.cut?.bare && !left; if (hunt) bowPull = !as && cut && !p.cut?.bare ? drawn(h, cut.hand, emptyHand(p, Math.round(x), by, cut)) : 0; // the 刺客's other one: behind the chest, but where it is held out ahead (BACKLOG 286)
+    const inTheHand = (): void => { if (p.cut?.bare) return; if (p.twirl) { g.translate(9, 0); g.rotate(p.twirl); g.translate(-9, 0); } weapon(blade, epic, swing, off ? 'tachi' : as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5); }, left = off && knives ? (): void => { if (p.toss) tossed(off, p.toss, tooth); else inHand(off, () => { g.translate(9, 0); tooth(); }); } : null, inFront = !!off && (!!p.toss || off.hand[0] > x + 6), slung = hunt && !free && !!cut && !!p.cut?.bare && !left; if (hunt) bowTied = !as && h.mkey === 'brand'; if (hunt) bowPull = !as && cut && !p.cut?.bare ? drawn(h, cut.hand, emptyHand(p, Math.round(x), by, cut)) : 0; // the 刺客's other one: behind the chest, but where it is held out ahead (BACKLOG 286)
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (!left && off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
     if (hunt) { hunterBack(x, by, sway, hero && !as); if (slung) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 6, -22 + by); g.rotate(-1.2); longBow(); g.restore(); pix.cloth = true; } }

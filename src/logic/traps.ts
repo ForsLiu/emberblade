@@ -18,7 +18,7 @@ import type { MoveSpec, TrapSpec } from './data';
 import type { ArrowsProj, Hero, Mon } from './types';
 
 /** One on the floor: `t` s since it was laid; `bit`: whom it has shut on and when (of `t`). */
-export interface Trap { S: TrapSpec; x: number; y: number; t: number; big: number; src: string; cast: number; bit: { m: Mon; at: number } | null }
+export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number } | null }
 const S = { all: [] as Trap[], was: new Map<Mon, { x: number; y: number }>() };
 /** Shut on nobody it can hold (a boss, somebody it killed) it is still seen this long, s. */
 export const SHUT = 0.45;
@@ -33,7 +33,7 @@ export const armed = (q: Trap): boolean => !q.bit && q.t >= q.S.set;
 /** The moment of a move with `trap`: it lies in front of him, or as near as the wall or a shut door leaves room for. */
 export function trapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.trap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
-  const x = roomX(e.x + e.face * K.ahead); S.all.push({ S: K, x: game.doorOpen ? x : Math.min(x, DOOR_STOP), y: clamp(e.y, ROOM.top, ROOM.bot), t: 0, big: bigOf(e), src: e.mkey ?? 'other', cast: e.cast, bit: null });
+  const x = roomX(e.x + e.face * K.ahead); S.all.push({ S: K, x: game.doorOpen ? x : Math.min(x, DOOR_STOP), y: clamp(e.y, ROOM.top, ROOM.bot), t: 0, dir: e.face, big: bigOf(e), src: e.mkey ?? 'other', cast: e.cast, bit: null });
   dust(e.x + e.face * K.ahead, e.y, 3); sfx('trapSet');
 }
 /** On both feet on the floor, there to be struck. */
