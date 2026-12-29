@@ -25,12 +25,22 @@ const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' &&
 /** 扫腿 reaches `t` from where he stands, either side of him. */
 const sweeps = (h: Hero, t: Mon): boolean => Math.abs(t.x - h.x) - t.w / 2 <= W.D.skills.sweep.bot!.reach && Math.abs(t.y - h.y) <= W.D.skills.sweep.hits![0].box[2] - 4 && t.z < W.D.skills.sweep.hits![0].box[4];
 
+/** `e` stands where skill `k` goes from here: `from` to `to` px ahead, within `line` px of his row (its `bot`). */
+function fits(h: Hero, k: string, e: Mon, dir = h.face): boolean { const B = W.D.skills[k].bot as { from: number; to: number; line: number }, d = (e.x - h.x) * dir; return d >= B.from && d <= B.to && Math.abs(e.y - h.y) <= B.line; }
+/** 影步 would take him to the back of somebody who looks at him and is not about to strike there. */
+const slipTo = (h: Hero): boolean => { const m = foes().filter((e) => (e.x - h.x) * h.face > 0).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return !!m && fits(h, 'slipBehind', m) && !behind(m, h); };
+
 /** The skill to use now, for both bots; null: none. */
 export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
+  const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
+  if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob')) return 'jabs'; // full of 飞刀: all out at the last
+  if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }
+  if (ready(h, 'slipBehind') && slipTo(h)) return 'slipBehind';
+  if (ready(h, 'hookChain') && far.length) return 'hookChain';
   // (what stands in him full of 飞刀 is for 拧刀)
-  return ready(h, 'sweep') && foes().some((e) => sweeps(h, e) && !stuckIn(e)) ? 'sweep' : null;
+  return ready(h, 'sweep') && all.some((e) => sweeps(h, e) && !stuckIn(e)) ? 'sweep' : null;
 }
 /** The fast bot: from where it stands it throws at `t`, farther off than its 匕首 reach, before it goes over. */
 export function throwsFirst(h: Hero, t: Mon): boolean {
@@ -43,6 +53,8 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (d <= B.stand) return false;
+  // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
+  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
   if (b.left && !(open && stuckIn(t) > 2)) {
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { if (h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
@@ -55,10 +67,10 @@ export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
   if (FREE.includes(h.state)) act('atk', dir); else inp.held.atk = h.state === 'move'; return true;
 }
-/** A heavy blow now: 扫腿 if it reaches, else on with 普攻 to 拧刀. */
+/** A heavy blow now: 扫腿 if it reaches, 影步, 甩刀 or 锁链钩 from farther off, else on with 普攻 to 拧刀. */
 export function knifeHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
-  if (ready(h, 'sweep') && (!t || sweeps(h, t))) act('sweep', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
+  if (ready(h, 'sweep') && (!t || sweeps(h, t))) act('sweep', dir); else if (t && ['slipBehind', 'knifeFan', 'hookChain'].some((k) => ready(h, k) && fits(h, k, t, dir) && (act(k as SkillKey, dir), true))) { /* from where a 扫腿 does not reach (BACKLOG 284) */ } else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }
 
 /** The boss's wind-up decided on: how far in it was (less: another one), and whether it goes through it. */

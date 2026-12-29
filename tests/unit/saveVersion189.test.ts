@@ -162,3 +162,12 @@ it('v1.2.0\'s own (version 37): the 枪手, the 剑士, the 魔法师 and the fi
   expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], ['小满', 'mage', null, 9, 14], null, null, null]);
   expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(5); for (const i of [0, 1, 2]) expect(roster.data.slots[i]).toEqual(was.slots[i]);
 });
+
+it('BACKLOG 283\'s own (version 39): the 刺客 who has cleared three dungeons at Lv11 has 影步, 甩刀, 乱刺 and 锁链钩 taught, once, the new one nothing (BACKLOG 284)', () => {
+  const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v39.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave(); expect([was.v, keepsCopy(39)]).toEqual([39, false]);
+  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared])).toEqual([['assassin', 1, 0], ['assassin', 11, 3], null, null, null, null]); const [a, b] = roster.data.slots, NEW = ['slipBehind', 'knifeFan', 'jabs', 'hookChain'];
+  expect([a!.bar.filter(Boolean), a!.fresh]).toEqual([['sweep', 'smoke'], []]); expect([b!.bar.filter(Boolean), b!.fresh]).toEqual([['sweep', 'smoke', ...NEW], NEW]);
+  for (const [i, s] of [a!, b!].entries()) expect({ ...s, bar: 0, fresh: 0 }).toEqual({ ...was.slots[i], bar: 0, fresh: 0 }); // the rest as it was
+  const one = (o: object): unknown => { const s = { cls: 'assassin', lv: 1, cleared: 0, bar: ['sweep', 'smoke', null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 39).slots as { fresh: string[] }[])[0].fresh; };
+  expect([one({ lv: 3 }), one({ lv: 2, cleared: 1 }), one({ lv: 6, cleared: 2 }), one({ cls: 'mage', cleared: 5, lv: 20 })]).toEqual([['slipBehind'], ['knifeFan'], ['slipBehind', 'knifeFan', 'jabs'], []]);
+});

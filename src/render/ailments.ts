@@ -36,8 +36,9 @@ const ICONS: Record<Icon, string[]> = {
   shock: ['#...#', '.#...', '.###.', '...#.', '#...#'], // 感电 (BACKLOG 252; 271: not 冰冻's snowflake; 272: nor a skewed cross): a jag of a spark, its four corners struck off it
 };
 
-/** 3×5 digits for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
-const DIGITS: Record<string, string[]> = {
+/** 3×5 digits for how many 飞刀 stick in somebody (BACKLOG 284) and for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
+export const DIGITS: Record<string, string[]> = {
+  0: ['###', '#.#', '#.#', '#.#', '###'],
   1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'],
   4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '##.', '..#', '##.'], 6: ['.##', '#..', '###', '#.#', '###'],
   7: ['###', '..#', '.#.', '.#.', '.#.'], 8: ['###', '#.#', '###', '#.#', '###'], 9: ['###', '#.#', '###', '..#', '##.'],

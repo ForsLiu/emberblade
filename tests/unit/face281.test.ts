@@ -13,7 +13,7 @@ const own = (s: string): string[] => s.trim().split(/\s+/);
 /** Files that set a `face` of their own, all of them no enemy in a fight (SPEC M10 4.). */
 const FREE = [
   ...own('bees machines clockGear ironGuard knight commander colossus gatling spirits boonMage runeEpics pistolGear'), // what the hero calls or builds
-  ...own('hero mage bond turnBack bot choice draw guard stag'), // the hero himself
+  ...own('hero mage bond turnBack bot choice draw guard stag shade'), // the hero himself (shade: 影步, BACKLOG 284)
   ...own('flow dojoFoes'), // as something is made
   ...own('bossEnd bossPause staff absorb gate gunYard wandYard knifeYard lake learn train props shadeKid abyss boons'), // scenes, things, people who fight no more
 ];

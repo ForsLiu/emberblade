@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { addPost, endDojo, posts, setAttrs, setClass, setHeroLv } from '../../src/logic/dojo';
+import { addPost, endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { startRun } from '../../src/logic/dojoRun';
 import { fixSave } from '../../src/logic/gear';
@@ -31,7 +31,7 @@ describe('the bots', () => {
   it('walking, before a boss: thrown from afar, rolled through his blows, struck from behind, broken off by a heavy one', () => {
     let stared = 0, thrown = 0, pulled = 0, broke = 0, back = 0, hits = 0;
     for (const seed of [5, 6, 7]) {
-      fresh(seed); const e = makeMon('boss', 560, 222, 'hawk'); Object.assign(e, { state: 'idle', inv: 0, hp: 2e6, maxHp: 2e6, lv: 1 }); W.ents.push(e); game.boss = e; setBot(true, 'walk'); let hp = e.hp;
+      fresh(seed); save.bar = ['sweep', 'smoke', ...Array(12).fill(null)] as typeof save.bar; /* without 影步 (BACKLOG 284), which takes him in before there is a blow to roll through */ const e = makeMon('boss', 560, 222, 'hawk'); Object.assign(e, { state: 'idle', inv: 0, hp: 2e6, maxHp: 2e6, lv: 1 }); W.ents.push(e); game.boss = e; setBot(true, 'walk'); let hp = e.hp;
       for (let i = 0; i < 60 * 60; i++) { step(1); if (e.hp < hp) { hits++; if ((W.hero!.x - e.x) * e.face < 0) back++; hp = e.hp; } }
       const s = runStats(); stared += s.branch.stared; thrown += s.branch.thrown; pulled += s.branch.pulled; broke += s.bossInterrupts;
     }
@@ -43,5 +43,21 @@ describe('the bots', () => {
     Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(20); setAttrs({ patk: 300 }); for (const e of posts()) e.remove = true; step(1); addPost({ size: 'mob', hp: null }); fixSeed(9);
     startRun({ seq: ['atk', 'atk', 'atk', 'sweep', 'dash', 'air', 'smoke', 'back'], seconds: 20 }); step(60 * 22);
     for (const k of ['atk1', 'atk3', 'sweep', 'dash', 'air', 'smoke', 'back']) { const m = runStats().moves[k]; expect(m?.uses ?? 0, k).toBeGreaterThan(1); if (k !== 'back') expect(m.dmg, k).toBeGreaterThan(0); }
+  });
+  /** The skills of BACKLOG 284 learned and on the bar. */
+  const learned = (): void => { save.cleared = 5; save.bar = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', ...Array(8).fill(null)] as typeof save.bar; };
+  const NEW = ['knifeFan', 'jabs', 'slipBehind', 'hookChain'];
+  it.each(['walk', 'fast'] as const)('%s: before a pack and before a boss it uses 甩刀, 乱刺, 影步, 锁链钩 (BACKLOG 284)', (style) => {
+    const uses: Record<string, number> = {}; let broke = 0;
+    for (const boss of [false, true]) {
+      fresh(6); learned(); for (const x of boss ? [560] : [430, 470, 700]) { const m = boss ? makeMon('boss', x, 222, 'hawk') : makeMon('skeleton', x, 230); Object.assign(m, { inv: 0, hp: 2e6, maxHp: 2e6 }); go(m, 'idle'); W.ents.push(m); if (boss) game.boss = m; }
+      setBot(true, style); let last = 0; for (let i = 0; i < 60 * 40; i++) { if (!boss && i - last > 240) { last = i; for (const e of W.ents) e.x = Math.min(960, W.hero!.x + 150); } step(1); }
+      const s = runStats(); for (const k of NEW) uses[k] = (uses[k] ?? 0) + (s.moves[k]?.uses ?? 0); broke += s.bossInterrupts;
+    }
+    console.log(`[284] ${style}:`, uses, `interrupts ${broke}`); for (const k of NEW) expect(uses[k], k).toBeGreaterThan(1);
+  });
+  it('the sequence bot too, each with its row (BACKLOG 284)', () => {
+    Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(20); setHeroSw({ learnAll: true }); setAttrs({ patk: 300 }); for (const e of posts()) e.remove = true; step(1); addPost({ size: 'mob', hp: null }); fixSeed(9);
+    startRun({ seq: ['atk', ...NEW], seconds: 25 }); step(60 * 27); for (const k of NEW) { const m = runStats().moves[k]; expect(m?.uses ?? 0, k).toBeGreaterThan(1); expect(m.dmg, k).toBeGreaterThan(0); }
   });
 });

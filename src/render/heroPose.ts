@@ -17,7 +17,7 @@ export interface Pose { lean: number; bob: number; crouch: number; legA: number;
   /** 双枪客 (BACKLOG 216): the far gun points behind; turned to face the other way for this frame (枪舞). */ farBack?: boolean; flip?: boolean; /** Turned away from the camera for this frame, his back seen (旋刃, BACKLOG 241). */ back?: boolean;
   /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean;
   /** The 剑士's 动作卡 (BACKLOG 238, swordPose.ts): the key pose now and the swing's reach; nothing stops the point (`off` the floor); shoulders and hips turned, -1 to 1. */ cut?: Key; reach?: Reach; off?: boolean; twist?: number;
-  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number; /** The head moved this far forward. */ nod?: number;
+  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number; /** The head moved this far forward. */ nod?: number; /** So far into the floor, 0 to 1 (影步, BACKLOG 284). */ sink?: number;
   /** 剑圣 (BACKLOG 240): 太刀 is home in its sheath; 光剑's light this much longer than it stands (below 0: dim). */ home?: boolean; ext?: number }
 /** Sword arm angle [wind-up, follow-through] per move: the 枪手's base (the 剑士's are on 动作卡, BACKLOG 238). */
 const SW: Record<string, [number, number]> = { atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
