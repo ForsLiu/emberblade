@@ -82,7 +82,8 @@ export function throwsFirst(h: Hero, t: Mon): boolean {
 export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
-  if (d <= B.stand) return false;
+  if (FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; } // wherever he stands (BACKLOG 288)
+  if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - 4) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || (k && ravens(k)) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
   if (b.left && !(open && stuckIn(t) > 2)) {
@@ -93,6 +94,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 }
 /** Off a boss that is not open it throws from where it is. True: it did. */
 export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
+  if (cfg() && FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; }
   const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'beartrap' || k === 'arrowRain' || k === 'detonate' || ravens(k)) { act(k!, dir); return true; } // what it walks into, what comes down on it (BACKLOG 285)
@@ -112,7 +114,9 @@ export const rollsBy = (b: Mon): boolean => !!cfg() && mem.of === b && mem.throu
 /** At his back while he is busy with a blow: it strikes. */
 export const atBack = (h: Hero, b: Mon): boolean => { const B = cfg(); return !!B && b.state === 'act' && Math.abs(b.x - h.x) <= B.stand && behind(b, h); };
 /** Not at a blow of his own, enough of them in him and none left to throw: in, to draw them out. */
-export const drawsNow = (b: Mon): boolean => !!cfg() && !beltNow()!.left && stuckIn(b) > 2 && b.state !== 'wind' && b.state !== 'act';
+export const drawsNow = (b: Mon): boolean => !!cfg() && b.state !== 'wind' && b.state !== 'act' && ((!beltNow()!.left && stuckIn(b) > 2) || dosesNow(b));
+/** A 毒牙 with 蛇吻 or 撒沙 to give (BACKLOG 288): in, and out again. */
+const dosesNow = (b: Mon): boolean => { const h = W.hero; return !!h && !!branchData()?.bot?.venom && (ready(h, 'fang') || (ready(h, 'sand') && !b.fx?.blind)); };
 /** One step: 'go': it stands ready for the boss's blow it means to roll through, or has just set off; 'wait': the blow is on its way, it fights on where it is; null: none. */
 export function knifeRolls(h: Hero, boss: Mon | undefined, act: Act): 'go' | 'wait' | null {
   const B = cfg(); if (!B || !boss || boss.state !== 'wind' || !notices() || h.z > 0) { if (B) mem.of = null; return null; }

@@ -61,7 +61,7 @@ describe('enemy colors (docs/ART.md)', () => {
     const look = readFileSync('src/render/numLook.ts', 'utf8').toLowerCase();
     const art = readFileSync('docs/ART.md', 'utf8').toLowerCase(), table = /ail_col[^=]*= \{([^}]*)\}/.exec(look)![1];
     const cols = new Set([...table.matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]));
-    expect(cols.size).toBe(7); // 致盲 (BACKLOG 285); 麻痹 will be the eighth // 感电 (BACKLOG 252)
+    expect(cols.size).toBe(8); // 麻痹 (BACKLOG 288); 致盲 (285); // 感电 (BACKLOG 252)
     for (const c of cols) expect(art).toContain('`' + c + '`');
   });
 

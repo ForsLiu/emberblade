@@ -2,7 +2,7 @@
 // glass vials, green and violet by turns, one empty for as long as the skill it is for is not back; both 匕首 bent like a snake's teeth, a drop at the point.
 import { game, save, W } from '../logic/state';
 import { bitmap, INK_LINE, type Ramp } from './figure';
-import { LEATHER, LAMP_EDGE, IRON, type Dress } from './heroBody';
+import { HAIR, LEATHER, LAMP_EDGE, IRON, type Dress } from './heroBody';
 import { bust } from './faceKit';
 import { g, px } from './gfx';
 import { ball } from './heroOutfit';
@@ -11,7 +11,7 @@ import { pose } from './swordCards';
 
 /** 毒黄绿, 药紫 (docs/ART.md 颜色). */
 export const TOXIN = '#b6e04a', VIOLET = '#c08ae0';
-const TOXIN_DK = '#6f9430', GLASS = '#3a4a3c';
+const TOXIN_DK = '#6f9430', GLASS = '#383b3a';
 /** Faded cloth grey. */
 const RAG: Ramp = ['#8b8a80', '#5f6058', '#383b3a'];
 export const VENOM_DRESS: Dress = { coat: RAG, sleeve: RAG, legs: [RAG[1], RAG[2], '#232a4a'], trim: LEATHER[0] };
@@ -19,7 +19,7 @@ export const VENOM_DRESS: Dress = { coat: RAG, sleeve: RAG, legs: [RAG[1], RAG[2
 /** One 匕首 along +x, as knifeOutfit.ts dagger: its blade bent like a tooth, 毒黄绿 along the hollow, a drop on the point. */
 export function fangBlade(): void {
   px(-2, -1, 4, 2, LEATHER[1]); px(-3, -1, 1, 2, TOXIN_DK); px(2, -2, 1, 4, LAMP_EDGE);
-  px(3, -1, 4, 2, IRON[0]); px(6, -2, 3, 2, IRON[0]); px(8, -3, 3, 2, IRON[0]); px(3, -1, 3, 1, '#e6ebf2'); px(6, -2, 2, 1, '#e6ebf2'); px(8, -3, 2, 1, '#e6ebf2'); px(3, 0, 4, 1, TOXIN_DK); px(7, -1, 2, 1, TOXIN); px(10, -4, 1, 2, '#e6ebf2');
+  px(3, -1, 4, 2, IRON[0]); px(6, -2, 3, 2, IRON[0]); px(8, -3, 3, 2, IRON[0]); px(3, -1, 3, 1, HAIR[0]); px(6, -2, 2, 1, HAIR[0]); px(8, -3, 2, 1, HAIR[0]); px(3, 0, 4, 1, TOXIN_DK); px(7, -1, 2, 1, TOXIN); px(10, -4, 1, 2, HAIR[0]);
   px(11, -4, 1, 1, TOXIN); px(11, -3, 1, 1, TOXIN);
 }
 
@@ -31,8 +31,8 @@ export function vials(own: boolean): number[] {
 }
 /** Over the chest: the strap from the far shoulder to the near hip with the vials on it, the rag's hem in 毒黄绿. */
 export function venomFront(x: number, by: number, own: boolean): void {
-  x = Math.round(x); for (let i = 0; i < 11; i++) px(x - 6 + i, -27 + by + i, 2, 2, LEATHER[1]);
-  vials(own).forEach((k, i) => { const u = x - 6 + i * 2.6, v = -28 + by + i * 2.6, c = i % 2 ? VIOLET : TOXIN; px(u, v, 3, 5, INK_LINE); px(u + 1, v, 1, 1, LAMP_EDGE); px(u + 1, v + 1, 1, 3, GLASS); const n = Math.round(3 * k); if (n) { px(u + 1, v + 4 - n, 1, n, c); if (n === 3) px(u + 2, v + 2, 1, 2, c); } });
+  x = Math.round(x); for (let i = 0; i < 14; i++) px(x - 7 + i, -23 + by + Math.round(i * 0.6), 2, 2, LEATHER[1]);
+  vials(own).forEach((k, i) => { const u = x - 8 + i * 3, v = -22 + by + Math.round(i * 1.6), c = i % 2 ? VIOLET : TOXIN; px(u, v, 4, 5, INK_LINE); px(u + 1, v, 2, 1, LAMP_EDGE); px(u + 1, v + 1, 2, 3, GLASS); const n = Math.round(3 * k); if (n) px(u + 1, v + 4 - n, 2, n, c); });
   px(x - 5, -13 + by, 11, 1, TOXIN_DK); for (let i = 0; i < 11; i += 2) px(x - 5 + i, -13 + by, 1, 2, TOXIN);
 }
 /** The grey rag over the scarf, round the neck and down one shoulder. */
