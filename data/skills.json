@@ -607,7 +607,7 @@
   "halt": {
     "name": "时停", "desc": "身前的敌人停住，伤害先记账。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"master": "cyrus"}, "lv": 20, "type": "mag", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 20, "cd": 5, "dur": 0.36, "cancel": 0.24,
-    "halt": {"t": 0.12, "box": [0, 130, 40, 0, 80], "stop": 1.6, "elite": 0.5, "book": 3, "more": 1.75, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true}, "again": {"k": 0.45, "reset": 8}},
+    "halt": {"t": 0.12, "box": [0, 130, 40, 0, 80], "stop": 1.6, "elite": 0.5, "book": 3, "more": 1.75, "cap": 99999, "hit": {"knock": 60, "stun": 0.5, "stop": 0.08, "heavy": true}, "again": {"k": 0.6, "reset": 8}},
     "bot": {"to": 120, "settle": 0.6, "wind": 0.2}
   },
   "portal": {
@@ -626,7 +626,7 @@
   "drift": {
     "name": "时差", "desc": "脚下铺开一圈，留 {秒} 秒。", "school": "chrono", "cls": "mage", "cat": "time", "from": {"core": "victor"}, "lv": 30, "ways": [],
     "armor": false, "inv": null, "mp": 55, "cd": 16, "dur": 0.5, "cancel": 0.4,
-    "drift": {"t": 0.24, "r": 90, "yScale": 0.35, "time": 8, "foe": 0.5, "boss": 0.8, "shot": 0.4, "cd": 2, "cast": 0.4, "past": 1, "own": 1, "fade": {"after": 1.5, "by": 5, "to": 1, "reset": 8}},
+    "drift": {"t": 0.24, "r": 90, "yScale": 0.35, "time": 8, "foe": 0.5, "boss": 0.8, "shot": 0.4, "cd": 2, "cast": 0.4, "past": 1, "fade": {"after": 3, "by": 8, "to": 0.8, "reset": 8}},
     "bot": {"to": 110, "crowd": 2}
   },
   "corridor": {
