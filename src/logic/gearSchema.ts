@@ -110,10 +110,10 @@ export const Sweep = z.object({ time: pos, every: pos, hits: z.number().int().mi
 export const Trail = z.object({ n: z.number().int().min(2), first: num.min(0), every: pos, blast: BlastSpec }).strict();
 const MageBonus = { hoard: Hoard.optional(), sweep: Sweep.optional(), trail: Trail.optional(), /** 闪现 goes × it (黄铜 3 件) */ dist: pos.optional() };
 /**
- * 元素师's (BACKLOG 266, logic/elementGear.ts): `react` (天气房 3 件: reactions as wide × it), `melt` (5 件: fire on his own wall: steam `half` px to either side of where it stood, for `time` s, a tick each `every` s),
+ * 元素师's (BACKLOG 266, logic/elementGear.ts): `react` (天气房 3 件: reactions as wide × it), `melt` (5 件: fire on his own wall: steam `wide` px from where it stood towards the enemies, 冰墙's cooldown `wallCd` s shorter (BACKLOG 279), for `time` s, a tick each `every` s),
  * `shards` (5 件: thunder on it: `n` pieces to either side, one a row); `more`, `chain` (三色 2, 3 件: so many more bolts of 雷击; the kth reaction of a cast × 1 + `chain` (k − 1)).
  */
-export const Melt = z.object({ time: pos, every: pos, mult: pos, half: pos, top: pos }).strict();
+export const Melt = z.object({ time: pos, every: pos, mult: pos, wide: pos, top: pos, wallCd: num.min(0) }).strict();
 export const Shards = z.object({ n: z.number().int().min(1), speed: pos, range: pos, depth: pos, top: pos, mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict();
 const ElementBonus = { react: pos.optional(), melt: Melt.optional(), shards: Shards.optional(), more: z.number().int().min(1).optional(), chain: pos.optional() };
 /**

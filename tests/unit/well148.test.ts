@@ -15,7 +15,8 @@ import { runStats } from '../../src/logic/stats';
 import { rooms } from '../../src/logic/rooms';
 import { STORY } from '../../src/logic/story';
 import { TXT } from '../../src/logic/text';
-import { fixWell, floorCleared, hockKey, hockLine, inLight, lastFloor, wellLock, wellOpen, wellRows, wellShown, type WellRun } from '../../src/logic/well';
+import { STEP } from '../../src/logic/consts';
+import { fixWell, floorCleared, hockKey, hockLine, inLight, lastFloor, lastRoomStep, wellLock, wellOpen, wellRows, wellShown, type WellRun } from '../../src/logic/well';
 import type { WellMode } from '../../src/logic/wellGen';
 
 const CH1 = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8')) as Record<string, unknown>;
@@ -115,6 +116,19 @@ describe('the floor end in play', () => {
     r = endOfFloor('rogue', 1);
     standAt(G.lampX, G.lampY); steps(120);
     expect(r.lit).toBe(false); expect(r.stand).toBe(0); expect(game.mode).toBe('play');
+  });
+
+  it('struck down in the light: lying, getting up and staggering do not count; on their feet again, a full second from the start (BACKLOG 279)', () => {
+    load(CH2);
+    for (const [mode, d] of [['rogue', 5], ['dig', 1], ['abyss', 1]] as const) for (const state of ['hurt', 'air', 'down', 'getup'] as const) {
+      const r = endOfFloor(mode, d), before = shown; standAt(G.lampX, G.lampY); steps(30); expect(r.stand).toBeGreaterThan(0.45);
+      const at = { x: G.lampX, y: G.lampY, z: 0 }; for (let i = 0; i < 90; i++) expect(lastRoomStep(r, { ...at, state }, STEP)).toBeNull(); expect(r.stand, state).toBe(0);
+      let n = 1; while (lastRoomStep(r, { ...at, state: 'idle' }, STEP) !== 'home') n++; expect(n).toBe(60); expect(shown).toBe(before);
+    }
+    // for real: knocked down where the lamp is, the last enemy gone the same moment
+    const r = endOfFloor('abyss'), before = shown; standAt(G.lampX, G.lampY); Object.assign(W.hero!, { state: 'down', st: 0, move: null, vx: 0 });
+    let lay = 0; while (W.hero!.state !== 'idle' && lay < 200) { steps(1); lay++; if (W.hero!.state !== 'idle') expect(r.stand).toBe(0); }
+    expect(lay).toBeGreaterThan(50); steps(55); expect(shown).toBe(before); steps(10); expect(shown).toBe(before + 1);
   });
 
   it('the 井口 takes the hero down one floor; the sink locks the hero no longer than 0.6 s and counts in maxLock', () => {

@@ -44,6 +44,7 @@ export function setVars(id: string, c: number): Vars {
     case 'clockwork.3': return { 百分比: pct(n(b.spring) - 1) };
     case 'frontier.3': return { 秒: n(obj(b.volley).every) };
     case 'gunsmith.2': return { 秒: n(obj(b.again).within) };
+    case 'weatherRoom.5': return { 秒: n(obj(b.melt).wallCd) };
     case 'threeColors.2': return { 个数: n(b.more) };
     case 'threeColors.3': return { 百分比: pct(n(b.chain)) };
     case 'covenant.2': return { 百分比: pct(n(b.hold) * W.D.skills.salamander.spirit!.hold), 数字: pct(n(b.hold) * W.D.skills.stoneGolem.spirit!.hold) };

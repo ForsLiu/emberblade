@@ -7,6 +7,7 @@
 // and what the set adds under its name) at least 1.3 × with 3 pieces, the whole sequence at most 1.6 × per second without
 // the set; each branch in its own two sets (5 + 3) and either of its own 史诗 on `seqAwake` (all six side by side): the highest
 // at most 1.25 × the lowest.
+// 天气房 (BACKLOG 279): 5 件 above 3 件 on every sequence, 1.1 × on one.
 // BACKLOG 170: 神器 and 史诗 count as their own level here, whatever the hero's (growth.json `grow` off): the ranges above weigh an
 // effect against 稀有 of the same item level, as it is met on the way up; grown, an old 史诗 would be set against rares 20 levels below it.
 // BACKLOG 145 (SPEC M5.5 1e): every step's skill goes on the bar first (拔刀术 in 血刃's and 灵阵师's `seqDraw` is 剑圣's on
@@ -42,7 +43,8 @@ const setPieces = (set: string): number[] => EQ.map((q, i) => (q.set === set ? i
 interface Gear { weapon?: number; weaponLv?: number; pieces?: number[]; bare?: boolean; gap?: number }
 interface Out { dps: number; total: number; moves: Record<string, { dmg: number }>; uses: Record<string, number>; interrupts: number; sets: string; epic: string | null }
 
-function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
+/** `mobs`: small posts, as `seqCrowd` has them, for another sequence. */
+function run(b: BranchId, seqKey: SeqKey, g: Gear, mobs = false): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
   W.D.growth.grow.from = W.D.growth.maxLv + 1;
   if (g.bare && g.weapon !== undefined) { const q = EQ[g.weapon], r = EQ[rare('weapon', q.lv)]; W.D.equipment[g.weapon] = { ...q, tier: r.tier, affix: r.affix }; }
@@ -52,7 +54,7 @@ function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
   setGear('weapon', g.weapon ?? rare('weapon', g.weaponLv ?? G.lv));
   for (const i of g.pieces ?? []) setGear(EQ[i].slot, i);
   setLv(G.plus);
-  const crowd = seqKey === 'seqCrowd';
+  const crowd = mobs || seqKey === 'seqCrowd';
   let done = false;
   startRun({ seq: seqOf(seqKey, b), seconds: G.seconds, post: crowd ? 'mob' : 'boss', posts: crowd ? G.crowd : 1, gap: g.gap, hitBack: seqKey === 'seqBreak' }, () => { done = true; });
   const uses0 = { ...runStats().moves };
@@ -106,6 +108,17 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCr
       expect.soft(r5.dps / none.dps, `${s.name} (${b}): seqCrowd, 5 件 / none`).toBeLessThanOrEqual(1.6);
     }
   }
+});
+
+// BACKLOG 279 (SPEC M10 2.): the last two pieces of 天气房 are never worth less than nothing. A boss breaks the wall before any fire comes: there it is only the two pieces' own numbers
+it.skipIf(!BRANCHES.includes('element'))('装备的平衡: 天气房 5 件 over 3 件 on seq (a boss, small posts) and seqCrowd, by 10 % on one of them at least', () => {
+  const pieces = setPieces('weatherRoom'), three = pieces.filter((i) => (SET_SLOTS.armor as readonly Slot[]).indexOf(EQ[i].slot) < 3), over: number[] = [];
+  console.log('\n天气房 5 件比 3 件\n| 序列 | 木桩 | 3 件每秒 | 5 件每秒 | 5 件 / 3 件 |\n|---|---|---|---|---|');
+  for (const [k, mobs] of [['seq', false], ['seq', true], ['seqCrowd', true]] as const) {
+    const r3 = run('element', k, { pieces: three }, mobs).dps, r5 = run('element', k, { pieces }, mobs).dps; over.push(r5 / r3);
+    console.log(`| ${k} | ${mobs ? `${G.crowd} 个小怪` : '首领'} | ${r3.toFixed(1)} | ${r5.toFixed(1)} | ${(r5 / r3).toFixed(3)} |`); expect.soft(r5 / r3, `天气房 5 件 / 3 件 on ${k}`).toBeGreaterThan(1);
+  }
+  expect(Math.max(...over)).toBeGreaterThanOrEqual(1.1);
 });
 
 it.skipIf(!withSeq('seqAwake').some((b) => EQ.some((q) => q.tier === 4 && q.branch === b)))('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {

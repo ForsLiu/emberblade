@@ -24,9 +24,9 @@ const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], MAX = 
 /** SPEC M6 验收 (BACKLOG 161b): on one target 连冲 costs next to nothing and 追光 is worth taking. */
 const LEAST: Record<string, number> = { dashChain: -0.05, chaseLight: 0.03 };
 type Way = (typeof G.boons)[string];
-/** The branch's sequence with the boon's own action put in (`add` after every `every` steps), 拔刀术 held `hold` s. */
+/** The branch's sequence with the boon's own action put in (`add` after every `every` steps), without its `skip`, 拔刀术 held `hold` s. */
 function steps(w: Way, b: BranchId): string[] {
-  const base = ((DEFAULT_DATA.dojo[w.seq] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => (w.hold && s.startsWith('draw:') ? `draw:${w.hold}` : s));
+  const base = ((DEFAULT_DATA.dojo[w.seq] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter((s) => s && s !== w.skip).map((s) => (w.hold && s.startsWith('draw:') ? `draw:${w.hold}` : s));
   if (!w.add) return base;
   const add = w.add.split(','), n = w.every ?? base.length;
   return base.flatMap((s, i) => ((i + 1) % n === 0 || (base.length < n && i === base.length - 1) ? [s, ...add] : [s]));

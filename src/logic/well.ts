@@ -6,6 +6,7 @@
 // next floor; standing in the lamp's light `dig.lamp` seconds goes home through the result panel.
 // The run's end, its result lines, the well's 史诗保底 and the per-floor stats are logic/wellEnd.ts (BACKLOG 149).
 // 残光 (BACKLOG 152) are logic/boons.ts; 捞星's bag and 夜雾 (BACKLOG 155) logic/dig.ts; 探底's chest and start floors (156) logic/abyss.ts.
+import { STRUCK } from './consts';
 import { isShut } from './classes';
 import { game, W, save as liveSave, type Save } from './state';
 import { weaponDue } from './weaponFloor';
@@ -143,12 +144,12 @@ export function inLight(x: number, y: number, z: number): boolean {
 export const inShaft = (x: number, z: number): boolean => { const G = W.D.well.gear; return z <= 1 && Math.abs(x - G.shaftX) <= G.shaftW / 2; };
 
 /**
- * One step of the floor's last room: the seconds stood in the lit lamp's light (walking out clears them; `dig.lamp` full
+ * One step of the floor's last room: the seconds stood in the lit lamp's light (walking out clears them, and so does being struck or knocked down in it, until the hero is on their feet again, BACKLOG 279; `dig.lamp` full
  * goes home: 'home'), and walking into the 井口 once the cage is down starts it sinking ('sink'). null otherwise.
  */
-export function lastRoomStep(r: WellRun, hero: { x: number; y: number; z: number; dead?: boolean }, dt: number): 'home' | 'sink' | null {
+export function lastRoomStep(r: WellRun, hero: { x: number; y: number; z: number; state?: string; dead?: boolean }, dt: number): 'home' | 'sink' | null {
   if (hero.dead || r.sink > 0 || r.engulf > 0 || r.end) return null;
-  if (r.lit && inLight(hero.x, hero.y, hero.z)) { r.stand += dt; if (r.stand >= W.D.well.dig.lamp - 1e-9) return 'home'; } else r.stand = 0;
+  if (r.lit && !STRUCK.includes(hero.state ?? '') && inLight(hero.x, hero.y, hero.z)) { r.stand += dt; if (r.stand >= W.D.well.dig.lamp - 1e-9) return 'home'; } else r.stand = 0;
   if (r.cage && inShaft(hero.x, hero.z)) { r.sink = W.D.well.gear.sink; return 'sink'; }
   return null;
 }

@@ -38,7 +38,7 @@ export function drawGearFx(cam: number): void {
       if (r < 1 || onHead(x, y) || winding.some(([X, Y, w, h]) => Math.abs(x - X) < w + r && y - r < Y && y + r > Y - h)) continue; lump(body[i % 3 ? 0 : 1], x, y, r); lump(lit, x - 1, y - 2, r * 0.5);
     }
     g.globalAlpha = a * on * 0.3; g.fillStyle = HOT; g.fill(body[0]); g.fillStyle = WARM; g.fill(body[1]); g.globalAlpha = a * on * 0.32; g.fillStyle = '#ffffff'; g.fill(lit);
-    if (c.t < 0.14) { g.globalAlpha = a * 0.7 * (1 - c.t / 0.14); g.fillStyle = '#ffffff'; const q = new Path2D(); for (let i = 0; i < 9; i++) { const y = ROOM.top + ((ROOM.bot - ROOM.top) * i) / 8, x = c.x - cam + (i % 2 ? 4 : -4), tall = i % 2 ? 26 : 40; q.moveTo(x - 6, y); q.lineTo(x - 4, y - tall * 0.8); q.lineTo(x + 1, y - tall); q.lineTo(x + 5, y - tall * 0.7); q.lineTo(x + 6, y); q.closePath(); } g.fill(q); } // the pillars white all at once
+    if (c.t < 0.14) { g.globalAlpha = a * 0.7 * (1 - c.t / 0.14); g.fillStyle = '#ffffff'; const q = new Path2D(); for (let i = 0; i < 9; i++) { const y = ROOM.top + ((ROOM.bot - ROOM.top) * i) / 8, x = c.wall - cam + (i % 2 ? 4 : -4), tall = i % 2 ? 26 : 40; q.moveTo(x - 6, y); q.lineTo(x - 4, y - tall * 0.8); q.lineTo(x + 1, y - tall); q.lineTo(x + 5, y - tall * 0.7); q.lineTo(x + 6, y); q.closePath(); } g.fill(q); } // the pillars white all at once
     g.globalAlpha = a;
   }
   for (const m of W.ents) { const p = pinOf(m); if (p && !m.dead) needle(m.x - cam, feetY(m) - m.h, p.struck < 0.14, p.left < 1 && Math.floor(game.atime * 8) % 2 === 0); }

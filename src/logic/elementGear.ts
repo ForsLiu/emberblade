@@ -1,6 +1,6 @@
 // 元素师's own gear (BACKLOG 266, SPEC M9 魔法师的套装和史诗, docs/CLASS.md 元素师 专属装备):
 // - 天气房 (冰墙): 2 件 its cooldown (logic/sets.ts skillCd); 3 件 reactions as wide, and their marks handed on as far, × `react`; 5 件 his own fire on
-//   his own wall: all of it goes up in hot steam (`melt`); his thunder on it: it flies to pieces both ways (`shards`). Either way the wall is gone.
+//   his own wall: all of it goes up in hot steam (`melt`), rolling out to the side the enemies are on, and 冰墙 is back sooner (BACKLOG 279); his thunder on it: it flies to pieces both ways (`shards`). Either way the wall is gone.
 // - 三色 (雷击): 2 件 `more` bolts; 3 件 the kth reaction of a cast × (1 + `chain` (k − 1)).
 // - 三相: every `every`th of his own 元素 skills brings all three marks: whoever it strikes reacts there and then (logic/reaction.ts).
 // - 避雷针: whoever has reacted has a rod in the head for `life` s; each skill he sends out brings a bolt down on every rod, `gap` s apart at least.
@@ -35,8 +35,8 @@ export function chainK(k: number): number { const c = colours().chain; if (!c ||
 
 export const chained = (): boolean => !!colours().chain;
 
-/** A wall gone up in steam: where it stood, `t` s ago, `n` of its ticks dealt; `r` px to either side. */
-export interface Mist { x: number; r: number; t: number; n: number; M: Melt }
+/** A wall gone up in steam: `wall` where it stood, `t` s ago, `n` of its ticks dealt; `r` px to either side of `x`, the middle of it. */
+export interface Mist { wall: number; x: number; r: number; t: number; n: number; M: Melt }
 /** A bolt down on a rod, `at` (game time) (the drawing). */
 export interface RodBolt { x: number; y: number; top: number; at: number; seed: number }
 const S = { mists: [] as Mist[], pins: new Map<Mon, { left: number; at: number }>(), struck: -Infinity, bolts: [] as RodBolt[], seed: 0, turn: 0, three: new Set<number>(), cloud: false };
@@ -57,10 +57,16 @@ export function wallInWay(x0: number, x1: number): WallProj | null {
   if (!room().melt) return null; const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
   return wallsNow().filter((p) => p.x + wallHalf(p) >= lo && p.x - wallHalf(p) <= hi).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0))[0] ?? null;
 }
+/** The steam of wall `p`: from its near edge `wide` px out, to the side more enemies would stand in it on (as many: the way it was put up). */
+function steamOf(p: WallProj, M: Melt): { x: number; r: number; on: number } {
+  const r = (M.wide * p.big) / 2, to = (face: number): { x: number; r: number; on: number } => { const x = p.x + face * (r - wallHalf(p)); return { x, r, on: W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && Math.abs(m.x - x) - m.w / 2 <= r).length }; };
+  const ahead = to(p.face), back = to(-p.face); return back.on > ahead.on ? back : ahead;
+}
 /** His fire went off at `x`, `r` px round. */
 export function fireOnWall(x: number, r: number): void {
-  const M = room().melt; if (!M) return;
-  for (const p of wallsNow()) if (Math.abs(p.x - x) <= r + wallHalf(p)) { gone(p); S.mists.push({ x: p.x, r: M.half * p.big, t: 0, n: 0, M }); shake(3); sfx('reactSteam', { step: 0 }); }
+  const M = room().melt; if (!M) return; let any = false;
+  for (const p of wallsNow()) if (Math.abs(p.x - x) <= r + wallHalf(p)) { any = true; const at = steamOf(p, M); gone(p); S.mists.push({ wall: p.x, x: at.x, r: at.r, t: 0, n: 0, M }); shake(3); sfx('reactSteam', { step: 0 }); }
+  const cds = W.hero?.cds as Record<string, number> | undefined, k = W.D.sets.weatherRoom.skill; if (any && cds?.[k]) cds[k] = Math.max(0, cds[k] - M.wallCd);
 }
 /** His thunder came down between `lo` and `hi`: the walls there; where each stood. */
 export function thunderOnWall(lo: number, hi: number, cast: number): number[] {
@@ -122,5 +128,5 @@ export function elementGearTick(dt: number): void {
   S.mists = S.mists.filter((c) => c.t < c.M.time - 1e-9); if (seen && !seen.dead) game.focus = seen; // the HP bar stays with whom the hero fights
 }
 /** The bots: a wall of his ahead of him, within `to` px, that 天气房 5 件 would send up; null: none. */
-export const wallToBreak = (h: Hero, to: number): WallProj | null => { const M = room().melt; if (!M) return null; return wallsNow().find((p) => (p.x - h.x) * h.face > 0 && Math.abs(p.x - h.x) <= to * rangeK('fireball') && W.ents.some((m) => !m.dead && m.state !== 'spawn' && !inert(m.kind) && Math.abs(m.x - p.x) - m.w / 2 <= M.half)) ?? null; };
+export const wallToBreak = (h: Hero, to: number): WallProj | null => { const M = room().melt; if (!M) return null; return wallsNow().find((p) => (p.x - h.x) * h.face > 0 && Math.abs(p.x - h.x) <= to * rangeK('fireball') && steamOf(p, M).on > 0) ?? null; };
 export const breaksWalls = (): boolean => !!room().melt;

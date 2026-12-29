@@ -50,3 +50,5 @@ export const FIXED_KM: Record<'boss' | 'dummy' | 'prop' | 'post', { km: number; 
   dummy: { km: 0, lm: 0 },
   prop: { km: 0, lm: 0 },
 };
+/** The hero's states of having been struck: staggered, in the air, on the floor, getting up. */
+export const STRUCK: readonly string[] = ['hurt', 'air', 'down', 'getup'];
