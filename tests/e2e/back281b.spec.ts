@@ -7,14 +7,14 @@ test('d: 修炼场, 刺客 · 没转职: it stands and walks, and rolls behind t
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   const st = (): Promise<string> => page.evaluate(() => window.__game.hero.state), pic = (n: string): Promise<Buffer> => page.screenshot({ path: `${SHOTS}/281b_d_${n}.png` });
   await page.goto('./?dev&dojo&learn=all'); await expect(page.locator('#dojo')).toBeVisible();
-  await page.selectOption('#dkCls', { label: '刺客' }); await expect(page.locator('#dkBranch option')).toHaveText(['没转职']);
+  await page.selectOption('#dkCls', { label: '刺客' }); await expect(page.locator('#dkBranch option')).toHaveText(['没转职', '影舞者']);
   await page.click('#dkToggle');
   await expect.poll(st).toBe('idle'); await pic('stand');
   await page.keyboard.down('ArrowRight'); await expect.poll(st).toBe('walk'); await pic('walk'); await page.keyboard.up('ArrowRight'); await expect.poll(st).toBe('idle');
   await page.keyboard.press('Space'); await expect.poll(st).toBe('jump'); await pic('jump'); await expect.poll(st).toBe('idle');
   await page.keyboard.down('KeyA'); await expect.poll(st).toBe('guard'); await pic('guard'); await page.keyboard.up('KeyA'); await expect.poll(st).toBe('idle');
   await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).toHaveClass(/show/); await pic('equip'); await page.keyboard.press('KeyI'); await expect(page.locator('#ovEquip')).not.toHaveClass(/show/);
-  await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'sand', 'beartrap', 'arrowRain' /* by school; BACKLOG 284, 285 */]); await pic('skills'); await page.keyboard.press('KeyK');
+  await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'imprint' /* 287 */, 'fang', 'sand', 'beartrap', 'arrowRain' /* by school; BACKLOG 284, 285 */]); await pic('skills'); await page.keyboard.press('KeyK');
   const at = (): Promise<{ dx: number; face: number; stares: boolean }> => page.evaluate(() => { const G = window.__game, m = G.ents.find((e: { kind: string }) => e.kind === 'post')!; return { dx: m.x - G.hero.x, face: m.face, stares: !!m.stare }; });
   await page.keyboard.down('ArrowRight'); await expect.poll(async () => (await at()).dx).toBeLessThan(44); await page.keyboard.up('ArrowRight'); await expect.poll(st).toBe('idle');
   await page.evaluate(() => { const G = window.__game, m = G.ents.find((e: { kind: string }) => e.kind === 'post')!; G.hero.x = m.x - 30; G.hero.face = 1; }); /* how long a key is really down is the machine's (BACKLOG 283) */ const was = await at(); expect(was.dx).toBeGreaterThan(4);

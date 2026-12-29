@@ -532,7 +532,7 @@
       {"noise": [0.09, 300, 1500, 0.26], "filter": "bandpass", "q": 1.4, "at": 0}, {"noise": [0.16, 1300, 240, 0.3], "filter": "bandpass", "q": 1.2, "at": 0.08}
     ] },
     "imprint": { "gap": 0.1, "parts": [
-      {"noise": [0.14, 280, 1100, 0.2], "filter": "bandpass", "q": 1.6, "at": 0}
+      {"noise": [0.14, 280, 1100, 0.42], "filter": "bandpass", "q": 1.6, "at": 0}
     ] },
     "leap": { "gap": 0.1, "parts": [
       {"noise": [0.06, 500, 2200, 0.28], "filter": "bandpass", "q": 1.4, "at": 0}, {"noise": [0.2, 1600, 180, 0.34], "filter": "bandpass", "q": 1.1, "at": 0.06}, {"tone": [150, 70, 0.12, 0.16], "wave": "triangle", "at": 0.06}
