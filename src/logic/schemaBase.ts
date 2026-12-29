@@ -97,6 +97,11 @@ export const SmokeSpec = z.object({ t: num.min(0), time: num.positive(), lose: z
 /** 影步 (BACKLOG 284, logic/shade.ts): at `t` s he is behind the nearest in front, up to `reach` px off and `depth` px across, `gap` px from its back, his face to it, and the move's hit follows; nobody there: `plain` px on, no hit. */
 export const SlipSpec = z.object({ t: num.min(0), reach: num.positive(), depth: num.positive(), gap: num.min(0), plain: num.positive() }).strict();
 /**
+ * 影印 (BACKLOG 287, logic/shade.ts): at `t` s one is left at his feet for `time` s. With one there the press is the `jump` back to it instead, however far, a move of its own: at its `t` s he is there, the `blast` round him,
+ * and where he was a new one. The cooldown is the jump's, from when he is there.
+ */
+export const ImprintSpec = z.object({ t: num.min(0), time: num.positive(), jump: z.object({ t: num.min(0), dur: num.positive(), cancel: num.positive(), inv: z.tuple([num, num]), blast: BlastSpec }).strict() }).strict().refine((s) => s.jump.t < s.jump.cancel && s.jump.cancel <= s.jump.dur, '影印的跳要 t < cancel ≤ dur');
+/**
  * 锁链钩 (BACKLOG 284, logic/shade.ts): the hook is off at `t` s at `speed` px/s for `range` px, within `depth` px of his row and under `top` px; the first it meets is struck. In `drag` s
  * a small one is hauled to `to` px in front of him; whoever will not be hauled hauls him, to `stand` px off its edge.
  */
@@ -206,7 +211,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), knives: z.array(KnifeSpec).min(1).optional(), dive: DiveSpec.optional(), smoke: SmokeSpec.optional(), trap: TrapSpec.optional(), rainOf: RainOfSpec.optional(), slip: SlipSpec.optional(), hook: HookSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), knives: z.array(KnifeSpec).min(1).optional(), dive: DiveSpec.optional(), smoke: SmokeSpec.optional(), trap: TrapSpec.optional(), rainOf: RainOfSpec.optional(), slip: SlipSpec.optional(), hook: HookSpec.optional(), imprint: ImprintSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

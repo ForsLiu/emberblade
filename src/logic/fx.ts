@@ -26,7 +26,7 @@ export function msg(t: string, c?: string): void { if (game.choice) return; game
 
 /** "打断！" stands this far over the head, px: clear of the stack of numbers there (BACKLOG 242). */
 const BRK_UP = 46;
-export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind, col?: string): void {
+export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind, col?: string, /** a 背刺's (BACKLOG 287) */ back = false): void {
   // 破绽's 重创 (BACKLOG 145): its own number, never merged (render/numLook.ts draws it larger, held, with its gash)
   const gash = typeof v === 'number' && merges(kind) && gashNow();
   // 合并的数字 (BACKLOG 126): a hit from a many-hit source adds to its last number on this enemy
@@ -36,7 +36,7 @@ export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKin
   // "打断！" over a 重创 just dealt on the same one steps `brkUp` px above it (docs/ART.md 重创), not into the usual stack
   const g = kind === 'brk' ? W.nums.find((n) => n.ref === o && n.gash && n.t < 0.3) : undefined;
   const z = g ? g.z + (W.D.epics.flaw as Flaw).num.brkUp : kind === 'brk' ? o.z + (o.h || 20) + BRK_UP : o.z + (o.h || 20) + (k % 5) * 9;
-  W.nums.push({ x: o.x + rnd(-8, 8), y: o.y, z, v: String(v), kind, t: 0, ref: o, ...(col ? { col } : {}), ...(src ? { src, n: 1, at: game.atime } : {}), ...(gash ? { gash: true as const } : {}) }); if (W.nums.length > 70) W.nums.shift();
+  W.nums.push({ x: o.x + rnd(-8, 8), y: o.y, z, v: String(v), kind, t: 0, ref: o, ...(col ? { col } : {}), ...(back ? { back: true as const } : {}), ...(src ? { src, n: 1, at: game.atime } : {}), ...(gash ? { gash: true as const } : {}) }); if (W.nums.length > 70) W.nums.shift();
 }
 /** Short text over the hero ("冷却中"), at most every 0.6 s. */
 export function note(t: string): void { if (game.time - game.lastNote < 0.6) return; game.lastNote = game.time; addNum(W.hero!, t, 'note'); }

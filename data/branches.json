@@ -60,5 +60,8 @@
     "bot": { "stand": 40, "bond": { "held": 0.6, "side": 2, "off": 40, "trade": 60 } } },
   "chrono": { "name": "奇术师", "master": "cyrus", "line": "过去的你，两秒后再放一遍", "col": "#9b6bff", "sig": "halt", "passives": ["旧我"],
     "core": { "past": { "after": 2, "mult": 0.8 } },
-    "bot": { "stand": 90, "out": 60 } }
+    "bot": { "stand": 90, "out": 60 } },
+  "raven": { "name": "影舞者", "master": "corva", "line": "绕到背后捅，影子也在另一头动手", "col": "#b0679f", "sig": "imprint", "passives": ["背刺"],
+    "core": { "back": { "up": 0.4 } },
+    "bot": { "imprint": { "near": 60, "far": 110 } } }
 }
