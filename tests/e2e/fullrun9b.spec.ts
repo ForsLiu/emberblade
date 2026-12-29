@@ -11,6 +11,9 @@ const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lam
 const SKILLS = JSON.parse(fs.readFileSync('data/skills.json', 'utf8')) as Record<string, { cls?: string; school: string }>;
 /** The skill bar as 拜师 leaves it: what everybody has, then this branch's own three (the fixture's is 元素师's). */
 const COMMON = ['gust', 'blink', 'starcall', 'ray'], OWN = { element: ['fireball', 'icicle', 'strike'], summon: ['salamander', 'iceWolf', 'trade'], chrono: ['gravity', 'slit', 'halt'] } as const;
+/** The two of 奇术师's the fast fighter casts only when it comes to it (tests/sim/mage261rules.test.ts): a shot on its way to him, but it is mostly too near them to be shot at;
+ *  30 % of the HP gone in 3 s, but the HP is filled up to half here; or the right gear. Whether it did hung mostly on what the seed dropped (BACKLOG 280), so these go by their own keys, in the well. */
+const BY_HAND = ['portal', 'turnBack'];
 const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
 
 for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summon', 'star'], [...SECOND, 'chrono', 'moon'], [...THIRD, 'element', 'cut']] as const) {
@@ -27,7 +30,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summ
     expect([save.cls, save.branch, save.beat, save.over, save.endings, save.flags.awakened, save.well.open]).toEqual(['mage', branch, true, true, [end], true, true]);
     for (const who of ['amy', 'mag', 'selene']) expect(save.flags.rescued[who], who).toBe(true);
     const own = Object.keys(SKILLS).filter((k) => SKILLS[k].school === branch); // this branch's, all learned by now and cast on the way
-    for (const k of own) expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0);
+    for (const k of own) { expect(save.bar, `${k} learned`).toContain(k); if (!BY_HAND.includes(k)) expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0); }
     expect(Object.keys(save.uses).filter((k) => ['swordsman', 'gunner'].includes(SKILLS[k]?.cls ?? ''))).toEqual([]);
 
     // the well from that save, as after a reload (which forgets the seed: without one each run draws its own floors, now and then elites that take
@@ -39,6 +42,12 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summ
       await page.evaluate((n) => window.__game.seed(n), seed); // each trip its own floors, whatever the fights before it drew: a floor of the hardest elites took over 4 minutes (CI, PR 285)
       await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1);
       const floors = mode === 'rogue' ? 5 : 2;
+      if (mode === 'rogue') for (const k of BY_HAND.filter((q) => own.includes(q))) { // before the auto-fighter takes over; the doors are gone with the floor
+        const code = await page.evaluate((q) => { const G = window.__game; return G.D.skillbar.keys[(G.bar() as (string | null)[]).indexOf(q)][0] as string; }, k), was = await page.evaluate((q) => window.__game.save.uses[q] ?? 0, k);
+        await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await page.keyboard.press(code);
+        await expect.poll(() => page.evaluate((q) => window.__game.save.uses[q] ?? 0, k), { message: `${k} by its key` }).toBe(was + 1);
+        if (k === 'portal') { await expect.poll(async () => (await st(page)).fold?.portal?.doors?.length ?? 0).toBe(2); await pic('portal'); }
+      }
       for (let d = 1; d <= floors; d++) {
         await fight(); await cleared(d); await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state); }), { timeout: 10_000 }).toBe(true);
         if (d === floors) break;
