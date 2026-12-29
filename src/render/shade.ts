@@ -1,42 +1,13 @@
-// What the 刺客's skills of BACKLOG 284 look like (docs/ART.md 刺客的技能特效, 匕首的动作): 甩刀's fan coming down, 影步's streak along the floor, 锁链钩's chain; and how he moves in them and in 乱刺.
+// What the 刺客's skills of BACKLOG 284 look like (docs/ART.md 刺客的技能特效, 匕首的动作): 甩刀's fan coming down, 影步's streak along the floor, 锁链钩's chain, 乱刺's points. How he moves in them: knifeCards.ts.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { hookNow, slipped } from '../logic/shade';
 import type { Hero } from '../logic/types';
-import type { Pose } from './heroPose';
-import { trapPose } from './traps';
 import { ell, g, px } from './gfx';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** The hero's own shadow: deep indigo, and just inside its edge a line of star gold a shade down (docs/ART.md 主角的影子). */
 const SHADE = '#232a4a', RIM = '#d8ab4a';
-
-/** Of one of these moves, `t` s in; false: not one of them. */
-export function shadePose(h: Hero, p: Pose, t: number): boolean {
-  const k = h.mkey, d = h.move!;
-  if (k === 'knifeFan') { // leaning back; over backwards, the fan flung as his head is down; on one knee, the hand still open
-    const at = d.hits![0].t, u = clamp((t - 0.06) / (at + 0.12), 0, 1);
-    if (t < 0.06) { p.lean = -6; p.crouch = 4; p.arm = 2.2; p.legA = 5; p.legB = -3; p.far = [-9, -20]; }
-    else if (u < 1) { p.hop = 40 * Math.sin(Math.PI * u); p.rot = -Math.PI * 2 * u; p.lean = -2; p.legA = 5; p.legB = -2; p.liftA = 7; p.liftB = 5; const out = t > at - 0.06; p.arm = out ? -0.1 : 1.8; p.far = out ? [13, -30] : [2, -22]; p.farTurn = out ? -0.4 : 1.6; }
-    else { p.crouch = 8; p.lean = 5; p.legA = 9; p.legB = -7; p.arm = 0.25; p.far = [-10, -26]; p.farTurn = 3.4; }
-  } else if (k === 'jabs') { // brow to brow, the hands by turns; the last with both, torn out to the sides
-    const last = d.hits![0].t, n = Math.floor((t - d.multi!.from) / (d.multi!.every / 2)), q = n % 2 === 0;
-    if (t < d.multi!.from) { p.crouch = 6; p.lean = -2; p.arm = 1.8; p.far = [-2, -20]; p.farTurn = 0.3; }
-    else if (t < last - 0.1) { p.crouch = 4 + (q ? 1 : 0); p.lean = 8; p.nod = 2; const up = [-0.3, 0.2, -0.05, 0.35][Math.floor(n / 2) % 4]; p.arm = q ? up : 1.7; p.far = q ? [0, -19] : [15, -22 - up * 14]; p.farTurn = q ? 0.6 : up * 0.5; p.legA = 8 + (n % 4 < 2 ? 1 : -1); p.legB = -7; }
-    else if (t < last) { p.crouch = 7; p.lean = 1; p.arm = 1.3; p.far = [2, -18]; p.farTurn = 0.4; p.legA = 5; p.legB = -7; }
-    else { const o = clamp((t - last - 0.02) / 0.07, 0, 1); p.crouch = 4; p.lean = 9 - 8 * o; p.arm = 0.1 - 1.5 * o; p.far = [13 - 24 * o, -21 - 3 * o]; p.farTurn = 3.4 * o; p.legA = 10; p.legB = -7; p.over = true; }
-  } else if (k === 'slipBehind') { // straight down into the floor, straight up out of it, the blade in already
-    const at = d.slip!.t, hit = d.hits![0].t; p.lean = 1; p.legA = 3; p.legB = -3;
-    if (t < at) { p.sink = clamp(t / at, 0, 1); p.crouch = 3; p.arm = 1.5; } else { p.sink = clamp(1 - (t - at) / (hit - at), 0, 1); const back = clamp((t - hit - 0.08) / 0.1, 0, 1); p.arm = t > hit - 0.03 ? 0.05 + 0.6 * back : 1.9; p.lean = t > hit - 0.03 ? 6 - 5 * back : 0; p.crouch = t > hit - 0.03 ? 3 : 2; p.legA = 7; p.legB = -5; }
-  } else if (k === 'hookChain') { // two rounds at his side, each wider; flung to the arm's end; hand over hand, or pulled off his feet
-    const at = d.hook!.t, H = hookNow(h); p.far = [-6, -20];
-    if (t < at || !H) { p.crouch = 2; p.lean = -3; p.arm = 0.6 - (t / at) * Math.PI * 4; p.legA = 5; p.legB = -5; p.noGun = true; }
-    else if (H.m && H.gone === null) {
-      if (H.self) { p.lean = 11; p.arm = -0.05; p.legA = -7; p.legB = -12; p.liftA = 7; p.liftB = 9; p.far = [13, -24]; } else { const q = Math.floor(t * 24) % 2; p.lean = -7; p.crouch = 5; p.arm = q ? 0 : 0.9; p.far = q ? [4, -22] : [14, -25]; p.legA = 9; p.legB = -7; }
-    } else { p.lean = H.m ? 2 : 8; p.crouch = 3; p.arm = 0; p.legA = 9; p.legB = -7; p.far = [-10, -23]; }
-  } else return trapPose(h, p, t);
-  return true;
-}
 
 /** On the floor: the way 影步 took, a band of shadow thinning out, darkest where he comes up; the two ends as he sinks and rises. */
 export function drawSlip(cam: number): void {
@@ -50,9 +21,9 @@ export function drawSlip(cam: number): void {
 
 /** 甩刀's knives as they fan out of his hands and come down, then stand in the floor a moment; those that struck somebody stick in them instead (render/knives.ts drawStuck). */
 function drawFan(h: Hero, cam: number): void {
-  const H = h.move!.hits![0], t = h.mt, from = H.t - 0.1, N = 11; if (t < from) return; const u = clamp((t - from) / 0.1, 0, 1), gone = clamp((t - H.t - 0.14) / 0.2, 0, 1); if (gone >= 1) return;
-  for (let i = 0; i < N; i++) {
-    const v = (i + 0.5) / N, tx = h.x + h.face * (H.box[0] + (H.box[1] - H.box[0]) * v), ty = h.y + Math.sin(i * 2.4) * H.box[2] * 0.8, x = h.x + h.face * 8 + (tx - h.x - h.face * 8) * u, y = h.y + (ty - h.y) * u, z = 58 * (1 - u) * (1 + 0.5 * u);
+  const H = h.move!.hits![0], t = h.mt, from = H.t - 0.07, N = 11;
+  for (let i = 0; i < N; i++) { // one after another, the nearest first
+    const born = from + i * 0.011, u = clamp((t - born) / 0.09, 0, 1), gone = clamp((t - born - 0.22) / 0.18, 0, 1); if (u <= 0 || gone >= 1) continue; const v = (i + 0.5) / N, tx = h.x + h.face * (H.box[0] + (H.box[1] - H.box[0]) * v), ty = h.y + Math.sin(i * 2.4) * H.box[2] * 0.8, x = h.x + h.face * 8 + (tx - h.x - h.face * 8) * u, y = h.y + (ty - h.y) * u, z = 58 * (1 - u) * (1 + 0.5 * u);
     const a = Math.atan2(58, (tx - h.x)); g.save(); g.globalAlpha = 1 - gone; g.translate(Math.round(x - cam), Math.round(y - z)); g.rotate(a);
     if (u < 1) { g.globalAlpha = 0.55; px(-22, 0, 18, 1, i % 2 ? GOLD : STAR); g.globalAlpha = 1; }
     px(-7, -2, 9, 4, INK); px(-3, -1, 6, 2, STEEL_LT); px(-6, -1, 3, 2, '#8a6340'); px(-9, -1, 3, 1, CLOTH); g.restore();

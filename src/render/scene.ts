@@ -147,7 +147,7 @@ function drawEnt(e: Actor, cam: number): void {
 /** The hero's own things among what flies (the rest is an enemy's). */
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back', 'knife', 'arrows']);
 /** The swing's light (BACKLOG 238) is a sword's. */
-const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true, assassin: false };
+const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true, assassin: true };
 /** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248; 匕首: 283); armor lies there as the first. */
 const DROPPED: Record<string, (c: string) => void> = {
   swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
