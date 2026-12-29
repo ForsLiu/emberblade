@@ -92,7 +92,7 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
     W.ents.push(m);
     const b = masterBranch(who), C = b ? W.D.branches[b]?.core : undefined, post = (px: number, py: number, hp: number | null = null): Mon => { const e = plainPost(make('post', px, py), id++, px, py, hp); W.ents.push(e); return e; };
     if (C?.hunt) { setPrey(post(x + T.prey.at, y, T.prey.hp), x); continue; } // 艾薇 has one, that comes walking (BACKLOG 290)
-    post(x + T.post, y); if (C?.react || C?.back || C?.venom) post(x + T.post + T.two.post[0], y + T.two.post[1]); // 伊莎贝拉 has two: one reaction sets off the next; 渡鸦夫人 and 多萝西 too
+    const two = [post(x + T.post, y)]; if (C?.react || C?.back || C?.venom) two.push(post(x + T.post + T.two.post[0], y + T.two.post[1])); if (C?.back) for (const e of two) e.post!.face = true; // 伊莎贝拉 has two: one reaction sets off the next; 渡鸦夫人 and 多萝西 too
   }
   const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false, seen: 0, cold: 0 };
   game.train = run;

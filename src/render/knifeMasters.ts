@@ -1,5 +1,5 @@
 // The 刺客's three masters in the 训练场 (BACKLOG 290, docs/ART.md 渡鸦夫人, 多萝西, 艾薇), like the other nine (render/train.ts, gunMasters.ts, mageMasters.ts): foot at x, y, facing right.
-// None of them wears the hero's starlight white-gold. 渡鸦夫人 has no shadow at her feet: it sits behind her, on the straw.
+// None of them wears the hero's starlight white-gold. 渡鸦夫人 has no shadow at her feet: it sits behind her, on a rail of the fence.
 import { game } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { bitmap, figure, INK_LINE, limb, WARM_LINE, type Ramp } from './figure';
@@ -43,14 +43,14 @@ function crow(): void {
 }
 function corva(x: number, y: number): void { g.save(); g.translate(x, y); figure(HER, (p) => { corvaBody(p); crow(); }, INK_LINE); g.restore(); }
 const SITS = ['..k.........k...', 'k.kk.......kk.k.', 'kk.k.......k.kk.', 'kkkk.......kkkk.', 'k.kk.......kk.k.', '.kkk.......kkkk.', 'kkkkkkkkkkkkkkk.', '.kkkkkkkkkkkkk..', '..kkkkkkkkkkk...', '...kkkkkkkk.....', '...kkkkkkkk.....', '...kkkkkkkk.....', '...kkkkkkkk.....', '..kkkkkkkkkkkkk.', '..kkkkkkkkkkkkkk', '..kkkkkkkkkkkkkk', '..kkkkkkkkkkkkkk'], LOOKS = ['.....kkkk..', '....kkkkkk.', '....kkkkkk.', '....kkkkkkk', '....kkkkk..', '.....kkkk..'];
-/** Her shadow, on the straw behind her (its left end at `x`, the foot of the fence at `y`): sitting, one leg over the other, a foot swinging; the collar tells whose it is. It looks round to her when she speaks. */
+/** Her shadow, on the fence off to her left (its left end at `x`, the foot of the fence at `y`): sitting, one leg over the other, a foot swinging; the collar tells whose it is. It looks round to her when she speaks. */
 export function drawHerShadow(x: number, y: number): void {
-  const a = g.globalAlpha, swing = Math.round(Math.sin(now() * 1.9) * 1.5), X = Math.round(x) + 2, Y = y - 32, C = { k: '#0c0a18' }; g.globalAlpha = a * 0.85; // (each pixel once, or it shows through itself)
-  bitmap(X, Y, SITS, C); bitmap(X + (speaks('corva') ? 3 : 0), Y, speaks('corva') ? LOOKS.map((r) => [...r].reverse().join('')) : LOOKS, C); bitmap(X + 10, Y + 17, Array(11).fill('kkk') as string[], C); bitmap(X + 10, Y + 28, ['kkkkk'], C); bitmap(X + 14, Y + 17, Array(6).fill('kk') as string[], C); bitmap(X + 14 + swing, Y + 23, ['kkkkk'], C); g.globalAlpha = a;
+  const a = g.globalAlpha, swing = Math.round(Math.sin(now() * 1.9) * 1.5), X = Math.round(x), Y = y - 33, C = { k: '#0c0a18' }; g.globalAlpha = a * 0.85; // (each pixel once, or it shows through itself)
+  bitmap(X, Y, SITS, C); bitmap(X + (speaks('corva') ? 0 : 3), Y, speaks('corva') ? LOOKS : LOOKS.map((r) => [...r].reverse().join('')), C); /* away from her, or round to her */ bitmap(X + 10, Y + 17, Array(11).fill('kkk') as string[], C); bitmap(X + 10, Y + 28, ['kkkkk'], C); bitmap(X + 14, Y + 17, Array(6).fill('kk') as string[], C); bitmap(X + 14 + swing, Y + 23, ['kkkkk'], C); g.globalAlpha = a;
 }
 
 /** 多萝西: washed-out cloth grey, a wood-brown leather mask, a yellow-green snake, plum stoppers. */
-const CLOTH: Ramp = ['#9a988c', '#6d6e64', '#43463f'], APRON: Ramp = ['#cfc6b0', '#a89e8a', '#7a7262'], LEATHER: Ramp = ['#a47c54', '#76583a', '#4a3626'], SNAKE: Ramp = ['#b6e04a', '#7fa334', '#4c6420'], BRASS = '#d9b45c', GLASS = '#24343c', SPOON = '#a8acb8', HERB = '#8a9a58';
+const CLOTH: Ramp = ['#9a988c', '#6d6e64', '#43463f'], APRON: Ramp = ['#cfc6b0', '#a89e8a', '#7a7262'], LEATHER: Ramp = ['#a47c54', '#76583a', '#4a3626'], SNAKE: Ramp = ['#b6e04a', '#7fa334', '#4c6420'], BRASS = '#d9b45c', GLASS = '#24343c', HERB = '#8a9a58';
 /** 多萝西 (about 36, stout): a leather mask with a bird's beak and small round glasses on it, a live snake round her waist with its head over the back of her hand, spoons of every size on her apron. */
 function dorothyBody(): void {
   const t = now(), b = Math.round(Math.sin(t * 1.5) * 0.6), feed = t % 6 > 4.9 ? 1 : 0, talk = speaks('dorothy') ? Math.round(Math.sin(t * 9) * 0.8) : 0;
@@ -58,7 +58,7 @@ function dorothyBody(): void {
   // the robe, round as a bell
   for (let i = 0; i < 23; i++) { const y = -25 + i, w = 6 + Math.sin((i / 23) * 2.1) * 4.6, x0 = Math.round(-w), n = Math.round(w * 2) + 1, up = i < 9 ? b : 0; px(x0, y + up, n, 1, CLOTH[1]); px(x0, y + up, 2, 1, CLOTH[0]); px(x0 + n - 3, y + up, 3, 1, CLOTH[2]); }
   // the apron, its row of spoons from big to small
-  px(-1, -22 + b, 9, 8, APRON[1]); px(-2, -11, 12, 9, APRON[1]); px(-1, -22 + b, 9, 1, APRON[0]); px(-2, -3, 12, 1, APRON[2]); for (const [x, h, w] of [[-1, 6, 3], [3, 5, 2], [6, 4, 2], [9, 3, 1]] as const) { px(x, -10, 1, h - 1, SPOON); px(x - (w > 2 ? 1 : 0), -10 + h - 2, w, w > 1 ? 2 : 1, '#d0d4dc'); }
+  px(-1, -22 + b, 9, 8, APRON[1]); px(-2, -11, 12, 9, APRON[1]); px(-1, -22 + b, 9, 1, APRON[0]); px(-2, -3, 12, 1, APRON[2]); for (const [x, l, r] of [[0, 6, 3], [4, 4, 3], [8, 3, 2]] as const) { px(x, -11, 1, l, IRON_D); px(x - 1, -11 + l - 2, r, r, IRON_D); px(x - 1, -11 + l - 2, r - 1, r - 1, '#eef0f4'); } // handles up, bowls down
   px(1, -20 + b, 2, 4, '#6e4a78'); px(1, -21 + b, 2, 1, '#c79a64'); px(5, -19 + b, 2, 3, '#6e4a78'); px(5, -20 + b, 2, 1, '#c79a64'); // two bottles in the bib
   // the snake: twice round the waist, then up along her arm
   for (const [y, w] of [[-15, 11], [-12, 11]] as const) { px(-w, y, w * 2, 3, SNAKE[1]); px(-w, y, w * 2, 1, SNAKE[0]); for (let x = -w + 2; x < w - 1; x += 4) px(x, y + 1, 2, 1, SNAKE[2]); }

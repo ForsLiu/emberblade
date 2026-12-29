@@ -364,7 +364,7 @@
 - EN：`one-eyed fence with a coin nailed to the leather eyepatch, an oversized long coat lined with stolen pocket watches, spoons and doorknobs, flipping a coin, feet pointed at the door`
 
 **渡鸦夫人**（约 43，瘦高）
-- 三点：黑羽的高领披肩，肩头比人宽一倍；半张乌鸦面具，只到鼻梁，下面涂着深色的嘴；她脚下没有影子——影子在她身后的墙上，坐着（290：坐在栅栏前的草捆上，晃着一只脚；她说话时它转头看她）。
+- 三点：黑羽的高领披肩，肩头比人宽一倍；半张乌鸦面具，只到鼻梁，下面涂着深色的嘴；她脚下没有影子——影子在她身后的墙上，坐着（290：坐在她左边栅栏的横木上，离她半步，不被气泡盖住；晃着一只脚，平时看着别处，她说话时转头看她）。
 - 其余：一只真乌鸦蹲在披肩上，她说完一句，乌鸦歪一下头；手里捻着一张折好的纸条。
 - 配色：近黑的深夜蓝（不用夜墨）、鸦羽紫的反光、象牙白的纸条、酒红的嘴。
 - EN：`tall mistress of the thieves guild in a towering black feather collar cloak with plum sheen, a half raven mask down to the nose, a live crow on her shoulder, her own shadow sitting apart on the wall behind her`

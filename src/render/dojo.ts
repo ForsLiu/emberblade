@@ -33,6 +33,11 @@ function arm(y: number, ext: number, tilt: number, t: number): void {
   g.restore();
 }
 
+/** A stuffed sack for a head, a face painted on the side it looks to and a tuft of straw at the back: which way it has turned is seen from afar (渡鸦夫人's, BACKLOG 290). */
+function sackHead(y: number): void {
+  px(-6, y + 1, 12, 9, '#2a1e14'); px(-5, y, 10, 11, '#2a1e14'); px(-5, y + 1, 10, 9, '#c8b48c'); px(-5, y + 1, 3, 9, '#94805c'); px(-4, y + 9, 8, 2, CLOTH);
+  px(0, y + 3, 2, 3, '#1a1014'); px(3, y + 3, 2, 3, '#1a1014'); px(5, y + 5, 4, 2, '#a83232'); px(1, y + 7, 4, 1, '#1a1014'); for (const [i, j] of [[-9, 2], [-8, 5], [-10, 7]] as const) px(i, y + j, 4, 1, STRAW_L);
+}
 /** A 修炼场 post (kind 'post'): size from its settings; lying down once its HP ran out. */
 export function drawPost(e: Mon, sx: number, sy: number): void {
   if (e.post!.straw) { drawStraw(e, sx, sy); return; } // a 草人 (BACKLOG 283)
@@ -46,7 +51,7 @@ export function drawPost(e: Mon, sx: number, sy: number): void {
     if (pose.out) arm(-H + 10, pose.ext, pose.tilt, 3); else { px(-11, -H + 9, 22, 3, WOOD); px(-11, -H + 9, 22, 1, WOOD_L); }
     px(-5, -H + 6, 10, 20, STRAW); px(-5, -H + 6, 2, 20, STRAW_L); px(3, -H + 6, 2, 20, STRAW_D);
     for (let i = 0; i < 4; i++) px(-5, -H + 9 + i * 5, 10, 1, STRAW_D);
-    px(-5, -H + 15, 10, 3, CLOTH); px(4, -H + 16, 3, 5, CLOTH);
+    px(-5, -H + 15, 10, 3, CLOTH); px(4, -H + 16, 3, 5, CLOTH); if (P.face) sackHead(-H - 3);
   } else if (P.size === 'elite') {
     px(-5, -H, 10, H, WOOD); px(-5, -H, 2, H, WOOD_L); px(3, -H, 2, H, WOOD_D);
     if (pose.out) { arm(-H + 12, pose.ext, pose.tilt, 4); arm(-H + 22, pose.ext * 0.8, pose.tilt, 3); }
