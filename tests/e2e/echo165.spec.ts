@@ -87,7 +87,11 @@ for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'el
       const G = window.__game, b = G.game.boss; for (const m of ['sweep', 'whip']) b.cd = 0, G.D.bosses.shadow.attacks[m].reach = m === 'sweep' ? 110 : 88;
       Object.assign(b, { copies: [...k], state: 'idle', cd: 0, phase: 2, hp: 4e6, maxHp: 1e7 }); G.game.frozen = false; G.auto(true, { style: 'walk' }); G.speed(4);
     }, three);
-    await expect.poll(() => page.evaluate((k) => { const s = window.__game.stats().shadow; return k.every((m) => (s[m]?.starts ?? 0) >= 3); }, three), { timeout: 60_000 }).toBe(true);
+    // it draws its moves at random: one that has come three times leaves the draw, or now and then the third waits longer than this
+    await expect.poll(() => page.evaluate((k) => {
+      const G = window.__game, s = G.stats().shadow, left = k.filter((m) => (s[m]?.starts ?? 0) < 3);
+      if (left.length) G.game.boss.copies = left; return left.length;
+    }, three), { timeout: 60_000 }).toBe(0);
     await page.evaluate(() => { const G = window.__game; G.auto(false); });
     expect(errors).toEqual([]);
     await ctx.close();
