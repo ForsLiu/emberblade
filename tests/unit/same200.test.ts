@@ -1,4 +1,4 @@
-// BACKLOG 200, 243 (SPEC M8 “1.”, M9 “1.”): `npm run balance:same` compares the tables of the swordsman and the gunner with the saved ones (the swordsman's v1.0.0's until 232, the gunner's v1.1.0's).
+// BACKLOG 200, 243, 278 (SPEC M8, M9, M10 “1.”): `npm run balance:same` compares the tables of the swordsman, the gunner and the mage with the saved ones (the swordsman's v1.0.0's until 232, the gunner's v1.1.0's, the mage's v1.2.0's).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, no types
@@ -33,21 +33,22 @@ describe('npm run balance:same', () => {
     expect(Object.values(text).join('\n')).not.toContain('NaN');
   });
 
-  it('has the gunner\'s: the same four, all three schools, no NaN', () => {
-    const DIR = 'tests/fixtures/base-gunner';
+  it.each([['gunner', ['重炮手', '发条师', '双枪客']], ['mage', ['元素师', '召唤师', '奇术师']]])('has the %s\'s: the same four, all three schools, no NaN', (cls, schools) => {
+    const DIR = `tests/fixtures/base-${cls}`;
     expect(fs.readdirSync(DIR).sort()).toEqual(FILES.map((f) => `${f}.txt`));
     for (const f of FILES) {
       const text = fs.readFileSync(`${DIR}/${f}.txt`, 'utf8');
-      for (const b of ['重炮手', '发条师', '双枪客']) expect(text, `${f} ${b}`).toContain(b);
+      for (const b of schools) expect(text, `${f} ${b}`).toContain(b);
       expect(text, f).not.toContain('NaN');
     }
   });
 
-  it('compares both classes, or the one asked for; what it does not know it says, and saves nothing', () => {
-    expect(SAME).toEqual(['swordsman', 'gunner']);
+  it('compares every class, or the one asked for; what it does not know it says, and saves nothing', () => {
+    expect(SAME).toEqual(['swordsman', 'gunner', 'mage']);
     expect(sameArgs([])).toEqual({ classes: SAME, save: false, wrong: '' });
     expect(sameArgs(['--cls', 'gunner'])).toEqual({ classes: ['gunner'], save: false, wrong: '' });
     expect(sameArgs(['--save', '--cls=swordsman'])).toEqual({ classes: ['swordsman'], save: true, wrong: '' });
-    for (const bad of [['--cls'], ['--cls', 'mage', '--save'], ['gunner', '--save'], ['--cls', '--save']]) expect(sameArgs(bad), bad.join(' ')).toMatchObject({ classes: [], save: false, wrong: expect.stringMatching(/./) });
+    expect(sameArgs(['--cls', 'mage'])).toEqual({ classes: ['mage'], save: false, wrong: '' });
+    for (const bad of [['--cls'], ['--cls', 'assassin', '--save'], ['gunner', '--save'], ['--cls', '--save']]) expect(sameArgs(bad), bad.join(' ')).toMatchObject({ classes: [], save: false, wrong: expect.stringMatching(/./) });
   });
 });

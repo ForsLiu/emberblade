@@ -24,9 +24,9 @@ export function firstDiffs(was, now) {
 }
 
 /** The classes that have saved tables. */
-export const SAME = ['swordsman', 'gunner'];
+export const SAME = ['swordsman', 'gunner', 'mage'];
 
-/** What to compare: both classes, or the one of `--cls gunner` (`--cls=gunner`); `--save` writes. `wrong` says what is not understood: a slip must not save anything. */
+/** What to compare: every class, or the one of `--cls gunner` (`--cls=gunner`); `--save` writes. `wrong` says what is not understood: a slip must not save anything. */
 export function sameArgs(args) {
   let classes = SAME, save = false;
   for (let i = 0; i < args.length; i++) {
