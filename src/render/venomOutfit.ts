@@ -11,10 +11,10 @@ import { pose } from './swordCards';
 
 /** 毒黄绿, 药紫 (docs/ART.md 颜色). */
 export const TOXIN = '#b6e04a', VIOLET = '#c08ae0';
-const TOXIN_DK = '#6f9430', GLASS = '#383b3a';
+const TOXIN_DK = '#6f9430', GLASS = INK_LINE;
 /** Faded cloth grey. */
 const RAG: Ramp = ['#8b8a80', '#5f6058', '#383b3a'];
-export const VENOM_DRESS: Dress = { coat: RAG, sleeve: RAG, legs: [RAG[1], RAG[2], '#232a4a'], trim: LEATHER[0] };
+export const VENOM_DRESS: Dress = { coat: RAG, sleeve: RAG, legs: [RAG[1], RAG[2], RAG[2]], trim: LEATHER[0] };
 
 /** One 匕首 along +x, as knifeOutfit.ts dagger: its blade bent like a tooth, 毒黄绿 along the hollow, a drop on the point. */
 export function fangBlade(): void {

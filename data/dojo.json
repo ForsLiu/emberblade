@@ -3,7 +3,7 @@
   "weak": [0, 42],
   "walk": 60, "hp": 1000,
   "foes": { "at": 160, "max": 6, "gap": 40, "margin": [60, 100] },
-  "bot": { "near": 30, "stand": 24, "depth": 3, "repress": 0.25 },
+  "bot": { "near": 30, "stand": 24, "depth": 3, "repress": 0.25, "kite": 150 },
   "seq": {
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,guillotine,drain,rise,meteor,spin,arc",
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
@@ -17,7 +17,7 @@
     "raven": "knifeFan,atk,atk,atk,sweep,atk,atk,atk,hookChain,atk,atk,atk,slipBehind,atk,atk,atk,jabs,imprint,atk,atk,atk,smoke,roll",
     "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,fang,atk,atk,atk,sand,jabs,atk,atk,atk,smoke,atk,atk,atk,detonate"
   },
-  "seqKite": { "venom": "atk,atk,atk,atk,atk,atk,wait:7" },
+  "seqKite": { "venom": "kite" },
   "seqStill": { "clock": "bees,ironGuard,turret,windup,rally,atk,atk,atk,fanfire,overload,turret,windup,rally,atk,atk,atk,kick,scatter,bees,turret,windup,rally,grenade,atk,atk,atk" },
   "seqLv": 30,
   "seqAwake": {

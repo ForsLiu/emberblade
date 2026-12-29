@@ -10,8 +10,8 @@ import { startRun } from '../../src/logic/dojoRun';
 import { fixSave } from '../../src/logic/gear';
 import { go, makeMon } from '../../src/logic/combat';
 import { afflict } from '../../src/logic/afflict';
-import { inp, press } from '../../src/logic/input';
-import { beltNow, stickIn } from '../../src/logic/knives';
+import { inp } from '../../src/logic/input';
+import { stickIn } from '../../src/logic/knives';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { coat, layersOn } from '../../src/logic/venom';
@@ -28,8 +28,8 @@ function fight(style: 'walk' | 'fast', boss: boolean, seed: number): ReturnType<
   setBot(true, style); for (let i = 0; i < 60 * 40; i++) tick(STEP); setBot(false); return runStats();
 }
 /** 60 s of `seq` at the 修炼场 before a boss-size post. */
-function dojo(seq: string[], each?: () => void): ReturnType<typeof runStats> {
-  Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('venom'); let done = false; fixSeed(1); startRun({ seq, seconds: 60, post: 'boss' }, () => { done = true; }); for (let i = 0; i < 36000 && !done; i++) { each?.(); tick(STEP); } return runStats();
+function dojo(seq: string[]): ReturnType<typeof runStats> {
+  Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('venom'); let done = false; fixSeed(1); startRun({ seq, seconds: 60, post: 'boss' }, () => { done = true; }); for (let i = 0; i < 36000 && !done; i++) tick(STEP); return runStats();
 }
 describe('毒牙 played by the bots', () => {
   it.each(['walk', 'fast'] as const)('%s: sand and poison on, then the snap, with all he can put on in the first chapter', (style) => {
@@ -40,10 +40,7 @@ describe('毒牙 played by the bots', () => {
   it('his sequence: his skills on the bar by 整理, each step\'s row; thrown and then only round and round (`seqKite`): the first count of it', () => {
     const seq = DEFAULT_DATA.dojo.seq.venom.split(','), s = dojo(seq); expect(barNow()).toEqual(tidyLayout()); for (const k of ['sweep', 'smoke', 'knifeFan', 'jabs', 'fang', 'sand', 'detonate'] as const) expect(save.bar).toContain(k);
     for (const k of seq.filter((q) => isSkillKey(q))) expect(s.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(s.moves.coat.dmg).toBeGreaterThan(0); expect(s.branch.detonates).toBeGreaterThan(3); endDojo();
-    // round and round it, 150 px off: every 飞刀 as soon as it is back on the belt
-    Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('venom'); fixSeed(1); startRun({ seq: ['wait:60'], seconds: 60, post: 'boss' }); const p = posts()[0]; let was = 0;
-    for (let i = 0; i < 3600; i++) { const h = W.hero!; if (['idle', 'walk', 'run'].includes(h.state)) { h.x = p.x - 150; h.y = p.y; h.face = 1; if (beltNow()!.left && i - was > 6) { was = i; press('atk'); } } tick(STEP); }
-    const kite = runStats(); expect(kite.branch.thrown).toBeGreaterThan(30); console.log(`[288] seq ${(s.dmgDealt / 60).toFixed(1)}/s, thrown and round and round ${(kite.dmgDealt / 60).toFixed(1)}/s = ${(kite.dmgDealt / s.dmgDealt).toFixed(2)}`); expect(kite.dmgDealt / s.dmgDealt).toBeLessThanOrEqual(0.5); // (the line, 0.45, is BACKLOG 293's: three of his skills are still to come)
+    const kite = dojo(DEFAULT_DATA.dojo.seqKite.venom.split(',')); expect(kite.moves.atk1.dmg + kite.moves.atk2.dmg + kite.moves.atk3.dmg).toBeGreaterThan(0); expect(kite.branch.pulled).toBe(0); expect(kite.branch.thrown).toBeGreaterThan(30); console.log(`[288] seq ${(s.dmgDealt / 60).toFixed(1)}/s, thrown and round and round ${(kite.dmgDealt / 60).toFixed(1)}/s = ${(kite.dmgDealt / s.dmgDealt).toFixed(2)}`); expect(kite.dmgDealt / s.dmgDealt).toBeLessThanOrEqual(0.5); // (the line, 0.45, is BACKLOG 293's: three of his skills are still to come)
   });
 });
 it('fifty enemies, fifty layers and six 飞刀 in each, all of them ticking: a step within 4 ms', () => {

@@ -8,6 +8,7 @@ import { rideBot } from './mageBot';
 import { shellReady } from './cannonGear';
 import { dancePick } from './pistolGear';
 import { game, W } from './state';
+import { beltNow } from './knives';
 import { mpCost } from './blood';
 import { inp, press, type Action } from './input';
 import { knows } from './absorb';
@@ -36,7 +37,8 @@ import { awakeNow, awakeOn } from './awake';
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel; `ammo:glue` (BACKLOG 209): 换弹, that kind. */
 /** `wind` (BACKLOG 138, `seqBreak`): wait until the nearest post is in a wind-up that can be interrupted, then go on. */
-export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${PickId}`;
+/** `kite` (BACKLOG 288, `seqKite`): a 刺客 stays `bot.kite` px off, throws whatever is on the belt and never goes in. */
+export type SeqStep = 'atk' | 'kite' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${PickId}`;
 /** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138), `gap` px apart (default the row's); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean }
 
@@ -56,7 +58,7 @@ export function parseStep(s: string): SeqStep {
   if (c && (isCharge(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star)) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
-  if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
+  if (s === 'atk' || s === 'kite' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
 
@@ -93,6 +95,11 @@ function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { 
 /** 引星 for so long (巡夜者 5 件 on a 魔法师, BACKLOG 256); without the set it is a tap whatever is asked. */
 function aimed(a: Action, hold: number): void { const H = hold > 0 ? hoardOf(a) : null; if (H) aimHoard(Math.min(1, hold / H.full)); }
 
+/** Off to its distance and into its row, then a 飞刀 whenever there is one. */
+function kite(r: Runner, h: Hero, p: Mon, dir: number): void {
+  const d = Math.abs(p.x - h.x), off = B().kite, dy = p.y - h.y; if (Math.abs(d - off) > (h.face === dir ? 30 : 12) /* (turning round takes him a step back) */ || Math.abs(dy) > B().depth) { inp.ax = Math.abs(d - off) > 6 ? (d < off ? -dir : dir) : 0; inp.ay = sign(dy); return; }
+  if (h.face !== dir) inp.ax = dir; else if (beltNow()?.left) pressNow(r, h, 'atk', 0);
+}
 /** One step of the bot (updateDojo calls it before the hero moves). */
 export function runStep(dt: number): void {
   const r = run, h = W.hero; if (!r || !h) return;
@@ -143,6 +150,7 @@ export function runStep(dt: number): void {
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
+  if (s === 'kite') { kite(r, h, p, dir); return; }
   r.want = null; const ws = /^(.+):([a-z]+)$/.exec(s); if (ws) { s = ws[1] as SeqStep; r.want = ws[2] as PickId; }
   if (r.want && r.want === pickNow()) { next(r); return; } // already in hand
   const slot = W.D.skillbar.labels.indexOf(s), sid = slot >= 0 ? slotSkill(slot) : s;

@@ -58,7 +58,7 @@ export const leftIn = (m: Mon): number[] => S.out.filter((o) => o.on === m).map(
 /** Fallen, gone, or stopped to speak: what stuck in them is back at once. */
 const lets = (m: Mon): boolean => !!m.dead || !!m.remove || m.state === 'pause';
 export function knifeTick(dt: number): void {
-  const every = seepEvery(); if (S.out.length) { for (const o of S.out) { o.left -= dt; if (every && o.on && !o.arrow && !lets(o.on) && (o.seep = (o.seep ?? 0) + dt) >= every - 1e-9) { o.seep -= every; coat(o.on, 1, COAT); } } S.out = S.out.filter((o) => o.left > 0 && !(o.on && lets(o.on))); }
+  const every = seepEvery(), seeps = new Map<Mon, number>(); if (S.out.length) { for (const o of S.out) { o.left -= dt; if (every && o.on && !o.arrow && !lets(o.on) && (o.seep = (o.seep ?? 0) + dt) >= every - 1e-9) { o.seep -= every; seeps.set(o.on, (seeps.get(o.on) ?? 0) + 1); } } for (const [m, n] of seeps) coat(m, n, COAT); S.out = S.out.filter((o) => o.left > 0 && !(o.on && lets(o.on))); }
   const r = S.ring; if (r.left > 0 && (r.t -= dt) <= 0) { sfx('pull', { step: r.n++ }); r.left--; r.t = RING; }
 }
 
