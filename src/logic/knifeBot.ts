@@ -17,6 +17,7 @@ import { breakable } from './combat';
 import { firstOff, snapReach, sortsOn } from './venom';
 import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
+import { rollsOf } from './knifeSets';
 import { armed, trapsNow } from './traps';
 import { preyNow } from './hunt';
 import { crowdSpot } from './arcane';
@@ -75,6 +76,7 @@ function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
+  const O = rollsOf('smoke'); if (O && ready(h, 'smoke') && foes().some((e) => { const d = (e.x - h.x) * h.face; return d >= -O.bot.near && d <= O.step * (O.n - 1) + O.bot.near && Math.abs(e.y - h.y) <= O.bot.line; })) return 'smoke'; // 黄铜 5 件 (BACKLOG 291): three blows now
   const way = shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate';
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
   if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob')) return 'jabs'; // full of 飞刀: all out at the last

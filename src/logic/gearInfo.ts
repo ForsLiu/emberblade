@@ -26,9 +26,9 @@ const n = (v: unknown): number => (typeof v === 'number' ? v : 0);
 export function setVars(id: string, c: number): Vars {
   const b = obj(setSpec(id)?.bonus[String(c) as '2']);
   switch (`${id}.${c}`) {
-    case 'nightwatch.3': return { 百分比: pct(n(b.waveRange ?? b.blast) - 1) }; // (`blast`, `range`, `bomblets`: a 枪手's, BACKLOG 211)
-    case 'nightwatch.5': return b.bomblets ? { 个数: n(obj(b.bomblets).n), 倍数: n(obj(b.bomblets).shot), 秒: n(obj(b.bomblets).cdCut) } : {};
-    case 'ash.3': return { 百分比: pct(n(b.box ?? b.range) - 1) };
+    case 'nightwatch.3': return { 百分比: pct(n(b.waveRange ?? b.blast ?? b.range) - 1) }; // (`blast`, `range`, `bomblets`: a 枪手's, BACKLOG 211)
+    case 'nightwatch.5': return b.bomblets ? { 个数: n(obj(b.bomblets).n), 倍数: n(obj(b.bomblets).shot), 秒: n(obj(b.bomblets).cdCut) } : b.plant ? { 秒: n(obj(b.plant).time) } : {}; // (`plant`: a 刺客's, BACKLOG 291)
+    case 'ash.3': return b.reach ? {} : { 百分比: pct(n(b.box ?? b.range) - 1) };
     case 'brass.3': return b.dist ? { 百分比: pct(n(b.dist) - 1) } : {}; // a 魔法师's (BACKLOG 256)
     case 'bloodOath.2': return { 秒: n(b.cd) };
     case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((frenzyOf(W.D.skills.frenzy)?.time ?? 0) * n(st.life)) }; } // one layer at 信仰 now (frenzy.layerTime)

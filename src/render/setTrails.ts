@@ -4,6 +4,7 @@
 import { game, W } from '../logic/state';
 import { finishOf, ringsNow, setFxOf } from '../logic/setMoves';
 import type { MageMove } from '../logic/mageSets';
+import type { KnifeMove } from '../logic/knifeSets';
 import { g, px } from './gfx';
 import { star4 } from './choice';
 
@@ -22,7 +23,7 @@ export function drawStomps(cam: number): void {
 }
 /** The flecks behind the hero, then (`front`) those before them. */
 export function drawAsh(cam: number, front: boolean): void {
-  const h = W.hero; if (!h || h.dead || h.state !== 'move' || !h.move?.multi || setFxOf(h.move) || (h.move as MageMove).sweep || !finishOf(h.mkey)) return; // (扫光's: render/mageSets.ts)
+  const h = W.hero; if (!h || h.dead || h.state !== 'move' || !h.move?.multi || setFxOf(h.move) || (h.move as MageMove).sweep || (h.move as KnifeMove).round || !finishOf(h.mkey)) return; // (扫光's: render/mageSets.ts, 乱刺's: render/knifeSets.ts)
   const t = game.atime, N = 44, box = h.move.multi.box, rx = box[1] * 0.8, x0 = h.x - cam;
   for (let i = 0; i < N; i++) {
     const a = -t * 9 + i / N * Math.PI * 2, s = Math.sin(a); if (s > 0 !== front) continue;

@@ -7,6 +7,7 @@
 //   boss not at all), then one cut.
 // On a 枪手 (BACKLOG 211): 巡夜者 changes 手雷 (3 件 its radius × `blast`; 5 件 the small ones, logic/grenade.ts), 灰烬 快枪 (3 件 in
 // setForms.ts; 5 件 the same walk and finisher, which goes out in place of the last shot). On a 魔法师 (BACKLOG 256): logic/mageSets.ts, and the same finisher after 扫光.
+// On a 刺客 (BACKLOG 291): logic/knifeSets.ts, and the same finisher after 乱刺.
 // These are the skill itself (改技能本身的): its key, its stats, 剑域's swords, 统领's 亡灵版本, 饮血 and 连斩心得 as usual;
 // 技能范围 grows them. Cooldowns (2 件) go through sets.ts skillCd. Every number comes from data/sets.json.
 import { fxRandom } from './rng';
@@ -26,11 +27,15 @@ import { crumbsOf } from './clockGear';
 import { formMove, formsTick, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
 import { firesTick, mageForm, resetMageSets, type MageMove } from './mageSets';
 import { mage } from './crystal';
+import { knife } from './knives';
+import { callPick, callPress, knifeForm, knifeSetsTick, resetKnifeSets, type KnifeMove } from './knifeSets';
+import { skillSpec } from './branch';
+import { smokeRolls } from './smoke';
 import type { Bomblets, Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
 
 /** A move a set added: which one (a stomp and its ring number, or the finisher). */
-export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' };
+export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' } | /** 甩刀's knives called back (logic/knifeSets.ts) */ { kind: 'call' };
 export type SetMove = MoveSpec & { setFx?: SetFx };
 
 /** 灰烬's ash: ivory and 石墙灰 (docs/ART.md 套装和史诗的特效); mostly ivory, bigger and longer-lived flecks so it reads on the floor (playtest 131). */
@@ -58,7 +63,7 @@ const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx
 const SPREAD = 6;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
-export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); resetMageSets(); }
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); resetMageSets(); resetKnifeSets(); }
 
 /**
  * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
@@ -72,7 +77,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   const bl = b.blast as number | undefined; if (bl && d.lob) d = { ...d, lob: { ...d.lob, r: d.lob.r * bl } }; // 巡夜者 3 件 on a 枪手 (BACKLOG 211)
   if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms), ...(d.fan ? { lockFace: true } : {}) }; // 快枪 backs off shooting ahead (BACKLOG 229)
   if (b.turn && d.hold) d = { ...d, lockFace: false, move: (d.move ?? 0) * ((b.pace as number | undefined) ?? 1) }; // 攻城营 2 件 (BACKLOG 221)
-  if (mage()) d = mageForm(b, d); // BACKLOG 256
+  if (mage()) d = mageForm(b, d); else if (knife()) d = knifeForm(b, d); // BACKLOG 256, 291
   return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
 
@@ -86,7 +91,7 @@ export const stompsLeft = (k: string): number => { const st = stompOf(k); return
 
 /** Skill `k` pressed: a stomp when its window is open (on the ground); the move to start, else null. No mana, no cooldown. */
 export function followPress(h: Hero, k: string): SetMove | null {
-  const st = stompOf(k); if (!st || h.z > 0 || !stompsLeft(k)) return null;
+  const call = callPress(h, k); if (call) return call; const st = stompOf(k); if (!st || h.z > 0 || !stompsLeft(k)) return null;
   const i = N.n++;
   return { dur: st.dur, cancel: st.cancel, armor: st.armor ?? undefined, inv: st.inv, setFx: { kind: 'stomp', i } } as SetMove;
 }
@@ -97,7 +102,8 @@ export const endsInFinish = (h: Hero): boolean => !!h.move && !!finishOf(h.mkey)
 export function afterMove(h: Hero): SetMove | null {
   const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
   const gun = h.move?.fan ? { gun: true as const } : {}; // 快枪's last shot (BACKLOG 211): a blow of the gun
-  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' }, ...(h.move?.fan ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
+  const last = (h.move as KnifeMove | null)?.round ? skillSpec(k!)?.hits?.at(-1) : undefined, own = last ? { pull: last.pull, coat: last.coat, stop: last.stop, shake: last.shake } : {}; // 乱刺's own last stab, which it stands for: it draws the 飞刀 out (BACKLOG 291)
+  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, ...own, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' }, ...(h.move?.fan || last ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
 }
 
 /** Enemies a set move can strike or pull: living, fighting, not invincible (props are struck by the ring as by a slam). */
@@ -122,7 +128,7 @@ export function setMoveStep(h: Hero, t: number): void {
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
   P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
-  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big * ASH_OUT); } else if (mage()) ashRing(h, f.box[1] * big); /* the 剑士's is his sword's own light and the arc of ash round it (render/swordMarks.ts, BACKLOG 240, 273) */ shake(4); sfx('heavy'); }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big * ASH_OUT); } else if (mage() || knife()) ashRing(h, f.box[1] * big); /* the 剑士's is his sword's own light and the arc of ash round it (render/swordMarks.ts, BACKLOG 240, 273) */ shake(4); sfx('heavy'); }
 }
 
 /** The last cut's ash goes this much farther out than it strikes (BACKLOG 273): a size over 旋刃's ring. Looks only. */
@@ -153,7 +159,7 @@ export const inRing = (cx: number, cy: number, r: number, d: number, x: number, 
 
 /** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
 export function setTick(dt: number): void {
-  firesTick(); formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
+  firesTick(); smokeRolls(); knifeSetsTick(dt); formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
   if (N.left > 0) N.left = Math.max(0, N.left - dt);
   const h = W.hero; if (!h) { R.length = 0; return; }
   for (const q of R.slice()) {
@@ -171,6 +177,7 @@ export const ringsNow = (): { x: number; y: number; r: number; depth: number }[]
 
 /** The bots (SPEC M5 11.): with 巡夜者 5 件, after the landing they press the key again `bot.presses` times. */
 export function stompPick(h: Hero): string | null {
+  const call = callPick(h); if (call) return call; // 巡夜者 5 件 on a 刺客 (BACKLOG 291)
   const k = N.k, st = stompOf(k); if (!st || h.z > 0 || !stompsLeft(k)) return null;
   return N.n < st.bot.presses ? k : null;
 }

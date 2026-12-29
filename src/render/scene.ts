@@ -111,7 +111,7 @@ import { drawShow, showOn, showPicture } from './endingShow';
 import { spotOf } from '../logic/choice';
 import { hangs } from '../logic/still';
 import { drawSetFloor, drawSetForms } from './setForms';
-import { drawMageSetFloor, drawMageSets } from './mageSets';
+import { drawMageSetFloor, drawMageSets } from './mageSets'; import { drawKnifeSetFloor, drawKnifeSets } from './knifeSets';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
 import { drawDrinkerRing } from './bloodGear';
 
@@ -214,7 +214,7 @@ function drawFloorFx(cam: number): void {
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
   // 巡夜者 5 件's stomp rings (BACKLOG 131), 灰烬 5 件's ash (183)
   drawStomps(cam); drawAsh(cam, false);
-  drawMageSetFloor(cam); drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
+  drawMageSetFloor(cam); if (knife()) drawKnifeSetFloor(cam); drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam); else if (p.k === 'star') drawStarMark(p, cam); else if (p.k === 'pit') drawPit(p, cam); else if (p.k === 'ball') drawScorch(p, cam); else if (p.k === 'rain') drawRainFloor(p, cam);
@@ -333,7 +333,7 @@ export function render(): void {
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && (stares(e) || loses(e))) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
-  drawMageSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
+  drawMageSets(cam); if (knife()) drawKnifeSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   const hole = (p: Part): boolean => p.t === 'gash' && !!(p.hole || p.bell); // 冷枪's and 哑钟's over the light of the blow (BACKLOG 212, 257)

@@ -44,7 +44,7 @@ export function formMove(key: string, d: MoveSpec): MoveSpec {
   const f = b.fan as Fan | undefined; if (f?.speed && d.hits?.length) d = { ...d, hits: undefined, shots: ballsOf(f, d.hits[0], dp) };
   if (rc && d.hits) d = { ...d, hits: d.hits.map((h) => ({ ...h, box: [h.box[0], h.box[1] * rc, h.box[2], h.box[3], h.box[4]] as Box })) };
   if (p && d.hits?.length) {
-    const h0 = d.hits[0], k = rangeK(key), box: Box = [p.at / k - p.w / 2, p.at / k + p.w / 2, p.depth, 0, p.top];
+    const h0 = d.hits[0], k = rangeK(key), box: Box = [p.at / k - p.w / 2 - (p.back ?? 0), p.at / k + p.w / 2, p.depth, 0, p.top];
     d = { ...d, lunge: undefined, hits: [{ t: p.rise, box, mult: p.mult, knock: h0.knock, lift: p.lift, stun: p.stun, stop: h0.stop, heavy: p.heavy }], pil: true } as PillarMove;
   }
   return d;

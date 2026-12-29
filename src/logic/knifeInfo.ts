@@ -5,9 +5,15 @@ import { faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { takesPassives } from './branch';
 import { coatPer, coatTicks } from './venom';
+import { plantOf, rollsOf } from './knifeSets';
+import { skillBonus } from './sets';
 import type { BranchId, MoveSpec } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
+/** The blows of skill `k` (`own`) as the 通用防具套 make them (BACKLOG 291): 甩刀's knives on their way back too; 乱刺 without its last stab, the finisher stands for it; 烟雾弹 three times. */
+export function setBlows<P extends [string, number, number]>(k: string, own: P[]): (P | ['knife' | 'smoke', number, number])[] {
+  const P = plantOf(k), O = rollsOf(k), R = skillBonus(k).round; if (O) return [['smoke', O.mult, O.n]]; return [...own.filter(([p]) => !(R && p === 'lastJab')), ...(P ? [['knife', P.hit.mult, 1] as ['knife', number, number]] : [])];
+}
 /** 烟雾弹, 甩刀, 影步, 锁链钩, 撒沙, 捕兽夹, 箭雨: what else they do. */
 export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
   const T = TXT.tip, stick = s.hits?.find((h) => h.stick)?.stick;

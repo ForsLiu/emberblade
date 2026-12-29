@@ -25,6 +25,7 @@ const LINES: Record<string, RegExp[]> = {
   seat: [/^Object\.assign\(e, \{ x: p\.x \+ W\.D\.props\.host/], // 鲍尔 sat down
   back: [/^if \(inp\.ax\) \{ if \(inp\.ax === began\.ax\) owed = .* h\.face = Math\.sign\(m\.x - h\.x\);$/, /^export function facePast\(h: Hero\)/], // he himself, turned to whom he has gone past (BACKLOG 282, 287)
   knives: [/^if \(u >= 1\) \{ if \(Math\.abs\(m\.x - e\.x\) > 1\) e\.face = /], // he himself, down from 坠刺
+  knifeSets: [/^e\.vx = 0; e\.vy = 0; e\.x = Math\.min\(roomX\(O\.x0 .*e\.face = Math\.sign\(O\.x - e\.x\);$/], // he himself, going round somebody (BACKLOG 291)
   ammo: [/^Object\.assign\(p, \{ back: true/], // a bullet on its way back
 };
 /** Where the files of enemies may ask for the hero himself: whom a blow lands on, is there one at all, what he himself does. How each such line begins; any other must ask aimOf. */

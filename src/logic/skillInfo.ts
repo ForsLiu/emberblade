@@ -20,7 +20,7 @@ import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
-import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLine } from './knifeInfo';
+import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLine, setBlows } from './knifeInfo';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -217,7 +217,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
   const made = mine && data.cls === 'mage' ? (skillBonus(k) as { hoard?: Hoard; sweep?: Sweep; trail?: Trail }) : null; // BACKLOG 256
   const own = (made?.hoard ? [] as ReturnType<typeof partsOf> : made?.sweep ? [['ray', made.sweep.mult, made.sweep.hits]] as ReturnType<typeof partsOf> : made?.trail ? [['fireball', made.trail.blast.mult ?? 1, made.trail.n]] as ReturnType<typeof partsOf> : balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
-  const parts: InfoPart[] = [...own, ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, mine && (p === 'bomb' || p === 'lastBomb') ? up - heatUp() : up) })); // 地毯轰炸 burns the heat first: none of its bonus (BACKLOG 218)
+  const parts: InfoPart[] = [...(mine && data.cls === 'assassin' ? setBlows(k, own) : own), ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, mine && (p === 'bomb' || p === 'lastBomb') ? up - heatUp() : up) })); // 地毯轰炸 burns the heat first: none of its bonus (BACKLOG 218)
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
     push(fill(p.n > 1 ? T.many : T.one, v));
