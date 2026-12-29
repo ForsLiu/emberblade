@@ -17,7 +17,7 @@ const n = (p: Pix, cols: readonly string[]): number => { const c = cols.map(pixe
 
 describe('影舞者 drawn (BACKLOG 287)', () => {
   it('violet lining, indigo smoke, the chain on the arm; none of it on a 刺客 of no branch; at most 24 colours', () => {
-    const p = paint(hero()), V = [M.O.RAVEN], MIST = ['#343d6c', '#1f2646']; expect(n(p, V)).toBeGreaterThan(8); expect(n(p, MIST)).toBeGreaterThan(5); expect(n(p, ['#e8551f', '#ff7a3a'])).toBeGreaterThan(12); expect(new Set(p.data.filter((v) => v)).size).toBeLessThanOrEqual(24);
+    const p = paint(hero()), V = [M.O.RAVEN], MIST = ['#343d6c', '#535f96']; expect(n(p, V)).toBeGreaterThan(8); expect(n(p, MIST)).toBeGreaterThan(5); expect(n(p, ['#e8551f', '#ff7a3a'])).toBeGreaterThan(12); expect(new Set(p.data.filter((v) => v)).size).toBeLessThanOrEqual(24);
     M.st.save.branch = null; const q = paint(hero()); expect(n(q, V)).toBe(0); expect(n(q, MIST)).toBeLessThan(n(p, MIST)); expect(q.data.join()).not.toBe(p.data.join());
   });
   it('leaving one and jumping are two cards, each at its own moment of the data', () => {
@@ -28,7 +28,9 @@ describe('影舞者 drawn (BACKLOG 287)', () => {
   it('at rest he stands still, and docs/ART.md has the four frames', async () => {
     const fs = await import('node:fs'), doc = fs.readFileSync('docs/ART.md', 'utf8'), src = fs.readFileSync('src/render/ravenOutfit.ts', 'utf8'); const l = [...src.matchAll(/'(握[^']+)'/g)].map((m) => m[1]); expect(l).toHaveLength(4); for (const c of l) expect(doc, c).toContain(c); expect(new Set(M.O.RAVEN_IDLE.map((k) => `${k.lean} ${k.crouch} ${k.legA}`)).size).toBe(1);
   });
-  it('the 影印 is his outline: about 30 by 6 to 9, the scarf its one colour, gold only inside, a hole at the mark, the shoulder gone', () => {
-    const F = M.O.FLAT_HERO; expect(new Set(F.map((r) => r.length))).toEqual(new Set([32])); expect(F.length).toBeLessThanOrEqual(9); const all = F.join(''); expect([...new Set(all)].sort().join('')).toBe('.RSa'); expect(all.split('S').length).toBeGreaterThan(all.split('R').length * 3); expect(F[4]).toMatch(/S\.\.S/);
+  it('the 影印 is his outline: the scarf its one colour, a gold line all round inside its edge, a hole at the mark, one arm gone; its body lighter than the floors', () => {
+    const F = M.O.FLAT_HERO, H = F.length, W = F[0].length; expect([...new Set(F.join(''))].sort().join('')).toBe('.RSar'); expect([W, H]).toEqual([36, 13]); expect(F[6].slice(13, 19)).toContain('..');
+    for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) if (F[v][u] === 'S') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = F[v + b]?.[u + a] ?? '.'; if (c === '.') expect(u > 12 && u < 19, `${u},${v}: an edge with no gold`).toBe(true); }
+    const half = (l: readonly string[]): number => l.map((r) => r.slice(11, 21)).join('').replace(/\./g, '').length; expect(half(F.slice(0, 5))).toBeLessThan(half(F.slice(8)));
   });
 });
