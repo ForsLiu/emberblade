@@ -38,8 +38,9 @@ export const KNIFE_CARDS: Record<string, Card> = {
   slipBehind: lit([[2, 3, 'stab']], card('0.02 握7,-20 竖1.4 倾1 沉3 腿3/-3 左竖1.8 左握-6,-20', '0.08 握5,-22 竖1.5 沉5 没1 腿2/-2 左竖1.6 左握-5,-22', '0.11 握-5,-21 竖0.1 倾-1 沉4 没0.5 扭-1 腿4/-4 左竖2.4 左握6,-22', '0.14! 刺0 伸14 倾9 沉4 没0 扭1 腿12/-8 左竖2.6 左握-7,-19', '0.20 刺0 伸9 倾6 沉4 扭0.6 腿11/-8 左竖2.6 左握-7,-19'), { heavy: true }),
   // 锁链钩: two rounds at his side, off; then hand over hand, or off his own feet
   hookChain: lit([], card('0.03 握9,-29 竖-0.8 空 倾-2 沉3 扭-0.6 腿5/-6 左竖2.6 左握-6,-19', '0.06 握6,-23 竖0.8 空 倾-3 沉4 扭-0.8 腿5/-7 左竖2.6 左握-6,-19', '0.09 握11,-28 竖-0.8 空 倾-4 沉4 扭-1 腿5/-7 左竖2.6 左握-6,-19', '0.12! 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2.8 左握-9,-20', '0.36 握16,-24 竖0 空 倾7 沉3 扭0.8 腿12/-9 左竖2.8 左握-9,-20')),
-  hookHaul: lit([], card('0.12! 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2 左握-4,-21 左空', '0.17 握5,-20 竖0 空 倾-7 沉6 扭-0.8 腿12/-6 左竖0 左握16,-25 左空', '0.22 握16,-25 竖0 空 倾-6 沉6 扭0.8 腿12/-6 左竖0 左握3,-20 左空', '0.27 握5,-19 竖0 空 倾-9 沉7 扭-0.8 腿12/-7 左竖0 左握16,-24 左空', '0.32 握15,-24 竖0 空 倾-8 沉7 扭0.8 腿12/-7 左竖0 左握2,-19 左空', '0.37 握5,-20 竖0 空 倾-4 沉5 扭0 腿10/-7 左竖0 左握8,-21 左空')),
-  hookSelf: lit([], card('0.12! 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2 左握-4,-21 左空', '0.16 握17,-24 竖0 空 倾14 沉2 扭0.3 腿-6/-12 提8/11 左竖0 左握15,-22 左空', '0.30 握16,-24 竖0 空 倾14 沉2 扭0.3 腿-8/-14 提7/11 左竖0 左握14,-22 左空', '0.37 握12,-22 竖0 空 倾2 沉6 腿11/-7 提0/0 左竖2.6 左握-6,-18 左空')),
+  // (these two by the time since it caught: hookClock)
+  hookHaul: lit([], card('0.001 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2 左握-4,-21 左空', '0.035 握5,-20 竖0 空 倾-7 沉6 扭-0.8 腿12/-6 左竖0 左握16,-25 左空', '0.07 握16,-25 竖0 空 倾-6 沉6 扭0.8 腿12/-6 左竖0 左握3,-20 左空', '0.105 握5,-19 竖0 空 倾-9 沉7 扭-0.8 腿12/-7 左竖0 左握16,-24 左空', '0.14 握15,-24 竖0 空 倾-7 沉7 扭0.6 腿12/-7 左竖0 左握2,-19 左空', '0.18 握6,-20 竖0 空 倾-3 沉5 扭0 腿10/-7 左竖0 左握8,-21 左空')),
+  hookSelf: lit([], card('0.001 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2 左握-4,-21 左空', '0.025 握17,-24 竖0 空 倾14 沉2 扭0.3 腿-6/-12 提8/11 左竖0 左握15,-22 左空', '0.12 握16,-24 竖0 空 倾14 沉2 扭0.3 腿-8/-14 提7/11 左竖0 左握14,-22 左空', '0.15 握12,-22 竖0 空 倾2 沉7 腿12/-7 提0/0 左竖2.6 左握-6,-18 左空')),
   // 蛇吻: the elbow far back and high, the blade up behind him like a snake's head; the whole arm out, hooked up; a flick of the wrist
   fang: lit([], card('0.06 握-14,-28 竖-1.45 倾-3 沉9 扭-1 腿10/-10 左竖2.7 左握7,-15', '0.12! 斜挑0.1 高17 伸14 倾14 沉6 扭1 腿16/-12 左竖2.8 左握-9,-16', '0.17 斜挑-0.6 高18 伸14 倾12 沉4 扭1 腿15/-11 左竖2.8 左握-9,-17', '0.22 握17,-31 竖-1.2 倾4 沉2 扭0.6 腿11/-8 左竖2.7 左握-7,-18', '0.27 握16,-19 竖1.1 倾2 沉3 扭0.4 腿10/-8 左竖2.7 左握-7,-18')),
   sand: lit([], card('0.04 握9,-4 竖1.4 空 倾9 沉12 扭0.3 腿8/-8 左竖2.7 左握-6,-12 左空', '0.08! 竖-0.5 伸14 空 倾5 沉2 扭0.9 腿11/-7 左竖2.7 左握-9,-20 左空', '0.13 竖-1.1 伸13 空 倾1 沉0 扭1 腿9/-7 左竖2.7 左握-9,-21 左空', '0.20 握11,-30 竖-1 空 倾-4 沉2 扭0.3 腿5/-8 左竖2.7 左握-6,-18 左空')),
@@ -67,6 +68,13 @@ export function jabs(d: MoveSpec, Ts: number[]): Run {
 export function knifeCard(h: Hero, k: string): string {
   const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
   if (k === 'air' && diveOver(h) !== null) return 'over'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k;
+}
+/** The hauling itself on its two cards, s, however long the data makes it. */
+const HAUL = 0.14;
+/** Once the hook has caught: the time on that card, 0 as it catches, HAUL as they are there; and how much later than that card's the move's own clock is from then on. Null: it has not. */
+export function hookClock(h: Hero): { t: number; late: number } | null {
+  const H = h.mkey === 'hookChain' ? hookNow(h) : null, drag = h.move?.hook?.drag; if (!H?.m || !drag) return null;
+  const on = h.mt - H.at; return { t: Math.max(0.002, on < drag ? on / drag * HAUL : HAUL + on - drag), late: H.at + drag - HAUL };
 }
 /** Over somebody: the time on that card, by how far over he is. */
 export const overClock = (h: Hero): number | null => { const u = diveOver(h); return u === null ? null : 0.011 + u * 0.24; };

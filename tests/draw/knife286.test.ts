@@ -68,6 +68,18 @@ describe('the 刺客 on his 动作卡 (BACKLOG 286)', () => {
     for (const [k, t] of [['back', 0.16], ['knifeFan', 0.25]] as const) { expect(Math.cos(M.hp.heroPose(doing(k, t)).rot), k).toBeLessThan(-0.8); expect(Math.cos(M.hp.heroPose(doing(k, spec(k).dur)).rot), k).toBeCloseTo(1, 2); }
     const d = spec('slipBehind'); expect(M.hp.heroPose(doing('slipBehind', d.slip!.t)).sink).toBeCloseTo(1, 6); expect(M.hp.heroPose(doing('slipBehind', d.hits![0].t)).sink ?? 0).toBe(0);
   });
+  it('锁链钩 from near or far, or with a longer reach: hauled, his feet are off the floor all the way; hauling, his hands change at least once; at rest by the end', async () => {
+    const H = M.sh, { makeMon } = await import('../../src/logic/combat');
+    for (const kind of ['golem', 'skeleton'] as const) for (const [far, wide] of [[70, 1], [200, 1], [420, 2.5]] as const) {
+      M.st.W.ents = []; const base = spec('hookChain'), d = structuredClone(base); d.hook!.range *= wide; H.resetShade();
+      const h = doing('hookChain', 0, { x: 200, y: 220, move: d, hitDone: new Set() as never, atk: 10 } as never), m = makeMon(kind, 200 + far, 220); Object.assign(m, { hp: 1e6, maxHp: 1e6, state: 'idle', inv: 0 }); M.st.W.hero = h; M.st.W.ents = [m];
+      const on: { lift: number; hand: number; left: number }[] = []; let caught = false;
+      while (h.move && h.mt < h.move.dur) { h.mt += STEP; M.st.game.atime += STEP; H.hookStep(h, h.move, h.mt); const q = H.hookNow(h); if (q?.m) caught = true; const p = M.hp.heroPose(h), late = q?.m ? (h.mt - q.at) / d.hook!.drag : -1; if (late > 0.2 && late < 0.85) on.push({ lift: Math.min(p.liftA!, p.liftB!), hand: p.cut!.grip![0], left: p.cut!.left!.grip![0] }); }
+      const says = `${kind} ${far}`; expect(caught, says).toBe(true); expect(on.length, says).toBeGreaterThan(3);
+      if (H.hookNow(h)!.self) for (const q of on) expect(q.lift, says).toBeGreaterThan(4); else { const ahead = on.map((q) => q.hand > q.left); expect(new Set(ahead).size, says).toBe(2); }
+      expect(H.hookNow(h)!.self, says).toBe(kind === 'golem'); Object.assign(h, { state: 'idle', move: null, mkey: null, st: 0 }); for (let f = 0; f < 8; f++) { M.st.game.atime += STEP; M.hp.heroPose(h); } const end = M.hp.heroPose(h).cut!; expect([!!end.bare, !!end.left!.bare], says).toEqual([false, false]);
+    } M.st.W.ents = []; M.st.W.hero = null;
+  });
   it('goes from one state into the next without a jump', () => {
     const G = M.st.game, h = hero(), pt = (): number[] => { const s = M.A.heldAt(M.hp.heroPose(h), 12)!; return s.hand; };
     const change = (over: Partial<Hero>, tick: (f: number) => Partial<Hero> = () => ({})): number => { let was = pt(), most = 0; Object.assign(h, over); for (let f = 0; f < 8; f++) { G.atime += STEP; Object.assign(h, tick(f)); const now = pt(); most = Math.max(most, Math.hypot(now[0] - was[0], now[1] - was[1])); was = now; } return most; };

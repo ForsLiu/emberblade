@@ -19,7 +19,7 @@ import { ARTS, flurry, wheel, type Run } from './swordArts';
 import { beatsOf } from './swordBeats';
 import type { MageMove } from '../logic/mageSets';
 import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
-import { jabs, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
+import { hookClock, jabs, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
@@ -123,14 +123,15 @@ const lines = new WeakMap<MoveSpec, { id: string; line: Line }>();
 export function lineOf(h: Hero): Line | null {
   const d = h.move, w = heroWeapon(), k = h.state === 'move' && d && h.mkey ? cardOf(h.mkey, d, w, h) : null; if (!d || !k) return null;
   const beats = RUNS[k] ? beatsOf(h) : [], id = `${k} ${beats} ${save.branch} ${w} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)} ${moments(d, k, h.mkey!)} ${isBack(d)} ${d.multi?.box} ${d.slam?.range} ${(d as Partial<SkillSpec>).grab?.ticks}`, had = lines.get(d); if (had?.id === id) return had.line;
-  const line = timeline(d, k, save.branch, w, h.mkey!, beats); lines.set(d, { id, line }); return line;
+  const line = timeline(d, k, save.branch, w, h.mkey!, beats), late = knives() ? hookClock(h)?.late : undefined; if (late !== undefined) { line.cancel = Math.max(d.cancel - late, line.keys[line.keys.length - 1].t); line.dur = Math.max(d.dur - late, line.cancel); }
+  lines.set(d, { id, line }); return line;
 }
 
 /** When this leap came down, by the move's clock. */
 const landings = new WeakMap<Hero, { cast: number; at: number }>();
 /** The time on the card: the move's clock, but in 坠星斩 and 断头台 how far through its leap the hero is, and from the landing on the clock again. */
 export function clockOf(h: Hero, L: Line): number {
-  if (knives()) return overClock(h) ?? h.mt; // over somebody in a 坠刺 (BACKLOG 286)
+  if (knives()) return overClock(h) ?? hookClock(h)?.t ?? h.mt; // over somebody in a 坠刺, the hook has caught (BACKLOG 286)
   if (L.lands === undefined) return h.mt; const hop = h.move!.hop, down = h.move!.plunge;
   if (down) { // 坠地 (BACKLOG 251): straight down until the floor is there; what is left of the move is getting up
     if (!h.slammed) return Math.min(h.mt, L.keys[L.keys.findIndex((q) => q.hit >= 0) - 1].t); let l = landings.get(h); if (l?.cast !== h.cast || h.mt < l.at) landings.set(h, l = { cast: h.cast, at: h.mt });
