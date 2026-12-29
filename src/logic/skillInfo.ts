@@ -298,9 +298,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
   if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? (s.spirit.kind === 'golem' ? T.golemStays : T.spiritBound) : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
-  if (s.halt) { const H = mine ? haltAs(s.halt) : s.halt; push(fill(T.haltBook, { 秒: num(H.book), 百分比: num((H.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); push(T.haltWorn); } // 时停 (BACKLOG 254)
+  if (s.halt) { const H = mine ? haltAs(s.halt) : s.halt; push(fill(T.haltBook, { 秒: num(H.book), 百分比: num((H.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); push(fill(T.haltWorn, { 秒: num(H.again.reset), 百分比: num(H.again.k * 100) })); } // 时停 (BACKLOG 254)
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
-  if (s.drift) { push(T.driftFoes); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); push(fill(T.driftWorn, { 秒: num(s.drift.fade.after) })); }
+  if (s.drift) { const F = s.drift.fade; push(T.driftFoes); push(fill(T.driftWorn, { 秒: num(F.after), 到: num(F.by), 百分比: num((1 - F.to) * 100) })); push(fill(T.driftFresh, { 秒: num(F.reset) })); push(fill(T.driftCd, { 倍数: num(s.drift.cd) })); push(fill(T.driftPast, { 秒: num(s.drift.past) })); }
   if (s.chord) { push(T.chordHeavy); push(fill(T.chordMore, { 百分比: num(s.chord.more * 100) })); push(T.chordSlack); push(fill(T.chordAgain, { 倍数: num(s.chord.again) })); if (!(mine && netNow())) push(fill(T.chordBack, { 秒: num(s.chord.off) })); /* 共鸣核心 (BACKLOG 263): at once */ push(T.tradeNone); } // BACKLOG 260
   if (s.trade) { push(T.tradeSafe); push(T.tradeTaut); push(T.tradeGolem); push(T.tradeNone); }
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;

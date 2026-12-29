@@ -71,5 +71,5 @@ it('终焉时刻 stops everybody as long as ever, a boss too, and counts neither
 
 it('the skills say so, with the seconds of the fight', () => {
   const t = (k: 'halt' | 'drift'): string[] => skillInfo(k, 'chrono')!.lines.map((l) => l.text);
-  expect(t('halt')).toContain('刚停过的敌人，再停的时间短一截。'); expect(t('drift')).toContain(`待在圈里 ${D.fade.after} 秒以后，敌人慢得越来越少。`);
+  expect(t('halt')).toContain(`放开不到 ${H.again.reset} 秒又停住，只停上次的 ${H.again.k * 100}%。`); expect(t('drift')).toEqual(expect.arrayContaining([`敌人待满 ${D.fade.after} 秒，慢得越来越少，到 ${D.fade.by} 秒只慢 20%。`, `敌人出圈 ${D.fade.reset} 秒，从头算。`]));
 });
