@@ -35,7 +35,7 @@ describe('the 刺客 on his 动作卡 (BACKLOG 286)', () => {
   });
   it('every card is in docs/ART.md word for word', async () => {
     const fs = await import('node:fs'), doc = fs.readFileSync('docs/ART.md', 'utf8'), src = fs.readFileSync('src/render/knifeCards.ts', 'utf8'); let c = 0;
-    for (const [, line] of src.matchAll(/'((?:\d|握|竖)[^']+)'/g)) { if (line === '握-1,-18 竖0.2') continue; /* put together in 乱刺 */ c++; expect(doc.includes(`\`${line.replace('!', '')}\``), line).toBe(true); } expect(c).toBeGreaterThan(100);
+    for (const [, line] of src.matchAll(/'((?:\d|握|竖)[^']+)'/g)) { if (line === '握8,-15 竖0.2') continue; /* put together in 乱刺 */ c++; expect(doc.includes(`\`${line.replace('!', '')}\``), line).toBe(true); } expect(c).toBeGreaterThan(100);
   });
   it('strikes and throws at the moments of the data, a faster one too', () => {
     const at = (d: MoveSpec): number[] => d.multi ? [] : d.hits ? d.hits.map((q) => q.t) : [(d.knives?.[0] ?? d.smoke ?? d.hook ?? d.trap ?? d.rainOf)!.t];
@@ -46,13 +46,13 @@ describe('the 刺客 on his 动作卡 (BACKLOG 286)', () => {
     const way = (k: string): string => { const K = M.K.KNIFE_CARDS[k].keys, i = K.findIndex((q) => q.hit), a = K[i].key, l = a.left!; return `${!!a.stab} ${a.k} ${Math.abs(a.u) < 0.6} ${l.k} ${l.th} ${Math.abs(l.u) < 0.6} ${!!l.bare}`; };
     for (const l of [NEAR, FAR]) expect(new Set(l.map(way)).size).toBe(3);
   });
-  it('the light reaches the front edge of what it strikes, and 反撩 goes over half of it', () => {
+  it('the light reaches the front edge of what it strikes; 反撩 is only an edge, nothing by the hand or in the floor', () => {
     const { W, H, OX, OY } = M.T;
     for (const k of [...NEAR, 'dash', 'slipBehind']) {
       const h = doing(k, 0), d = spec(k), L = M.P.lineOf(h)!, box = d.hits![0].box as Box, on = new Set<number>(); let front = 0; expect(L.strokes.length, k).toBeGreaterThan(0);
       for (let t = d.hits![0].t - 0.04; t < d.cancel; t += STEP) { h.mt = t; M.st.game.atime += STEP; const c = M.T.trailNow(h)!.cells; for (let i = 0; i < W * H; i++) if (c[i]) { on.add(i); front = Math.max(front, i % W - OX + 1); } }
       expect(front, k).toBeGreaterThanOrEqual(box[1] - 2); expect(front, k).toBeLessThanOrEqual(box[1] + 8);
-      if (k === 'atk2') { let q = 0, all = 0; for (let x = 0; x < box[1]; x++) for (let z = 0; z < box[4]; z++) { all++; if (on.has((OY - z - 1) * W + x + OX)) q++; } expect(q / all).toBeGreaterThanOrEqual(0.5); }
+      if (k === 'atk2') for (const i of on) { const x = i % W - OX, y = Math.floor(i / W) - OY; expect(y, 'in the floor').toBeLessThanOrEqual(1); expect(Math.hypot(x, y + 24), 'by the hand').toBeGreaterThan(18); }
       h.mt = d.dur + 0.1; M.st.game.atime += STEP; expect(M.T.trailNow(h)!.cells.some((c) => c > 0), k).toBe(false);
     }
   });

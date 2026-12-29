@@ -76,7 +76,7 @@ function drawBow(h: Hero, cam: number): void {
 // ---- 蛇吻, 撒沙
 /** A bent green light out along his arm, at its end two small tooth marks side by side; drops off the blade in a line. */
 function drawFang(h: Hero, cam: number): void {
-  const H = h.move!.hits![0], u = (h.mt - H.t + 0.04) / 0.2, by = W.ents.filter((m) => m.kind !== 'prop' && !m.remove && Math.abs(m.y - h.y) <= H.box[2] && (m.x - h.x) * h.face > 0).map((m) => Math.abs(m.x - h.x)), r = Math.max(24, Math.min(H.box[1], ...by)); /* as far as whom it has bitten */ if (u < 0 || u > 1) return; const x0 = h.x - cam, y0 = h.y - 17, a = 1 - u * u, col = AIL_COL.poison;
+  const H = h.move!.hits![0], u = (h.mt - H.t + 0.005) / 0.17, by = W.ents.filter((m) => m.kind !== 'prop' && !m.remove && Math.abs(m.y - h.y) <= H.box[2] && (m.x - h.x) * h.face > 0).map((m) => Math.abs(m.x - h.x)), r = Math.max(24, Math.min(H.box[1], ...by)); /* as far as whom it has bitten */ if (u < 0 || u > 1) return; const x0 = h.x - cam, y0 = h.y - 17, a = 1 - u * u, col = AIL_COL.poison;
   for (const [w, c, k] of [[7, '#3c5a1e', 0.7], [4, col, 1], [1.5, '#f0ffc4', 1]] as const) { g.globalAlpha = a * k; g.strokeStyle = c; g.lineWidth = w * (1 - 0.6 * u); g.beginPath(); g.moveTo(x0 + h.face * (10 + 16 * u), y0 + 3); g.quadraticCurveTo(x0 + h.face * r * 0.62, y0 + 11, x0 + h.face * r, y0 - 9); g.stroke(); }
   const fx = Math.round(x0 + h.face * (r + 1)), fy = Math.round(y0 - 13); g.globalAlpha = Math.min(1, a * 1.5); for (const d of [-4, 2]) { px(fx + d - 1, fy - 1, 4, 8, INK); px(fx + d, fy, 2, 4, '#f0ffc4'); px(fx + d, fy + 4, 1, 2, col); }
   for (let i = 0; i < 5; i++) px(x0 + h.face * (14 + i * 9 * (0.6 + u)), y0 - 4 + i * 1.5 + 14 * u * u, 2, 2, col); g.globalAlpha = 1;
@@ -84,12 +84,12 @@ function drawFang(h: Hero, cam: number): void {
 /** The flick of the wrist after it: the poison off the blade in one line. */
 function drawDrops(h: Hero, cam: number): void {
   const u = (h.mt - h.move!.hits![0].t - 0.09) / 0.2; if (u <= 0 || u >= 1) return; g.globalAlpha = 1 - u * u;
-  for (let i = 0; i < 7; i++) { const d = 20 + (6 + i * 5) * (0.4 + u), z = 32 - i * 3 - 22 * u * u; px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z) - 1, i % 3 ? 2 : 3, 3, INK); px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z), 2, 2, AIL_COL.poison); } g.globalAlpha = 1;
+  for (let i = 0; i < 7; i++) { const d = 19 + (4 + i * 5 + hash(i, 13) * 6) * (0.4 + 1.1 * u), z = 34 - i * 2 - hash(i, 17) * 7 - (22 + 16 * hash(i, 19)) * u * u; px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z) - 1, i % 3 ? 2 : 3, 3, INK); px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z), 2, 2, AIL_COL.poison); } g.globalAlpha = 1;
 }
 /** A handful of grass let fall over the trap. */
 function drawGrass(h: Hero, cam: number): void {
-  const u = (h.mt - h.move!.trap!.t - 0.06) / 0.16; if (u <= 0 || u >= 1) return; const x0 = h.x + h.face * h.move!.trap!.ahead - cam;
-  for (let i = 0; i < 9; i++) px(x0 + (hash(i, 5) - 0.5) * 20, h.y - 14 * Math.max(0, 1 - u * (1 + hash(i, 9))) - 2, i % 3 ? 2 : 3, 1, i % 2 ? MOSS : MOSS_DK);
+  const u = (h.mt - h.move!.trap!.t - 0.05) / 0.24; if (u <= 0 || u >= 1) return; const x0 = h.x + h.face * h.move!.trap!.ahead - cam;
+  for (let i = 0; i < 16; i++) { const x = x0 + (hash(i, 5) - 0.5) * 24, y = h.y - 15 * Math.max(0, 1 - u * (1.2 + hash(i, 9))) - 2 + (i % 3); px(x - 1, y - 1, 5, 3, INK); px(x, y, i % 3 ? 3 : 4, 2, i % 3 ? MOSS : MOSS_DK); }
 }
 /** A fan of grains from the floor up into their faces, thinning out. */
 function drawSand(h: Hero, cam: number): void {

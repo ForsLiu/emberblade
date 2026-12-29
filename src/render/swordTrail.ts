@@ -45,7 +45,7 @@ function spoke(k: Key, front: number, L: { r: Reach }, low: number): Spoke {
   if (!front) { const s = swordAt(k, L.r, long, 0, low > 0); return { hand: s.hand, out: s.tip, far: inside(k, L.r), back: aim(k, L.r)[0] < -0.02 }; }
   const [cx, cy] = middle(k), at = Math.atan2(-aim(k, L.r, Math.PI / 2)[0], aim(k, L.r, 0)[0]); // the angle at which this plane reaches furthest forward
   const far = aim(k, L.r, -at)[0], most = Math.max(Math.abs(far), Math.abs(aim(k, L.r, at)[0])), len = (front - cx) / most, a = aim(k, L.r);
-  let y = cy + a[1] * len; const f = low > 0 ? Infinity : floorOf(k, L.r);
+  let y = cy + a[1] * len; const f = low > 0 ? Infinity : save.cls === 'assassin' && k.th !== 0 ? 0 : floorOf(k, L.r);
   if (low > 0 && a[1] > 0) { const deep = Math.hypot(aim(k, L.r, 0)[1], aim(k, L.r, Math.PI / 2)[1]) * len; y = cy + a[1] * len * Math.max(1, (low - cy) / deep); }
   return { hand: handOf(k, L.r), out: [cx + a[0] * len, Math.min(y, f)], far: inside(k, L.r), back: a[0] < -0.02 };
 }
@@ -55,7 +55,7 @@ type Cloth = { rim: number; at: (v: number) => number };
 const outer = (from: number, low: number, top: number) => (v: number): number => low + top * Math.max(0, (v - from) / (1 - from));
 const CLOTHS = {
   plain: { rim: 2.6, at: (v) => 0.12 + 0.62 * v * v }, heavy: { rim: 4, at: (v) => 0.18 + 0.68 * v * v }, great: { rim: 5, at: (v) => 0.28 + 0.6 * v },
-  tachi: { rim: 1.8, at: outer(0.78, 0.21, 0.5) }, dual: { rim: 1.6, at: outer(0.66, 0.11, 0.42) }, light: { rim: 3.6, at: (v) => 0.35 + 0.5 * v },
+  tachi: { rim: 1.8, at: outer(0.78, 0.21, 0.5) }, dual: { rim: 1.6, at: outer(0.66, 0.11, 0.42) }, /** 匕首 (BACKLOG 286): an edge, and next to nothing inside it. */ knife: { rim: 2, at: (v) => (v < 0.58 ? 0 : 0.06 + 0.34 * (v - 0.58) / 0.42) }, light: { rim: 3.6, at: (v) => 0.35 + 0.5 * v },
 } satisfies Record<string, Cloth>;
 /** Over so many px the light comes up from nothing at the hero's own shoulder, where it does not go on behind him. */
 const FEATHER = 12;
@@ -66,7 +66,7 @@ const LEGS = 15;
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
   const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
   // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
-  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : save.cls === 'assassin' ? 'dual' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[save.cls === 'assassin' ? 'knife' : w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
   long = s.left && save.cls !== 'assassin' ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;

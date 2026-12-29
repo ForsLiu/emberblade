@@ -17,7 +17,7 @@ const EDGE = '#e6ebf2', STEEL = IRON[0], STEEL_DK = IRON[2];
 /** One 匕首 along +x, its grip about the origin: a guard, 9 px of blade. */
 export function dagger(): void { px(-2, -1, 4, 2, LEATHER[1]); px(-3, -1, 1, 2, LAMP_EDGE); px(2, -2, 1, 4, LAMP_EDGE); px(3, -1, 7, 2, STEEL); px(3, -1, 8, 1, EDGE); px(3, 0, 6, 1, STEEL_DK); px(11, -1, 1, 1, EDGE); }
 /** The left one knocked out of the hand at `s`, `q` of the way up and back into it. */
-export function tossed(s: Held, q: number): void { g.save(); g.translate(s.hand[0] + 2, s.hand[1] - 4 - 15 * Math.sin(Math.PI * q)); g.rotate(s.angle - q * Math.PI * 4); dagger(); g.restore(); }
+export function tossed(s: Held, q: number): void { g.save(); g.translate(14 + (s.hand[0] - 14) * q, -27 + (s.hand[1] + 27) * q - 18 * Math.sin(Math.PI * q)); g.rotate(s.angle - q * Math.PI * 4); dagger(); g.restore(); }
 
 /** The scarf over the nose, from 4 px left of and 4 px above the head's corner (heroBody.ts HEAD). */
 const MASKED: readonly string[] = [
@@ -49,7 +49,7 @@ export function leathers(x: number, by: number, sway: number, left: number): voi
 }
 export const beltLeft = (own: boolean): number => (own ? beltNow()?.left ?? 6 : 6);
 /** A leather cap on the near shoulder. */
-export function shoulderCap(x: number, by: number): void { x = Math.round(x); tone(x - 2, -29 + by, 6, 3, LEATHER); px(x - 1, -26 + by, 4, 1, LEATHER[1]); px(x, -28 + by, 1, 1, IRON[0]); }
+export function shoulderCap(x: number, by: number): void { x = Math.round(x); tone(x - 2, -27 + by, 5, 3, LEATHER); }
 /** Tucked up, a point out at each end. */
 export function knifeBall(): void {
   for (const [x, y, a] of [[8, 6, 0.5], [-8, -5, 3.5]] as const) { g.save(); g.translate(x, y); g.rotate(a); dagger(); g.restore(); }

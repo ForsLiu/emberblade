@@ -115,7 +115,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
   const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : chrono ? CHRONO_DRESS : wand ? MAGE_DRESS : knives ? KNIFE_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
   const cut = heldAt(p, swordLen(blade === 'saint' ? held(as?.hand) : null)), lit = red || bloodFlare() ? TIP : SCARF[0]; // the sword on its 动作卡 (BACKLOG 238), or null: only the arm turned
-  const off = knives ? (cut && !p.cut?.left?.bare ? leftHeld(p, KNIFE) : null) : blade === 'saint' && cut && held(as?.hand) === 'dual' ? leftHeld(p) : null; // 双刀's 短剑, swung by the other hand (BACKLOG 240)
+  const off = knives ? (cut && (!p.cut?.left?.bare || p.toss) ? leftHeld(p, KNIFE) : null) : blade === 'saint' && cut && held(as?.hand) === 'dual' ? leftHeld(p) : null; // 双刀's 短剑, swung by the other hand (BACKLOG 240)
   if (iron) heatPlate(hero && !as);
   const pull = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), lag = p.whip ? { x: Math.abs(pull.x) + p.whip, y: pull.y } : pull, breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
   const flow = coatFlow(lag.x, lag.y, p);
@@ -147,9 +147,9 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
       turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : undefined, chrono ? ballGlass : undefined); else if (knives) knifeBall(); else ball(look, red > 0); return;
     }
-    if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
+    if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); if (knives) g.translate(8, -9 + 8 * q * q); else g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
-    const inTheHand = (): void => { if (p.cut?.bare) return; if (p.twirl) { g.translate(9, 0); g.rotate(p.twirl); g.translate(-9, 0); } weapon(blade, epic, swing, off ? 'tachi' : as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5); }, left = off && knives ? (): void => { if (p.toss) tossed(off, p.toss); else inHand(off, () => { g.translate(9, 0); dagger(); }); } : null, inFront = !!off && off.hand[0] > x + 6; // the 刺客's other one: behind the chest, but where it is held out ahead (BACKLOG 286)
+    const inTheHand = (): void => { if (p.cut?.bare) return; if (p.twirl) { g.translate(9, 0); g.rotate(p.twirl); g.translate(-9, 0); } weapon(blade, epic, swing, off ? 'tachi' : as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5); }, left = off && knives ? (): void => { if (p.toss) tossed(off, p.toss); else inHand(off, () => { g.translate(9, 0); dagger(); }); } : null, inFront = !!off && (!!p.toss || off.hand[0] > x + 6); // the 刺客's other one: behind the chest, but where it is held out ahead (BACKLOG 286)
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (!left && off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
     if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
@@ -162,7 +162,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     else if (duo) { if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); cape(x, by, sway, flow); } // the short cape over the long scarf, or it is hardly seen
     else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (wand) robe(x, by, p, sway, lag.y, true, hem, cut0); else if (look !== 'saint' && !knives) skirt(x, by, d, sway, true);
     if (cut && wand) { const [u, v] = swap ? cut.hand : emptyHand(p, Math.round(x), by, cut); robeArm(Math.round(x) - 1 - 3 * tw, -26 + by, u, v, true, soft, adept ? GLOVES[swap ? 'near' : 'far'] : undefined, bond ? cordCol() : undefined); } else if (cut) emptyArm(p, Math.round(x), by, d, cut, look === 'rune', look === 'blood' ? lit : null);
-    else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);
+    else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else { farArm(p, Math.round(x), by, d); if (knives && !p.kneel) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 7, -16 + by); g.rotate(1.8); dagger(); g.restore(); pix.cloth = true; } }
     if (left && !inFront) { pix.cloth = false; left(); pix.cloth = true; }
     legs(p, by, d.legs, false); legs(p, by, d.legs, true); if (duo) spurs(p);
     torso(x, by, d, sway, !!p.kneel, as?.scar, !gun && !wand && !knives, tw * 2);
@@ -176,14 +176,14 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (p.back) backHead(hx, hy); else if (iron) cannonHead(hx, hy, EYE); else if (kit) clockHead(hx, hy, EYE); else if (duo) head(hx, hy, EYE); else if (gun) gunHead(hx, hy, EYE); else if (knives) knifeHead(hx, hy, EYE, p.look); else head(hx, hy, red ? BLOOD : EYE);
     if (p.back && look === 'saint') ponytail(hx + 3, hy, lag.x, lag.y, t, lying); scarfKnot(hx, hy, !!p.kneel); if (gun && p.far && p.far[1] < -30) farHand(p, Math.round(x), by); // up at the hat
     if (suited) suitGatling(x, by, h);
-    if (left) { if (inFront) left(); } else if (off && !off.behind) inHand(off, () => offSword(epic));
+    if (left) { if (inFront && !p.toss) left(); } else if (off && !off.behind) inHand(off, () => offSword(epic));
     if (cut) { if (!cut.behind && !free) inHand(cut, inTheHand); pix.cloth = true; if (wand) { const [u, v] = swap ? emptyHand(p, Math.round(x), by, null) : cut.hand; robeArm(armX, armY, u, v, false, soft, adept ? GLOVES[swap ? 'far' : 'near'] : undefined); } else swordArm(cut, armX, armY, d, look === 'blood' ? lit : null, (on) => { pix.cloth = on; }); pix.cloth = false; }
     else arm(sw, () => {
       inTheHand();
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);
       if (look === 'blood') armRunes(lit);
     });
-    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (knives) shoulderCap(armX - 2, by); else if (!duo && !wand && look !== 'saint') pauldron(armX - 3, by + 2); // clear of the chin (BACKLOG 241)
+    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (knives) { shoulderCap(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (left && p.toss) left(); } else if (!duo && !wand && look !== 'saint') pauldron(armX - 3, by + 2); // clear of the chin (BACKLOG 241)
   }, undefined, undefined, hero && !as && wand && crystalNow()?.full ? GLOW : undefined);
 
   g.save(); turn();
