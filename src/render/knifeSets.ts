@@ -5,10 +5,11 @@ import { clamp } from '../logic/util';
 import { homeAt, homingNow, plantedNow, plantOf, roundGhosts, roundNow, type KnifeMove } from '../logic/knifeSets';
 import { ballsNow, clouds } from '../logic/smoke';
 import type { Hero } from '../logic/types';
-import { ell, g, px } from './gfx';
+import { ell, g, px, setTint } from './gfx';
+import { drawHero } from './heroSprite';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', INK = '#0b0d18', GRIP = '#8a6340', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
-const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'], SHADE = '#343d6c', RIM = '#d8ab4a';
+const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'], SHADE = '#4a5590';
 
 /** One standing in the floor at (`x`, `y`), leaning a little back the way it came; nearly gone it blinks. */
 function planted(x: number, y: number, i: number, left: number, age: number): void {
@@ -35,18 +36,18 @@ function round(h: Hero, cam: number): void {
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (a > turn) break; const j = (i * 0.618) % 1, k = 0.92 + 0.22 * j; g.globalAlpha = 0.95 - 0.5 * (turn - a) / (Math.PI * 2); px(x + from * Math.cos(a) * R.rx * k - 1, R.y + Math.sin(a) * (R.ry + 3) * k - 1 - (i * 7) % 4, i % 3 ? 3 : 2, 2, ASH[i % 3]); }
   g.globalAlpha = 1;
 }
-/** A figure of him where he was a moment ago: crouched, deep indigo, a line of dim star gold down its front. */
-function ghosts(cam: number): void {
-  for (const o of roundGhosts()) {
-    const k = 1 - (game.atime - o.at) / 0.5; if (k <= 0) continue; const x = Math.round(o.x - cam), y = Math.round(o.y), f = o.face, r = (u: number, v: number, w: number, l: number, c: string): void => { px(f > 0 ? x + u : x - u - w, y - v, w, l, c); };
-    g.globalAlpha = 0.85 * k; r(-6, 12, 5, 12, SHADE); r(3, 11, 5, 11, SHADE); r(-5, 26, 11, 15, SHADE); r(0, 35, 9, 10, SHADE); r(5, 24, 12, 3, SHADE); r(-13, 31, 9, 3, SHADE); r(8, 34, 1, 8, RIM); r(6, 25, 1, 12, RIM); r(16, 24, 5, 1, RIM);
+/** His own shape where he was a moment ago, of one deep indigo. */
+function ghosts(h: Hero, cam: number): void {
+  const a = g.globalAlpha; for (const o of roundGhosts()) {
+    const k = 1 - (game.atime - o.at) / 0.45; if (k <= 0 || Math.abs(o.x - h.x) + Math.abs(o.y - h.y) < 6) continue;
+    g.globalAlpha = a * 0.75 * k; setTint(SHADE); drawHero({ ...h, face: o.face } as Hero, Math.round(o.x - cam), Math.round(o.y), undefined, undefined, true); setTint(null);
   }
-  g.globalAlpha = 1;
+  g.globalAlpha = a;
 }
 /** Under everybody. */
 export function drawKnifeSetFloor(cam: number): void {
   const h = W.hero; if (!h) return; for (const q of plantedNow()) { const age = game.atime - q.born - q.i * 0.011 - 0.03; if (age >= 0) planted(q.x - cam, q.y, q.i, q.left, age); }
-  if ((h.move as KnifeMove | null)?.round) round(h, cam); if (roundGhosts().length) ghosts(cam);
+  if ((h.move as KnifeMove | null)?.round) round(h, cam); if (roundGhosts().length) ghosts(h, cam);
 }
 /** Each ball on its way, brass, a thread of copper-coloured smoke behind it; the one that is next swells. */
 function balls(cam: number): void {
