@@ -60,7 +60,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
   'knell',
   // BACKLOG 282, docs/ART.md M10 加的音效: a 飞刀 off, stuck, drawn out (one after another, each higher); 快刺 and 反撩, 拧刀; an enemy left staring; 扫腿, 烟雾弹
-  'knife', 'stick', 'pull', 'stab', 'twist', 'huh', 'sweep', 'smoke'] as const;
+  'knife', 'stick', 'pull', 'stab', 'twist', 'huh', 'sweep', 'smoke',
+  // BACKLOG 284: 影步, a breath drawn in and let out; the 锁链钩's links running out
+  'slip', 'chain'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

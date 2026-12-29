@@ -13,7 +13,7 @@ import type { Actor, Hero, Mon } from './types';
 type Turn = GameData['moves']['assassin']['turn'];
 const turn = (): Turn | null => (save.cls === 'assassin' ? W.D.moves.assassin.turn : null);
 /** The moves that go round an enemy; each skill that does adds its own. */
-const ROUND: ReadonlySet<string> = new Set(['roll', 'dash', 'air']);
+const ROUND: ReadonlySet<string> = new Set(['roll', 'dash', 'air', 'slipBehind', 'hookChain']);
 /** In one of them, and not yet at the moment another press could take over. */
 const going = (h: Hero): boolean => h.state === 'move' && !!h.mkey && ROUND.has(h.mkey) && !!h.move && h.mt < h.move.cancel;
 
@@ -39,19 +39,32 @@ export function backStep(h: Hero): void {
     if (!was || was === s) continue;
     began.at.set(e, s);
     if (e.dead || inert(e.kind) || e.state === 'spawn' || e.state === 'seated' || Math.abs(e.y - h.y) > T.row) continue;
-    began.past.add(e); if (e.stare) continue; e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh');
+    wentPast(T, h, e);
   }
+}
+/** He has gone past `e`: it stares, unless it has done so a moment ago. */
+function wentPast(T: Turn, h: Hero, e: Mon): void { began.past.add(e); if (e.stare) return; e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh'); }
+/** 影步 has just set him down at `e`'s back (BACKLOG 284), which a wall may leave no room for: it is its back all the same. */
+export function atItsBack(h: Hero, e: Mon): void {
+  const T = turn(); if (!T) return; const s = -e.face, was = (began.h === h && began.cast === h.cast ? began.at.get(e) : undefined) ?? sides.get(e);
+  sides.set(e, s); began.at.set(e, s); if (was === -s && !e.dead && !inert(e.kind) && e.state !== 'seated') wentPast(T, h, e);
 }
 /** Come out of one with the way he set off still held, he has not turned: for a moment the first 普攻 goes at whom he went past all the same, as long as that way is not let go (playtest 282). */
 let owed: { m: Mon; ax: number; at: number } | null = null;
 /** The way his next 普攻 goes: back at them, else the way held (0: none). */
 export function strikeWay(h: Hero): number {
-  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || h.state === 'run' || !turn())) owed = null;
+  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || !turn())) owed = null;
   return owed && Math.abs(owed.m.x - h.x) > 1 ? Math.sign(owed.m.x - h.x) : inp.ax ? (inp.ax > 0 ? 1 : -1) : 0;
 }
+/** His next blow goes back at whom he went past: not a 突袭 on the way he runs (BACKLOG 284). */
+export const strikesBack = (h: Hero): boolean => { strikeWay(h); return !!owed; };
+/** The way held since he went past them, which is no wish to go that way (乱刺, BACKLOG 284); 0: none. */
+export const heldPast = (): number => owed?.ax ?? 0;
 /** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
 export function lookBack(h: Hero): void {
-  owed = null; if (!turn() || !h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) return;
+  if (!turn() || h.mkey === 'hookChain') { owed = null; return; } // (his eyes are on whom he has hooked)
+  if (!h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) { if (owed && h.mkey && stares(owed.m)) owed.at = game.atime; return; } // one blow after another: as long as it stares (BACKLOG 284)
+  owed = null;
   const m = [...began.past].filter((e) => !e.dead && !e.remove).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!m) return;
   if (inp.ax) { if (inp.ax === began.ax) owed = { m, ax: inp.ax, at: game.atime }; } else if (Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x);
 }

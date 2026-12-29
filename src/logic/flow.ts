@@ -12,7 +12,7 @@ import { resetSaint } from './saint';
 import { moveK } from './afflict';
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
-import { MON_KINDS, ROOM, VW, inert, noData, type MonKind } from './consts';
+import { DOOR_STOP, MON_KINDS, ROOM, VW, inert, noData, type MonKind } from './consts';
 import type { Mon } from './types';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
@@ -357,7 +357,7 @@ export function update(dt: number): void {
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
-  if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
+  if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP);
   updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);

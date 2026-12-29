@@ -647,5 +647,27 @@
     "name": "烟雾弹", "desc": "脚下炸开一团烟，留 {秒} 秒。", "school": "common", "cls": "assassin", "cat": "body", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 9, "dur": 0.34, "cancel": 0.2,
     "smoke": {"t": 0.08, "time": 3, "lose": {"mob": 2, "elite": 1}, "after": 0.6, "blast": {"r": 70, "yScale": 0.35, "top": 60, "mult": 0.8, "knock": 30, "stun": 0.3, "stop": 0.03}}
+  },
+  "knifeFan": {
+    "name": "甩刀", "desc": "翻到半空，往前面甩下一扇飞刀。", "school": "common", "cls": "assassin", "cat": "thrown", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 9, "dur": 0.66, "cancel": 0.5,
+    "hits": [{"t": 0.28, "box": [20, 190, 34, 0, 66], "mult": 2.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.08, "shake": 4, "heavy": true, "stick": 2}], "bot": {"crowd": 2, "from": 26, "to": 180, "line": 26}
+  },
+  "jabs": {
+    "name": "乱刺", "desc": "一口气捅 {次数} 下。", "school": "common", "cls": "assassin", "cat": "dagger", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 1.1, "cancel": 0.96, "aspd": true, "move": 50, "lockFace": true, "backSpeed": 0, "stopNear": 10,
+    "multi": {"from": 0.08, "to": 0.84, "every": 0.08, "box": [0, 46, 14, 0, 66], "mult": 0.38, "knock": 4, "stun": 0.3},
+    "hits": [{"t": 0.94, "box": [0, 46, 14, 0, 66], "mult": 1.3, "knock": 60, "stun": 0.45, "stop": 0.07, "shake": 3, "pull": true}], "bot": {"near": 34, "line": 10, "stuck": 2}
+  },
+  "slipBehind": {
+    "name": "影步", "desc": "从最近那个敌人的背后出来，捅一刀。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.16], "mp": 25, "cd": 5, "dur": 0.36, "cancel": 0.22,
+    "slip": {"t": 0.08, "reach": 220, "depth": 60, "gap": 16, "plain": 110},
+    "hits": [{"t": 0.14, "box": [0, 48, 14, 0, 90], "mult": 1.7, "knock": 10, "stun": 0.45, "stop": 0.07, "heavy": true}], "bot": {"from": 50, "to": 200, "line": 50}
+  },
+  "hookChain": {
+    "name": "锁链钩", "abbr": "钩子", "desc": "甩出铁钩，把小怪拽到面前。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "armor": [0.12, 0.34], "inv": null, "mp": 35, "cd": 8, "dur": 0.52, "cancel": 0.38,
+    "hook": {"t": 0.12, "speed": 900, "range": 210, "depth": 14, "top": 66, "to": 26, "stand": 14, "drag": 0.14, "mult": 1.6, "knock": 10, "stun": 0.5, "stop": 0.07, "heavy": true}, "bot": {"from": 80, "to": 190, "line": 10}
   }
 }

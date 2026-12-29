@@ -217,6 +217,7 @@
     "mage248.spec.ts",
     "back281b.spec.ts",
     "knives282.spec.ts",
-    "knives283.spec.ts"
+    "knives283.spec.ts",
+    "shade284.spec.ts"
   ]
 }
