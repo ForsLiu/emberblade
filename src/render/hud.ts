@@ -42,7 +42,7 @@ import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underLight, u
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow, gearRowInfo } from './gearHud';
 import type { StatusId, StatusRef } from '../logic/statusInfo';
-import { drawMagHud } from './gunner';
+import { drawMagHud } from './gunner'; import { drawBeltHud, drawSmokeHud } from './knives';
 import { drawCrystalHud, freeMark } from './mage'; import { sandRing, watchDial } from './chronoGear'; import { undoLeft } from '../logic/turnBack';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { heldShare, mpCap } from '../logic/bond';
@@ -118,6 +118,7 @@ export function drawHUD(): void {
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
   hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   hudInfo.crystal = drawCrystalHud(104, 36); if (hudInfo.crystal) mark('crystal', 98, 29, 12, 13); // 魔法师 (BACKLOG 247, docs/ART.md 水晶): in the same place
+  hudInfo.belt = drawBeltHud(99.5, 35.5); if (hudInfo.belt) { mark('knives', 97.5, 30, 18, 12); bx = Math.max(bx, 121); } // 刺客 (BACKLOG 282, docs/ART.md 腰带): there too
   const orbs = drawOrbsHud(116, 35.5, (t, x, y) => { T(t, x, y, 5, '#efe6d8', 'left', 800); return cx.measureText(t).width / S; }); /* 法球 (BACKLOG 262) in its place */ hudInfo.dye = orbs === null ? drawDyeHud(117, 35.5) : { mark: dyeNow()?.mark ?? null, end: orbs }; if (hudInfo.dye) { mark('dye', 112, 30, hudInfo.dye.end - 111, 10); bx = Math.max(bx, hudInfo.dye.end + 3); } // 元素师 (BACKLOG 252, docs/ART.md 飞弹的颜色)
   const ch = hudInfo.chrono = drawChronoHud(118, 35.5); if (ch) { const both = ch.book && ch.waits > 0; if (ch.waits) mark('past', 112, 30, both ? 6 : 12, 11); if (ch.book) mark('ledger', both ? 118 : 112, 30, both ? 6 : 12, 11); bx = Math.max(bx, ch.end + 5); } // 奇术师 (BACKLOG 254, docs/ART.md 旧我和账)
   const sh = hudInfo.spirits = drawSpiritsHud(113, 31); // 召唤师 (BACKLOG 253, docs/ART.md 精灵): how many past six
@@ -132,7 +133,7 @@ export function drawHUD(): void {
   if (mh || hudInfo.dye || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220; of the orbs, 262)
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); const w = 11 + cx.measureText(txt).width / S; mark('awake', bx - 5, 29, w, 10); bx += w + 3; }
   // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
-  const icons: [StatusId, (x: number, y: number) => number | null][] = [['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
+  const icons: [StatusId, (x: number, y: number) => number | null][] = [['smoke', drawSmokeHud], ['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
   for (const [id, icon] of icons) {
     const bs = icon(bx, 34), x0 = bx - 4.5; if (bs === null) continue;
     // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it
@@ -330,7 +331,7 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
-  mag: null as { lit: number; n: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** the 精灵 of a 召唤师 as last drawn (BACKLOG 253) */ spirits: null as { n: number; shown: number; end: number } | null, /** 奇术师's clock as last drawn (BACKLOG 254) */ chrono: null as { waits: number; book: boolean; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
+  mag: null as { lit: number; n: number } | null, /** the belt as last drawn (BACKLOG 282) */ belt: null as { left: number; n: number; stuck: number } | null, /** 水晶 as last drawn (BACKLOG 247) */ crystal: null as { lit: number; n: number; full: boolean } | null, /** what an 元素师's 飞弹 carry, as last drawn (BACKLOG 252) */ dye: null as { mark: 'fire' | 'ice' | 'thunder' | null; end: number } | null, /** the 精灵 of a 召唤师 as last drawn (BACKLOG 253) */ spirits: null as { n: number; shown: number; end: number } | null, /** 奇术师's clock as last drawn (BACKLOG 254) */ chrono: null as { waits: number; book: boolean; end: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean; red: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */

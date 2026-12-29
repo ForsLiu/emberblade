@@ -40,12 +40,13 @@ afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 
 
 /** The 枪手's skills so far, in data order. */
 const WAND = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'cycle', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'resonate', 'halt', 'portal', 'turnBack', 'drift', 'corridor'];
+/** The 刺客's (BACKLOG 282). */ const KNIFE = ['sweep', 'smoke'];
 const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'], LENT = ['vent', 'rally', 'ammo'], CH2 = ['gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload', 'gunDance', 'twinRun', 'deadeye'], WOKE = ['exosuit', 'muster', 'twinChamber']; // (`WOKE`: a 觉醒技, BACKLOG 217; `LENT`: a master's, BACKLOG 207–209; `CH2`: a chapter two core's, by branch, BACKLOG 214–216)
 
 describe('the data says whose it is', () => {
   it('every skill but 格挡 and the 枪手\'s and 魔法师\'s own, is the 剑士\'s, every weapon is somebody\'s; each class that has numbers or can be picked has growth', () => {
-    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', ...GUN, ...LENT, ...CH2, ...WOKE, ...WAND]); // the 枪手's from BACKLOG 202 on, the 魔法师's from 247
-    for (const k of WAND) expect(DEFAULT_DATA.skills[k].cls, k).toBe('mage'); expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); for (const k of [...GUN, ...LENT, ...CH2, ...WOKE]) expect(DEFAULT_DATA.skills[k].cls, k).toBe('gunner');
+    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', ...GUN, ...LENT, ...CH2, ...WOKE, ...WAND, ...KNIFE]); // the 枪手's from BACKLOG 202 on, the 魔法师's from 247
+    for (const k of KNIFE) expect(DEFAULT_DATA.skills[k].cls, k).toBe('assassin'); for (const k of WAND) expect(DEFAULT_DATA.skills[k].cls, k).toBe('mage'); expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); for (const k of [...GUN, ...LENT, ...CH2, ...WOKE]) expect(DEFAULT_DATA.skills[k].cls, k).toBe('gunner');
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner' && q.cls !== 'mage')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) { expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy(); expect(Object.keys(DEFAULT_DATA.growth.cls[c.id].branch), c.id).toEqual(c.branches); } // (a branch without growth would quietly get none)
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);

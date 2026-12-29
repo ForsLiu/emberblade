@@ -30,7 +30,7 @@ import { coversRoom, lampsLeft } from './tide';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 import { resetWellBot, wellBotStep } from './wellBot';
 import { gunAttack, gunLure, gunPoke, gunRow, resetGunBot } from './gunBot';
-import { atBack, knifeAttacks, knifeHeavy, knifePoke, knifeRolls, resetKnifeBot, rollsBy } from './knifeBot';
+import { atBack, drawsNow, knifeAttacks, knifeHeavy, knifePoke, knifeRolls, resetKnifeBot, rollsBy } from './knifeBot';
 import { mageAttacks, mageBig, mageHeavy, magePoke, mageSlips, resetMageBot, slipRoom } from './mageBot';
 
 export const walkCfg = {
@@ -221,7 +221,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   }
   if (orbDodge(h, b)) return; // 星弹 (BACKLOG 109)
   const spare = story && b.hp < b.maxHp * walkCfg.spare && captiveWaits() && Object.values(W.D.bosses[b.bid]?.attacks ?? {}).some((A) => A.frees && A.safeBack);
-  const open = ['recover', 'flinch', 'interrupted', 'bent'].includes(b.state) || atBack(h, b); // (刺客, BACKLOG 282)
+  const open = ['recover', 'flinch', 'interrupted', 'bent'].includes(b.state) || atBack(h, b) || drawsNow(b); // (刺客, BACKLOG 282)
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   const winds = b.state === 'wind' && notices(); // (`bot.react`: a wind-up not noticed yet is no wind-up)
   if (winds || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;

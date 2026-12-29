@@ -79,7 +79,7 @@ export const SfxData = z.strictObject({
   /** `vol`: the volumes to start with; a volume v is (v / 10) ^ `curve`, the master's × `base`; louder than `knee` the output bends, never past `ceil`. */
   mix: z.strictObject({ vol: z.strictObject({ master: level, music: level, sfx: level, ambient: level }), curve: num.positive(), base: num.positive(), knee: num.positive().max(1), ceil: num.positive().max(1) })
     .refine((m) => m.knee < m.ceil, 'knee 要小于 ceil'),
-  gap: num.min(0),
+  gap: num.min(0), /** in the smoke (BACKLOG 282) nothing above this is heard, Hz */ muffle: hz,
   /** 影子学招: the hero's own sound at `pitch` × its pitch, backwards. */
   copy: z.strictObject({ pitch: num.positive() }),
   /** A 旧我's (BACKLOG 254): × these. */ past: z.strictObject({ pitch: num.positive(), vol: num.positive().max(1) }),

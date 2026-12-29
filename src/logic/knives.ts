@@ -13,6 +13,7 @@ import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
 import { roomX } from './physics';
 import { bigOf } from './pace';
+import { resetSmoke } from './smoke';
 import { branchTally } from './stats';
 import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -34,6 +35,8 @@ const S = { out: [] as Out[], pull: [] as Mon[], ring: { left: 0, n: 0, t: 0 }, 
 export const knife = (): GameData['moves']['assassin'] | null => (save.cls === 'assassin' ? W.D.moves.assassin : null);
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
+/** Another room: the belt full, the smoke left behind. */
+export function knivesLeave(): void { resetKnives(); resetSmoke(); }
 const left = (): number => { const A = knife(); return A ? A.belt.n - S.out.filter((o) => o.own).length : 0; };
 /** The belt (the HUD, the bots, the tests): how many are on it, of how many; how many of the rest stick in somebody; how far the next one is on its way back (0 to 1). Null for other classes. */
 export function beltNow(): { left: number; n: number; stuck: number; next: number } | null {
@@ -111,18 +114,21 @@ export function pullOut(e: Hero): void {
 
 /** 坠刺 under way: whose cast; once it has struck (`at`, of the move's clock), from where to where he goes over them, and whom. */
 const D = { cast: -1, at: 0, x0: 0, z0: 0, x1: 0, top: 0, m: null as Mon | null };
-/** Each step of a move with `dive`: down and ahead, its hit live until it lands; then over whoever it was, down on their other side, his face to them. */
+/** Each step of a move with `dive`: from the moment its hit is live, down and ahead, its hit live until it lands; then over whoever it was, down on their other side, his face to them. */
 export function diveStep(e: Hero, d: MoveSpec, t: number): void {
   const V = d.dive, H = d.hits?.[0]; if (!V || !H) return;
   if (D.cast === e.cast) {
     const u = Math.min(1, (t - D.at) / V.over), m = D.m!; e.vx = 0; e.vz = 0; e.x = D.x0 + (D.x1 - D.x0) * u; e.z = u < 1 ? Math.max(1, D.z0 * (1 - u) + (D.top - D.z0 * 0.5) * 4 * u * (1 - u)) : 0;
     if (u >= 1) { if (Math.abs(m.x - e.x) > 1) e.face = Math.sign(m.x - e.x); dust(e.x, e.y, 4); sfx('land'); } return;
   }
-  if (e.z <= 0) return; e.vx = e.face * V.speed; e.vz = -V.fall; if (t < H.t || e.hitDone.has(0)) return;
+  if (e.z <= 0 || t < H.t) return; e.vx = e.face * V.speed; e.vz = -V.fall; if (e.hitDone.has(0)) return; // (till then he goes on as he jumped, his knees drawn up)
   const on = W.ents.filter((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, H.box, m)); if (!meleeHits(e, H, false)) return;
   e.hitDone.add(0); sfx('stab'); const m = on.filter((q) => !inert(q.kind)).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!m) return;
   Object.assign(D, { cast: e.cast, at: t, x0: e.x, z0: e.z, x1: roomX(m.x + e.face * (m.w / 2 + V.past)), top: Math.max(e.z, m.z + m.h * 0.6) + V.hop, m }); e.move = { ...d, dur: t + V.over, cancel: t + V.over };
 }
+
+/** How far over them he is, 0 to 1 (the drawing); null: not on his way over anybody. */
+export const diveOver = (h: Hero): number | null => (h.state === 'move' && h.move?.dive && D.cast === h.cast ? Math.min(1, (h.mt - D.at) / h.move.dive.over) : null);
 
 /** What his own blow with a box looks and sounds like as it lands: 快刺 a thin line, 反撩 a thin arc up, 拧刀 a small cross and short lines torn out of it; 扫腿 a ring of dust along the floor. */
 export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {

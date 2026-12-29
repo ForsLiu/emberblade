@@ -1,5 +1,6 @@
 // BACKLOG 236: the mouse over a status on the HUD says what it is (logic/statusInfo.ts). Every status there is has its words, its
 // numbers are the ones the fight reads, and one that is not on says nothing. Where the HUD draws them: tests/e2e/status236.spec.ts.
+import { smokeOut, smokeTick } from '../../src/logic/smoke';
 import { driftMove } from '../../src/logic/drift';
 import { spiritMove } from '../../src/logic/spirits';
 import { pastHit } from '../../src/logic/past';
@@ -53,6 +54,7 @@ const ON: Record<StatusId, () => void> = {
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
   weapon: () => fresh('saint'),
+  knives: () => { fresh('saint'); setClass('assassin'); }, smoke: () => { fresh('saint'); setClass('assassin'); smokeOut(W.hero!, DEFAULT_DATA.skills.smoke, 1); smokeTick(W.hero!, STEP); }, // BACKLOG 282
   mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   held: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   past: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; Object.assign(W.hero!, { mkey: 'gust', move: DEFAULT_DATA.skills.gust }); pastHit(W.hero!, DEFAULT_DATA.skills.gust.hits![0]); }, ledger: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; W.ents.forEach((e) => Object.assign(e, { x: 340, y: 224 })); W.hero!.hitDone.clear(); haltMove(W.hero!, DEFAULT_DATA.skills.halt, 1); },

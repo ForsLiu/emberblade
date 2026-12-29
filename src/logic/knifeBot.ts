@@ -68,6 +68,8 @@ export function resetKnifeBot(): void { Object.assign(mem, { of: null, st: 0, th
 export const rollsBy = (b: Mon): boolean => !!cfg() && mem.of === b && mem.through && b.state === 'wind';
 /** At his back while he is busy with a blow: it strikes. */
 export const atBack = (h: Hero, b: Mon): boolean => { const B = cfg(); return !!B && b.state === 'act' && Math.abs(b.x - h.x) <= B.stand && behind(b, h); };
+/** Not at a blow of his own, enough of them in him and none left to throw: in, to draw them out. */
+export const drawsNow = (b: Mon): boolean => !!cfg() && !beltNow()!.left && stuckIn(b) > 2 && b.state !== 'wind' && b.state !== 'act';
 /** One step: 'go': it stands ready for the boss's blow it means to roll through, or has just set off; 'wait': the blow is on its way, it fights on where it is; null: none. */
 export function knifeRolls(h: Hero, boss: Mon | undefined, act: Act): 'go' | 'wait' | null {
   const B = cfg(); if (!B || !boss || boss.state !== 'wind' || !notices() || h.z > 0) { if (B) mem.of = null; return null; }

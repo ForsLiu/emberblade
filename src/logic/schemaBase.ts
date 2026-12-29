@@ -90,7 +90,7 @@ export const BoltSpec = z.object({ t: num, speed: num.positive(), life: num.posi
 export const PlungeSpec = z.object({ /** the 法杖 and he on the way down, against the three of 天洞 only (BACKLOG 270) */ body: Box, speed: num.positive(), blast: BlastSpec }).strict();
 /** 飞刀 (BACKLOG 282, logic/knives.ts): off at `t` s, `up` px above or below the hand, straight on at `speed` px/s for `range` px; within `depth` px of its row, under `top` px, it sticks in the first it meets. */
 export const KnifeSpec = z.object({ t: num, up: num.optional(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), ...hitFields }).strict();
-/** 坠刺 (BACKLOG 282): aslant down, `speed` px/s ahead and `fall` down, its first hit live from its `t` on; it lands: over whoever it struck in `over` s, `hop` px above them at the most, down `past` px beyond them. */
+/** 坠刺 (BACKLOG 282): from its first hit's `t` on aslant down, `speed` px/s ahead and `fall` down, that hit live till it lands; it lands: over whoever it struck in `over` s, `hop` px above them at the most, down `past` px beyond them. */
 export const DiveSpec = z.object({ speed: num.positive(), fall: num.positive(), over: num.positive(), hop: num.min(0), past: num.positive() }).strict();
 /** 烟雾弹 (BACKLOG 282, logic/smoke.ts): at `t` s the `blast` round his feet and a cloud as wide for `time` s; in it he is lost to whoever looks for him, as long as `lose` says; the first blow from it, or up to `after` s out of it, crits. */
 export const SmokeSpec = z.object({ t: num.min(0), time: num.positive(), lose: z.object({ mob: num.min(0), elite: num.min(0) }).strict(), after: num.min(0), blast: BlastSpec }).strict();

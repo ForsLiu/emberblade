@@ -23,6 +23,8 @@ const LINES: Record<string, RegExp[]> = {
   boss: [/^case 'seated':/], // 鲍尔 at his table
   dojo: [/^Object\.assign\(e, \{ x: P\.hx/, /^Object\.assign\(h, \{ x: START_X/], // 一键复位
   seat: [/^Object\.assign\(e, \{ x: p\.x \+ W\.D\.props\.host/], // 鲍尔 sat down
+  back: [/^const m = \[\.\.\.began\.past\].* h\.face = /], // he himself, turned to whom he has gone past (BACKLOG 282)
+  knives: [/^if \(u >= 1\) \{ if \(Math\.abs\(m\.x - e\.x\) > 1\) e\.face = /], // he himself, down from 坠刺
   ammo: [/^Object\.assign\(p, \{ back: true/], // a bullet on its way back
 };
 /** Where the files of enemies may ask for the hero himself: whom a blow lands on, is there one at all, what he himself does. How each such line begins; any other must ask aimOf. */

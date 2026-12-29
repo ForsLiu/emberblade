@@ -120,12 +120,11 @@ describe('behind', () => {
 });
 
 describe('the 刺客\'s shell', () => {
-  it('its own numbers, empty hands, no skill but 格挡; it stands, walks, runs, jumps, rolls; 普攻 does nothing yet', () => {
+  it('its own numbers, no weapon yet, 格挡 and his first two skills; it stands, walks, runs, jumps, rolls', () => {
     expect(DEFAULT_DATA.growth.cls.assassin).toEqual({ base: { str: 14, int: 8, agi: 22, fai: 8 }, perLv: { str: 2, int: 1, agi: 4, fai: 1 }, branch: {} }); // SPEC M10 4.
-    hall('assassin', 1); const s = heroStats(); expect([save.cls, save.branch, wornEquip('weapon') ?? null, s.str, s.agi]).toEqual(['assassin', null, null, 14, 22]); expect(learnedSkills()).toEqual(['guard']);
-    run(0.3); const x = h().x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h().state).toBe('walk'); expect(h().x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h().state).toBe('run'); press('atk'); run(0.1); expect(h().state).toBe('run'); inp.pad = null; run(0.2);
-    for (const held of [false, true]) { inp.held.atk = held; press('atk'); run(0.3); expect([h().state, h().mkey]).toEqual(['idle', null]); } inp.held.atk = false;
-    press('jump'); run(0.1); press('atk'); run(0.1); expect(h().state).toBe('jump'); run(1.5); press('back'); run(0.05); expect(h().mkey).toBe('back'); run(1);
+    hall('assassin', 1); const s = heroStats(); expect([save.cls, save.branch, wornEquip('weapon') ?? null, s.str, s.agi]).toEqual(['assassin', null, null, 14, 22]); expect(learnedSkills()).toEqual(['guard', 'sweep', 'smoke']);
+    run(0.3); const x = h().x; inp.pad = { x: 1, y: 0, run: false }; run(0.5); expect(h().state).toBe('walk'); expect(h().x).toBeGreaterThan(x); inp.pad.run = true; run(0.3); expect(h().state).toBe('run'); inp.pad = null; run(0.2); expect(h().state).toBe('idle'); // (普攻: knives282.test.ts)
+    press('jump'); run(0.1); expect(h().state).toBe('jump'); run(1.5); press('back'); run(0.05); expect(h().mkey).toBe('back'); run(1);
     foe('skeleton', 60).cd = 0; for (const style of ['fast', 'walk'] as const) { setBot(true, style); run(3); }
   });
 });

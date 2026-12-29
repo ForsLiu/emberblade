@@ -156,3 +156,9 @@ it('BACKLOG 249b\'s own (version 23): the 魔法师 who has cleared four dungeon
   const one = (o: object): unknown => { const s = { cls: 'mage', lv: 1, cleared: 0, bar: ['gust', 'blink', null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 23).slots as { fresh: string[] }[])[0].fresh; };
   expect(keepsCopy(23)).toBe(false); expect([one({ lv: 3 }), one({ lv: 6 }), one({ lv: 9, cleared: 3 }), one({ cls: 'gunner', cleared: 5, lv: 20 })]).toEqual([['fireball'], ['fireball', 'salamander'], ['fireball', 'salamander', 'icicle'], []]);
 });
+
+it('v1.2.0\'s own (version 37): the 枪手, the 剑士, the 魔法师 and the five pieces in 公会仓库 are as they were, no copy kept (BACKLOG 282)', () => {
+  const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v37.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave(); expect([was.v, keepsCopy(37)]).toEqual([37, false]);
+  expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], ['小满', 'mage', null, 9, 14], null, null, null]);
+  expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(5); for (const i of [0, 1, 2]) expect(roster.data.slots[i]).toEqual(was.slots[i]);
+});
