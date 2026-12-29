@@ -27,7 +27,7 @@ export function drawEpicFloor(cam: number): void {
   perClass(FLOORS)(cam);
 }
 /** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); under 星尘 (BACKLOG 257) it lights up for a moment. */
-const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow, assassin: nailGlow };
+const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow, assassin: (cam) => nailGlow(cam) };
 function swordRings(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
