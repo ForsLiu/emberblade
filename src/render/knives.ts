@@ -1,6 +1,7 @@
 // What the 刺客 throws and leaves about (BACKLOG 282, docs/ART.md 刺客的技能特效; himself: knifeOutfit.ts, knifeCards.ts): the 飞刀 on its way and stuck in somebody,
 // the belt on the HUD, the smoke.
-import { game, W } from '../logic/state';
+import { game, save, W } from '../logic/state';
+import { FOG, seepDrop } from './venomFx';
 import { arrowsIn, stuckIn, beltNow } from '../logic/knives';
 import { DIGITS } from './ailments';
 import { arrow } from './traps';
@@ -22,11 +23,11 @@ export function drawKnife(p: KnifeProj, cam: number): void {
 const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6], [-0.7, 0.4, -0.8], [0.1, 0.84, 0.1]];
 /** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
-  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e);
+  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e), toxic = save.branch === 'venom'; // (a 毒牙's: green cloth round the grip, a drop running out)
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
     if (shot[i]) { g.rotate(Math.PI / 2 - 0.5 * e.face); arrow(11); g.restore(); continue; } // 箭雨's (BACKLOG 285)
-    px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, CLOTH); g.restore();
+    px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, toxic ? '#b6e04a' : CLOTH); if (toxic) { px(-1, -4, 2, 2, '#6f9430'); g.rotate(-a); seepDrop(i); } g.restore();
   }
   if (all > n) { // a small knife and how many
     const s = String(all), x = Math.round(sx + e.w * 0.5) + 2, y = Math.round(sy - h) - 6; px(x - 1, y - 1, 5 + s.length * 4, 7, INK); px(x, y, 1, 3, STEEL); px(x, y + 3, 1, 2, BAND);
@@ -35,21 +36,24 @@ export function drawStuck(e: Mon, sx: number, sy: number): void {
 }
 /** An enemy left staring: a small tilted question mark over its head; one that has lost him in the smoke: a spot going round there. */
 export function drawPuzzled(e: Mon, sx: number, sy: number, staring: boolean): void {
-  const y = sy - e.h - (e.fx && Object.keys(e.fx).length ? 26 : 13); // over the ailments' icons (BACKLOG 285)
+  const y = sy - e.h - ((e.fx && Object.keys(e.fx).length) || e.coat ? 26 : 13); // over the ailments' icons (BACKLOG 285)
   if (!staring) { for (let i = 0; i < 3; i++) { const a = game.atime * 5 - i * 0.6; g.globalAlpha = 1 - i * 0.3; px(sx - 1 + Math.cos(a) * 5, y + Math.sin(a) * 2, 2, 2, CLOTH); } g.globalAlpha = 1; return; }
   const M = ['.XXX.', 'X...X', '....X', '..XX.', '..X..', '.....', '..X..']; // (leaning: the upper half a px to the right)
   for (const o of [1, 0]) M.forEach((r, v) => { for (let u = 0; u < 5; u++) if (r[u] === 'X') px(sx - 2 + u + (v < 3 ? 1 : 0) - o, y - 4 + v - o, 1 + 2 * o, 1 + 2 * o, o ? INK : CLOTH); });
 }
 
 /** The clouds over whoever is in them, some six tenths solid, turning; of him, hidden, only the light of his eyes and a corner of the scarf. */
-export function drawSmoke(cam: number): void {
+/** `under`: only a 毒牙's fog, on the floor under everybody and every warning; over them it is a thin veil (docs/ART.md 毒雾). */
+export function drawSmoke(cam: number, under = false): void {
   for (const c of clouds()) {
+    if (under && c.fog === undefined) continue; const thin = c.fog === undefined ? 1 : under ? 0.75 : 0.22;
     const age = c.time - c.left, k = Math.min(1, age / 0.12) * Math.min(1, c.left / 0.5), r = c.r * (0.7 + 0.3 * Math.min(1, age / 0.18));
-    for (const [n, col, a, up, far, size] of [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const) {
-      g.globalAlpha = a * k; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
+    const all = [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const; for (const [j, [n, grey, a, up, far, size]] of all.entries()) { const col = c.fog === undefined ? grey : FOG[j];
+      g.globalAlpha = a * k * thin; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
     }
   }
-  g.globalAlpha = 1; const h = W.hero; if (!h || !hiddenIn()) return;
+  g.globalAlpha = 1; const h = W.hero; if (under || !h || !hiddenIn()) return;
+  if (hiddenIn()!.fog !== undefined) { for (const [dx, dy, r, q] of [[0, 14, 17, 1], [-6, 26, 14, 2], [7, 28, 14, 2], [0, 36, 13, 3]] as const) { g.globalAlpha = 0.42; ell(h.x - cam + dx, h.y - h.z - dy, r, r * 0.72, FOG[q]); } g.globalAlpha = 1; } // he himself is hidden all the same
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;
   px(x + f * 3 - 1, y, 2, 2, STAR); px(x + f * 7 - 1, y, 2, 2, STAR); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);
 }

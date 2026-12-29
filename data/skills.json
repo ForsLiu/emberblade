@@ -651,13 +651,13 @@
   "knifeFan": {
     "name": "甩刀", "desc": "翻到半空，往前面甩下一扇飞刀。", "school": "common", "cls": "assassin", "cat": "thrown", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 9, "dur": 0.66, "cancel": 0.5,
-    "hits": [{"t": 0.28, "box": [20, 190, 34, 0, 66], "mult": 2.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.08, "shake": 4, "heavy": true, "stick": 2}], "bot": {"crowd": 2, "from": 26, "to": 180, "line": 26}
+    "hits": [{"t": 0.28, "box": [20, 190, 34, 0, 66], "mult": 2.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.08, "shake": 4, "heavy": true, "stick": 2, "coat": 1}], "bot": {"crowd": 2, "from": 26, "to": 180, "line": 26}
   },
   "jabs": {
     "name": "乱刺", "desc": "一口气捅 {次数} 下。", "school": "common", "cls": "assassin", "cat": "dagger", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 1.1, "cancel": 0.96, "aspd": true, "move": 50, "lockFace": true, "backSpeed": 0, "stopNear": 10,
     "multi": {"from": 0.08, "to": 0.84, "every": 0.08, "box": [0, 46, 14, 0, 66], "mult": 0.38, "knock": 4, "stun": 0.3},
-    "hits": [{"t": 0.94, "box": [0, 46, 14, 0, 66], "mult": 1.3, "knock": 60, "stun": 0.45, "stop": 0.07, "shake": 3, "pull": true}], "bot": {"near": 34, "line": 10, "stuck": 2}
+    "hits": [{"t": 0.94, "box": [0, 46, 14, 0, 66], "mult": 1.3, "knock": 60, "stun": 0.45, "stop": 0.07, "shake": 3, "pull": true, "coat": 1}], "bot": {"near": 34, "line": 10, "stuck": 2}
   },
   "slipBehind": {
     "name": "影步", "desc": "从最近那个敌人的背后出来，捅一刀。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
@@ -675,10 +675,15 @@
     "armor": false, "inv": null, "mp": 10, "cd": 2, "dur": 0.24, "cancel": 0.14,
     "imprint": {"t": 0.08, "time": 10, "jump": {"t": 0.08, "dur": 0.26, "cancel": 0.16, "inv": [0, 0.14], "blast": {"r": 44, "yScale": 0.35, "top": 60, "mult": 1.3, "knock": 20, "stun": 0.35, "stop": 0.05}}}
   },
+  "detonate": {
+    "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
+    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
+  },
   "fang": {
     "name": "蛇吻", "desc": "往前一窜，把带毒的匕首送进去。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0, 0.12, 320], "stopNear": 14,
-    "hits": [{"t": 0.12, "box": [0, 56, 14, 0, 66], "mult": 1.1, "knock": 20, "stun": 0.4, "stop": 0.05, "status": "poison"}], "bot": {"near": 70, "line": 10}
+    "hits": [{"t": 0.12, "box": [0, 56, 14, 0, 66], "mult": 1.1, "knock": 20, "stun": 0.4, "stop": 0.05, "status": "poison", "coat": 5}], "bot": {"near": 70, "line": 10}
   },
   "beartrap": {
     "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],

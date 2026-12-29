@@ -21,13 +21,14 @@ import type { MageMove } from '../logic/mageSets';
 import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
 import { hookClock, jabs, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { RAVEN_IDLE } from './ravenOutfit';
+import { VENOM_IDLE } from './venomOutfit';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => ({ cards: KNIFE_CARDS, still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }) };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => ({ cards: KNIFE_CARDS, still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }) };
 /** The 魔法师's, made when asked for: the cards come with the class (BACKLOG 265b). */
 const staffDeck = (still: typeof STAFF_STILL): Deck => ({ cards: STAFF_CARDS, still, guard: STAFF_GUARD });
 const deck = (): Deck => { const b = save.cls === 'mage' ? lookBranch() : null; return b === 'summon' ? staffDeck(SUMMON_STILL) : b === 'chrono' ? staffDeck(booked() ? BOOK_STILL : CHRONO_STILL) : perClass(DECKS)(); }, staff = (): boolean => save.cls === 'mage', knives = (): boolean => save.cls === 'assassin';
@@ -70,7 +71,7 @@ const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wh
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (d.bolts) return d.bolts.map((q) => q.t);
-  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
+  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
@@ -236,7 +237,7 @@ export function swordPose(h: Hero, p: Pose): void {
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
   if ((k.kneel ?? 0) > 0.5) p.kneel = true;
-  if (knives()) { if (k.up) p.hop = k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = toss(h); if (q) p.toss = q; if (h.state === 'idle') p.twirl = twirl(); }
+  if (knives()) { if (k.up) p.hop = k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = toss(h); if (q) p.toss = q; if (h.state === 'idle' && lookBranch() !== 'venom' /* he blows on the point: venomOutfit.ts */) p.twirl = twirl(); }
   if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * L.whirl[2] * Math.PI * 2; if (Math.cos(q) < 0) p.flip = true; if (Math.sin(q) > AWAY) p.back = true; }
   if (k !== k0 && Math.sin(k.u) < -AWAY) p.back = true; // 旋刃 turned away: only his back is seen
   m.home = w === 'tachi' && (L ? L.home !== undefined && t >= L.home : h.state === 'charge' || (h.state === 'idle' && !!m.homeAt && game.atime - m.at < HOME_TIME)); if (m.home) p.home = true;

@@ -17,7 +17,7 @@ const EDGE = '#e6ebf2', STEEL = IRON[0], STEEL_DK = IRON[2];
 /** One 匕首 along +x, its grip about the origin: a guard, 9 px of blade. */
 export function dagger(): void { px(-2, -1, 4, 2, LEATHER[1]); px(-3, -1, 1, 2, LAMP_EDGE); px(2, -2, 1, 4, LAMP_EDGE); px(3, -1, 7, 2, STEEL); px(3, -1, 8, 1, EDGE); px(3, 0, 6, 1, STEEL_DK); px(11, -1, 1, 1, EDGE); }
 /** The left one knocked out of the hand at `s`, `q` of the way up and back into it. */
-export function tossed(s: Held, q: number): void { g.save(); g.translate(14 + (s.hand[0] - 14) * q, -27 + (s.hand[1] + 27) * q - 18 * Math.sin(Math.PI * q)); g.rotate(s.angle - q * Math.PI * 4); dagger(); g.restore(); }
+export function tossed(s: Held, q: number, blade = dagger): void { g.save(); g.translate(14 + (s.hand[0] - 14) * q, -27 + (s.hand[1] + 27) * q - 18 * Math.sin(Math.PI * q)); g.rotate(s.angle - q * Math.PI * 4); blade(); g.restore(); }
 
 /** The scarf over the nose, from 4 px left of and 4 px above the head's corner (heroBody.ts HEAD). */
 const MASKED: readonly string[] = [

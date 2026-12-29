@@ -1,10 +1,10 @@
 // Ailments (BACKLOG 45, SPEC M3 4., data/status.json): slow, freeze, bind, bleed, burn, poison, break on monsters.
 // They change how a monster's own clock runs and how much the hero's hits deal; they never touch statusOf (no outline).
 import { driftClock } from './drift';
-import { W } from './state';
+import { save, W } from './state';
 import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
-import { faithPower, faithTime, heroDot } from './damage';
+import { faithPower, faithTime, fixedDmg, heroDot } from './damage';
 import { fixedHit } from './ways';
 import { starStore } from './bloodStar';
 import { burst } from './fx';
@@ -12,6 +12,7 @@ import { branchTally, recordGear } from './stats';
 import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
 import { reactCore } from './reaction';
+import { coatTick, fiveDot } from './venom';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -30,7 +31,7 @@ export interface FxEntry {
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
-export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind'];
+export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind', 'numb'];
 const DOTS = ['bleed', 'burn', 'poison'] as const;
 export type DotKind = (typeof DOTS)[number];
 const EPS = 1e-6;
@@ -87,7 +88,7 @@ function addLayer(e: Mon, time: number, src: string, pow: number): boolean {
 /** Fire on the floor of `src` (焚城, 余温) under `e` (BACKLOG 229): not burning, or by its own burn, it is set on fire; on fire from anything else, it takes one tick of this one as well, which leaves that burn and 破甲's count alone. */
 export function floorBurn(e: Mon, src: string): void {
   const b = e.fx?.burn; if (!b || b.src === src) { afflict(e, 'burn', src); return; }
-  const id = boonByName(src), got = fixedHit(e, tickDmg(e, 'burn', src), 'dot', src, 'burn'); if (id) boonDmg(id, got); else recordGear(src, got);
+  const id = boonByName(src), got = fixedHit(e, fived(e, tickDmg(e, 'burn', src), src), 'dot', src, 'burn'); if (id) boonDmg(id, got); else recordGear(src, got);
 }
 /** The burn on `e` now ticks × `k` for the time it has left. */
 export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) f.hot = { k, to: f.time }; }
@@ -97,6 +98,8 @@ export function settleBurn(e: Mon): void {
   fixedHit(e, f.per * n, 'dot', f.src, 'burn'); if (e.dead) return;
   e.burns = (e.burns ?? 0) + n; if (e.burns >= W.D.status.burn.breakAt) { e.burns -= W.D.status.burn.breakAt; if (afflict(e, 'break', f.src)) burst(e.x, e.y, e.z + e.h * 0.6, 14, '#b08d57', 110, 0.7, 3); }
 }
+/** A tick of `v` with 五毒 on it as it is now (BACKLOG 288). */
+const fived = (e: Mon, v: number, src: string): number => { const k = fiveDot(e, src); return k === 1 ? v : fixedDmg(v * k); };
 /** How many slow layers `e` has (0 when not slowed). */
 export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 
@@ -149,6 +152,7 @@ export const tickCount = (k: DotKind): number => { const c = W.D.status[k]; retu
 
 /** One step of `e`'s ailments (real time, not its slowed clock): damage ticks, then the ones run out drop. */
 export function tickAilments(e: Mon, dt: number): void {
+  coatTick(e, dt); // 淬毒 (BACKLOG 288)
   if (!e.fx) return;
   for (const k of AILMENTS) {
     const f = e.fx[k]; if (!f) continue;
@@ -168,7 +172,7 @@ export function tickAilments(e: Mon, dt: number): void {
  * it can kill. Every burn tick counts on the monster (BACKLOG 86): the `breakAt`-th puts on break and the count starts over.
  */
 function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
-  const got = fixedHit(e, f.hot && f.age <= f.hot.to + EPS ? f.per * f.hot.k : f.per, 'dot', f.src, k);
+  const got = fixedHit(e, fived(e, f.hot && f.age <= f.hot.to + EPS ? f.per * f.hot.k : f.per, f.src), 'dot', f.src, k); if (save.branch === 'venom') branchTally.dotDmg += got;
   if (isExtra(f.src)) { const id = boonByName(f.src); if (id) boonDmg(id, got); else recordGear(f.src, got); } // 焚城 (BACKLOG 221): the burn is the gun's; 余温 (224): the 残光's
   if (k === 'bleed') starStore(got); // 血星 (BACKLOG 114): what the hero's bleeds take goes into the star
   if (k !== 'burn' || e.dead) return;

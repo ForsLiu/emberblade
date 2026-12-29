@@ -3,7 +3,7 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawShadeSkills, drawSlip } from './shade';
-import { drawImprint, drawLeap } from './imprint'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
+import { drawImprint, drawLeap } from './imprint'; import { drawCoat, drawSnap } from './venomFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives'; import { drawArrowSpots, drawTraps, drawTrapSkills, reels } from './traps'; import { blinded } from '../logic/back';
@@ -141,7 +141,7 @@ function drawEnt(e: Actor, cam: number): void {
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; const white = e.kind === 'hero' ? (e.flash > WHITE ? 1 : 0) : whiteOf(e), solid = g.globalAlpha; setTint(white === 1 ? '#ffffff' : null);
   stilled(e, () => (e.kind === 'boss' && white === 1 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy)));
   if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (white > 0 && white < 1 && e.kind === 'boss' && !e.dead && !e.ghost) spotOver(); if (pulled) g.restore();
-  setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
+  setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); else if (e.coat && white === 0) drawCoat(e, sx, sy, () => draw(sx, sy)); /* 淬毒 (BACKLOG 288) */ drawWeakThrough(e, sx, sy);
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) drawStuck(e, sx, sy); /* 刺客 (BACKLOG 282) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
@@ -202,7 +202,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
+  drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = hangs(p) ? '#9b86d0' : p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
@@ -326,7 +326,7 @@ export function render(): void {
   drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ drawTrapSkills(cam); /* 285 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ drawSnap(cam); /* 288 */ drawTrapSkills(cam); /* 285 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

@@ -15,6 +15,7 @@ import { heatUp } from './heat';
 import { legionUp } from './machines';
 import { bondUp } from './bond';
 import { nearUp } from './ammo';
+import { fiveUp } from './venom';
 import { takesPassives } from './branch';
 import { heroMoves } from './heroClass';
 import { atkType } from './classes';
@@ -72,6 +73,8 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
   return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) : 0) + frenzyUp();
 }
+/** … of a direct hit: 五毒 with it (BACKLOG 288), which what goes on hurting reckons tick by tick instead (logic/venom.ts fiveDot). */
+const hitUp = (t: Mon, key: string | null | undefined): number => heroUp(t, key) + fiveUp(t, key);
 
 /**
  * Physical or magic: the `type` of hero move `key` (the attack chain, a class's skill). Everyone's skills (格挡) and whatever is
@@ -88,7 +91,7 @@ export function heroTerms(t: Mon, mult: number, key: string | null | undefined, 
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit || sure || back > 0;
   // break (BACKLOG 86) takes a share off the target's defense
   // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
-  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, heroUp(t, key) + back), crit: crit ? s.critDmg + (back > 0 ? s.crit : 0) : 1, def: defOf(t, type === 'mag') * defLeft(t) };
+  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, hitUp(t, key) + back), crit: crit ? s.critDmg + (back > 0 ? s.crit : 0) : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });
@@ -118,7 +121,8 @@ const F = () => W.D.growth.faith;
  * `mult` × attack × main-stat bonus × (1 + "deal more") × (1 + DoT power + faith × fai). No defense, no crit; at least 1.
  */
 export const dotDmg = (mult: number, atk: number, main: number, up: number, dotUp: number, fai: number): number =>
-  Math.max(1, Math.round(mult * atk * main * (1 + up) * (1 + dotUp + F().power * fai)));
+  Math.max(1, Math.round(dotRaw(mult, atk, main, up, dotUp, fai)));
+const dotRaw = (mult: number, atk: number, main: number, up: number, dotUp: number, fai: number): number => mult * atk * main * (1 + up) * (1 + dotUp + F().power * fai);
 /** How long an ailment the hero puts on lasts: its time × (1 + faith × fai) (the elite and boss multipliers go on after). */
 export const faithTime = (time: number, fai: number): number => time * (1 + F().time * fai);
 /** How much stronger the hero's ailments hit with `fai` 信仰: slow's strength, poison's "deal more", break's defense cut (BACKLOG 69). */
@@ -141,6 +145,10 @@ export function dodges(a: Attacker): boolean {
 export function heroDot(t: Mon | null, mult: number, key: string | null | undefined): number {
   const type = typeOf(key), s = heroStats();
   return dotDmg(mult, heroAtkOf(type), heroMain(type), heroUp(t, key), s.dotUp, s.fai);
+}
+/** The same not rounded: one of many small ones that make one number (淬毒's layers, BACKLOG 288). */
+export function heroDotRaw(t: Mon | null, mult: number, key: string | null | undefined): number {
+  const type = typeOf(key), s = heroStats(); return dotRaw(mult, heroAtkOf(type), heroMain(type), heroUp(t, key), s.dotUp, s.fai);
 }
 
 /**

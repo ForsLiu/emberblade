@@ -32,7 +32,7 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   summon: { usual: ['salamander', 'iceWolf', 'gust'], far: ['thunderbird', 'stoneGolem', 'iceWolf'], near: ['chord', 'gust', 'stoneGolem'] },
   chrono: { usual: ['gravity', 'slit', 'starcall'], far: ['ray', 'starcall', 'slit'], near: ['gravity', 'gust', 'ray'] },
   // the 刺客's come with 你的影子's own (BACKLOG 304)
-  raven: { usual: [], far: [], near: [] },
+  raven: { usual: [], far: [], near: [] }, venom: { usual: [], far: [], near: [] },
 };
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));

@@ -4,16 +4,29 @@ import { fill, TXT } from './text';
 import { faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { takesPassives } from './branch';
+import { coatPer, coatTicks } from './venom';
 import type { BranchId, MoveSpec } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
 /** 烟雾弹, 甩刀, 影步, 锁链钩, 撒沙, 捕兽夹, 箭雨: what else they do. */
-export function knifeLines(s: MoveSpec): string[] {
+export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
   const T = TXT.tip, stick = s.hits?.find((h) => h.stick)?.stick;
-  return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
-    ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []), ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
+  return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...venomLines(s, k, b), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
+    ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []), ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
     ...(s.trap ? [T.trapHold, T.trapBoss] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear] : [])];
 }
+/** The 毒牙's numbers for a skill `k` of branch `b`'s (BACKLOG 288); null: another branch's, or none of theirs. */
+const venomOf = (k: string, b: BranchId | null) => (b && takesPassives(k, b) ? W.D.branches[b]?.core?.venom ?? null : null);
+/** 蛇吻's layers, the fog, 引爆. */
+function venomLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
+  const T = TXT.tip, C = venomOf(k, b), coat = Math.max(0, ...(s.hits ?? []).map((h) => h.coat ?? 0)), P = s.snap;
+  return [...(C && coat > 1 ? [fill(T.fangCoat, { 层数: coat })] : []), ...(C && coat ? [fill(T.dot, { 名称: T.parts.coat, 数字: num(coatPer(C, null)), 次数: coatTicks(C) })] : []), ...(C && s.smoke ? [T.smokeFog] : []),
+    ...(P ? [fill(T.snapRest, { 百分比: num(P.more * 100) }), T.snapKinds, fill(T.snapHeavy, { 个数: P.heavyAt }), T.snapUsed] : [])];
+}
+/** … of one of a 毒牙's that hurts: 五毒. */
+export function fiveLine(k: string, b: BranchId | null): string | null { const C = venomOf(k, b); return C ? fill(TXT.tip.fiveUp, { 百分比: num(C.five.up * 100) }) : null; }
+/** 蛇吻 as a 毒牙 has it puts on layers instead (BACKLOG 288). */
+export const coatsOver = (s: MoveSpec, k: string, b: BranchId | null): boolean => !!venomOf(k, b) && !!s.hits?.some((h) => h.coat && h.status);
 /** The last line of a move that draws the 飞刀 out. */
 export const pullLine = (s: MoveSpec): string | null => (s.hits?.some((h) => h.pull) ? fill(TXT.tip.pullEach, { 百分比: num(W.D.moves.assassin.pull.mult * 100) }) : null);
 /** … of a skill of branch `b`'s that hurts, where that branch has 背刺 (BACKLOG 287). */

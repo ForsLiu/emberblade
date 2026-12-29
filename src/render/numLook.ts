@@ -3,11 +3,12 @@
 // is a status-outline colour (docs/PILLARS.md 状态提示).
 import { W } from '../logic/state';
 import { PULL } from '../logic/knives';
+import { SNAP_NUM } from '../logic/numMerge';
 import type { Num, NumKind } from '../logic/types';
 import type { Ailment, Flaw } from '../logic/data';
 
 /** docs/ART.md 异常状态 colours: the icons and particles (render/ailments.ts) and the damage-over-time numbers. */
-export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a', blind: '#c8b28a' };
+export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a', blind: '#c8b28a', numb: '#c08ae0' };
 
 /**
  * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血);
@@ -59,6 +60,7 @@ const RISE = 30;
  */
 export function numLookOf(n: Num): NumLook {
   const L = LOOK[n.kind]; if (n.src === PULL) return { ...L, size: L.size * Math.min(1.5, 1 + 0.1 * ((n.n ?? 1) - 1)) }; // the more 飞刀 drawn out at once, the larger (BACKLOG 282)
+  if (n.src === SNAP_NUM) { const V = W.D.view.settle; return { ...L, size: LOOK.dmg.size * V.scale, life: (L.life ?? 0.95) + V.hold }; } // 引爆 (BACKLOG 288): as large and as long as 结账's
   if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
   if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
@@ -66,4 +68,4 @@ export function numLookOf(n: Num): NumLook {
 /** Where "暴击" sits off a number's middle (logical px): 12 above it, but under a 重创 ("打断！" takes the room above it, docs/ART.md 重创). */
 export const critLabelDy = (n: Num, size: number): number => (n.gash ? size / 2 + 4 : -12);
 /** How far number `n` has floated up (logical px): a 重创's holds still for `hold` s first. */
-export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : n.kind === 'settle' ? W.D.view.settle.hold : 0)) * RISE;
+export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : n.kind === 'settle' || n.src === SNAP_NUM ? W.D.view.settle.hold : 0)) * RISE;
