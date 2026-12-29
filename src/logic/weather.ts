@@ -126,7 +126,7 @@ export function cloudStrikes(h: Hero): void {
 
 // ---- 火雨
 /** Where the `i`th comes down, from the middle: spread evenly, never two after one another on the same spot. */
-export function dropAt(p: RainProj, i: number): { x: number; y: number; at: number } {
+export function dropAt(p: { x: number; y: number; big: number; R: Pick<RainProj['R'], 'wide' | 'deep' | 'n' | 'time' | 'fall' | 'r'> }, i: number): { x: number; y: number; at: number } {
   const R = p.R, u = (0.5 + i * 0.618034) % 1; return { x: p.x + (u * 2 - 1) * (R.wide / 2 - R.r) * p.big, y: clamp(p.y + [0, 1, -1][i % 3] * R.deep * p.big, ROOM.top, ROOM.bot), at: R.fall + (i * (R.time - R.fall)) / Math.max(1, R.n - 1) };
 }
 /** How long small flames stay where one came down, s (the drawing). */

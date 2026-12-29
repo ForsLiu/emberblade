@@ -8,7 +8,7 @@ import { clamp, rnd } from './util';
 import { dust, shake } from './fx';
 import { go, meleeHits } from './combat';
 import { approach, cdOf } from './walk';
-import { aimOf, turnTo } from './face';
+import { aimOf, throwAt, turnTo } from './face';
 import type { Mon } from './types';
 
 
@@ -70,7 +70,7 @@ export function slamCrack(e: Mon): { x0: number; x1: number } | null {
 
 /** The thrown rock: a bomb-like projectile (`rock`) landing near the hero exactly `delay` s later; its circle shows from release. */
 function throwRock(e: Mon): void {
-  const h = aimOf(e), A = W.D.monsters.golem.attacks.rock, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = e.h * 0.9;
+  const h = throwAt(e), A = W.D.monsters.golem.attacks.rock, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = e.h * 0.9;
   const tx = clamp(h.x + rnd(-j[0], j[0]), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-j[1], j[1]), ROOM.top, ROOM.bot);
   W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 22, y: e.y, z: z0, vx: (tx - e.x - e.face * 22) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, rock: true });
   sfx('swing');

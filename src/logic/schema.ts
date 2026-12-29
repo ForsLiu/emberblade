@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, RainOfSpec, TrapSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, ThreePhase, Rod, ChorusOrb, GuideLamp, Hourglass, Seashell, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, ReactCore, BondCore, PastCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
@@ -81,6 +81,7 @@ export const StatusData = z.object({
   freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
   bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
   /** 感电 (BACKLOG 252): each blow of the hero's own takes `pct` of what is left as well, every `gap` s at most. */ shock: z.object({ time: num.positive(), pct: prob, gap: num.min(0) }).strict(),
+  /** 致盲 (BACKLOG 285, logic/back.ts): it cannot turn; an elite for that share of the time, a boss for `boss` s of it. */ blind: z.object({ time: num.positive(), elite: num.min(0), boss: num.min(0) }).strict(),
   icons: z.number().int().min(1),
 });
 /** `lvCost`: the gold price × (1 + lvCost × the weapon's level) (SPEC M5 2.). `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
@@ -297,7 +298,7 @@ export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type LobSpec = z.infer<typeof LobSpec>; export type BlastSpec = z.infer<typeof BlastSpec>; export type BoltSpec = z.infer<typeof BoltSpec>; export type KnifeSpec = z.infer<typeof KnifeSpec>;
-export type StarSpec = z.infer<typeof StarSpec>; export type PitSpec = z.infer<typeof PitSpec>; export type SlitSpec = z.infer<typeof SlitSpec>; export type BallSpec = z.infer<typeof BallSpec>; export type DartsSpec = z.infer<typeof DartsSpec>; export type SpiritSpec = z.infer<typeof SpiritSpec>; export type StrikeSpec = z.infer<typeof StrikeSpec>; export type WallSpec = z.infer<typeof WallSpec>; export type CloudSpec = z.infer<typeof CloudSpec>; export type RainSpec = z.infer<typeof RainSpec>; export type TradeSpec = z.infer<typeof TradeSpec>; export type ChordSpec = z.infer<typeof ChordSpec>; export type HaltSpec = z.infer<typeof HaltSpec>; export type PortalSpec = z.infer<typeof PortalSpec>; export type TurnSpec = z.infer<typeof TurnSpec>; export type DriftSpec = z.infer<typeof DriftSpec>;
+export type TrapSpec = z.infer<typeof TrapSpec>; export type RainOfSpec = z.infer<typeof RainOfSpec>; export type StarSpec = z.infer<typeof StarSpec>; export type PitSpec = z.infer<typeof PitSpec>; export type SlitSpec = z.infer<typeof SlitSpec>; export type BallSpec = z.infer<typeof BallSpec>; export type DartsSpec = z.infer<typeof DartsSpec>; export type SpiritSpec = z.infer<typeof SpiritSpec>; export type StrikeSpec = z.infer<typeof StrikeSpec>; export type WallSpec = z.infer<typeof WallSpec>; export type CloudSpec = z.infer<typeof CloudSpec>; export type RainSpec = z.infer<typeof RainSpec>; export type TradeSpec = z.infer<typeof TradeSpec>; export type ChordSpec = z.infer<typeof ChordSpec>; export type HaltSpec = z.infer<typeof HaltSpec>; export type PortalSpec = z.infer<typeof PortalSpec>; export type TurnSpec = z.infer<typeof TurnSpec>; export type DriftSpec = z.infer<typeof DriftSpec>;
 export type RallySpec = z.infer<typeof RallySpec>; export type OverloadSpec = z.infer<typeof OverloadSpec>; export type BarrageSpec = z.infer<typeof BarrageSpec>; export type RingSpec = z.infer<typeof RingSpec>;
 export type HeatCore = z.infer<typeof HeatCore>; export type ReactCore = z.infer<typeof ReactCore>; export type BondCore = z.infer<typeof BondCore>; export type PastCore = z.infer<typeof PastCore>;
 export type MachineSpec = z.infer<typeof MachineSpec>;

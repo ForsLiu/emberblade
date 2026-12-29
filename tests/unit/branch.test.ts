@@ -87,7 +87,7 @@ describe('data/branches.json', () => {
 
   it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
-    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual([{ swordsman: 'meteor', gunner: 'grenade', mage: 'starcall', assassin: 'knifeFan' }, { swordsman: 'spin', gunner: 'fanfire', mage: 'ray', assassin: 'jabs' }, { swordsman: 'drain', gunner: 'flamer', mage: 'icicle', assassin: 'hookChain' }, { swordsman: 'fireCircle', gunner: 'turret', mage: 'iceWolf' }, { swordsman: 'slash', gunner: 'hover', mage: 'slit' }]); // by class (BACKLOG 201); the 枪手's 手雷, 快枪, 滞空射击 (BACKLOG 204), 火焰喷射器, 哨戒炮台 (BACKLOG 205); the 魔法师's 引星, 扫光, 空间切割 (BACKLOG 249), 冰锥, 冰狼 (250); the 刺客's 甩刀, 乱刺, 锁链钩 (284)
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual([{ swordsman: 'meteor', gunner: 'grenade', mage: 'starcall', assassin: 'knifeFan' }, { swordsman: 'spin', gunner: 'fanfire', mage: 'ray', assassin: 'jabs' }, { swordsman: 'drain', gunner: 'flamer', mage: 'icicle', assassin: 'hookChain' }, { swordsman: 'fireCircle', gunner: 'turret', mage: 'iceWolf', assassin: 'sand' }, { swordsman: 'slash', gunner: 'hover', mage: 'slit', assassin: 'arrowRain' }]); // by class (BACKLOG 201); the 枪手's 手雷, 快枪, 滞空射击 (BACKLOG 204), 火焰喷射器, 哨戒炮台 (BACKLOG 205); the 魔法师's 引星, 扫光, 空间切割 (BACKLOG 249), 冰锥, 冰狼 (250); the 刺客's 甩刀, 乱刺, 锁链钩 (284)
     for (const [k, b] of Object.entries(B)) for (const s of typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {})) expect(DEFAULT_DATA.skills[s].from, k).toEqual({ core: k });
   });
 
@@ -121,7 +121,7 @@ describe('data/branches.json', () => {
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
       if ('lake' in f) { expect(lv, `${k}: 镜湖 is Lv 35 (SPEC M4 8.)`).toBe(35); seen.lake++; }
     }
-    expect(knife).toEqual({ level: 1, core: 3, master: 0, lake: 0 }); expect(Object.entries(S).filter(([, s]) => (s as { cls?: string }).cls === 'assassin').map(([k, s]) => [k, s.lv, s.from])).toEqual([['sweep', 1, { start: true }], ['smoke', 1, { start: true }], ['knifeFan', 1, { core: 'hawk' }], ['jabs', 5, { core: 'buck' }], ['slipBehind', 3, { level: 3 }], ['hookChain', 9, { core: 'harold' }]]); // the 刺客's (BACKLOG 282, 284)
+    expect(knife).toEqual({ level: 3, core: 5, master: 0, lake: 0 }); expect(Object.entries(S).filter(([, s]) => (s as { cls?: string }).cls === 'assassin').map(([k, s]) => [k, s.lv, s.from])).toEqual([['sweep', 1, { start: true }], ['smoke', 1, { start: true }], ['knifeFan', 1, { core: 'hawk' }], ['jabs', 5, { core: 'buck' }], ['slipBehind', 3, { level: 3 }], ['hookChain', 9, { core: 'harold' }], ['fang', 6, { level: 6 }], ['beartrap', 9, { level: 9 }], ['sand', 13, { core: 'foreman' }], ['arrowRain', 17, { core: 'baul' }]]); // the 刺客's (BACKLOG 282, 284, 285)
     expect(gun).toEqual({ level: 3, core: 14, master: 3, lake: 0 }); // the 枪手's (BACKLOG 204, 205; three of chapter two for each branch, 214–216); 排热冲击 (207), 齐射 (208), 换弹 (209)
     expect(wand).toEqual({ level: 3, core: 14, master: 3, lake: 0 }); // the 魔法师's (three of chapter two for the 元素师: 259, the 召唤师: 260, the 奇术师: 261; BACKLOG 249, 250; 雷击 252, 替身 253, 时停 254)
     expect(sword).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores

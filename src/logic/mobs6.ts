@@ -15,7 +15,7 @@ import { inLane, shotLane } from './zones';
 import { statusOf } from './status';
 import { guardBlocks } from './guard';
 import { wallStops } from './weather';
-import { aimOf, turnTo } from './face';
+import { aimOf, throwAt, turnTo } from './face';
 import type { AttackData } from './data';
 import type { ChainProj, Mon } from './types';
 
@@ -117,7 +117,7 @@ export function wraith(e: Mon): void {
 
 /** The ink pool's spot under the hero (kept inside the room), marked now; it wells up `delay` s later. */
 function markPool(e: Mon, A: AttackData): void {
-  const h = aimOf(e), tx = clamp(h.x, 20, ROOM.w - 20), ty = clamp(h.y, ROOM.top, ROOM.bot);
+  const h = throwAt(e), tx = clamp(h.x, 20, ROOM.w - 20), ty = clamp(h.y, ROOM.top, ROOM.bot);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: ty, z: 0, vx: 0, vy: 0, vz: 0, tx, ty, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, pool: true, A });
   sfx('skill');
 }

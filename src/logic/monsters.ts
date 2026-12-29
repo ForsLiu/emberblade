@@ -18,7 +18,7 @@ import { trackHp } from './rewind';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
-import { stareTick, stunned } from './back';
+import { blinded, stareTick, stunned } from './back';
 import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
 import { aiK, tickAilments } from './afflict';
@@ -119,6 +119,7 @@ export function updateMon(e: Mon, dt: number): void {
   // switched off is dropped (wind-up, armor and aim line go with it; review 55). A boss checks in logic/boss.ts.
   if (e.foe && !e.foe.act && e.kind !== 'boss') { e.vx = 0; e.vy = 0; if (e.state !== 'idle') { go(e, 'idle'); e.mv = ''; } return; }
   const f = AI[e.kind]; if (f) f(e, kdt);
+  if (['walk', 'hop', 'idle'].includes(e.state) && e.vx * e.face < 0 && blinded(e)) e.vx = 0; // 致盲 (BACKLOG 285): nobody walks backwards, it gropes about where it is
 }
 
 /** Not pushed by the crowd: whoever 时停 holds (BACKLOG 254), the boss, the training post and the 修炼场 posts. */

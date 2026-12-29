@@ -76,6 +76,10 @@ export function stareTick(e: Mon, dt: number): void {
   if (s.left <= 0 && s.gap <= 0) e.stare = undefined;
 }
 export const stares = (e: Mon): boolean => (e.stare?.left ?? 0) > 0;
+/** Sand in its eyes (BACKLOG 285): it does not turn for as long as that lasts, a boss for the first of it only. */
+export function blinded(e: Mon): boolean {
+  const f = e.fx?.blind, C = W.D.status.blind; return !!f && (tierOf(e) !== 'boss' || f.age < (f.time * C.boss) / C.time);
+}
 /** Staring, or with him lost in the smoke (BACKLOG 282), a small one or an elite starts nothing (a move already under way goes on); a boss does. */
 export const stunned = (e: Mon): boolean => (stares(e) && tierOf(e) !== 'boss') || loses(e);
 
@@ -83,8 +87,8 @@ export const stunned = (e: Mon): boolean => (stares(e) && tierOf(e) !== 'boss') 
 export function staysAs(e: Mon, dir: number, why: Why): boolean {
   const T = turn(), h = W.hero; if (!T || !h) return false;
   const s = sideOf(T, e, h.x);
-  if (why === 'move') { if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
-  if (why === 'other' || stares(e) || (why === 'look' && loses(e)) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
+  if (why === 'move') { if (blinded(e) && tierOf(e) !== 'boss') return true; /* it strikes the way it faced */ if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
+  if (why === 'other' || stares(e) || blinded(e) || (why === 'look' && loses(e)) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
   if (!s) sides.set(e, dir); // it has turned to him: he is no longer behind it
   return false;
 }

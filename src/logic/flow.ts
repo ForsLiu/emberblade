@@ -27,7 +27,7 @@ import { resetPortal } from './portal';
 import { resetTurn, turnLeaves } from './turnBack';
 import { resetDrift } from './drift';
 import { firesOut } from './mageSets';
-import { blinkLeaves } from './mage'; import { knivesLeave } from './knives';
+import { blinkLeaves } from './mage'; import { knivesLeave } from './knives'; import { trapTick } from './traps';
 import { halted, resetLedger } from './ledger';
 import { resetStill } from './still';
 import { reactLeaves } from './reaction'; import { elementGearLeaves } from './elementGear'; import { summonGearLeaves } from './summonGear';
@@ -357,7 +357,7 @@ export function update(dt: number): void {
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
-  if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP);
+  if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP); trapTick(dt); // 捕兽夹 (BACKLOG 285): everybody has gone where they go
   updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);

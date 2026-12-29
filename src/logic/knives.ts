@@ -15,6 +15,7 @@ import { roomX } from './physics';
 import { bigOf } from './pace';
 import { resetSmoke } from './smoke';
 import { resetShade } from './shade';
+import { resetTraps } from './traps';
 import { branchTally } from './stats';
 import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -29,7 +30,7 @@ const HAND = { x: 12, z: 24 };
 const RING = 0.045, RINGS = 8;
 
 /** One 飞刀 not on the belt: how long until it is back (`own`; one a skill threw is gone then), and whom it sticks in. */
-export interface Out { left: number; on: Mon | null; own: boolean }
+export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285) */ arrow?: true }
 const S = { out: [] as Out[], pull: [] as Mon[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
 
 /** The 刺客's moves; null for any other class. */
@@ -37,7 +38,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); }
 const left = (): number => { const A = knife(); return A ? A.belt.n - S.out.filter((o) => o.own).length : 0; };
 /** The belt (the HUD, the bots, the tests): how many are on it, of how many; how many stick in somebody (`own`: of the belt's); how far the next one is on its way back (0 to 1). Null for other classes. */
 export function beltNow(): { left: number; n: number; stuck: number; own: number; next: number } | null {
@@ -46,6 +47,8 @@ export function beltNow(): { left: number; n: number; stuck: number; own: number
 }
 /** How many stick in `m`. */
 export const stuckIn = (m: Mon): number => { let n = 0; for (const o of S.out) if (o.on === m) n++; return n; };
+/** Of each that sticks in `m`, the oldest first: whether it is an arrow (the drawing). */
+export const arrowsIn = (m: Mon): boolean[] => S.out.filter((o) => o.on === m).map((o) => !!o.arrow);
 /** How many times one has stuck in `m` (the drawing: a new one). */
 export const landedOn = (m: Mon): number => S.landed.get(m) ?? 0;
 /** Seconds left of each that sticks in `m`, the oldest first (the tests). */
@@ -100,8 +103,8 @@ export function updateKnife(p: KnifeProj, dt: number): void {
   if ((p.x - p.to) * p.face >= 0 || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 2, IRON, 30, 0.2, 1); }
 }
 
-/** A skill leaves `n` more in `m` (甩刀, BACKLOG 284; combat.hitTarget): none of the belt's, gone by themselves after as long. */
-export function stickIn(m: Mon, n: number): void { const A = knife(); if (!A || inert(m.kind)) return; for (let i = 0; i < n; i++) S.out.push({ left: A.belt.back, on: m, own: false }); S.landed.set(m, landedOn(m) + n); sfx('stick'); }
+/** A skill leaves `n` more in `m` (甩刀, BACKLOG 284; combat.hitTarget; `arrow`: 箭雨, logic/traps.ts): none of the belt's, gone by themselves after as long. */
+export function stickIn(m: Mon, n: number, arrow = false): void { const A = knife(); if (!A || inert(m.kind)) return; for (let i = 0; i < n; i++) S.out.push({ left: A.belt.back, on: m, own: false, ...(arrow ? { arrow: true as const } : {}) }); S.landed.set(m, landedOn(m) + n); if (!arrow) sfx('stick'); }
 /** A blow that draws them out has landed on `m` (combat.hitTarget). */
 export function pullFrom(m: Mon): void { if (knife()) S.pull.push(m); }
 /** What it struck is all counted: out of each of them, every 飞刀 once more, one number for all of them; and they are back on the belt. */
@@ -147,7 +150,8 @@ export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
     for (let i = 0; i < 10; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (h.box[0] + (h.box[1] - h.box[0]) * ((i + 0.5) / 10)), y: e.y + rnd(-h.box[2], h.box[2]) * 0.8, z: rnd(1, 8), vx: rnd(-40, 40), vz: rnd(50, 130), life: 0.22, max: 0.22, size: 2, col: i % 3 ? STAR : IRON, g: 420 }); sfx('stick');
   } else if (key === 'jabs') { // the last of 乱刺: both hands out, all of it bursts
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * 6, y: e.y, z: z + Math.sin(a) * 6, vx: Math.cos(a) * 170, vz: Math.sin(a) * 150, life: 0.18, max: 0.18, size: i % 3 ? 2 : 3, col: i % 2 ? GOLD : STAR, g: 0 }); } sfx('twist');
-  } else if (key === 'slipBehind') { for (let i = 0; i < 6; i++) line(6 + i * 5, 24, 200, 0, i % 2 ? GOLD : STAR); sfx('stab');
+  } else if (key === 'sand') sfx('sand'); // (the fan of it, 蛇吻's light: render/traps.ts)
+  else if (key === 'slipBehind') { for (let i = 0; i < 6; i++) line(6 + i * 5, 24, 200, 0, i % 2 ? GOLD : STAR); sfx('stab');
   } else if (key === 'dash') { for (let i = 0; i < 7; i++) line(-14 + i * 6, 20, 260, 0, i % 2 ? GOLD : STAR); dust(e.x, e.y, 4); sfx('stab'); }
   else if (key !== 'air') { for (let i = 0; i < 4; i++) line(18 + i * 4, 25, 220, 0, i < 3 ? STAR : GOLD); sfx('stab'); } // (坠刺's: diveStep)
 }

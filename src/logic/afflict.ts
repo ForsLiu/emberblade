@@ -30,7 +30,7 @@ export interface FxEntry {
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
-export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock'];
+export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind'];
 const DOTS = ['bleed', 'burn', 'poison'] as const;
 export type DotKind = (typeof DOTS)[number];
 const EPS = 1e-6;
@@ -58,6 +58,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
     time *= m;
   }
+  if (k === 'blind' && tierOf(e) === 'elite') time *= m; // 致盲 (BACKLOG 285): a boss has it as long as anybody, `boss` is how long it does not turn (logic/back.ts blinded)
   const dot = isDot(k);
   // damage over time (BACKLOG 68, SPEC M3.5 4.): the elite and boss multiplier on its time; each tick is fixed now
   if (dot) time *= m;
