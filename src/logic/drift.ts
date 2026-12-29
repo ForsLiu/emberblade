@@ -1,7 +1,7 @@
 // 时差 (BACKLOG 261, SPEC M9 魔法师技能总表, docs/CLASS.md 奇术师): a circle laid at the hero's feet for a while. Whoever of the enemy stands in it runs on a slower clock (a boss
 // only a little), and so does what they send through it; the hero in it has his cooldowns run faster, casts faster, and leaves a 旧我 who
-// comes sooner. It only ever makes a wind-up longer. A new room, a fall, another branch: gone. Numbers: `drift` in data/skills.json.
-import { sfx, W } from './state';
+// comes sooner. Whoever has been in it for long is slowed less and less, one circle after another alike (`fade`, BACKLOG 280; a boss as ever). It only ever makes a wind-up longer. A new room, a fall, another branch: gone. Numbers: `drift` in data/skills.json.
+import { game, sfx, W } from './state';
 import { inert, ROOM } from './consts';
 import { clamp } from './util';
 import { corridorOpens } from './corridor';
@@ -14,7 +14,7 @@ import type { Hero, Mon, Proj } from './types';
 
 const TIME = '#9b6bff', GOLD = '#c9a24a';
 /** `turned`: how far the hands have gone, s of their own time (the drawing: they fly while the hero stands in it). */
-const S = { D: null as DriftSpec | null, z: { x: 0, y: 0, rx: 1, ry: 1 } as Ellipse, left: 0, turned: 0 };
+const S = { D: null as DriftSpec | null, z: { x: 0, y: 0, rx: 1, ry: 1 } as Ellipse, left: 0, turned: 0, /** how long each has been in it, s, and the game time it last was */ been: new WeakMap<Mon, { t: number; at: number }>() };
 /** A new run or room, 一键复位, a fall, another branch or class: none. */
 export function resetDrift(): void { Object.assign(S, { D: null, left: 0, turned: 0 }); }
 /** The circle there is now: where, s left, of how many. Null: none. */
@@ -23,7 +23,9 @@ const inIt = (o: { x: number; y: number }): boolean => S.left > 0 && !!S.D && in
 /** The hero stands in his own circle: its numbers, or null. */
 export const driftOn = (): DriftSpec | null => (W.hero && !W.hero.dead && inIt(W.hero) ? S.D : null);
 /** How fast enemy `e`'s own clock runs for it, 0 to 1 (logic/afflict.ts clockK). */
-export const driftClock = (e: Mon): number => (S.left > 0 && !inert(e.kind) && inIt(e) ? (tierOf(e) === 'boss' ? S.D!.boss : S.D!.foe) : 1);
+export const driftClock = (e: Mon): number => (S.left > 0 && !inert(e.kind) && inIt(e) ? (tierOf(e) === 'boss' ? S.D!.boss : tired(e, S.D!)) : 1);
+/** `foe`, or as near `to` as its time in the circle has brought it. */
+function tired(e: Mon, D: DriftSpec): number { const F = D.fade, b = F && S.been.get(e); return F && b && game.atime - b.at < F.reset ? D.foe + (F.to - D.foe) * clamp((b.t - F.after) / (F.by - F.after), 0, 1) : D.foe; }
 /** What an enemy sends on its way: a ring along the floor and a blow struck twice are no such thing. */
 const SENT: ReadonlySet<Proj['k']> = new Set(['orb', 'shot', 'cart', 'bomb', 'chain']);
 /** How fast `p` goes for it (logic/projectiles.ts). A chain that has caught the hero pulls as ever. */
@@ -39,5 +41,6 @@ export function driftMove(e: Hero, d: MoveSpec, t: number): void {
 /** Each step (game time; logic/hero.ts). */
 export function driftTick(h: Hero, dt: number): void {
   if (S.left <= 0) return; if (h.dead) { resetDrift(); return; }
+  const F = S.D!.fade; if (F) for (const m of W.ents) if (!m.dead && !m.remove && !inert(m.kind) && tierOf(m) !== 'boss' && inIt(m)) { const b = S.been.get(m), t = b && game.atime - b.at < F.reset ? b.t : 0; S.been.set(m, { t: t + dt, at: game.atime }); }
   S.turned += dt * (driftOn() ? 6 : 1); S.left = Math.max(0, S.left - dt); if (S.left <= 0) { sfx('driftEnd'); burst(S.z.x, S.z.y, 2, 10, TIME, 60, 0.4, 2); }
 }

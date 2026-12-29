@@ -128,7 +128,8 @@ export const ChordSpec = z.object({ t: num.positive(), more: num.min(0), again: 
  * 时停 (BACKLOG 254, logic/ledger.ts): at `t` s whoever is in `box` stands still for `stop` s (an elite × `elite`, a boss not at all) and what the hero does to them goes into a book for `book` s;
  * settled, `hit` takes the sum × `more` off at once, no more than `cap` in one blow.
  */
-export const HaltSpec = z.object({ t: num.min(0), box: Box, stop: num.positive(), elite: prob, book: num.positive(), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.stop <= s.book, '时停要 stop ≤ book');
+export const HaltSpec = z.object({ t: num.min(0), box: Box, stop: num.positive(), elite: prob, book: num.positive(), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict(),
+  /** stopped again within `reset` s of standing still, each time only `k` as long as the last (BACKLOG 280) */ again: z.object({ k: prob, reset: num.positive() }).strict().optional() }).strict().refine((s) => s.stop <= s.book, '时停要 stop ≤ book');
 /**
  * 冰墙 (BACKLOG 259, logic/weather.ts): at `t` s it comes up `ahead` px in front (at the feet of an elite or a boss nearer than that, no nearer than `close`), all across the room, `half` px either side of its middle, `top` px high, for `time` s: `hit` on whoever stands there. Small
  * monsters do not get past it, nor what enemies send along the floor; whoever is within `near` px of it is put `chill` on every `every` s. Up for `rise` s, an elite or a boss that touches it breaks it: `burst`.
@@ -150,7 +151,8 @@ export const PortalSpec = z.object({ t: num.min(0), ahead: num.positive(), least
 /** 逆转 (BACKLOG 261, logic/turnBack.ts): from `t` s on, there at `to` s, the way he came back to where he was `back` s ago; whoever is within `half` px of it, `deep` px off, under `top` px, takes the blow. */
 export const TurnSpec = z.object({ t: num.min(0), to: num.positive(), back: num.positive(), half: num.positive(), deep: num.positive(), top: num.positive(), ...hitFields }).strict().refine((s) => s.t < s.to, '逆转要 t < to');
 /** 时差 (BACKLOG 261, logic/drift.ts): laid at `t` s, `r` px round (its depth × `yScale`), for `time` s. In it the clocks of enemies run × `foe` (a boss's × `boss`), what they send × `shot`; the hero's cooldowns × `cd`, his cast speed + `cast`, a 旧我 comes after `past` s. */
-export const DriftSpec = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), time: num.positive(), foe: prob, boss: prob, shot: prob, cd: num.min(1), cast: num.min(0), past: num.positive() }).strict().refine((s) => s.foe > 0 && s.foe <= s.boss && s.shot > 0, '时差只放慢，不停住，首领慢得最少');
+export const DriftSpec = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), time: num.positive(), foe: prob, boss: prob, shot: prob, cd: num.min(1), cast: num.min(0), past: num.positive(),
+  /** `after` s in it all told, `foe` goes up, to `to` at `by` s; `reset` s out of it and it counts anew (BACKLOG 280) */ fade: z.object({ after: num.min(0), by: num.positive(), to: prob, reset: num.positive() }).strict().refine((f) => f.after < f.by, '时差要 after < by').optional() }).strict().refine((s) => !s.fade || s.fade.to >= s.foe, '时差只会慢得越来越少').refine((s) => s.foe > 0 && s.foe <= s.boss && s.shot > 0, '时差只放慢，不停住，首领慢得最少');
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
