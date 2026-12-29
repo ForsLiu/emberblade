@@ -9,6 +9,7 @@ import { clamp, rnd } from './util';
 import { dbgPush, dust, shake } from './fx';
 import { hitTarget } from './combat';
 import { inEllipse, type Ellipse } from './zones';
+import { aimOf } from './face';
 import type { BossAttack } from './data';
 import type { Mark, Mon } from './types';
 
@@ -34,7 +35,7 @@ export function gaps(A: BossAttack, heroX: number): number[] {
 
 /** Where the spots of move A go, and when each goes off (s into the attack): `delay` for the first, `stagger` apart. */
 export function placeMarks(e: Mon, A: BossAttack): Mark[] {
-  const h = W.hero!, mid = (ROOM.top + ROOM.bot) / 2, at = (i: number) => (A.delay ?? 0) + i * (A.stagger ?? 0);
+  const h = aimOf(e), mid = (ROOM.top + ROOM.bot) / 2, at = (i: number) => (A.delay ?? 0) + i * (A.stagger ?? 0);
   let pts: [number, number][];
   if (A.from === 'floor') {
     const step = A.step || 56, r = A.radius ?? 0, open = gaps(A, h.x), w = A.safeW ?? 0;
@@ -54,7 +55,7 @@ export function placeMarks(e: Mon, A: BossAttack): Mark[] {
 
 /** A `follow` move (你的影子's 雷击, BACKLOG 270), `t` s after its wind-up began: the next spots, each laid under the hero `stagger` s after the last (so each is warned of as long as the first), and the same ones for its 慢半拍. */
 export function followMarks(e: Mon, A: BossAttack, t: number): void {
-  const n = A.follow && !e.ghost ? A.marks!.length : 0, h = W.hero!, gap = A.stagger ?? 0;
+  const n = A.follow && !e.ghost ? A.marks!.length : 0, h = aimOf(e), gap = A.stagger ?? 0;
   while (e.mk.length < n && t >= e.mk.length * gap) {
     const m: Mark = { x: h.x, y: clamp(h.y, ROOM.top, ROOM.bot), at: (A.delay ?? 0) + e.mk.length * gap, done: false };
     e.mk.push(m); if (e.echo && e.echo.t < 0) e.echo.g.mk.push({ ...m });

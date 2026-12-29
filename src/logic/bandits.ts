@@ -6,6 +6,7 @@ import { dbgPush } from './fx';
 import { go, hitTarget, meleeHits } from './combat';
 import { fireShot } from './projectiles';
 import { approach, cdOf } from './walk';
+import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
 import type { Mon } from './types';
 
@@ -26,9 +27,9 @@ export function lungeHit(e: Mon, A: AttackData): void {
 
 /** 劫匪喽啰: walks up and swings the club when the hero is in reach. */
 export function bandit(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.bandit, A = M.attacks.club;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.bandit, A = M.attacks.club;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else swingStates(e, A, 'club');
@@ -40,10 +41,10 @@ export function bandit(e: Mon): void {
  * forward (`wind` → `butt`).
  */
 export function gunner(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.gunner, sp = M.speed;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.gunner, sp = M.speed;
   const S = M.attacks.shot, B = M.attacks.butt, close = adx < (S.minReach ?? 0);
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (B.reach ?? 0) && Math.abs(dy) < (B.depth ?? 0)) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && !close && adx < (S.reach ?? 0) && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'aim'); e.cdir = e.face; e.vx = 0; e.vy = 0; }
     else if (adx > (M.walkFrom ?? 0)) { approach(e, M.gap ?? 0, sp); e.state = 'walk'; }
@@ -59,9 +60,9 @@ export function gunner(e: Mon): void {
 
 /** 灰狼: runs up, crouches (`wind`), then throws its whole body at the hero (`lunge`) and lands (`recover`). */
 export function wolf(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.wolf, A = M.attacks.pounce;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.wolf, A = M.attacks.pounce;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed * rnd(0.9, 1.1)); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   }

@@ -22,6 +22,7 @@ import { trialCd } from './train';
 import { unCast } from './absorb';
 import { branchTally, recordEpicFx } from './stats';
 import { epicNow } from './sets';
+import { turnTo } from './face';
 import type { SkillKey, SkillSpec, Wolf } from './data';
 import type { Hero, Mon } from './types';
 
@@ -94,7 +95,7 @@ function letGo(toss: boolean, g?: Grab, h?: Hero): void {
   const ms = G.ms; G.ms = [];
   for (const { m, lifted } of ms) {
     m.held = 0;
-    if (toss && g && h && lifted && !m.dead) { m.state = 'hurt'; m.st = 0; m.stun = g.throw.stun; m.vx = h.face * g.throw.knock * (m.km || 1); m.face = -h.face; }
+    if (toss && g && h && lifted && !m.dead) { m.state = 'hurt'; m.st = 0; m.stun = g.throw.stun; m.vx = h.face * g.throw.knock * (m.km || 1); turnTo(m, -h.face, 'hit'); }
   }
 }
 

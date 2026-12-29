@@ -15,6 +15,7 @@ import { inLane, shotLane } from './zones';
 import { statusOf } from './status';
 import { guardBlocks } from './guard';
 import { wallStops } from './weather';
+import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
 import type { ChainProj, Mon } from './types';
 
@@ -29,10 +30,10 @@ const CHAIN_Z = 22;
  * it steps in and brings the mace down (`wind` → `mace`).
  */
 export function inquisitor(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.inquisitor, sp = M.speed;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.inquisitor, sp = M.speed;
   const C = M.attacks.chain, B = M.attacks.mace, close = adx < (C.minReach ?? 0);
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (B.reach ?? 0) && Math.abs(dy) < (B.depth ?? 0)) { go(e, 'wind'); e.mv = 'mace'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && !close && adx < (C.reach ?? 0) && Math.abs(dy) < (C.half ?? 0)) { go(e, 'aim'); e.mv = 'chain'; e.cdir = e.face; e.vx = 0; e.vy = 0; }
     else if (adx > (M.walkFrom ?? 0)) { approach(e, M.gap ?? 0, sp); e.state = 'walk'; }
@@ -95,10 +96,10 @@ export function updateChain(p: ChainProj, dt: number): void {
  * marked under the hero, welling up `delay` s later (logic/projectiles.ts explode).
  */
 export function wraith(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.wraith, C = M.attacks.claw, P = M.attacks.pool;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.wraith, C = M.attacks.claw, P = M.attacks.pool;
   const A = e.mv === 'pool' ? P : C;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (C.reach ?? 0) && Math.abs(dy) < (C.depth ?? 0)) { go(e, 'wind'); e.mv = 'claw'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && adx >= (P.minReach ?? 0) && adx < (P.reach ?? 0)) { go(e, 'wind'); e.mv = 'pool'; e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
@@ -116,7 +117,7 @@ export function wraith(e: Mon): void {
 
 /** The ink pool's spot under the hero (kept inside the room), marked now; it wells up `delay` s later. */
 function markPool(e: Mon, A: AttackData): void {
-  const h = W.hero!, tx = clamp(h.x, 20, ROOM.w - 20), ty = clamp(h.y, ROOM.top, ROOM.bot);
+  const h = aimOf(e), tx = clamp(h.x, 20, ROOM.w - 20), ty = clamp(h.y, ROOM.top, ROOM.bot);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: ty, z: 0, vx: 0, vy: 0, vz: 0, tx, ty, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, pool: true, A });
   sfx('skill');
 }

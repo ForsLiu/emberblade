@@ -12,6 +12,7 @@ import { guardStops } from './ironGuard';
 import { wallStops } from './weather';
 import { doorOn, sendBack } from './portal';
 import { boxLane, inLane, orbPath } from './zones';
+import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
 import type { Mon, OrbProj, RewindProj } from './types';
 
@@ -27,10 +28,10 @@ const ORB_Z = 32;
  * direction locked), then lets the orb go; inside `minReach` it never backs off: it steps in and throws the brass fist.
  */
 export function construct(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.construct, sp = M.speed;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.construct, sp = M.speed;
   const O = M.attacks.orb, P = M.attacks.punch, close = adx < (O.minReach ?? 0);
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (P.reach ?? 0) && Math.abs(dy) < (P.depth ?? 0)) { go(e, 'wind'); e.mv = 'punch'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && !close && adx < (O.reach ?? 0) && Math.abs(dy) < (O.radius ?? 0)) { go(e, 'aim'); e.mv = 'orb'; e.cdir = e.face; e.vx = 0; e.vy = 0; }
     else if (adx > (M.walkFrom ?? 0)) { approach(e, M.gap ?? 0, sp); e.state = 'walk'; }
@@ -72,9 +73,9 @@ export function updateOrb(p: OrbProj, dt: number): void {
 /** 时之残影: walks up and knocks forward with the staff; the first strike leaves its box on the floor for the second. */
 export function echo(e: Mon, dt: number): void {
   if (e.againPose) e.againPose = Math.max(0, e.againPose - dt);
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.echo, A = M.attacks.rewind;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.echo, A = M.attacks.rewind;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0)) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else if (e.state === 'rewind') {

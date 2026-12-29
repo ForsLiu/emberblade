@@ -8,19 +8,20 @@ import { go, hitTarget, meleeHits } from './combat';
 import { approach, cdOf } from './walk';
 import { inLane, leapPath } from './zones';
 import { inkSplash } from './mobs6';
+import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
 import type { Mon } from './types';
 
 const CYAN = '#5fd0e0';
 
 /** How far off 影跃 may start: near enough that the run ends clear behind a hero who stands still (`through`: 窜过主角才停). */
-export const leapFrom = (e: Mon, A: AttackData): number => (A.reach ?? 0) - (A.through ? (e.w + W.hero!.w) / 2 : 0);
+export const leapFrom = (e: Mon, A: AttackData): number => (A.reach ?? 0) - (A.through ? (e.w + aimOf(e).w) / 2 : 0);
 
 /** 墨影: `mv` 'double' (`wind` → `double` → `recover`) up close, 'leap' (`wind` → `lunge` → `recover`) from `minReach` on. */
 export function inkshade(e: Mon, dt: number): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.inkshade, C = M.attacks.double, L = M.attacks.leap;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.inkshade, C = M.attacks.double, L = M.attacks.leap;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (C.reach ?? 0) && Math.abs(dy) < (C.depth ?? 0)) { go(e, 'wind'); e.mv = 'double'; e.rec = 0; e.vx = 0; e.vy = 0; }
     // lined up closely enough that a hero who stands still is inside the band
     else if (e.cd <= 0 && adx >= (L.minReach ?? 0) && adx < leapFrom(e, L) && Math.abs(dy) < Math.min(L.depth ?? 0, L.half ?? 0)) { go(e, 'wind'); e.mv = 'leap'; e.cdir = e.face; e.cx = e.x; e.vx = 0; e.vy = 0; }
@@ -52,7 +53,7 @@ function leapStates(e: Mon, A: AttackData, dt: number): void {
     e.vx = Math.abs(end - e.x) < Math.abs(step * dt) ? (end - e.x) / dt : step; e.vy = 0;
   } else if (e.state === 'recover') {
     e.vx = 0; e.vy = 0;
-    if (e.st > A.recover / 2) e.face = W.hero!.x >= e.x ? 1 : -1;
+    if (e.st > A.recover / 2) turnTo(e, aimOf(e).x >= e.x ? 1 : -1, 'look');
     if (e.st > A.recover) { go(e, 'idle'); e.cd = cdOf(A); }
   } else go(e, 'idle');
 }

@@ -12,6 +12,7 @@ import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import { strikeSpots, type Spot } from './choice';
 import { setFxOf } from './setMoves';
+import { aimOf } from './face';
 import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
 import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
@@ -74,7 +75,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
 export function throwBomb(e: Mon, A: AttackData): void {
-  const h = W.hero!, j = A.jitter ?? [0, 0];
+  const h = aimOf(e), j = A.jitter ?? [0, 0];
   lobTo(e, A, h.x + rnd(-j[0], j[0]), h.y + rnd(-j[1], j[1]), 20); sfx('swing');
 }
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
@@ -87,7 +88,7 @@ function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { 
  * hero (one aim jitter for the whole row); every blast circle shows from the moment they leave the hand.
  */
 export function lobKegs(e: Mon, A: BossAttack): void {
-  const h = W.hero!, j = A.jitter ?? [0, 0], n = A.count ?? 1, cx = h.x + rnd(-j[0], j[0]), cy = h.y + rnd(-j[1], j[1]), tag = moveTag(e);
+  const h = aimOf(e), j = A.jitter ?? [0, 0], n = A.count ?? 1, cx = h.x + rnd(-j[0], j[0]), cy = h.y + rnd(-j[1], j[1]), tag = moveTag(e);
   // 鲍尔's 小炮 (BACKLOG 34) fire cannonballs from the throne's barrels instead of throwing kegs
   const ball = A.part === '小炮';
   for (let i = 0; i < n; i++) lobTo(e, A, cx + (i - (n - 1) / 2) * (A.spread ?? 0), cy, ball ? 40 : 30, { tag, ball });
