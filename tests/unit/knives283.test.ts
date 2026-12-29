@@ -148,7 +148,7 @@ describe('「独眼凯的活儿」', () => {
 });
 
 it('doors not made for the 刺客 yet (SPEC M10 6.\'s table)', () => {
-  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect(CLASSES[3]).toMatchObject({ open: 'dev', branches: [], shut: ['train', 'well', 'ch2', 'lake'] });
+  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect(CLASSES[3]).toMatchObject({ open: 'dev', branches: ['raven'], shut: ['train', 'well', 'ch2', 'lake'] });
   fresh('assassin', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([false, true, false, later, 'town.done']);
   expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, later]); save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
 });

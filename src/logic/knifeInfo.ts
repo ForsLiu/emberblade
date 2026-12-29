@@ -3,7 +3,8 @@ import { W } from './state';
 import { fill, TXT } from './text';
 import { faithTime } from './damage';
 import { heroStats } from './heroStats';
-import type { MoveSpec } from './data';
+import { takesPassives } from './branch';
+import type { BranchId, MoveSpec } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
 /** 烟雾弹, 甩刀, 影步, 锁链钩, 撒沙, 捕兽夹, 箭雨: what else they do. */
@@ -15,3 +16,5 @@ export function knifeLines(s: MoveSpec): string[] {
 }
 /** The last line of a move that draws the 飞刀 out. */
 export const pullLine = (s: MoveSpec): string | null => (s.hits?.some((h) => h.pull) ? fill(TXT.tip.pullEach, { 百分比: num(W.D.moves.assassin.pull.mult * 100) }) : null);
+/** … of a skill of branch `b`'s that hurts, where that branch has 背刺 (BACKLOG 287). */
+export function backLine(k: string, b: BranchId | null): string | null { const C = b ? W.D.branches[b]?.core?.back : undefined; return C && takesPassives(k, b) ? fill(TXT.tip.backUp, { 百分比: num(C.up * 100) }) : null; }

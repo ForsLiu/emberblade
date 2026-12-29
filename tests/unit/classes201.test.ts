@@ -40,7 +40,7 @@ afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 
 
 /** The 枪手's skills so far, in data order. */
 const WAND = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'cycle', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'resonate', 'halt', 'portal', 'turnBack', 'drift', 'corridor'];
-/** The 刺客's (BACKLOG 282, 284, 285). */ const KNIFE = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'beartrap', 'sand', 'arrowRain'];
+/** The 刺客's (BACKLOG 282, 284, 285). */ const KNIFE = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'imprint', 'fang', 'beartrap', 'sand', 'arrowRain'];
 const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'], LENT = ['vent', 'rally', 'ammo'], CH2 = ['gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload', 'gunDance', 'twinRun', 'deadeye'], WOKE = ['exosuit', 'muster', 'twinChamber']; // (`WOKE`: a 觉醒技, BACKLOG 217; `LENT`: a master's, BACKLOG 207–209; `CH2`: a chapter two core's, by branch, BACKLOG 214–216)
 
 describe('the data says whose it is', () => {
@@ -50,7 +50,7 @@ describe('the data says whose it is', () => {
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner' && q.cls !== 'mage' && q.cls !== 'assassin')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) { expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy(); expect(Object.keys(DEFAULT_DATA.growth.cls[c.id].branch), c.id).toEqual(c.branches); } // (a branch without growth would quietly get none)
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
-    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES.flatMap((c) => c.branches)); // the 枪手's three: BACKLOG 225, the 魔法师's: 270
+    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES.filter((c) => c.id !== 'assassin' /* BACKLOG 304 */).flatMap((c) => c.branches)); // the 枪手's three: BACKLOG 225, the 魔法师's: 270
     const G = DEFAULT_DATA.growth.cls.gunner;
     expect([G.base, G.perLv]).toEqual([{ str: 14, int: 10, agi: 20, fai: 8 }, { str: 2, int: 1, agi: 4, fai: 1 }]); // SPEC M8 数据改动
   });

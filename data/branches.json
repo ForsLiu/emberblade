@@ -63,5 +63,5 @@
     "bot": { "stand": 90, "out": 60 } },
   "raven": { "name": "影舞者", "master": "corva", "line": "绕到背后捅，影子也在另一头动手", "col": "#b0679f", "sig": "imprint", "passives": ["背刺"],
     "core": { "back": { "up": 0.4 } },
-    "bot": { "imprint": { "near": 60, "far": 110 } } }
+    "bot": { "imprint": { "near": 100, "far": 160, "row": 24 } } }
 }

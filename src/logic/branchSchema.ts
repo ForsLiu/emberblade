@@ -96,10 +96,10 @@ export const BranchCore = z.object({ back: BackCore.optional(), react: ReactCore
  * `rally` machines out or more; a machine within `wind.far` px with less than `wind.left` of its spring left is rolled past.
  * 召唤师 (BACKLOG 253): calls until `bond.held` of the MP is held, changes sides every `side` s, `off` px beyond whom he fights; trades with a 精灵 `trade` px off or more.
  * 奇术师 (BACKLOG 254): having thrown a well he goes `out` px farther off.
- * 影舞者 (BACKLOG 287): leaves an 影印 within `imprint.near` px of whom he fights, and goes back to it once that is their back, no farther than `imprint.far` px from them.
+ * 影舞者 (BACKLOG 287): leaves an 影印 within `imprint.near` px of whom he fights (`row` px off his row), and goes back to it once that is their back, no farther than `imprint.far` px from them.
  * 双枪客 (BACKLOG 209): changes bullets every `every` s at most, by who is within `far` px: `crowd` in a row (`row` px off it) or in a bunch, some apart, one big one.
  */
-export const BranchBot = z.object({ imprint: z.object({ near: num.positive(), far: num.positive() }).strict().optional(), circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), out: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: z.object({ far: num.positive(), left: prob }).strict().optional(),
+export const BranchBot = z.object({ imprint: z.object({ near: num.positive(), far: num.positive(), row: num.positive() }).strict().optional(), circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), out: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: z.object({ far: num.positive(), left: prob }).strict().optional(),
   bond: z.object({ held: prob, side: num.positive(), off: num.positive(), trade: num.positive() }).strict().optional(),
   ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2), hurt: num.min(0).max(1) }).strict().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */

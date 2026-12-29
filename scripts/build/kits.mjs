@@ -11,7 +11,7 @@ import { parseSync } from 'vite';
 export const KITS = {
   gunner: ['boonGun', 'cannonOutfit', 'chamber', 'clockOutfit', 'epicGuns', 'exosuit', 'gunFire', 'gunMasters', 'gunYard', 'gunner', 'gunnerOutfit', 'heat', 'machines', 'machinesBig', 'muster', 'pistolGear', 'pistolOutfit', 'shadowGuns'],
   mage: ['arcane', 'bondFx', 'boonMage', 'chronoGear', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'shadowStaffs', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonGear', 'summonOutfit', 'wandYard', 'weather'],
-  assassin: ['knifeCards', 'knifeOutfit', 'knifeYard', 'knives', 'shade', 'traps'],
+  assassin: ['imprint', 'knifeCards', 'knifeOutfit', 'knifeYard', 'knives', 'ravenOutfit', 'shade', 'traps'],
   late: ['augustine', 'selene', 'victor'], // nobody's: bosses of the second chapter, never seen before the title's buttons (BACKLOG 270, 273)
 };
 const DIR = path.resolve(import.meta.dirname, '../../src/render'), PARTS = path.join(DIR, 'kitParts.ts');

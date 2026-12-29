@@ -10,7 +10,9 @@ import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
-import { behind, blinded } from './back';
+import { behind, blinded, stares } from './back';
+import { imprintNow } from './shade';
+import { branchData } from './branch';
 import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
 import { trapsNow } from './traps';
@@ -32,10 +34,20 @@ function fits(h: Hero, k: string, e: Mon, dir = h.face): boolean { const B = W.D
 /** 影步 would take him to the back of somebody who looks at him and is not about to strike there. */
 const slipTo = (h: Hero): boolean => { const m = foes().filter((e) => (e.x - h.x) * h.face > 0).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return !!m && fits(h, 'slipBehind', m) && !behind(m, h); };
 
+/** 影舞者 (BACKLOG 287): leaves an 影印 in front of whom he fights and goes round by 影步, however near; whenever that one looks at him and the 影印 is at its back, back to it. */
+function shadeWay(h: Hero): SkillKey | null {
+  const B = branchData()?.bot?.imprint; if (!B) return null; const t = foes().filter((e) => Math.abs(e.x - h.x) <= B.near && Math.abs(e.y - h.y) <= B.row).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!t || behind(t, h) || stares(t)) return null;
+  const m = imprintNow(), d = m ? Math.abs(m.x - t.x) : 0, slip = (t.x - h.x) * h.face > 0;
+  if (ready(h, 'imprint') && (m ? behind(t, m) && d <= B.far && d > t.w / 2 : slip && ready(h, 'slipBehind'))) return 'imprint';
+  return slip && ready(h, 'slipBehind') ? 'slipBehind' : null;
+}
+/** An 影舞者 goes to its back from wherever he can. */
+const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind');
 /** The skill to use now, for both bots; null: none. */
 export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
+  const way = shadeWay(h); if (way) return way;
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
   if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob')) return 'jabs'; // full of 飞刀: all out at the last
   if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }
@@ -63,7 +75,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (d <= B.stand) return false;
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
-  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
+  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || (k && ravens(k)) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
   if (b.left && !(open && stuckIn(t) > 2)) {
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { if (h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
@@ -74,7 +86,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
-  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'beartrap' || k === 'arrowRain') { act(k, dir); return true; } // what it walks into, what comes down on it (BACKLOG 285)
+  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'beartrap' || k === 'arrowRain' || ravens(k)) { act(k!, dir); return true; } // what it walks into, what comes down on it (BACKLOG 285)
   if (FREE.includes(h.state)) act('atk', dir); else inp.held.atk = h.state === 'move'; return true;
 }
 /** A heavy blow now: 扫腿 if it reaches, 影步, 甩刀 or 锁链钩 from farther off, else on with 普攻 to 拧刀. */
