@@ -4,6 +4,7 @@ import { game } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { bitmap, figure, INK_LINE, limb, WARM_LINE, type Ramp } from './figure';
 import { g, px } from './gfx';
+import type { Pix } from './pix';
 
 const now = (): number => (game.frozen ? 0 : game.atime);
 const INK = '#0e0c1a', BOOT: Ramp = ['#4a3628', '#3a2a20', '#1a1014'];
@@ -15,12 +16,13 @@ const since = (who: string): number => { const t = game.atime - (spoke[who] ?? -
 /** 渡鸦夫人: near-black deep blue (no 夜墨), the plum sheen of feathers, an ivory slip of paper, a wine-red mouth. */
 const F: Ramp = ['#4a4468', '#2b2844', '#1a1830'], PLUM = '#8a4f7c', MASK: Ramp = ['#6a6888', '#413f5c', '#28263e'], PALE = '#e2c4b0', PALE_D = '#b8927e', SLIP = '#efe3c8', WINE = '#8c2238', BEAK = '#8a8f9c';
 /** One long feather of the collar, from its root out to its tip. */
-const feather = (x: number, y: number, tx: number, ty: number): void => { limb(x, y, tx, ty, 4, 1, F); limb((x + tx) / 2, (y + ty) / 2, tx, ty, 1, 1, [PLUM, PLUM, PLUM]); };
+const feather = (x: number, y: number, tx: number, ty: number): void => { limb(x, y, tx, ty, 7, 2, F); limb((x + tx) / 2, (y + ty) / 2, tx, ty, 1, 1, [PLUM, PLUM, PLUM]); };
 /** 渡鸦夫人 (about 43, thin): a collar cloak of black feathers twice as wide as anybody's shoulders, half a raven's mask, a live crow on it, a folded slip turning between her fingers. */
-function corvaBody(): void {
+function corvaBody(p: Pix): void {
   const t = now(), b = Math.round(Math.sin(t * 1.3) * 0.6);
-  // the collar behind the head
-  for (const [tx, ty] of [[-13, -40], [-10, -44], [-6, -46], [8, -46], [12, -43], [14, -38]] as const) feather(tx * 0.5, -31 + b, tx, ty + b);
+  // the collar behind the head, one feather over the next (no rim light on them: it made twigs of them)
+  p.cloth = false; bitmap(-10, -40 + b, ['..bbb...........bbb..', '.bbbbbb......bbbbbbb.', 'bbbbbbbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbbbbbbb', '.bbbbbbbbbbbbbbbbbbb.', '.bbbbbbbbbbbbbbbbbbb.', '..bbbbbbbbbbbbbbbbb..', '..bbbbbbbbbbbbbbbbb..', '..bbbbbbbbbbbbbbbbb..'], { b: F[2] });
+  for (const [tx, ty] of [[-13, -40], [-10, -44], [-6, -46], [8, -46], [12, -43], [14, -38]] as const) feather(tx * 0.5, -31 + b, tx, ty + b); p.cloth = true;
   // the cloak: narrow, straight down, its hem in feathers
   for (let i = 0; i < 27; i++) { const w = 6 + i * 0.13, y = -29 + i + (i < 12 ? b : 0), x0 = Math.round(-w), n = Math.round(w * 2); px(x0, y, n, 1, F[1]); px(x0, y, 2, 1, F[0]); px(x0 + n - 3, y, 3, 1, F[2]); }
   for (let i = 0; i < 7; i++) { const x = -9 + i * 3, s = Math.round(Math.sin(t * 1.3 + i) * 0.7); px(x + s * 0.5, -4, 3, 3 + (i % 2), F[i % 3 ? 1 : 2]); px(x + 1, -4, 1, 2, PLUM); }
@@ -29,7 +31,7 @@ function corvaBody(): void {
   for (const [y, w] of [[-31, 11], [-28, 13], [-25, 12]] as const) for (let x = -w; x <= w - 2; x += 3) { px(x, y + b, 3, 5, F[(x + 30) % 2 ? 1 : 2]); px(x, y + b, 1, 4, F[0]); px(x + 1, y + 4 + b, 1, 1, PLUM); }
   // the head: a pale chin, the half mask down to the nose, its beak
   px(-3, -39 + b, 7, 9, PALE); px(-3, -34 + b, 2, 4, PALE_D); px(0, -31 + b, 4, 1, PALE_D); bitmap(-5, -44 + b, ['..aaab...', '.aabbbb..', 'aabbbbbb.', 'abbbbbbb.', 'abbb.....', 'abb......', '.bb......'], { a: '#3a3650', b: '#1e1a30' });
-  bitmap(-3, -40 + b, ['aabbbbb..', 'abWkbWkb.', 'bbbbbbbbb', '.cbbbbbbc', '......cbc', '.......c.'], { a: MASK[0], b: MASK[1], c: MASK[2], W: SLIP, k: INK }); px(1, -33 + b, 4, 1, WINE); px(1, -34 + b, 2, 1, '#5a1626');
+  bitmap(-3, -40 + b, ['aabbbbb..', 'abWkbWkb.', 'bbbbbbbbb', '.cbbbbbbc', '......cbc', '.......c.'], { a: MASK[0], b: MASK[1], c: MASK[2], W: SLIP, k: INK }); px(1, -33 + b, 3, 1, WINE); px(1, -34 + b, 2, 1, '#5a1626');
   // the hand out of the cloak, a folded slip it keeps turning
   const u = Math.floor(t * 3) % 4; limb(5, -21 + b, 11, -19 + b, 4, 3, F); px(12, -20 + b, 3, 3, PALE); px(12, -18 + b, 3, 1, PALE_D); px(14, -25 + b, u % 2 ? 2 : 4, 5, SLIP); if (u % 2 === 0) px(16, -24 + b, 1, 4, '#c8b894');
 }
@@ -39,12 +41,12 @@ function crow(): void {
   px(-15, y + 2, 9, 5, INK); px(-14, y + 1, 6, 1, INK); limb(-15, y + 6, -19, y + 10, 3, 1, [F[1], INK, INK]); px(-14, y + 3, 5, 1, F[0]); px(-13, y + 5, 3, 1, PLUM); px(-11, y + 7, 1, 2, BEAK); px(-9, y + 7, 1, 2, BEAK);
   if (cocked) { px(-9, y - 1, 5, 5, INK); px(-6, y, 1, 2, SLIP); px(-5, y + 3, 2, 3, BEAK); } else { px(-9, y - 3, 5, 5, INK); px(-7, y - 2, 2, 1, SLIP); px(-4, y - 1, 4, 2, BEAK); }
 }
-function corva(x: number, y: number): void { g.save(); g.translate(x, y); figure(HER, () => { corvaBody(); crow(); }, INK_LINE); g.restore(); }
+function corva(x: number, y: number): void { g.save(); g.translate(x, y); figure(HER, (p) => { corvaBody(p); crow(); }, INK_LINE); g.restore(); }
+const SITS = ['..k.........k...', 'k.kk.......kk.k.', 'kk.k.......k.kk.', 'kkkk.......kkkk.', 'k.kk.......kk.k.', '.kkk.......kkkk.', 'kkkkkkkkkkkkkkk.', '.kkkkkkkkkkkkk..', '..kkkkkkkkkkk...', '...kkkkkkkk.....', '...kkkkkkkk.....', '...kkkkkkkk.....', '...kkkkkkkk.....', '..kkkkkkkkkkkkk.', '..kkkkkkkkkkkkkk', '..kkkkkkkkkkkkkk', '..kkkkkkkkkkkkkk'], LOOKS = ['.....kkkk..', '....kkkkkk.', '....kkkkkk.', '....kkkkkkk', '....kkkkk..', '.....kkkk..'];
 /** Her shadow, on the straw behind her (its left end at `x`, the foot of the fence at `y`): sitting, one leg over the other, a foot swinging; the collar tells whose it is. It looks round to her when she speaks. */
 export function drawHerShadow(x: number, y: number): void {
-  const t = now(), a = g.globalAlpha, s = Math.round(Math.sin(t * 1.9) * 1.5), k = speaks('corva') ? 1 : 0, C = '#0c0a18', X = Math.round(x) + 9, Y = y - 15; g.globalAlpha = a * 0.72;
-  px(X - 5, Y - 17, 11, 17, C); for (const [dx, h] of [[-9, 6], [-7, 9], [-5, 5], [5, 5], [7, 9], [9, 6]] as const) px(X + dx - 1, Y - 17 - h, 3, h + 5, C); px(X - 9, Y - 17, 19, 5, C); px(X - 3 + k, Y - 26, 6, 9, C); px(X + 3 + k, Y - 23, 4, 2, C); // the collar, the head, its beak
-  px(X - 4, Y - 4, 15, 4, C); px(X + 8, Y - 3, 3, 13, C); px(X + 3, Y - 6, 11, 3, C); px(X + 12, Y - 5, 3, 8, C); px(X + 12 + s, Y + 2, 5, 2, C); g.globalAlpha = a;
+  const a = g.globalAlpha, swing = Math.round(Math.sin(now() * 1.9) * 1.5), X = Math.round(x) + 2, Y = y - 32, C = { k: '#0c0a18' }; g.globalAlpha = a * 0.85; // (each pixel once, or it shows through itself)
+  bitmap(X, Y, SITS, C); bitmap(X + (speaks('corva') ? 3 : 0), Y, speaks('corva') ? LOOKS.map((r) => [...r].reverse().join('')) : LOOKS, C); bitmap(X + 10, Y + 17, Array(11).fill('kkk') as string[], C); bitmap(X + 10, Y + 28, ['kkkkk'], C); bitmap(X + 14, Y + 17, Array(6).fill('kk') as string[], C); bitmap(X + 14 + swing, Y + 23, ['kkkkk'], C); g.globalAlpha = a;
 }
 
 /** 多萝西: washed-out cloth grey, a wood-brown leather mask, a yellow-green snake, plum stoppers. */
@@ -80,8 +82,8 @@ const GREEN: Ramp = ['#86a35c', '#4a6b3a', '#2c4228'], FUR: Ramp = ['#e6e0d4', '
 function ivyBody(low: boolean): void {
   const t = now(), b = Math.round(Math.sin(t * 1.6) * 0.6), d = low ? 11 : 0, Y = b + d, sw = Math.sin(t * 2.1);
   // the bow across her back, its string behind, the skins on it
-  const bx = -9, top = -51 + d * 0.6, foot = low ? 0 : -1; for (let i = 0; i <= 24; i++) { const k = i / 24, x = bx - 5 * Math.sin(k * Math.PI), y = top + (foot - top) * k; px(x, y, 2, 3, i > 9 && i < 15 ? HIDE[1] : BOW[1]); px(x, y, 1, 3, BOW[0]); } px(bx + 1, top + 1, 1, foot - top - 1, '#cfc8cc');
-  for (const [k, w] of [[0.16, 4], [0.36, 5], [0.62, 4]] as const) { const y = Math.round(top + (foot - top) * k), s = Math.round(sw * (w - 3)); px(bx - w + 1 + s, y, w + 2, 6, FUR[1]); px(bx - w + 1 + s, y, 1, 6, FUR[0]); px(bx - w + 2 + s, y + 6, 1, 3, FUR[1]); px(bx + 1 + s, y + 6, 1, 2, FUR[2]); px(bx + 2 + s, y, 1, 6, FUR[2]); }
+  const bx = -9, top = -51 + d * 0.6, foot = low ? 0 : -1; for (let i = 0; i <= 24; i++) { const k = i / 24, x = bx - 8 * Math.sin(k * Math.PI), y = top + (foot - top) * k; px(x, y, 2, 3, i > 9 && i < 15 ? HIDE[1] : BOW[1]); px(x, y, 1, 3, BOW[0]); } px(bx + 1, top + 1, 1, foot - top - 1, '#cfc8cc');
+  for (const [k, w] of [[0.14, 3], [0.38, 4], [0.66, 3]] as const) { const y = Math.round(top + (foot - top) * k), s = Math.round(sw * (w - 3)); px(bx - w + 1 + s, y, w + 2, 6, FUR[1]); px(bx - w + 1 + s, y, 1, 6, FUR[0]); px(bx - w + 2 + s, y + 6, 1, 3, FUR[1]); px(bx + 1 + s, y + 6, 1, 2, FUR[2]); px(bx + 2 + s, y, 1, 6, FUR[2]); }
   // legs
   if (low) { limb(-2, -10, -7, -3, 5, 4, HIDE); px(-11, -3, 6, 3, BOOT[1]); limb(3, -11, 8, -10, 5, 5, HIDE); limb(8, -10, 7, -2, 4, 4, HIDE); px(6, -3, 6, 3, BOOT[1]); }
   else { limb(-3, -14, -4, -3, 5, 4, HIDE); limb(3, -14, 4, -3, 5, 4, HIDE); px(-6, -3, 6, 3, BOOT[1]); px(2, -3, 6, 3, BOOT[1]); }

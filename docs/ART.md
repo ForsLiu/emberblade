@@ -364,7 +364,7 @@
 - EN：`one-eyed fence with a coin nailed to the leather eyepatch, an oversized long coat lined with stolen pocket watches, spoons and doorknobs, flipping a coin, feet pointed at the door`
 
 **渡鸦夫人**（约 43，瘦高）
-- 三点：黑羽的高领披肩，肩头比人宽一倍；半张乌鸦面具，只到鼻梁，下面涂着深色的嘴；她脚下没有影子——影子在她身后的墙上，坐着。
+- 三点：黑羽的高领披肩，肩头比人宽一倍；半张乌鸦面具，只到鼻梁，下面涂着深色的嘴；她脚下没有影子——影子在她身后的墙上，坐着（290：坐在栅栏前的草捆上，晃着一只脚；她说话时它转头看她）。
 - 其余：一只真乌鸦蹲在披肩上，她说完一句，乌鸦歪一下头；手里捻着一张折好的纸条。
 - 配色：近黑的深夜蓝（不用夜墨）、鸦羽紫的反光、象牙白的纸条、酒红的嘴。
 - EN：`tall mistress of the thieves guild in a towering black feather collar cloak with plum sheen, a half raven mask down to the nose, a live crow on her shoulder, her own shadow sitting apart on the wall behind her`
@@ -377,7 +377,7 @@
 
 **艾薇**（约 41）
 - 三点：脸上两道横着的泥印；背后一张比人高的长弓，弓弦上晾着一串兔皮；腰间一圈铁夹子，走一步响一声。
-- 其余：蹲着的时候比站着多，看地上的脚印；和人说话时眼睛看着人的靴子。
+- 其余：蹲着的时候比站着多，看地上的脚印；和人说话时眼睛看着人的靴子（290：没人走近、也没在说话时蹲着，走近了站起来）。
 - 配色：猎绿、木褐、灰白的毛领、泥。
 - EN：`forest hunter crouching to read footprints, two horizontal streaks of mud across the face, a longbow taller than a person on the back with rabbit skins drying on the string, a ring of iron traps at the belt`
 

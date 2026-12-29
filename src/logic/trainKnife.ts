@@ -27,7 +27,7 @@ function lay(h: Hero, x: number, y: number): void { for (const [dx, dy] of STORY
 export const preyBit = (): number => trapsNow().filter((q) => q.bit?.prey).length;
 
 /** The hero walks up to `m`, whose posts are `posts`: his own belt full, nothing left lying about. */
-export function knifeTry(h: Hero, m: Mon): void { knivesLeave(); if (branchData()?.core?.hunt) { home(); lay(h, m.x, m.y); } }
+export function knifeTry(h: Hero, m: Mon): void { knivesLeave(); h.hp = h.maxHp; if (branchData()?.core?.hunt) { home(); lay(h, m.x, m.y); } }
 /** He walks off (the branch is still the master's): everything as it was. */
 export function knifeOff(posts: Mon[]): void { knivesLeave(); home(); for (const e of posts) { standUp(e); e.stare = undefined; S.turns.delete(e); } }
 
