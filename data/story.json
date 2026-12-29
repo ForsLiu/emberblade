@@ -296,10 +296,10 @@
     "vial": { "ready": 1.8, "wind": 0.5, "fly": 1, "zone": [80, 28], "top": 40, "catch": 0.2, "live": 0.3, "smoke": 0.8, "again": 3, "max": 6, "soot": 1 }
   },
   "knifeYard": {
-    "start": [250, 224], "kai": [500, 216], "body": [16, 37],
+    "start": [250, 224], "kai": [500, 211], "body": [16, 37], "wide": [8, 8],
     "dummies": [[352, 224], [430, 214]], "dummy": [18, 34], "hp": 240, "up": 1.1,
     "stuck": 3, "wait": 1, "show": 0.9, "lag": 0.6, "side": 4, "turns": 6, "idle": 20, "near": 60,
-    "purse": { "back": 9, "reach": 7, "row": 14, "top": 80, "fly": 0.45 }
+    "purse": { "back": 9, "reach": 7, "row": 9, "top": 80, "fly": 0.45 }
   },
   "guide2": {
     "steps": [

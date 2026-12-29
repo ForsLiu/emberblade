@@ -42,6 +42,13 @@ test('d: ?dev: the 刺客 from the class card through 独眼凯\'s job to 黑泥
   expect(errors).toEqual([]); await ctx.close();
 });
 
+test('d: not gone round in six turns he looks at the sky, his back to the 刺客, who can then have it', async ({ page }) => {
+  const errors = collectErrors(page); await make(page); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory'); await expect.poll(async () => (await yard(page))?.phase).toBe('throw');
+  await page.keyboard.down('KeyX'); await when(page, 'k.straw[0].stuck >= 3'); await page.keyboard.up('KeyX'); await page.keyboard.down('ArrowRight'); await when(page, 'k.straw[0].x - h.x < 34'); await page.keyboard.up('ArrowRight'); await page.keyboard.down('KeyX'); await when(page, `k.phase !== 'throw'`); await page.keyboard.up('KeyX'); await when(page, `k.phase === 'purse'`);
+  for (let i = 0; i < 6; i++) { const t = (await yard(page))!.turns; await page.evaluate(() => { const E = window.__game, k = E.state().yard.knife.kai; E.hero.x = k.x + k.face * -44; E.hero.y = k.y + 24; }); await when(page, `k.turns > ${t}`); } await when(page, `k.phase === 'sky'`); await page.waitForTimeout(300); await shot(page, 'sky');
+  await page.evaluate(() => { const E = window.__game, k = E.state().yard.knife.kai; E.hero.x = k.x - k.face * 30; E.hero.y = k.y; }); const k = (await yard(page))!.kai, key = k.face > 0 ? 'ArrowRight' : 'ArrowLeft'; await page.keyboard.down(key); await when(page, `k.phase === 'done'`); await page.keyboard.up(key); expect(errors).toEqual([]);
+});
+
 test('d: straight to the door without a throw; the doors not made yet say 后续版本; without ?dev the card does nothing', async ({ page }) => {
   const errors = collectErrors(page); await make(page); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory'); await expect.poll(async () => (await yard(page))?.phase).toBe('throw');
   await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 }); await page.keyboard.up('ArrowRight'); expect(await seen(page)).toEqual(['knife.start']);

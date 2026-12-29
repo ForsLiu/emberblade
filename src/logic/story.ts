@@ -92,13 +92,13 @@ export const WandYardSchema = z.object({
   vial: z.object({ ready: pos, wind: pos, fly: z.number().min(0.9), zone: z.tuple([pos, pos]), top: pos, catch: z.number().min(0), live: pos, smoke: pos, again: pos, max: z.number().int().positive(), soot: pos }).strict(),
 }).strict();
 /**
- * 「独眼凯的活儿」 (BACKLOG 283, docs/STORY.md 开场): where the hero starts and 独眼凯 stands (`body` [w, h]); the 草人 ([x, y] each, body `dummy`, `hp`), one knocked
+ * 「独眼凯的活儿」 (BACKLOG 283, docs/STORY.md 开场): where the hero starts and 独眼凯 stands (`body` [w, h]; nobody walks through the `wide` px about him, along and in depth); the 草人 ([x, y] each, body `dummy`, `hp`), one knocked
  * apart up again after `up` s. `stuck` 飞刀 in one of them: pull; `wait` s after the first pull the purse, his back turned to show it for `show` s. He turns to
  * the hero `lag` s after the hero (more than `side` px off) has changed sides, at the most `turns` times, or till the hero has not been within `near` px for `idle` s: then he looks at the sky. `purse`: `back` px
  * behind him, taken within `reach` px along, `row` px in depth and under `top` px; `fly` s back to the hero.
  */
 export const KnifeYardSchema = z.object({
-  start: xy, kai: xy, body: z.tuple([pos, pos]), dummies: z.array(xy).min(1), dummy: z.tuple([pos, pos]), hp: pos, up: pos,
+  start: xy, kai: xy, body: z.tuple([pos, pos]), wide: z.tuple([pos, pos]), dummies: z.array(xy).min(1), dummy: z.tuple([pos, pos]), hp: pos, up: pos,
   stuck: z.number().int().positive(), wait: pos, show: pos, lag: pos, side: pos, turns: z.number().int().positive(), idle: pos, near: pos,
   purse: z.object({ back: pos, reach: pos, row: pos, top: pos, fly: pos }).strict(),
 }).strict();

@@ -98,6 +98,13 @@ describe('「独眼凯的活儿」', () => {
   it('the last three follow one another, 独眼凯 twice and then the hero', () => {
     startYard(); toPurse(); game.talk.length = 0; put(kai().x + Y.purse.back); until(() => K().phase === 'done', 0.2); expect(game.talk.map((b) => [b.key, b.who])).toEqual([['knife.good', 'kai'], ['knife.go', 'kai'], ['knife.reply', 'hero']]);
   });
+  it('straight on from the pull, without a stop: the purse while he shows it counts too; and his words come with the back he turns, however fast it all went', () => {
+    for (const i of [0, 1]) {
+      save.flags.seen = []; startYard(); put(K().straw[i].x - 60, K().straw[i].y); inp.held.atk = true; until(() => K().straw[i].stuck >= Y.stuck); put(K().straw[i].x - 24, K().straw[i].y); until(() => K().phase !== 'throw'); inp.held.atk = false;
+      until(() => K().phase === 'show'); steps(1); expect(game.talk.map((b) => b.key)).toEqual(['knife.purse']); expect(game.talk[0].t).toBeLessThan(0.1);
+      put(kai().x - 24); inp.pad = { x: 1, y: 0, run: false }; until(() => K().phase === 'done', Y.show); inp.pad = null; expect(said().slice(-3)).toEqual(LINES.slice(3));
+    }
+  });
   it('the belt empty, whatever they hit: pull, too; drawn out before that was said, it never is', () => {
     startYard(); put(600, 240); inp.held.atk = true; until(() => beltNow()!.left === 0, 4); inp.held.atk = false; steps(1); expect(said()).toEqual(LINES.slice(0, 2)); expect(K().straw.every((s) => s.stuck === 0)).toBe(true);
     save.flags.seen = []; startYard(); inp.held.atk = true; until(() => K().straw[0].stuck === 1); inp.held.atk = false; until(() => h().state === 'idle'); pull(); until(() => said().includes('knife.purse')); steps(600); expect(said()).toEqual(['knife.start', 'knife.purse']);
@@ -106,14 +113,16 @@ describe('「独眼凯的活儿」', () => {
     expect(Y.lag).toBe(DEFAULT_DATA.moves.assassin.turn.mob); startYard(); toPurse(); let side = 1;
     for (let i = 1; i <= Y.turns; i++) { put(kai().x + side * 40, 240); const was = K().kai!.face, t = until(() => K().kai!.face !== was || K().phase === 'sky', 1); expect(t).toBeCloseTo(Y.lag, 1); expect(K().turns).toBe(i); side = -side; }
     expect(K().phase).toBe('sky'); const away = K().kai!.face, on = Math.sign(h().x - kai().x); expect(away).toBe(-on); put(kai().x - 40 * away, 240); steps(120); put(kai().x + 40 * away, 240); steps(120); expect(K().kai!.face).toBe(away);
-    put(kai().x - away * 40); inp.pad = { x: away, y: 0, run: false }; until(() => K().phase === 'done', 2); expect(said()).toEqual(LINES);
+    put(kai().x - away * 40, kai().y); inp.pad = { x: away, y: 0, run: false }; until(() => K().phase === 'done', 2); expect(said()).toEqual(LINES);
   });
   it('left alone for 20 s, the same; near him the clock starts again', () => {
     startYard(); toPurse(); put(300); steps(60 * 15); expect(K().phase).toBe('purse'); put(kai().x - 40); steps(2); put(300); steps(60 * 15); expect(K().phase).toBe('purse'); expect(until(() => K().phase === 'sky', 8)).toBeCloseTo(Y.idle - 15, 0);
   });
-  it('on foot past him, over him in a jump, round by the depth: each gets it; in front of him nobody does, nor before he has shown it', () => {
+  it('nobody walks through him; round him on foot, rolled past, over him in a jump: each gets it; in front of him nobody does, nor before he has shown it', () => {
     const at = (): void => { save.flags.seen = []; startYard(); toPurse(); };
-    at(); put(kai().x - 30); inp.pad = { x: 1, y: 0, run: false }; until(() => K().phase === 'done', 1); inp.pad = null;
+    for (const run of [false, true]) { at(); put(kai().x - 30); inp.pad = { x: 1, y: 0, run }; steps(90); expect([K().phase, h().x < kai().x]).toEqual(['purse', true]); inp.pad = null; } // straight at him: he is in the way
+    at(); put(kai().x - 30, Y.start[1]); inp.pad = { x: 1, y: 0, run: false }; until(() => h().x > kai().x + Y.purse.back, 2); expect(K().phase).toBe('purse'); inp.pad = { x: 0, y: -1, run: false }; until(() => K().phase === 'done', 0.5); inp.pad = null; // by him and up behind him
+    at(); put(kai().x - 26); press('roll'); until(() => K().phase === 'done', 1);
     at(); put(kai().x - 34); inp.pad = { x: 1, y: 0, run: true }; steps(3); press('jump'); until(() => K().phase === 'done', 1.5); inp.pad = null;
     at(); put(kai().x - Y.purse.back); steps(200); expect(K().phase).toBe('purse');
     save.flags.seen = []; startYard(); put(kai().x + Y.purse.back); steps(200); expect(K().phase).toBe('throw'); expect(said()).toEqual(['knife.start']);
@@ -124,6 +133,9 @@ describe('「独眼凯的活儿」', () => {
   });
   it('a full belt and the pull that follows leave a 草人 standing', () => {
     startYard(); const m = strawMen()[0]; inp.held.atk = true; until(() => beltNow()!.left === 0, 5); expect(K().straw[0].stuck).toBeGreaterThanOrEqual(5); put(K().straw[0].x - 24, 224); until(() => K().phase !== 'throw', 4); inp.held.atk = false; expect(m.dead).toBeFalsy();
+  });
+  it('started over from the pause menu, he begins from the first word', () => {
+    startYard(); cast(); steps(1); expect(said()).toHaveLength(2); startYard(); expect(said()).toEqual(['knife.start']); expect(game.talk.map((b) => b.key)).toEqual(['knife.start']);
   });
   it('without a throw, straight out of the door: 落星镇, at once; the auto-fighter stays off', () => {
     let out = 0; hooks.yardDone = () => { out++; }; setBot(true); startYard(); expect(bot.on).toBe(false); inp.pad = { x: 1, y: 0, run: true };

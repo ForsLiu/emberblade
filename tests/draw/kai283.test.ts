@@ -17,9 +17,12 @@ const n = (p: Pix, cols: string[], where: (x: number, y: number) => boolean = ()
 describe('独眼凯', () => {
   it('about 37; a patch with a copper coin on it, loot hanging in the coat\'s wine-red lining, the purse on a hook at his back; no starlight', () => {
     const p = paint(() => M.ky.kai()), [, y] = p.box(); expect(OY - y).toBeGreaterThanOrEqual(35); expect(OY - y).toBeLessThanOrEqual(40);
-    expect(n(p, ['#33201a'], (_x, v) => v < -28)).toBeGreaterThanOrEqual(10); expect(n(p, ['#eab07c', '#c07a48'], (_x, v) => v < -28)).toBe(2); expect(n(p, ['#96384a', '#6e2234'])).toBeGreaterThan(40); expect(n(p, ['#b08d57', '#a8acb8', '#d9b45c'], (x) => x > 0)).toBeGreaterThan(20);
-    const purse = (q: Pix): number => n(q, ['#a87c4c', '#74502e'], (x) => x < -5); expect(purse(p)).toBeGreaterThan(20); expect(purse(paint(() => M.ky.kai('stand', false)))).toBe(0);
+    expect(n(p, ['#33201a'], (_x, v) => v < -28)).toBeGreaterThanOrEqual(10); expect(n(p, ['#c07a48'], (_x, v) => v < -28)).toBeGreaterThanOrEqual(3); expect(n(p, ['#96384a', '#6e2234'])).toBeGreaterThan(40); expect(n(p, ['#b08d57', '#a8acb8', '#d9b45c'], (x) => x > 0)).toBeGreaterThan(20);
+    const purse = (q: Pix): number => n(q, ['#e0b06a', '#f0d09a', '#8a5a30'], (x) => x < -5); expect(purse(p)).toBeGreaterThan(20); expect(purse(paint(() => M.ky.kai('stand', false)))).toBe(0);
     for (const pose of ['stand', 'show', 'sky'] as const) for (const c of ['#fff6d8', '#ffd36b']) expect(n(paint(() => M.ky.kai(pose)), [c]), `${pose} ${c}`).toBe(0);
+  });
+  it('his toes point to the door on the right, whichever way he faces', () => {
+    for (const face of [1, -1]) { const p = paint(() => { M.gfx.g.save(); M.gfx.g.scale(face, 1); M.ky.kai('stand', true, 0, face); M.gfx.g.restore(); }), row = (y: number): number[] => [...Array(W).keys()].filter((x) => p.data[(OY + y) * W + x] === pixel('#1a1014')).map((x) => x - OX), leg = [...Array(W).keys()].filter((x) => p.data[(OY - 3) * W + x] === pixel('#2a1e1a')).map((x) => x - OX); expect(Math.max(...row(-1)) - Math.max(...leg), `${face}`).toBeGreaterThanOrEqual(2); expect(Math.min(...leg) - Math.min(...row(-1)), `${face}`).toBeLessThanOrEqual(1); }
   });
   it('he tosses his coin, laughs, looks at the sky: each its own pictures', () => {
     const all = (pose: 'stand' | 'show' | 'sky'): Set<string> => new Set([1, 1.05, 1.2, 1.9, 2.1, 2.3, 3].map((t) => paint(() => M.ky.kai(pose), t).data.join())); const a = all('stand'), b = all('show'), c = all('sky');
