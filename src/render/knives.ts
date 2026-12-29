@@ -44,13 +44,15 @@ export function drawPuzzled(e: Mon, sx: number, sy: number, staring: boolean): v
   for (const o of [1, 0]) M.forEach((r, v) => { for (let u = 0; u < 5; u++) if (r[u] === 'X') px(sx - 2 + u + (v < 3 ? 1 : 0) - o, y - 4 + v - o, 1 + 2 * o, 1 + 2 * o, o ? INK : CLOTH); });
 }
 
+/** The smoke of 黄铜 5 件 (docs/ART.md 铜烟): the greys of any, warmed by the brass. */
+const COPPER = ['#5e5258', '#83726c', '#a08a76', '#bda584'];
 /** The clouds over whoever is in them, some six tenths solid, turning; of him, hidden, only the light of his eyes and a corner of the scarf. */
 /** `under`: only a 毒牙's fog, on the floor under everybody and every warning; over them it is a thin veil (docs/ART.md 毒雾). */
 export function drawSmoke(cam: number, under = false): void {
   for (const c of clouds()) {
-    if (under && c.fog === undefined) continue; const thin = c.fog === undefined ? 1 : under ? 0.75 : 0.22;
+    if (under && c.fog === undefined) continue; const thin = (c.fog === undefined ? 1 : under ? 0.75 : 0.22) * (c.brass ? 0.5 : 1); /* (three of them over one another: whoever is in them can still be seen, BACKLOG 291) */
     const age = c.time - c.left, k = Math.min(1, age / 0.12) * Math.min(1, c.left / 0.5), r = c.r * (0.7 + 0.3 * Math.min(1, age / 0.18));
-    const all = [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const; for (const [j, [n, grey, a, up, far, size]] of all.entries()) { const col = c.fog === undefined ? grey : FOG[j];
+    const all = [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const; for (const [j, [n, grey, a, up, far, size]] of all.entries()) { const col = c.fog !== undefined ? FOG[j] : c.brass ? COPPER[j] : grey;
       g.globalAlpha = a * k * thin; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
     }
   }

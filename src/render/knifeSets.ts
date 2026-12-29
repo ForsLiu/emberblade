@@ -8,7 +8,7 @@ import type { Hero } from '../logic/types';
 import { ell, g, px } from './gfx';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', INK = '#0b0d18', GRIP = '#8a6340', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
-const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'], SHADE = '#232a4a', RIM = '#d8ab4a';
+const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'], SHADE = '#343d6c', RIM = '#d8ab4a';
 
 /** One standing in the floor at (`x`, `y`), leaning a little back the way it came; nearly gone it blinks. */
 function planted(x: number, y: number, i: number, left: number, age: number): void {
@@ -38,8 +38,8 @@ function round(h: Hero, cam: number): void {
 /** A figure of him where he was a moment ago: crouched, deep indigo, a line of dim star gold down its front. */
 function ghosts(cam: number): void {
   for (const o of roundGhosts()) {
-    const k = 1 - (game.atime - o.at) / 0.35; if (k <= 0) continue; const x = Math.round(o.x - cam), y = Math.round(o.y), f = o.face, r = (u: number, v: number, w: number, l: number, c: string): void => { px(f > 0 ? x + u : x - u - w, y - v, w, l, c); };
-    g.globalAlpha = 0.6 * k; r(-6, 12, 5, 12, SHADE); r(3, 11, 5, 11, SHADE); r(-5, 26, 11, 15, SHADE); r(0, 35, 9, 10, SHADE); r(5, 24, 12, 3, SHADE); r(-13, 31, 9, 3, SHADE); r(8, 34, 1, 8, RIM); r(6, 25, 1, 12, RIM); r(16, 24, 5, 1, RIM);
+    const k = 1 - (game.atime - o.at) / 0.5; if (k <= 0) continue; const x = Math.round(o.x - cam), y = Math.round(o.y), f = o.face, r = (u: number, v: number, w: number, l: number, c: string): void => { px(f > 0 ? x + u : x - u - w, y - v, w, l, c); };
+    g.globalAlpha = 0.85 * k; r(-6, 12, 5, 12, SHADE); r(3, 11, 5, 11, SHADE); r(-5, 26, 11, 15, SHADE); r(0, 35, 9, 10, SHADE); r(5, 24, 12, 3, SHADE); r(-13, 31, 9, 3, SHADE); r(8, 34, 1, 8, RIM); r(6, 25, 1, 12, RIM); r(16, 24, 5, 1, RIM);
   }
   g.globalAlpha = 1;
 }
