@@ -20,6 +20,7 @@ import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import { stunned } from './back';
 import { aimOf, turnTo } from './face';
+import { roused } from './hunt';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
@@ -72,9 +73,9 @@ export function standUp(e: Mon): void {
   go(e, 'idle'); e.hp = e.maxHp; e.fx = {}; e.coat = undefined; e.burns = 0; // 一键复位 clears ailments and the burn count (SPEC M3 1., BACKLOG 86)
 }
 
-/** Makes bare 'post' entity `e` a plain post standing on (x, y): unlimited HP, no 霸体, no 还手 (训练场, BACKLOG 49). */
-export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
-  e.post = { ...DEF_POST, id, hx: x, hy: y }; shape(e); standUp(e);
+/** Makes bare 'post' entity `e` a plain post standing on (x, y): unlimited HP unless given, no 霸体, no 还手 (训练场, BACKLOG 49). */
+export function plainPost(e: Mon, id: number, x: number, y: number, hp: number | null = null): Mon {
+  e.post = { ...DEF_POST, hp, id, hx: x, hy: y }; shape(e); standUp(e);
   return e;
 }
 
@@ -251,7 +252,7 @@ export function updatePost(e: Mon, dt: number): void {
   // idle: a post knocked off its spot walks back
   const dx = P.hx - e.x, dy = P.hy - e.y;
   if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-    const d = Math.hypot(dx, dy), v = Math.min(D.walk, d / Math.max(dt, 1e-6));
+    const d = Math.hypot(dx, dy), v = Math.min(D.walk * roused(e), d / Math.max(dt, 1e-6));
     e.vx = (dx / d) * v; e.vy = (dy / d) * v; e.state = 'walk'; turnTo(e, dx > 0 ? 1 : -1, 'look');
     return;
   }

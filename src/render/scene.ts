@@ -246,7 +246,7 @@ function drawPart(p: Part, cam: number): void {
     g.globalAlpha = k; g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, r - 1, p.a0, p.a1, ccw); g.stroke(); g.restore(); g.globalAlpha = 1;
   }
 }
-function shadow(o: { x: number; y: number; z: number; w?: number }, cam: number): void { if (o === W.hero && lookBranch() === 'raven') ravenShadow(W.hero, Math.round(o.x - cam), Math.round(o.y)); /* BACKLOG 287 */ const w = (o.w || 8) * 0.7 * (1 - Math.min(0.5, o.z / 240)); g.globalAlpha = 0.32; ell(o.x - cam, o.y, w, Math.max(1.5, w * 0.3), '#000'); g.globalAlpha = 1; if (o === W.hero) drawShardRim(o.x - cam, o.y, w); }
+function shadow(o: { x: number; y: number; z: number; w?: number }, cam: number): void { if ((o as { prop?: { who: string } }).prop?.who === 'corva') return; /* hers is elsewhere (BACKLOG 290) */ if (o === W.hero && lookBranch() === 'raven') ravenShadow(W.hero, Math.round(o.x - cam), Math.round(o.y)); /* BACKLOG 287 */ const w = (o.w || 8) * 0.7 * (1 - Math.min(0.5, o.z / 240)); g.globalAlpha = 0.32; ell(o.x - cam, o.y, w, Math.max(1.5, w * 0.3), '#000'); g.globalAlpha = 1; if (o === W.hero) drawShardRim(o.x - cam, o.y, w); }
 
 /** The 落星镇 picture or the night sky behind the menus (BACKLOG 27); the guide bubble over 玛格 or 皮普 in town. */
 function renderBackdrop(): void {

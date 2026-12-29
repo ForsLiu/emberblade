@@ -16,7 +16,7 @@ async function make(page: Page): Promise<void> {
 
 test('d: ?dev: the 刺客 from the class card through 独眼凯\'s job to 黑泥洼', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
-  await make(page); const card = page.locator('#clsCards [data-cls="assassin"]'); await expect(card).toContainText('近战和远程都有，速度快，靠位置和技巧。'); await expect(card).toContainText('扫腿、烟雾弹'); await expect(card).not.toContainText('能拜师'); await shot(page, 'class');
+  await make(page); const card = page.locator('#clsCards [data-cls="assassin"]'); await expect(card).toContainText('近战和远程都有，速度快，靠位置和技巧。'); await expect(card).toContainText('扫腿、烟雾弹'); await expect(card).toContainText('能拜师'); await shot(page, 'class');
   await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory');
   await expect.poll(async () => (await yard(page))?.phase).toBe('throw'); await page.waitForTimeout(400); await shot(page, 'yard'); expect(await page.evaluate(() => [window.__game.stored().started, window.__game.state().bubble?.key])).toEqual([true, 'knife.start']);
   // thrown from where he starts, then on foot up to it and the third blow
@@ -52,7 +52,7 @@ test('d: not gone round in six turns he looks at the sky, his back to the 刺客
 test('d: straight to the door without a throw; the doors not made yet say 后续版本; without ?dev the card does nothing', async ({ page }) => {
   const errors = collectErrors(page); await make(page); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory'); await expect.poll(async () => (await yard(page))?.phase).toBe('throw');
   await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 }); await page.keyboard.up('ArrowRight'); expect(await seen(page)).toEqual(['knife.start']);
-  await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); await expect(page.locator('#bTrain')).toBeHidden();
+  await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick'); await expect(page.locator('#bTrain')).toBeVisible();
   await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4) /* 影舞者, 毒牙, 猎人 (BACKLOG 287 to 289) */; await expect(page.locator('#chCards')).toContainText('不拜师，只用刺客自己的技能，没有被动。'); await page.click('#ovChange button[data-act="town"]');
   await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
   await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="assassin"]'); await expect(card.locator('.lk')).toHaveText('后续版本');

@@ -144,7 +144,7 @@ export interface FoeCfg { kind: string; act: boolean; repeat: string | null }
 /** A spawned foe: its settings, its number and the spot it was put down on (一键复位 puts it back there). */
 export interface FoeState extends FoeCfg { id: number; hx: number; hy: number }
 /** A post: its settings, its number (the panel lists posts by it) and the spot (`hx`, `hy`) it stands on and walks back to. */
-export interface PostState extends PostCfg { id: number; hx: number; hy: number; /** a 草人 (BACKLOG 283, logic/knifeYard.ts) */ straw?: true }
+export interface PostState extends PostCfg { id: number; hx: number; hy: number; /** a 草人 (BACKLOG 283, logic/knifeYard.ts) */ straw?: true; /** a face painted on its front (渡鸦夫人's, BACKLOG 290) */ face?: true }
 
 /** One spot of a boss `marks` move: where (x, y), when it takes effect (`at` s into the attack), whether it has. */
 export interface Mark { x: number; y: number; at: number; done: boolean }

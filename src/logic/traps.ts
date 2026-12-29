@@ -6,6 +6,7 @@ import { clamp, rnd } from './util';
 import { dbgPush, dust, shake } from './fx';
 import { afflict, has, tierOf } from './afflict';
 import { crowdSpot } from './arcane';
+import { skillSpec } from './branch';
 import { blast } from './blast';
 import { hitTarget } from './combat';
 import { pinDeep, stickIn } from './knives';
@@ -18,7 +19,7 @@ import type { MoveSpec, TrapSpec } from './data';
 import type { ArrowsProj, Hero, Mon } from './types';
 
 /** One on the floor: `t` s since it was laid; `bit`: whom it has shut on and when (of `t`). */
-export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number } | null }
+export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number; /** it was the 猎物 */ prey: boolean } | null }
 const S = { all: [] as Trap[], was: new Map<Mon, { x: number; y: number }>() };
 /** Shut on nobody it can hold (a boss, somebody it killed) it is still seen this long, s. */
 export const SHUT = 0.45;
@@ -35,6 +36,10 @@ export function trapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.trap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
   const x = roomX(e.x + e.face * K.ahead); S.all.push({ S: K, x: game.doorOpen ? x : Math.min(x, DOOR_STOP), y: clamp(e.y, ROOM.top, ROOM.bot), t: 0, dir: e.face, big: bigOf(e), src: e.mkey ?? 'other', cast: e.cast, bit: null });
   dust(e.x + e.face * K.ahead, e.y, 3); sfx('trapSet');
+}
+/** One of 艾薇's (训练场, BACKLOG 290): out at (x, y) and open already, the hero's own in all else. */
+export function lendTrap(h: Hero, x: number, y: number): void {
+  const K = skillSpec('beartrap')?.trap; if (K) S.all.push({ S: K, x, y, t: K.set, dir: h.face, big: 1, src: 'beartrap', cast: -1, bit: null });
 }
 /** On both feet on the floor, there to be struck. */
 const treads = (m: Mon): boolean => !m.dead && !m.remove && m.z <= 0 && !inert(m.kind) && !['spawn', 'air', 'down', 'getup', 'seated', 'pause'].includes(m.state) && statusOf(m) !== 'inv';
@@ -61,7 +66,7 @@ export function trapTick(dt: number): void {
 export const holds = (q: Trap): boolean => !!q.bit && !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind');
 /** Shut: one heavy blow that is not his own hand's (nobody turns to him for it), and a small one stays where it is. */
 function shuts(q: Trap, m: Mon): void {
-  const h = W.hero, k = trapK(m, q.src); if (!h || !hitTarget(h, m, { ...q.S, mult: (q.S.mult ?? 1) * k, trap: true }, q.x, q.src, q.cast)) return; q.bit = { m, at: q.t };
+  const h = W.hero, k = trapK(m, q.src), prey = isPrey(m); if (!h || !hitTarget(h, m, { ...q.S, mult: (q.S.mult ?? 1) * k, trap: true }, q.x, q.src, q.cast)) return; q.bit = { m, at: q.t, prey };
   if (isPrey(m) && k > 1) pinDeep(h, m, q.cast); // (BACKLOG 289)
   if (!m.dead) afflict(m, 'bind', q.src, q.S.hold); dbgPush(q.x - q.S.reach * q.big, q.x + q.S.reach * q.big, q.y, q.S.reach * q.big, 0, 10, 0, 0.2);
   for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 8), vx: rnd(-110, 110), vz: rnd(60, 190), life: 0.3, max: 0.3, size: 2, col: i % 3 ? '#b9c0cc' : '#ffd36b', g: 520 });

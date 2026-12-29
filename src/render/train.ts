@@ -15,7 +15,10 @@ import { view } from './screen';
 import { T } from './hud';
 import { GUN_MASTERS } from './gunMasters';
 import { MAGE_MASTERS } from './mageMasters';
+import { drawHerShadow, KNIFE_MASTERS } from './knifeMasters';
 
+/** Where on the fence 渡鸦夫人's shadow sits: clear of her and of her bubble. */
+const SHADOW = 198;
 const GATE: Ramp = ['#7c5c3c', '#54402c', '#33261c'], WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
 const BLOOD = '#b3202a', PELT = '#5f5d6b', PELT_D = '#3a3a52', INDIGO = '#2a2a4a', BEARD = '#d6d2c8', SKIN = '#c89068', SKIN_D = '#a8704c';
@@ -50,13 +53,13 @@ function sign(cam: number): void {
  * screen), right-aligned to the board's right edge so they stay clear of the door.
  */
 export function drawTrainSign(cam: number): void {
-  if (!signUp()) return;
+  if (!signUp() || game.train?.near === 'ivy') return; // beside 艾薇 her post comes from right under it (BACKLOG 290)
   const x = Math.round(STORY.train.sign - cam) - view.x0, y = view.top + ROOM.top + 4 - 38; if (x < -200 || x > view.w + 200) return;
   T(TXT.trainSign, x + 8, y, Math.max(7, 9 / view.css), '#efe6d2', 'right', 700);
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
-export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); angry(cam); }
+export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); angry(cam); if (W.ents.some((e) => e.prop?.who === 'corva')) drawHerShadow(SHADOW - cam, ROOM.top); }
 /** 伊莎贝拉 worked up (BACKLOG 272, docs/ART.md): while she speaks, one end of the straw bales behind her smokes and the other is white with frost. */
 function angry(cam: number): void {
   const b = game.talk[0], who = b && (b.ent as Mon).prop; if (who?.kind !== 'master' || who.who !== 'isabella') return; const x = BALES[0] - cam, y = ROOM.top, a = g.globalAlpha, t = game.atime;
@@ -130,7 +133,7 @@ function katherine(x: number, y: number): void {
   px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
-const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine }, masterOf = (who: string) => MASTERS[who] ?? GUN_MASTERS[who] ?? MAGE_MASTERS[who]; // (looked up when asked: BACKLOG 265b)
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine }, masterOf = (who: string) => MASTERS[who] ?? GUN_MASTERS[who] ?? MAGE_MASTERS[who] ?? KNIFE_MASTERS[who]; // (looked up when asked: BACKLOG 265b)
 /** px a tall one stands below the 拜师 panel's card: 赛勒斯 (62) shows from the knees up. */
 const SUNK: Record<string, number> = { cyrus: 21 };
 
