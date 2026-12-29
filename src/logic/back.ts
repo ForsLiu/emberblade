@@ -58,7 +58,9 @@ export function strikeWay(h: Hero): number {
 }
 /** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
 export function lookBack(h: Hero): void {
-  owed = null; if (h.mkey === 'hookChain') return; /* his eyes are on whom he has hooked */ if (!turn() || !h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) return;
+  if (!turn() || h.mkey === 'hookChain') { owed = null; return; } // (his eyes are on whom he has hooked)
+  if (!h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) { if (owed && h.mkey && stares(owed.m)) owed.at = game.atime; return; } // one blow after another: as long as it stares (BACKLOG 284)
+  owed = null;
   const m = [...began.past].filter((e) => !e.dead && !e.remove).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!m) return;
   if (inp.ax) { if (inp.ax === began.ax) owed = { m, ax: inp.ax, at: game.atime }; } else if (Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x);
 }

@@ -58,7 +58,17 @@ describe('乱刺', () => {
   });
 });
 
+describe('乱刺 at any attack speed', () => {
+  it.each([0, 0.02, 0.05, 0.3, 0.9, 3])('+%f: ten and a last one', (aspd) => { setAttrs({ aspd }); const m = foe('skeleton', 30); let hp = m.hp, sum = 0; cast('jabs'); while (h().mkey === 'jabs') { tick(STEP); sum += hp - m.hp; hp = m.hp; } const J = K.jabs, one = sum / (10 * J.multi!.mult! + J.hits![0].mult!); hall(); setAttrs({ aspd }); const o = foe('skeleton', 30); cast('knifeFan'); until(free); expect(one / (lost(o) / K.knifeFan.hits![0].mult!)).toBeCloseTo(1, 1); });
+});
+
 describe('影步', () => {
+  it('the way ahead held all through: 普攻 three times, or 乱刺, all go into its back', () => {
+    for (const next of ['atk', 'jabs'] as const) {
+      hall(); const m = foe('skeleton', 150); inp.pad = { x: 1, y: 0, run: false }; run(STEP); h().x = m.x - 150; cast('slipBehind'); until(() => lost(m) > 0); let hp = m.hp, n = 0; if (next === 'atk') inp.held.atk = true; else press('jabs' as Action);
+      for (let i = 0; i < 300 && n < 3; i++) { const b = behind(m, h()); tick(STEP); if (m.hp < hp) { hp = m.hp; n++; expect([b, h().face], `${next} ${n}`).toEqual([true, -1]); } } expect(n, next).toBe(3); inp.held.atk = false;
+    }
+  });
   it('to the back of the nearest in front, his face to it; it stares, the blow comes from behind; nothing touches him on the way', () => {
     const m = foe('skeleton', 150), far = foe('skeleton', 200); m.y -= 40; cast('slipBehind'); run(STEP); const hp = h().hp; hitTarget(m, h(), { mult: 1 }, m.x); expect(h().hp).toBe(hp); until(() => !!slipped(h()));
     expect([h().x, h().y, h().face]).toEqual([m.x + m.w / 2 + SLIP.gap, m.y, -1]); expect(lost(m)).toBe(0); until(() => lost(m) > 0); expect([behind(m, h()), stares(m), m.face, lost(far)]).toEqual([true, true, -1, 0]); until(free); expect([h().face, behind(m, h())]).toEqual([-1, true]);
@@ -94,6 +104,7 @@ describe('锁链钩', () => {
     hall(); const m = foe('skeleton', 120); m.y -= HOOK.depth + 1; const y = h().x; cast('hookChain'); until(free); expect([lost(m), h().x]).toEqual([0, y]);
     hall(); h().x = ROOM.w - 60; cast('hookChain'); let tip = 0; while (h().mkey === 'hookChain') { tip = Math.max(tip, hookNow(h())?.x ?? 0); tick(STEP); } expect(tip).toBeGreaterThan(ROOM.w - 20); expect(tip).toBeLessThan(ROOM.w);
   });
+  it('with a long 技能范围 it goes all the way before the move is over', () => { h().x = 200; setAttrs({ range: 1.5 }); const m = foe('skeleton', HOOK.range * 2.4), x = h().x; cast('hookChain'); until(free); expect(m.x).toBeCloseTo(x + HOOK.to, -1); });
   it('the one it holds dies, or he is knocked away: it is over, nothing goes wrong', () => {
     const m = foe('skeleton', 150); cast('hookChain'); until(() => !!hookNow(h())?.m); m.hp = 0; m.dead = true; until(free); hall(); const o = foe('skeleton', 200); cast('hookChain'); until(() => !!hookNow(h())); go(h() as never, 'down'); run(0.2); expect(hookNow(h())).toBeNull(); expect(lost(o)).toBe(0); run(1);
   });

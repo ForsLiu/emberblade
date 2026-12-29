@@ -50,7 +50,7 @@ const hauled = (m: Mon): boolean => tierOf(m) === 'mob' && m.kind !== 'dummy' &&
 /** 锁链钩: out along the row to the first it meets, then whoever is the lighter over to the other. */
 export function hookStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.hook; if (!K || t < K.t) return;
-  if (H.cast !== e.cast) { const x = e.x + e.face * HAND.x; H = { ...none(), cast: e.cast, x0: x, x }; sfx('chain'); }
+  if (H.cast !== e.cast) { const x = e.x + e.face * HAND.x; H = { ...none(), cast: e.cast, x0: x, x }; sfx('chain'); const over = t + (K.range * bigOf(e)) / K.speed + K.drag; if (over > d.dur) { e.move = { ...d, dur: over }; return; } } // (so far that it takes longer than the move)
   if (H.m) { haul(e, K, t); return; } if (H.gone !== null) return;
   const x0 = H.x, end = clamp(H.x0 + e.face * K.range * bigOf(e), WALL, ROOM.w - WALL), far = H.x0 + e.face * K.speed * (t - K.t); H.x = e.face > 0 ? Math.min(far, end) : Math.max(far, end);
   const from = x0 === H.x0 ? e.x : x0, lo = Math.min(from, H.x), hi = Math.max(from, H.x); dbgPush(lo, hi, e.y, K.depth, 0, K.top, 0, 0.04); // (whoever stands right in him too)

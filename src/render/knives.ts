@@ -57,7 +57,7 @@ export function drawKnife(p: KnifeProj, cam: number): void {
   if (q % 2) { px(x - 1, y - 3, 2, 4, STEEL_LT); px(x - 1, y + 1, 2, 2, GRIP); } else { px(x - 3, y - 1, 6, 2, STEEL_LT); px(p.face * (q ? -1 : 1) > 0 ? x - 4 : x + 2, y - 1, 2, 2, GRIP); }
 }
 /** Where the ones in a body stand out of it: share of its half width and of its height, the slant. */
-const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6]];
+const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6], [-0.7, 0.4, -0.8], [0.1, 0.84, 0.1]];
 /** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
   const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6;
