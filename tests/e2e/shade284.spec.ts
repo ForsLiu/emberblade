@@ -19,7 +19,7 @@ test('d: 刺客, 甩刀, 乱刺, 影步, 锁链钩 by their keys', async ({ brow
   await page.evaluate(() => { const E = window.__game; E.dojo.set({ lv: 20, hero: { learnAll: true, infMp: true } }); E.save.bar.splice(0, 7, 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', null); });
   // 甩刀 twice over six thrown: past six the number of them; none of these off the belt
   await stand(page, 60); await idle(page); await page.keyboard.press(KEYS.knifeFan); await shot(page, `h.mkey === 'knifeFan' && h.mt > 0.2`, 'fan1'); await shot(page, `h.mkey === 'knifeFan' && h.mt > 0.27`, 'fan2'); await shot(page, `h.mkey === 'knifeFan' && h.mt > 0.42`, 'fan3'); await idle(page); expect(await at(page)).toMatchObject({ stuck: 2, left: 6 });
-  await stand(page, 100); await page.keyboard.down('KeyX'); await expect.poll(async () => (await at(page)).stuck).toBe(8); await page.keyboard.up('KeyX'); await idle(page); await shot(page, 'true', 'eight');
+  await stand(page, 100); await page.keyboard.down('KeyX'); await expect.poll(async () => (await at(page)).stuck).toBe(8); await page.keyboard.up('KeyX'); await idle(page); await stand(page, 40); await shot(page, 'true', 'eight');
   // 乱刺 draws every one of them out at the last
   await stand(page, 14); await page.keyboard.press(KEYS.jabs); await shot(page, `h.mkey === 'jabs' && h.mt > 0.3`, 'jabs1'); await shot(page, `h.mkey === 'jabs' && h.mt > 0.88`, 'jabs2'); await shot(page, `h.mkey === 'jabs' && h.mt > 0.95`, 'jabs3'); await idle(page); expect(await at(page)).toMatchObject({ stuck: 0, left: 6 });
   // 影步: gone, out at its back

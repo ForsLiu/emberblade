@@ -72,5 +72,16 @@ function drawChain(h: Hero, cam: number): void {
   if (H.self && m) for (const dy of [-2, 2]) { const w = Math.abs(h.x - H.from.x); g.globalAlpha = 0.5; px(Math.min(h.x, H.from.x) - cam, h.y + dy, w, 1, '#8a7f78'); g.globalAlpha = 1; } // his two heels along the floor
   if (K && !m && back === 0) { g.globalAlpha = 0.5; px(dir > 0 ? hx - 26 : hx + 6, hy, 20, 1, GOLD); g.globalAlpha = 1; }
 }
-/** Over everybody: the fan, the chain. */
-export function drawShadeSkills(cam: number): void { const h = W.hero; if (!h || h.state !== 'move' || !h.move) return; if (h.mkey === 'knifeFan') drawFan(h, cam); else if (h.move.hook) drawChain(h, cam); }
+/** 锁链钩 before it is off: the chain whirled at his side, two rounds, the second wider. */
+function drawWhirl(h: Hero, cam: number): void {
+  const u = clamp(h.mt / h.move!.hook!.t, 0, 1), r = 9 + 9 * u, x0 = h.x + h.face * 8 - cam, y0 = h.y - 27, a = -u * Math.PI * 4;
+  for (let i = 9; i >= 0; i--) { const b = a + i * 0.42, x = Math.round(x0 + Math.cos(b) * r * h.face), y = Math.round(y0 + Math.sin(b) * r); px(x - 2, y - 2, i ? 4 : 5, i ? 4 : 5, INK); px(x - 1, y - 1, i ? 2 : 3, i ? 2 : 3, i ? (i % 2 ? STEEL : STEEL_DK) : STAR); }
+}
+/** 乱刺's many: close in front of him short bright points, never where they were, thick and fast. */
+function drawJabs(h: Hero, cam: number): void {
+  const M = h.move!.multi!; if (h.mt < M.from || h.mt > M.to + 0.04) return; const f = Math.floor(h.mt / 0.034), rnd = (i: number): number => { const v = Math.sin((f - i % 3) * 12.9 + i * 78.2) * 43758.5; return v - Math.floor(v); };
+  for (let i = 0; i < 9; i++) { const w = 5 + Math.round(rnd(i) * 6), x = 15 + rnd(i + 20) * (M.box[1] - 20), y = Math.round(h.y - 12 - rnd(i + 40) * 26), sx = Math.round(h.x + h.face * x - (h.face > 0 ? 0 : w) - cam); g.globalAlpha = [1, 0.75, 0.45][i % 3]; px(sx, y, w, i % 3 ? 1 : 2, i % 2 ? GOLD : STAR); }
+  g.globalAlpha = 1;
+}
+/** Over everybody: the fan, the points, the chain. */
+export function drawShadeSkills(cam: number): void { const h = W.hero; if (!h || h.state !== 'move' || !h.move) return; if (h.mkey === 'knifeFan') drawFan(h, cam); else if (h.mkey === 'jabs') drawJabs(h, cam); else if (h.move.hook) { if (h.mt < h.move.hook.t) drawWhirl(h, cam); else drawChain(h, cam); } }

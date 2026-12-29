@@ -52,8 +52,11 @@ describe('乱刺', () => {
     setAttrs({ patk: 1000 }); const m = foe('skeleton', 100); press('atk'); until(() => stuckIn(m) > 0); until(free); m.x = h().x + 30; let n = 0, hp = m.hp; cast('jabs'); while (h().mkey === 'jabs') { if (m.hp < hp) { n++; hp = m.hp; } if (n === 3 && h().hp === h().maxHp) hitTarget(m, h(), { mult: 1, knock: 100, stun: 0.5 }, m.x); tick(STEP); }
     expect(n).toBe(11); expect([stuckIn(m), beltNow()!.left]).toEqual([0, N]); expect(runStats().moves.jabs.uses).toBe(1);
   });
-  it('the way held ahead he presses on, stopping at whoever is there; the other way he neither goes nor turns; attack speed hurries all of it', () => {
-    cast('jabs'); inp.pad = { x: 1, y: 0, run: false }; run(0.1); const x = h().x; run(0.4); expect(h().x - x).toBeCloseTo(K.jabs.move! * 0.4, 0); inp.pad = { x: -1, y: 0, run: false }; run(0.05); const y = h().x; run(0.2); expect([h().x, h().face]).toEqual([y, 1]);
+  it('after 影步, no way held, all of it lands on a boss, whom each blow pushes off', () => {
+    for (const bid of ['hawk', 'buck', 'harold']) { hall(); const b = foe('boss', 130, bid); cast('slipBehind'); until(() => h().mt >= h().move!.cancel); let hp = b.hp, n = 0; press('jabs' as Action); for (let i = 0; i < 90; i++) { const k = h().mkey; tick(STEP); if (b.hp < hp) { hp = b.hp; if (k === 'jabs') n++; } } expect(n, bid).toBe(11); }
+  });
+  it('he presses on by himself, stopping at whoever is there; the other way he neither goes nor turns; attack speed hurries all of it', () => {
+    cast('jabs'); run(0.1); const x = h().x; run(0.4); expect(h().x - x).toBeCloseTo(K.jabs.move! * 0.4, 0); inp.pad = { x: -1, y: 0, run: false }; run(0.05); const y = h().x; run(0.2); expect([h().x, h().face]).toEqual([y, 1]);
     const time = (aspd: number): number => { hall(); setAttrs({ aspd }); cast('jabs'); let s = 0; while (h().mkey === 'jabs') { tick(STEP); s += STEP; } return s; }; expect(time(0.5) / time(0)).toBeLessThan(0.75);
   });
 });
