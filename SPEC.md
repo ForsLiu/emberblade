@@ -3646,7 +3646,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 **1. 测试腾地方；魔法师也有基准**（278）
 - 现状（277，2026-12-29 量）：`check` 14.6 秒（上限 30）、`check:draw` 5.9 秒（上限 20）、`check:sim` 74.5 秒（上限 120）、e2e 本机全量 429 条 72.5 分钟（上限 80）、`whole` 四条 18.9 分钟。三样 `check` 都还有地方，不用挪；e2e 不够第四个职业用。
 - e2e 分七片，第七片留给刺客，CI 每片照旧 ≤ 20 分钟；`ci.yml` 只改 `test` 的 `matrix.shard`，`automerge` 一段一个字不动（它等的是 `test` 这一个任务，不数几片）。本机全量的上限 80 → 100 分钟（72.5 加第四个职业约 20，留一点余量）。
-- **基准**：`balance:same` 从此比三个职业。加 `tests/fixtures/base-mage/`，四张表和前两个职业一一对应；先在标签 `v1.2.0` 上跑一次、在现在的 master 上跑一次，两份逐行相同才存。`-- --cls mage` 只比一个。
+- **基准**：`balance:same` 从此比三个职业。加 `tests/fixtures/base-mage/`，四张表和前两个职业一一对应；先在标签 `v1.2.0`（标签还没有就用 277 合并的提交 `9d6cf2a`，是同一份程序）上跑一次、在现在的 master 上跑一次，两份逐行相同才存。`-- --cls mage` 只比一个。
 - 网页包：标题出来以前要下的那一份现在贴着 560 KB 的线（270、273 两次把画法挪出去才过）。照 Q199 的规矩按“实际大小 + 80 KB”重定，两个数都由 278 量了写回这里。刺客的画法从第一天就单独一个文件（照 265b 的办法），标题出来以后再下。标题前那一份要过 640 KB，就单列一项，把各职业的招（规则）也按职业分开下。
 
 **2. 旧账一：倒在井灯的光里、占满魔力、天气房**（279；要学的 4、7）
@@ -3679,11 +3679,11 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
   - **自己转过来看**（`look`，空着手、走路、收招后半段）：`boss.ts`（空着手那一处）、`monsters.ts`、`mobs4.ts`–`mobs7.ts`、`bandits.ts`、`beetle.ts`、`clockGolem.ts`、`dojo.ts`（木桩走回原位）。
   - **起手定方向**（`move`）：`boss.ts`（换招那一刻、冲锋的整个前摇）、`victor.ts`（处刑斩朝哪边）、`pluck.ts`（照起手时锁的方向）、`dojo.ts`（木桩还手）。
   - **挨打转过来**（`hit`）：`combat.ts` 两处 `t.face = -dir`（打出硬直、打上半空都会转过来对着打它的那一边），`drain.ts` 的 `letGo`（夺血松手）。
-  - **不算在内、照旧直接写的**：召唤物和机械（`bees`、`machines`、`clockGear`、`ironGuard`、`knight`、`commander`、`colossus`、`gatling`、`spirits`、`boonMage`、`runeEpics`、`pistolGear`），主角自己（`hero`、`mage`、`bond`、`turnBack`），刚放出来的朝向（`flow`、`dojoFoes`），剧情、道具和已经不打了的人（`bossEnd`、`bossPause`、`staff`、`absorb`、`gate`、`gunYard`、`wandYard`、`lake`、`learn`、`train`、`props`、`shadeKid`，还有 `boss.ts` 里坐着的鲍尔）。源码检查就照这张名单写：名单以外的文件里出现直接写 `face` 就失败。
+  - **不算在内、照旧直接写的**：召唤物和机械（`bees`、`machines`、`clockGear`、`ironGuard`、`knight`、`commander`、`colossus`、`gatling`、`spirits`、`boonMage`、`runeEpics`、`pistolGear`），主角自己（`hero`、`mage`、`bond`、`turnBack`、`bot`、`choice`、`draw`、`guard`、`stag`），刚放出来的朝向（`flow`、`dojoFoes`），剧情、道具和已经不打了的人（`bossEnd`、`bossPause`、`staff`、`absorb`、`gate`、`gunYard`、`wandYard`、`lake`、`learn`、`train`、`props`、`shadeKid`，还有 `boss.ts` 里坐着的鲍尔）。源码检查就照这张名单写：名单以外的文件里出现直接写 `face` 就失败。
   - 敌人盯着谁走、朝谁出手也收成一个 `aimOf(e)`：平时是主角，影分身在的时候可能是影子。
 - **刺客的三条规矩**（281b，别的职业一条都不走）：
   - “愣”“致盲”“丢了你”的时候，`look` 不转。
-  - **“愣”“致盲”期间 `hit` 也不转**：不然从背后打第一下，硬直就把它的脸拧过来，第二下落空。小怪愣 0.6 秒，普攻三下（0.06、0.2、0.44 秒）正好都在里面。过了这一会儿照旧，谁打它它就转过来对着谁。“丢了你”挨了打就算找着你了，当场转过来。
+  - **“愣”“致盲”期间 `hit` 也不转**：不然从背后打第一下，硬直就把它的脸拧过来，第二下落空。愣的时间从绕背那一招能取消、出得了手的那一刻算起，不从穿过去的那一刻算；小怪愣 0.6 秒，普攻三下（0.06、0.2、0.44 秒）正好都在里面。过了这一会儿照旧，谁打它它就转过来对着谁。“丢了你”挨了打就算找着你了，当场转过来。
   - **只有主角亲手打的那一下会让它转**：影子照着打的（影缚、影分身）、陷阱、缚链分到的、毒珠、残光这些都不转。不然影缚里一前一后轮着打，它的脸会一下一下翻，两边都算背后。
   - `move` 照转：起手一定对着主角（致盲的小怪、精英除外，它们看不见，照老方向出手；首领致盲也照转）。
 - **背后**：`behind(e, from)`——`from`（主角、飞过来的东西、影子）在敌人脸朝的反方向，就是背后；贴得左右不到 4 像素时，照上一次分得清的那边算。
@@ -3731,7 +3731,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 - 影舞者在首领房多一句 `hole.raven`（缺的那一大块，原来在这儿）：渡鸦夫人在训练场说过你的影子缺了一大块，到这里对上。
 - 打开镜湖放在最后一步，规矩同 225、270。
 
-**18. 画面收尾**（305 刺客三派和状态提示；306 首领受击的反馈、自己的东西不盖住首领，306b 前三个职业的样子和提示。306 只改 `src/render/`、`data/view.json`；306b 只改画法和文字。都不动判定、位置和数，`balance:same` 照旧）、**19. 平衡**（307 主线、308 打法、309 装备和刷图）、**20. 总门槛**（310，版本 1.3.0）。
+**18. 画面收尾**（305 刺客三派和状态提示；306 首领受击的反馈、自己的东西不盖住首领，306b 前三个职业的样子和提示。306 只改 `src/render/`、`data/view.json` 和它的结构 `src/logic/viewSchema.ts`；306b 只改画法和文字（`src/logic/` 里只动 `skillInfo.ts`、`text.ts`）。都不动判定、位置和数，`balance:same` 照旧）、**19. 平衡**（307 主线、308 打法、309 装备和刷图）、**20. 总门槛**（310，版本 1.3.0）。
 
 #### 刺客技能总表（初稿）
 
@@ -3894,7 +3894,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 每一样写在用得到它的那个 PR 里，不提前加空的；装备只往最后加。
 
-- `data/well.json` 或对应的常量：井灯计时只数站稳的时间（279）。`data/sets.json` 的天气房 5 件：热汽 `w` 80 → 130、`toward: true`、`wallCd: 3`（279）。`data/skills.json` 的 `halt`（时停）：`halt.again: { "k": 0.6, "reset": 8 }`（280）。
+- `data/well.json` 或对应的常量：井灯计时只数站稳的时间（279）。`data/sets.json` 的天气房 5 件：热汽 `w` 80 → 130、`toward: true`、`wallCd: 3`（279）。`data/skills.json` 的 `halt`（时停）：`halt.again: { "k": 0.6, "reset": 8 }`，`drift`（时差）：加 `drift.fade`，数照“3.”（280）。
 - `data/classes.json`：`assassin` 的 `open`、`branches: ["raven","venom","hunter"]`、`weapon`、`masters`（`corva` [270, 222]、`dorothy` [530, 222]、`ivy` [790, 222]，`keys: "m10"`，`wait`、`ready`）、`shut`。
 - `data/growth.json`：`cls.assassin`（内容 4）。`data/moves.json`：加 `assassin`（`atk1`–`atk3`、`far1`–`far3`、`dash`、`air`、`bow1`–`bow3`、`belt`、`quiver`、`near`、`keep`、`turn`、`bot`）。
 - `data/skills.json`：刺客 25 个（通用 4、三派各 7），`cls: "assassin"`、`type: "phys"`；`cat` 加 `dagger`、`throw`、`body`、`shade`、`bow`、`trap`；新字段：`sweepRound`、`smoke`、`fan`、`slip`、`hook`、`imprint`、`link`、`decoy`、`kill`、`venom`、`detonate`、`puddle`、`trap`、`rainOf`、`brand`、`fire`、`draw` 照现成的蓄力写法、`awaken.twinShade / nest / hunt`，`unleash` 各一种。
@@ -3938,7 +3938,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 - [ ] 影子（单元和 `balance -- shadow --cls assassin`，影子生命放大到和剑士打得一样久）：17 招和 `copies` 一一对应，前摇、判定、预警过 `attacks.test`；每一招都命中过、也都被躲开过；拜师以后学到的三招至少两招本派；十二个分支和没转职进天洞都不抛错；真实生命每派打赢 ≥ 25 秒（和枪手、魔法师同一条）。
 - [ ] 台词和结局（单元）：`master.*`、`hole.raven`、结局第 3 页，三派各自只有自己的；三个结局 × 刺客三派的字都不空页、每句 ≤ 20 字；“月”照旧只在《新月》里。镜湖打开以后，三派从镜湖一路到三个结局不出错。
 - [ ] 状态提示（单元和 e2e）：三派每种状态都有提示（数据测试，缺一个就失败）；305 列的每一条各有测试或截图。
-- [ ] 旧职业的画面（`check:draw`、截图）：306、306b 列的每一条各有改前改后；五种轻的命中打首领都看得出反馈；召唤师觉醒、时空回廊里首领的身子至少露出六成；没转职、元素师、召唤师涂成一色、1 倍大小两两分得开；306 的 `src/logic/` 没有改动（306b 只动 `skillInfo.ts` 里派别那一格写什么），`balance:same` 逐行相同。
+- [ ] 旧职业的画面（`check:draw`、截图）：306、306b 列的每一条各有改前改后；五种轻的命中打首领都看得出反馈；召唤师觉醒、时空回廊里首领的身子至少露出六成；没转职、元素师、召唤师涂成一色、1 倍大小两两分得开；306 的 `src/logic/` 只动 `viewSchema.ts`（给 `view.json` 加键），306b 只动 `skillInfo.ts`（派别那一格写什么）和 `text.ts`（新模板的结构），`balance:same` 逐行相同。
 - [ ] 预算：`draw188` 加刺客三派、照原来的场景；影葬、瘟疫之潮、终猎，三十个陷阱同屏，各自数，95 分位 ≤ 1500；50 只小怪同屏、每只身上 6 把刀和 5 种异常时一帧逻辑 ≤ 4 毫秒。
 - [ ] e2e 总测试（310）：`fullrun10b` 从拜师后的真存档，三派各打完第二章、镜湖、天洞、三个结局各一个，再巡井、捞星、探底各一趟，走正常结算；0 个控制台错误。`npm run whole` 加一条：刺客从新游戏一路打到结局。
 - [ ] 平衡 · 全程（`playthrough --cls assassin --branch all`，种子 1–20，21–40 附报告）：照 M9 的线——觉醒时 Lv35、打完观星台 39 到 41 级、天洞 41.3 到 42.8 级、陨落、单座时长；三派第二章总用时最慢 / 最快 ≤ 1.3；第二章每派和三派平均都是剑士同一批种子的 0.70 到 1.25 倍，整条主线 ≥ 0.85 倍，第二章每个首领在打三派平均 ≥ 15 秒。`dojo`：三派 `seq` 最高 / 最低 ≤ 1.25、`seqAwake` ≤ 1.35、各 ≥ 自己 `seq` 的 1.2 倍；三派平均是剑士平均的 0.85 到 1.15 倍，Lv30、40、50 各量一次；按解放的总伤害不低于不按（sim）。
