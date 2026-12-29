@@ -20,13 +20,15 @@ async function open(browser: import('@playwright/test').Browser, vp: { width: nu
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   return { ctx, page };
 }
-/** The floor's last room cleared by the debug API's quickest way: the fast auto-fighter, stopped once the cage or lamp is up and its last swing over. */
-async function clearFloor(page: Page): Promise<void> {
-  await page.evaluate(() => {
+/** The floor's last room cleared by the debug API's quickest way: the fast auto-fighter, stopped once the cage or lamp is up and its last swing over.
+ * `to`: put there in the frame the floor is clear, a cage already going down with him called back: the last enemy may fall
+ * with the hero in the 井口, and while the cage sinks no line is drawn (BACKLOG 277). */
+async function clearFloor(page: Page, to: number | null = null): Promise<void> {
+  await page.evaluate((to) => {
     const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' });
     // four times as fast (`fastFights`' rule, BACKLOG 199), at 1 again from the frame the floor is clear
-    G.speed(4); const slow = () => { const w = G.state().well; if (!w || w.lit || w.cage) G.speed(1); else requestAnimationFrame(slow); }; slow();
-  });
+    G.speed(4); const slow = () => { const w = G.state().well; if (w && !w.lit && !w.cage) { requestAnimationFrame(slow); return; } G.speed(1); if (w && to !== null) { G.auto(false); G.hero.x = to; G.game.well!.sink = 0; } }; slow();
+  }, to);
   await page.waitForFunction(() => {
     const G = window.__game, w = G.state().well, h = G.hero;
     if (!w || !(w.lit || w.cage) || !['idle', 'walk', 'run'].includes(h.state) || h.z > 0) return false;
@@ -102,7 +104,7 @@ for (const [tag, vp, mobile, branch, dpr] of [['d', VIEWPORTS.desktop, false, 'b
 
     // the floor cleared and the hero by the 井口: the lamp off the left has its line there
     await page.evaluate(() => { const G = window.__game; G.items.length = 0; G.game.frozen = false; });
-    await clearFloor(page);
+    await clearFloor(page, 620);
     // put there, not walked: a key held on a busy machine goes on too long, and 56 px farther is the 井口, the next floor (BACKLOG 263)
     await page.evaluate(() => { const G = window.__game; Object.assign(G.hero, { x: 860, y: 215, vx: 0, vy: 0 }); });
     await page.waitForFunction(() => { const G = window.__game; return G.D.well.gear.lampX - G.game.camX - G.view.x0 < 0; });
