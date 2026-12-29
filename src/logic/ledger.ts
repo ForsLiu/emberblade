@@ -1,7 +1,7 @@
 // 时停 (BACKLOG 254, SPEC M9 9., docs/CLASS.md 奇术师): whoever is in front stands still for a while (an elite half as long, a boss not at all), and what the hero's side does
 // to them goes into a book instead of off their HP: direct blows, 百分比掉血, damage over time. `book` s later, or at once when the key is
 // pressed again (no MP, whatever the cooldown), it is settled: the sum × `more` in one 重击, no crit. Dead or gone before that, the book is
-// void. On whoever cannot be struck just then it waits. While 终焉时刻 (logic/still.ts) holds the world, all goes into its own books and these stand still.
+// void. Stopped again soon, it stands still for less and less (`again`, BACKLOG 280), and is in the book as ever. On whoever cannot be struck just then it waits. While 终焉时刻 (logic/still.ts) holds the world, all goes into its own books and these stand still.
 // Numbers: `halt` in data/skills.json.
 import { game, sfx, W } from './state';
 import { inert } from './consts';
@@ -25,10 +25,12 @@ type Entry = { key: string; v: number; way: Exclude<Way, 'cost'>; terms?: DmgTer
 /** `stop`: s it still stands still; `left`: s until it is settled; `sum`: what is in it; `at`: game time of the last entry (the drawing). */
 export interface Book { m: Mon; K: Pick<HaltSpec, 'more' | 'cap' | 'hit'>; cast: number; stop: number; left: number; /** s it was opened for */ of: number; sum: number; at: number; rows: Entry[] }
 export const bookFor = (m: Mon, K: Book['K'], cast: number, stop = 0, left = Infinity): Book => ({ m, K, cast, stop, left, of: left, sum: 0, at: -Infinity, rows: [] });
-const S = { books: new Map<Mon, Book>(), beat: 0, last: -Infinity, /** when they were opened */ open: -Infinity };
+const S = { books: new Map<Mon, Book>(), beat: 0, last: -Infinity, /** when they were opened */ open: -Infinity, /** how much of `stop` each stood still last time, and the game time it last did */ again: new WeakMap<Mon, { k: number; at: number }>() };
+/** How much of `stop` `m` stands still if it is stopped now. */
+const share = (m: Mon, K: HaltSpec): number => { const a = K.again && S.again.get(m); return a && game.atime - a.at < K.again!.reset ? a.k * K.again!.k : 1; };
 
 /** A new run or room, 一键复位, a fall, another branch or class: void, everybody goes on. */
-export function resetLedger(): void { S.books.clear(); S.beat = 0; S.last = S.open = -Infinity; }
+export function resetLedger(): void { S.books.clear(); S.beat = 0; S.last = S.open = -Infinity; S.again = new WeakMap(); }
 export const booksNow = (): Book[] => [...S.books.values()];
 export const bookOf = (m: object): Book | undefined => (S.books.size ? S.books.get(m as Mon) : undefined);
 /** Time stands still for `m`: it does not move, act or fall. */
@@ -46,7 +48,7 @@ export const settledAt = (): number => S.last;
 export function haltMove(e: Hero, d: MoveSpec, t: number): void {
   if (!d.halt || t < d.halt.t || e.hitDone.has(-1)) return; const K = haltAs(d.halt); e.hitDone.add(-1); S.open = game.atime; const box = K.box as Box, lo = e.x + (e.face > 0 ? box[0] : -box[1]); dbgPush(lo, lo + box[1] - box[0], e.y, box[2], box[3], box[4], 0, 0.16);
   sfx('halt'); shake(2); S.beat = 0; for (let i = 0; i < 10; i++) burst(e.x + e.face * (box[0] + (box[1] - box[0]) * (i / 9)), e.y, 4 + (i % 3) * 14, 1, TIME, 24, 0.5, 2);
-  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && boxHit(e, box, m)) { const r = tierOf(m); S.books.set(m, bookFor(m, K, e.cast, r === 'boss' ? 0 : r === 'elite' ? K.stop * K.elite : K.stop, K.book)); }
+  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && boxHit(e, box, m)) { const r = tierOf(m), k = r === 'boss' ? 0 : share(m, K); if (k) S.again.set(m, { k, at: game.atime }); S.books.set(m, bookFor(m, K, e.cast, k * K.stop * (r === 'elite' ? K.elite : 1), K.book)); }
 }
 /** 时空回廊 (BACKLOG 265): a book on `m` though it goes on moving. False: none can be, or there is one. */
 export function openBook(h: Hero, m: Mon): boolean {
@@ -82,7 +84,7 @@ export function settleAll(h: Hero, books: Map<Mon, Book>, as: As): Book[] | null
 export function ledgerTick(h: Hero, dt: number): void {
   if (!S.books.size) return; if (h.dead) { resetLedger(); return; } if (stillNow()) return; // 终焉时刻: they stand still with the world
   const beat = S.beat; S.beat += dt; if (Math.floor(S.beat / 0.5) > Math.floor(beat / 0.5)) sfx('tick');
-  for (const [m, b] of S.books) { if (m.dead || m.remove || !W.ents.includes(m)) { S.books.delete(m); continue; } branchTally.haltT += Math.min(b.stop, dt); b.stop = Math.max(0, b.stop - dt); b.left -= dt; }
+  for (const [m, b] of S.books) { if (m.dead || m.remove || !W.ents.includes(m)) { S.books.delete(m); continue; } branchTally.haltT += Math.min(b.stop, dt); const a = b.stop > 0 && S.again.get(m); if (a) a.at = game.atime; b.stop = Math.max(0, b.stop - dt); b.left -= dt; }
   pay(h);
 }
 /** Settles whatever is due of 时停's; in 时空回廊 one burst more at the feet of each (BACKLOG 265). */
