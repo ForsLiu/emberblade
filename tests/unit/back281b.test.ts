@@ -81,8 +81,8 @@ describe('who turns it', () => {
     until(() => !stares(m)); hitTarget(h(), m, BLOW, h().x, 'atk1'); expect([m.face, behind(m, h())]).toEqual([1, false]);
   });
   it('the reach of the three (SPEC M10) finds it where the roll leaves him', () => {
-    const m = foe('skeleton'), depth = [14, 14, 16], reach = [42, 42, 46]; roll(); h().face = -1;
-    for (let i = 0; i < 3; i++) { expect(boxHit(h(), [0, reach[i], depth[i], 0, 42], m)).toBe(true); expect(behind(m, h())).toBe(true); hitTarget(h(), m, BLOW, h().x, 'atk1'); run(0.14); }
+    const m = foe('skeleton'), depth = [14, 14, 16], reach = [42, 42, 46]; roll(); h().face = -1; let t = 0;
+    for (const [i, at] of [0.06, 0.2, 0.44].entries()) { run(at - t); t = at; expect(boxHit(h(), [0, reach[i], depth[i], 0, 42], m)).toBe(true); expect(behind(m, h())).toBe(true); hitTarget(h(), m, BLOW, h().x, 'atk1'); }
   });
   it('only a blow of the hero\'s own hand does: what a set or a 残光 adds does not; for the others it does', () => {
     const name = Object.values(DEFAULT_DATA.sets)[0].name;

@@ -6,7 +6,7 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 test('d: 修炼场, 刺客 · 没转职: it stands and walks, and rolls behind the post, without an error', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
   const st = (): Promise<string> => page.evaluate(() => window.__game.hero.state), pic = (n: string): Promise<Buffer> => page.screenshot({ path: `${SHOTS}/281b_d_${n}.png` });
-  await page.goto('./?dev&dojo'); await expect(page.locator('#dojo')).toBeVisible();
+  await page.goto('./?dev&dojo&learn=all'); await expect(page.locator('#dojo')).toBeVisible();
   await page.selectOption('#dkCls', { label: '刺客' }); await expect(page.locator('#dkBranch option')).toHaveText(['没转职']);
   await page.click('#dkToggle');
   await expect.poll(st).toBe('idle'); await pic('stand'); await page.keyboard.press('KeyX'); expect(await page.evaluate(() => window.__game.stats().moves.atk1?.uses ?? 0)).toBe(0);
@@ -18,6 +18,7 @@ test('d: 修炼场, 刺客 · 没转职: it stands and walks, and rolls behind t
   const at = (): Promise<{ dx: number; face: number; stares: boolean }> => page.evaluate(() => { const G = window.__game, m = G.ents.find((e: { kind: string }) => e.kind === 'post')!; return { dx: m.x - G.hero.x, face: m.face, stares: !!m.stare }; });
   await page.keyboard.down('ArrowRight'); await expect.poll(async () => (await at()).dx).toBeLessThan(44); await page.keyboard.up('ArrowRight'); await expect.poll(st).toBe('idle'); const was = await at(); expect(was.dx).toBeGreaterThan(4);
   await page.keyboard.press('KeyC'); await expect.poll(st).toBe('move'); await pic('roll'); await expect.poll(st).toBe('idle'); await pic('behind'); const now = await at(); expect(now.dx).toBeLessThan(-4); expect([now.face, now.stares, was.stares]).toEqual([was.face, true, false]);
+  expect(await page.evaluate(() => window.__game.stats().moves.atk1?.uses ?? 0)).toBe(0); // long after the press
   await page.click('#dkToggle'); await page.selectOption('#dkCls', { label: '剑士' }); await page.keyboard.press('KeyX');
   await expect.poll(() => page.evaluate(() => window.__game.stats().moves.atk1?.uses ?? 0)).toBeGreaterThan(0);
   expect(errors).toEqual([]); await ctx.close();
