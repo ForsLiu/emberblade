@@ -29,10 +29,10 @@
     "tide166.spec.ts",
     "behind185.spec.ts",
     "draw188.spec.ts",
-    "stash226.spec.ts"
+    "stash226.spec.ts",
+    "fullrun.spec.ts"
   ],
   "2": [
-    "augustine.spec.ts",
     "baul.spec.ts",
     "blade.spec.ts",
     "blood135.spec.ts",
@@ -43,12 +43,11 @@
     "errors186.spec.ts",
     "faces182.spec.ts",
     "foreman.spec.ts",
-    "fullrun.spec.ts",
+    "fullrun9b.spec.ts",
     "game.spec.ts",
     "gearHud141.spec.ts",
     "interrupt.spec.ts",
     "layout.spec.ts",
-    "music173.spec.ts",
     "name.spec.ts",
     "panels.spec.ts",
     "playtest160.spec.ts",
@@ -99,7 +98,8 @@
     "places181.spec.ts",
     "buck.spec.ts",
     "cyrus.spec.ts",
-    "harold.spec.ts"
+    "harold.spec.ts",
+    "augustine.spec.ts"
   ],
   "4": [
     "kits265b.spec.ts",
@@ -109,7 +109,9 @@
     "mage269.spec.ts",
     "mage270.spec.ts",
     "polish271.spec.ts",
-    "polish272.spec.ts", "polish273.spec.ts", "polish275.spec.ts",
+    "polish272.spec.ts",
+    "polish273.spec.ts",
+    "polish275.spec.ts",
     "carry195.spec.ts",
     "icon192.spec.ts",
     "desktop193.spec.ts",
@@ -146,7 +148,8 @@
     "story.spec.ts",
     "swapBuffer.spec.ts",
     "talk168.spec.ts",
-    "view143.spec.ts"
+    "view143.spec.ts",
+    "music173.spec.ts"
   ],
   "5": [
     "sword238.spec.ts",

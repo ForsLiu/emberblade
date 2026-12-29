@@ -98,11 +98,21 @@ describe('终焉时刻', () => {
   it('what they have sent hangs in the air and strikes nobody; it goes on after', () => {
     const m = foe(600, 222, 'boss', 'cyrus'); stop(); const A = Object.values(bossOf(m).attacks).find((q) => q.do === 'orb')!; m.cdir = -1; fireOrb(m, A); const p = W.projs.at(-1)! as Extract<Proj, { k: 'orb' }>; p.x = 420; h().x = 415; const hp = h().hp; steps(60); expect(p.x).toBe(420); expect(h().hp).toBe(hp); h().x = 200; until(() => !stillNow(), 5); steps(5); expect(p.x).toBeLessThan(420);
   });
-  it('a boss that stops to talk goes on talking, and is struck or not as ever', () => {
+  it.each([['reynard', 5], ['augustine', 9]] as const)('a boss that stops to talk (%s) goes on talking, and is struck or not as ever', (bid, dg) => {
     for (const strike of [true, false]) {
-      endDojo(); save.cleared = 5; save.cls = 'mage'; save.branch = 'chrono'; save.lv = 40; fixSave(); resetRun(); game.dungeon = 5; W.ents = []; const b = makeMon('boss', 500, 222, 'reynard'), P = bossOf(b).pauses![0]; b.inv = 0; go(b, 'idle'); b.shade = false; W.ents.push(b); game.boss = b; for (const k of ['corridor', 'gust']) if (!save.bar.includes(k)) save.bar[k === 'gust' ? 0 : 1] = k; save.flags.awakened = true; h().x = 300; b.hp = Math.floor(b.maxHp * P.at) - 1; until(() => b.state === 'pause', 1);
+      endDojo(); save.cleared = dg; save.cls = 'mage'; save.branch = 'chrono'; save.lv = 40; save.flags.augustine_heard = 0; fixSave(); resetRun(); game.dungeon = dg; W.ents = []; const b = makeMon('boss', 500, 222, bid), P = bossOf(b).pauses![0]; b.inv = 0; go(b, 'idle'); b.shade = false; W.ents.push(b); game.boss = b; for (const k of ['corridor', 'gust']) if (!save.bar.includes(k)) save.bar[k === 'gust' ? 0 : 1] = k; save.flags.awakened = true; h().x = 300; b.hp = Math.floor(b.maxHp * P.at) - 1; until(() => b.state === 'pause', 1);
       const s = S.corridor.unleash!; Object.assign(h(), { state: 'move', mkey: 'corridor', move: { name: s.name, dur: s.dur, cancel: s.dur, armor: s.armor, inv: s.inv }, mt: 0.55, hitDone: new Set(), cast: h().cast + 1 }); until(() => !!stillNow(), 1); expect(halted(b)).toBe(false);
-      if (strike) { until(() => b.st > (P.grace ?? 0) + 0.1, 3); h().cast++; hit(b); expect(b.struck).toBe(true); } until(() => b.state !== 'pause', 4); expect(stillNow()).not.toBeNull(); expect(halted(b)).toBe(true); if (P.flag) expect((save.flags as unknown as Record<string, unknown>)[P.flag]).toBe(!strike);
+      if (strike) { until(() => b.st > (P.grace ?? 0) + 0.1, 3); h().cast++; hit(b); expect(b.struck).toBe(true); } until(() => b.state !== 'pause', 4); expect(stillNow()).not.toBeNull(); expect(halted(b)).toBe(true); const F = save.flags as unknown as Record<string, unknown>; if (P.flag) expect(F[P.flag]).toBe(!strike); else expect(F[P.count!]).toBe(strike ? 0 : 1);
+    }
+  });
+  // BACKLOG 277 (SPEC M9: 逆转 while the story stops the fight). Bosses pause in a first clear only, and 逆转 is 赛勒斯's: 雷纳德 comes before it, so 奥古斯丁 alone
+  it('逆转 as 奥古斯丁 asks: he is back where he stood, the talk goes on to its end; passed through, the boss is struck', () => {
+    const bid = 'augustine', dg = 9;
+    for (const through of [true, false]) {
+      endDojo(); save.cleared = dg; save.cls = 'mage'; save.branch = 'chrono'; save.lv = 40; save.flags.augustine_heard = 0; fixSave(); resetRun(); game.dungeon = dg; W.ents = []; const b = makeMon('boss', through ? 380 : 620, 222, bid), P = bossOf(b).pauses![0]; b.inv = 0; go(b, 'idle'); b.shade = false; b.foe = { act: false } as Mon['foe']; W.ents.push(b); game.boss = b; if (!save.bar.includes('turnBack')) save.bar[0] = 'turnBack';
+      h().x = 300; h().y = 222; steps(60); inp.pad = { x: 1, y: 0, run: false }; steps(100); inp.pad = null; steps(5); b.x = through ? 380 : 620; b.y = 222; const from = h().x; expect(from).toBeGreaterThan(420); b.hp = Math.floor(b.maxHp * P.at) - 1; until(() => b.state === 'pause', 1); until(() => b.st > (P.grace ?? 0) + 0.1, 3);
+      cast('turnBack'); until(free, 1); expect(h().x).toBeLessThan(from - 60); expect(b.struck).toBe(through); until(() => b.state !== 'pause', 4); expect(b.dead).toBeFalsy();
+      expect(save.flags.augustine_heard).toBe(through ? 0 : 1);
     }
   });
   it('你的影子: 夜潮 half-way over the floor hangs, then goes on into the lamp', () => {
