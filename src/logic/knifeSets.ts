@@ -67,6 +67,8 @@ export function callPress(h: Hero, k: string): SetMove | null {
   const P = plantOf(k); if (!P || h.z > 0 || !F.floor.length) return null;
   return { dur: P.call.dur, cancel: P.call.cancel, inv: null, setFx: { kind: 'call' } } as SetMove;
 }
+/** How much longer 甩刀 `k` pressed again calls them back, 1 to 0 (the HUD, as 炮匠's second shell); 0: nothing to call. */
+export const callShare = (k: string): number => { const P = plantOf(k); return P && F.floor.length ? clamp(F.floor[0].left / P.time, 0, 1) : 0; };
 /** Everybody who can be struck by them. */
 const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && statusOf(m) !== 'inv';
 /** All of them up: out of the floor, and out of whoever they stick in (each once more, as any drawn out). */

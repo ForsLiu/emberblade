@@ -3,7 +3,7 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { homeAt, homingNow, plantedNow, plantOf, roundGhosts, roundNow, type KnifeMove } from '../logic/knifeSets';
-import { ballsNow, clouds } from '../logic/smoke';
+import { ballsNow, clouds, hiddenIn } from '../logic/smoke';
 import type { Hero } from '../logic/types';
 import { ell, g, px, setTint } from './gfx';
 import { drawHero } from './heroSprite';
@@ -57,13 +57,14 @@ function balls(cam: number): void {
     ell(x, y, 6, 6, INK); ell(x, y, 5, 5, BRASS_DK); ell(x - 1, y - 1, 3.6, 3.6, BRASS); px(x - 2 + s * 2, y - 3, 2, 2, GOLD); px(x - 1, y - 9, 2, 3, INK); px(x - 1 + s, y - 10, 2, 2, STAR);
   }
 }
-/** In 黄铜 5 件's smoke: filings that turn and catch the light. */
-function filings(cam: number): void {
+/** In 黄铜 5 件's smoke: filings that turn and catch the light, no star white (that is his eyes'), under his eyes and scarf (render/knives.ts drawSmoke); and a thin ring at his feet, so many clouds on end. */
+export function drawFilings(cam: number): void {
   for (const c of clouds()) {
     if (!c.brass) continue; const age = c.time - c.left, k = Math.min(1, age / 0.1) * Math.min(1, c.left / 0.5), out = Math.min(1, 0.4 + age / 0.25);
-    for (let i = 0; i < 16; i++) { const a = i * 2.4 + game.atime * (i % 2 ? 0.7 : -0.5), q = (0.25 + 0.65 * ((i * 0.618) % 1)) * out, lit = Math.sin(game.atime * 7 + i * 2.1), x = c.x - cam + Math.cos(a) * c.r * q, y = c.y - 8 - (i * 13) % 34 + Math.sin(a) * c.ry * q; g.globalAlpha = k * (lit > 0.2 ? 1 : 0.55); px(x, y, lit > 0 ? 3 : 2, lit > 0.6 ? 1 : 2, lit > 0.6 ? STAR : lit > 0 ? GOLD : BRASS); }
+    for (let i = 0; i < 16; i++) { const a = i * 2.4 + game.atime * (i % 2 ? 0.7 : -0.5), q = (0.25 + 0.65 * ((i * 0.618) % 1)) * out, lit = Math.sin(game.atime * 7 + i * 2.1), x = c.x - cam + Math.cos(a) * c.r * q, y = c.y - 8 - (i * 13) % 34 + Math.sin(a) * c.ry * q; g.globalAlpha = k * (lit > 0.2 ? 1 : 0.55); px(x, y, lit > 0 ? 3 : 2, lit > 0.6 ? 1 : 2, lit > 0 ? GOLD : BRASS); }
   }
+  const h = W.hero; if (h && hiddenIn()?.brass) { g.globalAlpha = 0.7; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(h.x - cam), Math.round(h.y), 15, 4.5, 0, 0, Math.PI * 2); g.stroke(); }
   g.globalAlpha = 1;
 }
 /** Over the crowd, after the smoke. */
-export function drawKnifeSets(cam: number): void { const h = W.hero; if (!h) return; balls(cam); filings(cam); homing(cam, h); }
+export function drawKnifeSets(cam: number): void { const h = W.hero; if (!h) return; balls(cam); homing(cam, h); }

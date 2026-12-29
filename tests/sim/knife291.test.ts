@@ -16,7 +16,7 @@ import { behind, stares } from '../../src/logic/back';
 import { setSpec, setsNow, skillCd } from '../../src/logic/sets';
 import { pillarNow } from '../../src/logic/setForms';
 import { pulledNow, setFxOf } from '../../src/logic/setMoves';
-import { callPick, homingNow, plantedNow, roundNow } from '../../src/logic/knifeSets';
+import { callPick, callShare, homingNow, plantedNow, roundNow } from '../../src/logic/knifeSets';
 import { ballsNow, clouds, loses, smokeCrit } from '../../src/logic/smoke';
 import { beltNow, stickIn, stuckIn } from '../../src/logic/knives';
 import { gearSkillLines, setEffect } from '../../src/logic/gearInfo';
@@ -85,9 +85,9 @@ describe('巡夜者 5 件: 甩刀 comes back', () => {
   });
   it('pressed again: no mana, the cooldown runs on; whoever is in the way is struck once, what stuck in them is drawn out, the belt is full', () => {
     fresh('nightwatch', 5); const a = mon(90), off = mon(-60); cast('knifeFan'); until(() => plantedNow().length > 0); expect(stuckIn(a)).toBe(2); const near = mon(40); until(free);
-    const mp = h().mp, cd = h().cds.knifeFan!, n = hits('knifeFan'); expect(cd).toBeGreaterThan(0); press('knifeFan'); until(() => setFxOf(h().move)?.kind === 'call'); until(() => homingNow().length > 0); expect(plantedNow()).toHaveLength(0); expect(homingNow()).toHaveLength(8 + 2); expect(stuckIn(a)).toBe(0);
+    expect(callShare('knifeFan')).toBeGreaterThan(0.8); const mp = h().mp, cd = h().cds.knifeFan!, n = hits('knifeFan'); expect(cd).toBeGreaterThan(0); press('knifeFan'); until(() => setFxOf(h().move)?.kind === 'call'); until(() => homingNow().length > 0); expect(plantedNow()).toHaveLength(0); expect(homingNow()).toHaveLength(8 + 2); expect(stuckIn(a)).toBe(0);
     run(P.fly + 0.3); expect(homingNow()).toHaveLength(0); expect(h().mp).toBeGreaterThanOrEqual(mp); expect(h().cds.knifeFan!).toBeLessThan(cd); expect(h().cds.knifeFan!).toBeGreaterThan(0);
-    expect(hits('knifeFan') - n).toBe(2); expect(hurt(near)).toBe(true); expect(hurt(off)).toBe(false); expect(hits('pull')).toBeGreaterThan(0);
+    expect(callShare('knifeFan')).toBe(0); expect(hits('knifeFan') - n).toBe(2); expect(hurt(near)).toBe(true); expect(hurt(off)).toBe(false); expect(hits('pull')).toBeGreaterThan(0);
     const c = h().cast; press('knifeFan'); run(0.2); expect(h().cast).toBe(c); // on cooldown now
   });
   it('the belt’s own that stick anywhere come along', () => {
@@ -155,6 +155,7 @@ describe('晨曦 5 件: a pillar', () => {
     fresh('dawn', 4); cast('sweep'); run(0.1); expect(pillarNow()).toBeNull();
     fresh('dawn', 5); const a = mon(120), b = mon(-50); cast('sweep'); run(0.1); expect(pillarNow()).not.toBeNull(); expect(a.x).toBeLessThan(400 + 120); run(0.12); expect(hurt(a) && hurt(b)).toBe(true); expect(a.z).toBeGreaterThan(0); expect(b.z).toBeGreaterThan(0); expect(hits('sweep')).toBe(2);
     expect(h().move!.hits![0].heavy).toBe(true);
+    for (const dx of [0, -15, -28]) { fresh('dawn', 5); const b = mon(dx, 0, 'boss'); cast('sweep'); run(0.3); expect(hurt(b), String(dx)).toBe(true); } // (playtest: right on him or at his back)
   });
 });
 

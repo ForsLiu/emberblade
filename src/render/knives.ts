@@ -7,6 +7,7 @@ import { arrowsIn, stuckIn, beltNow } from '../logic/knives';
 import { DIGITS } from './ailments';
 import { arrow } from './traps';
 import { clouds, hiddenIn } from '../logic/smoke';
+import { drawFilings } from './knifeSets';
 import type { KnifeProj, Mon } from '../logic/types';
 import { ell, g, px } from './gfx';
 import { SCARF } from './heroBody';
@@ -56,7 +57,7 @@ export function drawSmoke(cam: number, under = false): void {
       g.globalAlpha = a * k * thin; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
     }
   }
-  g.globalAlpha = 1; const h = W.hero; if (under || !h || !hiddenIn()) return;
+  g.globalAlpha = 1; if (!under) drawFilings(cam); /* 291 */ const h = W.hero; if (under || !h || !hiddenIn()) return;
   if (hiddenIn()!.fog !== undefined) { for (const [dx, dy, r, q] of [[0, 14, 17, 1], [-6, 26, 14, 2], [7, 28, 14, 2], [0, 36, 13, 3]] as const) { g.globalAlpha = 0.42; ell(h.x - cam + dx, h.y - h.z - dy, r, r * 0.72, FOG[q]); } g.globalAlpha = 1; } // he himself is hidden all the same
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;
   px(x + f * 3 - 1, y, 2, 2, STAR); px(x + f * 7 - 1, y, 2, 2, STAR); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);

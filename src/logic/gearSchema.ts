@@ -50,7 +50,7 @@ export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 ===
 export const Bomblets = z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, roll: num.min(0), rollTime: pos, fuse: pos, row: num.min(0), /** set off by the hero's own gun: × it (BACKLOG 229) */ shot: pos, /** each one set off so takes this many s off 手雷's cooldown (BACKLOG 244) */ cdCut: num.min(0), ...BlastSpec.shape }).strict().refine((b) => b.air + b.rollTime <= b.fuse + 1e-9, { message: '滚完（air + rollTime）才炸（fuse）' });
 /** 晨曦 5 件 (BACKLOG 132): a pillar `at` px ahead, `w` wide and ±`depth` deep, rising over `rise` s while it pulls, then one hit. */
 export const Pillar = z.object({ at: num.min(0), w: pos, depth: pos, top: pos, rise: pos, pull: z.object({ range: pos, depth: pos, time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
-  mult: pos, lift: num, stun: num.min(0), heavy: z.boolean() }).refine((p) => p.pull.time <= p.rise + 1e-9, { message: 'pull.time 不超过 rise（先拽后挑）' });
+  mult: pos, lift: num, stun: num.min(0), heavy: z.boolean(), /** its blow reaches so much farther back than it stands, px (a 刺客's, BACKLOG 291) */ back: pos.optional() }).refine((p) => p.pull.time <= p.rise + 1e-9, { message: 'pull.time 不超过 rise（先拽后挑）' });
 /**
  * `waveRange`, `box`: the skill's shock-wave reach and hit box × it (BACKLOG 131); `walk`: the skill walks at × the hero's walk.
  * `range`, `depth`: its wave's reach and depth × it; `reach`: its hits reach forward × it (BACKLOG 132).
