@@ -53,6 +53,8 @@ import { boonPair } from './boonGun';
 import { boonSpread } from './boonMage';
 import { encore, sixthNow, sixthOut } from './pistolGear';
 import { crystalGuard, crystalHit, graze } from './crystal';
+import { pullFrom } from './knives';
+import { found, fromSmoke } from './smoke';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone, strikingNow } from './machines';
@@ -111,7 +113,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -129,6 +131,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const mark = fromHero && !extra && t.kind !== 'hero' && !halted(t) ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark, light: undefined };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
+  if (a === hero && !extra && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.pull) pullFrom(t); } // 刺客 (BACKLOG 282)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
@@ -175,7 +178,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (halted(t)) { if (fromHero && t.kind === 'boss' && t.state === 'seated') wakeBoss(t); /* 鲍尔 struck in 终焉时刻: up from the table, standing still */ if (h.heavy && !extra && breakable(t as Mon)) interrupt(t as Mon); return true; } // 时停 (BACKLOG 254): it stays as it stood
   const lone = fromHero && ((bySpirit(key) && !hornNow() /* 星灵's antlers are his own blow (BACKLOG 264) */) || byPast(key) || (extra && h.light)); // a 精灵's, a line's, a 旧我's, a rod's bolt (避雷针, BACKLOG 266): on a boss only its number
   if (fromHero && h.light) {
-    const N = W.D.moves.mage.nudge;
+    const N = W.D.moves.mage.nudge; if (h.still) return true;
     if (t.kind === 'boss') { if (t.state === 'seated') wakeBoss(t); if (!lone) { struckWhilePausing(t, cast ?? hero?.cast ?? 0); t.kb = dir * bossOf(t).push * N.boss; } }
     else if (!lone && status !== 'armor' && t.km !== 0 && !has(t as Mon, 'bind')) t.x = roomX(t.x + dir * N.mob);
     return true;

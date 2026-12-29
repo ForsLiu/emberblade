@@ -11,6 +11,7 @@ import { choiceLit, spotOf } from './choice';
 import { heroMoves } from './heroClass';
 import { mage } from './crystal';
 import { mageAttack } from './mage';
+import { knife, knifeAttack } from './knives';
 import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
 import { MOUTH, shellOut, starOut } from './heavy';
@@ -74,7 +75,7 @@ export function reloadStep(h: Hero, d: MoveSpec): void {
  * third is the 枪托, which needs none, with anything to strike in its face the way the hero is about to turn.
  */
 export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | null {
-  const G = gun(); if (!G) return mageAttack(key) ?? heroMoves()[key];
+  const G = gun(); if (!G) return mageAttack(key) ?? knifeAttack(h, key) ?? heroMoves()[key];
   if (key === 'atk3') {
     const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
     // (你的影子 on its knees is no longer a foe, but the hollow in its chest only gives to a heavy blow, BACKLOG 225)
@@ -87,8 +88,8 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
 /** Q198 (BACKLOG 213): two shots, then wait for the boss's weak spot: for `keep` s after 连射, with nothing done since, the next press is the third. */
 export function twoShot(h: Hero): void { if (keepFor() && h.mkey === 'atk2') S.two = { cast: h.cast, t: game.atime }; }
 export const thirdKept = (h: Hero): boolean => S.two.cast === h.cast && game.atime - S.two.t < keepFor();
-/** How long the third is kept: the 枪手's, the 魔法师's (BACKLOG 247); none for the 剑士. */
-const keepFor = (): number => gun()?.keep ?? mage()?.keep ?? 0;
+/** How long the third is kept: the 枪手's, the 魔法师's (BACKLOG 247), the 刺客's (282); none for the 剑士. */
+const keepFor = (): number => gun()?.keep ?? mage()?.keep ?? knife()?.keep ?? 0;
 /** 快枪 pressed with the 弹巢 empty waits for the 装弹: its key shows it is kept. */
 export const keptForLoad = (k: string): boolean => inp.buf === k && magNow()?.load != null && waitsLoad(W.D.skills[k]);
 

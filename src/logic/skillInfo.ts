@@ -118,6 +118,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
+  if (s.smoke) add('smoke', s.smoke.blast.mult); // 烟雾弹 (BACKLOG 282)
   if (s.blink) add('blast', s.blink.blast.mult); // 闪现 (BACKLOG 247)
   for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
@@ -210,7 +211,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -289,6 +290,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
+  if (s.smoke) { push(T.smokeLost); push(T.smokeBoss); push(T.smokeCrit); } // BACKLOG 282
   if (s.blink) { push(T.blinkThrough); if (!made?.trail) push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.darts) push(T.icicleSlow); if (s.spirit) { const P = s.spirit; if (P.kind !== 'bird') push(T.spiritWait); if (P.kind === 'wolf') push(T.wolfSlow); if (P.blows) push(fill(T.birdBlows, { 次数: P.blows })); if (P.hit.pct) { push(fill(T.birdPct, { 百分比: num(P.hit.pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } if (P.land) { push(T.golemNear); push(T.golemTrade); push(T.golemWhere); } } // BACKLOG 250

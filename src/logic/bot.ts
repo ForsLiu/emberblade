@@ -8,6 +8,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakAll, heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
 import { rideBot } from './mageBot';
+import { throwsFirst } from './knifeBot';
 import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
@@ -86,6 +87,7 @@ export function botStep(): void {
     const d = t.x >= h.x ? 1 : -1; h.face = d;
     // a ranged branch skill from where the hero stands, in the target's row (剑圣, SPEC M3 10.), before closing in
     if (Math.abs(t.y - h.y) < 16) { const rk = rangedPick(h); if (rk) { press(rk); return; } }
+    if (throwsFirst(h, t)) { inp.held.atk = true; return; } // 刺客 (BACKLOG 282)
     h.x = t.x - 30 * d; h.y = t.y;
   }
   inp.held.atk = true;

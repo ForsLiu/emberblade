@@ -503,6 +503,30 @@
     ] },
     "reactOverload": { "gap": 0.05, "scale": [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2], "parts": [
       {"noise": [0.28, 900, 120, 0.34], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [147, 73, 0.24, 0.26], "wave": "triangle", "at": 0}
+    ] },
+    "knife": { "gap": 0.05, "parts": [
+      {"noise": [0.09, 2600, 5200, 0.16], "filter": "bandpass", "q": 1.8, "at": 0}
+    ] },
+    "stick": { "gap": 0.03, "parts": [
+      {"noise": [0.03, 1500, 500, 0.34], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [420, 260, 0.05, 0.14], "wave": "triangle", "at": 0}
+    ] },
+    "pull": { "gap": 0.02, "scale": [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2], "parts": [
+      {"noise": [0.07, 3000, 6200, 0.14], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [784, 1175, 0.09, 0.09], "wave": "triangle", "at": 0}
+    ] },
+    "stab": { "gap": 0.04, "scale": [1, 1.06], "parts": [
+      {"noise": [0.07, 1900, 4200, 0.2], "filter": "bandpass", "q": 1.2, "at": 0}
+    ] },
+    "twist": { "gap": 0.05, "parts": [
+      {"noise": [0.08, 520, 160, 0.4], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [150, 80, 0.1, 0.22], "wave": "triangle", "at": 0}, {"noise": [0.16, 2400, 6000, 0.16], "filter": "bandpass", "q": 4, "at": 0.07}
+    ] },
+    "huh": { "gap": 0.1, "parts": [
+      {"tone": [233, 349, 0.16, 0.08], "wave": "triangle", "at": 0.05}
+    ] },
+    "sweep": { "gap": 0.1, "parts": [
+      {"noise": [0.24, 420, 1300, 0.3], "filter": "bandpass", "q": 0.8, "at": 0}
+    ] },
+    "smoke": { "gap": 0.1, "parts": [
+      {"noise": [0.3, 700, 160, 0.46], "filter": "lowpass", "q": 0.8, "at": 0}, {"tone": [120, 60, 0.12, 0.2], "wave": "triangle", "at": 0}
     ] }
   }
 }
