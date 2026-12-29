@@ -74,7 +74,7 @@ export function drawStuck(e: Mon, sx: number, sy: number): void {
 }
 /** An enemy left staring: a small tilted question mark over its head; one that has lost him in the smoke: a spot going round there. */
 export function drawPuzzled(e: Mon, sx: number, sy: number, staring: boolean): void {
-  const y = sy - e.h - 13;
+  const y = sy - e.h - (e.fx && Object.keys(e.fx).length ? 26 : 13); // over the ailments' icons (BACKLOG 285)
   if (!staring) { for (let i = 0; i < 3; i++) { const a = game.atime * 5 - i * 0.6; g.globalAlpha = 1 - i * 0.3; px(sx - 1 + Math.cos(a) * 5, y + Math.sin(a) * 2, 2, 2, CLOTH); } g.globalAlpha = 1; return; }
   const M = ['.XXX.', 'X...X', '....X', '..XX.', '..X..', '.....', '..X..']; // (leaning: the upper half a px to the right)
   for (const o of [1, 0]) M.forEach((r, v) => { for (let u = 0; u < 5; u++) if (r[u] === 'X') px(sx - 2 + u + (v < 3 ? 1 : 0) - o, y - 4 + v - o, 1 + 2 * o, 1 + 2 * o, o ? INK : CLOTH); });

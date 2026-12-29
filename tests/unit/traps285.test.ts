@@ -14,6 +14,7 @@ import { behind, blinded } from '../../src/logic/back';
 import { arrowsIn, beltNow, stuckIn } from '../../src/logic/knives';
 import { throwAt, turnTo } from '../../src/logic/face';
 import { holds, trapsNow } from '../../src/logic/traps';
+import { smokeCrit } from '../../src/logic/smoke';
 import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
 import type { MonKind } from '../../src/logic/consts';
@@ -53,6 +54,10 @@ describe('撒沙, 致盲', () => {
     }
   });
   it('from behind three blows in a row are all from behind, and a hit does not turn it', () => { const m = foe('skeleton', 50); cast('sand'); until(free); h().x = m.x + 30; h().face = -1; inp.held.atk = true; let hp = m.hp, n = 0; for (let i = 0; i < 200 && n < 3; i++) { const b = behind(m, h()); tick(STEP); if (m.hp < hp) { hp = m.hp; n++; expect(b).toBe(true); } } expect([n, m.face]).toEqual([3, -1]); });
+  it.each([['imp', 160], ['golem', 180], ['wraith', 180]] as const)('%s really throws the way it faced, as far off as he is', (kind, d) => {
+    const m = foe(kind, -100, undefined, true); m.face = -1; m.x = 520; h().x = 520 + d; for (let i = 0; i < 600 && !W.projs.some((p) => p.k === 'bomb'); i++) { afflict(m, 'blind', 'sand'); m.x = 520; h().x = 520 + d; if (m.state === 'idle' || m.state === 'walk') m.cd = 0; tick(STEP); }
+    const p = W.projs.find((q) => q.k === 'bomb') as { tx: number } | undefined; expect(p, kind).toBeDefined(); expect(p!.tx).toBeLessThan(520 - d / 2); expect(m.face).toBe(-1);
+  });
   it('it strikes, and throws, the way it faced; a boss turns to him for its blow', () => {
     const m = foe('skeleton', 50, undefined, true); afflict(m, 'blind', 'sand'); h().x = m.x + 40; m.cd = 0; until(() => m.state === 'wind'); expect(m.face).toBe(-1); const hp = h().hp; until(() => m.state === 'idle' || m.state === 'walk'); expect([h().hp, m.face]).toEqual([hp, -1]);
     const imp = foe('imp', 80); afflict(imp, 'blind', 'sand'); h().x = imp.x + 80; expect(throwAt(imp).x).toBe(imp.x - 80); h().x = imp.x - 80; expect(throwAt(imp).x).toBe(imp.x - 80);
@@ -72,6 +77,9 @@ describe('捕兽夹', () => {
     hall(); const r = laid(), far = foe('skeleton', 0); Object.assign(far, { x: r.x + 60, y: r.y }); run(STEP); far.x = r.x - 60; run(STEP); expect(lost(far)).toBe(0); // gone from there, not walked
   });
   it('it does not turn for it, him behind it', () => { const p = laid(), m = foe('skeleton', 0); Object.assign(m, { ...p, face: 1 }); h().x = p.x - 40; run(STEP); expect([lost(m) > 0, m.face, behind(m, h())]).toEqual([true, 1, true]); });
+  it('one that has lost him in the smoke does not find him by it, and his sure crit is still to come', () => {
+    const p = laid(); h().x = p.x - 10; const m = foe('skeleton', 0); Object.assign(m, { x: p.x + 40, y: p.y }); cast('smoke'); until(() => (m.lost?.left ?? 0) > 0); expect(smokeCrit()).toBe(true); const left = m.lost!.left, hp = m.hp; m.x = p.x; run(STEP); expect(m.hp).toBeLessThan(hp); expect(m.lost!.left).toBeGreaterThan(left - 0.1); expect(smokeCrit()).toBe(true);
+  });
   it('an elite half as long; a boss not at all, but about to strike it is broken off; as wide as half their bodies', () => {
     const p = laid(), g = foe('golem', 0); Object.assign(g, p); run(STEP); expect(g.fx!.bind!.time).toBeLessThan(TRAP.hold); expect(g.fx!.bind!.time).toBeGreaterThan(TRAP.hold * 0.4);
     hall(); const q = laid(), b = foe('boss', 0, 'hawk'); Object.assign(b, { x: q.x + b.w / 2 + 1, y: q.y, foe: undefined }); go(b, 'wind'); b.mv = 'sweep'; tick(STEP); expect(lost(b)).toBe(0); b.x = q.x + b.w / 2 - 1; tick(STEP); expect([lost(b) > 0, b.state, has(b, 'bind')]).toEqual([true, 'interrupted', false]); run(0.6); expect(trapsNow()).toEqual([]);
