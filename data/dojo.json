@@ -55,7 +55,7 @@
     "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,gatling:2,flamer,vent,grenade,atk,atk,atk",
     "clock": "turret,windup,rally,atk,atk,atk,fanfire,windup,rally,kick,scatter,turret,windup,rally,roll,grenade,atk,atk,atk",
     "pistol": "ammo:burst,scatter,atk,atk,atk,fanfire,spinKick,hover,ammo:bounce,atk,atk,atk,kick,grenade,atk,atk,atk",
-    "element": "fireball,strike,icicle,atk,atk,atk,fireRain,strike,gust,atk,atk,atk,fireball,ray,icicle",
+    "element": "fireball,strike,icicle,atk,atk,atk,fireRain,strike,gust,atk,atk,atk,iceWall,fireball,ray,icicle",
     "summon": "salamander,iceWolf,atk,atk,atk,thunderbird,chord,trade,atk,atk,atk,salamander,gust,trade,starcall:1.2,ray",
     "chrono": "drift,gravity,slit,halt,atk,atk,atk,gust,halt,gravity,slit,atk,atk,atk,starcall:1.2,ray"
   },
@@ -64,7 +64,7 @@
                "heavyLand": { "seq": "seq", "add": "air", "every": 5 }, "riposte": { "seq": "seq", "press": "guard" }, "shatter": { "seq": "seqBreak" },
                "dashChain": { "seq": "seq", "add": "dash", "every": 5, "press": "chain" }, "beads": { "seq": "seq" }, "bleedOut": { "seq": "seq" }, "bloodDebt": { "seq": "seq" },
                "circleBack": { "seq": "seq" }, "circleEye": { "seq": "seq" }, "swordCall": { "seq": "seq" }, "embers": { "seq": "seq" }, "backfire": { "seq": "seq" }, "spareParts": { "seq": "seq" }, "tighten": { "seq": "seq", "add": "roll", "every": 6 }, "topUp": { "seq": "seq" }, "partingShot": { "seq": "seq", "add": "back", "every": 5 }, "edgeHold": { "seq": "seqDraw", "hold": 2.6 },
-               "starfire": { "seq": "seqCrowd", "gap": 20, "hp": 4000 }, "applause": { "seq": "seq" }, "tremor": { "seq": "seq" }, "homing": { "seq": "seq" }, "early": { "seq": "seq" }, "oldDebt": { "seq": "seqCrowd", "gap": 20, "hp": 1000 } },
+               "starfire": { "seq": "seqCrowd", "skip": "iceWall", "gap": 20, "hp": 4000 }, "applause": { "seq": "seq" }, "tremor": { "seq": "seq" }, "homing": { "seq": "seq" }, "early": { "seq": "seq" }, "oldDebt": { "seq": "seqCrowd", "gap": 20, "hp": 1000 } },
     "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
                "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq", "fireTrail": "seq", "pentThunder": "seq", "queenBee": "seq", "clockHeart": "seq", "sixShot": "seq", "comeBack": "seq", "threePhase": "seq", "rod": "seq", "chorusOrb": "seq", "guideLamp": "seq", "hourglass": "seq", "seashell": "seq" } },
   "farm": { "guard": { "chance": 0.5, "bossChance": 0.4 } },

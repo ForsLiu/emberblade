@@ -6,7 +6,7 @@ import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
 import { roomX } from './physics';
-import { STEP } from './consts';
+import { STEP, STRUCK } from './consts';
 import { BUF_T, inp } from './input';
 import { dust, note } from './fx';
 import { meleeHits } from './combat';
@@ -236,7 +236,6 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
 /** Walking and running speed at movement speed `sp.ms` (BACKLOG 67); jumping stays as it is. */
 const walkK = (sp: Speeds): number => 1 + sp.ms;
 
-const STRUCK = ['hurt', 'air', 'down', 'getup'];
 export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while

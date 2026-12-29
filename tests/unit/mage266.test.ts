@@ -21,7 +21,7 @@ import { placeNew } from '../../src/logic/skillbar';
 import { heroDot } from '../../src/logic/damage';
 import { marksOn, popsNow } from '../../src/logic/reaction';
 import { boltsNow } from '../../src/logic/element';
-import { mistsNow, phaseCast, phaseTurn, pinOf, rodBolts, stormOnWall } from '../../src/logic/elementGear';
+import { fireOnWall, mistsNow, phaseCast, phaseTurn, pinOf, rodBolts, stormOnWall } from '../../src/logic/elementGear';
 import { wallsNow } from '../../src/logic/weather';
 import { isExtra, setCd } from '../../src/logic/sets';
 import { epicEffect, setEffect } from '../../src/logic/gearInfo';
@@ -59,10 +59,10 @@ describe('the pieces', () => {
     const says: Record<string, (v: number) => string> = { int: (v) => `智力 +${v}`, crit: (v) => `暴击率 +${v * 100}%`, cspd: (v) => `施放速度 +${v * 100}%` }, affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => says[k](v as number)).join('，');
     const rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!; // (the last table with it: 「M9 定」)
     for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); }
-    fresh([]); expect([2, 3, 5].map((n) => setEffect('weatherRoom', n))).toEqual(['冰墙冷却 -25%。', '反应炸得更大，印带得更远。', '火打在冰墙上，炸成一片热汽。雷打在冰墙上，冰碴往两边飞。']);
+    fresh([]); expect([2, 3, 5].map((n) => setEffect('weatherRoom', n))).toEqual(['冰墙冷却 -25%。', '反应炸得更大，印带得更远。', '火打在冰墙上，炸成一片热汽。火打墙以后，冰墙冷却少 3 秒。雷打在冰墙上，冰碴往两边飞。']);
     expect([2, 3].map((n) => setEffect('threeColors', n))).toEqual(['雷击多劈 2 个敌人。', '一次连锁里，每多炸一个，后面 +20%。']);
     expect([epicEffect('threePhase'), epicEffect('rod')]).toEqual(['每放第三个元素技能，三种印一起带。', '反应过的敌人头上插一根针，留 6 秒。你每放一个技能，每根针落一道雷。']);
-    for (const t of ['反应炸得更大，印带得更远。', '火打在冰墙上，炸成一片热汽。', '雷打在冰墙上，冰碴往两边飞。', '雷击多劈 {个数} 个敌人。', '每放第三个元素技能，三种印一起带。', '你每放一个技能，每根针落一道雷。']) expect(story).toContain(t);
+    for (const t of ['反应炸得更大，印带得更远。', '火打在冰墙上，炸成一片热汽。', '火打墙以后，冰墙冷却少 {秒} 秒。', '雷打在冰墙上，冰碴往两边飞。', '雷击多劈 {个数} 个敌人。', '每放第三个元素技能，三种印一起带。', '你每放一个技能，每根针落一道雷。']) expect(story).toContain(t);
     for (const n of ['天气房', '三相', '避雷针']) expect(isExtra(n)).toBe(true);
   });
 });
@@ -74,9 +74,22 @@ describe('天气房', () => {
     const two = far(ROOM5.slice(0, 2)), three = far(ROOM5.slice(0, 3)); expect(three[0]).toBeCloseTo(two[0] * 1.3, 6); expect(two).toEqual([C.shatter.r, false]); expect(three[1]).toBe(true);
   });
   it('5 件: 火球 through the wall: the wall is gone, steam stands 4 s across the whole room, 8 ticks under the set\'s name, no 蒸汽 of it', () => {
-    fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x - 30, 30), off = mon(x - h().x + 130, 0); cast('fireball', 1.1);
-    expect(wallsNow()).toHaveLength(0); expect(mistsNow()).toHaveLength(1); expect(mistsNow()[0].x).toBe(x); steps(4.2); expect(mistsNow()).toHaveLength(0);
-    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, 1, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(by('fireball')).toBeGreaterThan(0); expect(off.hp).toBeLessThan(1e9); // the ball went on to whoever stood behind
+    fresh(ROOM5); cast('iceWall'); const x = wallsNow()[0].x, a = mon(x - h().x + 30, -30), b = mon(x - h().x + 110, 30), off = mon(x - h().x + 140, 0); cast('fireball', 1.1);
+    expect(wallsNow()).toHaveLength(0); expect(mistsNow()).toHaveLength(1); expect(mistsNow()[0].wall).toBe(x); steps(4.2); expect(mistsNow()).toHaveLength(0);
+    expect(by('天气房')).toBeGreaterThan(0); expect(gear('天气房')).toBe(2 * 8); expect(by('天气房')).toBe(16 * heroDot(a, DEFAULT_DATA.sets.weatherRoom.bonus['5']!.melt!.mult, '天气房')); expect(a.hp).toBeLessThan(1e9); expect(b.hp).toBeLessThan(1e9); expect(by('fireball')).toBeGreaterThan(0); expect(off.hp).toBeLessThan(1e9); // the ball went on to whoever stood behind
+  });
+  it('5 件: the steam goes 130 px out to the side the enemies are on, whoever touches the wall is in it (BACKLOG 279)', () => {
+    const { wide, top } = DEFAULT_DATA.sets.weatherRoom.bonus['5']!.melt as { wide: number; top: number }; expect([wide, top]).toEqual([130, 60]);
+    const cloud = (...at: number[]): { lo: number; hi: number; wall: number; near: boolean[] } => { fresh(ROOM5); cast('iceWall'); const p = wallsNow()[0], x = p.x, l = at.map((d) => mon(x - h().x + d)); fireOnWall(x, 0); const c = mistsNow()[0]; steps(0.6); return { lo: c.x - c.r - x, hi: c.x + c.r - x, wall: c.wall - x, near: l.map((m) => m.hp < 1e9) }; };
+    const half = S.iceWall.wall!.half; for (const c of [cloud(), cloud(60), cloud(60, 90, -60)]) { expect(c.lo).toBeCloseTo(-half, 6); expect(c.hi).toBeCloseTo(130 - half, 6); expect(c.wall).toBe(0); }
+    const back = cloud(-60); expect(back.lo).toBeCloseTo(half - 130, 6); expect(back.hi).toBeCloseTo(half, 6); // all of them behind it: that way
+    const w = (mon(0).w / 2) + half - 1; expect(cloud(w, 60).near).toEqual([true, true]); expect(cloud(-w, 60, 90).near).toEqual([true, true, true]); // against either face of it
+  });
+  it('5 件: fire on it takes 3 s off 冰墙, once however many walls went, never under 0; thunder, or no wall: nothing (BACKLOG 279)', () => {
+    fresh(ROOM5); cast('iceWall'); h().cds.iceWall = 6; fireOnWall(wallsNow()[0].x + 300, 5); expect(h().cds.iceWall).toBe(6); fireOnWall(wallsNow()[0].x, 0); expect(h().cds.iceWall).toBe(3); fireOnWall(300, 999); expect(h().cds.iceWall).toBe(3);
+    cast('iceWall'); cast('iceWall'); expect(wallsNow().length).toBe(2); h().cds.iceWall = 6; fireOnWall(wallsNow()[0].x, 999); expect(wallsNow()).toHaveLength(0); expect(h().cds.iceWall).toBe(3);
+    cast('iceWall'); h().cds.iceWall = 2; fireOnWall(wallsNow()[0].x, 0); expect(h().cds.iceWall).toBe(0);
+    cast('iceWall'); h().cds.iceWall = 6; stormOnWall('thunder', 1); expect(wallsNow()).toHaveLength(0); expect(h().cds.iceWall).toBe(6);
   });
   it('5 件: 火雨 on it too; four pieces: the fire goes by and the wall stands', () => {
     fresh(ROOM5); cast('iceWall'); mon(wallsNow()[0].x - h().x + 20); cast('fireRain', 1.2); expect(mistsNow()).toHaveLength(1);

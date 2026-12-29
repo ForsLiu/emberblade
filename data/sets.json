@@ -47,7 +47,7 @@
   "gambler":     { "name": "赌徒", "kind": "acc", "lv": 40, "branch": "pistol", "skill": "deadeye", "mark": "#c8455a",
     "bonus": { "2": { "ace": true }, "3": { "encore": true } } },
   "weatherRoom": { "name": "天气房", "kind": "armor", "lv": 40, "branch": "element", "skill": "iceWall", "mark": "#e6d98a",
-    "bonus": { "2": { "cd": 0.75 }, "3": { "react": 1.3 }, "5": { "melt": { "time": 4, "every": 0.5, "mult": 1, "half": 40, "top": 60 },
+    "bonus": { "2": { "cd": 0.75 }, "3": { "react": 1.3 }, "5": { "melt": { "time": 4, "every": 0.5, "mult": 0.73, "wide": 130, "top": 60, "wallCd": 3 },
                "shards": { "n": 6, "speed": 420, "range": 160, "depth": 10, "top": 50, "mult": 0.7, "knock": 30, "stun": 0.3, "stop": 0 } } } },
   "threeColors": { "name": "三色", "kind": "acc", "lv": 40, "branch": "element", "skill": "strike", "mark": "#e6d98a",
     "bonus": { "2": { "more": 2 }, "3": { "chain": 0.2 } } },
