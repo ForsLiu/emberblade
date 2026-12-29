@@ -4,6 +4,8 @@ import type { WeaponId } from '../logic/data';
 import { perClass } from '../logic/heroClass';
 import { STAFF } from './staffCards';
 import { KNIFE } from './knifeCards';
+import { lookBranch } from '../logic/branch';
+import { BOW } from './hunterOutfit';
 import { g, px } from './gfx';
 import { limb, type Ramp } from './figure';
 import { SKIN, type Dress } from './heroBody';
@@ -15,7 +17,7 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => KNIFE };
+const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => (lookBranch() === 'hunter' ? BOW : KNIFE) };
 export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN)());
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;

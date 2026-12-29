@@ -57,6 +57,7 @@ import { pullFrom, stickIn } from './knives';
 import { found, fromSmoke } from './smoke';
 import { backstab } from './back';
 import { coat } from './venom';
+import { arrowUp, huntCount, litEarly } from './hunt';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone, strikingNow } from './machines';
@@ -115,7 +116,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** an arrow (BACKLOG 289) */ arrow?: true; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -136,13 +137,14 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && !h.trap && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); } // 刺客 (BACKLOG 282)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const back = fromHero && !extra && !h.trap && h.fix === undefined && t.kind !== 'hero' ? h.fromBack ?? backstab(t, key, a === hero && hero && srcX === hero.x ? hero : { x: srcX }) : 0; if (a === hero && !extra && !h.trap && h.pull && t.kind !== 'hero') pullFrom(t, back); // 背刺 (BACKLOG 287)
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back, h.arrow && !extra && t.kind !== 'hero' ? arrowUp(t, key) : 0) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
   const dmg = h.fix !== undefined ? h.fix : block ? guardTake(directDmg(terms)) : !fromHero && t === hero ? crystalGuard(hero, directDmg(terms)) : directDmg(terms); // 水晶 full takes half (BACKLOG 247); a blow held off by 格挡 leaves it be
   const book = fromHero && !extra && h.fix === undefined && !h.unbooked ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP (a 跟出来的伤害 is not booked: docs/CLASS.md, BACKLOG 257)
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
   if (back) recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
@@ -220,14 +222,14 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
 }
 
 /** A boss or elite (BACKLOG 32) or boss-size 修炼场 post (BACKLOG 41) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. 你的影子 bent over by a lamp (BACKLOG 166): always, whatever the cooldown. */
-export function breakable(e: Mon): boolean { return postBreakable(e) || (!e.ghost && (e.kind === 'boss' || isElite(e)) && !e.dead && (e.state === 'bent' || (e.brkCd <= 0 && e.state === 'wind' && !e.jumped))); }
+export function breakable(e: Mon): boolean { return postBreakable(e) || litEarly(e) /* the 猎物 (BACKLOG 289) */ || (!e.ghost && (e.kind === 'boss' || isElite(e)) && !e.dead && (e.state === 'bent' || (e.brkCd <= 0 && e.state === 'wind' && !e.jumped))); }
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak(); if (!game.dojo && !game.train) save.flags.breaks++; boonBreak(); // 碎星 (BACKLOG 153)
+  const boss = t.kind === 'boss', none = litEarly(t) /* it had not begun anything yet: its last move is not the one broken */, tag = boss && !none ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak(); if (!game.dojo && !game.train) save.flags.breaks++; boonBreak(); // 碎星 (BACKLOG 153)
   flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
-  if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
+  if (boss && !none && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
   t.bentLeft = Math.max(bentLeft(t), lampOnBreak(t)); // never shorter than staying bent over would have been
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(bossOf(t).name); hintOnBreak(t); }
   const z = t.z + t.h * 0.6;

@@ -14,10 +14,12 @@ import { keptNow } from './saintGear';
 import { optionInfo } from './optionInfo';
 import { magNow } from './gunner';
 import { crystalNow } from './crystal';
-import { beltNow, knife } from './knives';
+import { beltNow, pouch, stuckIn } from './knives';
 import { hiddenIn, smokeCrit } from './smoke';
 import { imprintHud } from './shade';
 import { venomHud } from './venom';
+import { huntCore, preyNow } from './hunt';
+import { trapsNow } from './traps';
 import { dyeNow } from './reaction';
 import { orbsNow } from './orbs';
 import { netNow } from './resonate';
@@ -45,7 +47,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'venom', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'venom', 'prey', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -95,9 +97,10 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     const m = magNow(), T = TXT.status.mag; if (!m) return null;
     return said(T.name, [m.load === null ? fill(T.now, { 剩余: m.left, 总数: m.n }) : T.load, aceIn() && m.load === null ? T.ace : null], T.how);
   },
-  knives: () => { const b = beltNow(), T = TXT.status.knives; return b && said(T.name, [fill(T.now, { 个数: b.left }), b.stuck ? fill(T.out, { 个数: b.stuck }) : null], T.how.map((l) => fill(l, { 秒: num(knife()!.belt.back) }))); }, // 飞刀 (BACKLOG 282)
+  knives: () => { const b = beltNow(), T = huntCore() ? TXT.status.quiver : TXT.status.knives; return b && said(T.name, [fill(T.now, { 个数: b.left }), b.stuck ? fill(T.out, { 个数: b.stuck }) : null], T.how.map((l) => fill(l, { 秒: num(pouch().back) }))); }, // 飞刀 (BACKLOG 282)
   imprint: () => { const q = imprintHud(), T = TXT.status.imprint; return q && said(T.name, [q.mark ? fill(T.now, { 秒: left(q.mark.left) }) : T.none], [T.how]); }, // 影舞者 (BACKLOG 287)
   venom: () => { const q = venomHud(), T = TXT.status.venom; return q && said(T.name, [q.sorts.length ? fill(T.now, { 层数: q.layers, 个数: q.sorts.length }) : T.none], [T.how]); }, // 毒牙 (BACKLOG 288)
+  prey: () => { const q = preyNow(), n = trapsNow().filter((t) => !t.bit).length, T = TXT.status.prey; return huntCore() && said(T.name, [q ? fill(T.now, { 个数: stuckIn(q.m) }) : T.none, n ? fill(T.traps, { 个数: n }) : null]); }, // 猎人 (BACKLOG 289)
   smoke: () => { const T = TXT.status.smoke; return hiddenIn() && said(T.name, [T.now, smokeCrit() ? T.crit : null]); },
   crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
   dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none, orbsNow().length ? fill(T.orbs, { 个数: orbsNow().length, 秒: left(Math.min(...orbsNow().map((o) => o.left))) }) : null], [T.how]); }, // 元素师 (BACKLOG 252)

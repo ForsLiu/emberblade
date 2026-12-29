@@ -188,4 +188,13 @@ function dorothy(): void {
   bitmap(11, 15, ['......aab...', '....aabbbb..', '...aabkbbbc.', '..aabbbbbbR.', '.aabbbcccc..', 'aabbbc......', 'abbbc.......', 'abbbc.......'], { ...abc(G), k: DARK, R: '#c8303c' }); for (const [x, y] of [[13, 19], [12, 21], [16, 16]]) px(x, y, 1, 1, G[2]); // the snake
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva, dorothy };
+/** 艾薇 (BACKLOG 289, docs/ART.md): two bars of mud across the face, a bow taller than anybody behind the shoulder with rabbit skins drying on its string, grey fur round the neck, a hood of 猎绿. */
+function ivy(): void {
+  const L: Ramp = ['#86a35c', '#4a6b3a', '#2c4228'], F: Ramp = ['#e6e0d4', '#b0a89e', '#746e6a'], M: Ramp = ['#7a5a3c', '#5a4028', '#3c2a1a'], B: Ramp = ['#c79a64', '#9a7044', '#5a3a22'];
+  bust(L); for (let y = 1; y < 22; y++) { const u = Math.round(4 - 3 * Math.sin((y / 22) * Math.PI)); px(u, y, 2, 1, y % 2 ? B[0] : B[1]); px(5, y, 1, 1, '#cfc8cc'); } bitmap(4, 5, ['.aab', 'aabb', 'aabb', '.abc', '.abc', '..b.'], abc(F)); bitmap(3, 13, ['.aab', 'aabb', '.abb', '..bc'], abc(F)); // the bow, the skins on its string
+  skull(WARM, 'long', 5); bitmap(6, 3, ['...aaaaab...', '..aabbbbbb..', '.aabbbbbbbb.', 'aabb....bbb.', 'abb......bbc', 'abb.......bc', 'ab........bc', 'ab........bc', 'bb........cc', '.b........c.'], abc(L)); // the hood
+  brows(8, '#4a3020', 1); eyes(10, '#2c4228', 1); nose(11, WARM[1]); bitmap(8, 9, ['aabbbabbb', '.........', '.........', 'abbbbbbb.'], abc(M)); px(9, 10, 1, 1, WHITE); px(14, 10, 1, 1, WHITE); px(11, 15, 3, 1, WARM[2]);
+  bitmap(4, 17, ['.aab.aab.aab.aa.', 'aabbaabbabbaabbb', 'abbcabbcbbcabbcb', '.bc..bc.bc..bc..'], abc(F)); bitmap(15, 20, ['i.i.i', 'iiiii', '.i.i.'], { i: '#b9c0cc' }); // fur; the teeth of a trap at the shoulder strap
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva, dorothy, ivy };

@@ -3,6 +3,7 @@
 // step frames, the weak spot, statue grey for the ones who are out, and a star shade's one deep indigo. Looks only.
 import { game, W } from '../logic/state';
 import { breakable } from '../logic/combat';
+import { litEarly } from '../logic/hunt';
 import { bossOf } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { BOSS_FRAME, figure, INK_LINE, limb, pictureOf, type Ramp } from './figure';
@@ -16,7 +17,7 @@ export const VEIN = '#5fd0e0';
 /** A star shade (docs/ART.md 星影): every colour of the boss as one of a few deep indigos, by how light it is; cold cyan stays. */
 const INDIGO = ['#171b44', '#1d2350', '#252c62', '#2e3774', '#384286', '#424d94'];
 /** The weak spot's colours: gold, red in rage, starlight while it flashes, dim while a wind-up can be interrupted, off. */
-const SPOT = { gold: ['#d8b878', '#b08d57', '#7a6440'], rage: ['#ff6b6b', '#c8323a', '#7a1e2a'], brk: ['#98804f', '#7a6440', '#4a3c28'], star: ['#fff6d8', '#fff6d8', '#fff6d8'], off: ['#55505c', '#3a3440', '#26222c'] } satisfies Record<string, Ramp>; // weak spot
+const SPOT = { gold: ['#d8b878', '#b08d57', '#7a6440'], rage: ['#ff6b6b', '#c8323a', '#7a1e2a'], brk: ['#98804f', '#7a6440', '#4a3c28'], /** lit early (the 猎物, BACKLOG 289): half-way from the dark gold to the white */ half: ['#fff0c0', '#d8bd84', '#b08d57'], star: ['#fff6d8', '#fff6d8', '#fff6d8'], off: ['#55505c', '#3a3440', '#26222c'] } satisfies Record<string, Ramp>; // weak spot
 const indigo = new Map<string, string>([VEIN, ...SPOT.gold, ...SPOT.rage, ...SPOT.brk, ...SPOT.star].map((c) => [c, c]));
 export function starShade(c: string): string {
   let v = indigo.get(c); if (v) return v;
@@ -157,7 +158,7 @@ function goldSpot(e: Mon, x: number, y: number, w: number, h: number): void {
 /** `f` with no tint, then the tint again. */
 function plain(f: () => void): void { const t = tintColor(); setTint(null); try { f(); } finally { setTint(t); } }
 /** The three shades of a weak spot that is a thing of its own shape (a lantern's frame, a cage, an hourglass); null: as while a wind-up can be interrupted, between flashes. */
-export const spotRamp = (e: Mon | null): Ramp => (!e ? SPOT.brk : e.dead && !e.shade ? SPOT.off : flashing(e) ? SPOT.star : breakable(e) ? SPOT.brk : e.phase === 2 ? SPOT.rage : SPOT.gold);
+export const spotRamp = (e: Mon | null): Ramp => (!e ? SPOT.brk : e.dead && !e.shade ? SPOT.off : flashing(e) ? SPOT.star : litEarly(e) ? SPOT.half : breakable(e) ? SPOT.brk : e.phase === 2 ? SPOT.rage : SPOT.gold);
 /** Lays a weak spot of its own shape over the figure: solid on a star shade too, its flash over what is round it (`w` × `h` from (x, y)); not on a silhouette. */
 export function overlaySpot(e: Mon, x: number, y: number, w: number, h: number, paint: (c: Ramp) => void): void {
   if (white.e === e) { const f = (): void => { white.laid = true; const ink: Ramp = [INK_LINE, INK_LINE, INK_LINE]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.save(); g.translate(dx, dy); paint(ink); g.restore(); } paint(e.phase === 2 ? SPOT.rage : SPOT.gold); }; plain(f); again(f); } // weak spot
@@ -167,7 +168,7 @@ export function overlaySpot(e: Mon, x: number, y: number, w: number, h: number, 
   paint(spotRamp(e)); g.globalAlpha = a;
 }
 /** Is the weak spot flashing now: a wind-up that can be interrupted, on the bright half of the blink. */
-export const flashing = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12) % 2 === 0;
+export const flashing = (e: Mon): boolean => breakable(e) && !litEarly(e) && Math.floor(game.atime * 12) % 2 === 0;
 /**
  * The weak spot (docs/ART.md 弱点), `w` × `h` from (x, y), laid over the figure so it always shows, on a star shade too: dark
  * gold, red in rage, starlight white flashing while a wind-up can be interrupted; `off` once the boss has fallen (null: not drawn).
@@ -178,9 +179,10 @@ export function core(e: Mon, x: number, y: number, w: number, h: number, off: st
   x = Math.round(x); y = Math.round(y);
   if (e.dead && !e.shade) { if (off) px(x, y, w, h, off); return; }
   const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1;
-  const brk = breakable(e), blink = flashing(e), rage = e.phase === 2;
+  const brk = breakable(e), blink = flashing(e), rage = e.phase === 2, half = litEarly(e);
+  if (half) { const a = g.globalAlpha; g.globalAlpha = a * 0.3; glow(e, x - 3, y - 3, w + 6, h + 6, '#fff6d8'); g.globalAlpha = a; } // weak spot
   if (blink) { const a = g.globalAlpha; g.globalAlpha = a * 0.6; glow(e, x - 4, y - 4, w + 8, h + 8, '#fff6d8'); g.globalAlpha = a; } // weak spot
-  px(x, y, w, h, blink ? '#fff6d8' : brk ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
+  px(x, y, w, h, blink ? '#fff6d8' : half ? SPOT.half[1] : brk ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
   if (!brk) { px(x + 1, y + 1, 2, 2, rage ? '#ff6b6b' : '#d8b878'); px(x + 1, y + h - 1, w - 1, 1, rage ? '#7a1e2a' : '#7a6440'); px(x + w - 1, y + 1, 1, h - 1, rage ? '#7a1e2a' : '#7a6440'); }
   g.globalAlpha = a0;
 }

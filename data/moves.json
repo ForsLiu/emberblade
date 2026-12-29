@@ -106,9 +106,9 @@
   "assassin": {
     "turn": { "mob": 0.6, "elite": 0.45, "boss": 0.35, "gap": 2, "row": 24, "near": 4, "owe": 0.3 },
     "moveAtk": 0.6, "keep": 0.5, "near": [0, 46, 14, 0, 66], "empty": [0, 0.1, 420],
-    "belt": { "n": 6, "back": 8 },
+    "belt": { "n": 6, "back": 8 }, "quiver": { "n": 10, "back": 8 },
     "bot": { "stand": 60, "far": 180, "line": 8, "dash": 78, "roll": 0.8, "lead": 0.12, "still": 0.4, "wall": 80, "hurt": 0.5, "crowd": 3, "near": 90, "in": 4 },
-    "pull": { "name": "拔刀", "type": "phys", "ways": ["direct"], "mult": 0.6 }, "coat": { "name": "淬毒", "type": "phys", "ways": ["dot"] },
+    "pull": { "name": "拔刀", "type": "phys", "ways": ["direct"], "mult": 0.6 }, "coat": { "name": "淬毒", "type": "phys", "ways": ["dot"] }, "pin": { "name": "扎深", "type": "phys", "ways": ["direct"], "mult": 0.5 },
     "atk1": { "name": "快刺", "type": "phys", "ways": ["direct"], "dur": 0.24, "cancel": 0.13, "lunge": [0.02, 0.08, 90], "stopNear": 10,
       "hits": [{ "t": 0.06, "box": [0, 48, 14, 0, 66], "mult": 0.7, "knock": 20, "stun": 0.28 }] },
     "atk2": { "name": "反撩", "type": "phys", "ways": ["direct"], "dur": 0.26, "cancel": 0.15,
@@ -124,6 +124,9 @@
         { "t": 0.1, "up": 4, "speed": 520, "range": 200, "depth": 12, "top": 42, "mult": 0.45, "knock": 15, "stun": 0.26, "flash": 0.05, "light": true, "coat": 1 },
         { "t": 0.1, "up": -4, "speed": 520, "range": 200, "depth": 12, "top": 42, "mult": 0.45, "knock": 15, "stun": 0.26, "flash": 0.05, "light": true, "coat": 1 }
       ] },
+    "bow1": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.55, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
+    "bow2": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.55, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
+    "bow3": { "name": "满弓", "type": "phys", "ways": ["direct"], "dur": 0.54, "cancel": 0.38, "knives": [{ "t": 0.22, "speed": 640, "range": 280, "depth": 12, "top": 42, "mult": 1.2, "knock": 90, "stun": 0.4, "shake": 2, "arrow": true }] },
     "dash": { "name": "突袭", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0, 0.2, 300],
       "hits": [{ "t": 0.1, "box": [-24, 44, 15, 0, 40], "mult": 1.4, "knock": 20, "stun": 0.42 }] },
     "air": { "name": "坠刺", "type": "phys", "ways": ["direct"], "dur": 0.4, "cancel": 0.4,

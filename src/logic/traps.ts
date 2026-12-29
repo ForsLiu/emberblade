@@ -8,7 +8,8 @@ import { afflict, has, tierOf } from './afflict';
 import { crowdSpot } from './arcane';
 import { blast } from './blast';
 import { hitTarget } from './combat';
-import { stickIn } from './knives';
+import { pinDeep, stickIn } from './knives';
+import { isPrey, trapK } from './hunt';
 import { bigOf } from './pace';
 import { roomX } from './physics';
 import { statusOf } from './status';
@@ -60,7 +61,8 @@ export function trapTick(dt: number): void {
 export const holds = (q: Trap): boolean => !!q.bit && !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind');
 /** Shut: one heavy blow that is not his own hand's (nobody turns to him for it), and a small one stays where it is. */
 function shuts(q: Trap, m: Mon): void {
-  const h = W.hero; if (!h || !hitTarget(h, m, { ...q.S, trap: true }, q.x, q.src, q.cast)) return; q.bit = { m, at: q.t };
+  const h = W.hero, k = trapK(m, q.src); if (!h || !hitTarget(h, m, { ...q.S, mult: (q.S.mult ?? 1) * k, trap: true }, q.x, q.src, q.cast)) return; q.bit = { m, at: q.t };
+  if (isPrey(m) && k > 1) pinDeep(h, m, q.cast); // (BACKLOG 289)
   if (!m.dead) afflict(m, 'bind', q.src, q.S.hold); dbgPush(q.x - q.S.reach * q.big, q.x + q.S.reach * q.big, q.y, q.S.reach * q.big, 0, 10, 0, 0.2);
   for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 8), vx: rnd(-110, 110), vz: rnd(60, 190), life: 0.3, max: 0.3, size: 2, col: i % 3 ? '#b9c0cc' : '#ffd36b', g: 520 });
   shake(3); sfx('trapSnap');
@@ -81,6 +83,6 @@ export function updateArrows(p: ArrowsProj): void {
   const R = p.R, h = W.hero; if (p.t >= R.time + STANDS || !h) p.dead = true; if (!h) return;
   while (p.n < R.n && p.t >= arrowAt(p, p.n).at - 1e-9) {
     const i = p.n++, q = arrowAt(p, i); dust(q.x, q.y, 2); sfx('stick');
-    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, by: (m, s) => { const got = hitTarget(h, m, s, p.from, p.src, p.cast); if (got && !m.dead) stickIn(m, 1, true); return got; } })) p.on.add(i);
+    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, by: (m, s) => { const got = hitTarget(h, m, { ...s, arrow: true }, p.from, p.src, p.cast); if (got && !m.dead) stickIn(m, 1, true); return got; } })) p.on.add(i);
   }
 }

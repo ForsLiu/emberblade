@@ -9,7 +9,7 @@ import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
 import { resetRune, runeTick } from './rune';
 import { resetSaint } from './saint';
-import { moveK } from './afflict';
+import { moveK } from './afflict'; import { roused } from './hunt';
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
 import { DOOR_STOP, MON_KINDS, ROOM, VW, inert, noData, type MonKind } from './consts';
@@ -355,7 +355,7 @@ export function update(dt: number): void {
   updateHero(hero, dt); backStep(hero); runeTick(dt); awakeTick(dt); resonateTick(hero); /* at once: no step with the MP all held (BACKLOG 263) */ starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); boonMageTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
-  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
+  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, e.state === 'walk' || e.state === 'idle' ? moveK(e) * roused(e) : moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP); trapTick(dt); // 捕兽夹 (BACKLOG 285): everybody has gone where they go
   updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));

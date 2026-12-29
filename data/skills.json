@@ -680,6 +680,11 @@
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
     "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
   },
+  "brand": {
+    "name": "标记箭", "abbr": "标记", "desc": "钉中谁，谁就是猎物。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"master": "ivy"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 10, "cd": 4, "dur": 0.4, "cancel": 0.26,
+    "brand": {"t": 0.14, "speed": 760, "range": 330, "depth": 12, "top": 42, "mult": 1.5, "knock": 20, "stun": 0.4, "stop": 0.06, "shake": 2, "heavy": true, "arrow": true}, "bot": {"from": 40, "to": 300, "line": 8}
+  },
   "fang": {
     "name": "蛇吻", "desc": "往前一窜，把带毒的匕首送进去。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0, 0.12, 320], "stopNear": 14,

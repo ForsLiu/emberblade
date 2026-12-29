@@ -18,6 +18,7 @@ import { trackHp } from './rewind';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
+import { roused } from './hunt';
 import { blinded, stareTick, stunned } from './back';
 import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
@@ -33,7 +34,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       if (e.st > 0.3) {
         if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) go(e, 'wind');
         // a hop never carries it past the hero (BACKLOG 18)
-        else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * Math.min(sp * rnd(0.8, 1.2), Math.abs(dx) / (2 * 150 / G)); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
+        else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * Math.min(sp * rnd(0.8, 1.2) * roused(e) /* (BACKLOG 289) */, Math.abs(dx) / (2 * 150 / G)); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
       }
     }
     else if (e.state === 'hop') { if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.vy = 0; } }

@@ -5,6 +5,7 @@
 // slower, each frame held longer. The shapes of 大横斩 and 烟鞭 are read from bosses.json: what is drawn is what hits.
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
+import { litEarly } from '../logic/hunt';
 import { bossOf } from '../logic/rooms';
 import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
@@ -152,9 +153,9 @@ export function drawYourShadow(e: Mon): void {
     px(hx + 2, hy + 2, 6, 6, FACE);
     if (bowed(e)) shield(hx, hy);
     else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
-    const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
+    const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && !litEarly(e) && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
-    star(x, y, 2.9, on ? LIT : own ? SMOKE : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
+    star(x, y, 2.9, on ? LIT : own ? SMOKE : litEarly(e) ? '#d8bd84' : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
   }, { pose: p, hand: 'great', of: e, rifle: perClass(LONG)(s === 'wind' || s === 'act' || s === 'recover' ? e.mv : '', e) });
   setShades(null);
   g.restore();

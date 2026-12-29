@@ -19,7 +19,7 @@ import { BRANCHES, CLS } from '../cls';
 
 const RUNS = Number(process.env.FARM_RUNS || 20000), GRADES = ['普通', '高级', '稀有', '神器', '史诗'], EPIC = 4;
 const DIFF_NAME: Record<DiffId, string> = { normal: '普通', adventure: '冒险', king: '王者' };
-const BR_NAME: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师', pistol: '双枪客', element: '元素师', summon: '召唤师', chrono: '奇术师', raven: '影舞者', venom: '毒牙' };
+const BR_NAME: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师', pistol: '双枪客', element: '元素师', summon: '召唤师', chrono: '奇术师', raven: '影舞者', venom: '毒牙', hunter: '猎人' };
 
 interface Row { dungeon: string; diff: DiffId; branch: BranchId; epicRun: boolean; epics: number; want: number; artifacts: number; grades: number[]; longest: number; pity: number }
 

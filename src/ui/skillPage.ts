@@ -6,6 +6,7 @@
 import { SCHOOLS } from '../logic/skillSchema';
 import type { BranchId, School, SkillKey } from '../logic/data';
 import { classSkill, myBranches } from '../logic/heroClass';
+import { ownMoves } from '../logic/branch';
 import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
 import { barName, schoolName, skillIds, skillSpec } from '../logic/branch';
@@ -87,7 +88,7 @@ export function renderSkillPage(): void {
   $('skLearnedT').textContent = T.learned; $('skFixedT').textContent = T.fixed;
   renderBar(); renderList();
   const fixed = $('skFixed'); fixed.textContent = '';
-  const own = TXT.byCls[save.cls]?.moves; // another class's words for the same keys (BACKLOG 202)
+  const own = ownMoves(); // another class's words for the same keys (BACKLOG 202)
   T.moves.forEach((m, i) => { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(own?.[i] ?? m.desc), 'ds')); fixed.append(li); });
 }
 
