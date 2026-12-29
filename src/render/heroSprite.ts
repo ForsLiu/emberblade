@@ -129,7 +129,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
   const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball ? Math.max(0, LIFT - h.z) : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
-  g.save(); g.translate(sx, sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h)));
+  g.save(); g.translate(sx, sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h))); if (p.sink) { g.beginPath(); g.rect(-70, -90, 140, 92); g.clip(); g.translate(0, p.sink * 48); } // 影步 (BACKLOG 284)
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);

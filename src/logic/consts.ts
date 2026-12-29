@@ -8,6 +8,8 @@ export const G = 980;
 export const ROOM = { w: 1040, top: 186, bot: 258 };
 /** How close to a wall an actor's centre can get (logic/physics.ts roomX). */
 export const ROOM_EDGE = 14;
+/** As far right as the hero gets while the door is shut. */
+export const DOOR_STOP = ROOM.w - 58;
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 

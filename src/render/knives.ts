@@ -3,6 +3,8 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { diveOver, stuckIn, beltNow } from '../logic/knives';
+import { DIGITS } from './ailments';
+import { shadePose } from './shade';
 import { clouds, hiddenIn } from '../logic/smoke';
 import type { Hero, KnifeProj, Mon } from '../logic/types';
 import type { Pose } from './heroPose';
@@ -33,7 +35,7 @@ export function knifePose(h: Hero, p: Pose, steps: () => void): void {
   else if (s === 'guard') { p.noGun = true; p.far = [7, -25]; }
   else if (s === 'move' && h.move) {
     const at = h.move.hits?.[0]?.t ?? h.move.knives?.[0]?.t ?? h.move.smoke?.t ?? 0.1, hit = t >= at - 0.02, back = clamp((t - at - 0.05) / 0.09, 0, 1), over = diveOver(h);
-    if (h.move.knives) {
+    if (shadePose(h, p, t)) { /* BACKLOG 284 */ } else if (h.move.knives) {
       if (h.vx || h.vy) steps(); const two = h.move.knives.length > 1; p.crouch = 1; p.lean = hit ? 3 : -1; p.arm = hit ? -0.1 + 0.25 * back : 2.1; p.far = two && hit ? [11, -22] : [-3, -20]; p.farTurn = two && hit ? 0.3 : 2.6;
     } else if (k === 'atk1') { p.crouch = hit ? 3 : 4; p.lean = hit ? 6 - 5 * back : -1; p.arm = hit ? 0.05 + 0.6 * back : 1.9; p.legA = hit ? 8 : 2; p.legB = -5; }
     else if (k === 'atk2') { p.crouch = hit ? 1 : 5; p.lean = hit ? 2 : 4; p.arm = hit ? -1.25 : 1.7; p.legA = 5; p.legB = -4; p.far = hit ? [-6, -17] : [2, -19]; p.twist = hit ? -0.6 : 0.5; }
@@ -55,13 +57,17 @@ export function drawKnife(p: KnifeProj, cam: number): void {
   if (q % 2) { px(x - 1, y - 3, 2, 4, STEEL_LT); px(x - 1, y + 1, 2, 2, GRIP); } else { px(x - 3, y - 1, 6, 2, STEEL_LT); px(p.face * (q ? -1 : 1) > 0 ? x - 4 : x + 2, y - 1, 2, 2, GRIP); }
 }
 /** Where the ones in a body stand out of it: share of its half width and of its height, the slant. */
-const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6], [-0.7, 0.4, -0.8], [0.1, 0.84, 0.1], [0.45, 0.32, 0.5], [-0.4, 0.8, -0.3], [-0.05, 0.28, 0], [0.75, 0.66, 0.8], [-0.8, 0.56, -0.9], [0.2, 0.56, 0.3]];
-/** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count. */
+const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6]];
+/** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
-  const n = Math.min(stuckIn(e), SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6;
+  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6;
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
     px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, CLOTH); g.restore();
+  }
+  if (all > n) { // a small knife and how many
+    const s = String(all), x = Math.round(sx + e.w * 0.5) + 2, y = Math.round(sy - h) - 6; px(x - 1, y - 1, 5 + s.length * 4, 7, INK); px(x, y, 1, 3, STEEL); px(x, y + 3, 1, 2, BAND);
+    [...s].forEach((c, i) => DIGITS[c].forEach((r, v) => { for (let u = 0; u < 3; u++) if (r[u] === '#') px(x + 3 + i * 4 + u, y + v, 1, 1, CLOTH); }));
   }
 }
 /** An enemy left staring: a small tilted question mark over its head; one that has lost him in the smoke: a spot going round there. */
@@ -85,13 +91,13 @@ export function drawSmoke(cam: number): void {
   px(x + f * 3 - 1, y, 2, 2, STAR); px(x + f * 7 - 1, y, 2, 2, STAR); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);
 }
 
-/** The belt on the HUD (docs/ART.md 腰带): six small knives upright; one thrown leaves its sheath, the next to come back fills from below; a spot under as many as stick in somebody. (`x`, `y`): the middle of the first, logical px. */
+/** The belt on the HUD (docs/ART.md 腰带): six small knives upright; one thrown leaves its sheath, the next to come back fills from below; a spot under as many of them as stick in somebody. (`x`, `y`): the middle of the first, logical px. */
 export function drawBeltHud(x: number, y: number): { left: number; n: number; stuck: number } | null {
   const b = beltNow(); if (!b) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); };
   for (let i = 0; i < b.n; i++) {
     const u = x + i * 2.9 - 1.1, v = y - 5, fill = i < b.left ? 1 : i === b.left ? b.next : 0; r(u - 0.4, v - 0.4, 3, 9.2, INK); r(u, v, 2.2, 8.4, '#33384a');
     if (fill > 0) { const h = 8.4 * fill; cx.globalAlpha = fill < 1 ? 0.6 : 1; r(u, v + 8.4 - h, 2.2, h, STEEL); if (fill === 1) { r(u, v, 2.2, 3, BAND); r(u + 0.3, v + 3, 0.7, 5, STAR); r(u, v + 7.2, 0.6, 1.2, INK); r(u + 1.6, v + 7.2, 0.6, 1.2, INK); } cx.globalAlpha = 1; }
-    if (i >= b.left && i - b.left < b.stuck) r(u + 0.4, v + 9.6, 1.4, 1.4, GOLD);
+    if (i >= b.left && i - b.left < b.own) r(u + 0.4, v + 9.6, 1.4, 1.4, GOLD);
   }
   return { left: b.left, n: b.n, stuck: b.stuck };
 }

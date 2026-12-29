@@ -8,9 +8,8 @@ import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
 import { fillWords } from './padKeys';
-import { plainDmg, heroUp, heroPctCap, typeOf } from './damage';
+import { faithPower, faithTime, plainDmg, heroUp, heroPctCap, typeOf } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
-import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost, starShare } from './blood';
 import { linksOf, shareNow } from './bloodLink';
@@ -21,7 +20,7 @@ import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
-import { gearSkillLines } from './gearInfo';
+import { gearSkillLines } from './gearInfo'; import { knifeLines, pullLine } from './knifeInfo';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -69,7 +68,7 @@ type Hit = { mult?: number; t?: number };
 type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
-  name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
+  name: string; cls?: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag'] };
   awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor'] };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
@@ -103,9 +102,9 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
     if (l && l[0] === p && l[1] === mult) l[2] += n; else out.push([p, mult, n]);
   };
   // a hit after a multi-hit's last cut is its 收尾 (流光连斩, BACKLOG 96)
-  const late = (h: { t: number }): boolean => !!s.multi && h.t > s.multi.to;
+  const late = (h: { t: number }): boolean => !!s.multi && h.t > s.multi.to, knives = s.cls === 'assassin'; // (扫腿 is no cut)
   const mixed = !!s.hits?.some((h) => h.gun) && s.hits.some((h) => !h.gun); // 回旋踢射 (BACKLOG 204): the kick, then the shots
-  for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
+  for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : h.stick ? 'fan' : knives ? 'hit' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
   if (!s.fan) for (const q of s.shots ?? []) { add(q.boom ? 'shell' : 'bullet', q.mult); add('blast', q.boom?.mult); } // 加农炮 (BACKLOG 205)
   if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else if (s.machine.kind === 'guard') add('ironGuard', s.machine.grab.hit.mult); else add(s.machine.kind, s.machine.mult); }
   if (s.hold) add('bullet', s.hold.shot.mult); // 加特林: each shot (BACKLOG 214)
@@ -115,11 +114,11 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
   if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.wall) { add('wall', s.wall.hit.mult); add('shards', s.wall.burst.mult); } if (s.cloud) add('cloud', s.cloud.hit.mult); if (s.rain) add('fireRain', s.rain.hit.mult, s.rain.n); /* BACKLOG 259 */ if (s.portal) add('door', s.portal.back.hit.mult); if (s.turn) add('hits', s.turn.mult); /* BACKLOG 261 */ if (s.trade) add('taut', s.trade.mult);  if (s.chord) add('snap', s.chord.mult); if (s.spirit) { add(({ wolf: 'pounce', salamander: 'spit', bird: 'swoop', golem: 'smash' } as const)[s.spirit.kind], s.spirit.hit.mult); if (s.spirit.land) add('drop', s.spirit.land.mult); } // BACKLOG 250
-  if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
+  if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
-  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
-  for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
+  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
+  for (const h of s.hits ?? []) if (late(h)) add(knives ? 'lastJab' : 'finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
   for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
   if (s.cut) add('hits', s.cut.mult);
@@ -210,7 +209,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? 0), 次数: s.multi ? multiHits(s.multi) : 0 }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -289,7 +288,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
-  if (s.smoke) { push(T.smokeLost); push(T.smokeBoss); push(T.smokeCrit); } // BACKLOG 282
+  for (const l of knifeLines(s)) push(l); // 刺客 (BACKLOG 282, 284)
   if (s.blink) { push(T.blinkThrough); if (!made?.trail) push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.darts) push(T.icicleSlow); if (s.spirit) { const P = s.spirit; if (P.kind !== 'bird') push(T.spiritWait); if (P.kind === 'wolf') push(T.wolfSlow); if (P.blows) push(fill(T.birdBlows, { 次数: P.blows })); if (P.hit.pct) { push(fill(T.birdPct, { 百分比: num(P.hit.pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } if (P.land) { push(T.golemNear); push(T.golemTrade); push(T.golemWhere); } } // BACKLOG 250
@@ -316,10 +315,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
   if (s.runs) push(fillWords(T.runTurn)); // 双枪连射 (BACKLOG 216)
   else if (s.move && s.multi?.gun && !s.hover) { push(T.danceWalk); push(T.danceEnd); } // 枪舞
+  else if (s.move && s.multi && s.backSpeed === 0) push(T.jabsOn); // 乱刺 (BACKLOG 284)
   else if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (rel?.shot) { push(T.aimCrit); push(T.aimMore); push(T.aimBreak); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
-  if (s.aspd) push(T.aspd);
+  if (s.aspd) push(T.aspd); push(pullLine(s)); // 乱刺 (BACKLOG 284)
   if (ch && (rel?.beam || rel?.shot)) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
