@@ -66,7 +66,7 @@ function shape(e: Mon): void {
 }
 
 /** Stands a post up on its spot: full HP, no state left over. */
-function standUp(e: Mon): void {
+export function standUp(e: Mon): void {
   const P = e.post!;
   Object.assign(e, { x: P.hx, y: P.hy, z: 0, vx: 0, vy: 0, vz: 0, dead: false, stun: 0, flash: 0, inv: 0, cd: 0, brkCd: 0, juggle: 0, bounced: false, face: -1 });
   go(e, 'idle'); e.hp = e.maxHp; e.fx = {}; e.burns = 0; // 一键复位 clears ailments and the burn count (SPEC M3 1., BACKLOG 86)
@@ -75,6 +75,12 @@ function standUp(e: Mon): void {
 /** Makes bare 'post' entity `e` a plain post standing on (x, y): unlimited HP, no 霸体, no 还手 (训练场, BACKLOG 49). */
 export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
   e.post = { ...DEF_POST, id, hx: x, hy: y }; shape(e); standUp(e);
+  return e;
+}
+
+/** A 草人 of 「独眼凯的活儿」 (BACKLOG 283): a plain post of straw with body [w, h] and so much HP; at 0 it falls apart (postDown) until `standUp`. */
+export function strawPost(e: Mon, id: number, x: number, y: number, [w, h]: readonly number[], hp: number): Mon {
+  e.post = { ...DEF_POST, hp, id, hx: x, hy: y, straw: true }; shape(e); Object.assign(e, { w, h }); standUp(e);
   return e;
 }
 

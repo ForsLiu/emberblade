@@ -38,7 +38,10 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [A!] });
     else await page.keyboard.down(drawKey);
     await expect.poll(async () => (await charge(page))?.p ?? 0).toBeGreaterThan(0.3);
+    // (frozen for the picture: on a loaded machine taking it lasted as long as the rest of the charge, BACKLOG 283)
+    await page.evaluate(() => { window.__game.game.frozen = true; }); await page.waitForTimeout(60);
     await page.screenshot({ path: `${SHOTS}/${tag}_draw_charge.png` });
+    await page.evaluate(() => { window.__game.game.frozen = false; });
     // two 剑气斩 into the sheath (a second finger on its key while the first stays down)
     for (let n = 1; n <= 2; n++) {
       if (cdp) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [A!, B!] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [B!] }); }

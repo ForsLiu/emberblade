@@ -630,7 +630,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 泡泡（M9） | 约 12 | 三个烟灰色的大泡泡，里面卷着一点颜色，晃晃悠悠飘在离地 30 到 50 的地方，会自己慢慢躲开一点 | 魔法师开场的训练场。飞弹追着它拐弯，打中就“噗”地散成一缕烟；近战也打得破 | `three smoky grey soap bubbles drifting slowly, a swirl of color inside` |
 | 冒烟的瓶子（M9） | 约 7 | 温蒂从兜里摸出来扔的小玻璃瓶，拖一条黄绿的烟；落点照敌人的预警画一圈预警红 | 炸开只有一团烟，不掉血；没躲开的，主角脸上黑 1 秒 | `small glass vial trailing yellow-green smoke` |
 | 草人（M10） | 约 34 | 麦草扎的人，套一件破围裙，胸口画着歪歪扭扭的靶子；插着飞刀会晃，被打散了自己立起来 | 刺客开场的训练场，两个 | `straw practice dummy in a torn apron with a crooked target painted on the chest` |
-| 钱袋（M10） | 约 6 | 一只打着补丁的小皮袋，挂在独眼凯大衣背后的钩子上，跟着他转身晃；拿到时“叮”一声飞回主角腰上 | 开场的道具，不是掉落物，不发光 | `tiny patched leather coin pouch dangling from a hook` |
+| 钱袋（M10） | 约 8×11，连描边 | 一只打着补丁的小皮袋，比大衣亮一档，深描边（283 试玩：约 6 像素、颜色接近大衣时 1 倍下看不见），挂在独眼凯大衣背后的钩子上，跟着他转身晃；拿到时“叮”一声飞回主角腰上 | 开场的道具，不是掉落物，不发光 | `tiny patched leather coin pouch dangling from a hook` |
 | 捕兽夹（M10） | 张着 16×5，合上 10×9 | 两排铁牙往外张着，中间一块踏板，边上缠着苔草；苔草是猎绿的亮面，踏板上一点星光金（自己人的记号） | 张好以前两排牙慢慢撑开（0.2 秒）；踩中的一瞬间合上，铁屑飞起来，夹在敌人脚上直到松开 | `open iron bear trap with two rows of teeth, moss tied around the rim, a small golden dot on the plate` |
 | 爆炸陷阱（M10） | 14×6 | 一只埋了一半的陶罐，罐口一圈红绳，绳头连着一根绷着的细线 | 踩中先“嗤”地冒一下火星，再炸开灯火橙的一圈，碎陶片乱飞 | `half-buried clay pot tied with red cord, a taut tripwire` |
 | 营火（M10） | 18×20 | 三根柴搭成的小火堆，火苗随着剩下的时间变矮；火边的草地映出一圈暖色 | 火是灯火橙；半径 70 的那一圈只有很淡的暖光，和敌人的预警红分得开 | `small campfire of three crossed logs, warm glow on the grass` |

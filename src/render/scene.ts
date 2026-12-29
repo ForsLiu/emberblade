@@ -77,7 +77,7 @@ import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
 import { drawYard } from './yard';
-import { drawVial, drawVialMark, sootOver } from './wandYard';
+import { drawVial, drawVialMark, sootOver } from './wandYard'; import { drawPurseFly } from './knifeYard';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
@@ -147,11 +147,12 @@ function drawEnt(e: Actor, cam: number): void {
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back', 'knife']);
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true, assassin: false };
-/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
+/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248; 匕首: 283); armor lies there as the first. */
 const DROPPED: Record<string, (c: string) => void> = {
   swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
   gunner: (c) => { px(-2, -2, 10, 2, '#d9dee8'); px(-4, -3, 4, 5, '#b08d57'); px(-7, -1, 3, 6, c); },
   mage: (c) => { px(-9, -1, 15, 2, '#94693f'); px(-3, -1, 4, 2, c); px(6, -2, 1, 4, '#b08d57'); px(7, -2, 3, 4, '#6f86d6'); px(8, -3, 1, 6, '#6f86d6'); px(8, -2, 1, 2, '#ffd36b'); },
+  assassin: (c) => { px(-8, -2, 4, 2, '#8a6340'); px(-4, -3, 1, 4, c); px(-3, -2, 8, 2, '#d9dee8'); px(4, 2, 4, 2, '#8a6340'); px(3, 1, 1, 4, c); px(-5, 2, 8, 2, '#b4bac8'); },
 };
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -323,7 +324,7 @@ export function render(): void {
   drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

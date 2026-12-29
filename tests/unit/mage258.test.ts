@@ -39,4 +39,4 @@ describe('替身', () => {
   it('round to whom he went through', () => { expect(after(80)).toBe(-1); });
   it('one just beyond where he lands is struck too, and still in front of him', () => { expect(after(175)).toBe(1); });
 });
-describe('open', () => { it('to everybody', () => { expect(canPick('mage')).toBe(true); expect([canPick('assassin', true), canPick('knight', true)]).toEqual([false, false]); }); });
+describe('open', () => { it('to everybody', () => { expect(canPick('mage')).toBe(true); expect([canPick('assassin'), canPick('knight', true)]).toEqual([false, false]); }); });

@@ -78,8 +78,8 @@ function startNew(i: number): void {
   menu('ovName');
   try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
 }
-/** Where a new character goes after the opening lines: the 枪手 to 玛格 in the guild's yard, the 魔法师 to 温蒂 (BACKLOG 248). */
-const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toYard() };
+/** Where a new character goes after the opening lines: the 枪手 to 玛格 in the guild's yard, the 魔法师 to 温蒂 (BACKLOG 248), the 刺客 to 独眼凯 (283). */
+const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toYard(), assassin: () => toYard() };
 /** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the class panel, then the opening lines. */
 function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;

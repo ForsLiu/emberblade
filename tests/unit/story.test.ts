@@ -23,6 +23,7 @@ const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n'
   + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|end\.(?:star|cut|moon)|lamp\.[a-z]+|lake\.shadow|town\.shadow|town\.hole|town\.holeLv|town\.over|master\.[a-z]+|talk\.[A-Za-z]+) \|/.test(l)).join('\n')
   + '\n' + sub(section('M8 用的文案'), '开场「玛格教开枪」') // BACKLOG 203
   + '\n' + sub(section('M9 用的文案'), '开场「温蒂的课」') // BACKLOG 248
+  + '\n' + sub(section('M10 用的文案'), '开场「独眼凯的活儿」') // BACKLOG 283
   + '\n' + sub(section('M8 用的文案'), '转职「三位师父」（枪手）') + '\n' + sub(section('M8 用的文案'), '首领对枪手的专属台词') // BACKLOG 210
   + '\n' + sub(section('M9 用的文案'), '转职「三位师父」（魔法师）') + '\n' + sub(section('M9 用的文案'), '首领对魔法师的专属台词') // BACKLOG 255
   + '\n| talk.pipCyrus | | pip | ' + /`talk\.pipCyrus`，pip）：(.+)/.exec(DOC)![1] + ' |\n| talk.inviteWand | | toby | ' + /`talk\.inviteWand`（toby）(.+) \|/.exec(DOC)![1] + ' |\n| d4.gun | | lyra | ' + /`d4\.gun`（莉拉.+：(走近点.+)/.exec(DOC)![1] + ' |'

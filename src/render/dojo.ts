@@ -6,6 +6,7 @@ import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { postAttack, postBreakable } from '../logic/dojo';
 import type { Mon } from '../logic/types';
+import { drawStraw } from './knifeYard';
 import { g, px } from './gfx';
 
 const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', STRAW = '#a8894a', STRAW_L = '#c4a560', STRAW_D = '#8a6f3a', CLOTH = '#a83232', IRON = '#4a4a55', IRON_L = '#6a6a78';
@@ -33,6 +34,7 @@ function arm(y: number, ext: number, tilt: number, t: number): void {
 
 /** A 修炼场 post (kind 'post'): size from its settings; lying down once its HP ran out. */
 export function drawPost(e: Mon, sx: number, sy: number): void {
+  if (e.post!.straw) { drawStraw(e, sx, sy); return; } // a 草人 (BACKLOG 283)
   const P = e.post!, H = e.h, W2 = e.w / 2, wob = e.flash > 0 ? Math.round(Math.sin(e.flash * 90)) : 0;
   g.save(); g.translate(sx + wob, sy); g.scale(e.face, 1);
   if (e.state === 'fallen') g.rotate(-Math.min(Math.PI / 2, e.st * 8) * Math.sign(e.vx || -1) * e.face);
