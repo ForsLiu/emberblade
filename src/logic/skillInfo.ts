@@ -20,7 +20,7 @@ import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
-import { gearSkillLines } from './gearInfo'; import { knifeLines, backLine, pullLine } from './knifeInfo';
+import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, pullLine } from './knifeInfo';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -117,7 +117,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
-  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap) add('trap', s.trap.mult); if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
+  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap) add('trap', s.trap.mult); if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
   for (const h of s.hits ?? []) if (late(h)) add(knives ? 'lastJab' : 'finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
   for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
@@ -288,7 +288,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
-  for (const l of knifeLines(s)) push(l); // 刺客 (BACKLOG 282, 284)
+  for (const l of knifeLines(s, k, b)) push(l); // 刺客 (BACKLOG 282, 284)
   if (s.blink) { push(T.blinkThrough); if (!made?.trail) push(T.blinkBurst); push(T.hoverAir); } // 闪现 (BACKLOG 247)
   if (s.star) push(T.starMost); if (s.moveY) push(fillWords(T.rayMove)); if (s.pit) { push(T.pitPull); push(T.pitShut); } if (s.slit) push(T.slitAll); // BACKLOG 249
   if (s.darts) push(T.icicleSlow); if (s.spirit) { const P = s.spirit; if (P.kind !== 'bird') push(T.spiritWait); if (P.kind === 'wolf') push(T.wolfSlow); if (P.blows) push(fill(T.birdBlows, { 次数: P.blows })); if (P.hit.pct) { push(fill(T.birdPct, { 百分比: num(P.hit.pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } if (P.land) { push(T.golemNear); push(T.golemTrade); push(T.golemWhere); } } // BACKLOG 250
@@ -296,7 +296,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.strike || s.cloud) { const S = W.D.status.shock, fai = heroStats().fai; if (s.strike) push(T.strikeHeavy); push(fill(T.shock, { 秒: num(faithTime(S.time, fai)), 百分比: num(S.pct * faithPower(fai) * 100) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); } // 雷击 (BACKLOG 252)
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
-  for (const line of ailmentLines(mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
+  for (const line of ailmentLines(coatsOver(s, k, b) ? { ...s, hits: [] } : mine && burns(k) ? { ...s, hits: [{ status: 'burn' } as never] } : s, mine ? k : null)) push(line); // (加特林's burn while its bullets burn, BACKLOG 221)
   if (s.spirit) push(b && W.D.branches[b]?.core?.bond && b === data.school ? (s.spirit.kind === 'golem' ? T.golemStays : T.spiritBound) : fill(T.spiritStay, { 秒: num(s.spirit.life) })); // 立约 (BACKLOG 253)
   if (s.halt) { const H = mine ? haltAs(s.halt) : s.halt; push(fill(T.haltBook, { 秒: num(H.book), 百分比: num((H.more - 1) * 100) })); push(T.haltAgain); push(T.haltHeavy); push(T.haltBoss); push(fill(T.haltWorn, { 秒: num(H.again.reset), 百分比: num(H.again.k * 100) })); } // 时停 (BACKLOG 254)
   if (s.portal) { push(T.portalWalk); push(T.portalShots); push(T.portalFoes); } if (s.turn) { push(fill(T.turnHp, { 秒: num(s.turn.back) })); push(T.turnSafe); push(T.turnPast); } // BACKLOG 261
@@ -319,7 +319,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   else if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (rel?.shot) { push(T.aimCrit); push(T.aimMore); push(T.aimBreak); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
-  if (s.aspd) push(T.aspd); push(pullLine(s)); /* 乱刺 (BACKLOG 284) */ if (parts.length) push(backLine(k, b)); // 背刺 (287)
+  if (s.aspd) push(T.aspd); push(pullLine(s)); /* 乱刺 (BACKLOG 284) */ if (parts.length) { push(backLine(k, b)); push(fiveLine(k, b)); } // 背刺 (287), 五毒 (288)
   if (ch && (rel?.beam || rel?.shot)) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);

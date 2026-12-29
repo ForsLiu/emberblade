@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { num, prob, hitFields, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 /** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
@@ -87,7 +87,12 @@ export const BondCore = z.object({ half: num.positive(), more: num.min(0), up: n
 export const PastCore = z.object({ after: num.positive(), mult: num.positive() }).strict();
 /** 背刺 (BACKLOG 287, logic/back.ts): a blow from behind deals `up` more and always crits, the hero's crit rate added to that crit's damage. */
 export const BackCore = z.object({ up: num.positive() }).strict();
-export const BranchCore = z.object({ back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
+/**
+ * 毒牙 (BACKLOG 288, logic/venom.ts). 淬毒 `coat`: a layer lasts `time` s and deals `mult` × attack every `tick` s; one more every `fog` s in his smoke, every `seep` s for each 飞刀 left in somebody. 五毒 `five`: `up` more for each
+ * sort of 异常 on them, what goes on hurting × `full` on top with all five.
+ */
+export const VenomCore = z.object({ coat: z.object({ time: num.positive(), tick: num.positive(), mult: num.positive(), fog: num.positive(), seep: num.positive() }).strict(), five: z.object({ up: num.positive(), full: num.min(1) }).strict() }).strict();
+export const BranchCore = z.object({ venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own
@@ -97,9 +102,10 @@ export const BranchCore = z.object({ back: BackCore.optional(), react: ReactCore
  * 召唤师 (BACKLOG 253): calls until `bond.held` of the MP is held, changes sides every `side` s, `off` px beyond whom he fights; trades with a 精灵 `trade` px off or more.
  * 奇术师 (BACKLOG 254): having thrown a well he goes `out` px farther off.
  * 影舞者 (BACKLOG 287): leaves an 影印 within `imprint.near` px of whom he fights (`row` px off his row), and goes back to it once that is their back, no farther than `imprint.far` px from them.
+ * 毒牙 (BACKLOG 288): leaves the 飞刀 where they stick and goes round whom he fights, `venom.off` px from them; 引爆 with `venom.kinds` sorts on somebody, or as many as his skills can put on, or `venom.brk` before a blow it can break.
  * 双枪客 (BACKLOG 209): changes bullets every `every` s at most, by who is within `far` px: `crowd` in a row (`row` px off it) or in a bunch, some apart, one big one.
  */
-export const BranchBot = z.object({ imprint: z.object({ near: num.positive(), far: num.positive(), row: num.positive() }).strict().optional(), circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), out: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: z.object({ far: num.positive(), left: prob }).strict().optional(),
+export const BranchBot = z.object({ venom: z.object({ kinds: num.int().min(1), brk: num.int().min(1), off: num.positive() }).strict().optional(), imprint: z.object({ near: num.positive(), far: num.positive(), row: num.positive() }).strict().optional(), circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), out: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: z.object({ far: num.positive(), left: prob }).strict().optional(),
   bond: z.object({ held: prob, side: num.positive(), off: num.positive(), trade: num.positive() }).strict().optional(),
   ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2), hurt: num.min(0).max(1) }).strict().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */

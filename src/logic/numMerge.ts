@@ -13,8 +13,10 @@ let run: Run | null = null;
 
 /** The reactions of 元素反应 going off about one enemy (BACKLOG 271): one number, without its "×{次数}", which would read as 连锁's. */
 export const REACT_NUM = 'react';
+/** A 引爆 (BACKLOG 288): the blow and all that was still to come, one number, larger and held (render/numLook.ts). */
+export const SNAP_NUM = 'snap';
 /** The "×{次数}" beside a merged number: how many hits, 0 for none shown. */
-export const timesOf = (n: Pick<Num, 'n' | 'src'>): number => ((n.n ?? 1) > 1 && n.src !== REACT_NUM ? n.n! : 0);
+export const timesOf = (n: Pick<Num, 'n' | 'src'>): number => ((n.n ?? 1) > 1 && n.src !== REACT_NUM && n.src !== SNAP_NUM ? n.n! : 0);
 
 /** Runs `f` with direct-damage numbers merged under source `src` (nested calls: the inner source wins while it runs). */
 export function mergedFrom<T>(src: string, f: () => T, own: Run | null = null): T {

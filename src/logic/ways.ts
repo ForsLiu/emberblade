@@ -3,7 +3,7 @@
 // HP, the stats (`stats().ways`), the number over the head and a kill.
 import { game, W } from './state';
 import { addNum } from './fx';
-import { recordCost, recordDmg } from './stats';
+import { branchTally, recordCost, recordDmg } from './stats';
 import { statusOf } from './status';
 import { kill } from './combat';
 import { pauseFloor } from './bossPause';
@@ -34,7 +34,7 @@ function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: N
 }
 /** After `take`: a monster at 0 HP falls (a post goes down), else it is the one the HP bar shows. */
 function settle(e: Mon): void {
-  if (e.hp <= 0) { e.hp = 0; boonSpread(e); e.fx = {}; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
+  if (e.hp <= 0) { e.hp = 0; boonSpread(e); e.fx = {}; e.coat = undefined; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
   else if (!game.train && !game.yard) game.focus = e;
 }
 
@@ -58,6 +58,9 @@ export function pctHit(e: Mon, pct: number, src: string, k = 1): void {
   if (e.hp <= 0 && !endless(e)) return;
   take(e, Math.round(pctDmg(e.hp, pct, tierOf(e) === 'mob' ? null : heroPctCap(src)) * k), 'pct', src, 'pct');
 }
+
+/** What a 引爆 settles (BACKLOG 288), with the direct damage of the blow that carried it: `v` more, past the defense; that blow decides about the kill. */
+export function restHit(e: Mon, v: number, src: string): void { if (v > 0) branchTally.settleDmg += take(e, fixedDmg(v), 'dot', src, 'dmg'); }
 
 /**
  * 代价 (BACKLOG 68): the hero pays `v` of their own HP, never below 1; a blood-red "-N" over the head. Returns what the

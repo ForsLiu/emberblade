@@ -16,6 +16,7 @@ import { bigOf } from './pace';
 import { resetSmoke } from './smoke';
 import { resetShade } from './shade';
 import { resetTraps } from './traps';
+import { COAT, coat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
 import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -30,7 +31,7 @@ const HAND = { x: 12, z: 24 };
 const RING = 0.045, RINGS = 8;
 
 /** One 飞刀 not on the belt: how long until it is back (`own`; one a skill threw is gone then), and whom it sticks in. */
-export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285) */ arrow?: true }
+export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285) */ arrow?: true; /** s since a layer of poison last seeped out of it (毒牙, BACKLOG 288) */ seep?: number }
 const S = { out: [] as Out[], pull: [] as { m: Mon; back: number }[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
 
 /** The 刺客's moves; null for any other class. */
@@ -38,7 +39,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); }
 const left = (): number => { const A = knife(); return A ? A.belt.n - S.out.filter((o) => o.own).length : 0; };
 /** The belt (the HUD, the bots, the tests): how many are on it, of how many; how many stick in somebody (`own`: of the belt's); how far the next one is on its way back (0 to 1). Null for other classes. */
 export function beltNow(): { left: number; n: number; stuck: number; own: number; next: number } | null {
@@ -57,7 +58,7 @@ export const leftIn = (m: Mon): number[] => S.out.filter((o) => o.on === m).map(
 /** Fallen, gone, or stopped to speak: what stuck in them is back at once. */
 const lets = (m: Mon): boolean => !!m.dead || !!m.remove || m.state === 'pause';
 export function knifeTick(dt: number): void {
-  if (S.out.length) { for (const o of S.out) o.left -= dt; S.out = S.out.filter((o) => o.left > 0 && !(o.on && lets(o.on))); }
+  const every = seepEvery(); if (S.out.length) { for (const o of S.out) { o.left -= dt; if (every && o.on && !o.arrow && !lets(o.on) && (o.seep = (o.seep ?? 0) + dt) >= every - 1e-9) { o.seep -= every; coat(o.on, 1, COAT); } } S.out = S.out.filter((o) => o.left > 0 && !(o.on && lets(o.on))); }
   const r = S.ring; if (r.left > 0 && (r.t -= dt) <= 0) { sfx('pull', { step: r.n++ }); r.left--; r.t = RING; }
 }
 

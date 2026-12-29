@@ -25,7 +25,7 @@ import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
 import { afflict, has, onLaunch } from './afflict';
 import { leechHit } from './blood';
-import { pctHit } from './ways';
+import { pctHit, restHit } from './ways';
 import { possessHit, possessMp } from './possess';
 import { linkShare } from './bloodLink';
 import { killBonus } from './guillotine';
@@ -56,6 +56,7 @@ import { crystalGuard, crystalHit, graze } from './crystal';
 import { pullFrom, stickIn } from './knives';
 import { found, fromSmoke } from './smoke';
 import { backstab } from './back';
+import { coat } from './venom';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone, strikingNow } from './machines';
@@ -114,7 +115,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -163,6 +164,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key, h.pctK); // 百分比掉血 (BACKLOG 68)
+  if (fromHero && h.rest && !post && t.kind !== 'hero') restHit(t as Mon, h.rest, key); // 引爆 (BACKLOG 288)
   if (fromHero && !extra && !post && t.kind !== 'hero' && !strikingNow()) shockHit(t as Mon, key); // 感电 (BACKLOG 252)
   if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
@@ -173,7 +175,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (block) { guardHit(hero!, h, dir); return true; } // no launch, no knockdown: guard stun and a short slide back
   if (fromHero && h.heavy && t.kind === 'beetle') crackCrystal(t as Mon); // 晶甲虫 (BACKLOG 118): the first heavy hit breaks its crystal
   if (fromHero && !extra && t.kind !== 'hero') lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, false); // before its own ailment (BACKLOG 262)
-  if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
+  const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat, key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
+  if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
   if (fromHero && !extra && t.kind !== 'hero') markHit(t as Mon, key, cast ?? hero?.cast ?? 0, false, h.mark); // 元素反应 (BACKLOG 252)
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
@@ -236,7 +239,7 @@ function interrupt(t: Mon): void {
 export function kill(e: Actor, dir: number): void {
   e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.inv = 99;
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
-  const m = e as Mon; m.fx = {}; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
+  const m = e as Mon; m.fx = {}; m.coat = undefined; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m); killed(m); // EXP (BACKLOG 61)
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); if (!game.choice) banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); } // 你的影子 kneels: it is not over (BACKLOG 166b)

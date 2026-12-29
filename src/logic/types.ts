@@ -1,4 +1,5 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
+import type { Coat } from './venom';
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
 import type { AmmoId, AttackData, BlastSpec, BoltSpec, KnifeSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PortalSpec, BallSpec, RainOfSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
@@ -85,6 +86,8 @@ export interface Mon extends ActorBase {
   againPose?: number;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
+  /** 毒牙's layers on it; it has had all five 异常 since the step before (BACKLOG 288, logic/venom.ts). */
+  coat?: Coat; five?: boolean;
   /** Burn ticks counted toward the next break (BACKLOG 86). */
   burns?: number;
   /**
