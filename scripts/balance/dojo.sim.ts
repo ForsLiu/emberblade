@@ -101,9 +101,12 @@ it.skipIf(!BRANCHES.includes('clock'))('修炼场: 发条师 who never winds his
 }, 60_000);
 
 // BACKLOG 288 (SPEC M10 验收 占便宜的打法打不下去): 毒牙's `seqKite` throws all the 飞刀 and never goes in. The line (45 %) is BACKLOG 293's; here only the table.
-it.skipIf(!BRANCHES.includes('venom'))('修炼场: 毒牙 who only throws and keeps away', () => {
-  console.log('\n修炼场：毒牙扔完刀不进去（`seq` 对 `seqKite`，60 秒，种子 1）\n| 等级 | 每秒伤害，打 → 只扔 | 只扔的占 |\n|---|---|---|');
-  for (const lv of [10, 20, 30]) { const a = run('venom', seqOf('venom'), lv), b = run('venom', DEFAULT_DATA.dojo.seqKite.venom.split(','), lv); expect(b.dps).toBeGreaterThan(0); console.log(`| ${lv} | ${a.dps.toFixed(1)} → ${b.dps.toFixed(1)} | ${((100 * b.dps) / a.dps).toFixed(0)}% |`); }
+// 猎人's (BACKLOG 289): only shoots, from as far.
+it.skipIf(!BRANCHES.includes('venom'))('修炼场: 毒牙, 猎人 who only throw or shoot and keep away', () => {
+  for (const k of ['venom', 'hunter'] as const) {
+    console.log(`\n修炼场：${k === 'venom' ? '毒牙扔完刀' : '猎人只射箭'}不进去（\`seq\` 对 \`seqKite\`，60 秒，种子 1）\n| 等级 | 每秒伤害，打 → 只扔 | 只扔的占 |\n|---|---|---|`);
+    for (const lv of [10, 20, 30]) { const a = run(k, seqOf(k), lv), b = run(k, DEFAULT_DATA.dojo.seqKite[k].split(','), lv); expect(b.dps).toBeGreaterThan(0); console.log(`| ${lv} | ${a.dps.toFixed(1)} → ${b.dps.toFixed(1)} | ${((100 * b.dps) / a.dps).toFixed(0)}% |`); }
+  }
 }, 60_000);
 
 // BACKLOG 228 (SPEC M8 验收 平衡 · 全程): a class after the 剑士 is measured against the 剑士's own three branches at each of these levels.

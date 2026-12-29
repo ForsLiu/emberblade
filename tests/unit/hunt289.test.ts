@@ -56,7 +56,7 @@ describe('狩猎标记', () => {
     const b = foe(150, 'boss', false, 'hawk'); go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.brkCd = 0; cast('brand'); until(() => !!preyNow()); expect(preyNow()!.m).toBe(b); expect(b.state).toBe('interrupted'); expect([beltNow()!.left, stuckIn(b)]).toEqual([10, 0]);
     const m = foe(60); h().cds.brand = 0; until(free); cast('brand'); until(() => isPrey(m)); expect(isPrey(b)).toBe(false); knivesLeave(); expect(preyNow()).toBeNull();
   });
-  it('it falls, of whatever: 标记箭 is back at once; it leaves the room\'s other enemies unmarked', () => { const m = foe(100); foe(150); m.hp = 50000; cast('brand'); until(() => isPrey(m)); h().cds.brand = 3; m.hp = 1; until(free); m.x = h().x + 30; press('atk'); until(() => !!m.dead); tick(STEP); expect(h().cds.brand).toBe(0); expect(preyNow()).toBeNull(); const w = foe(80); w.hp = 1; cast('brand'); h().cds.brand = 3; until(() => !!w.dead); tick(STEP); expect(h().cds.brand).toBe(0); });
+  it('it falls, of whatever: 标记箭 is back at once; it leaves the room\'s other enemies unmarked', () => { const m = foe(100); foe(150); m.hp = 50000; cast('brand'); until(() => isPrey(m)); h().cds.brand = 3; m.hp = 1; until(free); m.x = h().x + 30; press('atk'); until(() => !!m.dead); run(0.2); expect(h().cds.brand).toBe(0); expect(preyNow()).toBeNull(); const w = foe(80); w.hp = 1; cast('brand'); h().cds.brand = 3; until(() => !!w.dead); run(0.2); expect(h().cds.brand).toBe(0); });
   it('arrows deal it 30 % more, added to the rest; a blow with the blades, somebody else, another class\'s way: nothing', () => {
     const m = foe(100), o = foe(140); mark(m); const D = A.bow1.knives![0]; hitTarget(h(), m, D, h().x, 'atk1', h().cast); hitTarget(h(), o, D, h().x, 'atk1', h().cast); expect(lost(m)).toBe(blow(m, 0.55, 'atk1', 1, C.arrow)); expect(lost(o)).toBe(blow(o, 0.55, 'atk1'));
     const was = lost(m); hitTarget(h(), m, A.atk1.hits![0], h().x, 'atk1', h().cast); expect(lost(m) - was).toBe(blow(m, 0.7, 'atk1')); expect(arrowUp(m, 'fang')).toBe(0); expect(arrowUp(m, 'arrowRain')).toBe(C.arrow); setBranch('raven'); expect([arrowUp(m, 'atk1'), trapK(m, 'beartrap'), roused(m), isPrey(m)]).toEqual([0, 1, 1, false]);
@@ -84,6 +84,9 @@ describe('the weak spot lit early', () => {
   it('a 重击 then breaks it off, with the usual cooldown after; a light one, and one a moment too soon, do not', () => {
     const b = boss(0.2); mark(b); hitTarget(h(), b, { mult: 1, light: true }, h().x, 'atk1', h().cast); expect(b.state).toBe('idle'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; const n = runStats().bossMoves; hitTarget(h(), b, { mult: 1, heavy: true }, h().x, 'atk3', h().cast); expect(b.state).toBe('interrupted'); expect(b.brkCd).toBe(W.D.bosses.hawk.brkCd); expect(Object.values(runStats().bossMoves).reduce((a, q) => a + q.interrupts, 0)).toBe(Object.values(n).reduce((a, q) => a + q.interrupts, 0)); // (no move of its was broken: it had not begun one)
     until(() => b.state === 'idle', 4); b.cd = 0.2; expect(breakable(b)).toBe(false); hall(); const c = boss(0.4); mark(c); hitTarget(h(), c, { mult: 1, heavy: true }, h().x, 'atk3', h().cast); expect(c.state).not.toBe('interrupted');
+  });
+  it('赛勒斯, his 倒转 over and done with, broken off early: no sand spilt, the hourglass not jammed', () => {
+    const b = foe(60, 'boss', true, 'cyrus'); Object.assign(b, { cd: 0.2, brkCd: 0, mv: 'rewind' }); expect(W.D.bosses.cyrus.attacks.rewind.do).toBe('rewind'); mark(b); hitTarget(h(), b, { mult: 1, heavy: true }, h().x, 'atk3', h().cast); expect([b.state, b.mv]).toEqual(['interrupted', '']);
   });
 });
 

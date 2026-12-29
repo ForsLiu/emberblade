@@ -16,7 +16,7 @@ const S = { m: null as Mon | null, /** s since it was marked (the drawing) */ t:
 /** A new run, another room, 一键复位, another class: none. */
 export function resetHunt(): void { S.m = null; S.t = 0; }
 /** The 猎物 there is, and for how long it has been. */
-export const preyNow = (): { m: Mon; t: number } | null => (S.m && huntCore() ? { m: S.m, t: S.t } : null);
+export const preyNow = (): { m: Mon; t: number } | null => (S.m && !S.m.dead && huntCore() ? { m: S.m, t: S.t } : null);
 export const isPrey = (e: Mon): boolean => S.m === e && !!huntCore();
 
 /** The moment of a move with `brand`: the arrow with the red string on its way. */

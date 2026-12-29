@@ -3,7 +3,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { flyLift } from '../logic/fx';
 import { arrowAt, armed, holds, SHUT, STANDS, trapsNow, type Trap } from '../logic/traps';
-import { huntCore } from '../logic/hunt';
+import { lookBranch } from '../logic/branch';
 import type { ArrowsProj, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { flush, rect } from './batch';
@@ -67,7 +67,7 @@ export function drawArrows(cam: number): void {
 /** The bow up at the sky, bent till they are gone, and the handful of them going up. */
 function drawBow(h: Hero, cam: number): void {
   const at = h.move!.rainOf!.t, t = h.mt, end = clamp((t - at - 0.14) / 0.1, 0, 1); if (end >= 1) return; const pull = t < at ? clamp(t / at, 0, 1) : 0, x = Math.round(h.x + h.face * 5 - cam), y = Math.round(h.y - 34);
-  if (!huntCore()) { g.save(); g.translate(x, y); g.scale(h.face, 1); g.rotate(-1.15); g.globalAlpha = 1 - end; const b = 4 + 4 * pull; // (along +x: where it aims)
+  if (lookBranch() !== 'hunter') { g.save(); g.translate(x, y); g.scale(h.face, 1); g.rotate(-1.15); g.globalAlpha = 1 - end; const b = 4 + 4 * pull; // (along +x: where it aims)
   for (const [w, c] of [[4, INK], [2, WOOD_LT]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-b, -15); g.quadraticCurveTo(b + 2, 0, -b, 15); g.stroke(); }
   g.strokeStyle = STAR; g.lineWidth = 1; g.beginPath(); g.moveTo(-b, -15); g.lineTo(-b - 10 * pull, 0); g.lineTo(-b, 15); g.stroke();
   if (t < at) for (const a of [-0.3, 0, 0.3]) { g.save(); g.translate(-b - 10 * pull, 0); g.rotate(a); g.translate(22, 0); arrow(18); g.restore(); }
