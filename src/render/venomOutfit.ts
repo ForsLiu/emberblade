@@ -38,8 +38,8 @@ export function venomFront(x: number, by: number, own: boolean): void {
 /** The grey rag over the scarf, round the neck and down one shoulder. */
 export function rag(hx: number, hy: number): void { px(hx - 3, hy + 9, 11, 2, RAG[0]); px(hx - 4, hy + 10, 9, 2, RAG[1]); px(hx - 5, hy + 12, 5, 2, RAG[1]); px(hx - 5, hy + 14, 3, 1, RAG[2]); px(hx + 5, hy + 10, 3, 1, RAG[2]); }
 /** Tucked up: the row of vials along the back. */
-export function venomBall(): void {
-  for (const [x, y, a] of [[8, 6, 0.5], [-8, -5, 3.5]] as const) { g.save(); g.translate(x, y); g.rotate(a); fangBlade(); g.restore(); }
+export function venomBall(blade: () => void = fangBlade): void {
+  for (const [x, y, a] of [[8, 6, 0.5], [-8, -5, 3.5]] as const) { g.save(); g.translate(x, y); g.rotate(a); blade(); g.restore(); }
   ball(null, false, VENOM_DRESS); limb(-2, 0, 5, 3, 4, 4, RAG); for (let i = 0; i < 5; i++) { const a = 3.5 + i * 0.42; px(Math.cos(a) * 8 - 1, Math.sin(a) * 8 - 1, 3, 3, INK_LINE); px(Math.cos(a) * 8, Math.sin(a) * 8 - 1, 1, 3, i % 2 ? VIOLET : TOXIN); }
 }
 

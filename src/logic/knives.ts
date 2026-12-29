@@ -7,6 +7,7 @@ import { inert, ROOM } from './consts';
 import { rnd } from './util';
 import { burst, dbgPush, dust, shake } from './fx';
 import { boxHit, hitTarget, meleeHits } from './combat';
+import { boonLand } from './boonHits';
 import { mergedFrom } from './numMerge';
 import { strikable } from './props';
 import { strikeSpots } from './choice';
@@ -145,7 +146,7 @@ export function diveStep(e: Hero, d: MoveSpec, t: number): void {
   const V = d.dive, H = d.hits?.[0]; if (!V || !H) return;
   if (D.cast === e.cast) {
     const u = Math.min(1, (t - D.at) / V.over), m = D.m!; e.vx = 0; e.vz = 0; e.x = D.x0 + (D.x1 - D.x0) * u; e.z = u < 1 ? Math.max(1, D.z0 * (1 - u) + (D.top - D.z0 * 0.5) * 4 * u * (1 - u)) : 0;
-    if (u >= 1) { if (Math.abs(m.x - e.x) > 1) e.face = Math.sign(m.x - e.x); dust(e.x, e.y, 4); sfx('land'); } return;
+    if (u >= 1) { if (Math.abs(m.x - e.x) > 1) e.face = Math.sign(m.x - e.x); dust(e.x, e.y, 4); sfx('land'); if (e === W.hero) boonLand(e); /* 重落 (BACKLOG 292): he is set down, no fall of his own (logic/physics.ts) */ } return;
   }
   if (e.z <= 0 || t < H.t) return; e.vx = e.face * V.speed; e.vz = -V.fall; if (e.hitDone.has(0)) return; // (till then he goes on as he jumped, his knees drawn up)
   const on = W.ents.filter((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, H.box, m)); if (!meleeHits(e, H, false)) return;

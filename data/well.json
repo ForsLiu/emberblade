@@ -47,7 +47,10 @@
       "pistol": ["topUp", "partingShot", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "element": ["starfire", "applause", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "summon":  ["homing", "tremor", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "chrono":  ["oldDebt", "early", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "chrono":  ["oldDebt", "early", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "raven": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "venom": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "hunter": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,

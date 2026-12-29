@@ -1,6 +1,7 @@
 // Equipment slot icons (BACKLOG 66, docs/ART.md 装备图标和材料): one 12×12 icon per slot, drawn in code, outlined in
 // 深夜蓝, inside a 1-pixel border of the grade colour; a small 暗金 lock in the top-left corner for a locked piece.
 import { GUN_LOOK } from './epicGuns';
+import { KNIFE_LOOK } from './epicKnives';
 import { STAFF_LOOK } from './epicStaffs';
 import { TIER_COL } from '../logic/consts';
 import type { Slot } from '../logic/data';
@@ -144,6 +145,8 @@ const DAGGERS = [
   'WCDG......LS',
   'CWD........L',
 ];
+/** A 史诗's its own (BACKLOG 292). */
+function daggersIcon(fx?: string): void { const L = fx ? KNIFE_LOOK[fx] : undefined; paintRows(L?.rows ?? DAGGERS, L?.col ?? DAGGERS_COL); }
 export type WeaponPic = 'sword' | 'gun' | 'staff' | 'daggers';
 /** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
 export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; /** a point in the middle of a solid mark (发条工坊, BACKLOG 222) */ pip?: string; dot?: string; fx?: string; /** whose weapon it is (BACKLOG 203, 248, 283); none: a sword */ pic?: WeaponPic }
@@ -154,7 +157,7 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     px(0, 0, ICON, 1, edge); px(0, ICON - 1, ICON, 1, edge); px(0, 0, 1, ICON, edge); px(ICON - 1, 0, 1, ICON, edge);
     if (tier < 0) return;
     px(1, 1, 12, 12, '#1a1422');
-    ctx.save(); ctx.translate(1, 1); if (opts.pic === 'gun') gunIcon(opts.fx); else if (opts.pic === 'staff') staffIcon(opts.fx); else if (opts.pic === 'daggers') paintRows(DAGGERS, DAGGERS_COL); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
+    ctx.save(); ctx.translate(1, 1); if (opts.pic === 'gun') gunIcon(opts.fx); else if (opts.pic === 'staff') staffIcon(opts.fx); else if (opts.pic === 'daggers') daggersIcon(opts.fx); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
     // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)

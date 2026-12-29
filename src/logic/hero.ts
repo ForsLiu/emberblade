@@ -48,6 +48,7 @@ import { awakeOpen, awakePress } from './awake';
 import { fanWaves } from './setForms';
 import { finishOf, afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 import { epicCast } from './epics';
+import { thunderBox } from './thunderFlaw';
 import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
@@ -232,7 +233,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
-  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); if (h.pull) pullOut(e); echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
+  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); if (h.pull) pullOut(e); if (knife() && e === W.hero) thunderBox(e.mkey, e, h.box); /* 旱雷 (BACKLOG 292): after the blow, so its mark is for the next */ echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   plantStep(e, d, t); // 巡夜者 5 件 on a 刺客 (BACKLOG 291)
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
   sweepStep(e, d, t); // 灰烬 5 件 (BACKLOG 256)

@@ -43,7 +43,7 @@ export function armChain(ax: number, ay: number, hand: readonly [number, number]
   const x = Math.round(ax + dx * 0.7 - sway * 0.3), y = Math.round(ay + dy * 0.7) + 2; for (let i = 0; i < 6; i++) px(x + (i % 2), y + i, 1, 1, IRON[i % 2]); px(x, y + 6, 2, 1, IRON[0]); px(x + 2, y + 7, 2, 1, IRON[0]); px(x + 4, y + 5, 1, 2, IRON[0]);
 }
 /** Tucked up: the 刺客's ball, a wisp of indigo smoke round it. */
-export function ravenBall(): void { knifeBall(); for (let i = 0; i < 5; i++) { const a = 2.2 + i * 0.42, r = 11 + i; px(Math.cos(a) * r, Math.sin(a) * r, 4 - Math.floor(i / 2), 3 - Math.floor(i / 2), i % 2 ? MIST : MIST_DK); } px(-3, -9, 5, 2, RAVEN); }
+export function ravenBall(blade?: () => void): void { knifeBall(blade); for (let i = 0; i < 5; i++) { const a = 2.2 + i * 0.42, r = 11 + i; px(Math.cos(a) * r, Math.sin(a) * r, 4 - Math.floor(i / 2), 3 - Math.floor(i / 2), i % 2 ? MIST : MIST_DK); } px(-3, -9, 5, 2, RAVEN); }
 
 /** The hero's outline laid flat, his head at the left: S the shade, R and r the gold just inside its edge (r: the lower one), a the scarf; a hole at the mark; one shoulder and arm torn off. */
 export const FLAT_HERO: readonly string[] = [
