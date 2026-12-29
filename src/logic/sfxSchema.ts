@@ -66,7 +66,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 285: 撒沙; a 捕兽夹 pulled open, shut; the bowstring let go
   'sand', 'trapSet', 'trapSnap', 'bow',
   // BACKLOG 287: 影印 left at his feet; back on it
-  'imprint', 'leap'] as const;
+  'imprint', 'leap',
+  // BACKLOG 288: a tick of the poison layers; the snap of his fingers, half a beat later all it settles (`step`: one more for each 异常)
+  'ooze', 'fingers', 'settleAll'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

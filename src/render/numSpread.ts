@@ -19,7 +19,7 @@ const ICONS = 13, lifted = new WeakMap<Num, number>();
 /** So much higher a loss of HP comes up over one who has icons over the head (BACKLOG 273: it lay on them); settled as it comes up. */
 export function overIcons(n: Num): number {
   if (!COUNTS.includes(n.kind) || dbg.noClear) return 0; let up = lifted.get(n);
-  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = fx && Object.values(fx).some(Boolean) ? ICONS : 0; lifted.set(n, up); }
+  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = (fx && Object.values(fx).some(Boolean)) || (n.ref as { coat?: object } | null)?.coat ? ICONS : 0; lifted.set(n, up); }
   return up;
 }
 

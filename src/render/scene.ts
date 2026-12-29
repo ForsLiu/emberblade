@@ -3,7 +3,7 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawShadeSkills, drawSlip } from './shade';
-import { drawImprint, drawLeap } from './imprint'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
+import { drawImprint, drawLeap } from './imprint'; import { drawSnap } from './venomFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives'; import { drawArrowSpots, drawTraps, drawTrapSkills, reels } from './traps'; import { blinded } from '../logic/back';
@@ -326,7 +326,7 @@ export function render(): void {
   drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ drawTrapSkills(cam); /* 285 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ drawSnap(cam); /* 288 */ drawTrapSkills(cam); /* 285 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

@@ -14,7 +14,7 @@ import { bigOf } from './pace';
 import { branchTally } from './stats';
 import { fixedHit } from './ways';
 import { inEllipse } from './zones';
-import type { BranchCore, MoveSpec } from './data';
+import type { BranchData, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
 /** Its row in the counts (`moves.assassin.coat`). */
@@ -25,7 +25,7 @@ export type Sort = (typeof SORTS)[number];
 /** The poison layers on somebody: `t` s since the last tick of all of them; those put on alike together, `k` of them, `n` ticks to come, `per` each. */
 export interface Coat { t: number; on: { k: number; n: number; per: number }[] }
 
-type Core = NonNullable<BranchCore['venom']>;
+type Core = NonNullable<NonNullable<BranchData['core']>['venom']>;
 const core = (): Core | null => branchData()?.core?.venom ?? null;
 const EPS = 1e-6;
 
@@ -91,6 +91,11 @@ export function snapStep(e: Hero, d: MoveSpec, t: number): void {
   if (last.hits.length) { branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...last.hits.map((q) => q.sorts.length)))); sfx('settleAll', { step: Math.max(...last.hits.map((q) => q.sorts.length)) - 1 }); }
 }
 
+/** Seconds till the first of the sorts on `e` is gone (the bots). */
+export function firstOff(e: Mon): number {
+  const T = W.D.branches.venom.core!.venom!.coat, c = e.coat, l = SORTS.flatMap((s) => { const f = e.fx?.[s]; return f ? [f.time - f.age] : []; });
+  return Math.min(...l, ...(c ? [Math.max(...c.on.map((g) => g.n)) * T.tick - c.t] : []));
+}
 /** What the HUD shows (docs/ART.md 药瓶): null for whoever is no 毒牙; of the nearest one a 引爆 would reach, its layers and which of the five; none about: 0 and none. */
 export function venomHud(): { layers: number; sorts: Sort[] } | null {
   const C = save.cls === 'assassin' ? core() : null, h = W.hero; if (!C || !h) return null;

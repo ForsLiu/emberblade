@@ -177,4 +177,15 @@ function corva(): void {
   bitmap(16, 1, ['.kk...', 'kWkk..', 'kkkkkb', '.kkkk.', '..kk..'], { k: '#0e0c1a', W: '#efe3c8', b: '#8a8f9c' }); // the crow
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva };
+/** 多萝西 (BACKLOG 288, docs/ART.md): a leather mask with a bird's beak, small round glasses sitting on it, herbs sticking out at its end; a length of green snake comes into the picture. */
+function dorothy(): void {
+  const L: Ramp = ['#a47c54', '#76583a', '#4a3626'], C: Ramp = ['#8b8a80', '#5f6058', '#383b3a'], G: Ramp = ['#b6e04a', '#7fa334', '#4c6420'];
+  bust(C, 18); bitmap(4, 2, ['...aaaaaa....', '..aabbbbbb...', '.aabbbbbbbb..', '.abbbbbbbbbc.', 'aabbbbbbbbbc.', 'abbbbbbbbbbc.', 'abbbbbbbbbbc.', 'abbbbbbbbbbc.', 'abbbbbbbbbcc.', '.bbbbbbbbbc..', '.bbbbbbbbcc..', '.cbbbbbbbcc..', '..cbbbbbcc...', '...cccccc....'], abc(C)); // a hood of faded cloth
+  bitmap(8, 5, ['..aaaaaa......', '.aabbbbbb.....', '.abbbbbbbb....', '.abbbbbbbba...', '.abbbbbbbbbba.', '.abbbbbbbbbbbb', '..bbbbbbbbbbbc', '..cbbbbbbccccc', '...cbbbcc.....', '....ccc.......'], abc(L)); // the mask, its beak out to the right and down
+  for (const x of [10, 15]) { bitmap(x, 7, ['.BBB.', 'BgggB', 'BgWgB', 'BgggB', '.BBB.'], { B: BRASS[0], g: '#24343c', W: '#d8eef0' }); } px(14, 9, 1, 1, BRASS[1]);
+  for (const [x, y] of [[20, 13], [21, 14], [19, 13]]) px(x, y, 1, 2, '#8a9a58'); // herbs
+  for (const y of [7, 9, 11, 13]) px(8, y, 1, 1, L[2]); // stitches
+  bitmap(11, 15, ['......aab...', '....aabbbb..', '...aabkbbbc.', '..aabbbbbbR.', '.aabbbcccc..', 'aabbbc......', 'abbbc.......', 'abbbc.......'], { ...abc(G), k: DARK, R: '#c8303c' }); for (const [x, y] of [[13, 19], [12, 21], [16, 16]]) px(x, y, 1, 1, G[2]); // the snake
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva, dorothy };

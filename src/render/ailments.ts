@@ -1,7 +1,9 @@
 // Ailments on a monster (BACKLOG 45, docs/ART.md 异常状态): a row of 7×7 icons over the head, particles on the body, a
 // translucent ice block, chains from the ground. None of it is an outline (docs/PILLARS.md 状态提示): no white, armor red or yellow.
 import { leapDip } from '../logic/hudDodge';
-import { W, game } from '../logic/state';
+import { save, W, game } from '../logic/state';
+import { sortsOn } from '../logic/venom';
+import { drawCoat, flower } from './venomFx';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import { reactCore } from '../logic/reaction';
@@ -37,6 +39,7 @@ const ICONS: Record<Icon, string[]> = {
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
   shock: ['#...#', '.#...', '.###.', '...#.', '#...#'], // 感电 (BACKLOG 252; 271: not 冰冻's snowflake; 272: nor a skewed cross): a jag of a spark, its four corners struck off it
   blind: ['....#', '.###.', '#.#.#', '.###.', '#....'], // 致盲 (BACKLOG 285): an eye struck through
+  numb: ['#.#.#', '#.#.#', '.#.#.', '#.#.#', '#.#.#'], // 麻痹 (BACKLOG 288): three jagged lines side by side
 };
 
 /** 3×5 digits for how many 飞刀 stick in somebody (BACKLOG 284) and for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
@@ -61,7 +64,7 @@ export function drawAilUnder(e: Mon, sx: number, sy: number): void {
 /** Over the sprite: ice block, chains, particles and the icon row. */
 export function drawAilOver(e: Mon, sx: number, sy: number): void {
   // 鲜血链接 (BACKLOG 94): a tied enemy shows its icon in the row even with no ailment
-  if (e.dead || (!e.fx && !linkedAll().includes(e) && !marked(e))) return;
+  if (e.dead || (!e.fx && !e.coat && !linkedAll().includes(e) && !marked(e))) return;
   const fx = e.fx ?? {};
   const w = e.w + 6, h = e.h + 4, t = game.atime;
   if (fx.freeze) {
@@ -80,6 +83,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     }
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
+  if (e.coat) drawCoat(e, sx, sy); // 淬毒 (BACKLOG 288)
   if (marked(e)) markArc(e, sx, sy, t);
   if (blinded(e)) sandy(e, sx, sy); // (a boss: gone once it can turn, its icon stays)
   if (fx.shock) bristle(e, sx, sy, t);
@@ -149,15 +153,16 @@ function icons(e: Mon, sx: number, sy: number): void {
   // 血誓部 5 件 (BACKLOG 135, docs/ART.md): a tied enemy whose defense 暴走 cuts shows the broken shield too
   const cut = tied && !fx.break && linkDefCut(e) > 0, extra = (tied ? 1 : 0) + (mk ? 1 : 0) + (cut ? 1 : 0);
   // the 鲜血链接 icon (BACKLOG 94) always shows while tied: it takes the last place in the row (the shield the one before)
-  const on: Icon[] = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
+  const five = save.branch === 'venom' ? sortsOn(e) : []; // a 毒牙 sees the flower in place of those five (BACKLOG 288)
+  const on: Icon[] = AILMENTS.filter((k) => fx[k] && !(five as string[]).includes(k)).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
   if (cut) on.push('break');
   if (tied) on.push('link');
   if (mk) on.push('mark'); // 雷印 (BACKLOG 134) always shows while it lasts: it takes a place at the end of the row
-  if (!on.length) return;
+  if (!on.length && !five.length) return;
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);
   const shield = isElite(e) && statusOf(e) === 'armor', y0 = Math.round(sy - e.h - (shield ? 23 : 12) - 7), hot = !!reactCore();
-  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), 0) - 1) / 2);
+  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), five.length ? 12 : 0) - 1) / 2); if (five.length) { flower(five, x + 1, y0 - 2); x += 12; }
   for (const k of on) {
     const f = hot && (k === 'burn' || k === 'slow' || k === 'shock') ? fx[k] : undefined, y = y0 - (f && f.age < 0.16 ? Math.round(4 * Math.sin(f.age / 0.16 * Math.PI)) : 0); // 元素师 (BACKLOG 252): a mark just put on jumps
     rect(ICON_EDGE, x, y, 7, 7); // the whole row a fill a colour, not one a pixel (the canvas budget, BACKLOG 275)
