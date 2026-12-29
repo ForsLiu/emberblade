@@ -3,6 +3,7 @@
 import type { WeaponId } from '../logic/data';
 import { perClass } from '../logic/heroClass';
 import { STAFF } from './staffCards';
+import { KNIFE } from './knifeCards';
 import { g, px } from './gfx';
 import { limb, type Ramp } from './figure';
 import { SKIN, type Dress } from './heroBody';
@@ -14,7 +15,7 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => 30 };
+const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => KNIFE };
 export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN)());
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;
@@ -30,7 +31,7 @@ export function heldAt(p: Pose, len: number): Held | null {
   return { hand, angle: Math.atan2(dy, dx), k: Math.max(SHORTEST, Math.hypot(dx, dy)) / len, behind: inside(p.cut, p.reach) };
 }
 /** 双刀's 短剑 in the other hand, or null: none there. */
-export const leftHeld = (p: Pose): Held | null => (p.cut?.left ? heldAt({ ...p, cut: leftOf(p.cut) }, SHORT) : null);
+export const leftHeld = (p: Pose, len = SHORT): Held | null => (p.cut?.left ? heldAt({ ...p, cut: leftOf(p.cut) }, len) : null);
 /** Draws `f` in the sword's own frame, as it lies in `s`. */
 export function inHand(s: Held, f: () => void): void {
   g.save(); g.translate(s.hand[0], s.hand[1]); g.rotate(s.angle); g.scale(s.k, 1); g.translate(-GRIP, 0); f(); g.restore();

@@ -18,7 +18,7 @@ export function drawGuard(hx: number, hy: number, arm: number, arms: 'sword' | '
   const a = g.globalAlpha, flash = G.sincePerfect <= FLARE, flare = G.sinceBlock <= FLARE;
   // the line of light along the blade (11 to 37 px out from the hand, as render/heroSprite.ts draws it)
   g.globalAlpha = a * (flash ? 1 : 0.75); const blade = (): void => (arms === 'staff' ? px(-2, -2, 25, flash ? 4 : 1, STAR) : px(11, -2, 26, flash ? 4 : 1, STAR));
-  if (arms === 'knives') { /* the two of them are drawn crossed (render/knives.ts): only the arc */ } else if (along) along(blade); else { g.save(); g.translate(hx, hy); g.rotate(arm); if (arms === 'gun') { acrossGun(); px(-6, -2, 15, flash ? 4 : 1, STAR); } else blade(); g.restore(); }
+  if (arms === 'knives') { /* the two of them are drawn crossed (KNIFE_GUARD, render/knifeCards.ts): only the arc */ } else if (along) along(blade); else { g.save(); g.translate(hx, hy); g.rotate(arm); if (arms === 'gun') { acrossGun(); px(-6, -2, 15, flash ? 4 : 1, STAR); } else blade(); g.restore(); }
   if (!G.on) { g.globalAlpha = a; return; }
   // the arc in front: faint, brighter for a moment when a hit is blocked
   const lw = g.lineWidth;
