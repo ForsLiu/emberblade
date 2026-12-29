@@ -90,8 +90,6 @@ export function rogueChecks(cells: WellCell[]): string[] {
 const DIG_MAX = CLS === 'swordsman' ? 9 : 12;
 /** And even so few of its 满装 runs are lost (Q206; 5 % until BACKLOG 230, Q208: no more than "not never"). Whether 捞星 is a risk at all is asked of 稀有, every class; a 魔法师's 10 % since BACKLOG 276, Q215. */
 const LOST_MIN = CLS === 'swordsman' ? 0.1 : 0.025, LOST_RARE = CLS === 'mage' ? 0.1 : 0.15;
-/** BACKLOG 280 (Q221): the 史诗 a run of a 魔法师's branch that never lost the bag may bring, of the other branches' mean. */
-const SAFE_EPICS = 0.9;
 /** BACKLOG 245: 2 of 发条师's 40 满装 runs; how many times deeper the deepest branch may go. */
 const CLOCK_LOST = 0.05, DEEP_MAX = 1.6;
 /** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
@@ -104,12 +102,7 @@ export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rar
   // BACKLOG 230 (Q208): who has just finished the story (稀有) does lose the bag now and then, on every branch
   const lost = (os: WellOut[]): number => os.filter((x) => x.end === 'fall' || x.end === 'fog').length, poor = dig.filter((c) => c.label === rare), po = poor.flatMap((c) => c.outs);
   inside(bad, '捞星稀有被吞没加陨落', lost(po) / po.length, LOST_RARE, 1);
-  // BACKLOG 280 (Q221): 奇术师 loses about one in twenty, none in 40 is luck; a 魔法师's branch that lost none may just not be safe and rich too: driven out every time, with fewer 史诗 than the others
-  for (const c of poor) if (!lost(c.outs)) {
-    const far = c.outs.filter((x) => x.why === 'floor' || x.end === null).length, got = mean(c.outs.map((x) => x.epics)), rest = mean(poor.filter((x) => x !== c).map((x) => mean(x.outs.map((y) => y.epics))));
-    if (CLS !== 'mage') bad.push(`捞星稀有（${BR(c.branch)}）：一趟也没被吞没或陨落`);
-    else if (far || got > SAFE_EPICS * rest) bad.push(`捞星稀有（${BR(c.branch)}）：一趟也没被吞没或陨落，${far} 趟下到头，每趟史诗 ${f(got, 2)}，另两派 ${f(rest, 2)}`);
-  }
+  for (const c of poor) if (!lost(c.outs)) bad.push(`捞星稀有（${BR(c.branch)}）：一趟也没被吞没或陨落`);
   inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
   // BACKLOG 170: no branch leaves much earlier than the others; 稀有 and 满装 together the letters say something again (well.json `rank`)
   for (const c of dig.filter((x) => x.label === full)) inside(bad, `捞星满装撤出层数（${BR(c.branch)}）`, mean(c.outs.filter((x) => x.end === 'home').map((x) => x.d)), 4.5, DIG_MAX);
