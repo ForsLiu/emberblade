@@ -13,6 +13,7 @@ import { drawGateProp } from './gate';
 import { drawMaster } from './train';
 import { drawYardProp } from './gunYard';
 import { drawWandProp } from './wandYard';
+import { drawKai } from './knifeYard';
 import { drawThroneKing } from './king';
 
 /** Night cyan for the veins (docs/ART.md 冷青), brass (黄铜色). */
@@ -155,7 +156,7 @@ function seat(e: Mon, sx: number, sy: number): void {
 /** Draws prop `e` with its foot at `sx, sy`. */
 export function drawProp(e: Mon, sx: number, sy: number): void {
   const k = e.prop?.kind;
-  if (drawGateProp(e, sx, sy) || drawYardProp(e, sx, sy) || drawWandProp(e, sx, sy) || drawMaster(e, sx, sy)) return;
+  if (drawGateProp(e, sx, sy) || drawYardProp(e, sx, sy) || drawWandProp(e, sx, sy) || drawKai(e, sx, sy) || drawMaster(e, sx, sy)) return;
   if (e.prop?.throne) { drawThroneKing(e, sx, sy); return; } // 奥德里克国王 on his throne (BACKLOG 111)
   if (k === 'lock') lock(e, sx, sy); else if (k === 'seat') seat(e, sx, sy); else if (k === 'plan') drawPlan(sx, sy, e.state === 'idle'); else if (k) person(e, sx, sy);
 }

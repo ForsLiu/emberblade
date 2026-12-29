@@ -131,6 +131,12 @@
     "wand.go": ["wendy", "杖归你了。它冒烟，正常。"],
     "wand.reply": ["hero", "哪儿都不正常。"],
     "gun.reply": ["hero", "丢不了。"],
+    "knife.start": ["kai", "先扔刀。插上了，别急着拔。"],
+    "knife.pull": ["kai", "走近了捅。第三下，全给我拔出来。"],
+    "knife.purse": ["kai", "利索。哎，你的钱袋呢？在我背后。"],
+    "knife.good": ["kai", "会绕。绕过来的，比抢来的值钱。"],
+    "knife.go": ["kai", "刀归你了。别问哪来的。"],
+    "knife.reply": ["hero", "偷的。"],
     "m36.wait": ["katherine", "先试。打完黄铜大厅，再来拜师。"],
     "m36.ready": ["ulf", "鲍尔认输了？好。挑一个。"],
     "m8.wait": ["gilly", "先试，随便试。打完黄铜大厅再拜师。"],
@@ -288,6 +294,12 @@
     "bubbles": [[350, 212, 36], [392, 240, 42], [430, 206, 33]], "bubble": [12, 12], "bob": [3, 3], "shy": { "near": 60, "speed": 14, "most": 8 },
     "gap": { "lines": 2, "idle": 6, "none": 4 },
     "vial": { "ready": 1.8, "wind": 0.5, "fly": 1, "zone": [80, 28], "top": 40, "catch": 0.2, "live": 0.3, "smoke": 0.8, "again": 3, "max": 6, "soot": 1 }
+  },
+  "knifeYard": {
+    "start": [250, 224], "kai": [500, 216], "body": [16, 37],
+    "dummies": [[352, 224], [430, 214]], "dummy": [18, 34], "hp": 240, "up": 1.1,
+    "stuck": 3, "wait": 1, "show": 0.9, "lag": 0.6, "side": 4, "turns": 6, "idle": 20, "near": 60,
+    "purse": { "back": 9, "reach": 7, "row": 14, "top": 80, "fly": 0.45 }
   },
   "guide2": {
     "steps": [

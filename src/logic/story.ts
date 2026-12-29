@@ -91,6 +91,17 @@ export const WandYardSchema = z.object({
   gap: z.object({ lines: pos, idle: pos, none: pos }).strict(),
   vial: z.object({ ready: pos, wind: pos, fly: z.number().min(0.9), zone: z.tuple([pos, pos]), top: pos, catch: z.number().min(0), live: pos, smoke: pos, again: pos, max: z.number().int().positive(), soot: pos }).strict(),
 }).strict();
+/**
+ * 「独眼凯的活儿」 (BACKLOG 283, docs/STORY.md 开场): where the hero starts and 独眼凯 stands (`body` [w, h]); the 草人 ([x, y] each, body `dummy`, `hp`), one knocked
+ * apart up again after `up` s. `stuck` 飞刀 in one of them: pull; `wait` s after the first pull the purse, his back turned to show it for `show` s. He turns to
+ * the hero `lag` s after the hero (more than `side` px off) has changed sides, at the most `turns` times, or till the hero has not been within `near` px for `idle` s: then he looks at the sky. `purse`: `back` px
+ * behind him, taken within `reach` px along, `row` px in depth and under `top` px; `fly` s back to the hero.
+ */
+export const KnifeYardSchema = z.object({
+  start: xy, kai: xy, body: z.tuple([pos, pos]), dummies: z.array(xy).min(1), dummy: z.tuple([pos, pos]), hp: pos, up: pos,
+  stuck: z.number().int().positive(), wait: pos, show: pos, lag: pos, side: pos, turns: z.number().int().positive(), idle: pos, near: pos,
+  purse: z.object({ back: pos, reach: pos, row: pos, top: pos, fly: pos }).strict(),
+}).strict();
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
@@ -103,6 +114,7 @@ export const StorySchema = z.object({
   lake: LakeSchema,
   gunYard: GunYardSchema,
   wandYard: WandYardSchema,
+  knifeYard: KnifeYardSchema,
   guide2: Guide2Schema,
   /** 落星镇的人记得的事 (BACKLOG 168, logic/town.ts): the order they are looked through, how many falls and interrupts it takes, and how long (s) one stays up past its reading time. */
   /** `again` (BACKLOG 271): the lines about someone left behind come again `every` so many visits. */
@@ -119,6 +131,7 @@ export type Train = z.infer<typeof TrainSchema>;
 export type Lake = z.infer<typeof LakeSchema>;
 export type GunYard = z.infer<typeof GunYardSchema>;
 export type WandYard = z.infer<typeof WandYardSchema>;
+export type KnifeYard = z.infer<typeof KnifeYardSchema>;
 export type Guide2 = z.infer<typeof Guide2Schema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */

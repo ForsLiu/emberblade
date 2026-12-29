@@ -15,7 +15,7 @@ const FREE = [
   ...own('bees machines clockGear ironGuard knight commander colossus gatling spirits boonMage runeEpics pistolGear'), // what the hero calls or builds
   ...own('hero mage bond turnBack bot choice draw guard stag'), // the hero himself
   ...own('flow dojoFoes'), // as something is made
-  ...own('bossEnd bossPause staff absorb gate gunYard wandYard lake learn train props shadeKid abyss boons'), // scenes, things, people who fight no more
+  ...own('bossEnd bossPause staff absorb gate gunYard wandYard knifeYard lake learn train props shadeKid abyss boons'), // scenes, things, people who fight no more
 ];
 /** In the files of enemies, line for line: the only ones. */
 const LINES: Record<string, RegExp[]> = {

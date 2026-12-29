@@ -155,4 +155,15 @@ function luen(): void {
   bitmap(1, 11, ['.w...w.', 'wWw.wWw', '.wWWWw.', '..WYW..', '.WYkYW.', '..WWW..', '...W...'], { w: '#d8d0b8', W: '#efe3c8', Y: '#fffaf0', k: DARK }); px(3, 19, 4, 1, L);
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen };
+/** 独眼凯 (BACKLOG 283): a leather patch with an old copper coin nailed to it, one corner of the mouth up, the big coat's collar standing round the ears. */
+function kai(): void {
+  const C: Ramp = ['#8f6a46', '#664830', '#3e2a1c'], H: Ramp = ['#5a5048', '#3a322e', '#221c1c'];
+  bust(C, 18); px(9, 18, 7, 4, '#7c2238'); px(9, 18, 2, 4, '#a03a4c'); skull(WARM, 'long', 5);
+  bitmap(6, 3, ['...aaaabb...', '..aabbbbbbb.', '.aabbbbbbbbc', '.abbbbbbbbbc', '.abbbbbbbbbc', '.abc......bc', '.bc.........', '.bc.........', '.c..........'], abc(H)); // greased back
+  limb(6, 12, 17, 6, 1, 1, ['#2a1810', '#2a1810', '#2a1810']); bitmap(7, 8, ['.kkkkk.', 'kkbbbkk', 'kbCcbbk', 'kbcDbbk', '.kbbbk.', '..kkk..'], { k: '#2a1810', b: '#4a2c1c', c: '#c07a48', C: '#eab07c', D: '#8a4e2a' }); // the strap across, the patch, a coin nailed to it
+  px(15, 8, 3, 1, H[1]); px(15, 9, 1, 1, WARM[2]); px(14, 10, 1, 1, WHITE); px(15, 10, 1, 1, DARK); px(15, 12, 2, 1, WARM[1]); nose(11, WARM[2]); // one eye, narrowed
+  px(10, 15, 4, 1, '#6e2e2a'); px(14, 14, 2, 1, '#6e2e2a'); px(16, 13, 1, 1, '#6e2e2a'); px(14, 15, 1, 1, '#d9b45c'); px(10, 17, 4, 1, WARM[2]); for (const [x, y] of [[9, 16], [11, 17], [13, 16], [15, 16]]) px(x, y, 1, 1, '#7a5442'); // the grin, a gold tooth, stubble
+  bitmap(2, 11, ['..a....', '.aab...', '.abbb..', '.abbbc.', 'aabbbc.', 'aabbbbc', 'abbbbbc', 'abbbbbc'], abc(C)); bitmap(16, 11, ['....a..', '...abb.', '..abbc.', '..abbc.', '.abbbcc', '.abbbbc', 'abbbbbc', 'abbbbbc'], abc(C));
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai };
