@@ -1,5 +1,5 @@
-// `npm run balance:same` (BACKLOG 200, 243): are the swordsman and the gunner still the ones of the saved tables? The swordsman's
-// were v1.0.0's until BACKLOG 232, whose changes (and 231's) the project's owner asked for; the gunner's are v1.1.0's. Plays
+// `npm run balance:same` (BACKLOG 200, 243, 278): are the swordsman, the gunner and the mage still the ones of the saved tables? The swordsman's
+// were v1.0.0's until BACKLOG 232, whose changes (and 231's) the project's owner asked for; the gunner's are v1.1.0's, the mage's v1.2.0's. Plays
 // `balance -- playthrough --branch all --seeds 1,2,3` and `balance -- dojo` again for each and compares the tables with
 // tests/fixtures/base-<class>/ line by line; a cell that was NaN then is not compared. Only the tables count: the playthrough's
 // own checks are for seeds 1–20, and v1.0.0 itself misses five of them on three seeds. `--cls gunner` compares one class only.
