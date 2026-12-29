@@ -25,7 +25,7 @@ import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL) };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => BLADE };
 /** The 魔法师's, made when asked for: the cards come with the class (BACKLOG 265b). */
 const staffDeck = (still: typeof STAFF_STILL): Deck => ({ cards: STAFF_CARDS, still, guard: STAFF_GUARD });
 const deck = (): Deck => { const b = save.cls === 'mage' ? lookBranch() : null; return b === 'summon' ? staffDeck(SUMMON_STILL) : b === 'chrono' ? staffDeck(booked() ? BOOK_STILL : CHRONO_STILL) : perClass(DECKS)(); }, staff = (): boolean => save.cls === 'mage';

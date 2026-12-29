@@ -216,6 +216,11 @@ export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tupl
   bot: z.object({ far: num.positive(), stand: num.positive(), /** a weak spot lit: that near its big one gets there in time */ big: num.positive(), /** somebody bound: it stands within that share of the reach of the move that lets them go */ lure: prob, row: num.positive(), line: num.positive(), prop: num.positive(),
     /** how often it lets a blow come and goes through it, how long before it lands it sets off, from when on it stands ready for it, s */ slip: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
+/**
+ * The 刺客's own (BACKLOG 281b, SPEC M10 4.). `turn`: how long an enemy stares once the hero has gone past it, s, by its size, and not again within `gap` s; within `row` px
+ * off his row; nearer than `near` px he is on neither side of it.
+ */
+export const KnifeMoves = z.object({ turn: z.object({ mob: num.positive(), elite: num.positive(), boss: num.positive(), gap: num.positive(), row: num.positive(), near: num.positive() }).strict() }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
 export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, ways: z.array(WAY), mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

@@ -75,5 +75,5 @@ export function heroPose(h: Hero): Pose {
 }
 /** Above is what the classes share; then each its own: the 剑士's 动作卡 (BACKLOG 238), the 枪手's hands; the 魔法师's staff on cards of its own (BACKLOG 251). */
 const POSES: Record<string, (h: Hero, p: Pose) => void> = {
-  swordsman: swordPose, gunner: (h, p) => gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); }), mage: swordPose,
+  swordsman: swordPose, gunner: (h, p) => gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); }), mage: swordPose, assassin: () => {}, // (its own: BACKLOG 286)
 };

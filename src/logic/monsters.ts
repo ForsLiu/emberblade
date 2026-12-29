@@ -18,6 +18,7 @@ import { trackHp } from './rewind';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
+import { stareTick, stunned } from './back';
 import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
 import { aiK, tickAilments } from './afflict';
@@ -90,6 +91,7 @@ export function updateMon(e: Mon, dt: number): void {
   e.anim += kdt; e.st += kdt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= kdt;
   if (e.brkCd > 0) e.brkCd -= dt;
   if (e.daze) e.daze = Math.max(0, e.daze - dt); // 晶甲虫's daze runs in real time, through its hit reactions too (BACKLOG 118)
+  stareTick(e, dt); // 愣一下 (BACKLOG 281b): real time, through its hit reactions too
   if (e.kind === 'post') { if (k > 0) updatePost(e, kdt); else { e.vx = 0; e.vy = 0; } return; } // a 修炼场 post runs its own states (BACKLOG 41)
   if (e.kind === 'boss') { pushBack(e, dt); if (!e.dead) trackHp(e, dt); }
   switch (e.state) {
@@ -112,6 +114,7 @@ export function updateMon(e: Mon, dt: number): void {
   if (dazed(e)) { e.vx = 0; e.vy = 0; if (e.state !== 'idle') go(e, 'idle'); return; } // 晶甲虫's broken crystal (BACKLOG 118): stands dazed, takes hits
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   if (k <= 0) { e.vx = 0; e.vy = 0; return; } // frozen or bound: stands still, does not act
+  if (stunned(e) && (e.state === 'idle' || e.state === 'walk')) { e.vx = 0; e.vy = 0; if (e.state === 'walk') go(e, 'idle'); return; } // 愣一下 (BACKLOG 281b)
   // 修炼场 放怪 with 行动 off (BACKLOG 55): stands and takes hits, never walks or attacks; a move under way when it was
   // switched off is dropped (wind-up, armor and aim line go with it; review 55). A boss checks in logic/boss.ts.
   if (e.foe && !e.foe.act && e.kind !== 'boss') { e.vx = 0; e.vy = 0; if (e.state !== 'idle') { go(e, 'idle'); e.mv = ''; } return; }
