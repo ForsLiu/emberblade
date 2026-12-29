@@ -9,15 +9,16 @@ import { burst } from './fx';
 import { go } from './combat';
 import { hornStates } from './mobs4';
 import { approach } from './walk';
+import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
 
 /** Crystal shards: star dust (white-gold, docs/ART.md: 星屑 may use it). */
 const SHARD = ['#fff6d8', '#ffd36b', '#e8c872'];
 
 export function beetle(e: Mon, dt: number): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.beetle, R = M.attacks.ram;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.beetle, R = M.attacks.ram;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx >= (R.minReach ?? 0) && adx < (R.reach ?? 0) && Math.abs(dy) < (R.depth ?? 0)) { go(e, 'wind'); e.mv = 'ram'; e.cdir = e.face; e.cx = e.x; e.vx = 0; e.vy = 0; }
     // close up and out of its row: it lines up in depth (never backs off), then rams from where it stands
     else if (adx < (R.reach ?? 0)) { e.vx = 0; e.vy = Math.abs(dy) > (R.depth ?? 0) - 2 ? Math.sign(dy) * M.speed * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle'; }

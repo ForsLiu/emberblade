@@ -11,6 +11,7 @@ import { statusOf } from './status';
 import { boxHit, go, hitTarget } from './combat';
 import { boxLane, inEllipse, type Ellipse, type Lane } from './zones';
 import { burst, shake } from './fx';
+import { turnTo } from './face';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -33,13 +34,13 @@ export const draggable = (): boolean => { const h = W.hero; return !!h && !h.dea
 
 /** Wind-up: stands still facing the way locked at its start. */
 export function pluckWind(e: Mon, _A: BossAttack, w: number): void {
-  e.vx = 0; e.vy = 0; e.face = e.cdir;
+  e.vx = 0; e.vy = 0; turnTo(e, e.cdir, 'move');
   if (e.st > w) { go(e, 'act'); e.drug = 0; sfx('swing'); }
 }
 
 /** The drag, then the blast; `done` ends the move (the boss's recovery). */
 export function pluckAct(e: Mon, A: BossAttack, dt: number, done: () => void): void {
-  const d = A.drag!, h = W.hero!; e.vx = 0; e.vy = 0; e.face = e.cdir;
+  const d = A.drag!, h = W.hero!; e.vx = 0; e.vy = 0; turnTo(e, e.cdir, 'move');
   if (e.st <= d.time + 1e-6) { // (the clock's float sum: the last frame of the drag lands a hair over `time`)
     const W0 = wellZone(e, d); if (!draggable() || (W0 && !inEllipse(W0, h.x, h.y))) return;
     const to = pluckSpot(e, d), dx = to.x - h.x, dy = to.y - h.y, dist = Math.hypot(dx, dy);

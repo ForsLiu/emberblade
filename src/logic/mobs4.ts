@@ -8,14 +8,15 @@ import { go, hitTarget } from './combat';
 import { swingStates } from './bandits';
 import { approach, cdOf } from './walk';
 import { hornPath, inLane } from './zones';
+import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
 import type { Mon } from './types';
 
 /** 夜蝠: flies up to the hero and swoops its whole body down to bite (`wind` → `bite` → `recover`). */
 export function bat(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.bat, A = M.attacks.bite;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.bat, A = M.attacks.bite;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else swingStates(e, A, 'bite');
@@ -27,9 +28,9 @@ export function bat(e: Mon): void {
  * It walks up until the claw reaches (its `gap` is the claw's reach, so it never stands just out of it).
  */
 export function gargoyle(e: Mon, dt: number): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.gargoyle, C = M.attacks.claw, H = M.attacks.horn;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.gargoyle, C = M.attacks.claw, H = M.attacks.horn;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (C.reach ?? 0) && Math.abs(dy) < (C.depth ?? 0)) { go(e, 'wind'); e.mv = 'claw'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && adx >= (H.minReach ?? 0) && adx < (H.reach ?? 0) && Math.abs(dy) < (H.depth ?? 0)) { go(e, 'wind'); e.mv = 'horn'; e.cdir = e.face; e.cx = e.x; e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
@@ -58,9 +59,9 @@ function hornHit(e: Mon, A: AttackData, lane: ReturnType<typeof hornPath>['lane'
 
 /** 晨曦卫兵: the shield shove when the hero is right up close, the spear thrust a little farther out. */
 export function guard(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.guard, S = M.attacks.shove, P = M.attacks.spear;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.guard, S = M.attacks.shove, P = M.attacks.spear;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (S.reach ?? 0) && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'wind'); e.mv = 'shove'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && adx < (P.reach ?? 0) && Math.abs(dy) < (P.depth ?? 0)) { go(e, 'wind'); e.mv = 'spear'; e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }

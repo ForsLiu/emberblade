@@ -1,0 +1,15 @@
+// Which way an enemy faces, and whom it is after (BACKLOG 281, SPEC M10 4.): one function each, so that a rule about either has one place to go. Everything an enemy's `face` is
+// set by in a fight comes through turnTo; machines, spirits, the hero himself, people in a scene and how something stands when it is made set their own
+// (the list, and the check that nothing else does: tests/unit/face281.test.ts).
+import { W } from './state';
+import type { Hero, Mon } from './types';
+
+/** `look`: turns to see, empty-handed, walking or at the end of a recovery; `move`: takes its direction for a move; `hit`: a blow turned it round. */
+export type Why = 'look' | 'move' | 'hit';
+/** Turns `e` (whoever a blow turns round: the hero as well) to `dir`. All three just turn. */
+export function turnTo(e: Mon | Hero, dir: number, _why: Why): void { e.face = dir; }
+
+/** What there is to know of whom an enemy is after: where to walk and to aim, not whom a blow lands on (that is asked of the hero). */
+export type Aim = Pick<Hero, 'x' | 'y' | 'w'>;
+/** Whom `e` walks to and aims at: the hero. Asked only while there is one. */
+export const aimOf = (_e: Mon): Aim => W.hero!;

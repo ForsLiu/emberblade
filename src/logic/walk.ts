@@ -1,7 +1,7 @@
 // Movement and cooldown helpers shared by the monster and boss AIs.
-import { W } from './state';
 import { rnd } from './util';
 import { runDiff } from './difficulty';
+import { aimOf } from './face';
 import type { AttackData } from './data';
 import type { Mon } from './types';
 
@@ -10,7 +10,7 @@ import type { Mon } from './types';
  * monsters never back away (docs/PILLARS.md 怪物不逃跑, BACKLOG 18).
  */
 export function approach(e: Mon, gap: number, sp: number): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y;
   e.vx = Math.abs(dx) > gap + SLACK ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
 }
 

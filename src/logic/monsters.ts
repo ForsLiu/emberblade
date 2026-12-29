@@ -18,6 +18,7 @@ import { trackHp } from './rewind';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
+import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
 import { aiK, tickAilments } from './afflict';
 import { halted } from './ledger';
@@ -25,9 +26,9 @@ import { stands } from './still';
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.slime, sp = M.speed, A = M.attacks.bite;
+    const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.slime, sp = M.speed, A = M.attacks.bite;
     if (e.state === 'idle') {
-      e.face = dx >= 0 ? 1 : -1; e.vx *= 0.8; e.vy *= 0.8;
+      turnTo(e, dx >= 0 ? 1 : -1, 'look'); e.vx *= 0.8; e.vy *= 0.8;
       if (e.st > 0.3) {
         if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) go(e, 'wind');
         // a hop never carries it past the hero (BACKLOG 18)
@@ -43,19 +44,19 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else go(e, 'idle');
   },
   skeleton(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.skeleton, sp = M.speed, A = M.attacks.slash;
+    const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.skeleton, sp = M.speed, A = M.attacks.slash;
     if (e.state === 'idle' || e.state === 'walk') {
-      e.face = dx >= 0 ? 1 : -1;
+      turnTo(e, dx >= 0 ? 1 : -1, 'look');
       if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
       else { approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
     }
     else swingStates(e, A, 'slash');
   },
   imp(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed;
+    const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed;
     const T = M.attacks.throw, S = M.attacks.smash, close = adx < (S.reach ?? 0);
     // it keeps facing the same way through the slam: the blast circle shown from the wind-up start does not move
-    if (e.state !== 'smash') e.face = dx >= 0 ? 1 : -1;
+    if (e.state !== 'smash') turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.state === 'idle' || e.state === 'walk') {
       if (e.cd <= 0 && close && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
       else if (e.cd <= 0 && adx >= (T.minReach ?? 0) && adx < (T.reach ?? 0)) { go(e, 'throw'); e.vx = 0; e.vy = 0; }

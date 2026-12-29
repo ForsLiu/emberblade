@@ -13,6 +13,7 @@ import { go, hitTarget } from './combat';
 import { say, speakerOf } from './bubbles';
 import { shotLane } from './zones';
 import { bossOf, propRoom } from './rooms';
+import { aimOf, turnTo } from './face';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -57,7 +58,7 @@ export function lookAt(dt: number): number | null {
  * apart: as he faces), otherwise toward the hero (the 修炼场, a replay with her rescued, after she was let go this fight).
  */
 export function faceFor(e: Mon): number {
-  const t = bound()?.x ?? W.hero?.x;
+  const t = bound()?.x ?? (W.hero ? aimOf(e).x : undefined);
   if (t === undefined || Math.abs(t - e.x) < 1) return e.face;
   return t > e.x ? 1 : -1;
 }
@@ -77,7 +78,7 @@ export const inSafe = (s: [number, number], x: number): boolean => x >= s[0] && 
 
 /** First frame of a `safeBack` wind-up: he turns (`faceProp`) and the open strip is fixed from then on. */
 export function startExecute(e: Mon, A: BossAttack): void {
-  if (A.faceProp) e.face = faceFor(e);
+  if (A.faceProp) turnTo(e, faceFor(e), 'move');
   e.safe = safeSpan(e, A);
 }
 

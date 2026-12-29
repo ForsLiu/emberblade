@@ -24,6 +24,7 @@ import { isCopy, moveOf } from './shadowCopy';
 import { echoStep, firstOver, startEcho } from './echo';
 import { bentLeft, tideBegins, tideClock, tideDue, tidePast } from './tide';
 import { skillSpec } from './branch';
+import { aimOf, turnTo } from './face';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -70,8 +71,8 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   /** A charge along a line: aim at the hero through the wind-up (the aim line in render/warnings.ts follows `cdir`), then run. */
   dash: {
     wind(e, _A, w) {
-      const dx = W.hero!.x - e.x; e.vx = 0; e.vy = 0;
-      if (!e.echo && !e.ghost) { e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; } // with a 慢半拍 to come both keep the way it began
+      const dx = aimOf(e).x - e.x; e.vx = 0; e.vy = 0;
+      if (!e.echo && !e.ghost) { turnTo(e, dx >= 0 ? 1 : -1, 'move'); e.cdir = e.face; } // with a 慢半拍 to come both keep the way it began
       if (e.st > w) { go(e, 'act'); e.cx = chargeEnd(e, _A); sfx('roar'); }
     },
     act(e, A, dt) {
@@ -223,7 +224,7 @@ function pickMove(e: Mon): string | null {
   // 修炼场 反复放 (BACKLOG 55): that move every time, in reach or not, in rage or not
   const rep = e.foe?.repeat, busy = !!e.echo; // no other copied skill while the 慢半拍 is up (BACKLOG 165)
   if (rep) { const R = moveOf(e, rep); return R && EXEC[R.do] && !(busy && isCopy(e, rep)) ? rep : null; }
-  const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
+  const h = aimOf(e), adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
   // 倒转 only when there is something to wind back
   const can = [...Object.entries(bossOf(e).attacks), ...(busy ? [] : e.copies ?? []).map((k): [string, BossAttack] => [k, moveOf(e, k)!])].filter(([, A]) => EXEC[A.do] && !A.timed && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
   if (can.length < 2) return can[0]?.[0] ?? null;
@@ -233,7 +234,7 @@ function pickMove(e: Mon): string | null {
 }
 
 export function bossAI(e: Mon, dt: number): void {
-  const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
+  const h = aimOf(e), dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
   echoStep(e, dt); if (e.dead) return; // 慢半拍 (BACKLOG 165); 鲜血链接 can send its blow back and kill the boss
   tideClock(e, dt); // 夜潮 (BACKLOG 166)
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
@@ -242,7 +243,7 @@ export function bossAI(e: Mon, dt: number): void {
   switch (e.state) {
     case 'idle': case 'walk': {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
-      e.face = dx >= 0 ? 1 : -1;
+      turnTo(e, dx >= 0 ? 1 : -1, 'look');
       const k = tideDue(e) ?? (e.cd <= 0 ? pickMove(e) : null);
       if (k) { startMove(e, k); break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
@@ -253,7 +254,7 @@ export function bossAI(e: Mon, dt: number): void {
       e.vx *= 0.8; e.vy = 0; if (e.st <= e.rec) break;
       // 赛琳娜's 突刺 → 翼扫 (BACKLOG 118, `next`): straight into the next move, no cooldown, no reach check
       const nx = e.nextMv; e.nextMv = '';
-      if (nx && M.attacks[nx] && !e.foe?.repeat) { e.face = dx >= 0 ? 1 : -1; startMove(e, nx); break; }
+      if (nx && M.attacks[nx] && !e.foe?.repeat) { turnTo(e, dx >= 0 ? 1 : -1, 'move'); startMove(e, nx); break; }
       go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); break;
     }
     case 'form': formStep(e); break; // 维克多 changing into 夜罚者 (BACKLOG 111): super armor, no moves

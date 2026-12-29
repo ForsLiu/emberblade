@@ -18,6 +18,7 @@ import { classOf, fixCls } from './classes';
 import { heroLv, maxLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
+import { aimOf, turnTo } from './face';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
@@ -244,13 +245,13 @@ export function updatePost(e: Mon, dt: number): void {
   const dx = P.hx - e.x, dy = P.hy - e.y;
   if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
     const d = Math.hypot(dx, dy), v = Math.min(D.walk, d / Math.max(dt, 1e-6));
-    e.vx = (dx / d) * v; e.vy = (dy / d) * v; e.state = 'walk'; e.face = dx > 0 ? 1 : -1;
+    e.vx = (dx / d) * v; e.vy = (dy / d) * v; e.state = 'walk'; turnTo(e, dx > 0 ? 1 : -1, 'look');
     return;
   }
   e.vx = 0; e.vy = 0; e.x = P.hx; e.y = P.hy; e.state = 'idle';
   // 还手: with the hero near (in reach along the room and within the arm's depth), every `every` s from one wind-up to the next
-  if (P.hitBack && h && !h.dead && e.cd <= 0 && Math.abs(h.x - e.x) < D.hitBack.near && Math.abs(h.y - e.y) <= A.box![2]) {
-    e.face = h.x >= e.x ? 1 : -1; go(e, 'wind'); e.cd = D.hitBack.every;
+  if (P.hitBack && h && !h.dead && e.cd <= 0 && Math.abs(aimOf(e).x - e.x) < D.hitBack.near && Math.abs(aimOf(e).y - e.y) <= A.box![2]) {
+    turnTo(e, aimOf(e).x >= e.x ? 1 : -1, 'move'); go(e, 'wind'); e.cd = D.hitBack.every;
   }
 }
 

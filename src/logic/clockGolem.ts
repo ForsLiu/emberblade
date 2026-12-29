@@ -8,14 +8,15 @@ import { clamp, rnd } from './util';
 import { dust, shake } from './fx';
 import { go, meleeHits } from './combat';
 import { approach, cdOf } from './walk';
+import { aimOf, turnTo } from './face';
 import type { Mon } from './types';
 
 
 /** 失控发条兵: walks up, winds the drill (`wind`), drills (`drill`: a hit at `hitAt` and again every `every` s while it lasts), recovers. */
 export function clock(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.clock, A = M.attacks.drill;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.clock, A = M.attacks.drill;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'drill'); e.rec = 0; sfx('swing'); } }
@@ -40,10 +41,10 @@ export function drillHits(): number {
  * States: 'wind' (armored) → 'act' (armored: the slam's swing, or the throw's follow-through) → 'recover'.
  */
 export function golem(e: Mon): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.golem, S = M.attacks.slam, R = M.attacks.rock;
+  const h = aimOf(e), dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.golem, S = M.attacks.slam, R = M.attacks.rock;
   const A = e.mv === 'rock' ? R : S;
   if (e.state === 'idle' || e.state === 'walk') {
-    e.face = dx >= 0 ? 1 : -1;
+    turnTo(e, dx >= 0 ? 1 : -1, 'look');
     if (e.cd <= 0 && adx < (S.reach ?? 0) && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'wind'); e.mv = 'slam'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && adx >= (R.minReach ?? 0) && adx < (R.reach ?? 0)) { go(e, 'wind'); e.mv = 'rock'; e.vx = 0; e.vy = 0; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
@@ -69,7 +70,7 @@ export function slamCrack(e: Mon): { x0: number; x1: number } | null {
 
 /** The thrown rock: a bomb-like projectile (`rock`) landing near the hero exactly `delay` s later; its circle shows from release. */
 function throwRock(e: Mon): void {
-  const h = W.hero!, A = W.D.monsters.golem.attacks.rock, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = e.h * 0.9;
+  const h = aimOf(e), A = W.D.monsters.golem.attacks.rock, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = e.h * 0.9;
   const tx = clamp(h.x + rnd(-j[0], j[0]), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-j[1], j[1]), ROOM.top, ROOM.bot);
   W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 22, y: e.y, z: z0, vx: (tx - e.x - e.face * 22) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, rock: true });
   sfx('swing');
