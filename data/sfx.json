@@ -533,6 +533,18 @@
     ] },
     "chain": { "gap": 0.1, "parts": [
       {"noise": [0.045, 1500, 2100, 0.55], "filter": "bandpass", "q": 3, "at": 0}, {"noise": [0.045, 1900, 2600, 0.55], "filter": "bandpass", "q": 3, "at": 0.05}, {"noise": [0.045, 2400, 3200, 0.55], "filter": "bandpass", "q": 3, "at": 0.09}, {"noise": [0.045, 2900, 3900, 0.55], "filter": "bandpass", "q": 3, "at": 0.12}, {"noise": [0.045, 3400, 4500, 0.5], "filter": "bandpass", "q": 3, "at": 0.145}
+    ] },
+    "sand": { "gap": 0.1, "parts": [
+      {"noise": [0.22, 5200, 2600, 0.4], "filter": "bandpass", "q": 0.7, "at": 0}, {"noise": [0.12, 7000, 4200, 0.2], "filter": "highpass", "q": 0.7, "at": 0.05}
+    ] },
+    "trapSet": { "gap": 0.1, "parts": [
+      {"noise": [0.09, 700, 1100, 0.4], "filter": "bandpass", "q": 6, "at": 0}, {"noise": [0.09, 1000, 1700, 0.4], "filter": "bandpass", "q": 6, "at": 0.1}
+    ] },
+    "trapSnap": { "gap": 0.05, "parts": [
+      {"noise": [0.05, 3200, 1400, 0.7], "filter": "bandpass", "q": 1.5, "at": 0}, {"tone": [420, 180, 0.09, 0.3], "wave": "square", "at": 0}, {"tone": [1700, 1300, 0.14, 0.1], "wave": "triangle", "at": 0.01}
+    ] },
+    "bow": { "gap": 0.1, "parts": [
+      {"tone": [210, 92, 0.2, 0.34], "wave": "triangle", "at": 0}, {"noise": [0.1, 900, 2400, 0.22], "filter": "bandpass", "q": 1.2, "at": 0.01}
     ] }
   }
 }

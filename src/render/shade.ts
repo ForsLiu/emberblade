@@ -4,6 +4,7 @@ import { clamp } from '../logic/util';
 import { hookNow, slipped } from '../logic/shade';
 import type { Hero } from '../logic/types';
 import type { Pose } from './heroPose';
+import { trapPose } from './traps';
 import { ell, g, px } from './gfx';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
@@ -33,7 +34,7 @@ export function shadePose(h: Hero, p: Pose, t: number): boolean {
     else if (H.m && H.gone === null) {
       if (H.self) { p.lean = 11; p.arm = -0.05; p.legA = -7; p.legB = -12; p.liftA = 7; p.liftB = 9; p.far = [13, -24]; } else { const q = Math.floor(t * 24) % 2; p.lean = -7; p.crouch = 5; p.arm = q ? 0 : 0.9; p.far = q ? [4, -22] : [14, -25]; p.legA = 9; p.legB = -7; }
     } else { p.lean = H.m ? 2 : 8; p.crouch = 3; p.arm = 0; p.legA = 9; p.legB = -7; p.far = [-10, -23]; }
-  } else return false;
+  } else return trapPose(h, p, t);
   return true;
 }
 

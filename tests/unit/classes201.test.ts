@@ -40,7 +40,7 @@ afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 
 
 /** The 枪手's skills so far, in data order. */
 const WAND = ['gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'cycle', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'resonate', 'halt', 'portal', 'turnBack', 'drift', 'corridor'];
-/** The 刺客's (BACKLOG 282, 284). */ const KNIFE = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain'];
+/** The 刺客's (BACKLOG 282, 284, 285). */ const KNIFE = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'beartrap', 'sand', 'arrowRain'];
 const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'], LENT = ['vent', 'rally', 'ammo'], CH2 = ['gatling', 'mortar', 'starCannon', 'bees', 'ironGuard', 'overload', 'gunDance', 'twinRun', 'deadeye'], WOKE = ['exosuit', 'muster', 'twinChamber']; // (`WOKE`: a 觉醒技, BACKLOG 217; `LENT`: a master's, BACKLOG 207–209; `CH2`: a chapter two core's, by branch, BACKLOG 214–216)
 
 describe('the data says whose it is', () => {

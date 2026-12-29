@@ -2,9 +2,10 @@
 // the belt on the HUD, the smoke.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { diveOver, stuckIn, beltNow } from '../logic/knives';
+import { arrowsIn, diveOver, stuckIn, beltNow } from '../logic/knives';
 import { DIGITS } from './ailments';
 import { shadePose } from './shade';
+import { arrow, handsOff } from './traps';
 import { clouds, hiddenIn } from '../logic/smoke';
 import type { Hero, KnifeProj, Mon } from '../logic/types';
 import type { Pose } from './heroPose';
@@ -19,7 +20,7 @@ function dagger(): void { px(-2, -1, 4, 2, GRIP); px(-3, -1, 1, 2, BAND); px(2, 
 /** The one in the near hand, along +x from the shoulder (the caller turns it); 格挡: across the other. */
 export function drawDaggers(h: Hero | null): void {
   if (!h || h.state === 'guard') { for (const a of [0.8, -0.8]) { g.save(); g.translate(12, 0); g.rotate(a); g.translate(-3, 0); dagger(); g.restore(); } return; }
-  if (h.state === 'move' && (h.mkey === 'smoke' || (h.move?.knives && h.mt < h.move.knives[0].t))) return; // the hand is at the belt, in the sleeve
+  if (h.state === 'move' && (h.mkey === 'smoke' || handsOff(h) || (h.move?.knives && h.mt < h.move.knives[0].t))) return; // the hand is at the belt, in the sleeve
   g.save(); g.translate(10, 0); if (h.state === 'run' || h.mkey === 'atk2') g.rotate(Math.PI); dagger(); g.restore(); // (held the other way round)
 }
 /** The other one, in the far hand. */
@@ -60,9 +61,10 @@ export function drawKnife(p: KnifeProj, cam: number): void {
 const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6], [-0.7, 0.4, -0.8], [0.1, 0.84, 0.1]];
 /** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
-  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6;
+  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e);
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
+    if (shot[i]) { g.rotate(Math.PI / 2 - 0.5 * e.face); arrow(11); g.restore(); continue; } // 箭雨's (BACKLOG 285)
     px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, CLOTH); g.restore();
   }
   if (all > n) { // a small knife and how many

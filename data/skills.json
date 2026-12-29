@@ -669,5 +669,26 @@
     "name": "锁链钩", "abbr": "钩子", "desc": "甩出铁钩，把小怪拽到面前。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": [0.12, 0.34], "inv": null, "mp": 35, "cd": 8, "dur": 0.52, "cancel": 0.38,
     "hook": {"t": 0.12, "speed": 900, "range": 210, "depth": 14, "top": 66, "to": 26, "stand": 14, "drag": 0.14, "mult": 1.6, "knock": 10, "stun": 0.5, "stop": 0.07, "heavy": true}, "bot": {"from": 80, "to": 190, "line": 10}
+  },
+  "fang": {
+    "name": "蛇吻", "desc": "往前一窜，把带毒的匕首送进去。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0, 0.12, 320], "stopNear": 10,
+    "hits": [{"t": 0.12, "box": [0, 56, 14, 0, 66], "mult": 1.1, "knock": 20, "stun": 0.4, "stop": 0.05, "status": "poison"}], "bot": {"near": 70, "line": 10}
+  },
+  "beartrap": {
+    "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 25, "cd": 6, "dur": 0.4, "cancel": 0.26,
+    "trap": {"t": 0.14, "ahead": 24, "set": 0.2, "time": 25, "reach": 14, "hold": 1.5, "mult": 1.8, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+  },
+  "sand": {
+    "name": "撒沙", "desc": "一把沙子扬进眼睛里。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 25, "cd": 8, "dur": 0.36, "cancel": 0.22,
+    "hits": [{"t": 0.08, "box": [0, 90, 30, 0, 66], "mult": 0.6, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "blind"}], "bot": {"near": 70, "line": 24}
+  },
+  "arrowRain": {
+    "name": "箭雨", "desc": "朝天射一把箭，落在人最多的地方。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.56, "cancel": 0.4,
+    "rainOf": {"t": 0.14, "near": 40, "far": 260, "plain": 140, "wide": 160, "deep": 7, "n": 10, "time": 1.36, "fall": 0.16,
+      "hit": {"r": 26, "yScale": 0.5, "top": 60, "mult": 0.6, "knock": 10, "stun": 0.3, "stop": 0.02}}, "bot": {"crowd": 2}
   }
 }

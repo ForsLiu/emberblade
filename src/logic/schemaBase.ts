@@ -10,7 +10,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 /** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
 /** `pct` (BACKLOG 68, SPEC M3.5 4.): besides the direct damage, take that share of the target's current HP (百分比掉血). */
 /** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
-export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock']);
+export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
 export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** no more than its number (BACKLOG 258): it staggers and pushes nobody */ light: z.literal(true).optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
@@ -101,6 +101,11 @@ export const SlipSpec = z.object({ t: num.min(0), reach: num.positive(), depth: 
  * a small one is hauled to `to` px in front of him; whoever will not be hauled hauls him, to `stand` px off its edge.
  */
 export const HookSpec = z.object({ t: num.min(0), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), to: num.positive(), stand: num.min(0), drag: num.positive(), ...hitFields }).strict();
+/**
+ * 捕兽夹 (BACKLOG 285, logic/traps.ts): laid at `t` s `ahead` px in front, open `set` s later, there for `time` s. Whoever on the floor comes within `reach` px of its middle (an elite, a boss: half its
+ * own width) is struck; a small one is held `hold` s (`bind`, data/status.json: an elite less, a boss not).
+ */
+export const TrapSpec = z.object({ t: num.min(0), ahead: num.min(0), set: num.min(0), time: num.positive(), reach: num.positive(), hold: num.positive(), ...hitFields }).strict();
 /** 闪现 (BACKLOG 247): from `t` s, within `time` s, `dist` px the way held along the room and `deep` px across it (none held: the way faced); `at` s in, the `blast` goes off where the hero stood. In the air too. */
 export const BlinkSpec = z.object({ t: num.min(0), time: num.positive(), dist: num.positive(), deep: num.positive(), at: num.min(0), blast: BlastSpec }).strict();
 /** Where a throw may come down (logic/arcane.ts crowdSpot): `near` to `far` px in front, where the most enemies are; nobody there: `plain`. */
@@ -155,6 +160,9 @@ export const CloudSpec = z.object({ t: num.min(0), time: num.positive(), range: 
  */
 export const RainSpec = z.object({ ...spot, wide: num.positive(), deep: num.min(0), n: num.int().positive(), time: num.positive(), fall: num.positive(), r: num.positive(), yScale: num.positive(), hit: BlastSpec }).strict()
   .refine((s) => s.near + s.wide <= s.far && s.fall < s.time && s.r * 2 < s.wide && s.r === s.hit.r && s.yScale === s.hit.yScale, '火雨要 near + wide ≤ far，fall < time，r、yScale 和 hit 一样');
+/** 箭雨 (BACKLOG 285, logic/traps.ts): as 火雨, up at `t` s and `fall` s on their way down; each a `hit`, and stays in whom it strikes. */
+export const RainOfSpec = z.object({ ...spot, wide: num.positive(), deep: num.min(0), n: num.int().positive(), time: num.positive(), fall: num.positive(), hit: BlastSpec }).strict()
+  .refine((s) => s.near + s.wide <= s.far && s.fall < s.time && s.hit.r * 2 < s.wide, '箭雨要 near + wide ≤ far，fall < time');
 /**
  * 传送门 (BACKLOG 261, logic/portal.ts): at `t` s one door at the hero's feet, one `ahead` px in front (the wall nearer: against it; the two nearer than `least`: behind him), for `time` s; a door is `half` px
  * either side of its middle, `deep` px either side of its row, `top` px high. The hero goes through at most every `lock` s. What an enemy shoots in comes out as `back`: `range` px on, at `speed` px/s at least.
@@ -198,7 +206,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), knives: z.array(KnifeSpec).min(1).optional(), dive: DiveSpec.optional(), smoke: SmokeSpec.optional(), slip: SlipSpec.optional(), hook: HookSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), knives: z.array(KnifeSpec).min(1).optional(), dive: DiveSpec.optional(), smoke: SmokeSpec.optional(), trap: TrapSpec.optional(), rainOf: RainOfSpec.optional(), slip: SlipSpec.optional(), hook: HookSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */

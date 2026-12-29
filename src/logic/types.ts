@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AmmoId, AttackData, BlastSpec, BoltSpec, KnifeSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PortalSpec, BallSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BoltSpec, KnifeSpec, BossAttack, Box, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PitSpec, PortalSpec, BallSpec, RainOfSpec, RainSpec, WallSpec, DartsSpec, PropKind, SlitSpec, StarSpec, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { Out } from './portal';
 import type { FxTable } from './afflict';
@@ -214,7 +214,9 @@ export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; se
 export interface RainProj extends Arcane { k: 'rain'; R: RainSpec; n: number }
 /** What an enemy shot into a 传送门, out of the other door (BACKLOG 261, logic/portal.ts): the hero's now. */
 export interface BackProj { isProj: true; k: 'back'; x: number; y: number; z: number; x0: number; face: number; vx: number; look: 'orb' | 'shot'; B: PortalSpec['back']; cast: number; t: number; dead?: boolean }
-export type Proj = KnifeProj | BackProj | WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** 箭雨 (BACKLOG 285, logic/traps.ts): its middle; `from`: where he stood; `n` of them are down. */
+export interface ArrowsProj extends Arcane { k: 'arrows'; from: number; R: RainOfSpec; n: number; /** which of them struck somebody (the drawing) */ on: Set<number> }
+export type Proj = ArrowsProj | KnifeProj | BackProj | WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

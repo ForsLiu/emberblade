@@ -23,7 +23,7 @@ import { game, W, dbg, save, writeSave } from './logic/state';
 import { atkKey } from './logic/heroClass';
 import { roster } from './logic/roster';
 import { ROSTER_KEY } from './ui/persist';
-import { inp } from './logic/input'; import { setCrystal } from './logic/crystal'; import { stuckIn } from './logic/knives'; import { clouds } from './logic/smoke';
+import { inp } from './logic/input'; import { setCrystal } from './logic/crystal'; import { stuckIn } from './logic/knives'; import { trapsNow } from './logic/traps'; import { clouds } from './logic/smoke';
 import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
 import { statusOf } from './logic/status';
@@ -218,7 +218,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 77: the skill info shown now (key, branch, box in CSS px; k null when hidden), each desktop skill key's box, and skillInfo(). */
     get tip() { return { st: tipInfo.st, k: tipInfo.k, b: tipInfo.b, pas: tipInfo.pas, box: tipInfo.box && { ...tipInfo.box } }; }, /** BACKLOG 236: where each status is drawn, the ones on now. */ get hudStates() { return JSON.parse(JSON.stringify(hudInfo.states)); }, statusesOn, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
-    get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get nums() { return W.nums; }, get D() { return W.D; }, get dbg() { return dbg; },
+    get view() { return { ...view }; }, get hero() { return W.hero; }, /** 捕兽夹 (BACKLOG 285) */ get traps() { return trapsNow(); }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get nums() { return W.nums; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,

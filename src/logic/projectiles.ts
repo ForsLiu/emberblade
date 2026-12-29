@@ -12,7 +12,7 @@ import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import { strikeSpots, type Spot } from './choice';
 import { setFxOf } from './setMoves';
-import { aimOf } from './face';
+import { aimOf, throwAt } from './face';
 import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
 import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
@@ -29,6 +29,7 @@ import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
 import { updateKnife } from './knives';
+import { updateArrows } from './traps';
 import { updateBall, updateDart } from './element';
 import { doorOn, sendBack, updateBack } from './portal';
 import { driftShot } from './drift';
@@ -76,7 +77,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
 export function throwBomb(e: Mon, A: AttackData): void {
-  const h = aimOf(e), j = A.jitter ?? [0, 0];
+  const h = throwAt(e), j = A.jitter ?? [0, 0];
   lobTo(e, A, h.x + rnd(-j[0], j[0]), h.y + rnd(-j[1], j[1]), 20); sfx('swing');
 }
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
@@ -247,6 +248,7 @@ export function updateProjs(real: number): void {
     else if (p.k === 'dart') updateDart(p, dt);
     else if (p.k === 'wall') updateWall(p, dt);
     else if (p.k === 'rain') updateRain(p);
+    else if (p.k === 'arrows') updateArrows(p);
     else if (p.k === 'back') updateBack(p, dt);
     else if (p.k === 'grenade') updateGrenade(p);
     else if (p.k === 'mortar') updateMortar(p);

@@ -45,19 +45,19 @@ describe('the bots', () => {
     for (const k of ['atk1', 'atk3', 'sweep', 'dash', 'air', 'smoke', 'back']) { const m = runStats().moves[k]; expect(m?.uses ?? 0, k).toBeGreaterThan(1); if (k !== 'back') expect(m.dmg, k).toBeGreaterThan(0); }
   });
   /** The skills of BACKLOG 284 learned and on the bar. */
-  const learned = (): void => { save.cleared = 5; save.bar = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', ...Array(8).fill(null)] as typeof save.bar; };
-  const NEW = ['knifeFan', 'jabs', 'slipBehind', 'hookChain'];
-  it.each(['walk', 'fast'] as const)('%s: before a pack and before a boss it uses 甩刀, 乱刺, 影步, 锁链钩 (BACKLOG 284)', (style) => {
+  const learned = (): void => { save.cleared = 5; save.bar = ['sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'beartrap', 'sand', 'arrowRain', ...Array(4).fill(null)] as typeof save.bar; };
+  const NEW = ['knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'beartrap', 'sand', 'arrowRain' /* BACKLOG 285 */];
+  it.each(['walk', 'fast'] as const)('%s: before a pack and before a boss it uses all eight it learns (BACKLOG 284, 285)', (style) => {
     const uses: Record<string, number> = {}; let broke = 0;
     for (const boss of [false, true]) {
       fresh(6); learned(); for (const x of boss ? [560] : [430, 470, 700]) { const m = boss ? makeMon('boss', x, 222, 'hawk') : makeMon('skeleton', x, 230); Object.assign(m, { inv: 0, hp: 2e6, maxHp: 2e6 }); go(m, 'idle'); W.ents.push(m); if (boss) game.boss = m; }
       setBot(true, style); let last = 0; for (let i = 0; i < 60 * 40; i++) { if (!boss && i - last > 240) { last = i; for (const e of W.ents) e.x = Math.min(960, W.hero!.x + 150); } step(1); }
       const s = runStats(); for (const k of NEW) uses[k] = (uses[k] ?? 0) + (s.moves[k]?.uses ?? 0); broke += s.bossInterrupts;
     }
-    console.log(`[284] ${style}:`, uses, `interrupts ${broke}`); for (const k of NEW) expect(uses[k], k).toBeGreaterThan(1);
+    console.log(`[285] ${style}:`, uses, `interrupts ${broke}`); for (const k of NEW) expect(uses[k], k).toBeGreaterThan(1);
   });
   it('the sequence bot too, each with its row (BACKLOG 284)', () => {
     Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(20); setHeroSw({ learnAll: true }); setAttrs({ patk: 300 }); for (const e of posts()) e.remove = true; step(1); addPost({ size: 'mob', hp: null }); fixSeed(9);
-    startRun({ seq: ['atk', ...NEW], seconds: 25 }); step(60 * 27); for (const k of NEW) { const m = runStats().moves[k]; expect(m?.uses ?? 0, k).toBeGreaterThan(1); expect(m.dmg, k).toBeGreaterThan(0); }
+    startRun({ seq: ['atk', ...NEW], seconds: 40 }); step(60 * 42); for (const k of NEW) { const m = runStats().moves[k]; expect(m?.uses ?? 0, k).toBeGreaterThan(1); if (k !== 'arrowRain') expect(m.dmg, k).toBeGreaterThan(0); } // (箭雨 comes down 40 px off and farther: this bot stands closer)
   });
 });

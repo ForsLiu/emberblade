@@ -7,7 +7,7 @@ import type { Num, NumKind } from '../logic/types';
 import type { Ailment, Flaw } from '../logic/data';
 
 /** docs/ART.md 异常状态 colours: the icons and particles (render/ailments.ts) and the damage-over-time numbers. */
-export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a' };
+export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a', blind: '#c8b28a' };
 
 /**
  * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血);

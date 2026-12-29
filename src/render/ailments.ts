@@ -34,6 +34,7 @@ const ICONS: Record<Icon, string[]> = {
   poison: ['..##.', '..##.', '#....', '##.#.', '##...'],
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
   shock: ['#...#', '.#...', '.###.', '...#.', '#...#'], // 感电 (BACKLOG 252; 271: not 冰冻's snowflake; 272: nor a skewed cross): a jag of a spark, its four corners struck off it
+  blind: ['....#', '.###.', '#.#.#', '.###.', '#....'], // 致盲 (BACKLOG 285): an eye struck through
 };
 
 /** 3×5 digits for how many 飞刀 stick in somebody (BACKLOG 284) and for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
@@ -68,7 +69,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     g.globalAlpha = 0.55; px(sx - w / 2 + 4, sy - h + 5, 2, Math.max(4, h * 0.4), AIL_COL.freeze);
     g.globalAlpha = 1;
   }
-  if (fx.bind) {
+  if (fx.bind && fx.bind.src !== 'beartrap' /* (it has the trap on its foot, render/traps.ts) */) {
     // chains from the floor on both sides, wound round the legs
     const gy = sy + e.z - leapDip(e), legY = sy - Math.min(12, e.h * 0.3);
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
@@ -78,6 +79,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
   if (marked(e)) markArc(e, sx, sy, t);
+  if (fx.blind) sandy(e, sx, sy);
   if (fx.shock) bristle(e, sx, sy, t);
   motes(e, sx, sy, t);
   icons(e, sx, sy);
@@ -88,6 +90,13 @@ function markArc(e: Mon, sx: number, sy: number, t: number): void {
   const f = Math.floor(t * 8); if (f % 3) return;
   const x = sx + (hash(f, 3) - 0.5) * e.w, y = sy - e.h * (0.3 + 0.5 * hash(f, 5));
   for (let i = 0; i < 4; i++) px(x + i, y + (i % 2 ? 1 : 0) - (i > 1 ? 1 : 0), 1, 1, MARK_COL);
+}
+
+/** 致盲 (BACKLOG 285): a bar of sand across the eyes, grains running off it. */
+function sandy(e: Mon, sx: number, sy: number): void {
+  const low = e.state === 'down', w = Math.max(9, Math.min(22, Math.round(e.w * 0.62))), x = Math.round(sx + e.face * e.w * 0.08 - w / 2), y = Math.round(sy - (low ? 8 : e.h * 0.84));
+  px(x - 1, y - 1, w + 2, 6, ICON_EDGE); px(x, y, w, 4, AIL_COL.blind); px(x + 1, y, w - 3, 1, '#efe0bd'); for (let i = 1; i < w - 1; i += 3) px(x + i, y + 2 + (i % 2), 1, 1, '#8f7a52');
+  for (let i = 0; i < 3; i++) { const p = (game.atime * 1.3 + hash(i, 9)) % 1; px(x + hash(i, 4) * w, y + 5 + p * 10, 1, 1, AIL_COL.blind); }
 }
 
 /** 感电 (BACKLOG 252): hair and hems stand on end, twitching now and then; a flash of them each time it takes its share. */

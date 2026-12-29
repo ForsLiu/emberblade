@@ -1,7 +1,7 @@
 // Which way an enemy faces, and whom it is after (BACKLOG 281, SPEC M10 4.): one function each, so that a rule about either has one place to go. Everything an enemy's `face` is
 // set by in a fight comes through turnTo; machines, spirits, the hero himself, people in a scene and how something stands when it is made set their own
 // (the list, and the check that nothing else does: tests/unit/face281.test.ts).
-import { staysAs } from './back';
+import { blinded, staysAs } from './back';
 import { W } from './state';
 import type { Hero, Mon } from './types';
 
@@ -14,3 +14,5 @@ export function turnTo(e: Mon | Hero, dir: number, why: Why): void { if (e.kind 
 export type Aim = Pick<Hero, 'x' | 'y' | 'w'>;
 /** Whom `e` walks to and aims at: the hero. Asked only while there is one. */
 export const aimOf = (_e: Mon): Aim => W.hero!;
+/** Where `e` throws what it throws at a spot: where that one stands; blinded (BACKLOG 285), as far off the way it still faces. */
+export const throwAt = (e: Mon): Aim => { const h = aimOf(e); return blinded(e) && (h.x - e.x) * e.face < 0 ? { x: 2 * e.x - h.x, y: h.y, w: h.w } : h; };

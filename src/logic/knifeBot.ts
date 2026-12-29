@@ -10,9 +10,11 @@ import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
-import { behind } from './back';
+import { behind, blinded } from './back';
 import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
+import { trapsNow } from './traps';
+import { crowdSpot } from './arcane';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -39,6 +41,12 @@ export function knifePick(h: Hero): SkillKey | null {
   if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }
   if (ready(h, 'slipBehind') && slipTo(h)) return 'slipBehind';
   if (ready(h, 'hookChain') && far.length) return 'hookChain';
+  // BACKLOG 285: 蛇吻 into whoever is not poisoned yet, 撒沙 into the face of whoever is about to strike or of a pack, a trap in the way of whoever is coming, 箭雨 on a pack or a big one
+  const by = (k: string): Mon[] => all.filter((e) => Math.abs(e.y - h.y) <= at(k, 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at(k, 'near'));
+  if (ready(h, 'fang') && by('fang').some((e) => !e.fx?.poison)) return 'fang';
+  if (ready(h, 'sand')) { const on = by('sand').filter((e) => !blinded(e) && !behind(e, h)); if (on.length > 1 || on.some((e) => tierOf(e) !== 'mob')) return 'sand'; }
+  if (ready(h, 'arrowRain')) { const R = S.arrowRain.rainOf!, w = R.wide / 2, z = crowdSpot(h, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w, R.deep + R.hit.r * R.hit.yScale); if (z.n >= at('arrowRain', 'crowd') || z.big) return 'arrowRain'; }
+  if (ready(h, 'beartrap')) { const x = h.x + h.face * S.beartrap.trap!.ahead; if (all.some((e) => fits(h, 'beartrap', e) && e.z <= 0) && !trapsNow().some((q) => !q.bit && Math.abs(q.x - x) < at('beartrap', 'apart') && Math.abs(q.y - h.y) < 14)) return 'beartrap'; }
   // (what stands in him full of 飞刀 is for 拧刀)
   return ready(h, 'sweep') && all.some((e) => sweeps(h, e) && !stuckIn(e)) ? 'sweep' : null;
 }
@@ -54,7 +62,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (d <= B.stand) return false;
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
-  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
+  const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
   if (b.left && !(open && stuckIn(t) > 2)) {
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { if (h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
