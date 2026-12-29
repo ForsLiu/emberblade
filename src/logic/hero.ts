@@ -31,7 +31,7 @@ import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
 import { closeSwap, openSwap, panelAgain, swapOpen } from './swap';
 import { trainCast, trialFree } from './train';
-import { backStep, lookBack, strikeWay } from './back';
+import { backStep, heldPast, lookBack, strikesBack, strikeWay } from './back';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
 import { backPress, chargeBreaks, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
@@ -109,7 +109,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) { twoShot(e); lookBack(e); } e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow()) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) && knifeKey(h, 'atk3') === 'atk3' ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow() && !strikesBack(h)) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) && knifeKey(h, 'atk3') === 'atk3' ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
 const swish = (n: 'swing' | 'heavy'): void => { if (traits().swish) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
@@ -209,7 +209,7 @@ function runMove(e: Hero, dt: number): void {
 /** A move that walks (旋刃, 流光连斩: data `move`, logic/wheel.ts walkVx) goes and turns the way held (unless `lockFace`); any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
   if (d.runs) { if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; e.vx = e.face * d.move!; e.vy = inp.ay * d.move! * 0.7; } // 双枪连射 (BACKLOG 216)
-  else if (d.move) { e.vx = walkVx(e, d, inp.ax || (d.backSpeed === 0 ? e.face : 0) /* 乱刺 (BACKLOG 284) presses on by itself, held back it stands */); e.vy = d.hover ? 0 : inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
+  else if (d.move) { e.vx = walkVx(e, d, d.backSpeed === 0 && (!inp.ax || inp.ax === heldPast()) ? e.face : inp.ax); /* 乱刺 (BACKLOG 284) presses on by itself, held back it stands */ e.vy = d.hover ? 0 : inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
   else if (d.moveY) e.vy = inSpan([d.multi!.from, d.multi!.to], e.mt) ? inp.ay * d.moveY : 0; // 扫光 (BACKLOG 249)
   else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; if (inp.ax && (e.mkey === 'reload' || mage())) e.face = inp.ax > 0 ? 1 : -1; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;

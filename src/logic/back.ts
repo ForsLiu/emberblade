@@ -53,9 +53,13 @@ export function atItsBack(h: Hero, e: Mon): void {
 let owed: { m: Mon; ax: number; at: number } | null = null;
 /** The way his next 普攻 goes: back at them, else the way held (0: none). */
 export function strikeWay(h: Hero): number {
-  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || h.state === 'run' || !turn())) owed = null;
+  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || !turn())) owed = null;
   return owed && Math.abs(owed.m.x - h.x) > 1 ? Math.sign(owed.m.x - h.x) : inp.ax ? (inp.ax > 0 ? 1 : -1) : 0;
 }
+/** His next blow goes back at whom he went past: not a 突袭 on the way he runs (BACKLOG 284). */
+export const strikesBack = (h: Hero): boolean => { strikeWay(h); return !!owed; };
+/** The way held since he went past them, which is no wish to go that way (乱刺, BACKLOG 284); 0: none. */
+export const heldPast = (): number => owed?.ax ?? 0;
 /** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
 export function lookBack(h: Hero): void {
   if (!turn() || h.mkey === 'hookChain') { owed = null; return; } // (his eyes are on whom he has hooked)
