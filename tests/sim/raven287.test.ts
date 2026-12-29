@@ -27,7 +27,7 @@ function fight(style: 'walk' | 'fast', boss: boolean, seed: number): ReturnType<
 describe('影舞者 played by the bots', () => {
   it.each(['walk', 'fast'] as const)('%s: there and back, a good part of the blows from behind', (style) => {
     const row: string[] = []; for (const boss of [false, true]) { const l = [5, 6].map((s) => fight(style, boss, s)), sum = (f: (s: (typeof l)[number]) => number): number => l.reduce((a, s) => a + f(s), 0), hits = sum((s) => s.direct.hits), back = sum((s) => s.branch.backHits), jumps = sum((s) => s.branch.jumps);
-      row.push(`${boss ? '老霍克' : '骷髅兵'}: jumps ${jumps}, behind ${back} / ${hits}, dmg ${(sum((s) => s.branch.backDmg) / sum((s) => s.dmgDealt)).toFixed(2)}`); expect(jumps, `${style} ${boss}`).toBeGreaterThan(boss ? (style === 'walk' ? -1 : 3) /* (walking he throws at a boss from afar and seldom goes in: BACKLOG 293) */ : 6); expect(back / hits, `${style} ${boss}`).toBeGreaterThan(boss ? 0.05 : 0.15); }
+      row.push(`${boss ? '老霍克' : '骷髅兵'}: jumps ${jumps}, behind ${back} / ${hits}, dmg ${(sum((s) => s.branch.backDmg) / sum((s) => s.dmgDealt)).toFixed(2)}`); if (!boss || style === 'fast') expect(jumps, `${style} ${boss}`).toBeGreaterThan(boss ? 3 : 6); /* (walking he throws at a boss from afar and seldom goes in: BACKLOG 293) */ expect(back / hits, `${style} ${boss}`).toBeGreaterThan(boss ? 0.05 : 0.15); }
     console.log(`[287] ${style}: ${row.join('; ')}`);
   });
   it('his sequence: his skills on the bar by 整理, each step\'s row, from the front and from behind about as often', () => {

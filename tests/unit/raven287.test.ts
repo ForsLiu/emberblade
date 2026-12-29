@@ -1,6 +1,6 @@
 // BACKLOG 287 (SPEC M10 9., 总表, docs/CLASS.md 影舞者): 背刺 from the hero, a 飞刀 and a shadow; 影印 left, gone back to, over a wall, in a doorway, with somebody on it, another room.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ROOM, STEP } from '../../src/logic/consts';
+import { DOOR_STOP, ROOM, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -12,7 +12,7 @@ import { fixSave } from '../../src/logic/gear';
 import { inp, press, type Action } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { atBackOf, backstab, behind, stares } from '../../src/logic/back';
-import { knivesLeave, stickIn, stuckIn } from '../../src/logic/knives';
+import { knivesLeave, pullOut, stickIn, stuckIn } from '../../src/logic/knives';
 import { imprintHud, imprintNow, leaping } from '../../src/logic/shade';
 import { runStats } from '../../src/logic/stats';
 import { setBranch } from '../../src/logic/branch';
@@ -52,7 +52,10 @@ describe('背刺', () => {
     const far = foe(140, 1); press('atk'); until(() => stuckIn(far) > 0); expect(runStats().branch.backHits).toBe(2); far.remove = true; until(free);
     const m = foe(30, -1), front = hit(m, h().x); expect(runStats().branch.backHits).toBe(2); expect(hit(m, m.x + 30)).toBeGreaterThan(front * 1.5); expect(runStats().branch.backHits).toBe(3);
   });
-  it('a dozen 飞刀 drawn out from behind are each one', () => { const m = foe(30, 1); m.stare = { left: 5, gap: 5, cast: null }; stickIn(m, 12); for (const k of ['atk1', 'atk2', 'atk3']) { press('atk'); until(() => h().mkey === k); until(() => h().state !== 'move' || h().mt >= h().move!.cancel); } expect(stuckIn(m)).toBe(0); expect(runStats().branch.backHits).toBeGreaterThanOrEqual(15); });
+  it.each([['skeleton', 1], ['golem', 1], ['skeleton', -1]] as const)('six 飞刀 drawn out of a %s facing %d: each as the blow that draws them, though that one turns it round', (kind, face) => {
+    for (const k of ['atk3', 'jabs']) { hall(); overrideRandom(() => 0.999); const m = foe(30, face, kind); stickIn(m, 6); const M = k === 'jabs' ? W.D.skills.jabs : W.D.moves.assassin.atk3, hit = M.hits![0]; Object.assign(h(), { state: 'move', mkey: k, cast: h().cast + 1 });
+      hitTarget(h(), m, hit, h().x); expect(m.face, k).toBe(-1); pullOut(h()); expect(stuckIn(m)).toBe(0); expect(runStats().branch.backHits, k).toBe(face > 0 ? 7 : 0); }
+  });
   it('not for other branches\' skills, a trap, a 史诗\'s blow, an 异常, a 刺客 of no branch or another class', () => {
     const m = foe(30, 1), epic = DEFAULT_DATA.equipment.find((q) => q.fx)!.name; for (const k of ['fang', 'sand', 'beartrap', 'arrowRain']) expect(backstab(m, k, h()), k).toBe(0); for (const k of ['atk3', 'pull', 'sweep', 'knifeFan', 'jabs', 'smoke', 'slipBehind', 'hookChain', 'imprint', 'air', 'dash']) expect(backstab(m, k, h()), k).toBe(UP);
     hit(m, h().x, epic); hit(m, h().x, 'atk1', { trap: true }); expect(runStats().branch.backHits).toBe(0);
@@ -87,8 +90,8 @@ describe('影印', () => {
     hall(); const o = foe(6); cast('imprint'); o.x = h().x - 10; until(free); expect(stares(o)).toBe(false);
   });
   it('the way held is kept: still 普攻 goes back at whom he passed', () => { leave(520); const m = foe(-90, 1); inp.ax = -1; keysOf(-1); cast('imprint'); until(() => h().x <= 401); press('atk'); until(() => h().mkey === 'atk1'); expect(h().face).toBe(Math.sign(m.x - h().x)); keysOf(0); });
-  it('beyond a wall of its own making, in a shut doorway, with somebody standing on it, at either end of the room: he comes down there', () => {
-    for (const x of [12, ROOM.w - 90, 400]) { hall(); h().x = x; leave(x > 480 ? 200 : 760); const at = imprintNow()!; const on = foe(0); Object.assign(on, { x: at.x, y: at.y }); cast('imprint'); until(() => runStats().branch.jumps === 1); expect([h().x, h().y]).toEqual([at.x, at.y]); expect(lost(on)).toBeGreaterThan(0); until(free); run(0.3); expect(h().x).toBeGreaterThan(0); expect(h().x).toBeLessThan(ROOM.w); expect(Number.isFinite(h().x)).toBe(true); }
+  it('at the wall, in a shut doorway, in the middle, somebody standing on each: he comes down there', () => {
+    for (const x of [14, DOOR_STOP, 400]) { hall(); h().x = x; leave(x > 480 ? 200 : 760); const at = imprintNow()!; const on = foe(0); Object.assign(on, { x: at.x, y: at.y }); cast('imprint'); until(() => runStats().branch.jumps === 1); expect([h().x, h().y]).toEqual([at.x, at.y]); expect(lost(on)).toBeGreaterThan(0); until(free); run(0.3); expect(h().x).toBeGreaterThan(0); expect(h().x).toBeLessThan(ROOM.w); expect(Number.isFinite(h().x)).toBe(true); }
   });
   it('a boss in between turns a little later, no more', () => { leave(560); const b = foe(-90, 1, 'boss', 'hawk'); cast('imprint'); until(() => h().x === 400); expect(b.stare!.left).toBeLessThanOrEqual(DEFAULT_DATA.moves.assassin.turn.boss); });
   it('another room, another branch, a fall: gone; none for whoever has not learned it', () => {

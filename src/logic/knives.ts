@@ -31,7 +31,7 @@ const RING = 0.045, RINGS = 8;
 
 /** One 飞刀 not on the belt: how long until it is back (`own`; one a skill threw is gone then), and whom it sticks in. */
 export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285) */ arrow?: true }
-const S = { out: [] as Out[], pull: [] as Mon[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
+const S = { out: [] as Out[], pull: [] as { m: Mon; back: number }[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
 
 /** The 刺客's moves; null for any other class. */
 export const knife = (): GameData['moves']['assassin'] | null => (save.cls === 'assassin' ? W.D.moves.assassin : null);
@@ -106,13 +106,13 @@ export function updateKnife(p: KnifeProj, dt: number): void {
 /** A skill leaves `n` more in `m` (甩刀, BACKLOG 284; combat.hitTarget; `arrow`: 箭雨, logic/traps.ts): none of the belt's, gone by themselves after as long. */
 export function stickIn(m: Mon, n: number, arrow = false): void { const A = knife(); if (!A || inert(m.kind)) return; for (let i = 0; i < n; i++) S.out.push({ left: A.belt.back, on: m, own: false, ...(arrow ? { arrow: true as const } : {}) }); S.landed.set(m, landedOn(m) + n); if (!arrow) sfx('stick'); }
 /** A blow that draws them out has landed on `m` (combat.hitTarget). */
-export function pullFrom(m: Mon): void { if (knife()) S.pull.push(m); }
+export function pullFrom(m: Mon, /** how much more, as a 背刺 */ back: number): void { if (knife()) S.pull.push({ m, back }); }
 /** What it struck is all counted: out of each of them, every 飞刀 once more, one number for all of them; and they are back on the belt. */
 export function pullOut(e: Hero): void {
   const A = knife(), on = S.pull; S.pull = []; if (!A || !on.length) return; let n = 0;
-  for (const m of on) {
+  for (const { m, back } of on) {
     const k = stuckIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
-    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0 }, e.x, PULL, e.cast); });
+    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0, fromBack: back }, e.x, PULL, e.cast); });
     for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
   }
   if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }
