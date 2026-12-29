@@ -1,6 +1,6 @@
 // 绕到背后 (BACKLOG 281b, SPEC M10 4., docs/CLASS.md 刺客·绕到背后): the 刺客's rules about which way an enemy faces. Going past one in a move made for it leaves it
 // staring a moment: it does not turn, a small one or an elite starts nothing either. logic/face.ts turnTo asks here before anything turns. No other class comes in here.
-import { save, sfx, W } from './state';
+import { game, save, sfx, W } from './state';
 import { inert } from './consts';
 import { tierOf } from './afflict';
 import { loses } from './smoke';
@@ -20,7 +20,7 @@ const going = (h: Hero): boolean => h.state === 'move' && !!h.mkey && ROUND.has(
 /** The side of each enemy the hero was last clearly on (1: to its right). */
 const sides = new WeakMap<Mon, number>();
 /** Where the hero stood about each as the move under way began, and whom it has gone past. */
-let began: { h: Hero | null; cast: number; at: Map<Mon, number>; past: Set<Mon> } = { h: null, cast: -1, at: new Map(), past: new Set() };
+let began: { h: Hero | null; cast: number; at: Map<Mon, number>; past: Set<Mon>; /** the way held as it began, NaN once let go */ ax: number } = { h: null, cast: -1, at: new Map(), past: new Set(), ax: 0 };
 /** -1 or 1, or 0: too close to say. */
 const sideOf = (T: Turn, e: Mon, x: number): number => (Math.abs(x - e.x) < T.near ? 0 : Math.sign(x - e.x));
 
@@ -31,7 +31,8 @@ const sideOf = (T: Turn, e: Mon, x: number): number => (Math.abs(x - e.x) < T.ne
 export function backStep(h: Hero): void {
   const T = turn(); if (!T) return;
   const round = h.state === 'move' && !!h.mkey && ROUND.has(h.mkey);
-  if (round && (began.h !== h || began.cast !== h.cast)) began = { h, cast: h.cast, at: new Map(W.ents.map((e) => [e, sides.get(e) ?? sideOf(T, e, h.x)])), past: new Set() };
+  if (round && (began.h !== h || began.cast !== h.cast)) began = { h, cast: h.cast, at: new Map(W.ents.map((e) => [e, sides.get(e) ?? sideOf(T, e, h.x)])), past: new Set(), ax: inp.ax };
+  if (round ? inp.ax !== began.ax : owed && inp.ax !== owed.ax) { began.ax = NaN; owed = null; }
   for (const e of W.ents) {
     const s = sideOf(T, e, h.x); if (!s) continue;
     const was = round ? began.at.get(e) : undefined; sides.set(e, s);
@@ -41,10 +42,18 @@ export function backStep(h: Hero): void {
     began.past.add(e); if (e.stare) continue; e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh');
   }
 }
+/** Come out of one with the way he set off still held, he has not turned: for a moment the first 普攻 goes at whom he went past all the same, as long as that way is not let go (playtest 282). */
+let owed: { m: Mon; ax: number; at: number } | null = null;
+/** The way his next 普攻 goes: back at them, else the way held (0: none). */
+export function strikeWay(h: Hero): number {
+  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || h.state === 'run' || !turn())) owed = null;
+  return owed && Math.abs(owed.m.x - h.x) > 1 ? Math.sign(owed.m.x - h.x) : inp.ax ? (inp.ax > 0 ? 1 : -1) : 0;
+}
 /** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
 export function lookBack(h: Hero): void {
-  if (!turn() || !h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast || inp.ax) return;
-  const m = [...began.past].filter((e) => !e.dead && !e.remove).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (m && Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x);
+  owed = null; if (!turn() || !h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) return;
+  const m = [...began.past].filter((e) => !e.dead && !e.remove).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!m) return;
+  if (inp.ax) { if (inp.ax === began.ax) owed = { m, ax: inp.ax, at: game.atime }; } else if (Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x);
 }
 /** One step of real time of `e`'s staring: it is counted from when the hero has his hands free after the move that went past. */
 export function stareTick(e: Mon, dt: number): void {

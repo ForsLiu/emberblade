@@ -27,7 +27,7 @@ test('d: 刺客, six thrown and drawn out again, rolled to its back, smoke, the 
   // rolled behind it: it stares, he has turned to it, 普攻 goes into its back
   await idle(page); await stand(page, 14); await page.keyboard.press('KeyC'); await shot(page, `h.state === 'idle' && E.ents.some((e) => e.kind === 'post' && e.stare)`, 'behind');
   const at = await page.evaluate(() => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); return [E.hero.x > p.x, E.hero.face, p.face]; }); expect(at).toEqual([true, -1, -1]);
-  await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'atk1' && h.mt > 0.06`, 'back'); await idle(page);
+  const dealt = (): Promise<number> => page.evaluate(() => window.__game.stats().dmgDealt), was = await dealt(); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'atk1' && h.mt > 0.06`, 'back'); expect(await dealt()).toBeGreaterThan(was); await idle(page);
   // the rest of what he does
   await stand(page, 40); await page.keyboard.press('Space'); await page.waitForTimeout(200); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'air' && h.move.dur > 0.27 && h.move.dur !== 0.4`, 'over'); await idle(page); expect(await page.evaluate(() => window.__game.hero.face)).toBe(-1);
   await stand(page, 150); await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(80); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'dash' && h.mt > 0.1`, 'dash'); await page.keyboard.up('ArrowRight'); await idle(page);

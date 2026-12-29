@@ -31,7 +31,7 @@ import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
 import { closeSwap, openSwap, panelAgain, swapOpen } from './swap';
 import { trainCast, trialFree } from './train';
-import { backStep, lookBack } from './back';
+import { backStep, lookBack, strikeWay } from './back';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
 import { backPress, chargeBreaks, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
@@ -95,9 +95,9 @@ import { stillMove, stillNow, stillTick } from './still';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
-  if (!d) return; if (e === W.hero) lookBack(e);
+  if (!d) return; const way = e === W.hero && key.startsWith('atk') ? strikeWay(e) : 0; if (e === W.hero) lookBack(e); // (刺客: back at whom he has rolled past, BACKLOG 282)
   if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, setMove(key, d))), rangeK(key)); // the sets' changes to the skill's own move (BACKLOG 131) // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
-  if (e === W.hero && key !== 'back' && !d.lob && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
+  if (e === W.hero && key !== 'back' && !d.lob && inp.ax) e.face = way || (inp.ax > 0 ? 1 : -1); // 前滚翻 turns too: it rolls the way held
   const ft = (d as DrawMove).faceTo; if (e === W.hero && ft) e.face = ft; // 剑术院 5 件's cut back turns round (BACKLOG 137)
   // movement speed makes walking and running faster (docs/GROWTH.md), not the slide a move starts with: the speed carried
   // in from a walk is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
@@ -222,7 +222,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   if (stagMove(e, t, mdt)) { if (e.backCd <= 0) evade(e, 'back'); else { inp.buf = null; endMove(e); } return; } // 星灵 (BACKLOG 264): 后跳, off it
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); weatherMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); chordMove(e, d, t); haltMove(e, d, t); portalMove(e, d, t); turnMove(e, d, t); driftMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250, 261)
-  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); if (e.move !== d) return; // 刺客 (BACKLOG 282)
+  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit

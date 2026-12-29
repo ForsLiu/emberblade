@@ -15,12 +15,13 @@ import { clouds, hiddenIn, loses } from '../../src/logic/smoke';
 import { moveName, runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { numLookOf } from '../../src/render/numLook';
+/** render/whiteHit.ts: a flash longer than this is drawn white (that file needs a page). */ const WHITE = 0.06;
 import { jolt } from '../../src/render/twitch';
 import { setBot } from '../../src/logic/bot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Hero, Mon } from '../../src/logic/types';
 
-const A = DEFAULT_DATA.moves.assassin, N = A.belt.n;
+const A = DEFAULT_DATA.moves.assassin, T = A.turn, N = A.belt.n;
 const steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
 const run = (s: number): void => steps(Math.round(s / STEP));
 const until = (f: () => boolean, s = 3): void => { let n = 0; while (!f()) { if (n++ > s / STEP) throw new Error('never came'); tick(STEP); } };
@@ -67,6 +68,10 @@ describe('插着、拔出来、自己回来', () => {
     const m = foe('skeleton', 120), b = foe('skeleton', 160); go(m, 'wind'); m.face = -1; const x = m.x; press('atk'); until(() => stuckIn(m) > 0); expect([m.state, m.hp < 1e7, b.hp, Math.abs(m.x - x) <= DEFAULT_DATA.moves.mage.nudge.mob]).toEqual(['wind', true, 1e7, true]);
     const boss = foe('boss', 130, 'hawk'); boss.x = m.x - 20; go(boss, 'idle'); press('atk'); until(() => stuckIn(boss) > 0); expect(boss.state).not.toBe('flinch'); expect(landedOn(boss)).toBe(1);
   });
+  it('each shows white on a small one, 拧刀 too with some of them in it; a boss only for a blink, his weak spot is not covered', () => {
+    const m = still('skeleton', 150); press('atk'); until(() => stuckIn(m) > 0); expect(m.flash).toBeGreaterThan(WHITE); until(free); m.x = h().x + 30; chain(2); press('atk'); until(() => !stuckIn(m)); expect(m.flash).toBeGreaterThan(WHITE);
+    hall(); const b = foe('boss', 130, 'hawk'); press('atk'); until(() => stuckIn(b) > 0); expect(b.flash).toBeLessThanOrEqual(0.05);
+  });
   it('one in the air is kept up by it', () => { const m = still('skeleton', 70); go(m, 'air'); m.z = 38; m.vz = 0; press('atk'); until(() => stuckIn(m) > 0); expect(m.vz).toBeGreaterThan(0); });
   it('拧刀 draws all of them out, each once more, one number for all; they are on the belt again', () => {
     setAttrs({ patk: 1000 }); const m = still('skeleton', 150); chain(3); expect([stuckIn(m), beltNow()!.left]).toEqual([4, N - 4]); m.x = h().x + 30; W.nums.length = 0; const was = runStats().moves; expect(was.pull).toBeUndefined();
@@ -102,6 +107,10 @@ describe('绕到背后, by real presses', () => {
     expect(blows(m, 3)).toEqual([true, true, true]); run(0.7); expect(stares(m)).toBe(false); expect(m.face).toBe(h().x > m.x ? 1 : -1);
   });
   it('a way held as he comes out is the way he faces', () => { foe('skeleton'); steps(2); inp.pad = { x: 1, y: 0, run: false }; press('roll'); steps(1); until(() => h().mkey !== 'roll'); expect(h().face).toBe(1); });
+  it('the way held all through and still as he strikes: at it all the same, once and only for a moment; let go and pressed again, the way pressed', () => {
+    const go2 = (wait: number, again = false): number => { hall(); foe('skeleton'); steps(2); inp.pad = { x: 1, y: 0, run: false }; steps(1); h().x -= 4; press('roll'); steps(1); until(() => h().mkey !== 'roll'); if (again) { inp.pad = null; steps(1); inp.pad = { x: 1, y: 0, run: false }; } run(wait); const c = h().cast; press('atk'); until(() => h().cast > c); const f = h().face; inp.pad = null; return f; };
+    expect([go2(0.03), go2(0.2), go2(T.owe + 0.1), go2(0.03, true)]).toEqual([-1, -1, 1, 1]);
+  });
   it('突袭: through it, to its back', () => {
     const m = foe('skeleton', 40); inp.pad = { x: 1, y: 0, run: true }; until(() => h().state === 'run'); m.x = h().x + 34; press('atk'); steps(1); inp.pad = null; expect(h().mkey).toBe('dash'); until(free);
     expect(h().x).toBeGreaterThan(m.x + 4); expect([m.hp < 1e7, m.face, h().face, behind(m, h()), stares(m)]).toEqual([true, -1, -1, true, true]);
@@ -124,7 +133,7 @@ describe('打首领看得出打中 (docs/ART.md 首领受击的反馈)', () => {
 
 describe('扫腿', () => {
   it('whoever is about him, before and behind, goes up; it breaks off a boss\'s wind-up', () => {
-    const l = [still('skeleton', 30), still('skeleton', -30)], out = still('skeleton', 70); press('sweep'); until(() => l.every((m) => m.state === 'air')); expect(out.hp).toBe(1e7);
+    const l = [still('skeleton', 30), still('skeleton', -30)], out = still('skeleton', 70); press('sweep'); until(() => l.every((m) => m.state === 'air')); expect(out.hp).toBe(1e7); until(() => h().mt >= h().move!.cancel); const hp = l[0].hp, c = h().cast; press('atk'); until(() => h().cast > c); expect(h().move!.name).toBe('快刺'); until(() => l[0].hp < hp, 0.4); // the 匕首 reach them up there
     hall(); const b = foe('boss', 40, 'hawk'); go(b, 'wind'); b.mv = 'sweep'; press('sweep'); until(() => b.state === 'interrupted', 1);
   });
 });

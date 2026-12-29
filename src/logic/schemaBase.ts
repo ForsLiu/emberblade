@@ -228,7 +228,7 @@ export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tupl
  * BACKLOG 282, SPEC M10 5.: with anybody in the box `near` 普攻 is the 匕首 (atk1–3), else the 飞刀 (far1–3), walking on at `moveAtk` of a walk; the third waits `keep` s after two; none left on the `belt`
  * (`n`, each back `back` s after it was thrown): 快刺 with the lunge `empty`. `pull`: what each 飞刀 does as it is drawn out of somebody. `bot`: logic/knifeBot.ts.
  */
-export const KnifeMoves = z.object({ turn: z.object({ mob: num.positive(), elite: num.positive(), boss: num.positive(), gap: num.positive(), row: num.positive(), near: num.positive() }).strict(),
+export const KnifeMoves = z.object({ turn: z.object({ mob: num.positive(), elite: num.positive(), boss: num.positive(), gap: num.positive(), row: num.positive(), near: num.positive(), /** the way held all through, that long after it 普攻 still goes back at whom he went past, s */ owe: num.min(0) }).strict(),
   moveAtk: prob, keep: num.min(0), near: Box, empty: z.tuple([num, num, num.positive()]), belt: z.object({ n: num.int().positive(), back: num.positive() }).strict(),
   bot: z.object({ /** nearer than that it goes in with the 匕首; as far as it throws; that near his row */ stand: num.positive(), far: num.positive(), line: num.positive(), /** running, it goes for 突袭 from there */ dash: num.positive(),
     /** how often it rolls through a boss's blow, how long before it lands, from when on it stands ready for it, s; that much room behind him */ roll: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), /** 烟雾弹: under that share of its HP with so many small ones so near */ hurt: prob, crowd: num.positive(), near: num.positive() }).strict(),

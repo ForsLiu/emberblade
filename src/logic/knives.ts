@@ -2,7 +2,7 @@
 // that stick in the ones it strikes, each once more. Not drawn out it is back on the belt by itself, a while after it was thrown. And 坠刺: down onto somebody and over to their other side.
 // The state machine is logic/hero.ts, which asks here; numbers are `moves.assassin`. Any other class: nothing.
 import { save, sfx, W } from './state';
-import { inp } from './input';
+import { strikeWay } from './back';
 import { inert, ROOM } from './consts';
 import { rnd } from './util';
 import { burst, dbgPush, dust, shake } from './fx';
@@ -59,7 +59,7 @@ export function knifeTick(dt: number): void {
 
 /** Somebody he can strike is in his face, the way he is about to turn. */
 function close(h: Hero, A: GameData['moves']['assassin']): boolean {
-  const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
+  const at = { x: h.x, y: h.y, z: h.z, face: strikeWay(h) || h.face };
   return W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, A.near, m));
 }
 type Atk = 'atk1' | 'atk2' | 'atk3';
@@ -106,7 +106,7 @@ export function pullOut(e: Hero): void {
   const A = knife(), on = S.pull; S.pull = []; if (!A || !on.length) return; let n = 0;
   for (const m of on) {
     const k = stuckIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
-    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0, flash: 0.05 }, e.x, PULL, e.cast); });
+    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0 }, e.x, PULL, e.cast); });
     for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
   }
   if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }
