@@ -61,6 +61,7 @@ describe('时差 on the same enemy', () => {
     m.x = 700; wait(F.reset + 0.1); m.x = 330; lay(); wait(1); expect(aiK(m)).toBe(D.foe);
   });
   it('the circle gone, the time out of it runs on', () => { const m = foe(330); lay(); wait(D.time + 0.1); expect(driftNow()).toBeNull(); lay(); expect(aiK(m)).toBeGreaterThan(D.foe); wait(D.time + 0.1); wait(F.reset); lay(); expect(aiK(m)).toBe(D.foe); });
+  it('his cooldowns run `cd` times as fast in it, its own `own` times: no circle straight after another', () => { lay(); Object.assign(h().cds, { drift: 10, gust: 10 }); for (let i = 0; i < 60; i++) tick(STEP); expect(h().cds.drift).toBeCloseTo(10 - D.own, 1); expect(h().cds.gust).toBeCloseTo(10 - D.cd, 1); expect(D.own * D.time).toBeLessThan(S.drift.cd); });
   it('what it does for him stays: cooldowns, casting, his 旧我', () => { foe(330); const slow = heroSpeeds('gust').cspd; lay(); wait(D.time - 0.1); expect(driftOn()).toMatchObject({ cd: D.cd, cast: D.cast, past: D.past, shot: D.shot }); expect(heroSpeeds('gust').cspd - slow).toBeCloseTo(D.cast); });
 });
 
