@@ -32,7 +32,7 @@ function homing(cam: number, h: Hero): void {
 }
 /** Where he has been round it: a ring of ash along the floor as far as he has come, and the figures of him left there. */
 function round(h: Hero, cam: number): void {
-  const R = roundNow(h); if (!R) return; const x = R.x - cam, side = Math.sign(h.x - R.x) || 1, N = 56, turn = R.u * Math.PI * 2, o = roundGhosts(), from = Math.sign((o[0]?.x ?? h.x) - R.x) || side;
+  const R = roundNow(h); if (!R) return; const x = R.x - cam, N = 56, turn = R.u * Math.PI * 2, from = R.side;
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (a > turn) break; const j = (i * 0.618) % 1, k = 0.92 + 0.22 * j; g.globalAlpha = 0.95 - 0.5 * (turn - a) / (Math.PI * 2); px(x + from * Math.cos(a) * R.rx * k - 1, R.y + Math.sin(a) * (R.ry + 3) * k - 1 - (i * 7) % 4, i % 3 ? 3 : 2, 2, ASH[i % 3]); }
   g.globalAlpha = 1;
 }

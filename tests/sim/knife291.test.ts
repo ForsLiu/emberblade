@@ -10,13 +10,14 @@ import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { startChoice } from '../../src/logic/choice';
 import { setBranch } from '../../src/logic/branch';
 import { behind, stares } from '../../src/logic/back';
 import { setSpec, setsNow, skillCd } from '../../src/logic/sets';
 import { pillarNow } from '../../src/logic/setForms';
 import { pulledNow, setFxOf } from '../../src/logic/setMoves';
 import { callPick, homingNow, plantedNow, roundNow } from '../../src/logic/knifeSets';
-import { ballsNow, clouds, smokeCrit } from '../../src/logic/smoke';
+import { ballsNow, clouds, loses, smokeCrit } from '../../src/logic/smoke';
 import { beltNow, stickIn, stuckIn } from '../../src/logic/knives';
 import { gearSkillLines, setEffect } from '../../src/logic/gearInfo';
 import { knifePick } from '../../src/logic/knifeBot';
@@ -97,13 +98,17 @@ describe('巡夜者 5 件: 甩刀 comes back', () => {
     expect(runStats().branch.backHits).toBeGreaterThan(n);
   });
   it('another room: they are left behind', () => { fresh('nightwatch', 5); cast('knifeFan'); until(() => plantedNow().length > 0); endDojo(); game.dungeon = 0; enterRoom(0); expect(plantedNow()).toHaveLength(0); expect(homingNow()).toHaveLength(0); });
+  it('they choose no ending for him (DECISIONS: what a set adds is no last blow)', () => {
+    const pick = (own: boolean): boolean => { fresh('nightwatch', 5); if (own) { cast('knifeFan'); until(() => plantedNow().length > 0); until(free); } const b = mon(300, 0, 'boss'); startChoice(b); const r = game.choice!; Object.assign(r, { phase: 'lit', t: 9, cast: h().cast }); for (const q of r.spots) { q.x = h().x + (q.id === 'star' ? 120 : 480); q.y = h().y; } h().cds.knifeFan = 0; press('knifeFan'); let done = false; for (let k = 0; k < 60; k++) { tick(STEP); done ||= !!game.choice?.end; } game.choice = null; return done; };
+    expect(pick(true)).toBe(false); expect(pick(false)).toBe(true); // (thrown anew it does: the test can tell)
+  });
   it('the bots call them as soon as it pays', () => {
     fresh('nightwatch', 5); cast('knifeFan'); until(() => plantedNow().length > 0); until(free); expect(callPick(h())).toBeNull(); mon(100); expect(callPick(h())).toBe('knifeFan');
   });
 });
 
 describe('灰烬 5 件: once round, stabbing', () => {
-  function roundOf(m: Mon): { back: number; n: number; mt: number[] } { const xs: number[] = []; let back = 0, n = 0; cast('jabs'); while (h().mkey === 'jabs' && !setFxOf(h().move)) { tick(STEP); if (roundNow(h())) { n++; xs.push(h().x - m.x); if (behind(m, h())) back++; } } return { back, n, mt: xs }; }
+  function roundOf(m: Mon): { back: number; n: number; mt: number[] } { const xs: number[] = []; let back = 0, n = 0; cast('jabs'); while (h().mkey === 'jabs' && !setFxOf(h().move)) { tick(STEP); if (roundNow(h())) { n++; expect(roundNow(h())!.side).toBe(-1); xs.push(h().x - m.x); if (behind(m, h())) back++; } } return { back, n, mt: xs }; }
   it('from in front to its back and round to the front, half of it at its back; it stares; every stab lands', () => {
     fresh('ash', 5); const m = mon(44); const r = roundOf(m); expect(Math.min(...r.mt)).toBeLessThan(-20); expect(Math.max(...r.mt)).toBeGreaterThan(20); expect(r.back / r.n).toBeGreaterThan(0.35); expect(stares(m)).toBe(true);
     expect(hits('jabs')).toBe(10); expect(setFxOf(h().move)?.kind).toBe('finish'); expect(Math.sign(m.x - h().x)).toBe(h().face); until(free); expect(hits('jabs')).toBe(11);
@@ -138,6 +143,9 @@ describe('黄铜 5 件: three rolled out', () => {
   it('one sure crit for the three, one layer of a 毒牙’s fog at a time', () => {
     fresh('brass', 5); const m = mon(40); cast('smoke'); until(() => clouds().length === 1); until(smokeCrit, 0.2); hitTarget(h(), m, { mult: 1 }, h().x, 'atk1', h().cast); run(0.6); expect(clouds()).toHaveLength(3); expect(smokeCrit()).toBe(false);
     const layers = (n: number): number => { fresh('brass', n, 'assassin', 'venom'); const e = mon(40); cast('smoke'); run(2.4); return e.coat?.on.reduce((v, o) => v + o.k, 0) ?? 0; }; expect(layers(4)).toBeGreaterThan(0); expect(layers(5)).toBeLessThanOrEqual(layers(4) + 1);
+  });
+  it('they lose him as long as in one: the later two do not give him away (review)', () => {
+    const lost = (n: number): number => { fresh('brass', n); const m = mon(60); let s = 0; cast('smoke'); for (let i = 0; i < 4 / STEP; i++) { tick(STEP); if (loses(m)) s += STEP; } return s; }; const one = lost(4); expect(one).toBeGreaterThan(1.5); expect(lost(5)).toBeGreaterThan(one - 0.1);
   });
   it('the bots throw it for the blows, not only when hurt', () => { fresh('brass', 5); mon(120); expect(knifePick(h())).toBe('smoke'); fresh('brass', 4); mon(120); expect(knifePick(h())).not.toBe('smoke'); });
 });

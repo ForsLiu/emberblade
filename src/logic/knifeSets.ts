@@ -86,7 +86,7 @@ export function knifeSetsTick(dt: number): void {
   for (const q of F.home) {
     q.t += dt; if (q.t <= 0) continue; const u = Math.min(1, q.t / P.fly), p = homeAt(q, h, u), lo = Math.min(q.x, p.x), hi = Math.max(q.x, p.x), y0 = Math.min(q.y, p.y) - P.depth, y1 = Math.max(q.y, p.y) + P.depth, from = q.x0; q.x = p.x; q.y = p.y; dbgPush(lo, hi, p.y, P.depth, 0, P.top, 0, 0.04);
     for (const m of W.ents) if (m !== q.m && !F.hit.has(m) && there(m) && m.z < P.top && m.x + m.w / 2 >= lo && m.x - m.w / 2 <= hi && m.y > y0 && m.y < y1 && hitTarget(h, m, P.hit, from, F.k, F.cast)) { F.hit.add(m); burst(m.x, m.y, m.z + m.h * 0.5, 4, STAR, 90, 0.2, 2); }
-    if (game.choice) strikeSpots((s) => s.x + s.w / 2 >= lo && s.x - s.w / 2 <= hi && s.y > y0 && s.y < y1 && s.z <= P.top, { cast: F.cast, key: F.k });
+    if (game.choice) strikeSpots((s) => s.x + s.w / 2 >= lo && s.x - s.w / 2 <= hi && s.y > y0 && s.y < y1 && s.z <= P.top, { cast: F.cast, key: F.k, own: false }); // (no last blow of his: DECISIONS 巡夜者的踏地)
     if (u >= 1) got++;
   }
   if (got) { F.home = F.home.filter((q) => q.t < P.fly); burst(h.x, h.y, h.z + HAND, 2, IRON, 40, 0.15, 1); sfx('stick'); }
@@ -105,7 +105,7 @@ const O = { cast: -1, m: null as Mon | null, on: false, x: 0, y: 0, w: 0, side: 
 const ghosts: { x: number; y: number; face: number; at: number }[] = [];
 export const roundGhosts = (): readonly { x: number; y: number; face: number; at: number }[] => ghosts;
 /** Whom he goes round now and how far round he is (0 to 1); null: nobody. */
-export const roundNow = (h: Hero): { x: number; y: number; rx: number; ry: number; u: number } | null => { const d = h.move as KnifeMove | null; return h.state === 'move' && d?.round && O.on && O.cast === h.cast ? { x: O.x, y: O.y, ...ringOf(d), u: turned(d, h.mt) } : null; };
+export const roundNow = (h: Hero): { x: number; y: number; rx: number; ry: number; u: number; side: number } | null => { const d = h.move as KnifeMove | null; return h.state === 'move' && d?.round && O.on && O.cast === h.cast ? { x: O.x, y: O.y, ...ringOf(d), u: turned(d, h.mt), side: O.side } : null; };
 const ringOf = (d: KnifeMove): { rx: number; ry: number } => { const rx = O.w / 2 + d.round!.off; return { rx, ry: Math.min(rx * d.round!.yScale, d.multi!.box[2] * 0.75) }; }; // (never out of his own reach)
 const turned = (d: KnifeMove, t: number): number => clamp((t - d.multi!.from) / (d.multi!.to - d.multi!.from), 0, 1);
 /** Each step of a move with `round`: right up to the nearest in front, then once round it, his face to it all the way. */

@@ -134,7 +134,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const mark = fromHero && !extra && t.kind !== 'hero' && !halted(t) ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark, light: undefined };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
-  if (a === hero && !extra && !h.trap && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); } // 刺客 (BACKLOG 282)
+  if (a === hero && !extra && !h.trap && t.kind !== 'hero') { if (key !== 'smoke') found(t); /* (the next of 黄铜 5 件's three does not give him away, BACKLOG 291) */ if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); } // 刺客 (BACKLOG 282)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const back = fromHero && !extra && !h.trap && h.fix === undefined && t.kind !== 'hero' ? h.fromBack ?? backstab(t, key, a === hero && hero && srcX === hero.x ? hero : { x: srcX }) : 0; if (a === hero && !extra && !h.trap && h.pull && t.kind !== 'hero') pullFrom(t, back); // 背刺 (BACKLOG 287)
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back, h.arrow && !extra && t.kind !== 'hero' ? arrowUp(t, key) : 0) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
