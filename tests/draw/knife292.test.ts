@@ -24,7 +24,7 @@ describe('the four 史诗 匕首', () => {
   it('each its own, the other hand\'s a shade of it, about as long as the plain ones; none for the plain ones, none for another class', () => {
     expect(M.K.epicKnife()).toBeNull(); expect(M.K.epicEnds()).toBeUndefined(); const looks: string[] = [], ends: string[] = [];
     for (const n of NAMES) for (const far of [false, true]) {
-      wield(n); const r = drawn(() => M.K.epicKnife()!(far)); expect(r.length, n).toBeGreaterThanOrEqual(5); const tip = Math.max(...r.map(([, x, , w]) => x + w)); expect(tip, n).toBeGreaterThanOrEqual(11); expect(tip, n).toBeLessThanOrEqual(13); looks.push(JSON.stringify(r));
+      wield(n); M.st.W.hero!.state = 'move'; /* 袖里刀 is out only for a blow */ const r = drawn(() => M.K.epicKnife()!(far)); expect(r.length, n).toBeGreaterThanOrEqual(4); const tip = Math.max(...r.map(([, x, , w]) => x + w)); expect(tip, n).toBeGreaterThanOrEqual(11); expect(tip, n).toBeLessThanOrEqual(14); looks.push(JSON.stringify(r));
       if (!far) { const q = drawn(() => M.K.epicEnds()!(far)); expect(Math.max(...q.map(([, x, , w]) => x + w)), n).toBeLessThanOrEqual(7); ends.push(JSON.stringify(q)); }
     }
     expect(new Set(looks).size).toBe(8); expect(new Set(ends).size).toBe(4);
@@ -33,6 +33,11 @@ describe('the four 史诗 匕首', () => {
   it('a 猎人\'s are bound to both ends of the bow, the wood and string as they are; a bow drawn for anybody else has the plain ones', () => {
     wield('燕子', 'hunter'); const plain = drawn(() => M.H.longBow()), own = drawn(() => M.H.longBow(0, false, M.K.epicEnds())); expect(JSON.stringify(own)).not.toBe(JSON.stringify(plain)); const wood = plain.filter(([c]) => c === '#9a7044'); expect(own.filter(([c]) => c === '#9a7044')).toEqual(wood);
   });
+  it('袖里刀 at rest lies along the forearm, nothing out of the fist; out for a blow only the straps are left there; no other has any of it', () => {
+    wield('袖里刀'); const reach = (r: typeof rects): number => Math.max(...r.map(([, x, , w]) => x + w)), arm = (): typeof rects => drawn(() => M.K.sleeveBlade([10, -20], [4, -14], false)); expect(reach(drawn(() => M.K.epicKnife()!()))).toBeLessThanOrEqual(2); expect(reach(arm())).toBeGreaterThan(8); const rest = arm().length;
+    M.st.W.hero!.state = 'move'; expect(reach(drawn(() => M.K.epicKnife()!()))).toBeGreaterThanOrEqual(11); expect(arm().length).toBeLessThan(rest); wield('燕子'); expect(arm()).toHaveLength(0);
+  });
+  it('a 毒牙\'s drop leaves the fork of 燕子 open', () => { wield('燕子', 'venom'); const [, y] = M.K.dropAt()!; expect(y + 3).toBeLessThanOrEqual(-2); wield('袖里刀', 'venom'); expect(M.K.dropAt()).toBeNull(); M.st.W.hero!.state = 'move'; expect(M.K.dropAt()).not.toBeNull(); });
   it('袖里刀 is all light for a moment after an interrupt', () => { wield('袖里刀'); const dark = JSON.stringify(drawn(() => M.K.epicKnife()!())); M.T.flawBreak({ x: 340, y: 220, z: 0, h: 40, w: 20, kind: 'boss', dead: true, kb: 0 } as never); const lit = drawn(() => M.K.epicKnife()!()); expect(JSON.stringify(lit)).not.toBe(dark); expect(lit.some(([c]) => c === '#ffffff')).toBe(true); M.st.game.atime += 0.3; expect(JSON.stringify(drawn(() => M.K.epicKnife()!()))).toBe(dark); });
   it('on him, in every state, on every branch: no throw, and not the picture of the plain ones', () => {
     for (const b of [null, 'raven', 'venom', 'hunter']) for (const n of NAMES) for (const [s, k] of [['idle', null], ['run', null], ['move', 'atk3'], ['move', 'roll'], ['down', null]] as const) { wield(n, b); const h = M.st.W.hero!; Object.assign(h, { state: s, mkey: k, mt: 0.12, move: k ? (k === 'roll' ? M.st.W.D.moves.roll : M.st.W.D.moves.assassin.atk3) : null }); expect(() => M.hs.drawHero(h, 100, 200), `${b} ${n} ${s} ${k}`).not.toThrow(); }

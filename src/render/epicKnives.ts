@@ -9,26 +9,28 @@ import { clamp } from '../logic/util';
 import { g, px } from './gfx';
 
 const STAR = '#fff6d8', STAR_WG = '#ffe9b0', GOLD = '#ffd36b', GOLD_DK = '#b08d57', IVORY = '#efe3c8', IVORY_DK = '#a59c86', IRON = '#b9c0cc', IRON_LT = '#e6ebf2', IRON_DK = '#6e7686';
-const STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#a8a8b8', CHAR = '#4a2414', CHAR_DK = '#2a1610', INDIGO = '#3a4a8a', INDIGO_DK = '#232a4a', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048';
+const STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#a8a8b8', CHAR = '#4a2414', CHAR_DK = '#2a1610', CHAR_LT = '#8a4a24', INDIGO = '#3a4a8a', INDIGO_DK = '#232a4a', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048';
 /** How long 袖里刀 flares when an interrupt lands (s). */
 const FLARE = 0.15;
 const flares = (): boolean => { const f = thunderFlawNow().flare; return f >= 0 && f < FLARE; };
 const swings = (): boolean => W.hero?.state === 'move';
 
+/** The bends of 旱雷's blade, from the grip on. */
+const ZIG: readonly (readonly [number, number])[] = [[3, -1], [4, -3], [5, -4], [6, -2], [7, 0], [8, 1], [9, -1], [10, -3], [11, -4]];
 /** One blade: `far`: the other hand's, a shade darker, no light of its own; `t` the time. */
 type Look = (far: boolean, t: number) => void;
 const BLADES: Record<string, Look> = {
-  // 星钉: a four-sided nail as thick at the point as at the grip, a small star for a pommel; a mote drips from it in a swing
+  // 星钉: a four-sided nail as thick at the blunt point as at the grip, no guard, a four-pointed star for a pommel; a mote drips from it in a swing
   meteorRain: (far, t) => {
-    px(-2, -1, 4, 2, far ? STONE_DK : STONE); px(-4, -1, 2, 1, far ? GOLD_DK : GOLD); px(-3, -2, 1, 3, far ? GOLD_DK : GOLD); px(2, -2, 2, 4, far ? GOLD_DK : GOLD);
-    px(4, -1, 8, 2, far ? IRON_DK : IRON); px(4, -1, 8, 1, far ? IRON : IRON_LT); px(11, -1, 1, 2, far ? IRON : STAR);
+    const c = far ? GOLD_DK : GOLD; px(-7, -1, 5, 1, c); px(-5, -3, 1, 5, c); px(-6, -2, 3, 3, c); px(-5, -1, 1, 1, far ? GOLD : '#ffffff'); px(-2, -1, 4, 2, STONE_DK);
+    px(2, -2, 10, 1, far ? IRON : '#ffffff'); px(2, -1, 10, 1, far ? IRON_DK : IRON); px(2, 0, 10, 1, far ? STONE_DK : IRON_DK); px(11, -2, 1, 3, far ? IRON : GOLD);
     if (swings() && !far) { const u = (t * 5) % 1; px(12 - u * 5, 1 + u * 7, 2, 2, u < 0.5 ? STAR : GOLD); }
   },
-  // 旱雷: the blade goes on in bends, burnt cloth round the grip; now and then a jump of light along the edge
+  // 旱雷: the blade goes on in wide bends, like a bolt; burnt cloth round the grip, its end hanging; now and then a jump of light along the edge
   thunder: (far, t) => {
-    px(-3, -1, 5, 2, far ? CHAR_DK : CHAR); px(-1, -1, 1, 2, CHAR_DK); px(2, -2, 1, 4, STONE_DK); const m = far ? STONE_DK : STONE, l = far ? STONE : STONE_LT;
-    for (const [i, x] of [3, 5, 7, 9].entries()) { const y = i % 2 ? 0 : -2; px(x, y, 3, 2, m); px(x, y, 3, 1, l); } px(11, -1, 1, 1, l);
-    const f = Math.floor(t * 12); if (!far && f % 9 < 3) for (let i = 0; i < 4; i++) px(3 + i * 2 + (f % 2), i % 2 ? 1 : -3, 1, 1, i % 2 ? IVORY : '#ffffff');
+    px(-3, -1, 5, 2, CHAR); px(-2, -1, 1, 2, CHAR_LT); px(0, -1, 1, 2, CHAR_LT); px(-4, 1, 1, 3, CHAR); px(2, -2, 1, 4, CHAR_DK); const m = far ? STONE : STONE_LT, l = far ? STONE_LT : IVORY;
+    for (const [x, y] of ZIG) { px(x, y, 2, 2, m); px(x, y, 1, 1, l); }
+    const f = Math.floor(t * 12); if (!far && f % 9 < 3) for (let i = f % 2; i < ZIG.length; i += 2) px(ZIG[i][0], ZIG[i][1] - 1, 2, 1, '#ffffff');
   },
   // 燕子: forked from the middle on like a swallow's tail, a thin wing at each side of the slender grip; a small arc follows it in a swing
   orbit: (far) => {
@@ -36,28 +38,37 @@ const BLADES: Record<string, Look> = {
     px(3, -1, 4, 2, b); px(6, -2, 3, 1, b); px(8, -3, 4, 1, b); px(6, 1, 3, 1, far ? IVORY_DK : '#d8ccb0'); px(8, 2, 4, 1, far ? IVORY_DK : '#d8ccb0');
     if (swings() && !far) { const a = g.globalAlpha; for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.8 - i * 0.18); px(12 - i, 4 + i, 2, 1, GOLD); } g.globalAlpha = a; }
   },
-  // 袖里刀: no guard, one narrow blade that hardly shows, wine-red straps; an interrupt lights the whole of it once
+  // 袖里刀: at rest there is nothing in the hand but the strap, the blade lies along the forearm (sleeveBlade); it is out for a blow, no guard, nearly black; an interrupt lights the whole of it once
   flaw: (far) => {
-    const on = flares(); px(-3, -1, 5, 2, NIGHT); px(-2, -1, 1, 2, far ? WINE : WINE_LT); px(1, -1, 1, 2, WINE); if (on) { px(-3, -2, 15, 1, GOLD); px(2, -1, 10, 1, '#ffffff'); px(2, 0, 9, 1, STAR); } else { px(2, -1, 10, 1, far ? NIGHT : DULL); px(2, 0, 8, 1, NIGHT); }
+    const on = flares(); px(-2, -1, 3, 2, NIGHT); px(-1, -1, 1, 2, far ? WINE : WINE_LT); if (!swings() && !on) return;
+    if (on) { px(-3, -2, 15, 1, GOLD); px(1, -1, 11, 1, '#ffffff'); px(1, 0, 10, 1, STAR); } else { px(1, -1, 11, 1, far ? NIGHT : DULL); px(1, 0, 9, 1, NIGHT); }
   },
 };
 /** The same four bound to one end of a bow, from the wood (0, 0) outward along +x, 5 px. */
 const ENDS: Record<string, Look> = {
-  meteorRain: (far) => { px(-1, -1, 1, 4, GOLD); px(0, 0, 6, 2, IRON); px(0, 0, 6, 1, IRON_LT); px(5, 0, 1, 2, far ? IRON : STAR); },
-  thunder: (_far, t) => { px(-1, -1, 1, 4, CHAR); px(0, -1, 2, 2, STONE_LT); px(2, 1, 2, 2, STONE); px(4, -1, 2, 2, STONE_LT); if (Math.floor(t * 12) % 9 < 3) { px(1, 1, 1, 1, '#ffffff'); px(3, 0, 1, 1, IVORY); } },
+  meteorRain: (far) => { px(-2, 0, 5, 1, GOLD); px(0, -2, 1, 5, GOLD); px(-1, -1, 3, 3, GOLD); px(0, 0, 1, 1, '#ffffff'); px(3, -1, 4, 1, IRON_LT); px(3, 0, 4, 1, IRON); px(3, 1, 4, 1, IRON_DK); px(6, -1, 1, 3, far ? IRON : GOLD); }, // the star where it is bound on: the wood's own ends are as pale
+  thunder: (_far, t) => { px(-2, -1, 2, 4, CHAR); px(-1, -1, 1, 4, CHAR_LT); px(0, 0, 2, 2, STONE_LT); px(1, -2, 2, 2, IVORY); px(3, 0, 2, 2, STONE_LT); px(4, 2, 2, 2, STONE_LT); px(5, 0, 2, 2, IVORY); if (Math.floor(t * 12) % 9 < 3) { px(1, -3, 2, 1, '#ffffff'); px(5, -1, 1, 1, '#ffffff'); } },
   orbit: () => { px(-1, -2, 1, 6, INDIGO); px(0, 0, 2, 2, IVORY); px(2, -1, 4, 1, IVORY); px(2, 2, 4, 1, '#d8ccb0'); },
   flaw: () => { const on = flares(); px(-1, -1, 1, 4, WINE_LT); px(0, 0, 6, 1, on ? '#ffffff' : DULL); px(0, 1, 5, 1, on ? STAR : NIGHT); },
 };
 const pick = (of: Record<string, Look>): Look | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'assassin' ? of[epicHeld() ?? ''] : undefined; };
 /** The 史诗 匕首 worn, null: none (the caller draws the plain one). */
 export function epicKnife(): ((far?: boolean) => void) | null { const f = pick(BLADES); return f ? (far = false) => f(far, game.atime) : null; }
+/** Where a 毒牙's drop hangs on it: on the point, on the upper one of 燕子's two (between them it would close the fork); null: 袖里刀 is not out. */
+export const dropAt = (): [number, number] | null => { const fx = epicHeld(); if (fx === 'flaw' && !swings() && !flares()) return null; return fx === 'orbit' ? [11, -5] : fx === 'thunder' ? [11, -5] : [11, -2]; };
+/** 袖里刀 at rest: along the forearm from the fist at `hand` past the elbow at `elbow`, strapped on twice; nothing for any other, nor while it is out. */
+export function sleeveBlade(hand: readonly [number, number], elbow: readonly [number, number], far: boolean): void {
+  if (epicHeld() !== 'flaw' || !epicKnife()) return; const out = swings() || flares(), n = Math.hypot(elbow[0] - hand[0], elbow[1] - hand[1]);
+  g.save(); g.translate(hand[0], hand[1]); g.rotate(Math.atan2(elbow[1] - hand[1], elbow[0] - hand[0])); if (!out) { px(1, -2, n + 4, 2, NIGHT); px(2, -2, n + 2, 1, far ? NIGHT : DULL); px(n + 4, -2, 2, 1, far ? STONE_DK : STONE_LT); }
+  for (const u of [2, n - 1]) px(u, -2, 1, 5, far ? WINE : WINE_LT); g.restore();
+}
 /** … and as the ends of a bow (`far`: the lower one). */
 export function epicEnds(): ((far: boolean) => void) | undefined { const f = pick(ENDS); return f && ((far) => f(far, game.atime)); }
 
 /** As an equipment icon, 12×12: colours and rows of its own. */
 export const KNIFE_LOOK: Record<string, { col: Record<string, string>; rows: readonly string[] }> = {
   meteorRain: { col: { a: GOLD, b: STAR, L: IRON_LT, S: IRON, s: IRON_DK, D: STONE }, rows: ['.a........LS', 'aba......LSs', '.aDD....LSs.', '..DLS..LSs..', '...SLSLSs...', '....SLSs....', '....LSLS....', '...LSsSLS...', '..DSs..SLS..', '.aDD....SLS.', 'aba......SLb', '.a........bb'] },
-  thunder: { col: { K: CHAR, k: CHAR_DK, G: STONE_DK, L: STONE_LT, S: STONE, a: IVORY }, rows: ['KK........La', 'KkK......LS.', '.KKG....SL..', '..GLa...LS..', '...SL..SL...', '....LSLS....', '....SLLS....', '...LS..LS...', '..SL...aSL..', '.GLS.....LS.', 'KKG......SL.', 'kK........La'] },
+  thunder: { col: { K: CHAR, k: CHAR_DK, G: STONE_DK, L: STONE_LT, S: STONE, a: IVORY }, rows: ['KK.......aL.', 'KkK......LS.', '.KKG...aLS..', '..GaL..LS...', '...LSaL.....', '....SLS.....', '...aLSLa....', '..LS...LS...', '..aL..aLS...', '.GLS..LS....', 'KKG....aL...', 'kK......LSa.'] },
   orbit: { col: { W: INDIGO, D: INDIGO_DK, g: GOLD, L: IVORY, S: '#d8ccb0' }, rows: ['WD......L..L', 'DWDg...LS.LS', '.DWD...LSLS.', '.gDL..LLSS..', '....LLLS....', '....LLL.....', '...LLSLL....', '.gLLS..LS.LL', '.DWD...LLLS.', 'DWDg...LS...', 'WD......LS..', '.........L..'] },
   flaw: { col: { R: WINE, W: WINE_LT, N: '#5a6496', n: DULL, a: STAR }, rows: ['...........a', '.R........NN', 'RWR......Nn.', '.RWR....Nn..', '..RNn..Nn...', '...nNnNn....', '....nNn.....', '....NnNn....', '..RNn.nNn...', '.RWR...nNn..', 'RWR.....nN..', '.R........N.'] },
 };

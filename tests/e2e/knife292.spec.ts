@@ -31,7 +31,7 @@ test('d: 星钉, 旱雷, 燕子, 袖里刀; a 残光 in 巡井', async ({ browse
   await page.evaluate(() => { const b = window.__game.ents.find((m: E) => m.kind === 'boss'); Object.assign(b, { hp: 1e6, maxHp: 1e6 }); }); await page.keyboard.down('KeyX'); await page.waitForFunction(() => { const G = window.__game, b = G.ents.find((m: E) => m.kind === 'boss'), h = G.hero; Object.assign(b, { x: h.x + 40, kb: 0 }); return h.mkey === 'atk3'; });
   await page.evaluate(() => { const b = window.__game.ents.find((m: E) => m.kind === 'boss'); Object.assign(b, { state: 'wind', st: 0, mv: 'thrust', brkCd: 0 }); }); await page.keyboard.up('KeyX'); await shot(page, `G.state().epics.flaws > 0 && G.state().epics.flare > 0.04`, '292_d_cross'); await shot(page, `G.state().epics.flare > 0.16 || G.state().epics.flare < 0`, '292_d_cross2');
   // the same four as a 猎人 and a 毒牙 have them
-  for (const [b, n] of [['hunter', '星钉'], ['hunter', '旱雷'], ['hunter', '燕子'], ['hunter', '袖里刀'], ['venom', '燕子'], ['raven', '旱雷']] as const) {
+  for (const [b, n] of [['hunter', '星钉'], ['hunter', '旱雷'], ['hunter', '燕子'], ['hunter', '袖里刀'], ['venom', '燕子'], ['raven', '旱雷'], ['raven', '袖里刀'], ['raven', '星钉'], ['venom', '袖里刀']] as const) {
     await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await page.evaluate((x) => window.__game.branch(x), b);
     await setUp(page, n, [[90, 0]]); await shot(page, `h.state === 'idle'`, `292_d_${b}_${['星钉', '旱雷', '燕子', '袖里刀'].indexOf(n) + 1}`);
   }
