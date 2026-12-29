@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
-import { endDojo, posts, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, plainPost, posts, setAttrs, setClass, setHeroLv, setHeroSw, standUp } from '../../src/logic/dojo';
 import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { directDmg, heroTerms } from '../../src/logic/damage';
@@ -12,7 +12,7 @@ import { fixSave } from '../../src/logic/gear';
 import { inp, press, type Action } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { knivesLeave, pullOut, stickIn, stuckIn } from '../../src/logic/knives';
-import { coat, coatPer, coatTicks, cure, fiveDot, layersOn, restOf, snapped, SORTS, sortsOn, venomHud, type Sort } from '../../src/logic/venom';
+import { coat, coatPer, coatTicks, cure, fiveDot, layersOn, restOf, snapped, snapReach, SORTS, sortsOn, venomHud, type Sort } from '../../src/logic/venom';
 import { runStats } from '../../src/logic/stats';
 import { setBranch } from '../../src/logic/branch';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -30,6 +30,7 @@ function hall(branch: 'venom' | 'raven' | null = 'venom'): void {
 }
 function foe(dx: number, kind: MonKind = 'skeleton', bid?: string): Mon { const m = makeMon(kind, h().x + dx, h().y, bid); go(m, 'idle'); Object.assign(m, { inv: 0, cd: 99, hp: HP, maxHp: HP, face: -1, pdef: 0, mdef: 0, foe: { act: false } }); W.ents.push(m); return m; }
 function cast(k: string): void { const c = h().cast; press(k as Action); until(() => h().cast > c && h().mkey === k); }
+/** The last 引爆 has gone off. */ const wentOff = (): boolean => snapped()?.done != null;
 /** Those of the five on `m`, however long. */
 const put = (m: Mon, ...l: Sort[]): void => { for (const s of l) if (s === 'poison') coat(m, 1, 'atk1'); else afflict(m, s, 'fang', 60); };
 
@@ -58,7 +59,7 @@ describe('淬毒', () => {
     const m = foe(30); hitTarget(h(), m, { mult: 1, coat: 1 }, h().x, 'beartrap', h().cast); hitTarget(h(), m, { mult: 1, coat: 1, trap: true }, h().x, 'atk3', h().cast); expect(layersOn(m)).toBe(0);
     for (const b of [null, 'raven'] as const) { hall(b); const q = foe(40); cast('fang'); until(() => lost(q) > 0); tick(STEP); expect([layersOn(q), has(q, 'poison')]).toEqual([0, true]); stickIn(q, 3); run(1.2); expect(layersOn(q)).toBe(0); expect(fiveDot(q, 'fang')).toBe(1); expect(venomHud()).toBeNull(); }
   });
-  it('it falls: nothing of it is left on; a new post, a new room neither', () => { const m = foe(40); m.hp = 5; coat(m, 20, 'atk1'); run(0.6); expect(m.dead).toBe(true); expect(m.coat).toBeUndefined(); });
+  it('it falls: nothing of it is left on; a post stood up again neither', () => { const m = foe(40); m.hp = 5; coat(m, 20, 'atk1'); run(0.6); expect(m.dead).toBe(true); expect(m.coat).toBeUndefined(); const p = plainPost(makeMon('post', 500, 222), 9, 500, 222); coat(p, 4, 'atk1'); expect(layersOn(p)).toBe(4); standUp(p); expect(layersOn(p)).toBe(0); });
 });
 
 describe('五毒', () => {
@@ -79,25 +80,27 @@ describe('引爆', () => {
     const set = (m: Mon): void => { coat(m, 7, 'atk1'); afflict(m, 'bleed', 'fang'); afflict(m, 'blind', 'sand'); }, a = foe(60), b = foe(600); set(a); set(b); run(1.2); coat(a, 5, 'atk3'); coat(b, 5, 'atk3'); expect(a.hp).toBe(b.hp);
     // the other one: what each tick takes from here on, every one at the sorts of now
     const k = fiveDot(b, 'atk1'), left = restOf(a); let ticks = 0; for (const g of b.coat!.on) ticks += g.k * g.n * g.per; const S = W.D.status.bleed, f = b.fx!.bleed!; ticks += (Math.floor(f.time / S.tick + 1e-6) - f.n) * f.per; expect(left).toBeCloseTo(ticks * k, 6);
-    const T = heroTerms(a, K.mult * 3, 'detonate'), blow = directDmg({ ...T, crit: 1 }), was = a.hp; h().cds.detonate = 0; cast('detonate'); until(() => !!snapped()); const atOnce = was - a.hp; W.ents = [b]; h().x = b.x - 300;
+    const T = heroTerms(a, K.mult * 3, 'detonate'), blow = directDmg({ ...T, crit: 1 }), was = a.hp; h().cds.detonate = 0; cast('detonate'); until(wentOff); const atOnce = was - a.hp; W.ents = [b]; h().x = b.x - 300;
     // (up to the snap both went on ticking)
     const before = b.hp; expect(was - before).toBeGreaterThanOrEqual(0); expect(runStats().branch.settleDmg).toBeGreaterThan(0); expect(Math.abs(atOnce - (was - before) - blow - runStats().branch.settleDmg)).toBeLessThanOrEqual(1);
     b.fx!.blind!.time = 60; const rest = restOf(b); let gone = 0; b.fx!.bleed!.time += 0; const mults: number[] = []; while (b.coat || b.fx?.bleed) { const hp = b.hp, q = fiveDot(b, 'atk1'); tick(STEP); if (b.hp < hp) { mults.push(q); gone += (hp - b.hp) * (k / q); } } // (as the bleed runs out the ticks after it are weaker: put back to the sorts of the snap)
     expect(Math.abs(gone - rest)).toBeLessThanOrEqual(mults.length * 2); expect(Math.abs(runStats().branch.settleDmg - rest * K.more)).toBeLessThanOrEqual(2);
   });
   it('all five are used up, the 飞刀 stay in; from three sorts on it is a 重击', () => {
-    for (const n of [1, 2, 3, 5]) { hall(); const b = foe(100, 'boss', 'hawk'), m = foe(60); put(b, ...SORTS.slice(0, n)); put(m, ...SORTS.slice(0, n)); stickIn(m, 2); afflict(m, 'break', 'x', 60); go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.brkCd = 0; b.face = -1; cast('detonate'); until(() => !!snapped()); expect(b.state === 'interrupted', `${n}`).toBe(n >= K.heavyAt); expect([sortsOn(m), stuckIn(m), has(m, 'break')]).toEqual([[], 2, true]); expect(runStats().branch).toMatchObject({ detonates: 1, snapped: 2, kinds: 2 * n }); }
+    for (const n of [1, 2, 3, 5]) { hall(); const b = foe(100, 'boss', 'hawk'), m = foe(60); put(b, ...SORTS.slice(0, n)); put(m, ...SORTS.slice(0, n)); stickIn(m, 2); afflict(m, 'break', 'x', 60); go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.brkCd = 0; b.face = -1; cast('detonate'); until(wentOff); expect(b.state === 'interrupted', `${n}`).toBe(n >= K.heavyAt); expect([sortsOn(m), stuckIn(m), has(m, 'break')]).toEqual([[], 2, true]); expect(runStats().branch).toMatchObject({ detonates: 1, snapped: 2, kinds: 2 * n }); }
   });
   it('one number for all of it, larger; it can kill; only those with something on, within reach; nobody: a snap of the fingers', () => {
-    const m = foe(100), clean = foe(60), far = foe(K.r + 40), weak = foe(-80); coat(m, 10, 'atk1'); put(m, 'blind'); put(far, 'poison'); weak.hp = 40; coat(weak, 30, 'atk1'); W.nums = []; cast('detonate'); until(() => !!snapped()); const mine = W.nums.filter((q) => q.ref === m && q.kind !== 'poison'); expect(mine).toHaveLength(1); expect(Number(mine[0].v)).toBeGreaterThan(runStats().branch.settleDmg * 0.4);
-    expect(lost(clean)).toBe(0); expect(layersOn(far)).toBe(1); expect(weak.dead).toBe(true); expect(snapped()!.hits.map((q) => q.m)).toEqual(expect.arrayContaining([m, weak])); hall(); cast('detonate'); until(() => !!snapped()); expect(snapped()!.hits).toEqual([]); expect(runStats().branch.detonates).toBe(0);
+    const m = foe(100), clean = foe(60), far = foe(K.r + 40), weak = foe(-80); coat(m, 10, 'atk1'); put(m, 'blind'); put(far, 'poison'); weak.hp = 40; coat(weak, 30, 'atk1'); W.nums = []; cast('detonate'); until(wentOff); const mine = W.nums.filter((q) => q.ref === m && q.kind !== 'poison'); expect(mine).toHaveLength(1); expect(Number(mine[0].v)).toBeGreaterThan(runStats().branch.settleDmg * 0.4);
+    expect(lost(clean)).toBe(0); expect(layersOn(far)).toBe(1); expect(weak.dead).toBe(true); expect(snapped()!.hits.map((q) => q.m)).toEqual(expect.arrayContaining([m, weak])); hall(); cast('detonate'); until(wentOff); expect(snapped()!.hits).toEqual([]); expect(runStats().branch.detonates).toBe(0);
   });
-  it('the counts: the settled blood under 引爆, by the way of 持续伤害', () => { const m = foe(80); coat(m, 30, 'atk1'); cast('detonate'); until(() => !!snapped()); const s = runStats(); expect(s.moves.detonate.dmg).toBeGreaterThan(s.branch.settleDmg); expect(s.ways.dot).toBe(s.branch.settleDmg + s.branch.dotDmg); });
-  it('another room: the last one is forgotten', () => { cast('detonate'); until(() => !!snapped()); knivesLeave(); expect(snapped()).toBeNull(); });
+  it('the counts: the settled blood under 引爆, by the way of 持续伤害', () => { const m = foe(80); coat(m, 30, 'atk1'); cast('detonate'); until(wentOff); const s = runStats(); expect(s.moves.detonate.dmg).toBeGreaterThan(s.branch.settleDmg); expect(s.ways.dot).toBe(s.branch.settleDmg + s.branch.dotDmg); });
+  it('half a beat after the fingers, though he has moved on by then; another room before that: nothing', () => { const m = foe(80); coat(m, 10, 'atk1'); cast('detonate'); until(() => !!snapped()); expect(runStats().branch.settleDmg).toBe(0); expect(layersOn(m)).toBe(10); run(K.beat - 0.02); press('roll'); until(wentOff); expect(h().mkey).toBe('roll'); expect(layersOn(m)).toBe(0); hall(); coat(foe(80), 5, 'atk1'); cast('detonate'); until(() => !!snapped()); knivesLeave(); run(0.5); expect(runStats().branch.detonates).toBe(0); });
+  it('another room: the last one is forgotten', () => { cast('detonate'); until(wentOff); knivesLeave(); expect(snapped()).toBeNull(); });
 });
 
 describe('what the HUD and the info say', () => {
   it('the nearest one within reach of a 引爆 with something on', () => { const a = foe(90), b = foe(40); expect(venomHud()).toEqual({ layers: 0, sorts: [] }); coat(a, 4, 'atk1'); expect(venomHud()).toEqual({ layers: 4, sorts: ['poison'] }); put(b, 'blind'); expect(venomHud()).toEqual({ layers: 0, sorts: ['blind'] }); });
+  it('with 技能范围 it sees as far as the 引爆 goes', () => { setAttrs({ range: 0.5 }); const m = foe(300), o = foe(400); coat(m, 10, 'atk1'); coat(o, 3, 'atk1'); expect(venomHud()!.layers).toBe(10); expect(snapReach(h())).toEqual([m]); cast('detonate'); until(wentOff); expect(snapped()!.hits.map((q) => q.m)).toEqual([m]); });
   it('蛇吻, 烟雾弹, 撒沙, 引爆 as a 毒牙 has them; 五毒 last of what hurts', () => {
     const say = (k: string, b: 'venom' | 'raven' | null = 'venom'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = '身上每多一种异常，伤害 +12%，凑到五种。';
     expect(say('fang')).toContain('一下叠 5 层毒。'); expect(say('fang')).toContain(`毒层：每跳`); expect(say('fang')).not.toContain('中毒：每跳'); expect(say('fang', 'raven')).toContain('中毒：每跳'); expect(say('fang', 'raven')).not.toContain('层毒');

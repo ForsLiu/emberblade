@@ -14,7 +14,7 @@ import { behind, blinded, stares } from './back';
 import { imprintNow } from './shade';
 import { branchData } from './branch';
 import { breakable } from './combat';
-import { firstOff, snapFoes, sortsOn } from './venom';
+import { firstOff, snapReach, sortsOn } from './venom';
 import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
 import { trapsNow } from './traps';
@@ -50,7 +50,7 @@ const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'n
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
 function snapsNow(h: Hero): boolean {
   const B = branchData()?.bot?.venom; if (!B || !ready(h, 'detonate')) return false; const most = 1 + Object.keys(PUTS).filter((k) => W.D.skills[k] && knows(k) && inBar(k)).length;
-  return snapFoes(h, W.D.skills.detonate.snap!).some((e) => { const n = sortsOn(e).length; return n >= B.kinds || (n >= Math.min(most, B.kinds) && firstOff(e) <= B.late) || (n >= B.brk && breakable(e)); });
+  return snapReach(h).some((e) => { const n = sortsOn(e).length; return n >= B.kinds || (n >= Math.min(most, B.kinds) && firstOff(e) <= B.late) || (n >= B.brk && breakable(e)); });
 }
 /** The skill to use now, for both bots; null: none. */
 export function knifePick(h: Hero): SkillKey | null {
@@ -83,7 +83,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; } // wherever he stands (BACKLOG 288)
-  if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - 4) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
+  if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || (k && ravens(k)) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
   if (b.left && !(open && stuckIn(t) > 2)) {
@@ -103,7 +103,7 @@ export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
 /** A heavy blow now: 扫腿 if it reaches, 影步, 甩刀 or 锁链钩 from farther off, else on with 普攻 to 拧刀. */
 export function knifeHeavy(h: Hero, dir: number, act: Act): boolean {
   if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
-  if (t && ready(h, 'detonate') && snapFoes(h, W.D.skills.detonate.snap!).includes(t) && sortsOn(t).length >= W.D.skills.detonate.snap!.heavyAt) act('detonate', dir); else if (ready(h, 'sweep') && (!t || sweeps(h, t))) act('sweep', dir); else if (t && ['slipBehind', 'knifeFan', 'hookChain'].some((k) => ready(h, k) && fits(h, k, t, dir) && (act(k as SkillKey, dir), true))) { /* from where a 扫腿 does not reach (BACKLOG 284) */ } else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
+  if (t && ready(h, 'detonate') && snapReach(h).includes(t) && sortsOn(t).length >= W.D.skills.detonate.snap!.heavyAt) act('detonate', dir); else if (ready(h, 'sweep') && (!t || sweeps(h, t))) act('sweep', dir); else if (t && ['slipBehind', 'knifeFan', 'hookChain'].some((k) => ready(h, k) && fits(h, k, t, dir) && (act(k as SkillKey, dir), true))) { /* from where a 扫腿 does not reach (BACKLOG 284) */ } else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
 }
 
 /** The boss's wind-up decided on: how far in it was (less: another one), and whether it goes through it. */

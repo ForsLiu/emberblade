@@ -678,7 +678,7 @@
   "detonate": {
     "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
-    "snap": {"t": 0.14, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
+    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
   },
   "fang": {
     "name": "蛇吻", "desc": "往前一窜，把带毒的匕首送进去。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct", "dot"],

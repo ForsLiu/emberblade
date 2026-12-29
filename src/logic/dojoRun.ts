@@ -97,7 +97,7 @@ function aimed(a: Action, hold: number): void { const H = hold > 0 ? hoardOf(a) 
 
 /** Off to its distance and into its row, then a 飞刀 whenever there is one. */
 function kite(r: Runner, h: Hero, p: Mon, dir: number): void {
-  const d = Math.abs(p.x - h.x), off = B().kite, dy = p.y - h.y; if (Math.abs(d - off) > (h.face === dir ? 30 : 12) /* (turning round takes him a step back) */ || Math.abs(dy) > B().depth) { inp.ax = Math.abs(d - off) > 6 ? (d < off ? -dir : dir) : 0; inp.ay = sign(dy); return; }
+  const d = Math.abs(p.x - h.x), off = B().kite, dy = p.y - h.y; if (Math.abs(d - off) > B().kiteOff[h.face === dir ? 1 : 0] /* (turning round takes him a step back) */ || Math.abs(dy) > B().depth) { inp.ax = Math.abs(d - off) > B().depth ? (d < off ? -dir : dir) : 0; inp.ay = sign(dy); return; }
   if (h.face !== dir) inp.ax = dir; else if (beltNow()?.left) pressNow(r, h, 'atk', 0);
 }
 /** One step of the bot (updateDojo calls it before the hero moves). */

@@ -10,7 +10,7 @@ import { hitTarget } from './combat';
 import { faithTime, fixedDmg, heroDotRaw } from './damage';
 import { heroStats } from './heroStats';
 import { mergedFrom, SNAP_NUM } from './numMerge';
-import { bigOf } from './pace';
+import { bigOf, rangeK } from './pace';
 import { branchTally } from './stats';
 import { fixedHit } from './ways';
 import { inEllipse } from './zones';
@@ -71,24 +71,34 @@ export function restOf(e: Mon): number {
 /** All five off `e`; the 飞刀 in it stay. */
 export function cure(e: Mon): void { e.coat = undefined; for (const s of SORTS) delFx(e, s); }
 
-/** Whom the last 引爆 went off in, as they stood, and what with; when (game time), and where his hand was (the drawing). */
-export interface Snapped { at: number; x: number; y: number; hits: { m: Mon; x: number; y: number; z: number; w: number; h: number; sorts: Sort[] }[] }
-let last: Snapped | null = null;
+/** One a 引爆 is for, as it stood, and what with. */
+interface Hit { m: Mon; x: number; y: number; z: number; w: number; h: number; sorts: Sort[] }
+/** The last 引爆 (the drawing): when he snapped his fingers (game time) and where that hand was; whom it is for; `done`: when it went off, half a beat later, in `hits`. */
+export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null }
+let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number } | null = null;
 export const snapped = (): Readonly<Snapped> | null => last;
-export function resetVenom(): void { last = null; }
+export function resetVenom(): void { last = null; due = null; }
+const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
 export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {
   const z = { x: h.x, y: h.y, rx: K.r * big, ry: K.r * big * K.yScale }; return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && count(m) > 0 && inEllipse(z, m.x, m.y));
 }
-/** The moment of a move with `snap`: whoever has any of the five on takes the rest of it at once and so much for each; from `heavyAt` of them on it is a 重击. */
+/** Whom a 引爆 pressed now would reach (the HUD, the bots): the 技能范围 of that move, which logic/pace.ts bigOf knows only once it is under way. */
+export const snapReach = (h: Hero): Mon[] => snapFoes(h, W.D.skills.detonate.snap!, rangeK('detonate'));
+/** The moment of a move with `snap`: the fingers, and whom it is for: whoever has any of the five on. */
 export function snapStep(e: Hero, d: MoveSpec, t: number): void {
-  const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const key = e.mkey ?? 'other', on = snapFoes(e, K, bigOf(e)); sfx('fingers'); last = { at: game.atime, x: e.x + e.face * 14, y: e.y - e.z - 30, hits: [] };
-  for (const m of on) {
-    const sorts = sortsOn(m), n = sorts.length, was = { m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts };
-    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more }, e.x, key, e.cast))) continue;
-    last.hits.push(was); branchTally.snapped++; branchTally.kinds += n; cure(m);
+  const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); sfx('fingers');
+  last = { at: game.atime, beat: K.beat, x: e.x + e.face * 14, y: e.y - e.z - 30, on: snapFoes(e, K, bigOf(e)).map(asIs), hits: [], done: null }; due = { left: K.beat, K, key: e.mkey ?? 'other', cast: e.cast };
+}
+/** Each step (game time): half a beat after the fingers, whatever he does by then, each of them takes the rest of it at once and so much for each sort; from `heavyAt` of them on it is a 重击. */
+export function venomTick(e: Hero, dt: number): void {
+  if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast } = due, L = last; due = null; if (e.dead) return; L.done = game.atime;
+  for (const { m } of L.on) {
+    if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length; if (!n) continue;
+    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more }, e.x, key, cast))) continue;
+    L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; cure(m);
   }
-  if (last.hits.length) { branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...last.hits.map((q) => q.sorts.length)))); sfx('settleAll', { step: Math.max(...last.hits.map((q) => q.sorts.length)) - 1 }); }
+  if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
 }
 
 /** Seconds till the first of the sorts on `e` is gone (the bots). */
@@ -99,7 +109,7 @@ export function firstOff(e: Mon): number {
 /** What the HUD shows (docs/ART.md 药瓶): null for whoever is no 毒牙; of the nearest one a 引爆 would reach, its layers and which of the five; none about: 0 and none. */
 export function venomHud(): { layers: number; sorts: Sort[] } | null {
   const C = save.cls === 'assassin' ? core() : null, h = W.hero; if (!C || !h) return null;
-  const m = snapFoes(h, W.D.skills.detonate.snap!).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m) } : { layers: 0, sorts: [] };
+  const m = snapReach(h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m) } : { layers: 0, sorts: [] };
 }
 /** The seconds between two layers in his fog, of one 飞刀 left in somebody; null: neither poisons. */
 export const fogEvery = (): number | null => core()?.coat.fog ?? null;

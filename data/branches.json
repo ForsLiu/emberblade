@@ -66,5 +66,5 @@
     "bot": { "imprint": { "near": 100, "far": 160, "row": 24 } } },
   "venom": { "name": "毒牙", "master": "dorothy", "line": "五种异常慢慢凑，一个响指全结清", "col": "#b6e04a", "sig": "detonate", "passives": ["淬毒", "五毒"],
     "core": { "venom": { "coat": { "time": 5, "tick": 0.5, "mult": 0.03, "fog": 0.5, "seep": 1 }, "five": { "up": 0.12, "full": 1.5 } } },
-    "bot": { "venom": { "kinds": 4, "brk": 3, "late": 1 } } }
+    "bot": { "venom": { "kinds": 4, "brk": 3, "late": 1.4 } } }
 }

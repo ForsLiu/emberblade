@@ -3,7 +3,7 @@
 import { leapDip } from '../logic/hudDodge';
 import { save, W, game } from '../logic/state';
 import { sortsOn } from '../logic/venom';
-import { drawCoat, flower } from './venomFx';
+import { flower } from './venomFx';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import { reactCore } from '../logic/reaction';
@@ -83,7 +83,6 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     }
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
-  if (e.coat) drawCoat(e, sx, sy); // 淬毒 (BACKLOG 288)
   if (marked(e)) markArc(e, sx, sy, t);
   if (blinded(e)) sandy(e, sx, sy); // (a boss: gone once it can turn, its icon stays)
   if (fx.shock) bristle(e, sx, sy, t);
@@ -162,7 +161,7 @@ function icons(e: Mon, sx: number, sy: number): void {
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);
   const shield = isElite(e) && statusOf(e) === 'armor', y0 = Math.round(sy - e.h - (shield ? 23 : 12) - 7), hot = !!reactCore();
-  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), five.length ? 12 : 0) - 1) / 2); if (five.length) { flower(five, x + 1, y0 - 2); x += 12; }
+  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), five.length ? 14 : 0) - 1) / 2); if (five.length) { flower(five, x + 1, y0 + (on.length || shield ? -4 : 1)); x += 14; }
   for (const k of on) {
     const f = hot && (k === 'burn' || k === 'slow' || k === 'shock') ? fx[k] : undefined, y = y0 - (f && f.age < 0.16 ? Math.round(4 * Math.sin(f.age / 0.16 * Math.PI)) : 0); // 元素师 (BACKLOG 252): a mark just put on jumps
     rect(ICON_EDGE, x, y, 7, 7); // the whole row a fill a colour, not one a pixel (the canvas budget, BACKLOG 275)
