@@ -183,6 +183,7 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
+  if (e.mkey === 'fang' && d.lunge && e.mt < d.lunge[1] && buttStays(e, d)) e.vx = 0; // 蛇吻 (BACKLOG 285): it stops in front of whom it reaches
   const lu = chainStays(e.mkey) || buttStays(e, d) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)

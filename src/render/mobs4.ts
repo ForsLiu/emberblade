@@ -24,13 +24,18 @@ function wing(x: number, y: number, side: number, lift: number, back: number): v
   limb(ex, ey, tx, ty, 1, 1, [CYAN, CYAN, CYAN]); limb(tx, ty, (tx + fx) / 2 - side, (ty + fy) / 2 - 1, 1, 1, [TEAL, TEAL, TEAL]); px(ex, ey - 1, 1, 1, CYAN);
 }
 
+/** How far forward and down it is off its feet's spot as it bites and flaps back up. */
+export function batDip(e: Mon): [number, number] {
+  const A = W.D.monsters.bat.attacks.bite; if (e.state === 'recover') { const k = part(e, A.recover); return [23 * (1 - k), 11 * (1 - k)]; }
+  const k = part(e, A.hitAt ?? 0.04), q = part(e, A.active ?? 0.1); return [10 + 11 * k + 2 * q, 7 + 3 * k + q];
+}
 /** 夜蝠: a small black bat, six beats to a flap. Wind-up: it rears back, wings high; bite: the whole body swoops down and forward, fangs bared; then it flaps back up. */
 export function drawBat(e: Mon, sx: number, sy: number): void {
   const s = e.state, A = W.D.monsters.bat.attacks.bite, flat = s === 'down' || (e.dead && e.z <= 0 && e.st > 0.4);
   let dx = 0, dy = 0, flap = Math.cos(Math.floor(e.anim * 22 / (Math.PI * 2) * 6) / 6 * Math.PI * 2), back = 0, open = false, rot = 0;
   if (s === 'wind') { const k = part(e, A.wind); dx = -4 * k; dy = -4 * k; flap = 0.2 + 0.9 * k; back = 0.5 * k; open = k > 0.5; }
-  if (s === 'bite') { const k = part(e, A.hitAt ?? 0.04), q = part(e, A.active ?? 0.1); dx = 10 + 11 * k + 2 * q; dy = 7 + 3 * k + q; flap = 0.9 - 0.5 * k; back = 1.6; open = true; rot = 0.35; }
-  if (s === 'recover') { const k = part(e, A.recover); dx = 23 * (1 - k); dy = 11 * (1 - k); }
+  if (s === 'bite') { const k = part(e, A.hitAt ?? 0.04); [dx, dy] = batDip(e); flap = 0.9 - 0.5 * k; back = 1.6; open = true; rot = 0.35; }
+  if (s === 'recover') [dx, dy] = batDip(e);
   if (s === 'hurt') { rot = -0.6 * (1 - part(e, 0.35)); flap = -0.6; } if (s === 'getup') { rot = -0.4 * (1 - part(e, 0.3)); flap = 1 - 1.6 * part(e, 0.3); } if (s === 'air' || (e.dead && !flat)) { rot = -0.5 - Math.min(1, e.st * 3); flap = 0.4; }
   if (flat) { flap = -0.25 + 0.25 * (1 - part(e, 0.35)); dy = 1; }
   mob(e, sx, sy, false, () => {

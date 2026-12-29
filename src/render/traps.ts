@@ -1,6 +1,7 @@
 // What the 刺客's skills of BACKLOG 285 look like (docs/ART.md 匕首的动作, 刺客的技能特效, 捕兽夹): 蛇吻's green strike, 撒沙's fan of sand, the traps on the floor and on a foot, 箭雨 up and down; and how he moves in them.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
+import { flyLift } from '../logic/fx';
 import { arrowAt, armed, holds, SHUT, STANDS, trapsNow, type Trap } from '../logic/traps';
 import type { ArrowsProj, Hero } from '../logic/types';
 import type { Pose } from './heroPose';
@@ -42,10 +43,12 @@ function jaws(x: number, y: number, k: number): void {
   rect(MOSS, x - r - 1, y - 2, 2, 2); rect(MOSS, x + r - 1, y - 2, 2, 2); rect(MOSS_DK, x - r + 2, y + 1, 2, 1); rect(MOSS, x + r - 4, y + 1, 2, 1);
   rect(INK, x - 2, y - 2, 4, 3); rect('#4a4f5c', x - 2, y - 1, 4, 1); rect(GOLD, x - 1, y - 2, 2, 1);
 }
-/** Shut, on its edge: its teeth in each other. */
-function shut(x: number, y: number): void {
-  rect(INK, x - 6, y - 9, 12, 11); rect(STEEL_DK, x - 5, y - 1, 10, 2); rect(STEEL, x - 5, y - 7, 2, 6); rect(STEEL, x + 3, y - 7, 2, 6);
-  for (let i = 0; i < 3; i++) { rect(STEEL_LT, x - 3, y - 7 + i * 2, 3, 1); rect(STEEL_LT, x, y - 6 + i * 2, 3, 1); } rect(MOSS, x - 5, y - 8, 3, 1); rect(MOSS, x + 2, y - 8, 3, 1); rect(MOSS_DK, x - 5, y, 2, 1);
+/** Shut round a leg: two jaws bowed in from the hinges, `r` px either side of it, their teeth points together; the leg shows between them. */
+function shut(x: number, y: number, r: number): void {
+  const bar = (o: number, c: [string, string]): void => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const u = Math.round(r * [1, 1.08, 1, 0.85, 0.6, 0.3][i]) * s, w = i > 3 ? 3 : 2; rect(c[0], x + u - (s > 0 ? 0 : w - 1) - o, y - i * 2 - 1 - o, w + 2 * o, 2 + 2 * o); } };
+  bar(1, [INK, INK]); rect(INK, x - r - 2, y, 2 * r + 5, 3); bar(0, [STEEL, STEEL]); rect(STEEL_DK, x - r - 1, y, 2 * r + 3, 1);
+  for (const s of [-1, 1]) for (const i of [1, 3]) { const u = Math.round(r * (i > 1 ? 0.85 : 1.08)) * s; for (let k = 1; k <= 3; k++) rect(INK, x + u - s * (k + 1), y - i * 2 - 2, 1, 3); rect(STEEL_LT, x + (s > 0 ? u - 3 : u + 1), y - i * 2 - 1, 3, 1); }
+  for (const s of [-1, 1]) { rect(MOSS, x + s * r - 1, y - 2, 3, 2); rect(MOSS_DK, x + s * r - 1, y, 3, 1); }
 }
 /** More of them than this are drawn with one fill a colour, and those farther off him than `FAR` px as a dark shape (docs/ART.md). */
 const MANY = 12, FAR = 200;
@@ -58,35 +61,37 @@ export function drawTraps(cam: number): void {
 }
 /** Over everybody: those that have shut, on the foot till they let go. */
 export function drawBites(cam: number): void {
-  for (const q of trapsNow()) if (q.bit) { const m = q.bit.m, on = holds(q), a = on ? 1 : clamp((SHUT - (q.t - q.bit.at)) / 0.2, 0, 1); if (a <= 0) continue; g.globalAlpha = a; shut(Math.round((on ? m.x : q.x) - cam), Math.round((on ? m.y - m.z : q.y) + 1)); flush(g); g.globalAlpha = 1; }
+  for (const q of trapsNow()) if (q.bit) { const m = q.bit.m, on = holds(q), a = on ? 1 : clamp((SHUT - (q.t - q.bit.at)) / 0.2, 0, 1); if (a <= 0) continue; g.globalAlpha = a; shut(Math.round((on ? m.x : q.x) - cam), Math.round((on ? m.y - m.z - flyLift(m) + (flyLift(m) ? 6 : 0) : q.y) + 1), on ? clamp(Math.round(m.w * 0.42), 7, 11) : 7); flush(g); g.globalAlpha = 1; }
 }
 
 // ---- 箭雨
 /** One arrow, its point at the origin, coming along +x. */
 export function arrow(len = 14): void { px(-len, 1, len - 1, 1, INK); px(-len + 1, 0, len - 3, 1, WOOD_LT); px(-3, -1, 2, 3, STEEL); px(-1, 0, 2, 1, STEEL_LT); px(-len - 1, -1, 4, 1, FLETCH); px(-len, 1, 4, 1, FLETCH_DK); px(-len - 1, 0, 1, 1, FLETCH); }
+/** How long one is seen on its way down, s: several at a time. */
+const SKY = 0.4;
 /** How long before one comes down its spot shows, s. */
 const SPOT = 0.34;
 /** Under every warning: a small dark spot where each will come down, no ring about it; those that struck nobody standing in the floor. */
 export function drawArrowSpots(p: ArrowsProj, cam: number): void {
   for (let i = 0; i < p.R.n; i++) {
     const q = arrowAt(p, i), x = Math.round(q.x - cam), y = Math.round(q.y), left = q.at - p.t;
-    if (left > 0) { const u = 1 - left / SPOT; if (u <= 0) continue; const w = 2 + Math.round(5 * u); g.globalAlpha = 0.35 + 0.35 * u; px(x - w, y - 1, w * 2, 3, INK); px(x - w + 2, y - 2, Math.max(1, w * 2 - 4), 5, INK); g.globalAlpha = 1; }
+    if (left > 0) { const u = 1 - left / SPOT; if (u <= 0) continue; const w = 2 + Math.round(5 * u); g.globalAlpha = 0.5 + 0.4 * u; px(x - w, y - 1, w * 2, 3, INK); px(x - w + 2, y - 2, Math.max(1, w * 2 - 4), 5, INK); g.globalAlpha = 1; }
     else if (!p.on.has(i) && -left < STANDS) { g.save(); g.globalAlpha = clamp((STANDS + left) / 0.2, 0, 1); g.translate(x, y); g.rotate(Math.PI / 2 - p.face * 0.3); arrow(); g.restore(); }
   }
 }
 /** Over everybody: those on their way down, slantwise from his side. */
 export function drawArrows(cam: number): void {
   for (const p of W.projs) if (p.k === 'arrows') for (let i = p.n; i < p.R.n; i++) {
-    const q = arrowAt(p, i), u = 1 - (q.at - p.t) / p.R.fall; if (u < 0) break; g.save(); g.translate(Math.round(q.x - cam - p.face * 62 * (1 - u)), Math.round(q.y - 200 * (1 - u))); g.rotate(Math.PI / 2 - p.face * 0.3); g.globalAlpha = 0.5; px(-34, 0, 22, 1, STAR); g.globalAlpha = 1; arrow(); g.restore();
+    const q = arrowAt(p, i), u = 1 - (q.at - p.t) / SKY; if (u < 0) break; g.save(); g.translate(Math.round(q.x - cam - p.face * 130 * (1 - u)), Math.round(q.y - 420 * (1 - u))); g.rotate(Math.PI / 2 - p.face * 0.3); g.globalAlpha = 0.5; px(-34, 0, 22, 1, STAR); g.globalAlpha = 1; arrow(); g.restore();
   }
 }
 /** The bow up at the sky, bent till they are gone, and the handful of them going up. */
 function drawBow(h: Hero, cam: number): void {
-  const at = h.move!.rainOf!.t, t = h.mt, end = clamp((t - at - 0.14) / 0.1, 0, 1); if (end >= 1) return; const pull = t < at ? clamp(t / at, 0, 1) : 0, x = Math.round(h.x + h.face * 9 - cam), y = Math.round(h.y - 40);
+  const at = h.move!.rainOf!.t, t = h.mt, end = clamp((t - at - 0.14) / 0.1, 0, 1); if (end >= 1) return; const pull = t < at ? clamp(t / at, 0, 1) : 0, x = Math.round(h.x + h.face * 5 - cam), y = Math.round(h.y - 34);
   g.save(); g.translate(x, y); g.scale(h.face, 1); g.rotate(-1.15); g.globalAlpha = 1 - end; const b = 4 + 4 * pull; // (along +x: where it aims)
   for (const [w, c] of [[4, INK], [2, WOOD_LT]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-b, -15); g.quadraticCurveTo(b + 2, 0, -b, 15); g.stroke(); }
   g.strokeStyle = STAR; g.lineWidth = 1; g.beginPath(); g.moveTo(-b, -15); g.lineTo(-b - 10 * pull, 0); g.lineTo(-b, 15); g.stroke();
-  if (t < at) for (const a of [-0.16, 0, 0.16]) { g.save(); g.rotate(a); g.translate(8 - 8 * pull, 0); arrow(); g.restore(); }
+  if (t < at) for (const a of [-0.3, 0, 0.3]) { g.save(); g.translate(-b - 10 * pull, 0); g.rotate(a); g.translate(22, 0); arrow(18); g.restore(); }
   g.restore();
   if (t >= at) { const u = (t - at) / 0.16; if (u < 1) for (let i = 0; i < 5; i++) { const a = -1.15 + (i - 2) * 0.1; g.save(); g.translate(x + h.face * Math.cos(a) * 210 * u, y + Math.sin(a) * 210 * u); g.scale(h.face, 1); g.rotate(a); g.globalAlpha = 0.5; px(-30, 0, 18, 1, GOLD); g.globalAlpha = 1; arrow(); g.restore(); } }
 }

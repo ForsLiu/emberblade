@@ -14,6 +14,8 @@ import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
 import { flush, rect } from './batch';
 
+import { blinded } from '../logic/back';
+import { batDip } from './mobs4';
 import { AIL_COL } from './numLook';
 export { AIL_COL };
 /** Icon outline: 夜空蓝, the deep night blue. */
@@ -79,7 +81,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
   if (marked(e)) markArc(e, sx, sy, t);
-  if (fx.blind) sandy(e, sx, sy);
+  if (blinded(e)) sandy(e, sx, sy); // (a boss: gone once it can turn, its icon stays)
   if (fx.shock) bristle(e, sx, sy, t);
   motes(e, sx, sy, t);
   icons(e, sx, sy);
@@ -92,11 +94,15 @@ function markArc(e: Mon, sx: number, sy: number, t: number): void {
   for (let i = 0; i < 4; i++) px(x + i, y + (i % 2 ? 1 : 0) - (i > 1 ? 1 : 0), 1, 1, MARK_COL);
 }
 
-/** 致盲 (BACKLOG 285): a bar of sand across the eyes, grains running off it. */
+/** 致盲 (BACKLOG 285): sand caked over the eyes (data/view.json `eyes`: where they are), ragged at the ends, grains running off it. */
 function sandy(e: Mon, sx: number, sy: number): void {
-  const low = e.state === 'down', w = Math.max(9, Math.min(22, Math.round(e.w * 0.62))), x = Math.round(sx + e.face * e.w * 0.08 - w / 2), y = Math.round(sy - (low ? 8 : e.h * 0.84));
-  px(x - 1, y - 1, w + 2, 6, ICON_EDGE); px(x, y, w, 4, AIL_COL.blind); px(x + 1, y, w - 3, 1, '#efe0bd'); for (let i = 1; i < w - 1; i += 3) px(x + i, y + 2 + (i % 2), 1, 1, '#8f7a52');
-  for (let i = 0; i < 3; i++) { const p = (game.atime * 1.3 + hash(i, 9)) % 1; px(x + hash(i, 4) * w, y + 5 + p * 10, 1, 1, AIL_COL.blind); }
+  const E = W.D.view.eyes[e.kind === 'boss' ? e.bid : e.kind] ?? [2, Math.round(e.h * 0.9), 9]; if (e.state === 'down') return; let [u, v] = E; const w = E[2];
+  if (e.kind === 'bat' && (e.state === 'bite' || e.state === 'recover')) { const [dx, dy] = batDip(e); u += dx; v -= dy; } // it swoops, its feet stay
+  const x = Math.round(sx + e.face * u - w / 2), y = Math.round(sy - v) - 1;
+  px(x - 1, y - 1, w + 2, 5, ICON_EDGE); px(x, y, w, 3, AIL_COL.blind);
+  for (let i = 0; i < w; i++) { const n = hash(i, 21); if (n > 0.55) px(x + i, y - 1, 1, 1, '#efe0bd'); if (n < 0.45) px(x + i, y + 3, 1, 1, AIL_COL.blind); if (n > 0.3 && n < 0.6) px(x + i, y + 1, 1, 1, '#8f7a52'); }
+  for (const [d, k] of [[-2, 0], [-3, 2], [w + 1, 1], [w + 2, 3]] as const) px(x + d, y + k, 1, 1, AIL_COL.blind);
+  for (let i = 0; i < 4; i++) { const p = (game.atime * 1.3 + hash(i, 9)) % 1; px(x + hash(i, 4) * w, y + 4 + p * 10, 1, 1, AIL_COL.blind); }
 }
 
 /** 感电 (BACKLOG 252): hair and hems stand on end, twitching now and then; a flash of them each time it takes its share. */
