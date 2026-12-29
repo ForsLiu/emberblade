@@ -76,7 +76,8 @@ interface Hit { m: Mon; x: number; y: number; z: number; w: number; h: number; s
 /** The last 引爆 (the drawing): when he snapped his fingers (game time) and where that hand was; whom it is for; `done`: when it went off, half a beat later, in `hits`. */
 export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null }
 let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number } | null = null;
-export const snapped = (): Readonly<Snapped> | null => last;
+/** None from the moment he falls before it went off, without waiting for venomTick to clear it. */
+export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W.hero?.dead ? null : last);
 export function resetVenom(): void { last = null; due = null; }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
@@ -92,7 +93,7 @@ export function snapStep(e: Hero, d: MoveSpec, t: number): void {
 }
 /** Each step (game time): half a beat after the fingers, whatever he does by then, each of them takes the rest of it at once and so much for each sort; from `heavyAt` of them on it is a 重击. */
 export function venomTick(e: Hero, dt: number): void {
-  if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast } = due, L = last; due = null; if (e.dead) return; L.done = game.atime;
+  if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast } = due, L = last; due = null; if (e.dead) { last = null; return; } L.done = game.atime;
   for (const { m } of L.on) {
     if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length; if (!n) continue;
     if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more }, e.x, key, cast))) continue;

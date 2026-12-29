@@ -95,6 +95,7 @@ describe('引爆', () => {
   });
   it('the counts: the settled blood under 引爆, by the way of 持续伤害', () => { const m = foe(80); coat(m, 30, 'atk1'); cast('detonate'); until(wentOff); const s = runStats(); expect(s.moves.detonate.dmg).toBeGreaterThan(s.branch.settleDmg); expect(s.ways.dot).toBe(s.branch.settleDmg + s.branch.dotDmg); });
   it('half a beat after the fingers, though he has moved on by then; another room before that: nothing', () => { const m = foe(80); coat(m, 10, 'atk1'); cast('detonate'); until(() => !!snapped()); expect(runStats().branch.settleDmg).toBe(0); expect(layersOn(m)).toBe(10); run(K.beat - 0.02); press('roll'); until(wentOff); expect(h().mkey).toBe('roll'); expect(layersOn(m)).toBe(0); hall(); coat(foe(80), 5, 'atk1'); cast('detonate'); until(() => !!snapped()); knivesLeave(); run(0.5); expect(runStats().branch.detonates).toBe(0); });
+  it('he falls before it goes off: nothing, and nothing left to draw', () => { const m = foe(80); coat(m, 10, 'atk1'); cast('detonate'); until(() => !!snapped()); h().dead = true; run(0.3); expect(snapped()).toBeNull(); expect(runStats().branch.detonates).toBe(0); });
   it('another room: the last one is forgotten', () => { cast('detonate'); until(wentOff); knivesLeave(); expect(snapped()).toBeNull(); });
 });
 
