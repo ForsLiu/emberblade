@@ -693,7 +693,7 @@
   "beartrap": {
     "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 25, "cd": 6, "dur": 0.4, "cancel": 0.26,
-    "trap": {"t": 0.14, "ahead": 24, "set": 0.2, "time": 25, "reach": 14, "hold": 1.5, "mult": 1.8, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 24, "set": 0.2, "time": 25, "reach": 18, "hold": 1.5, "mult": 1.8, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
   },
   "sand": {
     "name": "撒沙", "desc": "一把沙子扬进眼睛里。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
@@ -704,6 +704,6 @@
     "name": "箭雨", "desc": "朝天射一把箭，落在人最多的地方。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.56, "cancel": 0.4,
     "rainOf": {"t": 0.14, "near": 40, "far": 260, "plain": 140, "wide": 160, "deep": 7, "n": 10, "time": 1.36, "fall": 0.16,
-      "hit": {"r": 26, "yScale": 0.5, "top": 60, "mult": 0.6, "knock": 10, "stun": 0.3, "stop": 0.02}}, "bot": {"crowd": 2, "from": 70}
+      "hit": {"r": 26, "yScale": 0.5, "top": 60, "mult": 0.6, "knock": 10, "stun": 0.3, "stop": 0.02}}, "bot": {"crowd": 2, "from": 70, "near": 80, "reach": 180}
   }
 }

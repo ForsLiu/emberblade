@@ -102,7 +102,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; } // wherever he stands (BACKLOG 288)
-  if (lures(h, t, steer, act)) return true; // (BACKLOG 289)
+  if (!open && lures(h, t, steer, act)) return true; // (BACKLOG 289)
   if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || k === 'brand' || (k && ravens(k)) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
@@ -115,6 +115,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 /** Off a boss that is not open it throws from where it is. True: it did. */
 export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   if (cfg() && FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; }
+  if (cfg() && b.state !== 'wind' && b.state !== 'act' && lures(h, b, (dx, dy) => { inp.ax = Math.abs(dx) > 3 ? Math.sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; }, act)) return true; // (BACKLOG 289)
   const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'beartrap' || k === 'arrowRain' || k === 'detonate' || k === 'brand' || ravens(k)) { act(k!, dir); return true; } // what it walks into, what comes down on it (BACKLOG 285)

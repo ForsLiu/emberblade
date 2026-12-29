@@ -21,18 +21,20 @@ export function drawShot(p: KnifeProj, cam: number): void {
   arrow(big ? 15 : 13); g.restore();
 }
 
-/** The antlers, 11 × 7, row by row. */
-const HORN = ['#..#...#..#', '#.##...##.#', '##.#...#.##', '.###...###.', '..##...##..', '...##.##...', '....###....'];
-function horns(x: number, y: number, col: string): void { for (const o of [1, 0]) HORN.forEach((r, v) => { for (let u = 0; u < 11; u++) if (r[u] === '#') rect(o ? INK : col, x + u - o, y + v - o, 1 + 2 * o, 1 + 2 * o); }); flush(g); }
+/** The antlers, 13 × 8, row by row. */
+const HORN = ['#..#.....#..#', '#..#.....#..#', '##.##...##.##', '.####...####.', '..###...###..', '....##.##....', '.....###.....', '.....###.....'];
+function horns(x: number, y: number, col: string): void { for (const o of [1, 0]) HORN.forEach((r, v) => { for (let u = 0; u < 13; u++) if (r[u] === '#') rect(o ? INK : col, x + u - o, y + v - o, 1 + 2 * o, 1 + 2 * o); }); flush(g); }
 /** Over the 猎物: the string round its neck, its two ends flying behind it; the antlers over its head, over the icons if there are any (they drop in as it is marked). */
 export function drawPrey(e: Mon, sx: number, sy: number): void {
   if (!isPrey(e) || e.dead) return; const t = preyNow()!.t, low = e.state === 'down', y = Math.round(sy - (low ? 12 : e.h * (e.h > 55 ? 0.78 : 0.68))), w = Math.max(5, Math.round(e.w * 0.24)), f = e.face, wind = Math.min(1, Math.abs(e.vx) / 80);
+  const end = (n: number, i: number): [number, number] => [Math.round(sx - f * (w + i)), y + 1 + n * 3 + Math.round(i * (0.75 + 0.25 * n - 0.7 * wind) + Math.sin(game.atime * 7 - i * 0.6 + n * 2) * (0.6 + i * 0.12))];
   if (!low) {
-    rect(INK, Math.round(sx) - w - 1, y - 1, 2 * w + 2, 4); rect(RED, Math.round(sx) - w, y, 2 * w, 2); rect(RED_DK, Math.round(sx) - w, y + 1, 2 * w, 1);
-    for (const [n, len] of [[0, 13], [1, 9]] as const) for (let i = 0; i < len; i++) { const x = Math.round(sx - f * (w + i)), v = y + 1 + n * 2 + Math.round(i * (0.75 - 0.6 * wind) + Math.sin(game.atime * 7 - i * 0.6 + n) * (0.6 + i * 0.12)); rect(INK, x - 1, v - 1, 3, 4); rect(i % 4 === 3 ? RED_DK : RED, x, v, 1, 2); }
+    rect(INK, Math.round(sx) - w - 1, y - 1, 2 * w + 2, 4); rect(RED, Math.round(sx) - w, y, 2 * w, 1); rect(RED_DK, Math.round(sx) - w, y + 1, 2 * w, 1); rect(RED, Math.round(sx - f * w) - 1, y - 1, 3, 4);
+    for (const [n, len] of [[0, 13], [1, 9]] as const) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(INK, x - 1, v - 1, 3, 3); }
+    for (const [n, len] of [[0, 13], [1, 9]] as const) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(i % 4 === 3 ? RED_DK : RED, x, v, 1, 1); }
     flush(g);
   }
-  const over = (e.fx && Object.keys(e.fx).length) || (e.stare?.left ?? 0) > 0 ? 34 : 20, drop = t < 0.14 ? (1 - t / 0.14) * 12 : 0; horns(Math.round(sx) - 5, Math.round(sy - (low ? 14 : e.h) - over - drop + Math.sin(game.atime * 3)), t < 0.2 && Math.floor(t * 30) % 2 ? STAR : LEAF);
+  const over = (e.fx && Object.keys(e.fx).length) || (e.stare?.left ?? 0) > 0 ? 34 : 20, drop = t < 0.14 ? (1 - t / 0.14) * 12 : 0; horns(Math.round(sx) - 6, Math.round(sy - (low ? 14 : e.h) - over - drop + Math.sin(game.atime * 3)), t < 0.2 && Math.floor(t * 30) % 2 ? STAR : LEAF);
 }
 /** How long the arrows are seen going in, s. */
 const DEEP = 0.26;
@@ -58,8 +60,8 @@ export function drawQuiverHud(x: number, y: number): { left: number; n: number; 
 }
 /** The antlers (lit while there is a 猎物) and a small 捕兽夹 for each on the floor, six at the most; one about to go blinks. (`x`, `y`): the left upper corner. `end`: where they stop. */
 export function drawPreyHud(x: number, y: number): { prey: boolean; traps: number; shown: number; end: number } | null {
-  if (!huntCore()) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); }, prey = !!preyNow(), k = 0.8;
-  for (const o of [0.6, 0]) HORN.forEach((row, v) => { for (let u = 0; u < 11; u++) if (row[u] === '#') r(x + u * k - o, y + 1 + v * k - o, k + 2 * o, k + 2 * o, o ? INK : prey ? LEAF : '#4a5274'); });
+  if (!huntCore()) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); }, prey = !!preyNow(), k = 0.75;
+  for (const o of [0.6, 0]) HORN.forEach((row, v) => { for (let u = 0; u < 13; u++) if (row[u] === '#') r(x + u * k - o, y + 1 + v * k - o, k + 2 * o, k + 2 * o, o ? INK : prey ? LEAF : '#4a5274'); });
   const all = trapsNow().filter((q) => !q.bit), n = Math.min(6, all.length); let u = x + 12;
   for (let i = 0; i < n; i++) { const q = all[i]; if (!(q.S.time - q.t < 4 && Math.floor(game.atime * 5) % 2)) { r(u - 0.4, y + 1.6, 7.8, 6, INK); r(u, y + 5, 7, 1.4, STEEL); for (let j = 0; j < 4; j++) r(u + j * 1.9, y + 2.4 + (j === 0 || j === 3 ? 0 : 1.3), 1.2, 2.8, STEEL); r(u + 2.7, y + 4.2, 1.6, 1, GOLD); r(u, y + 6.3, 7, 0.8, LEAF_DK); } u += 8.6; }
   return { prey, traps: all.length, shown: n, end: u };
