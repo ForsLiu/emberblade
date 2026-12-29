@@ -71,12 +71,14 @@ export function report({ sword, cls, runs: gun, wells }) {
   for (const b of of) for (const d of [3, 4]) {
     const rs = B(b).filter((r) => r.d === d), m = (g) => mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} ${DG[d].name}`;
     if (b === 'cannon') inside(`${n} 排热`, m((r) => r.branch.vents), 4, 999);
-    if (b === 'clock') { inside(`${n} 场上机械`, m((r) => r.branch.machines), 1.5, 99); inside(`${n} 上发条`, m((r) => r.branch.winds), 4, 999); }
+    if (b === 'clock') { inside(`${n} 场上机械`, m((r) => r.branch.machines), 1.5, 99); inside(`${n} 上发条`, m((r) => r.branch.winds), 1, 999); }
     if (b === 'pistol') { inside(`${n} 换弹`, m((r) => r.branch.ammoSwaps), 6, 999); inside(`${n} 用过几种子弹`, m(kinds), 3, 5); }
     if (b === 'element') { inside(`${n} 反应`, m(reacts), 15, 9999); for (const k of KINDS) if (!S((r) => r.branch.reacts[k])) bad.push(`${n} 没有${k}`); }
     if (b === 'summon') { inside(`${n} 精灵`, m((r) => r.branch.spirits), 2, 99); inside(`${n} 扫过去占线伤`, sweepShare(rs), 0.3, 1); }
     if (b === 'chrono') { inside(`${n} 旧我`, m((r) => r.branch.echoes), 12, 9999); inside(`${n} 结账`, m((r) => r.branch.settles), 4, 9999); }
   }
+  // since BACKLOG 245 a machine is wound only with an enemy beside it: the two together, and once in each at the least (QUESTIONS Q216)
+  if (of.includes('clock')) inside(`${BR.clock.name} 两座合起来上发条`, mean(B('clock').map((r) => r.branch.winds)), 2.5, 999);
   const mins = (runs, b) => mean(runs.map((r) => chapter(r, b))), t = of.map((b) => mins(gun, b));
   console.log(`\n第一章总用时（地下城里，分钟）：${of.map((b, i) => `${BR[b].name} ${f(t[i])}`).join('，')}`); inside('三派第一章总用时最慢 / 最快', Math.max(...t) / Math.min(...t), 1, 1.3);
   const alone = of.map((b) => mean(B(b).map((r) => r.time))); console.log(`只看拜师以后那两趟（秒）：${of.map((b, i) => `${BR[b].name} ${f(alone[i])}`).join('，')}；最慢 / 最快 ${f(Math.max(...alone) / Math.min(...alone), 2)}`);
