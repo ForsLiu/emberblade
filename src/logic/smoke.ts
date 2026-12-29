@@ -41,7 +41,8 @@ export function smokeRolls(): void {
 const BRASS = '#c9a24a';
 /** One goes off at `e`: its burst, and the cloud. */
 function puff(e: { x: number; y: number }, K: Smoke, o: { big: number; src: string; cast: number; id: number }, brass = false): void {
-  const B: BlastSpec = K.blast, { big, id } = o; blast(e, B, { big, src: o.src, cast: o.cast });
+  const B: BlastSpec = K.blast, { big, id } = o, kept = W.ents.flatMap((m) => (m.lost?.id === id ? [[m.lost, m.lost.left] as const] : [])); blast(e, B, { big, src: o.src, cast: o.cast });
+  for (const [l, left] of kept) l.left = left; // (the next of 黄铜 5 件's three does not give him away)
   S.all.push({ id, ...(brass ? { brass: true as const } : {}), x: e.x, y: e.y, r: B.r * big, ry: B.r * big * B.yScale, top: B.top * big, left: K.time, time: K.time, used: !!S.last && S.last.id === id && S.last.used, after: K.after, lose: K.lose, ...(fogEvery() ? { fog: 0 } : {}) });
   for (let i = 0; i < 12; i++) W.parts.push({ t: 'smoke', x: e.x + rnd(-20, 20), y: e.y + rnd(-4, 4), z: rnd(2, 20), vx: rnd(-90, 90), vz: rnd(10, 50), life: 0.5, max: 0.5, size: rnd(5, 9), col: '#8a8a9c' });
   dust(e.x, e.y, 8); shake(2); sfx('smoke');

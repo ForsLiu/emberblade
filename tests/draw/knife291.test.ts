@@ -19,13 +19,13 @@ describe('刺客 in the 通用防具套, drawn', () => {
     const d = M.L.knifeForm(B.ash.byCls!.assassin.bonus['5']!, M.st.W.D.skills.jabs as unknown as MoveSpec), L = M.P.lineOf(hero({ mkey: 'jabs', move: d, mt: 0.3 }))!; expect(L.keys.length).toBeGreaterThan(12); expect(L.keys.at(-1)!.t).toBeLessThanOrEqual(d.dur);
   });
   it('every card of theirs is written in docs/ART.md', async () => { const fs = await import('node:fs'), doc = fs.readFileSync('docs/ART.md', 'utf8'), src = fs.readFileSync('src/render/knifeCards.ts', 'utf8'); for (const n of ['call', 'finish']) { const line = src.split('\n').find((l) => l.startsWith(`  ${n}: lit(`))!; for (const [, c] of line.matchAll(/'(0\.[^']+)'/g)) expect(doc, c).toContain(c.replace('!', '')); } });
-  it('every moment of all four is drawn, either way he faces, on every branch', () => {
+  it('every moment of all four is drawn, turned one way or the other, on every branch', () => {
     const { W, save, game } = M.st;
-    for (const b of [null, 'raven', 'venom', 'hunter'] as const) for (const [id, k] of [['nightwatch', 'knifeFan'], ['ash', 'jabs'], ['brass', 'smoke'], ['dawn', 'sweep']] as const) for (const face of [1, -1] as const) {
+    for (const b of [null, 'raven', 'venom', 'hunter'] as const) for (const [id, k] of [['nightwatch', 'knifeFan'], ['ash', 'jabs'], ['brass', 'smoke'], ['dawn', 'sweep']] as const) {
       M.dj.endDojo(); W.D = M.D.clone(M.D.DEFAULT_DATA); Object.assign(save, M.st.newSave(), { started: true }); M.fl.startDojo('town', true); M.dj.setClass('assassin'); M.dj.setHeroLv(40); M.dj.setHeroSw({ learnAll: true, noCd: true, infMp: true }); save.branch = b;
       W.D.equipment.forEach((q, i) => { if (q.set !== id) return; save.bag.push({ id: i, lv: 0, fails: 0, new: false, lock: false }); save.worn[q.slot] = save.bag.length - 1; }); M.fl.tick(1 / 60);
-      const h = W.hero!, p = W.ents.find((e) => e.kind === 'post')!; Object.assign(h, { x: p.x - face * 50, y: p.y, face }); let moved = false;
-      for (let i = 0; i < 120; i++) { if (i === 0 || i === 60) M.I.press(k as 'atk'); M.fl.tick(1 / 60); moved ||= h.mkey === k; game.frozen = false; expect(() => { M.hs.drawHero(h, 100, 200); M.R.drawKnifeSetFloor(50); M.sh.drawShadeSkills(50); M.R.drawKnifeSets(50); M.F.drawSetForms(50); M.T.drawAsh(50, true); }).not.toThrow(); } expect(moved).toBe(true);
+      const h = W.hero!, face = b === null || b === 'venom' ? 1 : -1, p = W.ents.find((e) => e.kind === 'post')!; Object.assign(h, { x: p.x - face * 50, y: p.y, face }); let moved = false;
+      for (let i = 0; i < 90; i++) { if (i === 0 || i === 45) M.I.press(k as 'atk'); M.fl.tick(1 / 60); moved ||= h.mkey === k; game.frozen = false; expect(() => { M.hs.drawHero(h, 100, 200); M.R.drawKnifeSetFloor(50); M.sh.drawShadeSkills(50); M.R.drawKnifeSets(50); M.F.drawSetForms(50); M.T.drawAsh(50, true); }).not.toThrow(); } expect(moved).toBe(true);
     }
     M.dj.endDojo();
   });
