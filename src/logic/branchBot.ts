@@ -69,7 +69,7 @@ export function branchPick(h: Hero): SkillKey | null {
   return perClass(PICKS)(h);
 }
 /** Whose rules pick: the 枪手's are in logic/gunBot.ts (BACKLOG 204); the 魔法师's in logic/mageBot.ts (BACKLOG 247). */
-const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick };
+const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: () => null /* with its skills: BACKLOG 282 on */ };
 function swordPick(h: Hero): SkillKey | null {
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach

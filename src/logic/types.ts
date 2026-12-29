@@ -94,6 +94,8 @@ export interface Mon extends ActorBase {
   pn?: number; pz?: boolean; struck?: boolean; side?: number;
   /** The hero's move number (Hero.cast) when the pause began: only a later one strikes (logic/bossPause.ts). */
   pc?: number;
+  /** 愣一下 (BACKLOG 281b, logic/back.ts): s left of it, s until the next can be, the hero's move that went past while it is still under way (null: over). */
+  stare?: { left: number; gap: number; cast: number | null };
   /** 晶甲虫 (BACKLOG 118): its crystal is broken (once a beetle); seconds (real time) it is still dazed. */
   cracked?: boolean; daze?: number;
   /** Boss only (BACKLOG 118, `next`): the move it goes straight into once this recovery is over; '' or unset when none. */

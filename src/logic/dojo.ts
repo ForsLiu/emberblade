@@ -18,6 +18,7 @@ import { classOf, fixCls } from './classes';
 import { heroLv, maxLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
+import { stunned } from './back';
 import { aimOf, turnTo } from './face';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
@@ -250,7 +251,7 @@ export function updatePost(e: Mon, dt: number): void {
   }
   e.vx = 0; e.vy = 0; e.x = P.hx; e.y = P.hy; e.state = 'idle';
   // 还手: with the hero near (in reach along the room and within the arm's depth), every `every` s from one wind-up to the next
-  if (P.hitBack && h && !h.dead && e.cd <= 0 && Math.abs(aimOf(e).x - e.x) < D.hitBack.near && Math.abs(aimOf(e).y - e.y) <= A.box![2]) {
+  if (P.hitBack && h && !h.dead && e.cd <= 0 && !stunned(e) && Math.abs(aimOf(e).x - e.x) < D.hitBack.near && Math.abs(aimOf(e).y - e.y) <= A.box![2]) {
     turnTo(e, aimOf(e).x >= e.x ? 1 : -1, 'move'); go(e, 'wind'); e.cd = D.hitBack.every;
   }
 }

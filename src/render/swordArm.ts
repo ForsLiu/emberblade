@@ -14,7 +14,7 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head };
+const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => 30 };
 export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN)());
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;

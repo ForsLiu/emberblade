@@ -1,0 +1,70 @@
+// 绕到背后 (BACKLOG 281b, SPEC M10 4., docs/CLASS.md 刺客·绕到背后): the 刺客's rules about which way an enemy faces. Going past one in a move made for it leaves it
+// staring a moment: it does not turn, a small one or an elite starts nothing either. logic/face.ts turnTo asks here before anything turns. No other class comes in here.
+import { save, W } from './state';
+import { inert } from './consts';
+import { tierOf } from './afflict';
+import type { GameData } from './data';
+import type { Why } from './face';
+import type { Actor, Hero, Mon } from './types';
+
+type Turn = GameData['moves']['assassin']['turn'];
+const turn = (): Turn | null => (save.cls === 'assassin' ? W.D.moves.assassin.turn : null);
+/** The moves that go round an enemy; each skill that does adds its own. */
+const ROUND: ReadonlySet<string> = new Set(['roll']);
+/** In one of them, and not yet at the moment another press could take over. */
+const going = (h: Hero): boolean => h.state === 'move' && !!h.mkey && ROUND.has(h.mkey) && !!h.move && h.mt < h.move.cancel;
+
+/** The side of each enemy the hero was last clearly on (1: to its right). */
+const sides = new WeakMap<Mon, number>();
+/** Where the hero stood about each as the move under way began. */
+let began: { h: Hero | null; cast: number; at: Map<Mon, number> } = { h: null, cast: -1, at: new Map() };
+/** -1 or 1, or 0: too close to say. */
+const sideOf = (T: Turn, e: Mon, x: number): number => (Math.abs(x - e.x) < T.near ? 0 : Math.sign(x - e.x));
+
+/**
+ * Looks which side of every enemy the hero is on, and sets staring whoever a move of ROUND has just gone past. Asked before and after the hero's step:
+ * a move may carry him in the step itself or after it, and be over in the next.
+ */
+export function backStep(h: Hero): void {
+  const T = turn(); if (!T) return;
+  const round = h.state === 'move' && !!h.mkey && ROUND.has(h.mkey);
+  if (round && (began.h !== h || began.cast !== h.cast)) began = { h, cast: h.cast, at: new Map(W.ents.map((e) => [e, sides.get(e) ?? sideOf(T, e, h.x)])) };
+  for (const e of W.ents) {
+    const s = sideOf(T, e, h.x); if (!s) continue;
+    const was = round ? began.at.get(e) : undefined; sides.set(e, s);
+    if (!was || was === s) continue;
+    began.at.set(e, s);
+    if (e.dead || inert(e.kind) || e.state === 'spawn' || e.state === 'seated' || e.stare || Math.abs(e.y - h.y) > T.row) continue;
+    e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast };
+  }
+}
+/** One step of real time of `e`'s staring: it is counted from when the hero has his hands free after the move that went past. */
+export function stareTick(e: Mon, dt: number): void {
+  const s = e.stare, h = W.hero; if (!s) return;
+  s.gap -= dt; if (s.cast !== null && h && h.cast === s.cast && going(h)) return;
+  if (s.cast !== null) s.cast = null; else s.left = Math.max(0, s.left - dt);
+  if (s.left <= 0 && s.gap <= 0) e.stare = undefined;
+}
+export const stares = (e: Mon): boolean => (e.stare?.left ?? 0) > 0;
+/** Staring, a small one or an elite starts nothing (a move already under way goes on); a boss does. */
+export const stunned = (e: Mon): boolean => stares(e) && tierOf(e) !== 'boss';
+
+/** Whether `e` stays as it faces, asked to turn to `dir`. */
+export function staysAs(e: Mon, dir: number, why: Why): boolean {
+  const T = turn(), h = W.hero; if (!T || !h) return false;
+  const s = sideOf(T, e, h.x);
+  if (why === 'move') { if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
+  if (why === 'other' || stares(e) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
+  if (!s) sides.set(e, dir); // it has turned to him: he is no longer behind it
+  return false;
+}
+
+/**
+ * Whether what comes from `from` comes from behind `e`. Too close to say, it is the side it was last clearly on: the hero's is kept, anything flying
+ * came from where it does not face.
+ */
+export function behind(e: Mon, from: Actor | { x: number; face?: number }): boolean {
+  const near = W.D.moves.assassin.turn.near, d = from.x - e.x;
+  const s = Math.abs(d) >= near ? Math.sign(d) : from === W.hero ? sides.get(e) ?? -from.face! : -(from.face ?? e.face);
+  return s * e.face < 0;
+}

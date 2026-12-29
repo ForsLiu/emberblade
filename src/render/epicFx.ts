@@ -26,7 +26,7 @@ export function drawEpicFloor(cam: number): void {
   perClass(FLOORS)(cam);
 }
 /** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); under 星尘 (BACKLOG 257) it lights up for a moment. */
-const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow };
+const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow, assassin: () => {} };
 function swordRings(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
@@ -122,7 +122,7 @@ export function drawEpicFx(cam: number): void {
   drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
   perClass(OVER)(cam);
 }
-const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: (cam) => { specks(cam); planets(cam); } };
+const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: (cam) => { specks(cam); planets(cam); }, assassin: () => {} /* its 史诗: BACKLOG 292 */ };
 function swords(cam: number): void {
   const E = epicsNow();
   for (const s of E.rain) {

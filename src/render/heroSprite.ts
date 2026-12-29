@@ -58,14 +58,14 @@ type Blade = 'jagged' | 'rune' | 'saint' | null;
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
-/** What each class has in hand. */
-const ARMS: Record<string, 'sword' | 'gun' | 'staff'> = { swordsman: 'sword', gunner: 'gun', mage: 'staff' };
+/** What each class has in hand: a 刺客 nothing until there are 匕首 (BACKLOG 282). */
+const ARMS: Record<string, 'sword' | 'gun' | 'staff' | 'none'> = { swordsman: 'sword', gunner: 'gun', mage: 'staff', assassin: 'none' };
 /** 你的影子's long gun this time (HeroLook `rifle`). */
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
-  const arms = perClass(ARMS); if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
+  const arms = perClass(ARMS); if (arms === 'none') return; if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)

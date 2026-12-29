@@ -245,7 +245,7 @@ export function bossAI(e: Mon, dt: number): void {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       turnTo(e, dx >= 0 ? 1 : -1, 'look');
       const k = tideDue(e) ?? (e.cd <= 0 ? pickMove(e) : null);
-      if (k) { startMove(e, k); break; }
+      if (k) { turnTo(e, dx >= 0 ? 1 : -1, 'move'); startMove(e, k); break; } // slow to look round (BACKLOG 281b), it still starts facing the hero
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }

@@ -39,7 +39,7 @@ import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './roo
 import { firstClear } from './level';
 import { endMove, updateHero } from './hero';
 import { stagLeaves } from './stag';
-import { separate, updateMon } from './monsters';
+import { separate, updateMon } from './monsters'; import { backStep } from './back';
 import { phys } from './physics';
 import { getSeed, seedRun } from './rng';
 import { recordComboEnd, resetStats, trackLock } from './stats';
@@ -352,7 +352,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = mpCap(hero); const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train && !game.yard) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt); runeTick(dt); awakeTick(dt); resonateTick(hero); /* at once: no step with the MP all held (BACKLOG 263) */ starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); boonMageTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
+  updateHero(hero, dt); backStep(hero); runeTick(dt); awakeTick(dt); resonateTick(hero); /* at once: no step with the MP all held (BACKLOG 263) */ starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); cannonGearTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); boonGunTick(dt); boonMageTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

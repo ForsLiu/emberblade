@@ -27,6 +27,8 @@ export function perClass<T>(table: Readonly<Record<string, T>>, cls: string = sa
 }
 /** The small ways in which the classes differ, asked from many places. */
 export interface Traits {
+  /** Its 普攻 is made; without, the key does nothing (刺客: BACKLOG 282). */ attacks: boolean;
+  /** A press gone stale lets go; the 剑士's stays (logic/hero.ts heroAct). */ stale: boolean;
   /** Off the floor only a skill made for it starts (滞空射击, 闪现); the rest waits for the ground. */ grounded: boolean;
   /** Its swings are heard as they set out; a gun is heard as it fires. */ swish: boolean;
   /** Its blows fly on across the room, so of the 残光 on the floor they take only the one whose card shows. */ far: boolean;
@@ -36,9 +38,10 @@ export interface Traits {
   /** A skill it has the MP for but nothing to use on yet is greyed, not red. */ idleGrey: boolean;
 }
 export const TRAITS: Record<string, Traits> = {
-  swordsman: { grounded: false, swish: true, far: false, soft: false, small: null, pctOne: false, idleGrey: false },
-  gunner: { grounded: true, swish: false, far: true, soft: true, small: 'all', pctOne: true, idleGrey: true },
-  mage: { grounded: true, swish: false, far: true, soft: true, small: 'attack', pctOne: false, idleGrey: true }, // `soft`: the 精灵 (BACKLOG 250)
+  swordsman: { attacks: true, stale: false, grounded: false, swish: true, far: false, soft: false, small: null, pctOne: false, idleGrey: false },
+  gunner: { attacks: true, stale: true, grounded: true, swish: false, far: true, soft: true, small: 'all', pctOne: true, idleGrey: true },
+  mage: { attacks: true, stale: true, grounded: true, swish: false, far: true, soft: true, small: 'attack', pctOne: false, idleGrey: true }, // `soft`: the 精灵 (BACKLOG 250)
+  assassin: { attacks: false, stale: true, grounded: false, swish: true, far: false, soft: false, small: null, pctOne: false, idleGrey: true },
 };
 export const traits = (): Traits => perClass(TRAITS);
 

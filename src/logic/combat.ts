@@ -197,7 +197,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || (mark && 'lift' in mark) || t.z > 0 || t.state === 'air') {
     const juggle = (t.juggle || 0) + 1, vz = Math.max(t.vz * 0.3, (h.lift || 110) * Math.pow(0.8, juggle - 1) * (lm || 1), 60);
-    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ turnTo(t, -dir, 'hit'); return true; }
+    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ turnTo(t, -dir, extra ? 'other' : 'hit'); return true; }
     t.juggle = juggle;
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
     t.vz = vz;
@@ -206,7 +206,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
     const left = soft && t.state === 'hurt' ? t.stun : 0, vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; // (`stun` counts down)
     t.state = 'hurt'; t.st = 0; t.stun = Math.max(left, h.stun || 0.3); if (!(left > 0 && Math.abs(t.vx) > Math.abs(vx) && vx !== 0)) t.vx = vx; t.vy = 0;
   }
-  turnTo(t, -dir, 'hit');
+  turnTo(t, -dir, extra ? 'other' : 'hit');
   return true;
 }
 
