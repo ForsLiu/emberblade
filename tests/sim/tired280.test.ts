@@ -2,7 +2,7 @@
 // two do for the hero, and to a boss, is as ever.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { booksNow, bookOf, halted } from '../../src/logic/ledger';
+import { booksNow, bookOf, halted, resetLedger } from '../../src/logic/ledger';
 import { stillNow } from '../../src/logic/still';
 import { placeNew } from '../../src/logic/skillbar';
 import { STEP } from '../../src/logic/consts';
@@ -17,7 +17,7 @@ import { inp, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { mpCap } from '../../src/logic/bond';
-import { driftClock, driftNow, driftOn } from '../../src/logic/drift';
+import { driftClock, driftNow, driftOn, resetDrift } from '../../src/logic/drift';
 import type { Mon } from '../../src/logic/types';
 
 const S = DEFAULT_DATA.skills, D = S.drift.drift!, heard: SfxName[] = [], sfx0 = hooks.sfx;
@@ -70,6 +70,10 @@ describe('时差: long in the circle', () => {
   it('one circle after another counts on; out of it a while too; 8 s out of it, anew', () => {
     const m = foe(340); m.foe = { act: false } as Mon['foe']; circle(); stay(5.5, m, 340); expect(driftClock(m)).toBeCloseTo(0.65, 1); circle(); stay(0.1, m, 340); const k = driftClock(m); expect(k).toBeGreaterThan(0.64);
     stay(4, m, 700); expect(driftClock(m)).toBe(1); circle(); stay(0.05, m, 340); expect(driftClock(m)).toBeGreaterThanOrEqual(k); stay(F.reset + 0.1, m, 700); circle(); still(m, 340); expect(driftClock(m)).toBe(D.foe);
+  });
+  it('一键复位: 时差 and 时停 both count anew on the same post', () => {
+    const m = foe(340); circle(); stay(6, m, 340); expect(driftClock(m)).toBeGreaterThan(0.6); resetDrift(); circle(); still(m, 340); expect(driftClock(m)).toBe(D.foe); // (what 一键复位 calls, the posts being the same ones after it)
+    resetDrift(); expect(halt(m)[0]).toBeCloseTo(K.stop, 1); expect(halt(m)[0]).toBeCloseTo(K.stop * A.k, 1); resetLedger(); expect(halt(m)[0]).toBeCloseTo(K.stop, 1);
   });
   it('the hero in it is as quick as ever, however long they have been', () => { W.D.skills.drift.drift!.time = 99; circle(); const m = foe(340); until(free, 1); stay(9, m, 340); h().cds.gust = 5; stay(1, m, 340); expect(h().cds.gust).toBeCloseTo(3, 1); expect(driftOn()!.past).toBe(D.past); expect(driftOn()!.cast).toBe(D.cast); });
 });

@@ -16,7 +16,7 @@ const TIME = '#9b6bff', GOLD = '#c9a24a';
 /** `turned`: how far the hands have gone, s of their own time (the drawing: they fly while the hero stands in it). */
 const S = { D: null as DriftSpec | null, z: { x: 0, y: 0, rx: 1, ry: 1 } as Ellipse, left: 0, turned: 0, /** how long each has been in it, s, and the game time it last was */ been: new WeakMap<Mon, { t: number; at: number }>() };
 /** A new run or room, 一键复位, a fall, another branch or class: none. */
-export function resetDrift(): void { Object.assign(S, { D: null, left: 0, turned: 0 }); }
+export function resetDrift(): void { Object.assign(S, { D: null, left: 0, turned: 0, been: new WeakMap() }); }
 /** The circle there is now: where, s left, of how many. Null: none. */
 export const driftNow = (): { z: Ellipse; left: number; of: number; turned: number } | null => (S.D && S.left > 0 ? { z: S.z, left: S.left, of: S.D.time, turned: S.turned } : null);
 const inIt = (o: { x: number; y: number }): boolean => S.left > 0 && !!S.D && inEllipse(S.z, o.x, o.y);
