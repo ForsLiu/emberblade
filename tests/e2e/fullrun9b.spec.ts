@@ -49,7 +49,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summ
         if (k === 'portal') { await expect.poll(async () => (await st(page)).fold?.portal?.doors?.length ?? 0).toBe(2); await pic('portal'); }
       }
       for (let d = 1; d <= floors; d++) {
-        await fight(); await cleared(d); await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state); }), { timeout: 10_000 }).toBe(true);
+        await fight(); await cleared(d); await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state) ? 'free' : `${h.state} ${h.mkey} ${h.mt} z ${h.z}, ${window.__game.state().mode}`; /* what he is at, should it fail (CI, PR 317) */ }), { timeout: 10_000 }).toBe('free');
         if (d === floors) break;
         const key = await page.evaluate((x) => (window.__game.hero.x > x ? 'ArrowLeft' : 'ArrowRight'), GEAR.shaftX);
         await page.keyboard.down(key); await expect.poll(async () => (await st(page)).well?.d, { timeout: 30_000 }).toBe(d + 1); await page.keyboard.up(key);
