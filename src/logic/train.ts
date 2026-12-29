@@ -1,5 +1,5 @@
 // 训练场 (BACKLOG 49, SPEC M3 8.; SPEC M3.6 5., BACKLOG 89): after the first clear of 灰烬林 the hero walks into the
-// guild's back yard: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 (the 枪手's: 奥托, 吉莉 and 杰西, BACKLOG 210; the 魔法师's: 伊莎贝拉, 卢恩 and 赛勒斯, 255) standing left of a training post each, a wooden door
+// guild's back yard: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 (the 枪手's: 奥托, 吉莉 and 杰西, BACKLOG 210; the 魔法师's: 伊莎贝拉, 卢恩 and 赛勒斯, 255; the 刺客's: 渡鸦夫人, 多萝西 and 艾薇, 290, logic/trainKnife.ts) standing left of a training post each, a wooden door
 // on the right and, while 拜师 cannot happen yet, a board by the door that says when it can. Walking up to a master
 // (within `near` px along the room) tries that branch: the skill the master teaches is put in the first empty slot of the
 // skill bar for a while (over Alt when the bar is full) and can be cast whatever the level (cooldown × `cd`, no MP, no
@@ -32,6 +32,7 @@ import { lendSpirits } from './spirits';
 import { afflict, delFx } from './afflict';
 import { marked } from './reaction';
 import { branchTally } from './stats';
+import { knifeOff, knifeTrial, knifeTry, preyBit, preyTick, setPrey } from './trainKnife';
 import { branchData, setBranch, skillIds, skillSpec } from './branch';
 import { barNow, barPages, tidyAfterChange } from './skillbar';
 import { mastersOf, type ClassMasters } from './classes';
@@ -83,14 +84,15 @@ export const resultNext = (): 'trainGate' | 'gate' | 'train' | 'town' =>
  */
 export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) => Mon, then: 'town' | 'gate' = 'town'): TrainRun {
   const T = trainData(), M = myMasters(), P = W.D.props.people;
-  let id = 1;
+  let id = 1; setPrey(null);
   for (const [who, [x, y]] of Object.entries(M?.at ?? {})) {
     const m = make('prop', x, y), [w, h] = P[who];
     Object.assign(m, { w, h, face: 1, state: 'idle', inv: 0 });
     m.prop = { kind: 'master', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
     W.ents.push(m);
-    W.ents.push(plainPost(make('post', x + T.post, y), id++, x + T.post, y));
-    const b = masterBranch(who); if (b && W.D.branches[b]?.core?.react) { const [dx, dy] = T.frost.post, px = x + T.post + dx, py = y + dy; W.ents.push(plainPost(make('post', px, py), id++, px, py)); } // 伊莎贝拉 has two: one reaction sets off the next
+    const b = masterBranch(who), C = b ? W.D.branches[b]?.core : undefined, post = (px: number, py: number, hp: number | null = null): Mon => { const e = plainPost(make('post', px, py), id++, px, py, hp); W.ents.push(e); return e; };
+    if (C?.hunt) { setPrey(post(x + T.prey.at, y, T.prey.hp), x); continue; } // 艾薇 has one, that comes walking (BACKLOG 290)
+    post(x + T.post, y); if (C?.react || C?.back || C?.venom) post(x + T.post + T.two.post[0], y + T.two.post[1]); // 伊莎贝拉 has two: one reaction sets off the next; 渡鸦夫人 and 多萝西 too
   }
   const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false, seen: 0, cold: 0 };
   game.train = run;
@@ -112,18 +114,19 @@ export function nearMaster(x: number, cur: string | null = null): string | null 
 const masterKeys = (b: BranchId | null): SkillKey[] => skillIds().filter((k) => { const s = skillSpec(k); return !!s && s.school === b && 'master' in s.from; });
 
 /** What the master being tried waits to see before saying why they came, when it is more than their skill going out: how often it has been done this run; null: the cast itself is it. */
-const deeds = (): number | null => { const C = branchData()?.core, T = branchTally; return C?.react ? T.reacts.steam + T.reacts.shatter + T.reacts.overload : C?.past ? T.settles : null; };
+const deeds = (): number | null => { const C = branchData()?.core, T = branchTally; return C?.react ? T.reacts.steam + T.reacts.shatter + T.reacts.overload : C?.past ? T.settles : C?.back ? T.jumps : C?.venom ? T.detonates : C?.hunt ? preyBit() : null; };
 /** Beside 伊莎贝拉 her two posts carry 减速 (or 雷击 would only leave its mark); a reaction uses it up, a moment later they are cold again. */
 function keepCold(r: TrainRun, dt: number): void {
   if (!branchData()?.core?.react) return; r.cold = Math.max(0, r.cold - dt); if (r.cold > 0) return;
   for (const e of herPosts()) if (!marked(e, 'ice')) afflict(e, 'slow', 'strike');
 }
 /** The posts of the master being tried. */
-const herPosts = (): Mon[] => { const T = trainData(), m = masterEnt(game.train?.near ?? ''); return m ? W.ents.filter((e) => e.kind === 'post' && e.post!.hx > m.x && e.post!.hx <= m.x + T.post + T.frost.post[0]) : []; };
+const herPosts = (): Mon[] => { const T = trainData(), m = masterEnt(game.train?.near ?? ''); return m ? W.ents.filter((e) => e.kind === 'post' && e.post!.hx > m.x && e.post!.hx <= m.x + T.post + T.two.post[0]) : []; };
 
 /** Stops trying a master: back to the real branch, full HP, circles gone, the plain sword in hand, the lent skills' cooldowns cleared. */
 function leave(r: TrainRun): void {
   const h = W.hero, lent = masterKeys(save.branch);
+  if (save.cls === 'assassin') knifeOff(herPosts());
   if (branchData()?.core?.react) for (const e of herPosts()) for (const k of ['slow', 'freeze', 'shock', 'burn'] as const) delFx(e, k);
   r.near = null;
   save.branch = r.real; resetRune(); resetSaint(); resetBlood(); syncHero();
@@ -145,12 +148,14 @@ function enter(r: TrainRun, who: string): void {
   r.hot = !!C?.heat; keepHot(r); // 奥托: hot already, or 排热冲击 would show nothing; 吉莉: two 炮台 there, or 齐射 has none to call (杰西: 燃烧弹 is what a reset loads)
   if (m && C?.legion !== undefined) standTurrets(h, trainData().turrets.map(([x, y]) => [m.x + x, m.y + y]));
   if (C?.bond) lendSpirits(h, trainData().spirits.skill, trainData().spirits.n); // 卢恩: two 火蜥蜴 about, or 替身 has none to change places with
+  if (m && save.cls === 'assassin') { knifeTry(h, m); knifeTrial(h, m, herPosts(), 0, 0); } // BACKLOG 290
   r.seen = deeds() ?? 0; r.cold = 0; keepCold(r, 0);
   if (m) sayOnce(`${myMasters()!.keys}.${who}`, m);
 }
-/** Beside 伊莎贝拉 a reaction, beside 赛勒斯 a book settled: they say why they came. */
+/** Beside 伊莎贝拉 a reaction, beside 赛勒斯 a book settled (渡鸦夫人: a jump back to the 影印; 多萝西: a 引爆; 艾薇: the 猎物 in a trap): they say why they came. */
 function watch(r: TrainRun, who: string, dt: number): void {
-  keepHot(r); const n = deeds(); if (n !== null && n > r.seen) { r.seen = n; r.cold = trainData().frost.again; why(who); } keepCold(r, dt);
+  keepHot(r); const n = deeds(); if (n !== null && n > r.seen) { r.cold = trainData().two.again; why(who); } r.seen = n ?? 0; keepCold(r, dt);
+  const h = W.hero, m = masterEnt(who); if (!h || !m || save.cls !== 'assassin') return; if (branchData()?.core?.venom) r.cold = Math.max(0, r.cold - dt); knifeTrial(h, m, herPosts(), r.cold, dt);
 }
 const why = (who: string): void => { const m = masterEnt(who); if (m) sayOnce(`${myMasters()!.keys}.${who}.why`, m); };
 /** Beside 奥托 the heat does not fall under `heat` until the first 排热冲击 (locked by 过热 it runs its course). */
@@ -159,7 +164,7 @@ function keepHot(r: TrainRun): void { const H = heatNow(); if (r.hot && H && !H.
 /** One step of the 训练场 (flow.update calls it): masters face the hero, trying follows the hero, the door leads out. */
 export function updateTrain(dt = 0): void {
   const r = game.train, h = W.hero; if (!r || !h || r.done) return;
-  if (r.lock > 0) r.lock = Math.max(0, r.lock - dt);
+  if (r.lock > 0) r.lock = Math.max(0, r.lock - dt); preyTick();
   for (const e of W.ents) if (e.prop?.kind === 'master') e.face = h.x >= e.x ? 1 : -1;
   // a move in progress keeps the branch it was cast with (拔刀术 dashes up to 200 px, its cut comes after; 饮血突进 too)
   // once a master is picked the hero has their own branch: nobody else's skills to try

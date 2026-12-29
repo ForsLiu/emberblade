@@ -5,6 +5,7 @@
 import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { postAttack, postBreakable } from '../logic/dojo';
+import { turnWide } from '../logic/trainKnife';
 import type { Mon } from '../logic/types';
 import { drawStraw } from './knifeYard';
 import { g, px } from './gfx';
@@ -36,7 +37,7 @@ function arm(y: number, ext: number, tilt: number, t: number): void {
 export function drawPost(e: Mon, sx: number, sy: number): void {
   if (e.post!.straw) { drawStraw(e, sx, sy); return; } // a 草人 (BACKLOG 283)
   const P = e.post!, H = e.h, W2 = e.w / 2, wob = e.flash > 0 ? Math.round(Math.sin(e.flash * 90)) : 0;
-  g.save(); g.translate(sx + wob, sy); g.scale(e.face, 1);
+  g.save(); g.translate(sx + wob, sy); g.scale(e.face * Math.max(0.12, turnWide(e)), 1);
   if (e.state === 'fallen') g.rotate(-Math.min(Math.PI / 2, e.st * 8) * Math.sign(e.vx || -1) * e.face);
   px(-W2 - 2, -2, e.w + 4, 2, '#2a1e14'); // base in the sand
   const pose = armPose(e);
