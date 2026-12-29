@@ -65,7 +65,7 @@ const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'l
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null, h: Hero): string | null {
   if (knives()) { const f = (hunts() && huntCard(k, h.move)) || knifeCard(h, k); return f === 'jabs' || deck().cards[f] ? f : null; } // (BACKLOG 286)
   if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : d.name === skillSpec(k)?.unleash?.name ? `${k}Out` : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
-  const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind === 'finish' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
+  const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind !== 'stomp' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';
   return (w && WEAPON_CARDS[w][k]) || RUNS[k] || CARDS[k] || SKILLS[k] || ARTS[k] ? k : null;

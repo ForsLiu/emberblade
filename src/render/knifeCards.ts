@@ -5,6 +5,7 @@ import type { MoveSpec } from '../logic/data';
 import type { Hero } from '../logic/types';
 import { diveOver } from '../logic/knives';
 import { hookNow, leaping } from '../logic/shade';
+import { setFxOf } from '../logic/setMoves';
 import { card, pose, type Card } from './swordCards';
 import type { Run } from './swordArts';
 
@@ -53,25 +54,30 @@ export const KNIFE_CARDS: Record<string, Card> = {
   beartrap: lit([], card('0.06 握12,-12 竖1.5 空 倾7 沉9 腿6/-6 跪 左竖1.5 左握8,-12 左空', '0.14! 握17,-4 竖1.5 空 倾12 沉10 腿6/-6 跪 左竖1.5 左握12,-4 左空', '0.18 握21,-7 竖1.5 空 倾11 沉9 腿6/-6 跪 左竖1.5 左握9,-7 左空', '0.22 握17,-15 竖1.5 空 倾6 沉8 腿6/-6 跪 左竖1.5 左握-5,-10 左空', '0.27 握15,-13 竖1.5 空 倾-3 沉6 腿11/-5 跪0 左竖2.6 左握-7,-16 左空')),
   // 箭雨: three arrows between the fingers; right back, the bow at the sky, all let go; a hand at his brow
   arrowRain: lit([], card('0.06 握4,-25 竖-1.1 空 倾-3 沉4 扭-0.5 腿7/-7 左竖-1.1 左握8,-32 左空', '0.12 握-3,-26 竖-1.1 空 倾-8 沉4 扭-1 腿10/-7 左竖-1.1 左握8,-36 左空', '0.14! 握-6,-23 竖-1.1 空 倾-9 沉2 扭-0.8 腿10/-7 左竖-1.1 左握8,-37 左空', '0.27 握-6,-22 竖-1.1 空 倾-8 沉2 扭-0.6 腿10/-7 左竖-1.1 左握8,-36 左空', '0.36 握9,-34 竖-1.1 空 倾-3 沉1 扭0.3 腿6/-6 左竖2.6 左握-6,-19 左空')),
+  // 甩刀 called back (巡夜者 5 件, BACKLOG 291): both hands flung open at them, then hauled in to the chest, and they are in them
+  call: lit([], card('0.04 竖-0.3 伸14 空 倾7 沉4 扭0.6 腿12/-8 左竖0.3 左伸14 左高22 左空', '0.08! 竖-0.2 伸14 空 倾9 沉5 扭0.7 腿13/-9 左竖0.2 左伸14 左高22 左空', '0.14 握-4,-27 竖-1.8 空 倾-8 沉5 扭-0.6 腿14/-7 左竖-1.8 左握-7,-24 左空', '0.27 握-2,-26 竖-1.6 空 倾-7 沉4 扭-0.4 腿13/-7 左竖-1.6 左握-5,-23 左空', '0.32 握10,-20 竖0.5 倾2 沉4 扭0 腿8/-7 左竖2.6 左握-8,-18')),
+  // 灰烬 5 件's finisher (BACKLOG 291): both blades hooked out wide, everybody hauled in on them, both in, both out
+  finish: lit([[2, 3, 'stab'], [2, 3, 'stab', true], [3, 4, 'swing'], [3, 4, 'swing', true]], card('0.04 竖-0.7 伸14 倾8 沉4 扭0.5 腿13/-9 左竖0.7 左伸14', '0.08 竖-0.4 伸14 倾10 沉5 扭0.6 腿14/-10 左竖0.5 左伸14', '0.115 握-5,-19 竖0.2 倾-8 沉9 扭-0.5 腿13/-8 左竖0.2 左握-3,-15', '0.15! 刺0 伸14 倾13 沉6 扭0.2 腿16/-11 左刺0.02 左伸14 左高17', '0.21 竖-1.1 伸14 倾-4 沉3 扭0.3 腿12/-8 左竖0.6 左伸14 左高19'), { heavy: true }),
 };
 
 /** Four heights, near and left hand by turns: [the plane's angle, the hand's height]. */
 const JABS = [[-0.12, 24], [0.1, 21], [0.14, 27], [-0.1, 17]] as const;
 /** 乱刺: brow to brow, left and right by turns at the moments its many land (render/swordBeats.ts), a small step ahead at each; the last with both, torn out to the sides. No light of its own: that is the points (render/shade.ts). */
 export function jabs(d: MoveSpec, Ts: number[]): Run {
-  const keys: Run['keys'] = [], last = d.hits![0].t, till = last - 0.05, half = Math.min(0.04, ...Ts.slice(1).map((T, i) => (T - Ts[i]) * 0.45));
+  const keys: Run['keys'] = [], H = d.hits?.[0], last = H?.t ?? d.dur + 0.05, till = last - 0.05, half = Math.min(0.04, ...Ts.slice(1).map((T, i) => (T - Ts[i]) * 0.45));
   Ts.forEach((T, i) => {
     if (T + half * 0.5 >= till) return; const right = i % 2 === 0, [u, y] = JABS[i % 4], step = i % 4 < 2 ? 1 : -1, arms = (out: boolean): string => (right === out ? `刺${u} 高${y} 伸${out ? 14 : 13}` : '握8,-15 竖0.2'), off = right ? '左竖0.3 左握10,-15' : `左刺${u} 左高${y} 左伸14`;
     if (T - half > (keys.at(-1)?.t ?? 0)) keys.push({ t: T - half, key: pose(`握0,-19 竖0.2 倾11 沉7 扭${right ? -0.6 : 0.4} 腿${8 + step}/-8 左竖0.3 左握3,-18`) });
     keys.push({ t: T, key: pose(`${arms(true)} 倾15 沉6 扭${right ? 0.8 : -0.8} 腿${9 + 2 * step}/-8 ${off}`) });
   });
+  if (!H) return { keys, cuts: [] }; // (灰烬 5 件: the finisher comes after it, on a card of its own)
   const K = card('0.89 握-4,-19 竖0.1 倾1 沉9 扭0 腿6/-8 左竖0.15 左握-2,-15', '0.94! 刺0 伸14 倾11 沉5 腿14/-10 左刺0.02 左伸14 左高17', '1.02 竖-2.7 伸13 倾-3 沉2 腿10/-7 左竖2.9 左伸12').keys;
-  K.forEach((o) => keys.push({ t: last + o.t - 0.94, key: o.key })); return { keys, cuts: [{ at: last, t0: till, t1: last + 0.08, box: d.hits![0].box, heavy: true, stab: true }] };
+  K.forEach((o) => keys.push({ t: last + o.t - 0.94, key: o.key })); return { keys, cuts: [{ at: last, t0: till, t1: last + 0.08, box: H.box, heavy: true, stab: true }] };
 }
 
 /** The card of what he is doing now where that is not told by the move's name: a 飞刀 or the 匕首, over somebody in a 坠刺, how the hook has met. */
 export function knifeCard(h: Hero, k: string): string {
-  const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
+  const fx = setFxOf(h.move)?.kind; if (fx === 'call' || fx === 'finish') return fx; const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
   if (k === 'air' && diveOver(h) !== null) return 'over'; if (k === 'imprint' && leaping(h)) return 'imprintJump'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k;
 }
 /** The hauling itself on its two cards, s, however long the data makes it. */

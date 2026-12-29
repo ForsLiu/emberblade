@@ -80,6 +80,7 @@ import { huntTick } from './hunt';
 import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
 import { smokeOut, smokeTick } from './smoke';
+import { plantStep, roundStep } from './knifeSets';
 import { arrowsStep, trapStep } from './traps';
 import { barrageMove } from './barrage';
 import { shellAgain } from './cannonGear';
@@ -130,7 +131,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (heatLocks(k)) { sfx('dry'); return false; } // 过热 (BACKLOG 207): the 重火器 are locked, a click on nothing
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
-  const f = again(h, k); if (f) { if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots && !f.turn) sfx('heavy'); } return true; }
+  const f = again(h, k); if (f) { if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); } return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, rainMove(k, m), k); stormCall(k, h.cast); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0 || armBusy(k)) { note(TXT.noteCooldown); return false; }
@@ -167,7 +168,7 @@ function heroCancel(h: Hero): void {
   const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && h.z > 0 && traits().grounded && !inAir(b)) return; // 枪手 (BACKLOG 204), 魔法师 (247): off the floor (跃射, 滞空射击; 闪现) only 滞空射击 or 闪现 starts, the rest waits for the ground
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots && !f.turn) sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
+  if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'halt', 'portal', 'turnBack', 'drift', 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'imprint', 'detonate', 'brand', 'fang', 'sand', 'beartrap', 'arrowRain'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
@@ -227,11 +228,12 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   if (stagMove(e, t, mdt)) { if (e.backCd <= 0) evade(e, 'back'); else { inp.buf = null; endMove(e); } return; } // 星灵 (BACKLOG 264): 后跳, off it
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); weatherMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); chordMove(e, d, t); haltMove(e, d, t); portalMove(e, d, t); turnMove(e, d, t); driftMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250, 261)
-  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); snapStep(e, d, t); trapStep(e, d, t); arrowsStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
+  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); snapStep(e, d, t); trapStep(e, d, t); arrowsStep(e, d, t); roundStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); if (h.pull) pullOut(e); echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
+  plantStep(e, d, t); // 巡夜者 5 件 on a 刺客 (BACKLOG 291)
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
   sweepStep(e, d, t); // 灰烬 5 件 (BACKLOG 256)
   if (d.multi && !(d as MageMove).sweep && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = knife() ? e.multiT + d.multi.every : d.multi.every || 0.1; /* (乱刺: ten at any attack speed, BACKLOG 284) */ if (mage()) rayDoors(e, d); if (d.hover) hoverStep(e, d, t, true); else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (knife()) jabFx(e); /* 乱刺 (BACKLOG 284) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage() && !knife()) sfx('swing'); } }

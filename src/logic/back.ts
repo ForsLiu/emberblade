@@ -8,6 +8,7 @@ import { inp } from './input';
 import { branchTally } from './stats';
 import { branchData, takesPassives } from './branch';
 import { leaping } from './shade';
+import type { KnifeMove } from './knifeSets';
 import type { GameData } from './data';
 import type { Why } from './face';
 import type { Actor, Hero, Mon } from './types';
@@ -17,7 +18,7 @@ const turn = (): Turn | null => (save.cls === 'assassin' ? W.D.moves.assassin.tu
 /** The moves that go round an enemy; each skill that does adds its own. */
 const ROUND: ReadonlySet<string> = new Set(['roll', 'dash', 'air', 'slipBehind', 'hookChain']);
 /** In one of them (影印: only the jump, BACKLOG 287). */
-const round = (h: Hero): boolean => h.state === 'move' && !!h.mkey && (ROUND.has(h.mkey) || !!leaping(h));
+const round = (h: Hero): boolean => h.state === 'move' && !!h.mkey && (ROUND.has(h.mkey) || !!leaping(h) || !!(h.move as KnifeMove | null)?.round /* 灰烬 5 件 (BACKLOG 291) */);
 /** … and not yet at the moment another press could take over. */
 const going = (h: Hero): boolean => round(h) && !!h.move && h.mt < h.move.cancel;
 

@@ -14,6 +14,8 @@ import { ENDINGS } from './endings';
 import { roomX } from './physics';
 import { bigOf } from './pace';
 import { resetSmoke } from './smoke';
+import { resetKnifeSets } from './knifeSets';
+import { isPillar } from './setForms';
 import { resetShade } from './shade';
 import { resetTraps } from './traps';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
@@ -42,7 +44,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetKnifeSets(); }
 /** What he throws from: the belt; a 猎人 the quiver (BACKLOG 289). */
 export const pouch = (): { n: number; back: number } => { const A = W.D.moves.assassin; return huntCore() ? A.quiver : A.belt; };
 const left = (): number => { const A = knife(); return A ? pouch().n - S.out.filter((o) => o.own).length : 0; };
@@ -157,7 +159,8 @@ export const diveOver = (h: Hero): number | null => (h.state === 'move' && h.mov
 /** What his own blow with a box looks and sounds like as it lands: 快刺 a thin line, 拧刀 a small cross and short lines torn out of it; 扫腿 a ring of dust along the floor. */
 export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
   const x = e.x + e.face * 26, z = e.z + 24, line = (dx: number, dz: number, vx: number, vz: number, col: string, size = 2): void => { W.parts.push({ t: 'spark', x: e.x + e.face * dx, y: e.y, z: e.z + dz, vx: e.face * vx, vz, life: 0.1, max: 0.1, size, col, g: 0 }); };
-  if (key === 'sweep') {
+  if (key === 'sweep' && isPillar(e.move)) { dust(e.x, e.y, 6); sfx('sweep'); // 晨曦 5 件 (BACKLOG 291): the pillar is drawn on its own
+  } else if (key === 'sweep') {
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; W.parts.push({ t: 'dust', x: e.x + 4 + Math.cos(a) * 38, y: e.y + Math.sin(a) * 10, z: 2, vx: Math.cos(a) * 40, vz: rnd(8, 26), life: 0.4, max: 0.4, size: rnd(2, 4), col: '#6a5a62' }); }
     W.parts.push({ t: 'ringfx', x: e.x + 4, y: e.y, z: 0, r: 16, vr: 180, life: 0.16, max: 0.16, col: '#cfc8cc' }); shake(3); sfx('sweep');
   } else if (key === 'atk2') sfx('stab', { step: 1 }); // (its light is the blade's own: render/swordTrail.ts)

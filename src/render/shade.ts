@@ -2,6 +2,7 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { hookNow, slipped } from '../logic/shade';
+import { fanSpot, type KnifeMove } from '../logic/knifeSets';
 import type { Hero } from '../logic/types';
 import { ell, g, px } from './gfx';
 
@@ -21,9 +22,9 @@ export function drawSlip(cam: number): void {
 
 /** 甩刀's knives as they fan out of his hands and come down, then stand in the floor a moment; those that struck somebody stick in them instead (render/knives.ts drawStuck). */
 function drawFan(h: Hero, cam: number): void {
-  const H = h.move!.hits![0], t = h.mt, from = H.t - 0.07, N = 11;
+  const H = h.move!.hits![0], t = h.mt, from = H.t - 0.07, P = (h.move as KnifeMove).plant, N = P?.n ?? 11;
   for (let i = 0; i < N; i++) { // one after another, the nearest first
-    const born = from + i * 0.011, u = clamp((t - born) / 0.09, 0, 1), gone = clamp((t - born - 0.22) / 0.18, 0, 1); if (u <= 0 || gone >= 1) continue; const v = (i + 0.5) / N, tx = h.x + h.face * (H.box[0] + (H.box[1] - H.box[0]) * v), ty = h.y + Math.sin(i * 2.4) * H.box[2] * 0.8, x = h.x + h.face * 8 + (tx - h.x - h.face * 8) * u, y = h.y + (ty - h.y) * u, z = 58 * (1 - u) * (1 + 0.5 * u);
+    const born = from + i * 0.011, u = clamp((t - born) / 0.09, 0, 1), gone = clamp((t - born - 0.22) / 0.18, 0, 1); if (u <= 0 || gone >= 1 || (P && u >= 1)) continue; /* (巡夜者 5 件: from there on render/knifeSets.ts's) */ const v = (i + 0.5) / N, at = P ? fanSpot(h, H.box, i, N) : null, tx = at?.x ?? h.x + h.face * (H.box[0] + (H.box[1] - H.box[0]) * v), ty = at?.y ?? h.y + Math.sin(i * 2.4) * H.box[2] * 0.8, x = h.x + h.face * 8 + (tx - h.x - h.face * 8) * u, y = h.y + (ty - h.y) * u, z = 58 * (1 - u) * (1 + 0.5 * u);
     const a = Math.atan2(58, (tx - h.x)); g.save(); g.globalAlpha = 1 - gone; g.translate(Math.round(x - cam), Math.round(y - z)); g.rotate(a);
     if (u < 1) { g.globalAlpha = 0.55; px(-22, 0, 18, 1, i % 2 ? GOLD : STAR); g.globalAlpha = 1; }
     px(-7, -2, 9, 4, INK); px(-3, -1, 6, 2, STEEL_LT); px(-6, -1, 3, 2, '#8a6340'); px(-9, -1, 3, 1, CLOTH); g.restore();
@@ -56,4 +57,4 @@ function drawJabs(h: Hero, cam: number): void {
   g.globalAlpha = 1;
 }
 /** Over everybody: the fan, the points, the chain. */
-export function drawShadeSkills(cam: number): void { const h = W.hero; if (!h || h.state !== 'move' || !h.move) return; if (h.mkey === 'knifeFan') drawFan(h, cam); else if (h.mkey === 'jabs') drawJabs(h, cam); else if (h.move.hook) { if (h.mt < h.move.hook.t) drawWhirl(h, cam); else drawChain(h, cam); } }
+export function drawShadeSkills(cam: number): void { const h = W.hero; if (!h || h.state !== 'move' || !h.move) return; if (h.mkey === 'knifeFan') { if (h.move.hits) drawFan(h, cam); } else if (h.mkey === 'jabs' && h.move.multi) drawJabs(h, cam); else if (h.move.hook) { if (h.mt < h.move.hook.t) drawWhirl(h, cam); else drawChain(h, cam); } }

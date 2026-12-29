@@ -129,7 +129,17 @@ const SummonBonus = { hold: pos.max(1).optional(), one: OneBig.optional(), bond:
  */
 export const Split = z.object({ mult: pos, slant: pos, gap: num.min(0) }).strict();
 const ChronoBonus = { self: z.object({ mult: pos, corridor: pos }).strict().optional(), split: Split.optional(), book: z.object({ time: pos, more: pos }).strict().optional(), undo: z.object({ within: pos }).strict().optional() };
-const Bonus = z.looseObject({ ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 刺客's (BACKLOG 291, logic/knifeSets.ts). `Plant` (巡夜者 5 件): `n` knives of a 甩刀 stay in the floor `time` s; pressed again (`call`) they are off one every `gap` s, each `fly` s on its way to his hand, `hit` once
+ * a call for whoever is within `depth` of one's way and lower than `top`. `Round` (灰烬 5 件): 乱刺 once round the nearest, `off` px from its side, as deep as `yScale` of that, `see` px farther off his row than it strikes at most;
+ * the finisher `after` s behind the last of the many. `Rolls` (黄铜 5 件): `n` 烟雾弹 rolled out, `step` px apart, one going off every `every` s, each × `mult`; a bot uses it with somebody within `bot.near` px of one and `bot.line` of the row.
+ */
+export const Plant = z.object({ n: z.number().int().min(2), time: pos, gap: num.min(0), fly: pos, depth: pos, top: pos, call: z.object({ t: num.min(0), dur: pos, cancel: pos }).strict(),
+  hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), coat: z.number().int().min(1).optional() }).strict() }).strict();
+export const Round = z.object({ off: pos, yScale: pos.max(1), see: num.min(0), after: num.min(0) }).strict();
+export const Rolls = z.object({ n: z.number().int().min(2), step: pos, every: pos, mult: pos, bot: z.object({ near: pos, line: pos }).strict() }).strict();
+const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional() };
+const Bonus = z.looseObject({ ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -219,6 +229,7 @@ export type Bomblets = z.infer<typeof Bomblets>;
 export type Hoard = z.infer<typeof Hoard>;
 export type Sweep = z.infer<typeof Sweep>;
 export type Trail = z.infer<typeof Trail>;
+export type Plant = z.infer<typeof Plant>; export type Round = z.infer<typeof Round>; export type Rolls = z.infer<typeof Rolls>;
 export type Burst = z.infer<typeof Burst>;
 export type Pillar = z.infer<typeof Pillar>;
 export type EpicData = z.infer<typeof EpicData>;
