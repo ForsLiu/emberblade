@@ -1,55 +1,16 @@
-// 刺客's looks so far (BACKLOG 282, docs/ART.md 匕首的动作, 刺客的技能特效): a 匕首 in each hand on the body as it is (its own: BACKLOG 286), how he holds them, the 飞刀 on its way and stuck in somebody,
+// What the 刺客 throws and leaves about (BACKLOG 282, docs/ART.md 刺客的技能特效; himself: knifeOutfit.ts, knifeCards.ts): the 飞刀 on its way and stuck in somebody,
 // the belt on the HUD, the smoke.
 import { game, W } from '../logic/state';
-import { clamp } from '../logic/util';
-import { arrowsIn, diveOver, stuckIn, beltNow } from '../logic/knives';
+import { arrowsIn, stuckIn, beltNow } from '../logic/knives';
 import { DIGITS } from './ailments';
-import { shadePose } from './shade';
-import { arrow, handsOff } from './traps';
+import { arrow } from './traps';
 import { clouds, hiddenIn } from '../logic/smoke';
-import type { Hero, KnifeProj, Mon } from '../logic/types';
-import type { Pose } from './heroPose';
+import type { KnifeProj, Mon } from '../logic/types';
 import { ell, g, px } from './gfx';
 import { SCARF } from './heroBody';
 import { cx, S } from './screen';
 
-const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', GRIP = '#4a3020', BAND = '#b08d57', STAR = '#fff6d8', GOLD = '#ffd36b', INK = '#0b0d18', CLOTH = '#efe3c8';
-
-/** One 匕首 along +x, its grip about the origin: 9 px of blade. */
-function dagger(): void { px(-2, -1, 4, 2, GRIP); px(-3, -1, 1, 2, BAND); px(2, -2, 1, 4, BAND); px(3, -1, 7, 2, STEEL); px(3, -1, 8, 1, STEEL_LT); px(3, 0, 6, 1, STEEL_DK); px(11, -1, 1, 1, STEEL_LT); }
-/** The one in the near hand, along +x from the shoulder (the caller turns it); 格挡: across the other. */
-export function drawDaggers(h: Hero | null): void {
-  if (!h || h.state === 'guard') { for (const a of [0.8, -0.8]) { g.save(); g.translate(12, 0); g.rotate(a); g.translate(-3, 0); dagger(); g.restore(); } return; }
-  if (h.state === 'move' && (h.mkey === 'smoke' || handsOff(h) || (h.move?.knives && h.mt < h.move.knives[0].t))) return; // the hand is at the belt, in the sleeve
-  g.save(); g.translate(10, 0); if (h.state === 'run' || h.mkey === 'atk2') g.rotate(Math.PI); dagger(); g.restore(); // (held the other way round)
-}
-/** The other one, in the far hand. */
-export function farDagger(p: Pose, x: number, by: number): void { const [u, v] = p.far!; g.save(); g.translate(x + u, v + by); g.rotate(p.farTurn ?? 0); dagger(); g.restore(); }
-
-/** Over what is the same for every class (heroPose.ts): low, one hand forward, the other by the ribs; each blow from a crouch to its full length and back. */
-export function knifePose(h: Hero, p: Pose, steps: () => void): void {
-  const s = h.state, k = h.mkey, t = h.mt; p.far = [-3, -20]; p.farTurn = 2.6;
-  if (s === 'idle') { p.crouch += 2; p.lean = 2; p.legA = 4; p.legB = -4; p.arm = 0.75; }
-  else if (s === 'walk') { p.crouch = 2; p.lean = 2; p.arm = 0.8; }
-  else if (s === 'run') { p.lean = 7; p.crouch = 4; p.arm = 2.7; p.far = [-10, -19]; p.farTurn = 3.1; }
-  else if (s === 'jump') { p.arm = 0.4; p.far = [-7, -26]; p.farTurn = 3.6; }
-  else if (s === 'guard') { p.noGun = true; p.far = [7, -25]; }
-  else if (s === 'move' && h.move) {
-    const at = h.move.hits?.[0]?.t ?? h.move.knives?.[0]?.t ?? h.move.smoke?.t ?? 0.1, hit = t >= at - 0.02, back = clamp((t - at - 0.05) / 0.09, 0, 1), over = diveOver(h);
-    if (shadePose(h, p, t)) { /* BACKLOG 284 */ } else if (h.move.knives) {
-      if (h.vx || h.vy) steps(); const two = h.move.knives.length > 1; p.crouch = 1; p.lean = hit ? 3 : -1; p.arm = hit ? -0.1 + 0.25 * back : 2.1; p.far = two && hit ? [11, -22] : [-3, -20]; p.farTurn = two && hit ? 0.3 : 2.6;
-    } else if (k === 'atk1') { p.crouch = hit ? 3 : 4; p.lean = hit ? 6 - 5 * back : -1; p.arm = hit ? 0.05 + 0.6 * back : 1.9; p.legA = hit ? 8 : 2; p.legB = -5; }
-    else if (k === 'atk2') { p.crouch = hit ? 1 : 5; p.lean = hit ? 2 : 4; p.arm = hit ? -1.25 : 1.7; p.legA = 5; p.legB = -4; p.far = hit ? [-6, -17] : [2, -19]; p.twist = hit ? -0.6 : 0.5; }
-    else if (k === 'atk3') { const out = clamp((t - at - 0.07) / 0.08, 0, 1); p.crouch = hit ? 4 - 2 * out : 6; p.lean = hit ? 8 - 10 * out : -2; p.arm = hit ? 0.1 - 0.7 * out : 1.4; p.far = hit ? [11 - 17 * out, -21] : [1, -18]; p.farTurn = hit ? 2.8 * out : 0.4; p.legA = hit ? 9 - 5 * out : 3; p.legB = -6; p.over = hit; }
-    else if (k === 'dash') { p.crouch = 5; p.lean = hit ? 9 - 7 * back : 7; p.arm = hit ? 0.2 : 2.6; p.legA = 9; p.legB = -9; p.far = [-9, -18]; p.farTurn = 3.1; }
-    else if (k === 'air') {
-      if (over !== null) { p.ball = true; p.rot = over * Math.PI * 2; } else { p.lean = 6; p.arm = hit ? 1.1 : -1.4; p.far = hit ? [9, -16] : [2, -34]; p.farTurn = hit ? 1.1 : -1; p.liftA = 7; p.liftB = 5; p.rot = 0.35; }
-    } else if (k === 'sweep') { const u = clamp((t - 0.05) / 0.2, 0, 1); p.crouch = u < 1 ? 9 : 4; p.lean = -2; p.legA = u > 0 && u < 1 ? 15 : 5; p.legB = -3; p.liftA = u > 0 && u < 1 ? 2 : 0; p.flip = u > 0.3 && u < 0.7; p.arm = 1.5; p.far = [-8, -14]; }
-    else if (k === 'smoke') { p.arm = hit ? 1.4 : -1.5; p.crouch = hit ? 7 : 0; p.lean = hit ? 4 : -2; p.legA = 4; p.legB = -4; }
-    else if (k === 'back') { const u = clamp(t / 0.3, 0, 1); p.ball = true; p.rot = -Math.PI * 2 * u; }
-  } else if (s === 'down' || s === 'dead') { p.noGun = true; p.far = undefined; }
-  if (p.kneel) p.far = undefined;
-}
+const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', GRIP = '#4a3020', BAND = '#b08d57', STAR = '#fff6d8', GOLD = '#ffd36b', INK = '#0b0d18', CLOTH = '#efe3c8';
 
 /** One 飞刀 end over end, a strip of cloth behind it. */
 export function drawKnife(p: KnifeProj, cam: number): void {

@@ -1,10 +1,9 @@
-// What the 刺客's skills of BACKLOG 285 look like (docs/ART.md 匕首的动作, 刺客的技能特效, 捕兽夹): 蛇吻's green strike, 撒沙's fan of sand, the traps on the floor and on a foot, 箭雨 up and down; and how he moves in them.
+// What the 刺客's skills of BACKLOG 285 look like (docs/ART.md 匕首的动作, 刺客的技能特效, 捕兽夹): 蛇吻's green strike, 撒沙's fan of sand, the traps on the floor and on a foot, 箭雨 up and down. How he moves in them: knifeCards.ts.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { flyLift } from '../logic/fx';
 import { arrowAt, armed, holds, SHUT, STANDS, trapsNow, type Trap } from '../logic/traps';
 import type { ArrowsProj, Hero } from '../logic/types';
-import type { Pose } from './heroPose';
 import { g, px } from './gfx';
 import { flush, rect } from './batch';
 import { AIL_COL } from './numLook';
@@ -12,27 +11,6 @@ import { AIL_COL } from './numLook';
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', STAR = '#fff6d8', GOLD = '#ffd36b', MOSS = '#86a35c', MOSS_DK = '#4a6b3a', WOOD_LT = '#c79a64', FLETCH = '#e0423a', FLETCH_DK = '#96222a';
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-
-/** Of one of these moves, `t` s in; false: not one of them. */
-export function trapPose(h: Hero, p: Pose, t: number): boolean {
-  const k = h.mkey, d = h.move!;
-  if (k === 'fang') { // the back arched, the elbow drawn far back like a snake's neck; the whole arm out, hooking up; a flick of the wrist
-    const at = d.hits![0].t, u = clamp((t - at + 0.05) / 0.05, 0, 1), up = clamp((t - at) / 0.06, 0, 1), end = clamp((t - at - 0.12) / 0.12, 0, 1); p.far = [-8, -18]; p.farTurn = 3;
-    if (u <= 0) { p.crouch = 7; p.lean = 1; p.arm = 2.5; p.legA = 9; p.legB = -8; p.nod = 2; }
-    else { p.crouch = 5 - 3 * end; p.lean = 12 - 8 * end; p.arm = 0.5 - 0.95 * up + 1.1 * end; p.legA = 13 - 7 * end; p.legB = -9 + 4 * end; p.over = true; }
-  } else if (k === 'sand') { // down to his boot for a fistful; up and flung from the floor to their face; a step aside, the hand open
-    const at = d.hits![0].t, u = clamp((t - at + 0.03) / 0.06, 0, 1), end = clamp((t - at - 0.1) / 0.12, 0, 1); p.noGun = true;
-    if (u <= 0) { p.crouch = 11; p.lean = 7; p.arm = 1.5; p.legA = 6; p.legB = -7; p.far = [2, -12]; p.nod = 1; }
-    else { p.crouch = 3 * (1 - end); p.lean = 5 - 6 * end; p.arm = 1.3 - 2.1 * u + 0.6 * end; p.legA = 7; p.legB = -6; p.far = [-9, -20]; }
-  } else if (k === 'beartrap') { // on one knee, his eyes up on them; both hands press it into the floor and prise it open; up again backwards
-    const at = d.trap!.t, press = t >= at - 0.04, up = clamp((t - at - 0.1) / 0.12, 0, 1); p.noGun = true; p.crouch = 11 * (1 - up) + 1; p.lean = (press ? 9 : 5) * (1 - up) - 2 * up; p.legA = 11 - 5 * up; p.legB = -8; p.arm = 1.15 - 0.3 * up; p.far = [11 - 14 * up, (press ? -8 : -14) - 8 * up]; p.nod = 2;
-  } else if (k === 'arrowRain') { // three arrows between his fingers; leaning far back, the bow at the sky, all let go; a hand at his brow to watch them come down
-    const at = d.rainOf!.t, off = t >= at, end = clamp((t - at - 0.14) / 0.1, 0, 1); p.noGun = true; p.crouch = off ? 1 : 3; p.lean = end > 0 ? -2 : off ? -8 : -6; p.legA = 9; p.legB = -7; p.arm = -1.15 + 1.5 * end; p.far = end > 0 ? [6, -36] : off ? [-8, -20] : [-3, -25 - 4 * clamp(t / at, 0, 1)];
-  } else return false;
-  return true;
-}
-/** His hands are not on the 匕首. */
-export const handsOff = (h: Hero): boolean => h.state === 'move' && (h.mkey === 'sand' || h.mkey === 'beartrap' || h.mkey === 'arrowRain');
 
 // ---- 捕兽夹
 /** Its jaws `k` open (0 to 1), its middle at (`x`, `y`) on the floor. */
@@ -103,6 +81,16 @@ function drawFang(h: Hero, cam: number): void {
   const fx = Math.round(x0 + h.face * (r + 1)), fy = Math.round(y0 - 13); g.globalAlpha = Math.min(1, a * 1.5); for (const d of [-4, 2]) { px(fx + d - 1, fy - 1, 4, 8, INK); px(fx + d, fy, 2, 4, '#f0ffc4'); px(fx + d, fy + 4, 1, 2, col); }
   for (let i = 0; i < 5; i++) px(x0 + h.face * (14 + i * 9 * (0.6 + u)), y0 - 4 + i * 1.5 + 14 * u * u, 2, 2, col); g.globalAlpha = 1;
 }
+/** The flick of the wrist after it: the poison off the blade in one line. */
+function drawDrops(h: Hero, cam: number): void {
+  const u = (h.mt - h.move!.hits![0].t - 0.09) / 0.2; if (u <= 0 || u >= 1) return; g.globalAlpha = 1 - u * u;
+  for (let i = 0; i < 7; i++) { const d = 20 + (6 + i * 5) * (0.4 + u), z = 32 - i * 3 - 22 * u * u; px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z) - 1, i % 3 ? 2 : 3, 3, INK); px(h.x + h.face * d - cam - 1, h.y - Math.max(1, z), 2, 2, AIL_COL.poison); } g.globalAlpha = 1;
+}
+/** A handful of grass let fall over the trap. */
+function drawGrass(h: Hero, cam: number): void {
+  const u = (h.mt - h.move!.trap!.t - 0.06) / 0.16; if (u <= 0 || u >= 1) return; const x0 = h.x + h.face * h.move!.trap!.ahead - cam;
+  for (let i = 0; i < 9; i++) px(x0 + (hash(i, 5) - 0.5) * 20, h.y - 14 * Math.max(0, 1 - u * (1 + hash(i, 9))) - 2, i % 3 ? 2 : 3, 1, i % 2 ? MOSS : MOSS_DK);
+}
 /** A fan of grains from the floor up into their faces, thinning out. */
 function drawSand(h: Hero, cam: number): void {
   const H = h.move!.hits![0], u = (h.mt - H.t + 0.02) / 0.26; if (u < 0 || u > 1) return; const r = H.box[1], out = 1 - (1 - Math.min(1, u * 1.6)) ** 2, a = Math.min(1, (1 - u) * 2);
@@ -113,7 +101,7 @@ function drawSand(h: Hero, cam: number): void {
 /** Over everybody: what is on its way, and what comes out of his hands. */
 export function drawTrapSkills(cam: number): void {
   drawBites(cam); drawArrows(cam); const h = W.hero; if (!h || h.state !== 'move' || !h.move) return;
-  if (h.mkey === 'fang') drawFang(h, cam); else if (h.mkey === 'sand') drawSand(h, cam); else if (h.move.rainOf) drawBow(h, cam);
+  if (h.mkey === 'fang') { drawFang(h, cam); drawDrops(h, cam); } else if (h.mkey === 'beartrap') drawGrass(h, cam); else if (h.mkey === 'sand') drawSand(h, cam); else if (h.move.rainOf) drawBow(h, cam);
 }
 /** Sand in its eyes: it rocks from side to side, px. */
 export const reels = (e: { anim: number }): number => Math.round(Math.sin(game.atime * 8 + e.anim * 0.01) * 1.6);

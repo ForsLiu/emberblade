@@ -1,5 +1,5 @@
-// Pictures on the 新游戏 class cards (BACKLOG 43, docs/ART.md 界面·选职业): 剑士, 枪手 and 魔法师 are the
-// hero as they look now (BACKLOG 206, 251); the two classes not drawn yet are silhouettes of their three marks, filled 夜墨
+// Pictures on the 新游戏 class cards (BACKLOG 43, docs/ART.md 界面·选职业): 剑士, 枪手, 魔法师 and 刺客 are the
+// hero as they look now (BACKLOG 206, 251, 286); the class not drawn yet is a silhouette of its three marks, filled 夜墨
 // with a thin 暗金 edge.
 import type { Hero } from '../logic/types';
 import { drawHero } from './heroSprite';
@@ -12,8 +12,6 @@ const FEET = 52, INK = '#0b0d18', GOLD = '#b08d57';
 
 /** Each silhouette as shapes drawn in one colour `c` around the feet at (0, 0), facing right. */
 const SIL: Record<string, (c: string) => void> = {
-  // hood and a pair of daggers held low
-  assassin: (c) => { px(-4, -12, 3, 12, c); px(2, -12, 3, 10, c); px(5, -3, 3, 3, c); px(-5, -26, 10, 15, c); ell(0, -31, 5, 5, c); px(-1, -38, 3, 4, c); px(-5, -31, 2, 7, c); px(5, -20, 4, 3, c); px(8, -24, 2, 8, c); px(-9, -20, 4, 3, c); px(-11, -18, 2, 8, c); },
   // round shield in front and a long sword raised behind
   knight: (c) => { px(-5, -11, 4, 11, c); px(1, -11, 4, 11, c); px(-7, -28, 14, 18, c); px(-4, -36, 8, 8, c); px(-1, -39, 2, 3, c); ell(6, -19, 7, 8, c); px(-10, -26, 3, 3, c); px(-12, -46, 2, 22, c); px(-14, -26, 6, 2, c); },
 };

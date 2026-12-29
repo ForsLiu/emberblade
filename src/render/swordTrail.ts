@@ -66,12 +66,12 @@ const LEGS = 15;
 function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t: number): void {
   const hit = s.box ? null : h.move!.hits?.filter((q) => q.box)[s.hit], box = s.box ?? hit?.box ?? L.box, heavy = s.heavy ?? (!!hit?.heavy || L.heavy);
   // 四把兵器 (BACKLOG 240): 太刀's and 双刀's thin, 太刀's gone at once, 光剑's one bright sheet; 双刀's 短剑 leaves the plainer of the two
-  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
-  long = s.left ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
+  const w = s.w ?? null, sheet = w === 'light', cloth: Cloth = CLOTHS[w ?? (h.mkey === 'flurry' ? 'tachi' : h.mkey === 'requiem' || heavy ? 'heavy' : save.cls === 'assassin' ? 'dual' : 'plain')], thin = cloth === CLOTHS.tachi || cloth === CLOTHS.dual, fade = heavy ? FADE_HEAVY : w === 'tachi' ? FADE_THIN : FADE;
+  long = s.left && save.cls !== 'assassin' ? SHORT : swordLen(w ?? (save.branch === 'saint' ? heroWeapon() : null));
   const at0 = (t: number): Key => { const k = keyAt(L, t, null); return s.left ? leftOf(k) : k; };
   if (t <= s.t0 || t >= s.t1 + fade) return;
   const gone = clamp((t - s.t1) / fade, 0, 1), head = Math.min(t, s.t1), from = s.span ? Math.max(s.t0, head - s.span) : s.t0, tail = from + (head - from) * gone * 0.8, power = 1 - gone * 0.75, col = s.left ? PLAIN : L.ink ? INK[L.ink] : heavy ? HEAVY : w && w !== 'great' ? INK.gold : PLAIN;
-  const front = box ? box[1] : 0, staff = save.cls === 'mage', blunt = L.ink === 'bolt' /* 雷击: a chop, its light no sickle (BACKLOG 272) */, behind = (!!box && box[0] < -10) || s.kind === 'round'; if (head <= tail) return;
+  const front = box ? box[1] : 0, slim = save.cls === 'assassin', staff = save.cls === 'mage', blunt = L.ink === 'bolt' /* 雷击: a chop, its light no sickle (BACKLOG 272) */, behind = (!!box && box[0] < -10) || s.kind === 'round'; if (head <= tail) return;
   if (s.kind === 'drop') { // the point going straight down (坠星斩, 冰魂阵): a needle of light standing over it
     const b = swordAt(at0(head), L.r, long, 0, h.z > 0), n = 46 * clamp((head - s.t0) / (s.at - s.t0), 0, 1) * (1 - 0.6 * gone);
     for (let v = 0; v < n; v++) { const q = 1 - v / n, w = (heavy ? 5 : 4) * q; for (let j = -Math.ceil(w); j <= w; j++) put(b.tip[0] + j, b.tip[1] - v, Math.abs(j) < 1 ? CORE : col, q * power * (1 - 0.5 * Math.abs(j) / (w + 1)), false); }
@@ -79,7 +79,7 @@ function sweep(h: Hero, L: NonNullable<ReturnType<typeof lineOf>>, s: Stroke, t:
   }
   if (s.kind === 'stab') { // 突刺: a thin spindle, its point at the front edge, left where the thrust was as the sword turns away
     const till = Math.min(head, s.at), a = at0(Math.min(tail, till)), b = at0(till), x0 = handOf(a, L.r)[0], pt = swordAt(b, L.r, staff ? long : 30, 0, true).tip, x1 = !box && staff ? pt[0] + 5 : t >= s.at ? front : Math.min(front, pt[0]), y = pt[1], n = x1 - x0;
-    for (let x = 0; x < n; x++) { const q = x / n, wide = (sheet ? 9 : staff ? 4 : 7) * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(wide); j <= wide; j++) if (Math.abs(j) <= wide) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (wide + 1)), false); }
+    for (let x = 0; x < n; x++) { const q = x / n, wide = (sheet ? 9 : staff ? 4 : slim ? (heavy ? 5 : 3) : 7) * Math.sin(Math.PI * Math.min(1, q * 0.62 + 0.38)) * power; for (let j = -Math.ceil(wide); j <= wide; j++) if (Math.abs(j) <= wide) put(x0 + x, y + j, Math.abs(j) < 1 ? CORE : col, (0.2 + 0.7 * q) * power * (1 - 0.5 * Math.abs(j) / (wide + 1)), false); }
     return;
   }
   const n = s.span ? 32 : 16, low = h.z > 0 && box ? Math.max(0, -box[3]) : 0, at = Array.from({ length: n + 1 }, (_, i) => spoke(at0(tail + (head - tail) * i / n), front, L, low));
@@ -132,5 +132,5 @@ function lay(T: Trail, far: boolean): void {
 /** Draws the part of the light behind the body (`far`), or before it, feet at (sx, sy). */
 export function drawTrail(h: Hero, sx: number, sy: number, far: boolean): void {
   sheets ??= [sheet(), sheet()]; if (!lineOf(h)) return; const T = trailNow(h);
-  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); if (save.cls === 'mage') { if (!far) drawStaffMarks(h); } else drawMarks(h, far); g.restore();
+  g.save(); g.translate(sx, sy); g.scale(h.face, 1); if (T) lay(T, far); if (save.cls === 'mage') { if (!far) drawStaffMarks(h); } else if (save.cls !== 'assassin') drawMarks(h, far); g.restore();
 }

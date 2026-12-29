@@ -36,8 +36,8 @@ export function longCoat(x: number, by: number, sway: number, back: boolean, kne
   if (!kneel) { limb(x + 4, -15 + by, x + 4 - sway * 0.3, -8 + by, 3, 3, d); px(x + 3 - sway * 0.3, -8 + by, 3, 1, INDIGO); }
 }
 /** The coat from behind (BACKLOG 241): over the front, one seam down the middle, the belt; no clasps, no mark. */
-export function backCoat(x: number, by: number, look: Look): void {
-  x = Math.round(x); const d = DRESS[look ?? 'none'], c = look === 'saint' ? IVORY : d.coat;
+export function backCoat(x: number, by: number, look: Look, d = DRESS[look ?? 'none']): void {
+  x = Math.round(x); const c = look === 'saint' ? IVORY : d.coat;
   tone(x - 5, -29 + by, 11, 14, c); px(x, -28 + by, 1, 12, c[2]); px(x - 5, -30 + by, 11, 2, look === 'saint' ? AZURE[1] : d.trim); px(x - 4, -16 + by, 10, 2, LEATHER[1]); px(x - 4, -16 + by, 7, 1, LEATHER[0]);
   tone(x - 5, -14 + by, 10, 5, c); px(x, -14 + by, 1, 5, c[2]);
 }
@@ -69,8 +69,8 @@ export function wisps(t: number, by: number, back: boolean): void {
 }
 
 /** 前滚翻, about the middle of the ball (the caller turns it): hunched back, tucked head, shins and boots; then what tells the branch. */
-export function ball(look: Look, red: boolean): void {
-  const d = DRESS[look ?? 'none'], back = look === 'saint' ? IVORY : d.coat;
+export function ball(look: Look, red: boolean, d = DRESS[look ?? 'none']): void {
+  const back = look === 'saint' ? IVORY : d.coat;
   if (look === 'saint') { limb(-3, 6, -15, 9, 3, 2, AZURE); px(-17, 8, 2, 3, IRON[1]); } // a length of scabbard
   if (look === 'blood') bitmap(-21, -10, ['............aa', '.........aaabb', '......aaabbbbb', '...aaabbbbbbbb', 'aaabbbbbbbbbbb', '.cbbbbbbbbbbbb', '...cbbbbbbbbbb', '..cbbbbbbbbbbb', '....cc.bbbbbbb', '.......cbbbbbb', '......cbbbb...'], { a: CLOAK[0], b: CLOAK[1], c: BLOOD }); // the torn cloak flung out, one long corner, its lower edge ragged and red (BACKLOG 183)
   bitmap(-9, -9, [
