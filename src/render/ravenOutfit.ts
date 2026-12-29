@@ -4,25 +4,25 @@
 import { game } from '../logic/state';
 import type { Hero } from '../logic/types';
 import { bitmap, type Ramp } from './figure';
-import { IRON, LAMP_EDGE, SCARF, type Dress } from './heroBody';
+import { IRON, SCARF, type Dress } from './heroBody';
 import { bust } from './faceKit';
 import { g, px } from './gfx';
 import { knifeBall } from './knifeOutfit';
 import { pose } from './swordCards';
 
 export const RAVEN = '#b0679f';
-const RAVEN_DK = '#6d3d66', MIST = '#343d6c', MIST_DK = '#1f2646';
+const MIST = '#343d6c', MIST_DK = '#1f2646';
 /** The hero's own shadow (docs/ART.md 主角的影子): deep indigo, the gold line inside its edge. */
 export const SHADE = '#232a4a', RIM = '#d8ab4a';
 const NIGHT: Ramp = ['#535f96', '#343d6c', '#1f2646'];
-export const RAVEN_DRESS: Dress = { coat: NIGHT, sleeve: NIGHT, legs: [NIGHT[1], NIGHT[2], NIGHT[2]], trim: RAVEN_DK };
+export const RAVEN_DRESS: Dress = { coat: NIGHT, sleeve: NIGHT, legs: [NIGHT[1], NIGHT[2], NIGHT[2]], trim: NIGHT[2] };
 
 /** Two short tails at the back of the belt, their lining out as they swing. */
 export function ravenTails(x: number, by: number, sway: number): void {
-  x = Math.round(x); for (let i = 0; i < 9; i++) { const s = Math.round(sway * i * 0.11 + i * 0.35); px(x - 6 - s, -15 + by + i, 4, 1, i > 6 ? RAVEN_DK : RAVEN); px(x - 7 - s, -15 + by + i, 2, 1, NIGHT[1]); if (i < 7) px(x - 3 - Math.round(s * 0.5), -15 + by + i, 3, 1, NIGHT[2]); }
+  x = Math.round(x); for (let i = 0; i < 9; i++) { const s = Math.round(sway * i * 0.11 + i * 0.35); px(x - 6 - s, -15 + by + i, 4, 1, i > 7 ? NIGHT[1] : RAVEN); px(x - 7 - s, -15 + by + i, 2, 1, NIGHT[1]); if (i < 7) px(x - 3 - Math.round(s * 0.5), -15 + by + i, 3, 1, NIGHT[2]); }
 }
 /** Over the chest: the lapel turned out. */
-export function ravenFront(x: number, by: number): void { x = Math.round(x); px(x + 2, -26 + by, 2, 5, RAVEN); px(x + 1, -27 + by, 3, 1, RAVEN); px(x + 4, -24 + by, 1, 6, RAVEN_DK); px(x - 5, -26 + by, 2, 6, RAVEN); px(x - 3, -27 + by, 1, 4, RAVEN_DK); }
+export function ravenFront(x: number, by: number): void { x = Math.round(x); px(x + 2, -26 + by, 2, 5, RAVEN); px(x + 1, -27 + by, 3, 1, RAVEN); px(x + 4, -24 + by, 1, 6, NIGHT[1]); px(x - 5, -26 + by, 2, 6, RAVEN); px(x - 3, -27 + by, 1, 4, NIGHT[1]); }
 /** The scarf's two tails: cloth as far as the shoulder blades, then smoke, thinning out and rising. As heroBody.ts scarfTail. */
 export function smokeScarf(x: number, y: number, vx: number, vz: number, t: number, lying = false, over = false): void {
   const dir = over ? -1 : 1, pull = Math.min(1, Math.abs(vx) / 170), up = Math.max(-0.9, Math.min(1.2, -vz / 260));
@@ -40,7 +40,7 @@ export function smokeScarf(x: number, y: number, vx: number, vz: number, t: numb
 /** The chain round the near forearm, from the shoulder (`ax`, `ay`) to the hand; its hook hangs off the wrist. */
 export function armChain(ax: number, ay: number, hand: readonly [number, number], sway: number): void {
   const dx = hand[0] - ax, dy = hand[1] - ay; for (const [i, u] of [0.5, 0.68, 0.86].entries()) { const x = Math.round(ax + dx * u), y = Math.round(ay + dy * u); px(x - 1, y - 2, 2, 4, IRON[i % 2 ? 1 : 0]); px(x - 1, y + 1, 2, 1, IRON[2]); }
-  const x = Math.round(ax + dx * 0.8 - sway * 0.3), y = Math.round(ay + dy * 0.8) + 3; px(x, y, 1, 3, IRON[1]); px(x, y + 3, 1, 2, IRON[0]); px(x + 1, y + 5, 2, 1, IRON[0]); px(x + 3, y + 3, 1, 2, LAMP_EDGE);
+  const x = Math.round(ax + dx * 0.8 - sway * 0.3), y = Math.round(ay + dy * 0.8) + 3; px(x, y, 1, 3, IRON[1]); px(x, y + 3, 1, 2, IRON[0]); px(x + 1, y + 5, 2, 1, IRON[0]); px(x + 3, y + 3, 1, 2, IRON[0]);
 }
 /** Tucked up: the 刺客's ball, a wisp of indigo smoke round it. */
 export function ravenBall(): void { knifeBall(); for (let i = 0; i < 5; i++) { const a = 2.2 + i * 0.42, r = 11 + i; px(Math.cos(a) * r, Math.sin(a) * r, 4 - Math.floor(i / 2), 3 - Math.floor(i / 2), i % 2 ? MIST : MIST_DK); } px(-3, -9, 5, 2, RAVEN); }

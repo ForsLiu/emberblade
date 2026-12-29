@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROOM, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
-import { endDojo, posts, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { heroTerms } from '../../src/logic/damage';
@@ -70,10 +70,10 @@ describe('影印', () => {
   it('unused it is gone after its time; each press costs the same', () => {
     game.freeSkills = false; const mp = h().mp; cast('imprint'); expect(mp - h().mp).toBeCloseTo(mpCost('imprint'), 0); until(() => !!imprintNow()); run(K.time - 0.1); expect(imprintNow()).not.toBeNull(); run(0.2); expect(imprintNow()).toBeNull();
   });
-  it('nothing touches him on the jump, till its time and no longer; leaving one he can be struck', () => {
-    const m = foe(60), strike = (): boolean => { const was = h().hp; hitTarget(m, h(), { mult: 1 }, m.x); return h().hp < was; }; overrideRandom(() => 0);
-    leave(700); cast('imprint'); until(() => h().mt >= K.jump.inv[1] - 0.03); expect(statusOf(h())).toBe('inv'); const hp = h().hp; hitTarget(m, h(), { mult: 1 }, m.x); expect(h().hp).toBe(hp); until(() => h().mt >= K.jump.inv[1] + 0.05 || free()); expect(statusOf(h())).not.toBe('inv');
-    void strike;
+  it.each([0, 0.5])('nothing touches him on the jump, till its time and no longer, at +%d speeds too; leaving one he can be struck', (up) => {
+    setAttrs({ aspd: up, cspd: up }); const m = foe(60), strike = (): boolean => { const was = h().hp; hitTarget(m, h(), { mult: 1 }, m.x); return h().hp < was; }; overrideRandom(() => 0.5);
+    cast('imprint'); expect(statusOf(h())).toBeNull(); expect(strike()).toBe(true); run(1); hall(); setAttrs({ aspd: up, cspd: up }); foe(60);
+    leave(700); cast('imprint'); until(() => h().mt >= K.jump.inv[1] - 0.04); expect(h().mkey).toBe('imprint'); expect(statusOf(h())).toBe('inv'); expect(strike()).toBe(false); until(() => h().mt >= K.jump.inv[1] + 0.05 || free()); expect(statusOf(h())).toBeNull(); expect(strike()).toBe(true);
   });
   it('it goes off about where he lands: near ones take it, farther ones not; whoever has its back to him takes it as a 背刺', () => {
     leave(700); const x = 400, near = foe(x + 30 - 700, 1), front = foe(x + 25 - 700, -1), off = foe(x + 90 - 700, 1); front.y += 4; cast('imprint'); until(() => h().x === x); expect(lost(near)).toBeGreaterThan(lost(front)); expect(lost(front)).toBeGreaterThan(0); expect(lost(off)).toBe(0);
