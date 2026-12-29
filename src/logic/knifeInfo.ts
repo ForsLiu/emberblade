@@ -13,8 +13,12 @@ export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[]
   const T = TXT.tip, stick = s.hits?.find((h) => h.stick)?.stick;
   return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...venomLines(s, k, b), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
     ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []), ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
-    ...(s.trap ? [T.trapHold, T.trapBoss] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear] : [])];
+    ...(s.trap ? [T.trapHold, T.trapBoss] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear] : []), ...(s.brand ? brandLines() : [])];
 }
+/** 标记箭 (BACKLOG 289). */
+function brandLines(): string[] { const T = TXT.tip, C = W.D.branches.hunter.core!.hunt!; return [fill(T.brandUp, { 百分比: num(C.arrow * 100), 倍数: num(C.trap) }), T.brandWalk, T.brandBack]; }
+/** The last line of a trap a 猎人 lays (BACKLOG 289). */
+export function preyLine(s: MoveSpec, k: string, b: BranchId | null): string | null { const C = b && s.trap && takesPassives(k, b) ? W.D.branches[b]?.core?.hunt : undefined; return C ? fill(TXT.tip.trapPrey, { 倍数: num(C.trap) }) : null; }
 /** The 毒牙's numbers for a skill `k` of branch `b`'s (BACKLOG 288); null: another branch's, or none of theirs. */
 const venomOf = (k: string, b: BranchId | null) => (b && takesPassives(k, b) ? W.D.branches[b]?.core?.venom ?? null : null);
 /** 蛇吻's layers, the fog, 引爆. */
@@ -28,6 +32,6 @@ export function fiveLine(k: string, b: BranchId | null): string | null { const C
 /** 蛇吻 as a 毒牙 has it puts on layers instead (BACKLOG 288). */
 export const coatsOver = (s: MoveSpec, k: string, b: BranchId | null): boolean => !!venomOf(k, b) && !!s.hits?.some((h) => h.coat && h.status);
 /** The last line of a move that draws the 飞刀 out. */
-export const pullLine = (s: MoveSpec): string | null => (s.hits?.some((h) => h.pull) ? fill(TXT.tip.pullEach, { 百分比: num(W.D.moves.assassin.pull.mult * 100) }) : null);
+export const pullLine = (s: MoveSpec, b: BranchId | null): string | null => (s.hits?.some((h) => h.pull) ? fill(b && W.D.branches[b]?.core?.hunt ? TXT.tip.pullArrow : TXT.tip.pullEach, { 百分比: num(W.D.moves.assassin.pull.mult * 100) }) : null);
 /** … of a skill of branch `b`'s that hurts, where that branch has 背刺 (BACKLOG 287). */
 export function backLine(k: string, b: BranchId | null): string | null { const C = b ? W.D.branches[b]?.core?.back : undefined; return C && takesPassives(k, b) ? fill(TXT.tip.backUp, { 百分比: num(C.up * 100) }) : null; }

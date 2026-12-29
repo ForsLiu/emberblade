@@ -561,6 +561,15 @@
     "trapSnap": { "gap": 0.05, "parts": [
       {"noise": [0.05, 3200, 1400, 0.7], "filter": "bandpass", "q": 1.5, "at": 0}, {"tone": [420, 180, 0.09, 0.3], "wave": "square", "at": 0}, {"tone": [1700, 1300, 0.14, 0.1], "wave": "triangle", "at": 0.01}
     ] },
+    "bowBig": { "gap": 0.1, "parts": [
+      {"tone": [150, 62, 0.28, 0.42], "wave": "triangle", "at": 0}, {"tone": [300, 128, 0.12, 0.16], "wave": "square", "at": 0}, {"noise": [0.14, 800, 3000, 0.26], "filter": "bandpass", "q": 1, "at": 0.01}
+    ] },
+    "callOver": { "gap": 0.3, "parts": [
+      {"tone": [1180, 1760, 0.1, 0.12], "wave": "sine", "at": 0.16}, {"tone": [1760, 1320, 0.16, 0.12], "wave": "sine", "at": 0.27}
+    ] },
+    "pin": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 1800, 420, 0.5], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [240, 96, 0.12, 0.34], "wave": "triangle", "at": 0}, {"noise": [0.05, 1500, 380, 0.4], "filter": "lowpass", "q": 1, "at": 0.05}
+    ] },
     "bow": { "gap": 0.1, "parts": [
       {"tone": [210, 92, 0.2, 0.34], "wave": "triangle", "at": 0}, {"noise": [0.1, 900, 2400, 0.22], "filter": "bandpass", "q": 1.2, "at": 0.01}
     ] }

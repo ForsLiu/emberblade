@@ -1,7 +1,7 @@
 // 刺客's 普攻 (BACKLOG 282, SPEC M10 5., docs/CLASS.md 飞刀): with somebody in his face the 匕首, else a 飞刀 off the belt. One that strikes sticks in whoever it struck; 拧刀 draws out all
 // that stick in the ones it strikes, each once more. Not drawn out it is back on the belt by itself, a while after it was thrown. And 坠刺: down onto somebody and over to their other side.
 // The state machine is logic/hero.ts, which asks here; numbers are `moves.assassin`. Any other class: nothing.
-import { save, sfx, W } from './state';
+import { game, save, sfx, W } from './state';
 import { strikeWay } from './back';
 import { inert, ROOM } from './consts';
 import { rnd } from './util';
@@ -16,6 +16,7 @@ import { bigOf } from './pace';
 import { resetSmoke } from './smoke';
 import { resetShade } from './shade';
 import { resetTraps } from './traps';
+import { brandStep, huntCore, mark, resetHunt } from './hunt';
 import { COAT, coat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
 import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
@@ -25,13 +26,15 @@ import type { Hero, KnifeProj, Mon } from './types';
 const STAR = '#fff6d8', GOLD = '#ffd36b', IRON = '#b9c0cc';
 /** The number the 飞刀 of one pull make together (logic/numMerge.ts), and their row in the counts. */
 export const PULL = 'pull';
+/** … and what is driven in (扎深, BACKLOG 289). */
+export const PIN = 'pin';
 /** Where a 飞刀 leaves his hand: px in front and up. */
 const HAND = { x: 12, z: 24 };
 /** The sound of one drawn out after another, s apart; so many of them are heard. */
 const RING = 0.045, RINGS = 8;
 
 /** One 飞刀 not on the belt: how long until it is back (`own`; one a skill threw is gone then), and whom it sticks in. */
-export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285) */ arrow?: true; /** s since a layer of poison last seeped out of it (毒牙, BACKLOG 288) */ seep?: number }
+export interface Out { left: number; on: Mon | null; own: boolean; /** 箭雨's (BACKLOG 285), a 猎人's (289) */ arrow?: true; /** s since a layer of poison last seeped out of it (毒牙, BACKLOG 288) */ seep?: number }
 const S = { out: [] as Out[], pull: [] as { m: Mon; back: number }[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
 
 /** The 刺客's moves; null for any other class. */
@@ -39,12 +42,14 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); }
-const left = (): number => { const A = knife(); return A ? A.belt.n - S.out.filter((o) => o.own).length : 0; };
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); }
+/** What he throws from: the belt; a 猎人 the quiver (BACKLOG 289). */
+export const pouch = (): { n: number; back: number } => { const A = W.D.moves.assassin; return huntCore() ? A.quiver : A.belt; };
+const left = (): number => { const A = knife(); return A ? pouch().n - S.out.filter((o) => o.own).length : 0; };
 /** The belt (the HUD, the bots, the tests): how many are on it, of how many; how many stick in somebody (`own`: of the belt's); how far the next one is on its way back (0 to 1). Null for other classes. */
 export function beltNow(): { left: number; n: number; stuck: number; own: number; next: number } | null {
-  const A = knife(); if (!A) return null; const own = S.out.filter((o) => o.own);
-  return { left: A.belt.n - own.length, n: A.belt.n, stuck: S.out.filter((o) => o.on).length, own: own.filter((o) => o.on).length, next: own.length ? 1 - Math.min(...own.map((o) => o.left)) / A.belt.back : 0 };
+  if (!knife()) return null; const own = S.out.filter((o) => o.own), P = pouch();
+  return { left: P.n - own.length, n: P.n, stuck: S.out.filter((o) => o.on).length, own: own.filter((o) => o.on).length, next: own.length ? 1 - Math.min(...own.map((o) => o.left)) / P.back : 0 };
 }
 /** How many stick in `m`. */
 export const stuckIn = (m: Mon): number => { let n = 0; for (const o of S.out) if (o.on === m) n++; return n; };
@@ -68,21 +73,23 @@ function close(h: Hero, A: GameData['moves']['assassin']): boolean {
   return W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, A.near, m));
 }
 type Atk = 'atk1' | 'atk2' | 'atk3';
+const FAR = { atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const, BOW = { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' } as const;
 /** Which of the three the next press is: nobody near and the belt empty, 快刺 again, whatever came before. */
 export function knifeKey<T extends Atk | null>(h: Hero, key: T): T | 'atk1' { const A = knife(); return key && A && left() <= 0 && !close(h, A) ? 'atk1' : key; }
-/** 普攻 `key` as a 刺客 does it: the 匕首 on whoever is near; else a 飞刀, walking on; none left: 快刺 with a rush ahead. Null for any other class. */
+/** 普攻 `key` as a 刺客 does it: the 匕首 on whoever is near; else a 飞刀 (a 猎人: an arrow), walking on; none left: 快刺 with a rush ahead. Null for any other class. */
 export function knifeAttack(h: Hero, key: Atk): MoveSpec | null {
   const A = knife(); if (!A) return null; if (close(h, A)) return A[key];
-  return left() > 0 ? ({ ...A[({ atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const)[key]], walk: A.moveAtk * W.D.hero.walk } as WeaponMove) : { ...A.atk1, lunge: A.empty, stopNear: undefined };
+  return left() > 0 ? ({ ...A[huntCore() ? BOW[key] : FAR[key]], walk: A.moveAtk * W.D.hero.walk } as WeaponMove) : { ...A.atk1, lunge: A.empty, stopNear: undefined };
 }
 
 /** The 飞刀 of the move under way whose time has come, as long as there are any. */
 export function knivesOut(e: Hero, d: MoveSpec, t: number): void {
   d.knives?.forEach((s, i) => {
     const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; e.hitDone.add(id); if (left() <= 0) return;
-    const out: Out = { left: knife()!.belt.back, on: null, own: true }, x = e.x + e.face * HAND.x; S.out.push(out); branchTally.thrown++;
-    W.projs.push({ isProj: true, k: 'knife', x, y: e.y, z: e.z + HAND.z + (s.up ?? 0), face: e.face, from: e.x, thrown: e.x, to: e.x + e.face * s.range * bigOf(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, out }); sfx('knife');
+    const out: Out = { left: pouch().back, on: null, own: true, ...(s.arrow ? { arrow: true as const } : {}) }, x = e.x + e.face * HAND.x; S.out.push(out); branchTally.thrown++;
+    W.projs.push({ isProj: true, k: 'knife', x, y: e.y, z: e.z + HAND.z + (s.up ?? 0), face: e.face, from: e.x, thrown: e.x, to: e.x + e.face * s.range * bigOf(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, out }); sfx(!s.arrow ? 'knife' : s.light ? 'bow' : 'bowBig');
   });
+  brandStep(e, d, t, HAND, bigOf(e));
 }
 /** One step: straight on; in the first it meets it sticks. */
 export function updateKnife(p: KnifeProj, dt: number): void {
@@ -97,7 +104,7 @@ export function updateKnife(p: KnifeProj, dt: number): void {
     // on their feet they are not staggered (BACKLOG 258's `light`); in the air it keeps them up
     p.dead = true; const m = hit; if (!hitTarget(W.hero!, m, m.z > 0 ? { ...s, light: undefined } : s, p.x - p.face * 40, p.src, p.cast)) return;
     burst(p.x, p.y, p.z, 3, STAR, 60, 0.18, 2); sfx('stick'); S.landed.set(m, landedOn(m) + 1);
-    if (!m.dead && !inert(m.kind) && S.out.includes(p.out)) p.out.on = m;
+    if (p.src === 'brand') mark(m); else if (!m.dead && !inert(m.kind) && S.out.includes(p.out)) p.out.on = m;
     return;
   }
   if (strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - p.y) < s.depth && q.z <= s.top && Math.abs(q.x - p.thrown) - q.w / 2 <= ENDINGS.choice.near, { heavy: s.heavy, cast: p.cast, key: p.src })) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 80, 0.3, 2); return; }
@@ -105,19 +112,29 @@ export function updateKnife(p: KnifeProj, dt: number): void {
 }
 
 /** A skill leaves `n` more in `m` (甩刀, BACKLOG 284; combat.hitTarget; `arrow`: 箭雨, logic/traps.ts): none of the belt's, gone by themselves after as long. */
-export function stickIn(m: Mon, n: number, arrow = false): void { const A = knife(); if (!A || inert(m.kind)) return; for (let i = 0; i < n; i++) S.out.push({ left: A.belt.back, on: m, own: false, ...(arrow ? { arrow: true as const } : {}) }); S.landed.set(m, landedOn(m) + n); if (!arrow) sfx('stick'); }
+export function stickIn(m: Mon, n: number, arrow = false): void { if (!knife() || inert(m.kind)) return; for (let i = 0; i < n; i++) S.out.push({ left: pouch().back, on: m, own: false, ...(arrow ? { arrow: true as const } : {}) }); S.landed.set(m, landedOn(m) + n); if (!arrow) sfx('stick'); }
 /** A blow that draws them out has landed on `m` (combat.hitTarget). */
 export function pullFrom(m: Mon, /** how much more, as a 背刺 */ back: number): void { if (knife()) S.pull.push({ m, back }); }
 /** What it struck is all counted: out of each of them, every 飞刀 once more, one number for all of them; and they are back on the belt. */
 export function pullOut(e: Hero): void {
   const A = knife(), on = S.pull; S.pull = []; if (!A || !on.length) return; let n = 0;
   for (const { m, back } of on) {
-    const k = stuckIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
-    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0, fromBack: back }, e.x, PULL, e.cast); });
+    const k = stuckIn(m), shot = arrowsIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
+    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0, fromBack: back, ...(shot[i] ? { arrow: true as const } : {}) }, e.x, PULL, e.cast); });
     for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
   }
   if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }
 }
+
+/** 扎深 (BACKLOG 289): whatever sticks in `m` goes in deep, each once more, one number for all; none of them is in it any more. How many. */
+export function pinDeep(e: Hero, m: Mon, cast: number): number {
+  const A = knife(), shot = arrowsIn(m), n = shot.length; if (!A || !n || m.dead) return 0; S.out = S.out.filter((o) => o.on !== m); branchTally.pinned += n; pins.set(m, { at: game.atime, shot });
+  mergedFrom(PIN, () => { for (const arrow of shot) if (!m.dead) hitTarget(e, m, { mult: A.pin.mult, light: true, still: true, stop: 0, trap: true, ...(arrow ? { arrow: true as const } : {}) }, e.x, PIN, cast); });
+  sfx('pin'); shake(3); return n;
+}
+/** The last time that was done to somebody (the drawing). */
+const pins = new WeakMap<Mon, { at: number; shot: boolean[] }>();
+export const pinnedAt = (m: Mon): { at: number; shot: boolean[] } | undefined => pins.get(m);
 
 /** 坠刺 under way: whose cast; once it has struck (`at`, of the move's clock), from where to where he goes over them, and whom. */
 const D = { cast: -1, at: 0, x0: 0, z0: 0, x1: 0, top: 0, m: null as Mon | null };

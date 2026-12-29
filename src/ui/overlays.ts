@@ -6,6 +6,7 @@ import { resultPityLine } from '../logic/pity';
 import { diffLabel, startDiff } from '../logic/difficulty';
 import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
+import { ownMoves } from '../logic/branch';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, testOn, W, save, writeSave } from '../logic/state';
 import { hushAll } from '../logic/bubbles';
@@ -116,7 +117,7 @@ function syncHelp(): void {
   const T = TXT.byCls[save.cls];
   document.querySelectorAll<HTMLElement>('[data-own]').forEach((e) => {
     if (!helpWas.has(e)) helpWas.set(e, e.innerHTML);
-    const k = e.dataset.own!; if (T) e.textContent = fillWords(k === 'break' ? T.break : T.moves[Number(k)]); else e.innerHTML = helpWas.get(e)!;
+    const k = e.dataset.own!; if (T) e.textContent = fillWords(k === 'break' ? T.break : ownMoves()![Number(k)]); else e.innerHTML = helpWas.get(e)!;
   });
   syncKeyWords(); syncSkillNames();
 }

@@ -3,7 +3,7 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawShadeSkills, drawSlip } from './shade';
-import { drawImprint, drawLeap } from './imprint'; import { drawCoat, drawSnap } from './venomFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
+import { drawImprint, drawLeap } from './imprint'; import { drawCoat, drawSnap } from './venomFx'; import { drawPinned, drawPrey } from './huntFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives'; import { drawArrowSpots, drawTraps, drawTrapSkills, reels } from './traps'; import { blinded } from '../logic/back';
@@ -142,7 +142,7 @@ function drawEnt(e: Actor, cam: number): void {
   stilled(e, () => (e.kind === 'boss' && white === 1 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy)));
   if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (white > 0 && white < 1 && e.kind === 'boss' && !e.dead && !e.ghost) spotOver(); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); else if (e.coat && white === 0) drawCoat(e, sx, sy, () => draw(sx, sy)); /* 淬毒 (BACKLOG 288) */ drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) drawStuck(e, sx, sy); /* 刺客 (BACKLOG 282) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
+  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) { drawStuck(e, sx, sy); drawPinned(e, sx, sy); drawPrey(e, sx, sy); } /* 刺客 (BACKLOG 282, 289) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */

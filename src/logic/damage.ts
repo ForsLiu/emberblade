@@ -87,11 +87,11 @@ export function typeOf(key: string | null | undefined): 'phys' | 'mag' {
 }
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded); `sure`: it crits whatever comes up; `back`: a 背刺, so much more (logic/back.ts): it crits too, with the crit rate on top of the crit damage. */
-export function heroTerms(t: Mon, mult: number, key: string | null | undefined, cast?: number, sure = false, back = 0): DmgTerms {
+export function heroTerms(t: Mon, mult: number, key: string | null | undefined, cast?: number, sure = false, back = 0, /** an arrow into the 猎物 (BACKLOG 289) */ sting = 0): DmgTerms {
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit || sure || back > 0;
   // break (BACKLOG 86) takes a share off the target's defense
   // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
-  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, hitUp(t, key) + back), crit: crit ? s.critDmg + (back > 0 ? s.crit : 0) : 1, def: defOf(t, type === 'mag') * defLeft(t) };
+  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, hitUp(t, key) + back + sting), crit: crit ? s.critDmg + (back > 0 ? s.crit : 0) : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });

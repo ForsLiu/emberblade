@@ -3,6 +3,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { flyLift } from '../logic/fx';
 import { arrowAt, armed, holds, SHUT, STANDS, trapsNow, type Trap } from '../logic/traps';
+import { lookBranch } from '../logic/branch';
 import type { ArrowsProj, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { flush, rect } from './batch';
@@ -30,10 +31,12 @@ function shut(x: number, y: number, r: number): void {
 }
 /** More of them than this are drawn with one fill a colour, and those farther off him than `FAR` px as a dark shape (docs/ART.md). */
 const MANY = 12, FAR = 200;
+/** Where his palms press on it, px ahead: from there it slides out as it opens (BACKLOG 289). */
+const HAND = 20;
 /** On the floor, under every warning: each open or opening, going pale in turns in its last two seconds. */
 export function drawTraps(cam: number): void {
   const all = trapsNow(); if (!all.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
-  const one = (q: Trap): void => { const x = Math.round(q.x - cam), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else jaws(x, y, armed(q) ? 1 : clamp(q.t / q.S.set, 0, 1)); };
+  const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else jaws(x, y, armed(q) ? 1 : u); };
   for (const q of all) if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
   flush(g); if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
 }
@@ -66,11 +69,11 @@ export function drawArrows(cam: number): void {
 /** The bow up at the sky, bent till they are gone, and the handful of them going up. */
 function drawBow(h: Hero, cam: number): void {
   const at = h.move!.rainOf!.t, t = h.mt, end = clamp((t - at - 0.14) / 0.1, 0, 1); if (end >= 1) return; const pull = t < at ? clamp(t / at, 0, 1) : 0, x = Math.round(h.x + h.face * 5 - cam), y = Math.round(h.y - 34);
-  g.save(); g.translate(x, y); g.scale(h.face, 1); g.rotate(-1.15); g.globalAlpha = 1 - end; const b = 4 + 4 * pull; // (along +x: where it aims)
+  if (lookBranch() !== 'hunter') { g.save(); g.translate(x, y); g.scale(h.face, 1); g.rotate(-1.15); g.globalAlpha = 1 - end; const b = 4 + 4 * pull; // (along +x: where it aims)
   for (const [w, c] of [[4, INK], [2, WOOD_LT]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-b, -15); g.quadraticCurveTo(b + 2, 0, -b, 15); g.stroke(); }
   g.strokeStyle = STAR; g.lineWidth = 1; g.beginPath(); g.moveTo(-b, -15); g.lineTo(-b - 10 * pull, 0); g.lineTo(-b, 15); g.stroke();
   if (t < at) for (const a of [-0.3, 0, 0.3]) { g.save(); g.translate(-b - 10 * pull, 0); g.rotate(a); g.translate(22, 0); arrow(18); g.restore(); }
-  g.restore();
+  g.restore(); } // (a 猎人's own is in his hand: hunterOutfit.ts)
   if (t >= at) { const u = (t - at) / 0.16; if (u < 1) for (let i = 0; i < 5; i++) { const a = -1.15 + (i - 2) * 0.1; g.save(); g.translate(x + h.face * Math.cos(a) * 210 * u, y + Math.sin(a) * 210 * u); g.scale(h.face, 1); g.rotate(a); g.globalAlpha = 0.5; px(-30, 0, 18, 1, GOLD); g.globalAlpha = 1; arrow(); g.restore(); } }
 }
 // ---- 蛇吻, 撒沙

@@ -222,6 +222,7 @@
     "traps285.spec.ts",
     "knife286.spec.ts",
     "raven287.spec.ts",
-    "venom288.spec.ts"
+    "venom288.spec.ts",
+    "hunter289.spec.ts"
   ]
 }

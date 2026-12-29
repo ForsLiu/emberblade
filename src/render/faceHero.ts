@@ -15,6 +15,7 @@ import { ROBE } from './mageOutfit';
 import { knifeBust, knifeMask } from './knifeOutfit';
 import { ravenBust, ravenMist } from './ravenOutfit';
 import { venomBust, venomRag } from './venomOutfit';
+import { hunterBust, hunterFur } from './hunterOutfit';
 import { abc, bust, INK_LINE, nose, skull } from './faceKit';
 
 /** `gunner`: the 枪手 of no branch (BACKLOG 206). */
@@ -24,7 +25,7 @@ const EYE_Y = 11;
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   const wand = look === 'mage' || look === 'element' || look === 'summon' || look === 'chrono', robe = look === 'chrono' ? CLOAK : ROBE;
   if (look === 'chrono' && !ink) chronoFace(); // behind him (BACKLOG 254)
-  if (look === 'assassin') knifeBust(); else if (look === 'raven') ravenBust(); else if (look === 'venom') venomBust(); else bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : wand ? robe : DRESS[look].coat);
+  if (look === 'assassin') knifeBust(); else if (look === 'raven') ravenBust(); else if (look === 'venom') venomBust(); else if (look === 'hunter') hunterBust(); else bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : look === 'pistol' ? CAPE : wand ? robe : DRESS[look].coat);
   // 魔法师: the big hood lying back round the neck, its lining dark; two silver stars on the robe
   if (wand) { bitmap(1, 12, ['....aa..........aa....', '..aabbb........abbba..', '.aabbbb........bbbbba.', 'aabbbbc........cbbbbba', 'abbbbcc........ccbbbbb', 'abbbccc........cccbbbb', 'abbccccc......ccccbbbb', 'abbccccccccccccccccbbb', '.bbbccccccccccccccbbb.', '..bbbbccccccccccbbbb..'], { a: robe[0], b: robe[1], c: robe[2] }); px(4, 21, 1, 1, '#c9ced8'); px(19, 20, 1, 1, '#c9ced8'); }
   // 双枪客 (BACKLOG 209): no hat on: it hangs behind the shoulder; the cape's collar turned up
@@ -52,7 +53,7 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   heroFace.eyes(red ? '#e02834' : '#2a3a6a'); if (!red && !ink) for (const x of [10, 15]) { px(x - 1, EYE_Y, 2, 2, '#1c2650'); px(x, EYE_Y, 1, 1, MARK); px(x - 1, EYE_Y + 1, 1, 1, MARK); } // two glints of starlight in the dark of each eye
   nose(EYE_Y + 1, SKIN[1]); px(12, 15, 3, 1, SKIN[2]);
   bitmap(5, 17, ['.aaaaaabbbbc.', 'aaabbbbbbbbcc', '.bbccbbbbccc.', '...cccccc....'], abc(SCARF)); bitmap(3, 19, ['..aab', '.aabb', 'aabbc', 'abbc.'], abc(SCARF));
-  if (look === 'assassin' || look === 'raven' || look === 'venom') knifeMask(); if (look === 'raven') ravenMist(); if (look === 'venom') venomRag(); // (BACKLOG 287, 288)
+  if (look === 'assassin' || look === 'raven' || look === 'venom' || look === 'hunter') knifeMask(); if (look === 'raven') ravenMist(); if (look === 'venom') venomRag(); if (look === 'hunter') hunterFur(); // (BACKLOG 287, 288)
   // the high ponytail: tied with azure up behind the crown, falling past the shoulder, an ink line between it and the hair
   if (look === 'saint') bitmap(1, 1, ['..HHHi....', '.HHLHHAA..', 'HHLHLHAAi.', 'HLHHLDi...', 'HHLHDi....', 'HLHLDi....', 'HHLHDi....', 'HLHLi.....', 'HHLDi.....', 'HLHDi.....', 'HHLDi.....', 'HLHi......', 'HHLi......', 'HLDi......', 'HHDi......', 'HLi.......', 'HD........', 'L.........'], { H: HAIR[0], L: HAIR[1], D: HAIR[2], A: '#5a72c8', i: INK_LINE });
   // the wide brim dipping ahead, brass goggles on the crown with a glint in each glass; the hair is out at both sides and over the brow under it

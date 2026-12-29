@@ -24,6 +24,7 @@ import { drawAugustine, drawStaffProp } from './augustine';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
+import { litEarly } from '../logic/hunt';
 import { drawDummy } from './absorb';
 import { drawPost } from './dojo';
 import { drawProp } from './props';
@@ -94,9 +95,9 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   px(bx + 4, byy + 8, 6, 6, P.accent); px(bx + 22, byy + 18, 8, 5, P.accent);
   for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
   // Weak spot (docs/ART.md): dark gold, red in rage; starlight white and flashing while a wind-up can be interrupted
-  const lit = breakable(e), blink = lit && Math.floor(game.atime * 12) % 2 === 0;
+  const half = litEarly(e), lit = breakable(e), blink = lit && !half && Math.floor(game.atime * 12) % 2 === 0;
   if (blink) { g.globalAlpha *= 0.4; px(bx + 9, byy + 8, 16, 16, '#fff6d8'); g.globalAlpha /= 0.4; } // weak spot
-  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
+  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : half ? '#d8bd84' : lit ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
   if (!lit) px(bx + 15, byy + 14, 2, 2, rage ? '#ff6b6b' : '#d8b878');
   px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
   px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, P.body2); px(1 - stride * 0.4, -3, 13, 3, P.dark3); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, P.light);
