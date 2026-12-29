@@ -2,6 +2,7 @@
 // to them goes into a book instead of off their HP: direct blows, 百分比掉血, damage over time. `book` s later, or at once when the key is
 // pressed again (no MP, whatever the cooldown), it is settled: the sum × `more` in one 重击, no crit. Dead or gone before that, the book is
 // void. On whoever cannot be struck just then it waits. While 终焉时刻 (logic/still.ts) holds the world, all goes into its own books and these stand still.
+// One stopped again and again stands still for less each time, × `again.k`, until it has gone `again.reset` s without (BACKLOG 280); its book is as ever.
 // Numbers: `halt` in data/skills.json.
 import { game, sfx, W } from './state';
 import { inert } from './consts';
@@ -27,8 +28,10 @@ export interface Book { m: Mon; K: Pick<HaltSpec, 'more' | 'cap' | 'hit'>; cast:
 export const bookFor = (m: Mon, K: Book['K'], cast: number, stop = 0, left = Infinity): Book => ({ m, K, cast, stop, left, of: left, sum: 0, at: -Infinity, rows: [] });
 const S = { books: new Map<Mon, Book>(), beat: 0, last: -Infinity, /** when they were opened */ open: -Infinity };
 
+/** How often each has been stopped, and the s it has gone without since (BACKLOG 280). */
+const worn = new Map<Mon, { n: number; free: number; reset: number }>();
 /** A new run or room, 一键复位, a fall, another branch or class: void, everybody goes on. */
-export function resetLedger(): void { S.books.clear(); S.beat = 0; S.last = S.open = -Infinity; }
+export function resetLedger(): void { worn.clear(); S.books.clear(); S.beat = 0; S.last = S.open = -Infinity; }
 export const booksNow = (): Book[] => [...S.books.values()];
 export const bookOf = (m: object): Book | undefined => (S.books.size ? S.books.get(m as Mon) : undefined);
 /** Time stands still for `m`: it does not move, act or fall. */
@@ -42,11 +45,16 @@ export const calls = (at: number): boolean => !stillNow() && at >= S.open && boo
 /** Game time the last one was settled (the drawing: his hand comes down). */
 export const settledAt = (): number => S.last;
 
+/** How long 时停 stops `m` this time (a boss: not at all); never less than what is left of the last one. */
+function stopFor(m: Mon, K: HaltSpec): number {
+  const r = tierOf(m); if (r === 'boss') return 0; const n = worn.get(m)?.n ?? 0; worn.set(m, { n: n + 1, free: 0, reset: K.again.reset });
+  return Math.max(bookOf(m)?.stop ?? 0, (r === 'elite' ? K.stop * K.elite : K.stop) * K.again.k ** n);
+}
 /** Each step of 时停: at `t`, everybody in front. */
 export function haltMove(e: Hero, d: MoveSpec, t: number): void {
   if (!d.halt || t < d.halt.t || e.hitDone.has(-1)) return; const K = haltAs(d.halt); e.hitDone.add(-1); S.open = game.atime; const box = K.box as Box, lo = e.x + (e.face > 0 ? box[0] : -box[1]); dbgPush(lo, lo + box[1] - box[0], e.y, box[2], box[3], box[4], 0, 0.16);
   sfx('halt'); shake(2); S.beat = 0; for (let i = 0; i < 10; i++) burst(e.x + e.face * (box[0] + (box[1] - box[0]) * (i / 9)), e.y, 4 + (i % 3) * 14, 1, TIME, 24, 0.5, 2);
-  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && boxHit(e, box, m)) { const r = tierOf(m); S.books.set(m, bookFor(m, K, e.cast, r === 'boss' ? 0 : r === 'elite' ? K.stop * K.elite : K.stop, K.book)); }
+  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && boxHit(e, box, m)) S.books.set(m, bookFor(m, K, e.cast, stopFor(m, K), K.book));
 }
 /** 时空回廊 (BACKLOG 265): a book on `m` though it goes on moving. False: none can be, or there is one. */
 export function openBook(h: Hero, m: Mon): boolean {
@@ -80,7 +88,9 @@ export function settleAll(h: Hero, books: Map<Mon, Book>, as: As): Book[] | null
 }
 /** Each step (game time; logic/hero.ts). */
 export function ledgerTick(h: Hero, dt: number): void {
-  if (!S.books.size) return; if (h.dead) { resetLedger(); return; } if (stillNow()) return; // 终焉时刻: they stand still with the world
+  if (!S.books.size && !worn.size) return; if (h.dead) { resetLedger(); return; } if (stillNow()) return; // 终焉时刻: they stand still with the world
+  for (const [m, w] of worn) { w.free = halted(m) ? 0 : w.free + dt; if (m.dead || m.remove || !W.ents.includes(m) || w.free >= w.reset - 1e-9) worn.delete(m); }
+  if (!S.books.size) return;
   const beat = S.beat; S.beat += dt; if (Math.floor(S.beat / 0.5) > Math.floor(beat / 0.5)) sfx('tick');
   for (const [m, b] of S.books) { if (m.dead || m.remove || !W.ents.includes(m)) { S.books.delete(m); continue; } branchTally.haltT += Math.min(b.stop, dt); b.stop = Math.max(0, b.stop - dt); b.left -= dt; }
   pay(h);
