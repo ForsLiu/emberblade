@@ -53,7 +53,7 @@ function slot(i: number): string | null {
 }
 
 describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
-  for (const b of BRANCH_IDS.filter((x) => x !== 'cannon' && x !== 'clock' && x !== 'pistol' && x !== 'element' && x !== 'summon' && x !== 'chrono')) { // (the 魔法师's have three of their seven so far: tests/sim/mage252.test.ts, mage253.test.ts, mage254.test.ts) the 剑士's three; the 枪手's have three of their seven so far (BACKLOG 207–209, tests/unit/gunner207.test.ts, tests/sim/gunner208.test.ts and gunner209.test.ts)
+  for (const b of BRANCH_IDS.filter((x) => x !== 'cannon' && x !== 'clock' && x !== 'pistol' && x !== 'element' && x !== 'summon' && x !== 'chrono' && x !== 'raven')) { // (影舞者 has three of his seven so far: tests/sim/raven287.test.ts) (the 魔法师's have three of their seven so far: tests/sim/mage252.test.ts, mage253.test.ts, mage254.test.ts) the 剑士's three; the 枪手's have three of their seven so far (BACKLOG 207–209, tests/unit/gunner207.test.ts, tests/sim/gunner208.test.ts and gunner209.test.ts)
     it(`${b}: the twelve skills on the bar by 整理 (格挡 since BACKLOG 112, the 觉醒技 since 113), each casts from its key; the other branches' basic ones in the skill page`, () => {
       fresh(b);
       const ten = tenOf(b);

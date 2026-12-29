@@ -166,4 +166,15 @@ function kai(): void {
   bitmap(2, 11, ['..a....', '.aab...', '.abbb..', '.abbbc.', 'aabbbc.', 'aabbbbc', 'abbbbbc', 'abbbbbc'], abc(C)); bitmap(16, 11, ['....a..', '...abb.', '..abbc.', '..abbc.', '.abbbcc', '.abbbbc', 'abbbbbc', 'abbbbbc'], abc(C));
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai };
+/** 渡鸦夫人 (BACKLOG 287, docs/ART.md): half a raven's mask down to the nose, a dark mouth under it, a collar of black feathers higher than her head, a crow at its edge. */
+function corva(): void {
+  const F: Ramp = ['#4a4468', '#2b2844', '#1a1830'], P = '#8a4f7c', M: Ramp = ['#5c5a78', '#35334e', '#201e36'];
+  bitmap(1, 1, ['...a..........b.....', '..aab.a......abb..b..', '.aabb.aab....abbc.bb.', '.abbbaabb....bbbcabbc', 'aabbbabbb....bbbbabbc', 'abbbaabbb....bbbbbbbc', 'abbbabbb......bbbbbbc', 'abbbabbb......bbbbbbc', 'abbbbbbb......bbbbbbc', 'abbbbbbb......bbbbbbc', 'abbbbbbb......bbbbbbc', '.bbbbbbb......bbbbbc.', '.abbbbbbb....bbbbbbc.', '.abbbbbbbb..bbbbbbbc.', 'aabbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbbbcc'], abc(F));
+  for (const [x, y, h] of [[3, 5, 6], [5, 9, 7], [2, 13, 6], [18, 6, 7], [20, 9, 8], [17, 14, 5], [7, 17, 4], [14, 18, 4]]) px(x, y, 1, h, P); // the plum of the feathers
+  skull(PALE, 'long', 5); bitmap(7, 4, ['..aaaab..', '.aabbbbb.', 'aabbbbbbc', 'aabbbbbbc'], abc(['#3a3650', '#262238', '#181428']));
+  bitmap(6, 8, ['..aaaaaaab...', '.aabbbbbbbb..', '.abWkbbWkbbb.', '.abbbbbbbbbbb', '..bbbbbbbcbbc', '...cbbcc..bbc', '...........bc'], { ...abc(M), W: '#efe3c8', k: '#0e0c1a' }); // the half mask, its beak out past the nose
+  px(11, 15, 5, 1, '#5a1626'); px(12, 16, 3, 1, '#7c2238'); px(12, 14, 2, 1, PALE[2]);
+  bitmap(16, 1, ['.kk...', 'kWkk..', 'kkkkkb', '.kkkk.', '..kk..'], { k: '#0e0c1a', W: '#efe3c8', b: '#8a8f9c' }); // the crow
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva };

@@ -4,7 +4,7 @@
 import type { MoveSpec } from '../logic/data';
 import type { Hero } from '../logic/types';
 import { diveOver } from '../logic/knives';
-import { hookNow } from '../logic/shade';
+import { hookNow, leaping } from '../logic/shade';
 import { card, pose, type Card } from './swordCards';
 import type { Run } from './swordArts';
 
@@ -36,6 +36,9 @@ export const KNIFE_CARDS: Record<string, Card> = {
   knifeFan: lit([], card('0.06 握-9,-30 竖-2.6 空 倾-10 沉6 扭-0.6 腿11/-4 提4/0 左竖-2 左握-11,-24 左空', '0.12 握2,-24 竖0 空 翻-0.7 跃18 倾-3 沉1 腿8/2 提9/6 左竖0 左握-2,-22 左空', '0.20 握5,-25 竖0 空 翻-2.1 跃36 倾0 沉0 腿4/1 提12/10 左竖0 左握3,-22 左空', '0.28! 竖-2.1 伸14 空 翻-3.5 跃40 倾0 沉0 腿3/-3 提8/6 左竖-2.6 左伸14 左空', '0.36 竖-2 伸13 空 翻-5.1 跃24 沉1 腿5/0 提10/8 左竖-2.7 左伸13 左空', '0.43 竖-0.2 伸13 空 翻-6.28 跃0 倾6 沉9 腿6/-6 跪 左竖-2.7 左伸13 左空')),
   // 影步: down into the floor, up out of it with the blade already in
   slipBehind: lit([[2, 3, 'stab']], card('0.02 握7,-20 竖1.4 倾1 沉3 腿3/-3 左竖1.8 左握-6,-20', '0.08 握5,-22 竖1.5 沉5 没1 腿2/-2 左竖1.6 左握-5,-22', '0.11 握-5,-21 竖0.1 倾-1 沉4 没0.5 扭-1 腿4/-4 左竖2.4 左握6,-22', '0.14! 刺0 伸14 倾9 沉4 没0 扭1 腿12/-8 左竖2.6 左握-7,-19', '0.20 刺0 伸9 倾6 沉4 扭0.6 腿11/-8 左竖2.6 左握-7,-19'), { heavy: true }),
+  // 影印: a toe to his own shadow, back, and it has not come along; the jump: down into the floor, up out of it over there, low
+  imprint: lit([], card('0.04 握-7,-19 竖2.4 倾1 沉3 扭-0.3 腿14/-5 左竖2.7 左握7,-20', '0.08! 握-9,-20 竖2.5 倾-7 沉5 扭-0.6 腿11/-10 左竖2.7 左握9,-24', '0.14 握9,-20 竖0.9 倾-4 沉2 扭0 腿6/-9 左竖2.4 左握-7,-19')),
+  imprintJump: lit([], card('0.03 握6,-20 竖1.5 倾2 沉7 腿4/-4 左竖1.6 左握-5,-20', '0.07 握4,-21 竖1.5 沉6 没1 腿2/-2 左竖1.6 左握-4,-21', '0.08! 握4,-21 竖1.5 沉6 没0.9 腿2/-2 左竖1.6 左握-4,-21', '0.12 握8,-22 竖0.6 倾5 沉8 没0.25 扭0.3 腿8/-8 左竖2.6 左握-8,-16', '0.17 握12,-19 竖0.4 倾5 沉7 没0 扭0.3 腿11/-9 左竖2.8 左握-9,-15')),
   // 锁链钩: two rounds at his side, off; then hand over hand, or off his own feet
   hookChain: lit([], card('0.03 握9,-29 竖-0.8 空 倾-2 沉3 扭-0.6 腿5/-6 左竖2.6 左握-6,-19', '0.06 握6,-23 竖0.8 空 倾-3 沉4 扭-0.8 腿5/-7 左竖2.6 左握-6,-19', '0.09 握11,-28 竖-0.8 空 倾-4 沉4 扭-1 腿5/-7 左竖2.6 左握-6,-19', '0.12! 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2.8 左握-9,-20', '0.36 握16,-24 竖0 空 倾7 沉3 扭0.8 腿12/-9 左竖2.8 左握-9,-20')),
   // (these two by the time since it caught: hookClock)
@@ -67,7 +70,7 @@ export function jabs(d: MoveSpec, Ts: number[]): Run {
 /** The card of what he is doing now where that is not told by the move's name: a 飞刀 or the 匕首, over somebody in a 坠刺, how the hook has met. */
 export function knifeCard(h: Hero, k: string): string {
   const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
-  if (k === 'air' && diveOver(h) !== null) return 'over'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k;
+  if (k === 'air' && diveOver(h) !== null) return 'over'; if (k === 'imprint' && leaping(h)) return 'imprintJump'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k;
 }
 /** The hauling itself on its two cards, s, however long the data makes it. */
 const HAUL = 0.14;

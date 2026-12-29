@@ -220,6 +220,7 @@
     "knives283.spec.ts",
     "shade284.spec.ts",
     "traps285.spec.ts",
-    "knife286.spec.ts"
+    "knife286.spec.ts",
+    "raven287.spec.ts"
   ]
 }

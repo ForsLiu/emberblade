@@ -75,7 +75,7 @@ import { turnAgain, turnMove, turnTick } from './turnBack';
 import { driftMove, driftOn, driftTick } from './drift';
 import { booked, callIn, calls, haltMove, ledgerTick } from './ledger';
 import { crystalSpend, mage, slipTick } from './crystal';
-import { hookStep, slipStep } from './shade';
+import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
 import { smokeOut, smokeTick } from './smoke';
 import { arrowsStep, trapStep } from './traps';
@@ -141,11 +141,11 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (sk.panel) { if (!danceSwaps(h)) { if (h.state === 'move') endMove(h); h.state = 'idle'; } /* 荒野 5 件: he dances on (BACKLOG 223) */ openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
-  crystalSpend(k, h.cast + 1); h.cds[k] = glassFrees(k) ? 0 : skillCd(k, sk.cd); /* 倒悬沙漏 (BACKLOG 268) */ trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
+  crystalSpend(k, h.cast + 1); h.cds[k] = glassFrees(k) || sk.imprint /* the jump's, once he is there (BACKLOG 287) */ ? 0 : skillCd(k, sk.cd); /* 倒悬沙漏 (BACKLOG 268) */ trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
-  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); sfx('skill');
+  startMove(h, imprintJump(h, sk) ?? fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
@@ -167,7 +167,7 @@ function heroCancel(h: Hero): void {
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots && !f.turn) sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'halt', 'portal', 'turnBack', 'drift', 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'fang', 'sand', 'beartrap', 'arrowRain'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'gatling', 'mortar', 'starCannon', 'windup', 'turret', 'bees', 'ironGuard', 'overload', 'vent', 'rally', 'reload', 'gunDance', 'twinRun', 'deadeye', 'gust', 'blink', 'starcall', 'ray', 'gravity', 'slit', 'fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'salamander', 'iceWolf', 'trade', 'thunderbird', 'stoneGolem', 'chord', 'halt', 'portal', 'turnBack', 'drift', 'sweep', 'smoke', 'knifeFan', 'jabs', 'slipBehind', 'hookChain', 'imprint', 'fang', 'sand', 'beartrap', 'arrowRain'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
   if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); swish('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
@@ -225,7 +225,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   if (stagMove(e, t, mdt)) { if (e.backCd <= 0) evade(e, 'back'); else { inp.buf = null; endMove(e); } return; } // 星灵 (BACKLOG 264): 后跳, off it
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); weatherMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); chordMove(e, d, t); haltMove(e, d, t); portalMove(e, d, t); turnMove(e, d, t); driftMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250, 261)
-  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); trapStep(e, d, t); arrowsStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
+  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); trapStep(e, d, t); arrowsStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
@@ -248,7 +248,7 @@ export function updateHero(h: Hero, dt: number): void {
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   backStep(h); // 绕到背后 (BACKLOG 281b); again after the step (logic/flow.ts)
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); shadeTick(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

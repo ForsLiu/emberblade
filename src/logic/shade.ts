@@ -1,6 +1,8 @@
 // 影步 and 锁链钩 (BACKLOG 284, SPEC M10 总表, docs/CLASS.md 影舞者): behind the nearest in front in one step; a hook on a chain that hauls a small one over, or him to whoever will not be hauled.
-// logic/hero.ts moveStep asks here in every step of a move with `slip` or `hook`; the numbers are the skill's own.
-import { game, sfx, W } from './state';
+// 影印 (BACKLOG 287): one left on the floor; pressed again he is back on it, and it is where he was.
+// logic/hero.ts moveStep asks here in every step of a move with `slip`, `hook` or `imprint`; the numbers are the skill's own.
+import { game, save, sfx, W } from './state';
+import { knows } from './absorb';
 import { clamp } from './util';
 import { dbgPush, dust, shake } from './fx';
 import { DOOR_STOP, ROOM } from './consts';
@@ -11,7 +13,11 @@ import { strikable } from './props';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
 import { tierOf } from './afflict';
-import { atItsBack } from './back';
+import { skillSpec } from './branch';
+import { atItsBack, backStep, facePast } from './back';
+import { blast } from './blast';
+import { skillCd } from './sets';
+import { branchTally } from './stats';
 import type { MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -25,7 +31,13 @@ const none = (): Hook => ({ cast: -1, x0: 0, x: 0, m: null, at: 0, dur: 0, self:
 let H = none();
 /** The last 影步, from where to where (the drawing). */
 let went: { x0: number; y0: number; x1: number; y1: number; cast: number } | null = null;
-export function resetShade(): void { H = none(); went = null; }
+/** 影印 (BACKLOG 287): the one on the floor. */
+export interface Imprint { x: number; y: number; left: number; of: number; face: number; /** game time it was left */ born: number }
+/** The jump under way or just over: from where to where, whose cast; when he was there. */
+export interface Leap { x0: number; y0: number; x1: number; y1: number; face: number; cast: number; at: number | null }
+const I = { mark: null as Imprint | null, leap: null as Leap | null };
+/** A new run, a new room, another branch: nothing left on the floor. */
+export function resetShade(): void { H = none(); went = null; I.mark = null; I.leap = null; }
 export const slipped = (h: Hero): typeof went => (went && went.cast === h.cast ? went : null);
 /** The hook under way, null: none. */
 export const hookNow = (h: Hero): Readonly<Hook> | null => (h.state === 'move' && h.move?.hook && H.cast === h.cast ? H : null);
@@ -72,4 +84,29 @@ function haul(e: Hero, K: NonNullable<MoveSpec['hook']>, t: number): void {
     if ((to - H.from.x) * dir > 0) e.x = roomX(H.from.x + (to - H.from.x) * k); e.y = clamp(H.from.y + (m.y - H.from.y) * k, ROOM.top, ROOM.bot);
   } else { m.vx = 0; m.vy = 0; m.x = roomX(H.from.x + (e.x + e.face * K.to - H.from.x) * k); m.y = H.from.y + (e.y - H.from.y) * k; }
   H.x = m.x; if (u >= 1) { H.gone = t; dust(H.self ? e.x : m.x, e.y, 5); }
+}
+
+/** The 影印 on the floor, null: none. */
+export const imprintNow = (): Readonly<Imprint> | null => I.mark;
+/** What the HUD shows of it: null for whoever does not know the skill as an 影舞者; `mark` null: none left. */
+export const imprintHud = (): { mark: Readonly<Imprint> | null } | null => (save.branch === 'raven' && knows('imprint') ? { mark: I.mark } : null);
+/** The jump of the move under way (`at` null: he is not there yet). */
+export const leaping = (h: Hero): Readonly<Leap> | null => (h.state === 'move' && !!h.move?.imprint && I.leap?.cast === h.cast ? I.leap : null);
+/** The last jump, for as long as there has been no other (the drawing). */
+export const leapt = (): Readonly<Leap> | null => I.leap;
+/** Each step (game time). */
+export function shadeTick(h: Hero, dt: number): void { if (I.mark && ((I.mark.left -= dt) <= 0 || h.dead)) I.mark = null; }
+/** Pressed: with one on the floor the move is the jump back to it, else null, the skill's own, which leaves one. Asked just before that move starts. */
+export function imprintJump(h: Hero, d: MoveSpec): MoveSpec | null {
+  const K = d.imprint, m = I.mark; if (!K || !m) return null;
+  I.leap = { x0: h.x, y0: h.y, x1: m.x, y1: m.y, face: h.face, cast: h.cast + 1, at: null }; return { ...d, dur: K.jump.dur, cancel: K.jump.cancel, inv: K.jump.inv };
+}
+function leave(x: number, y: number, face: number, of: number): void { I.mark = { x, y, left: of, of, face, born: game.atime }; }
+/** 影印: at its moment one lies at his feet; or he is back on the one there was, whoever is about it takes the blast, and one lies where he was. */
+export function imprintStep(e: Hero, d: MoveSpec, t: number): void {
+  const K = d.imprint, L = leaping(e); if (!K || t < (L ? K.jump.t : K.t) || e.hitDone.has(TAKEN)) return; e.hitDone.add(TAKEN); e.vx = 0; e.vy = 0;
+  if (!L) { leave(e.x, e.y, e.face, K.time); dust(e.x, e.y, 3); sfx('imprint'); return; }
+  Object.assign(L, { x0: e.x, y0: e.y, face: e.face, at: game.atime }); leave(e.x, e.y, e.face, K.time); e.x = L.x1; e.y = L.y1; branchTally.jumps++;
+  backStep(e); facePast(e); // whom he has gone past stares before the blast could turn it round
+  const k = e.mkey ?? 'other'; e.cds[k] = skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast });
 }

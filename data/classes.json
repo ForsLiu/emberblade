@@ -5,6 +5,6 @@
     "masters": { "at": { "otto": [270, 222], "gilly": [530, 222], "jesse": [790, 222] }, "keys": "m8", "wait": "m8.wait", "ready": "m8.ready" } },
   { "id": "mage", "name": "魔法师", "line": "远程，法杖，靠魔力和法术组合。", "open": true, "branches": ["element", "summon", "chrono"], "weapon": 398, "atk": "mag",
     "masters": { "at": { "isabella": [240, 222], "luen": [470, 222], "cyrus": [790, 222] }, "keys": "m9", "wait": "m9.wait", "ready": "m9.ready" } },
-  { "id": "assassin", "name": "刺客", "line": "近战和远程都有，速度快，靠位置和技巧。", "open": "dev", "branches": [], "weapon": 463, "shut": ["train", "well", "ch2", "lake"] },
+  { "id": "assassin", "name": "刺客", "line": "近战和远程都有，速度快，靠位置和技巧。", "open": "dev", "branches": ["raven"], "weapon": 463, "shut": ["train", "well", "ch2", "lake"] },
   { "id": "knight", "name": "骑士", "line": "近战，剑或锤加盾，皮厚，攻守兼备。", "open": false, "branches": [] }
 ]
