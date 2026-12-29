@@ -19,7 +19,7 @@ export const HitSpec = z.object(hitFields);
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
 /** `gun` (BACKLOG 204): a blow of the 枪手's gun (the 枪托, 散弹, 跃射, …): it sets off a 手雷 it reaches. */
 const gun = z.literal(true).optional();
-export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), gun, ...hitFields });
+export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), gun, /** draws the 飞刀 out of whom it strikes (BACKLOG 282) */ pull: z.literal(true).optional(), ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
 export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), gun, /** 双枪连射 (BACKLOG 216): another bullet the other way, on the same box behind; nobody takes both. */ back: z.literal(true).optional(), ...hitFields });
 /** Something of the hero's that goes off on the floor (logic/blast.ts): radius `r`, its depth × `yScale`, `top` px high. */
@@ -88,6 +88,12 @@ export const RingSpec = z.object({ t: num, r: z.tuple([num.positive(), num.posit
 export const BoltSpec = z.object({ t: num, speed: num.positive(), life: num.positive(), turn: num.min(0), side: num.optional(), r: num.positive(), depth: num.positive(), top: num.positive(), ...hitFields }).strict();
 /** 坠地 (BACKLOG 247): straight down at `speed` px/s; the `blast` goes off where it lands. */
 export const PlungeSpec = z.object({ /** the 法杖 and he on the way down, against the three of 天洞 only (BACKLOG 270) */ body: Box, speed: num.positive(), blast: BlastSpec }).strict();
+/** 飞刀 (BACKLOG 282, logic/knives.ts): off at `t` s, `up` px above or below the hand, straight on at `speed` px/s for `range` px; within `depth` px of its row, under `top` px, it sticks in the first it meets. */
+export const KnifeSpec = z.object({ t: num, up: num.optional(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), ...hitFields }).strict();
+/** 坠刺 (BACKLOG 282): from its first hit's `t` on aslant down, `speed` px/s ahead and `fall` down, that hit live till it lands; it lands: over whoever it struck in `over` s, `hop` px above them at the most, down `past` px beyond them. */
+export const DiveSpec = z.object({ speed: num.positive(), fall: num.positive(), over: num.positive(), hop: num.min(0), past: num.positive() }).strict();
+/** 烟雾弹 (BACKLOG 282, logic/smoke.ts): at `t` s the `blast` round his feet and a cloud as wide for `time` s; in it he is lost to whoever looks for him, as long as `lose` says; the first blow from it, or up to `after` s out of it, crits. */
+export const SmokeSpec = z.object({ t: num.min(0), time: num.positive(), lose: z.object({ mob: num.min(0), elite: num.min(0) }).strict(), after: num.min(0), blast: BlastSpec }).strict();
 /** 闪现 (BACKLOG 247): from `t` s, within `time` s, `dist` px the way held along the room and `deep` px across it (none held: the way faced); `at` s in, the `blast` goes off where the hero stood. In the air too. */
 export const BlinkSpec = z.object({ t: num.min(0), time: num.positive(), dist: num.positive(), deep: num.positive(), at: num.min(0), blast: BlastSpec }).strict();
 /** Where a throw may come down (logic/arcane.ts crowdSpot): `near` to `far` px in front, where the most enemies are; nobody there: `plain`. */
@@ -185,7 +191,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
+  bolts: z.array(BoltSpec).min(1).optional(), plunge: PlungeSpec.optional(), knives: z.array(KnifeSpec).min(1).optional(), dive: DiveSpec.optional(), smoke: SmokeSpec.optional(), blink: BlinkSpec.optional(), star: StarSpec.optional(), pit: PitSpec.optional(), slit: SlitSpec.optional(), ball: BallSpec.optional(), darts: DartsSpec.optional(), strike: StrikeSpec.optional(), trade: TradeSpec.optional(), chord: ChordSpec.optional(), halt: HaltSpec.optional(), wall: WallSpec.optional(), cloud: CloudSpec.optional(), rain: RainSpec.optional(), portal: PortalSpec.optional(), turn: TurnSpec.optional(), drift: DriftSpec.optional(), spirit: SpiritSpec.optional(),
   lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(), hold: HoldSpec.optional(), barrage: BarrageSpec.optional(), overload: OverloadSpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire; 加特林: a second of it). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
@@ -219,8 +225,15 @@ export const MageMoves = z.object({ moveAtk: prob, keep: num.min(0), aim: z.tupl
 /**
  * The 刺客's own (BACKLOG 281b, SPEC M10 4.). `turn`: how long an enemy stares once the hero has gone past it, s, by its size, and not again within `gap` s; within `row` px
  * off his row; nearer than `near` px he is on neither side of it.
+ * BACKLOG 282, SPEC M10 5.: with anybody in the box `near` 普攻 is the 匕首 (atk1–3), else the 飞刀 (far1–3), walking on at `moveAtk` of a walk; the third waits `keep` s after two; none left on the `belt`
+ * (`n`, each back `back` s after it was thrown): 快刺 with the lunge `empty`. `pull`: what each 飞刀 does as it is drawn out of somebody. `bot`: logic/knifeBot.ts.
  */
-export const KnifeMoves = z.object({ turn: z.object({ mob: num.positive(), elite: num.positive(), boss: num.positive(), gap: num.positive(), row: num.positive(), near: num.positive() }).strict() }).strict();
+export const KnifeMoves = z.object({ turn: z.object({ mob: num.positive(), elite: num.positive(), boss: num.positive(), gap: num.positive(), row: num.positive(), near: num.positive(), /** the way held all through, that long after it 普攻 still goes back at whom he went past, s */ owe: num.min(0) }).strict(),
+  moveAtk: prob, keep: num.min(0), near: Box, empty: z.tuple([num, num, num.positive()]), belt: z.object({ n: num.int().positive(), back: num.positive() }).strict(),
+  bot: z.object({ /** nearer than that it goes in with the 匕首; as far as it throws; that near his row */ stand: num.positive(), far: num.positive(), line: num.positive(), /** running, it goes for 突袭 from there */ dash: num.positive(),
+    /** how often it rolls through a boss's blow, how long before it lands, from when on it stands ready for it, s; that much room behind him */ roll: prob, lead: num.positive(), still: num.positive(), wall: num.positive(), /** 烟雾弹: under that share of its HP with so many small ones so near */ hurt: prob, crowd: num.positive(), near: num.positive() }).strict(),
+  pull: z.object({ name: z.string().min(1), type: z.literal('phys'), ways: z.array(WAY), mult: num.positive() }).strict(),
+  atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, far1: MoveSpec, far2: MoveSpec, far3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
 export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, ways: z.array(WAY), mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

@@ -39,6 +39,7 @@ import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 import { bladeBlood } from './swordMarks';
+import { drawDaggers, farDagger } from './knives';
 import { emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
 import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
 import { ballHem, GLOVES, grains, HEM, palmFire } from './elementOutfit';
@@ -58,14 +59,14 @@ type Blade = 'jagged' | 'rune' | 'saint' | null;
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
-/** What each class has in hand: a 刺客 nothing until there are 匕首 (BACKLOG 282). */
-const ARMS: Record<string, 'sword' | 'gun' | 'staff' | 'none'> = { swordsman: 'sword', gunner: 'gun', mage: 'staff', assassin: 'none' };
+/** What each class has in hand. */
+const ARMS: Record<string, 'sword' | 'gun' | 'staff' | 'knives'> = { swordsman: 'sword', gunner: 'gun', mage: 'staff', assassin: 'knives' };
 /** 你的影子's long gun this time (HeroLook `rifle`). */
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
-  const arms = perClass(ARMS); if (arms === 'none') return; if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
+  const arms = perClass(ARMS); if (arms === 'knives') { drawDaggers(h); return; } if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -107,7 +108,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   if (!as && h === W.hero && (drawBlinking(h, sx, sy) || drawTraded(h, sx, sy))) return; // 闪现 (BACKLOG 247)
   rifle = as?.rifle ?? 0;
-  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', wand = perClass(ARMS) === 'staff', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', adept = wand && lb === 'element', bond = wand && lb === 'summon', chrono = wand && lb === 'chrono', hem = adept ? HEM : bond ? LEAF_HEM : chrono ? TICKS : undefined, cut0 = bond ? SHORT : 0, look: Look = lb === 'element' || lb === 'summon' || lb === 'chrono' || lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
+  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, hero = h === W.hero, gun = perClass(ARMS) === 'gun', knives = perClass(ARMS) === 'knives', wand = perClass(ARMS) === 'staff', lb = lookBranch(), iron = gun && lb === 'cannon', kit = gun && lb === 'clock', duo = gun && lb === 'pistol', adept = wand && lb === 'element', bond = wand && lb === 'summon', chrono = wand && lb === 'chrono', hem = adept ? HEM : bond ? LEAF_HEM : chrono ? TICKS : undefined, cut0 = bond ? SHORT : 0, look: Look = lb === 'element' || lb === 'summon' || lb === 'chrono' || lb === 'cannon' || lb === 'clock' || lb === 'pistol' ? null : lb;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
@@ -160,7 +161,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     else if (duo) { if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); cape(x, by, sway, flow); } // the short cape over the long scarf, or it is hardly seen
     else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (wand) robe(x, by, p, sway, lag.y, true, hem, cut0); else if (look !== 'saint') skirt(x, by, d, sway, true);
     if (cut && wand) { const [u, v] = swap ? cut.hand : emptyHand(p, Math.round(x), by, cut); robeArm(Math.round(x) - 1 - 3 * tw, -26 + by, u, v, true, soft, adept ? GLOVES[swap ? 'near' : 'far'] : undefined, bond ? cordCol() : undefined); } else if (cut) emptyArm(p, Math.round(x), by, d, cut, look === 'rune', look === 'blood' ? lit : null);
-    else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);
+    else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if ((gun || knives) && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (knives) { if (!p.noGun) farDagger(p, Math.round(x), by); } else if (duoHands()) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true); if (duo) spurs(p);
     torso(x, by, d, sway, !!p.kneel, as?.scar, !gun && !wand, tw * 2);
     if (iron) { breastplate(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); tassets(x, by, sway, !!p.kneel); lantern(Math.round(x) - 5, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }

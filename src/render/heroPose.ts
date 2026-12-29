@@ -6,6 +6,7 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { perClass } from '../logic/heroClass';
 import { gunPose } from './gunner';
+import { knifePose } from './knives';
 import { inSuit } from './exosuit';
 import type { Key, Reach } from './swordCards';
 import { swordPose } from './swordPose';
@@ -75,5 +76,5 @@ export function heroPose(h: Hero): Pose {
 }
 /** Above is what the classes share; then each its own: the 剑士's 动作卡 (BACKLOG 238), the 枪手's hands; the 魔法师's staff on cards of its own (BACKLOG 251). */
 const POSES: Record<string, (h: Hero, p: Pose) => void> = {
-  swordsman: swordPose, gunner: (h, p) => gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); }), mage: swordPose, assassin: () => {}, // (its own: BACKLOG 286)
+  swordsman: swordPose, gunner: (h, p) => gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); }), mage: swordPose, assassin: (h, p) => knifePose(h, p, () => stride(p, h.anim * 10, 5, 2)), // (on cards of its own: BACKLOG 286)
 };

@@ -2,6 +2,11 @@
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
+import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
+import { jolt } from './twitch';
+import { knife } from '../logic/knives';
+import { hiddenIn, loses } from '../logic/smoke';
+import { stares } from '../logic/back';
 import { drawnIn } from '../logic/arcane';
 import { pastCore } from '../logic/past';
 import { drawArcaneBursts, drawPit, drawRay, drawSlit, drawStarFall, drawStarMark } from './arcane';
@@ -116,7 +121,7 @@ const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' &
 /** Where an actor's feet are drawn. */
 const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e))];
 function drawEnt(e: Actor, cam: number): void {
-  const at = feet(e, cam), sx = at[0] + shiver(e), sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
+  const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e), sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
   if (blinked(e)) return;
@@ -135,11 +140,11 @@ function drawEnt(e: Actor, cam: number): void {
   stilled(e, () => (e.kind === 'boss' && white === 1 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy)));
   if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (white > 0 && white < 1 && e.kind === 'boss' && !e.dead && !e.ghost) spotOver(); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
+  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) drawStuck(e, sx, sy); /* 刺客 (BACKLOG 282) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */
-const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back']);
+const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back', 'knife']);
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true, assassin: false };
 /** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248); armor lies there as the first. */
@@ -162,6 +167,7 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
   else if (p.k === 'bolt') drawBolt(p, cam); // the 魔法师's (BACKLOG 247)
+  else if (p.k === 'knife') drawKnife(p, cam); // the 刺客's (BACKLOG 282)
   else if (p.k === 'star') pale(p, () => drawStarFall(p, cam)); // 引星, 空间切割 (BACKLOG 249); the well lies on the floor
   else if (p.k === 'slit') pale(p, () => drawSlit(p, cam));
   else if (p.k === 'ball') drawFireball(p, cam); // 火球, 冰锥 (BACKLOG 250)
@@ -323,6 +329,7 @@ export function render(): void {
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
+  drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && (stares(e) || loses(e))) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
   drawMageSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
@@ -330,7 +337,7 @@ export function render(): void {
   const soft = (p: Part): boolean => p.t === 'dust' || p.t === 'smoke' || p.t === 'ember'; for (const p of W.parts) if (soft(p) && !hole(p)) drawPart(p, cam); // under the sparks: between them each would lay down all that was gathered (BACKLOG 275)
   for (const p of W.parts) if (soft(p)) continue; else if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);
-  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero) showHead(hero); } // 画面让路 (BACKLOG 249b)
+  if (!game.choice && !showOn() && !dbg.noClear) { showBoss(); showLines(cam, [...all, ...W.projs.filter((p) => p.k === 'bomb' ? !p.pool : p.k === 'shot' || p.k === 'orb' || p.k === 'cart')]); if (hero && !dbg.noHero && !hiddenIn() /* the smoke is there to hide him (BACKLOG 282) */) showHead(hero); } // 画面让路 (BACKLOG 249b)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   drawCore(cam);
   drawTurnEdge(); // 逆转 (BACKLOG 261)

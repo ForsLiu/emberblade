@@ -2,6 +2,7 @@
 // size and mark from what kind of number it is, so the four ways of taking HP off read apart at a glance. None of these
 // is a status-outline colour (docs/PILLARS.md 状态提示).
 import { W } from '../logic/state';
+import { PULL } from '../logic/knives';
 import type { Num, NumKind } from '../logic/types';
 import type { Ailment, Flaw } from '../logic/data';
 
@@ -57,7 +58,8 @@ const RISE = 30;
  * that look (a crit's orange stays) × `scale`, the gash `mark` px long, alive `hold` s longer.
  */
 export function numLookOf(n: Num): NumLook {
-  const L = LOOK[n.kind]; if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
+  const L = LOOK[n.kind]; if (n.src === PULL) return { ...L, size: L.size * Math.min(1.5, 1 + 0.1 * ((n.n ?? 1) - 1)) }; // the more 飞刀 drawn out at once, the larger (BACKLOG 282)
+  if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
   if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
 }

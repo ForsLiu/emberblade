@@ -1,8 +1,11 @@
 // 绕到背后 (BACKLOG 281b, SPEC M10 4., docs/CLASS.md 刺客·绕到背后): the 刺客's rules about which way an enemy faces. Going past one in a move made for it leaves it
 // staring a moment: it does not turn, a small one or an elite starts nothing either. logic/face.ts turnTo asks here before anything turns. No other class comes in here.
-import { save, W } from './state';
+import { game, save, sfx, W } from './state';
 import { inert } from './consts';
 import { tierOf } from './afflict';
+import { loses } from './smoke';
+import { inp } from './input';
+import { branchTally } from './stats';
 import type { GameData } from './data';
 import type { Why } from './face';
 import type { Actor, Hero, Mon } from './types';
@@ -10,14 +13,14 @@ import type { Actor, Hero, Mon } from './types';
 type Turn = GameData['moves']['assassin']['turn'];
 const turn = (): Turn | null => (save.cls === 'assassin' ? W.D.moves.assassin.turn : null);
 /** The moves that go round an enemy; each skill that does adds its own. */
-const ROUND: ReadonlySet<string> = new Set(['roll']);
+const ROUND: ReadonlySet<string> = new Set(['roll', 'dash', 'air']);
 /** In one of them, and not yet at the moment another press could take over. */
 const going = (h: Hero): boolean => h.state === 'move' && !!h.mkey && ROUND.has(h.mkey) && !!h.move && h.mt < h.move.cancel;
 
 /** The side of each enemy the hero was last clearly on (1: to its right). */
 const sides = new WeakMap<Mon, number>();
-/** Where the hero stood about each as the move under way began. */
-let began: { h: Hero | null; cast: number; at: Map<Mon, number> } = { h: null, cast: -1, at: new Map() };
+/** Where the hero stood about each as the move under way began, and whom it has gone past. */
+let began: { h: Hero | null; cast: number; at: Map<Mon, number>; past: Set<Mon>; /** the way held as it began, NaN once let go */ ax: number } = { h: null, cast: -1, at: new Map(), past: new Set(), ax: 0 };
 /** -1 or 1, or 0: too close to say. */
 const sideOf = (T: Turn, e: Mon, x: number): number => (Math.abs(x - e.x) < T.near ? 0 : Math.sign(x - e.x));
 
@@ -28,15 +31,29 @@ const sideOf = (T: Turn, e: Mon, x: number): number => (Math.abs(x - e.x) < T.ne
 export function backStep(h: Hero): void {
   const T = turn(); if (!T) return;
   const round = h.state === 'move' && !!h.mkey && ROUND.has(h.mkey);
-  if (round && (began.h !== h || began.cast !== h.cast)) began = { h, cast: h.cast, at: new Map(W.ents.map((e) => [e, sides.get(e) ?? sideOf(T, e, h.x)])) };
+  if (round && (began.h !== h || began.cast !== h.cast)) began = { h, cast: h.cast, at: new Map(W.ents.map((e) => [e, sides.get(e) ?? sideOf(T, e, h.x)])), past: new Set(), ax: inp.ax };
+  if (round ? inp.ax !== began.ax : owed && inp.ax !== owed.ax) { began.ax = NaN; owed = null; }
   for (const e of W.ents) {
     const s = sideOf(T, e, h.x); if (!s) continue;
     const was = round ? began.at.get(e) : undefined; sides.set(e, s);
     if (!was || was === s) continue;
     began.at.set(e, s);
-    if (e.dead || inert(e.kind) || e.state === 'spawn' || e.state === 'seated' || e.stare || Math.abs(e.y - h.y) > T.row) continue;
-    e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast };
+    if (e.dead || inert(e.kind) || e.state === 'spawn' || e.state === 'seated' || Math.abs(e.y - h.y) > T.row) continue;
+    began.past.add(e); if (e.stare) continue; e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh');
   }
+}
+/** Come out of one with the way he set off still held, he has not turned: for a moment the first 普攻 goes at whom he went past all the same, as long as that way is not let go (playtest 282). */
+let owed: { m: Mon; ax: number; at: number } | null = null;
+/** The way his next 普攻 goes: back at them, else the way held (0: none). */
+export function strikeWay(h: Hero): number {
+  if (owed && (owed.m.dead || owed.m.remove || inp.ax !== owed.ax || game.atime < owed.at || game.atime - owed.at > W.D.moves.assassin.turn.owe || h.state === 'run' || !turn())) owed = null;
+  return owed && Math.abs(owed.m.x - h.x) > 1 ? Math.sign(owed.m.x - h.x) : inp.ax ? (inp.ax > 0 ? 1 : -1) : 0;
+}
+/** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
+export function lookBack(h: Hero): void {
+  owed = null; if (!turn() || !h.mkey || !ROUND.has(h.mkey) || began.h !== h || began.cast !== h.cast) return;
+  const m = [...began.past].filter((e) => !e.dead && !e.remove).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!m) return;
+  if (inp.ax) { if (inp.ax === began.ax) owed = { m, ax: inp.ax, at: game.atime }; } else if (Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x);
 }
 /** One step of real time of `e`'s staring: it is counted from when the hero has his hands free after the move that went past. */
 export function stareTick(e: Mon, dt: number): void {
@@ -46,15 +63,15 @@ export function stareTick(e: Mon, dt: number): void {
   if (s.left <= 0 && s.gap <= 0) e.stare = undefined;
 }
 export const stares = (e: Mon): boolean => (e.stare?.left ?? 0) > 0;
-/** Staring, a small one or an elite starts nothing (a move already under way goes on); a boss does. */
-export const stunned = (e: Mon): boolean => stares(e) && tierOf(e) !== 'boss';
+/** Staring, or with him lost in the smoke (BACKLOG 282), a small one or an elite starts nothing (a move already under way goes on); a boss does. */
+export const stunned = (e: Mon): boolean => (stares(e) && tierOf(e) !== 'boss') || loses(e);
 
 /** Whether `e` stays as it faces, asked to turn to `dir`. */
 export function staysAs(e: Mon, dir: number, why: Why): boolean {
   const T = turn(), h = W.hero; if (!T || !h) return false;
   const s = sideOf(T, e, h.x);
   if (why === 'move') { if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
-  if (why === 'other' || stares(e) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
+  if (why === 'other' || stares(e) || (why === 'look' && loses(e)) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
   if (!s) sides.set(e, dir); // it has turned to him: he is no longer behind it
   return false;
 }

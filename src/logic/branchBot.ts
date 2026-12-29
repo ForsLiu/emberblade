@@ -27,6 +27,7 @@ import type { SkillKey, WeaponId } from './data';
 import { WEAPONS } from './data';
 import { gunPick } from './gunBot';
 import { magePick } from './mageBot';
+import { knifePick } from './knifeBot';
 import { perClass } from './heroClass';
 import type { Hero, Mon } from './types';
 
@@ -68,8 +69,8 @@ export function branchPick(h: Hero): SkillKey | null {
   if (h.dead || !FREE.includes(h.state)) return null;
   return perClass(PICKS)(h);
 }
-/** Whose rules pick: the 枪手's are in logic/gunBot.ts (BACKLOG 204); the 魔法师's in logic/mageBot.ts (BACKLOG 247). */
-const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: () => null /* with its skills: BACKLOG 282 on */ };
+/** Whose rules pick: the 枪手's are in logic/gunBot.ts (BACKLOG 204); the 魔法师's in logic/mageBot.ts (BACKLOG 247), the 刺客's in logic/knifeBot.ts (282). */
+const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: knifePick };
 function swordPick(h: Hero): SkillKey | null {
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach

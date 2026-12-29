@@ -1,0 +1,145 @@
+// 刺客's 普攻 (BACKLOG 282, SPEC M10 5., docs/CLASS.md 飞刀): with somebody in his face the 匕首, else a 飞刀 off the belt. One that strikes sticks in whoever it struck; 拧刀 draws out all
+// that stick in the ones it strikes, each once more. Not drawn out it is back on the belt by itself, a while after it was thrown. And 坠刺: down onto somebody and over to their other side.
+// The state machine is logic/hero.ts, which asks here; numbers are `moves.assassin`. Any other class: nothing.
+import { save, sfx, W } from './state';
+import { strikeWay } from './back';
+import { inert, ROOM } from './consts';
+import { rnd } from './util';
+import { burst, dbgPush, dust, shake } from './fx';
+import { boxHit, hitTarget, meleeHits } from './combat';
+import { mergedFrom } from './numMerge';
+import { strikable } from './props';
+import { strikeSpots } from './choice';
+import { ENDINGS } from './endings';
+import { roomX } from './physics';
+import { bigOf } from './pace';
+import { resetSmoke } from './smoke';
+import { branchTally } from './stats';
+import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
+import type { WeaponMove } from './saint';
+import type { Hero, KnifeProj, Mon } from './types';
+
+const STAR = '#fff6d8', GOLD = '#ffd36b', IRON = '#b9c0cc';
+/** The number the 飞刀 of one pull make together (logic/numMerge.ts), and their row in the counts. */
+export const PULL = 'pull';
+/** Where a 飞刀 leaves his hand: px in front and up. */
+const HAND = { x: 12, z: 24 };
+/** The sound of one drawn out after another, s apart; so many of them are heard. */
+const RING = 0.045, RINGS = 8;
+
+/** One 飞刀 not on the belt: how long until it is back (`own`; one a skill threw is gone then), and whom it sticks in. */
+export interface Out { left: number; on: Mon | null; own: boolean }
+const S = { out: [] as Out[], pull: [] as Mon[], ring: { left: 0, n: 0, t: 0 }, landed: new WeakMap<Mon, number>() };
+
+/** The 刺客's moves; null for any other class. */
+export const knife = (): GameData['moves']['assassin'] | null => (save.cls === 'assassin' ? W.D.moves.assassin : null);
+/** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
+export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
+/** Another room: the belt full, the smoke left behind. */
+export function knivesLeave(): void { resetKnives(); resetSmoke(); }
+const left = (): number => { const A = knife(); return A ? A.belt.n - S.out.filter((o) => o.own).length : 0; };
+/** The belt (the HUD, the bots, the tests): how many are on it, of how many; how many of the rest stick in somebody; how far the next one is on its way back (0 to 1). Null for other classes. */
+export function beltNow(): { left: number; n: number; stuck: number; next: number } | null {
+  const A = knife(); if (!A) return null; const own = S.out.filter((o) => o.own);
+  return { left: A.belt.n - own.length, n: A.belt.n, stuck: S.out.filter((o) => o.on).length, next: own.length ? 1 - Math.min(...own.map((o) => o.left)) / A.belt.back : 0 };
+}
+/** How many stick in `m`. */
+export const stuckIn = (m: Mon): number => { let n = 0; for (const o of S.out) if (o.on === m) n++; return n; };
+/** How many times one has stuck in `m` (the drawing: a new one). */
+export const landedOn = (m: Mon): number => S.landed.get(m) ?? 0;
+/** Seconds left of each that sticks in `m`, the oldest first (the tests). */
+export const leftIn = (m: Mon): number[] => S.out.filter((o) => o.on === m).map((o) => o.left);
+
+/** Fallen, gone, or stopped to speak: what stuck in them is back at once. */
+const lets = (m: Mon): boolean => !!m.dead || !!m.remove || m.state === 'pause';
+export function knifeTick(dt: number): void {
+  if (S.out.length) { for (const o of S.out) o.left -= dt; S.out = S.out.filter((o) => o.left > 0 && !(o.on && lets(o.on))); }
+  const r = S.ring; if (r.left > 0 && (r.t -= dt) <= 0) { sfx('pull', { step: r.n++ }); r.left--; r.t = RING; }
+}
+
+/** Somebody he can strike is in his face, the way he is about to turn. */
+function close(h: Hero, A: GameData['moves']['assassin']): boolean {
+  const at = { x: h.x, y: h.y, z: h.z, face: strikeWay(h) || h.face };
+  return W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, A.near, m));
+}
+type Atk = 'atk1' | 'atk2' | 'atk3';
+/** Which of the three the next press is: nobody near and the belt empty, 快刺 again, whatever came before. */
+export function knifeKey<T extends Atk | null>(h: Hero, key: T): T | 'atk1' { const A = knife(); return key && A && left() <= 0 && !close(h, A) ? 'atk1' : key; }
+/** 普攻 `key` as a 刺客 does it: the 匕首 on whoever is near; else a 飞刀, walking on; none left: 快刺 with a rush ahead. Null for any other class. */
+export function knifeAttack(h: Hero, key: Atk): MoveSpec | null {
+  const A = knife(); if (!A) return null; if (close(h, A)) return A[key];
+  return left() > 0 ? ({ ...A[({ atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const)[key]], walk: A.moveAtk * W.D.hero.walk } as WeaponMove) : { ...A.atk1, lunge: A.empty, stopNear: undefined };
+}
+
+/** The 飞刀 of the move under way whose time has come, as long as there are any. */
+export function knivesOut(e: Hero, d: MoveSpec, t: number): void {
+  d.knives?.forEach((s, i) => {
+    const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; e.hitDone.add(id); if (left() <= 0) return;
+    const out: Out = { left: knife()!.belt.back, on: null, own: true }, x = e.x + e.face * HAND.x; S.out.push(out); branchTally.thrown++;
+    W.projs.push({ isProj: true, k: 'knife', x, y: e.y, z: e.z + HAND.z + (s.up ?? 0), face: e.face, from: e.x, thrown: e.x, to: e.x + e.face * s.range * bigOf(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, out }); sfx('knife');
+  });
+}
+/** One step: straight on; in the first it meets it sticks. */
+export function updateKnife(p: KnifeProj, dt: number): void {
+  const s: KnifeSpec = p.h, x0 = p.from ?? p.x; p.from = undefined; p.x += p.face * s.speed * dt;
+  const lo = Math.min(x0, p.x), hi = Math.max(x0, p.x); dbgPush(lo, hi, p.y, s.depth, 0, s.top, 0, 0.04);
+  let hit: Mon | null = null, d0 = Infinity;
+  for (const e of W.ents) {
+    if (e.dead || e.remove || e.state === 'spawn' || !strikable(e) || e.x + e.w / 2 < lo || e.x - e.w / 2 > hi || Math.abs(e.y - p.y) >= s.depth || e.z >= s.top) continue;
+    const d = Math.abs(e.x - x0); if (d < d0) { d0 = d; hit = e; }
+  }
+  if (hit) {
+    // on their feet they are not staggered (BACKLOG 258's `light`); in the air it keeps them up
+    p.dead = true; const m = hit; if (!hitTarget(W.hero!, m, m.z > 0 ? { ...s, light: undefined } : s, p.x - p.face * 40, p.src, p.cast)) return;
+    burst(p.x, p.y, p.z, 3, STAR, 60, 0.18, 2); sfx('stick'); S.landed.set(m, landedOn(m) + 1);
+    if (!m.dead && !inert(m.kind) && S.out.includes(p.out)) p.out.on = m;
+    return;
+  }
+  if (strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - p.y) < s.depth && q.z <= s.top && Math.abs(q.x - p.thrown) - q.w / 2 <= ENDINGS.choice.near, { heavy: s.heavy, cast: p.cast, key: p.src })) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 80, 0.3, 2); return; }
+  if ((p.x - p.to) * p.face >= 0 || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 2, IRON, 30, 0.2, 1); }
+}
+
+/** A blow that draws them out has landed on `m` (combat.hitTarget). */
+export function pullFrom(m: Mon): void { if (knife()) S.pull.push(m); }
+/** What it struck is all counted: out of each of them, every 飞刀 once more, one number for all of them; and they are back on the belt. */
+export function pullOut(e: Hero): void {
+  const A = knife(), on = S.pull; S.pull = []; if (!A || !on.length) return; let n = 0;
+  for (const m of on) {
+    const k = stuckIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
+    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0 }, e.x, PULL, e.cast); });
+    for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
+  }
+  if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }
+}
+
+/** 坠刺 under way: whose cast; once it has struck (`at`, of the move's clock), from where to where he goes over them, and whom. */
+const D = { cast: -1, at: 0, x0: 0, z0: 0, x1: 0, top: 0, m: null as Mon | null };
+/** Each step of a move with `dive`: from the moment its hit is live, down and ahead, its hit live until it lands; then over whoever it was, down on their other side, his face to them. */
+export function diveStep(e: Hero, d: MoveSpec, t: number): void {
+  const V = d.dive, H = d.hits?.[0]; if (!V || !H) return;
+  if (D.cast === e.cast) {
+    const u = Math.min(1, (t - D.at) / V.over), m = D.m!; e.vx = 0; e.vz = 0; e.x = D.x0 + (D.x1 - D.x0) * u; e.z = u < 1 ? Math.max(1, D.z0 * (1 - u) + (D.top - D.z0 * 0.5) * 4 * u * (1 - u)) : 0;
+    if (u >= 1) { if (Math.abs(m.x - e.x) > 1) e.face = Math.sign(m.x - e.x); dust(e.x, e.y, 4); sfx('land'); } return;
+  }
+  if (e.z <= 0 || t < H.t) return; e.vx = e.face * V.speed; e.vz = -V.fall; if (e.hitDone.has(0)) return; // (till then he goes on as he jumped, his knees drawn up)
+  const on = W.ents.filter((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, H.box, m)); if (!meleeHits(e, H, false)) return;
+  e.hitDone.add(0); sfx('stab'); const m = on.filter((q) => !inert(q.kind)).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!m) return;
+  Object.assign(D, { cast: e.cast, at: t, x0: e.x, z0: e.z, x1: roomX(m.x + e.face * (m.w / 2 + V.past)), top: Math.max(e.z, m.z + m.h * 0.6) + V.hop, m }); e.move = { ...d, dur: t + V.over, cancel: t + V.over };
+}
+
+/** How far over them he is, 0 to 1 (the drawing); null: not on his way over anybody. */
+export const diveOver = (h: Hero): number | null => (h.state === 'move' && h.move?.dive && D.cast === h.cast ? Math.min(1, (h.mt - D.at) / h.move.dive.over) : null);
+
+/** What his own blow with a box looks and sounds like as it lands: 快刺 a thin line, 反撩 a thin arc up, 拧刀 a small cross and short lines torn out of it; 扫腿 a ring of dust along the floor. */
+export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
+  const x = e.x + e.face * 26, z = e.z + 24, line = (dx: number, dz: number, vx: number, vz: number, col: string, size = 2): void => { W.parts.push({ t: 'spark', x: e.x + e.face * dx, y: e.y, z: e.z + dz, vx: e.face * vx, vz, life: 0.1, max: 0.1, size, col, g: 0 }); };
+  if (key === 'sweep') {
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; W.parts.push({ t: 'dust', x: e.x + 4 + Math.cos(a) * 38, y: e.y + Math.sin(a) * 10, z: 2, vx: Math.cos(a) * 40, vz: rnd(8, 26), life: 0.4, max: 0.4, size: rnd(2, 4), col: '#6a5a62' }); }
+    W.parts.push({ t: 'ringfx', x: e.x + 4, y: e.y, z: 0, r: 16, vr: 180, life: 0.16, max: 0.16, col: '#cfc8cc' }); shake(3); sfx('sweep');
+  } else if (key === 'atk2') { W.parts.push({ t: 'arc', x: e.x + e.face * 4, y: e.y, z: e.z + 22, face: e.face, r: 21, a0: 0.9, a1: -1, col: GOLD, life: 0.1, max: 0.1, w: 2 }); sfx('stab', { step: 1 }); }
+  else if (key === 'atk3' && h.heavy) {
+    for (const [vx, vz] of [[90, 90], [-90, 90], [90, -90], [-90, -90]]) W.parts.push({ t: 'spark', x, y: e.y, z, vx, vz, life: 0.12, max: 0.12, size: 3, col: STAR, g: 0 });
+    for (let i = 0; i < 4; i++) line(24 - i * 3, 22 + i * 3, -rnd(180, 320), rnd(20, 90), i % 2 ? GOLD : STAR); sfx('twist');
+  } else if (key === 'dash') { for (let i = 0; i < 7; i++) line(-14 + i * 6, 20, 260, 0, i % 2 ? GOLD : STAR); dust(e.x, e.y, 4); sfx('stab'); }
+  else if (key !== 'air') { for (let i = 0; i < 4; i++) line(18 + i * 4, 25, 220, 0, i < 3 ? STAR : GOLD); sfx('stab'); } // (坠刺's: diveStep)
+}

@@ -58,7 +58,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 265: 时空回廊 opened; 终焉时刻: the world stops, and goes on
   'corridor', 'still', 'stillEnd',
   // BACKLOG 257: 哑钟's cracked bell, the one time it sounds
-  'knell'] as const;
+  'knell',
+  // BACKLOG 282, docs/ART.md M10 加的音效: a 飞刀 off, stuck, drawn out (one after another, each higher); 快刺 and 反撩, 拧刀; an enemy left staring; 扫腿, 烟雾弹
+  'knife', 'stick', 'pull', 'stab', 'twist', 'huh', 'sweep', 'smoke'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
@@ -77,7 +79,7 @@ export const SfxData = z.strictObject({
   /** `vol`: the volumes to start with; a volume v is (v / 10) ^ `curve`, the master's × `base`; louder than `knee` the output bends, never past `ceil`. */
   mix: z.strictObject({ vol: z.strictObject({ master: level, music: level, sfx: level, ambient: level }), curve: num.positive(), base: num.positive(), knee: num.positive().max(1), ceil: num.positive().max(1) })
     .refine((m) => m.knee < m.ceil, 'knee 要小于 ceil'),
-  gap: num.min(0),
+  gap: num.min(0), /** in the smoke (BACKLOG 282) nothing above this is heard, Hz */ muffle: hz,
   /** 影子学招: the hero's own sound at `pitch` × its pitch, backwards. */
   copy: z.strictObject({ pitch: num.positive() }),
   /** A 旧我's (BACKLOG 254): × these. */ past: z.strictObject({ pitch: num.positive(), vol: num.positive().max(1) }),

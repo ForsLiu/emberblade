@@ -22,11 +22,11 @@ import type { DojoStats } from '../../src/logic/dojoStats';
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seq as Record<string, string>)[b].split(',').map((x) => x.trim());
 /** Branch `b`'s twelve skills in the default order: the four common ones and 格挡 (BACKLOG 112), then its own (basic, signature, chapter 2, 觉醒技 since BACKLOG 113). */
-const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => (S[k].school === 'common' && S[k].cls !== 'gunner' && S[k].cls !== 'mage') || S[k].school === b);
+const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => (S[k].school === 'common' && S[k].cls !== 'gunner' && S[k].cls !== 'mage' && S[k].cls !== 'assassin') || S[k].school === b);
 /** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
 /** Learned by a level or a chapter 1 star core (the chapter 2 cores teach by branch, SPEC M4 2.). */
 const basicFrom = (k: SkillKey): boolean => { const f = S[k].from; return 'level' in f || ('core' in f && DEFAULT_DATA.dungeons.find((g) => g.boss === f.core)?.chapter === 1); };
-const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].cls !== 'gunner' && S[k].cls !== 'mage' && S[k].school !== 'common' && S[k].school !== b && basicFrom(k));
+const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].cls !== 'gunner' && S[k].cls !== 'mage' && S[k].cls !== 'assassin' && S[k].school !== 'common' && S[k].school !== b && basicFrom(k));
 
 function fresh(b: BranchId): void {
   endDojo();

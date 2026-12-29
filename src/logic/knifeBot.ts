@@ -1,0 +1,81 @@
+// How the bots play the 刺客 (BACKLOG 282, SPEC M10 自动战斗; logic/bot.ts, logic/walkBot.ts and logic/branchBot.ts ask): from afar 飞刀 till the belt is empty, then in, to 拧刀; a boss's blow
+// rolled through as it lands, and the 匕首 in his back until he is done. Any other class: every function here says no, and draws no random number. Numbers: `moves.assassin.bot`.
+import { W } from './state';
+import { inp, type Action } from './input';
+import { random } from './rng';
+import { inert, ROOM } from './consts';
+import { tierOf } from './afflict';
+import { knows } from './absorb';
+import { inBar } from './skillbar';
+import { mpCost } from './blood';
+import { closeWind, inReach } from './guardBot';
+import { notices } from './reactBot';
+import { behind } from './back';
+import { beltNow, knife, stuckIn } from './knives';
+import { hiddenIn } from './smoke';
+import type { SkillKey } from './data';
+import type { Hero, Mon } from './types';
+
+const FREE = ['idle', 'walk', 'run'];
+type Act = (a: Action, dir: number) => void;
+type Steer = (dx: number, dy: number, run?: boolean) => void;
+const cfg = () => knife()?.bot ?? null;
+const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k); };
+const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
+/** 扫腿 reaches `t` from where he stands, either side of him. */
+const sweeps = (h: Hero, t: Mon): boolean => Math.abs(t.x - h.x) - t.w / 2 <= W.D.skills.sweep.bot!.reach && Math.abs(t.y - h.y) <= W.D.skills.sweep.hits![0].box[2] - 4 && t.z < W.D.skills.sweep.hits![0].box[4];
+
+/** The skill to use now, for both bots; null: none. */
+export function knifePick(h: Hero): SkillKey | null {
+  const B = cfg(); if (!B || h.dead || h.z > 0) return null;
+  if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
+  // (what stands in him full of 飞刀 is for 拧刀)
+  return ready(h, 'sweep') && foes().some((e) => sweeps(h, e) && !stuckIn(e)) ? 'sweep' : null;
+}
+/** The fast bot: from where it stands it throws at `t`, farther off than its 匕首 reach, before it goes over. */
+export function throwsFirst(h: Hero, t: Mon): boolean {
+  const B = cfg(), d = Math.abs(t.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
+  h.y = t.y; return true;
+}
+
+/** Fights `t`; false: another class, or near enough for logic/walkBot.ts's own way of closing in and striking. */
+export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
+  const B = cfg(); if (!B || t.kind === 'prop') return false;
+  const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
+  if (d <= B.stand) return false;
+  if (b.left && !(open && stuckIn(t) > 2)) {
+    if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { if (h.face !== dir) inp.ax = dir; inp.held.atk = true; }
+    return true;
+  }
+  steer(dx, dy, true); if (h.state === 'run' && d <= B.dash && Math.abs(dy) <= B.line) act('atk', dir); return true; // 突袭: past it, to its back
+}
+/** Off a boss that is not open it throws from where it is. True: it did. */
+export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
+  const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
+  if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
+  if (FREE.includes(h.state)) act('atk', dir); else inp.held.atk = h.state === 'move'; return true;
+}
+/** A heavy blow now: 扫腿 if it reaches, else on with 普攻 to 拧刀. */
+export function knifeHeavy(h: Hero, dir: number, act: Act): boolean {
+  if (!cfg()) return false; const t = W.ents.find((e) => e.kind === 'boss' && !e.dead);
+  if (ready(h, 'sweep') && (!t || sweeps(h, t))) act('sweep', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; } return true;
+}
+
+/** The boss's wind-up decided on: how far in it was (less: another one), and whether it goes through it. */
+const mem = { of: null as Mon | null, st: 0, through: false };
+export function resetKnifeBot(): void { Object.assign(mem, { of: null, st: 0, through: false }); }
+/** It lets boss `b`'s wind-up under way come: logic/walkBot.ts does not back off from it. */
+export const rollsBy = (b: Mon): boolean => !!cfg() && mem.of === b && mem.through && b.state === 'wind';
+/** At his back while he is busy with a blow: it strikes. */
+export const atBack = (h: Hero, b: Mon): boolean => { const B = cfg(); return !!B && b.state === 'act' && Math.abs(b.x - h.x) <= B.stand && behind(b, h); };
+/** Not at a blow of his own, enough of them in him and none left to throw: in, to draw them out. */
+export const drawsNow = (b: Mon): boolean => !!cfg() && !beltNow()!.left && stuckIn(b) > 2 && b.state !== 'wind' && b.state !== 'act';
+/** One step: 'go': it stands ready for the boss's blow it means to roll through, or has just set off; 'wait': the blow is on its way, it fights on where it is; null: none. */
+export function knifeRolls(h: Hero, boss: Mon | undefined, act: Act): 'go' | 'wait' | null {
+  const B = cfg(); if (!B || !boss || boss.state !== 'wind' || !notices() || h.z > 0) { if (B) mem.of = null; return null; }
+  if (mem.of !== boss || boss.st < mem.st) { mem.of = boss; mem.through = random() < B.roll; } mem.st = boss.st;
+  const w = mem.through && h.backCd <= B.lead ? closeWind(boss) : null; if (!w || !inReach(boss, w.A, h)) { if (!w) mem.through = false; return null; }
+  const wait = w.left + ((w.A as { hitAt?: number }).hitAt ?? 0), dir = Math.sign(boss.x - h.x) || h.face; if (boss.x + dir * B.wall < 20 || boss.x + dir * B.wall > ROOM.w - 20) { mem.through = false; return null; }
+  if (wait > B.still) return 'wait'; if (wait > B.lead || !FREE.includes(h.state)) return 'go';
+  act('roll', dir); return 'go';
+}

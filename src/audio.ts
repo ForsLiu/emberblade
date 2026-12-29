@@ -81,6 +81,15 @@ export const Sfx = {
     this.last[k] = now; this.count++; this.played[n] = (this.played[n] ?? 0) + 1;
     try { playSfx(this.mix, D, n, o, now); } catch { /* audio errors never break the game */ }
   },
+  /** Everything a step duller (inside the 烟雾弹's smoke, BACKLOG 282); called once per frame. */
+  veil: null as BiquadFilterNode | null,
+  muffle(on: boolean): void {
+    const m = this.mix; if (!m || on === !!this.veil) return;
+    try {
+      const f = on ? m.ctx.createBiquadFilter() : null; if (f) { f.type = 'lowpass'; f.frequency.value = W.D.sfx.muffle; f.connect(m.master); }
+      for (const g of [m.music, m.sfx, m.ambient]) { g.disconnect(); g.connect(f ?? m.master); } this.veil?.disconnect(); this.veil = f;
+    } catch { /* audio errors never break the game */ }
+  },
   /** The held sound that should be on now (null: none); called once per frame. */
   hold(n: HeldName | null): void {
     const want = this.muted || !this.mix ? null : n; if ((this.held?.n ?? null) === want) return;

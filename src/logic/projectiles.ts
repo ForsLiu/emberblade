@@ -28,6 +28,7 @@ import { snipeTrail } from './twin';
 import { updateMortar } from './barrage';
 import { guardStops } from './ironGuard';
 import { updateBolt } from './mage';
+import { updateKnife } from './knives';
 import { updateBall, updateDart } from './element';
 import { doorOn, sendBack, updateBack } from './portal';
 import { driftShot } from './drift';
@@ -238,7 +239,7 @@ export function updateProjs(real: number): void {
       if (gun) p.from = undefined;
       if (p.k === 'wave' && p.ammo && !p.dead && (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) && turnBack(p)) { p.x = clamp(p.x, 4, ROOM.w - 4); continue; }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) { if (gun && !p.dead) { shellBlow(p); turnHome(p); } p.dead = true; }
-    } else if (p.k === 'bolt') updateBolt(p, dt);
+    } else if (p.k === 'bolt') updateBolt(p, dt); else if (p.k === 'knife') updateKnife(p, dt);
     else if (p.k === 'star') updateStar(p);
     else if (p.k === 'pit') updatePit(p, dt);
     else if (p.k === 'slit') updateSlit(p);
