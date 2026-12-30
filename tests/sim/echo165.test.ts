@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ROOM, STEP } from '../../src/logic/consts';
 import { clone, dataIssues, DEFAULT_DATA, type BossAttack, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
-import { bossWarning } from '../../src/logic/boss';
+import { bossWarning, sunk } from '../../src/logic/boss';
 import { echoWarning } from '../../src/logic/echo';
 import { directDmg, monTerms } from '../../src/logic/damage';
 import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
@@ -42,7 +42,7 @@ function duel(mv: string, o: { rage?: boolean; at?: number; dy?: number } = {}):
   if (o.rage) b.hp = b.maxHp * 0.4;
   h.hp = h.maxHp = 1e6; Object.assign(h, { x: 520 - (o.at ?? 100), y: 222 + (o.dy ?? 0) }); W.ents.push(b); game.boss = b;
   // only the copied skill can be picked
-  for (const k of ['sweep', 'whip']) W.D.bosses.shadow.attacks[k].reach = 0;
+  for (const k of ['mow', 'whip']) W.D.bosses.shadow.attacks[k].reach = 0;
   return b;
 }
 /** Where the hero stands to be in reach of `mv`. */
@@ -100,14 +100,14 @@ describe('the three it takes', () => {
     resetRun(); game.dungeon = HOLE; game.wave = 99; const b = makeMon('boss', 520, 222, 'shadow'), h = W.hero!; Object.assign(b, { state: 'idle', inv: 0, copies: ['cleave', 'drain', 'rise'] }); W.ents.push(b); game.boss = b;
     const n: Record<string, number> = {}; h.maxHp = 1e6;
     for (let i = 0; i < 120; i++) { W.nums = []; Object.assign(h, { x: b.x - 80, y: b.y, hp: 1e6, state: 'idle' }); b.cd = 0; go(b, 'idle'); tick(STEP); n[b.mv] = (n[b.mv] ?? 0) + 1; const names = W.nums.filter((q) => q.kind === 'copy').map((q) => q.v); expect(names).toEqual(C[b.mv] ? [DEFAULT_DATA.skills[b.mv].name] : []); }
-    expect(Object.keys(n).sort()).toEqual(['cleave', 'drain', 'rise', 'sweep', 'whip']); for (const k of ['cleave', 'drain', 'rise']) expect(n[k]).toBeGreaterThan(n.whip);
+    expect(Object.keys(n).sort()).toEqual(['cleave', 'drain', 'mow', 'rise', 'whip']); for (const k of ['cleave', 'drain', 'rise']) expect(n[k]).toBeGreaterThan(n.whip);
   });
 });
 
 describe('the data against SPEC\'s table', () => {
   const spec = fs.readFileSync('SPEC.md', 'utf8'), table = (title: string, end: string): string => { const from = spec.indexOf(title); return spec.slice(from, spec.indexOf(end, from)); };
-  // the 剑士's 19 (M6), the 枪手's 18 (M8, BACKLOG 225) and the 魔法师's 16 (M9, BACKLOG 270), the same columns
-  const rows = Object.fromEntries([table('**影子放出来的招**', '\n\n- '), table('**影子放枪手的招**', '\n\n`copyDefault`'), table('**影子放魔法师的招**', '\n\n`copyDefault`')].flatMap((t) => t.split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1))).map((c) => [c[0], c]));
+  // the 剑士's 19 (M6), the 枪手's 18 (M8, BACKLOG 225) and the 魔法师's 16 (M9, BACKLOG 270) and the 刺客's 17 (M10, BACKLOG 304), the same columns
+  const rows = Object.fromEntries([table('**影子放出来的招**', '\n\n- '), table('**影子放枪手的招**', '\n\n`copyDefault`'), table('**影子放魔法师的招**', '\n\n`copyDefault`'), table('**影子放刺客的招**（', '\n\n`copyDefault`')].flatMap((t) => t.split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1))).map((c) => [c[0], c]));
   it('a row for every one of them, its wind-up (in rage), its multiplier; each three is a branch\'s own', () => {
     expect(Object.keys(rows).sort()).toEqual(ALL.map((k) => DEFAULT_DATA.skills[k].name).sort());
     for (const k of ALL) { const A = C[k], r = rows[DEFAULT_DATA.skills[k].name]; expect([r[2], +r[4].split('（')[0], +(/（([\d.]+)/.exec(r[4])?.[1] ?? r[4]), +/×([\d.]+)/.exec(r[7])![1], r[5]], k).toEqual([A.part, A.wind, A.rageWind, A.hit.mult, A.delay ? expect.stringMatching(new RegExp(`^${A.delay}`)) : r[5]]); expect(r[3]).toContain(A.do); }
@@ -132,6 +132,8 @@ describe('the data against SPEC\'s table', () => {
     expect(at('fireCircle')).toEqual(['self', [80, 170, 260], 0.25]); expect(at('plagueCircle')).toEqual(['hero', [-60, 60], 0]); expect(at('requiem')).toEqual(['hero', [0, -110, 110], 0]);
     expect(at('grenade')).toEqual(['hero', [0, -70, 70], 0.15]); expect(at('mortar')).toEqual(['hero', [0, -84, 84, -168, 168], 0.15]); expect(at('turret')).toEqual(['self', [80, 170, 260], 0.25]); expect(at('overload')).toEqual(['hero', [0, -110, 110], 0]); expect(at('hover')).toEqual(['hero', [0, -70, 70], 0.15]);
     expect(at('starcall')).toEqual(['hero', [0, -75, 75], 0.15]); expect(at('strike')).toEqual(['hero', [0, 0, 0], 0.35]); expect(C.strike.follow).toBe(true); expect(at('iceWall')).toEqual(['self', [90, 170, 250, 330], 0.12]); expect(at('stormCloud')).toEqual(['hero', [-168, -84, 0, 84, 168], 0.15]); expect(at('fireRain')).toEqual(['hero', [0, -105, 105], 0]); expect(at('thunderbird')).toEqual(['hero', [0, 0], 0.5]); expect(at('stoneGolem')).toEqual(['self', [80, 190], 0.4]);
+    expect(at('knifeFan')).toEqual(['self', [70, 150, 230], 0]); expect(at('slipBehind')).toEqual(['hero', [0], 0]); expect(C.slipBehind.sink).toEqual({ down: 0.3, up: 0.22 }); expect(at('shadowKill')).toEqual(['hero', [0, 0, 0], 0.35]); expect(C.shadowKill.follow).toBe(true); expect(at('acid')).toEqual(['hero', [0, -80, 80], 0.15]);
+    expect(at('beartrap')).toEqual(['self', [80, 160, 240], 0.2]); expect(at('arrowRain')).toEqual(['hero', [0, -70, 70, -140, 140], 0.12]); expect(at('blastTrap')).toEqual(['hero', [0], 0]); expect([C.fang.speed, C.brand.speed, C.brand.box!.slice(3)]).toEqual([420, 420, [20, 44]]);
     expect(C.gravity.drag).toEqual({ time: 1.1, max: 120, stop: 56, reach: [150, 40] }); expect(C.gravity.box!.slice(0, 3)).toEqual([30, 130, 20]);
     expect([C.meteor.land, C.hover.land, C.guillotine.land].every((v) => !!v)).toBe(true);
   });
@@ -139,6 +141,7 @@ describe('the data against SPEC\'s table', () => {
     const bad = (f: (b: typeof S) => void): string => { const D = clone(DEFAULT_DATA); f(D.bosses.shadow); return dataIssues(D).join(); };
     expect(bad((b) => { b.copies!.plagueCircle.land = 90; })).toMatch(/land 只给/); expect(bad((b) => { b.copies!.slash.hold = true; })).toMatch(/hold 只给 do box/);
     expect(bad((b) => { b.copies!.fireRain.follow = true; })).toMatch(/follow 只给/); expect(bad((b) => { b.copies!.iceWall.follow = true; })).toMatch(/follow 只给/);
+    expect(bad((b) => { b.copies!.knifeFan.sink = { down: 0.3, up: 0.22 }; })).toMatch(/sink 只给/); expect(bad((b) => { b.copies!.meteor.sink = { down: 0.3, up: 0.22 }; })).toMatch(/sink 只给/); expect(bad((b) => { b.copies!.slipBehind.delay = 0.52; })).toMatch(/down 加 up/);
     expect(bad((b) => { b.attacks.rise = clone(b.copies!.rise); })).toMatch(/重名/);
   });
 });
@@ -152,7 +155,7 @@ function tryAt(mv: string, dx: number, dy: number, rage = false): { hit: boolean
   expect(t, mv).toBeLessThan(8); return { hit: h.hp < hp };
 }
 
-describe('the 53 copied moves: what is warned of (or drawn) is what hits', () => {
+describe('the 70 copied moves: what is warned of (or drawn) is what hits', () => {
   for (const mv of ALL) {
     const A = C[mv], name = DEFAULT_DATA.skills[mv].name, w = 16 / 2;
     it(`${name}: just inside its reach (0.97) hits, just outside (1.03) does not`, () => {
@@ -228,20 +231,31 @@ describe('慢半拍', () => {
     expect(r.second).toBe(directDmg(monTerms({ team: 1, atk: r.b.atk, lv: r.b.lv }, (A.hit.mult ?? 1) * ECHO.mult)));
     expect(r.first).toBe(directDmg(monTerms({ team: 1, atk: r.b.atk, lv: r.b.lv }, A.hit.mult ?? 1)));
     expect(r.at).toBeGreaterThan(Math.max(FLOOR[A.kind], A.wind)); expect(r.gapless).toBe(true);
-    expect(runStats().shadow[mv]).toMatchObject({ starts: 1, echoHits: mv === 'strike' ? 3 : mv === 'thunderbird' ? 2 : 1 }); // (these two come down on the same spot again, and the hero is held on it)
+    expect(runStats().shadow[mv]).toMatchObject({ starts: 1, echoHits: mv === 'strike' || mv === 'shadowKill' ? 3 : mv === 'thunderbird' ? 2 : 1 }); // (these come down on the same spot again, and the hero is held on it)
   });
-  it('雷击: each circle is laid where the hero stands then, 0.35 s apart, warned of as long as the first, and stays there; walking on is safe, standing still is not; the 慢半拍 strikes the same three', () => {
-    const A = C.strike, b = duel('strike', { rage: true, at: 100 }), h = W.hero!; tick(STEP); const laid: number[] = [0], hits: number[] = []; let t = STEP, last = h.hp;
+  for (const mv of ['strike', 'shadowKill']) it(`${DEFAULT_DATA.skills[mv].name}: each circle is laid where the hero stands then, 0.35 s apart, warned of as long as the first, and stays there; walking on is safe, standing still is not; the 慢半拍 strikes the same three`, () => {
+    const A = C[mv], b = duel(mv, { rage: true, at: 100 }), h = W.hero!; tick(STEP); const laid: number[] = [0], hits: number[] = []; let t = STEP, last = h.hp;
     run(6, () => { t += STEP; b.cd = 99; pin(420 - 172 * Math.min(t, 1.6)); if (b.mk.length > laid.length) laid.push(t); b.mk.forEach((m, i) => { if (m.done && hits[i] === undefined) hits[i] = t; }); if (h.hp < last) { last = h.hp; throw new Error('hit while walking on'); } return b.state === 'recover'; });
     laid.forEach((l, i) => { expect(l).toBeCloseTo(i * 0.35, 1); expect(hits[i] - l).toBeCloseTo(A.rageWind! + A.delay!, 1); }); expect(laid).toHaveLength(3);
     const xs = b.mk.map((m) => m.x); expect(xs[0] - xs[1]).toBeGreaterThan(2 * A.radius!); expect(xs[1] - xs[2]).toBeGreaterThan(2 * A.radius!); expect(b.echo!.g.mk.map((m) => m.x)).toEqual(xs);
   });
-  it('雷击: just inside a circle once it is laid (0.97) hits, just outside (1.03) does not', () => {
-    const A = C.strike, r = A.radius!, d = A.hitDepth!;
+  for (const mv of ['strike', 'shadowKill']) it(`${DEFAULT_DATA.skills[mv].name}: just inside a circle once it is laid (0.97) hits, just outside (1.03) does not`, () => {
+    const A = C[mv], r = A.radius!, d = A.hitDepth!;
     for (const [dx, dy, hit] of [[r * 0.97, 0, true], [r * 1.03, 0, false], [0, d * 0.97, true], [0, d * 1.03, false]] as const) {
-      const b = duel('strike', { at: 100 }), h = W.hero!; tick(STEP); const hp = h.hp; run(4, () => { b.cd = 99; pin(b.mk.length < 3 ? 100 : 420 + dx, b.mk.length < 3 ? 222 : 222 + dy); return !!b.mk[0]?.done; }); expect(h.hp < hp, `${dx} ${dy}`).toBe(hit);
+      const b = duel(mv, { at: 100 }), h = W.hero!; tick(STEP); const hp = h.hp; run(4, () => { b.cd = 99; pin(b.mk.length < 3 ? 100 : 420 + dx, b.mk.length < 3 ? 222 : 222 + dy); return !!b.mk[0]?.done; }); expect(h.hp < hp, `${dx} ${dy}`).toBe(hit);
     }
   });
+  it('影步: it goes down where it stood, comes up on the circle as that goes off, facing the hero, and stays there; the second too', () => {
+    const b = duel('slipBehind', { rage: true, at: 200 }); tick(STEP); let deep = 0, up = false; const g = b.echo!.g; expect(sunk(b)).toBe(0);
+    run(6, () => { pin(b.mk[0]?.done || (b.state === 'act' && b.st > 0.5) ? 420 : 200); b.cd = 99; deep = Math.max(deep, sunk(b)); if (b.state === 'act' && b.st < 0.3) expect(b.x).toBe(520); if (b.mk[0]?.done && !up) { up = true; expect([b.x, b.y, b.z, b.face, sunk(b)]).toEqual([320, 222, 0, 1, 0]); expect(b.dive).toBeUndefined(); } return up && !b.echo; });
+    expect(deep).toBe(1); expect(up).toBe(true); expect(b.x).toBeCloseTo(320, 0); expect(runStats().shadow.slipBehind.starts).toBe(1); expect([g.mk[0].done, Math.round(g.x)]).toEqual([true, 320]);
+  });
+  it('影步, the 慢半拍: the pale shadow goes down too, from where it stood, and gets there bit by bit, never all at once', () => {
+    const b = duel('slipBehind', { rage: true, at: 200 }); tick(STEP); const g = b.echo!.g; let x = g.x, d = 0, first = true, deep = 0;
+    run(6, () => { pin(200); b.cd = 99; if (g.state === 'act' && !g.mk[0].done) { if (first) { first = false; expect([g.x, sunk(g)]).toEqual([520, 0]); } expect(Math.abs(g.x - x)).toBeLessThan(16); expect(Math.abs(sunk(g) - d)).toBeLessThan(0.15); if (g.x !== 520 && Math.abs(g.x - 320) > 1) expect(sunk(g)).toBeGreaterThan(0.9); deep = Math.max(deep, sunk(g)); } x = g.x; d = sunk(g); return !b.echo; });
+    expect(first).toBe(false); expect(deep).toBeGreaterThan(0.95);
+  });
+  it('影步 broken off in the wind-up: it never went down', () => { const b = duel('slipBehind', { at: 100 }); tick(STEP); run(0.3); hitTarget(W.hero!, b, { ...W.D.moves.atk3.hits![0], mult: 0.0001 }, W.hero!.x); expect([b.state, sunk(b), b.dive]).toEqual(['interrupted', 0, undefined]); });
   it('引力井: nobody outside its rings is dragged; inside, a hero who runs from the first gets out, one who stands is dragged in and hit when it shuts; pressed against the shadow he is missed', () => {
     const go1 = (at: number, each?: (h: NonNullable<typeof W.hero>) => void): { x: number; hit: boolean } => { const b = duel('gravity', { at }), h = W.hero!; tick(STEP); expect(b.mv).toBe('gravity'); const hp = h.hp; run(4, () => { b.cd = 99; each?.(h); return b.state === 'recover'; }); return { x: b.x - h.x, hit: h.hp < hp }; };
     const far = go1(229.9, (h) => { h.y = 222; h.state = 'idle'; }); expect(far.x).toBeLessThan(229); expect(far.hit).toBe(true); // (its spot is 80 px ahead: the rings reach 230)
@@ -257,7 +271,7 @@ describe('慢半拍', () => {
 
   it('only in rage; not for 大横斩 and 烟鞭', () => {
     const b = duel('rise', { at: 70 }); tick(STEP); expect([b.mv, b.echo]).toEqual(['rise', undefined]);
-    const c = duel('rise', { rage: true, at: 70 }); W.D = clone(DEFAULT_DATA); c.copies = []; tick(STEP); expect(['sweep', 'whip']).toContain(c.mv); expect(c.echo).toBeUndefined();
+    const c = duel('rise', { rage: true, at: 70 }); W.D = clone(DEFAULT_DATA); c.copies = []; tick(STEP); expect(['mow', 'whip']).toContain(c.mv); expect(c.echo).toBeUndefined();
   });
 
   it('the warnings of the second are the first\'s, on the same ground', () => {
@@ -280,7 +294,7 @@ describe('慢半拍', () => {
   it('nothing hits or interrupts the pale shadow, it shows no outline; the boss interrupted or hit meanwhile, it still comes', () => {
     const b = duel('cleave', { rage: true, at: 80 }); tick(STEP); run(3, () => (b.echo?.t ?? -1) >= 0); const g = b.echo!.g;
     expect(W.ents).not.toContain(g); expect([statusOf(g), breakable(g)]).toEqual([null, false]);
-    go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; hitTarget(W.hero!, b, { ...W.D.moves.atk3.hits![0], mult: 0.0001 }, 0); expect(b.state).toBe('interrupted');
+    go(b, 'wind'); b.mv = 'mow'; b.brkCd = 0; hitTarget(W.hero!, b, { ...W.D.moves.atk3.hits![0], mult: 0.0001 }, 0); expect(b.state).toBe('interrupted');
     const hp = W.hero!.hp; run(1.2, () => { pin(440); return !b.echo; }); expect(W.hero!.hp).toBeLessThan(hp);
   });
 

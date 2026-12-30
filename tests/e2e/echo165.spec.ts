@@ -14,6 +14,9 @@ const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (
 /** And as a 魔法师's (BACKLOG 270): their first staff. */
 const WAND = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'mage').weapon as number;
 const MAGE = { cls: 'mage', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: WAND } : b)) };
+/** And as a 刺客's (BACKLOG 304): their first 匕首. */
+const BLADE = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'assassin').weapon as number;
+const KNIVES = { cls: 'assassin', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: BLADE } : b)) };
 const SKILLS = {
   blood: ['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', 'bloodRush', 'guillotine'],
   rune: ['iceCircle', 'fireCircle', 'plagueCircle', 'requiem', 'deathKnight'],
@@ -26,13 +29,17 @@ const SKILLS = {
   element: ['fireball', 'icicle', 'strike', 'iceWall', 'stormCloud', 'fireRain', 'gust'],
   summon: ['salamander', 'iceWolf', 'thunderbird', 'stoneGolem', 'chord'],
   chrono: ['gravity', 'slit', 'starcall', 'ray'],
+  // the 刺客's 17 (BACKLOG 304)
+  raven: ['slipBehind', 'hookChain', 'linkChain', 'shadowKill', 'sweep', 'jabs'],
+  venom: ['fang', 'sand', 'acid', 'numbDart', 'rend', 'knifeFan'],
+  hunter: ['beartrap', 'arrowRain', 'brand', 'blastTrap', 'fullDraw', 'sweep', 'jabs'],
 } as const;
-const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], /* (not 加农炮: the bot steps out of its row, so it seldom starts) */ cannon: ['mortar', 'starCannon', 'flamer'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'], element: ['strike', 'iceWall', 'stormCloud'], summon: ['thunderbird', 'stoneGolem', 'chord'], chrono: ['gravity', 'starcall', 'slit'] } as const;
+const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], /* (not 加农炮: the bot steps out of its row, so it seldom starts) */ cannon: ['mortar', 'starCannon', 'flamer'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'], element: ['strike', 'iceWall', 'stormCloud'], summon: ['thunderbird', 'stoneGolem', 'chord'], chrono: ['gravity', 'starcall', 'slit'], raven: ['slipBehind', 'shadowKill', 'linkChain'], venom: ['acid', 'rend', 'sand'], hunter: ['beartrap', 'arrowRain', 'blastTrap'] } as const;
 
 /** Into 天洞's boss room by the real buttons, the save having cast `uses` (one of version 2: from an older one the other branches' casts are dropped, BACKLOG 190); the shadow down and its lines over. */
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
   await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(['cannon', 'clock', 'pistol'].includes(branch) ? GUNNER : ['element', 'summon', 'chrono'].includes(branch) ? MAGE : {}), branch, uses });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(['cannon', 'clock', 'pistol'].includes(branch) ? GUNNER : ['element', 'summon', 'chrono'].includes(branch) ? MAGE : ['raven', 'venom', 'hunter'].includes(branch) ? KNIVES : {}), branch, uses });
   await openGame(page);
   await press(page, '#tCont', false); await press(page, '#ovTown button[data-act="depart"]', false);
   await page.locator(`#dgList button[data-dg="${HOLE}"]`).scrollIntoViewIfNeeded(); await press(page, `#dgList button[data-dg="${HOLE}"]`, false);
@@ -44,7 +51,7 @@ async function enter(page: Page, branch: string, uses: Record<string, number>): 
 /** The shadow at x 560 does `mv` next, the hero `dx` px off; steps the frozen game to where `cond` (on the boss `e`, its pale shadow `g`, the projectiles `P`) holds. */
 const play = (page: Page, mv: string, dx: number, phase: number): Promise<void> => page.evaluate(([m, d, p]) => {
   const G = window.__game, h = G.hero, e = G.game.boss, B = G.D.bosses.shadow; G.game.frozen = true; G.projs.length = 0; G.nums.length = 0; G.game.banner = null;
-  for (const k of ['sweep', 'whip']) B.attacks[k].reach = 0;
+  for (const k of ['mow', 'whip']) B.attacks[k].reach = 0;
   Object.assign(h, { x: 560 - (d as number), y: 222, z: 0, vx: 0, vy: 0, face: 1, state: 'idle', move: null, mkey: null, inv: 0, hp: h.maxHp });
   Object.assign(e, { x: 560, y: 222, z: 0, kb: 0, vx: 0, vy: 0, face: -1, state: 'idle', st: 0, cd: 0, phase: p, copies: [m], echo: undefined, dive: undefined });
 }, [mv, dx, phase] as const);
@@ -58,7 +65,7 @@ const stepUntil = (page: Page, cond: string): Promise<void> => page.evaluate((c)
 }), cond);
 const shot = async (page: Page, name: string): Promise<void> => { await page.waitForTimeout(60); await page.locator('#cv').screenshot({ path: `${SHOTS}/165_${name}.png` }); };
 
-for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono'] as const) {
+for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter'] as const) {
   test(`${branch}: 你的影子 takes the three cast most; each copied skill's wind-up, stroke and 慢半拍; a fight`, async ({ browser }) => {
     test.setTimeout(180_000);
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, `${branch} `);
@@ -84,7 +91,7 @@ for (const branch of ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'el
 
     // a fight against its three, the walking bot's real inputs, rage from the start, HP enough to see every move
     await page.evaluate((k) => {
-      const G = window.__game, b = G.game.boss; for (const m of ['sweep', 'whip']) b.cd = 0, G.D.bosses.shadow.attacks[m].reach = m === 'sweep' ? 110 : 88;
+      const G = window.__game, b = G.game.boss; for (const m of ['mow', 'whip']) b.cd = 0, G.D.bosses.shadow.attacks[m].reach = m === 'mow' ? 110 : 88;
       Object.assign(b, { copies: [...k], state: 'idle', cd: 0, phase: 2, hp: 4e6, maxHp: 1e7 }); G.game.frozen = false; G.auto(true, { style: 'walk' }); G.speed(4);
     }, three);
     // it draws its moves at random: one that has come three times leaves the draw, or now and then the third waits longer than this

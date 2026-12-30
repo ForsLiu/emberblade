@@ -24,7 +24,7 @@ afterEach(() => { fixSeed(null); leaveTown(); Object.assign(save, newSave()); })
 describe('你的影子 of a 枪手', () => {
   it('it can do every skill of theirs that hits by itself: 18, and the 剑士\'s 19; not 换弹, 齐射, 旋翼蜂, 铁卫, 格挡 nor the 觉醒技', () => {
     const own = Object.entries(DEFAULT_DATA.skills).filter(([, k]) => k.cls === 'gunner').map(([k]) => k), no = ['ammo', 'rally', 'bees', 'ironGuard', 'exosuit', 'muster', 'twinChamber'];
-    expect(own.filter((k) => !S.copies![k]).sort()).toEqual(no.sort()); expect(own.length - no.length).toBe(18); expect(Object.keys(S.copies!).filter((k) => DEFAULT_DATA.skills[k].cls !== 'mage')).toHaveLength(37); // the 魔法师's: mage270.test.ts
+    expect(own.filter((k) => !S.copies![k]).sort()).toEqual(no.sort()); expect(own.length - no.length).toBe(18); expect(Object.keys(S.copies!).filter((k) => DEFAULT_DATA.skills[k].cls !== 'mage' && DEFAULT_DATA.skills[k].cls !== 'assassin')).toHaveLength(37); // the 魔法师's: mage270.test.ts
   });
   it('the three used most, the branch\'s own when fewer were counted; never another class\'s', () => {
     const want = { cannon: ['bigShot', 'flamer', 'kick'], clock: ['windup', 'turret', 'kick'], pistol: ['spinKick', 'hover', 'scatter'] };
@@ -61,7 +61,7 @@ describe('what is said to the 枪手', () => {
     }
   });
   it('the third page of 世界记得的事 is the branch\'s, in every ending; no page empty, no sentence over 20 characters; the moon only in 《新月》', () => {
-    const third = ENDINGS.world[2] as { if: string; say: string }[]; expect(third.map((l) => l.if)).toEqual([...SWORD, ...GUN, 'element', 'summon', 'chrono']);
+    const third = ENDINGS.world[2] as { if: string; say: string }[]; expect(third.map((l) => l.if)).toEqual([...SWORD, ...GUN, 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter']);
     for (const l of third.slice(3, 6)) expect(part).toContain(l.say);
     for (const end of ['star', 'cut', 'moon'] as const) for (const b of GUN) {
       who('gunner', b); const pages = endingPages(end), say = pages.flat(); expect(say.filter((t) => third.some((l) => l.say === t))).toEqual([third.find((l) => l.if === b)!.say]);

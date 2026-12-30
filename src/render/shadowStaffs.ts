@@ -15,7 +15,7 @@ import { BODY, DEEP, left, LIT } from './shadowGuns';
 import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
 
 /** Which way round it holds the staff (HeroLook `rifle`; 1 to 4 and -1 are guns): 5 the crystal ahead, 6 the butt ahead (大横斩, 气浪), 7 idle at its side while the hand works: the crystal gone dull (BACKLOG 272). */
-export const staffFor = (mv: string): number => (mv === 'sweep' || mv === 'gust' ? 6 : HANDS.has(mv) ? 7 : 5);
+export const staffFor = (mv: string): number => (mv === 'mow' || mv === 'gust' ? 6 : HANDS.has(mv) ? 7 : 5);
 /** The long staff (sprite units along the arm, about 37 long: 110 px): wood of ink, a crystal split down the middle, cold cyan; `kind`: staffFor. */
 export function inkStaff(kind: number): void {
   const wood = '#b9aec6', light = '#ffffff', dark = '#2a2834', was = shadesNow(), dull = kind === 7, edge = (x: number, y: number, w: number, h: number, q = CYAN): void => { const c = dull ? (q === CYAN ? SMOKE : LIT) : q; if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };

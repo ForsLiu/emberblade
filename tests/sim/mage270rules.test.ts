@@ -25,7 +25,7 @@ afterEach(() => { fixSeed(null); leaveTown(); Object.assign(save, newSave()); })
 describe('你的影子 of a 魔法师', () => {
   it('it can do every skill of theirs that hits by itself: 16; not 闪现, 替身, 时停, 传送门, 逆转, 时差 nor the 觉醒技', () => {
     const own = Object.entries(DEFAULT_DATA.skills).filter(([, k]) => k.cls === 'mage').map(([k]) => k), no = ['blink', 'trade', 'halt', 'portal', 'turnBack', 'drift', 'cycle', 'resonate', 'corridor'];
-    expect(own.filter((k) => !S.copies![k]).sort()).toEqual(no.sort()); expect(own.length - no.length).toBe(16); expect(Object.keys(S.copies!)).toHaveLength(53);
+    expect(own.filter((k) => !S.copies![k]).sort()).toEqual(no.sort()); expect(own.length - no.length).toBe(16); expect(Object.keys(S.copies!)).toHaveLength(70);
   });
   it('the branch\'s own when none were counted, the 元素师\'s with no master; at least two of the three always the branch\'s own', () => {
     for (const b of MAGE) { who('mage', b); expect(pickCopies(S)).toEqual(WANT[b]); expect(WANT[b].filter((k) => DEFAULT_DATA.skills[k].school === b)).toHaveLength(2); }
@@ -51,7 +51,7 @@ describe('what is said to the 魔法师', () => {
     }
   });
   it('the third page of 世界记得的事 is the branch\'s, in every ending; no page empty, no sentence over 20 characters; the moon only in 《新月》', () => {
-    const third = ENDINGS.world[2] as { if: string; say: string }[]; for (const l of third.slice(6)) expect(part).toContain(l.say);
+    const third = ENDINGS.world[2] as { if: string; say: string }[]; for (const l of third.slice(6, 9)) expect(part).toContain(l.say);
     for (const end of ['star', 'cut', 'moon'] as const) for (const b of MAGE) {
       who('mage', b); const pages = endingPages(end), say = pages.flat(); expect(say.filter((t) => third.some((l) => l.say === t))).toEqual([third.find((l) => l.if === b)!.say]);
       for (const p of pages) { expect(p.length).toBeGreaterThan(0); for (const t of p) { expect(countChars(t), t).toBeLessThanOrEqual(20); if (end !== 'moon') expect(t).not.toContain('月'); } }

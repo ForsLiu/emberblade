@@ -110,10 +110,14 @@ export const BossAttack = AttackData.extend({
   drag: z.object({ time: num.positive(), max: num.positive(), stop: num.min(0), reach: z.tuple([num.positive(), num.positive()]).optional() }).strict().optional(),
   /** 你的影子's 雷击 (BACKLOG 270, `do: marks`, `from: hero`): its spots are laid one by one, `stagger` apart, each where the hero stands then. */
   follow: z.literal(true).optional(),
+  /** 你的影子's 影步 (BACKLOG 304, `do: marks`, `from: hero`): it sinks into the floor in `down` s and stands up again out of its first spot, `up` s of it before that goes off. */
+  sink: z.object({ down: num.positive(), up: num.positive() }).strict().optional(),
 }).superRefine((a, ctx) => {
   if ((a.do === 'pull') !== !!a.drag || (a.do === 'pull' && !a.box)) ctx.addIssue({ code: 'custom', message: 'do pull 要写 drag 和 box，drag 只给 do pull 用' });
   if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.[0]?.some((v) => v !== 0) !== false)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、第一个落点在主角脚下的招式用' });
   if (a.follow && (a.do !== 'marks' || a.from !== 'hero' || !a.stagger || !!a.land)) ctx.addIssue({ code: 'custom', message: 'follow 只给 do marks、from hero、写了 stagger、没有 land 的招式用' });
+  if (a.sink && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.[0]?.some((v) => v !== 0) !== false || !!a.land)) ctx.addIssue({ code: 'custom', message: 'sink 只给 do marks、from hero、第一个落点在主角脚下、没有 land 的招式用' });
+  if (a.sink && a.sink.down + a.sink.up >= (a.delay ?? 0)) ctx.addIssue({ code: 'custom', path: ['sink'], message: 'sink 的 down 加 up 要小于 delay' });
   if (a.hold && a.do !== 'box') ctx.addIssue({ code: 'custom', message: 'hold 只给 do box 用' });
   if ((a.weight === 0) !== !!a.timed) ctx.addIssue({ code: 'custom', path: ['weight'], message: '只有 timed 的招式写 0，别的都要大于 0' });
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });

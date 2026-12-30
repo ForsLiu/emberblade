@@ -47,7 +47,7 @@ describe('the data', () => {
 
   it('`copies` is SPEC\'s table 影子放出来的招: the same 19 skills, parts, wind-ups, delays, damage', () => {
     const spec = fs.readFileSync('SPEC.md', 'utf8'), from = spec.indexOf('**影子放出来的招**'), rows = spec.slice(from, spec.indexOf('\n\n- ', from)).split('\n').filter((l) => /^\| [^-]/.test(l)).slice(1).map((l) => l.split('|').map((c) => c.trim()).slice(1));
-    expect(rows).toHaveLength(19); expect(Object.keys(S.copies!).filter((k) => !['gunner', 'mage'].includes(DEFAULT_DATA.skills[k].cls ?? ''))).toHaveLength(19); // the 枪手's 18: echo165.test.ts, gunner225.test.ts; the 魔法师's 16: mage270.test.ts
+    expect(rows).toHaveLength(19); expect(Object.keys(S.copies!).filter((k) => !['gunner', 'mage', 'assassin'].includes(DEFAULT_DATA.skills[k].cls ?? ''))).toHaveLength(19); // the 枪手's 18: echo165.test.ts, gunner225.test.ts; the 魔法师's 16: mage270rules.test.ts; the 刺客's 17: knife304rules.test.ts
     const id = Object.fromEntries(Object.entries(DEFAULT_DATA.skills).map(([k, s]) => [s.name, k]));
     for (const [name, , part, how, wind, delay, range, dmg] of rows) {
       const A = S.copies![id[name]]; expect(A, name).toBeTruthy();
@@ -63,13 +63,13 @@ describe('the data', () => {
     const bad = (f: (b: typeof S) => void): string => { const D = clone(DEFAULT_DATA); f(D.bosses.shadow); return dataIssues(D).join(); };
     expect(bad((b) => { b.copies!.nope = clone(b.copies!.rise); })).toMatch(/copies\.nope 不是 skills 里的技能/);
     expect(bad((b) => { b.copyDefault!.rune![1] = 'possess'; })).toMatch(/copyDefault\.rune\[1\] 里的 "possess" 不在 copies 里/);
-    expect(bad((b) => { b.attacks.sweep.weight = 0; })).toMatch(/sweep\.weight 只有 timed 的招式写 0/);
+    expect(bad((b) => { b.attacks.mow.weight = 0; })).toMatch(/mow\.weight 只有 timed 的招式写 0/);
     expect(bad((b) => { delete b.copies; })).toMatch(/end choice 要写 copies/);
   });
 });
 
 describe('大横斩 and 烟鞭', () => {
-  for (const rage of [false, true]) for (const mv of ['sweep', 'whip'] as const) {
+  for (const rage of [false, true]) for (const mv of ['mow', 'whip'] as const) {
     const A = S.attacks[mv], wind = rage ? A.rageWind! : A.wind;
     it(`${mv}${rage ? ' in rage' : ''}: hits just inside its box (0.97) and not just outside (1.03), ahead, behind and in depth, no sooner than its wind-up`, () => {
       const [back, front, depth] = A.box!, D = depth + 0; // (a hero in the row `depth` px off is the last one hit)
@@ -85,7 +85,7 @@ describe('大横斩 and 烟鞭', () => {
   }
 
   it('super armor through each wind-up and attack only, and never invincible', () => {
-    for (const mv of ['sweep', 'whip', 'tide']) {
+    for (const mv of ['mow', 'whip', 'tide']) {
       const b = duel(); W.hero!.x = 100; start(b, mv); const seen = new Set<string>();
       run(6, () => { const s = statusOf(b); seen.add(b.state); expect(s, `${mv} ${b.state}`).toBe(['wind', 'act'].includes(b.state) ? 'armor' : null); return b.state === 'idle'; });
       expect(seen).toContain('wind'); expect(seen).toContain('recover');
@@ -96,13 +96,13 @@ describe('大横斩 and 烟鞭', () => {
   it('picked near and far with nothing learned: only these two (夜潮 keeps its own time, BACKLOG 166; the copied skills: echo165); out of reach it walks up, never away', () => {
     const b = duel(), h = W.hero!, n: Record<string, number> = {}; b.cd = 0; b.copies = [];
     for (let i = 0; i < 60; i++) { Object.assign(h, { x: b.x - 60, y: b.y, hp: h.maxHp, state: 'idle' }); b.cd = 0; go(b, 'idle'); tick(STEP); n[b.mv] = (n[b.mv] ?? 0) + 1; }
-    expect(Object.keys(n).sort()).toEqual(['sweep', 'whip']); expect(n.sweep).toBeGreaterThan(n.whip);
+    expect(Object.keys(n).sort()).toEqual(['mow', 'whip']); expect(n.mow).toBeGreaterThan(n.whip);
     const c = duel(); c.cd = 0; c.copies = []; h.x = 100; let last = Infinity;
     const g = W.hero!; g.x = 100; run(1.5, () => { g.x = 100; g.y = 222; const d = c.x - g.x; expect(d).toBeLessThanOrEqual(last); last = d; }); expect(last).toBeLessThan(420);
   });
 
   it('an interrupt: a heavy hit in any wind-up stops it 1.2 s, then none for 5 s; a light hit or one in the attack does not', () => {
-    for (const mv of ['sweep', 'whip', 'tide']) {
+    for (const mv of ['mow', 'whip', 'tide']) {
       const b = duel(), h = W.hero!; h.x = b.x - 300; start(b, mv);
       run(0.3); strike(b); expect(b.state).toBe('wind');
       strike(b, heavy()); expect(b.state).toBe('interrupted'); expect(b.brkCd).toBe(5);
@@ -130,7 +130,7 @@ describe('in 天洞', () => {
     const b = enter(); game.talk = []; b.hp = Math.floor(b.maxHp / 2) - 1; run(0.1);
     expect(b.phase).toBe(2); expect(lines()).toEqual(['hole.half']);
     const c = enter(); game.talk = []; c.hp = Math.floor(c.maxHp / 2) - 1; run(0.1); expect([c.phase, lines()]).toEqual([2, []]);
-    for (const k of ['sweep', 'whip', 'tide']) expect(S.attacks[k].rageWind!).toBeLessThan(S.attacks[k].wind);
+    for (const k of ['mow', 'whip', 'tide']) expect(S.attacks[k].rageWind!).toBeLessThan(S.attacks[k].wind);
   });
 
   it('after 终幕 (`over`) it is still there, solid, and says nothing', () => {

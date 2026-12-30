@@ -61,6 +61,7 @@
     "hole.in": ["hero", "底下那点亮，是落星镇。"],
     "hole.no": ["shadow", "不。"],
     "hole.reply": ["hero", "原来我把你落在上面了。"],
+    "hole.raven": ["hero", "缺的那一大块，原来在这儿。"],
     "hole.half": ["shadow", "不！"],
     "hole.still": ["shadow", "……不。"],
     "end.star": ["hero", "这一次，是我自己要回去的。"],
@@ -235,6 +236,9 @@
     "master.element": ["pip", "伊莎贝拉托我带话：上头冷，带上火。"],
     "master.summon": ["pip", "卢恩托我带话：它们商量过了，都跟你去。"],
     "master.chrono": ["pip", "大法师托我带话：表停了，天还是会亮。"],
+    "master.raven": ["pip", "渡鸦夫人托我带话：这句不收钱，活着回来。"],
+    "master.venom": ["pip", "多萝西托我带话：药在左边兜里，饭后吃。"],
+    "master.hunter": ["pip", "艾薇托我带话：猎道上，给你留着灯。"],
     "talk.moreEnd": ["pip", "角落里那个小影子，你见过吗？"],
     "talk.brunoLeft": ["mag", "布鲁诺还在旧矿坑里站着。去把他敲醒。"],
     "talk.tillyLeft": ["mag", "蒂莉还在灰烬林里站着。去把她敲醒。"],
@@ -288,7 +292,8 @@
     { "after": ["d7.engine"], "for": "venom", "lines": ["d7.venom", "d7.venomReply"] },
     { "after": ["d8.rule"], "for": "assassin", "lines": ["d8.knife", "d8.knifeReply"] },
     { "after": ["d9.reply"], "for": "hunter", "lines": ["d9.hunter", "d9.hunterReply"] },
-    { "after": ["d10.look"], "for": "assassin", "lines": ["d10.knife"] }
+    { "after": ["d10.look"], "for": "assassin", "lines": ["d10.knife"] },
+    { "after": ["hole.reply"], "for": "raven", "lines": ["hole.raven"] }
   ],
   "train": {
     "after": "harold",

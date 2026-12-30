@@ -11,6 +11,7 @@ const GUNS = ['cannon', 'clock', 'pistol'], WANDS = ['element', 'summon', 'chron
 const MAGE = { cls: 'mage', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: WAND } : b)) };
 const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
 const BLADE = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'assassin').weapon as number, KNIVES = { cls: 'assassin', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: BLADE } : b)) };
+const DAGGERS = ['raven', 'venom', 'hunter'];
 const PLACES = { '黑泥洼第 1 间': [0, 0], '发条矿场首领': [3, 2], '星塔第 1 间': [6, 0], '探底第 6 层': 'dig', '天洞第 1 间': [10, 0], '影子': [10, 2] } as const;
 interface Count { n: number; frames: number[]; made: number; read: number }
 declare global { interface Window { __calls: Count } }
@@ -80,7 +81,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
 
 // The outline and the cold rim of 你的影子, and the hero's, are laid down from one silhouette cut to a box round them: in every move of the
 // shadow, sword raised or swung out, and each of the hero's 7 basic moves they are the same as painted over the whole picture (the soft edge of its smoke rounds a shade apart).
-for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 270 */]) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
+for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 270 */, ...DAGGERS /* 304 */]) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   await page.evaluate(() => { const G = window.__game; G.goto('play', 10); G.room(2); G.game.god = true; });
   await page.waitForFunction(() => { const b = window.__game.game.boss; return b && b.bid === 'shadow' && b.state !== 'spawn'; }, undefined, { timeout: 10_000 });
@@ -96,5 +97,5 @@ for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 270
     if (cls === 'swordsman') for (const mkey of Object.keys(G.D.moves)) for (const k of [0.2, 0.5, 0.8]) { const move = G.D.moves[mkey]; if (!(move.dur > 0)) continue; Object.assign(h, { inv: 1, state: 'move', mkey, move, mt: move.dur * k }); await both(`hero ${mkey} ${k}`); }
     return { n, most, moves: own.length, cut };
   });
-  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(WANDS.includes(branch) ? 16 : GUNS.includes(branch) ? 18 : 19); expect(r.n).toBeGreaterThan(WANDS.includes(branch) ? 110 : GUNS.includes(branch) ? 120 : 130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
+  console.log(`[188] ${branch}: ${r.n} poses, at most ${r.most} px apart`); expect(r.moves).toBe(DAGGERS.includes(branch) ? 17 : WANDS.includes(branch) ? 16 : GUNS.includes(branch) ? 18 : 19); expect(r.n).toBeGreaterThan(DAGGERS.includes(branch) || WANDS.includes(branch) ? 110 : GUNS.includes(branch) ? 120 : 130); expect(r.cut).toEqual([]); expect(errors).toEqual([]); await page.context().close();
 });

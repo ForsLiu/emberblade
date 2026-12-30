@@ -72,7 +72,7 @@ describe('attack data (BACKLOG 19)', () => {
       'victor.cleave:sweep', 'victor.chain:line', 'victor.execute:screen', 'victor.dive:line', 'victor.burst:screen',
       'selene.thrust:melee', 'selene.wing:sweep', 'selene.charge:line', 'selene.breath:line', 'selene.dive:area',
       'augustine.strike:melee', 'augustine.rays:area', 'augustine.pluck:screen', 'augustine.dawn:screen',
-      'shadow.sweep:sweep', 'shadow.whip:sweep', 'shadow.tide:screen', // M6 (BACKLOG 164); then its copies of the 19 skills in SPEC's table
+      'shadow.mow:sweep', 'shadow.whip:sweep', 'shadow.tide:screen', // M6 (BACKLOG 164); then its copies of the 19 skills in SPEC's table
       'shadow+rise:sweep', 'shadow+meteor:area', 'shadow+spin:sweep', 'shadow+arc:projectile', 'shadow+cleave:sweep', 'shadow+drain:line', 'shadow+frenzy:screen',
       'shadow+bloodRush:line', 'shadow+guillotine:area', 'shadow+iceCircle:area', 'shadow+fireCircle:area', 'shadow+plagueCircle:area', 'shadow+requiem:area',
       'shadow+deathKnight:line', 'shadow+draw:line', 'shadow+slash:line', 'shadow+rift:line', 'shadow+flurry:sweep', 'shadow+wheel:sweep',
@@ -81,6 +81,8 @@ describe('attack data (BACKLOG 19)', () => {
       'shadow+starCannon:line', 'shadow+windup:line', 'shadow+turret:area', 'shadow+overload:area', 'shadow+spinKick:sweep', 'shadow+hover:area', 'shadow+gunDance:sweep', 'shadow+twinRun:line', 'shadow+deadeye:line',
       // the 魔法师's 16 (BACKLOG 270)
       'shadow+gust:sweep', 'shadow+starcall:area', 'shadow+ray:line', 'shadow+fireball:projectile', 'shadow+icicle:line', 'shadow+strike:area', 'shadow+iceWall:area', 'shadow+stormCloud:area', 'shadow+fireRain:area', 'shadow+salamander:line', 'shadow+iceWolf:line', 'shadow+thunderbird:area', 'shadow+stoneGolem:area', 'shadow+chord:sweep', 'shadow+gravity:area', 'shadow+slit:line',
+      // the 刺客's (BACKLOG 304)
+      'shadow+sweep:sweep', 'shadow+knifeFan:area', 'shadow+jabs:sweep', 'shadow+slipBehind:area', 'shadow+hookChain:line', 'shadow+linkChain:sweep', 'shadow+shadowKill:area', 'shadow+fang:line', 'shadow+sand:sweep', 'shadow+acid:area', 'shadow+numbDart:line', 'shadow+rend:sweep', 'shadow+beartrap:area', 'shadow+arrowRain:area', 'shadow+brand:line', 'shadow+blastTrap:area', 'shadow+fullDraw:line',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
