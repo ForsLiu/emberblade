@@ -20,7 +20,7 @@ const WAIST = 12, SHOWN = 6, ARROWS = 24;
 
 function passes(cam: number): void {
   const h = W.hero, l = passesNow().filter((q) => q.hit && !q.m.remove).slice(-SHOWN); if (!h || !l.length) return;
-  const c = sheet('kill', h, { state: 'move', mkey: 'slipBehind', move: W.D.skills.slipBehind, mt: 0.14, cast: h.cast });
+  const c = sheet('past', h, { state: 'move', mkey: 'slipBehind', move: W.D.skills.slipBehind, mt: 0.14, cast: h.cast });
   for (const q of l) {
     const t = game.atime - q.at, down = clamp((t - 0.2) / (PASS_SEEN - 0.2), 0, 1), x = q.m.x - q.face * (q.m.w / 2 + 10) - cam, y = q.m.y, cut = HERO_FRAME.oy - WAIST;
     for (const [w, col] of [[15, INK], [11, SHADE]] as const) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, w * (1 - down * 0.6), w * 0.33 * (1 - down * 0.6), 0, 0, Math.PI * 2); g.fill(); } const sunk = Math.round((cut - 4) * down * 0.6); /* back into the floor: less and less of it, from the bottom */ up(c, x, y + WAIST + sunk, q.face, 1, 1, 0, 0, Math.max(1, cut - sunk));

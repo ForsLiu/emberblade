@@ -216,6 +216,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds
   if (h.heavy && !extra && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
   if (status === 'armor') return true;
+  if (fromHero && t.kind === 'post' && t.post?.size === 'boss' && ((h.arrow && !h.heavy) || h.quick)) return true; // what holds no boss off (289, 293) holds no boss-size post off either: its wind-up is there to be broken (BACKLOG 305)
   const soft = fromHero && !mark && (!!h.trails /* 影之牙 (BACKLOG 300) */ || softHit(h, key, extra)); // a 枪手's follow-ups undo neither a stagger nor a launch (BACKLOG 242)
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;

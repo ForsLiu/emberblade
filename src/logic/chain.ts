@@ -53,7 +53,7 @@ export function chainTick(h: Hero, dt: number): void {
   for (const [cast, b] of S.books) {
     b.still += dt; if (b.still < K.beat - 1e-9 || (h.cast === cast && h.state === 'move')) continue; // (its heaviest may be still to come)
     S.books.delete(cast); S.paid.add(cast); const to = [...S.on.keys()].filter((m) => !b.struck.has(m) && !m.dead && !m.remove); if (!to.length) continue;
-    S.pulse = { from: b.from, to, at: game.atime }; sfx('chainPass'); for (const m of to) fixedHit(m, fixedDmg(b.best * passShare(K.share) /* 断链 2 件 (BACKLOG 300) */), 'transfer', KEY, 'dmg');
+    S.pulse = { from: b.from, to, at: game.atime }; sfx('chainPass'); for (const m of to) fixedHit(m, fixedDmg(b.best * passShare(K.share) /* 断链 2 件 (BACKLOG 300) */), 'transfer', KEY, 'link');
   }
   const was = [...S.on.keys()]; for (const m of was) { const left = S.on.get(m)! - dt; if (left <= 0 || m.dead || m.remove) S.on.delete(m); else S.on.set(m, left); }
   if (!S.on.size) { S.gone = { at: game.atime, pts: was.map((m) => ({ x: m.x, y: m.y - m.h * 0.5 })).sort((a, b) => a.x - b.x) }; S.books.clear(); S.paid.clear(); }

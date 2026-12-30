@@ -244,7 +244,7 @@ export type Part = BeamFx | Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx |
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */
-export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy' | 'chain' | /** 时停 settled (BACKLOG 254) */ 'settle';
+export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy' | 'chain' | 'link' | /** 时停 settled (BACKLOG 254) */ 'settle';
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */

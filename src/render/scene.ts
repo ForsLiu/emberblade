@@ -3,11 +3,11 @@ import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
 import { drawShadeSkills, drawSlip } from './shade'; import { drawRavenGear } from './ravenGear'; import { drawBogs, drawVenomGear } from './venomGear'; import { drawHunterGear, drawSmall } from './hunterGear';
-import { drawImprint, drawLeap } from './imprint'; import { gloom, drawBurialDark, drawBurialHero, drawTwin, drawTwinBand, drawTwinFx, twinRow } from './twinShade'; import { drawNest, drawNestFloor } from './nest'; import { decoyRow, drawDecoy, drawKillMarks, drawKills, drawLinks } from './shadeArts'; import { drawCoat, drawSnap } from './venomFx'; import { drawAcid, drawVenomArts } from './venomArts'; import { drawPinned, drawPrey } from './huntFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
+import { drawImprint, drawLeap } from './imprint'; import { gloom, drawBurialDark, drawBurialHero, drawTwin, drawTwinBand, drawTwinFx, twinRow } from './twinShade'; import { drawNest, drawNestFloor } from './nest'; import { decoyRow, drawDecoy, drawDecoyOver, drawKillMarks, drawKills, drawLinks } from './shadeArts'; import { drawCoat, drawSnap } from './venomFx'; import { drawAcid, drawVenomArts } from './venomArts'; import { drawPinned, drawPrey } from './huntFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives'; import { drawFires, drawHunterArts } from './hunterArts'; import { drawArrowSpots, drawTraps, drawTrapSkills, reels } from './traps'; import { blinded } from '../logic/back';
-import { hiddenIn, loses } from '../logic/smoke';
+import { hiddenIn } from '../logic/smoke';
 import { stares } from '../logic/back';
 import { drawnIn } from '../logic/arcane';
 import { pastCore } from '../logic/past';
@@ -71,6 +71,7 @@ import { beginView, crowd, forgetHead, keepBoss, keepHead, noteHead, onHead, ove
 import { flush, rect } from './batch';
 import { drawBack, drawDoors, drawDrift, drawRibbon, drawSmear, drawTurnEdge, playedBack } from './fold';
 import { drawing } from './figure';
+import { hop, puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -121,7 +122,7 @@ const STAR_WG = '#ffe9b0';
 /** The fallen blink away: not drawn in this frame. */
 const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0;
 /** Where an actor's feet are drawn. */
-const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e))];
+const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - hop(e))];
 function drawEnt(e: Actor, cam: number): void {
   const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
@@ -202,7 +203,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
+  drawEpicFloor(cam); /* 流星雨's ground flashes (BACKLOG 133), under every warning (305) */ drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = hangs(p) ? '#9b86d0' : p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
@@ -215,7 +216,6 @@ function drawFloorFx(cam: number): void {
   // 巡夜者 5 件's stomp rings (BACKLOG 131), 灰烬 5 件's ash (183)
   drawStomps(cam); drawAsh(cam, false);
   drawMageSetFloor(cam); if (knife()) drawKnifeSetFloor(cam); drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
-  drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
   for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam); else if (p.k === 'star') drawStarMark(p, cam); else if (p.k === 'pit') drawPit(p, cam); else if (p.k === 'ball') drawScorch(p, cam); else if (p.k === 'rain') drawRainFloor(p, cam);
   drawPrints(cam); // a 冰狼's (BACKLOG 250)
@@ -305,7 +305,7 @@ export function render(): void {
   for (const q of machineRows()) if (!q.joined) shadow({ x: q.x, y: q.y, z: q.z, w: q.M.kind === 'guard' ? 26 : q.M.kind === 'bee' ? 7 : 12 }, cam);
   drawSlip(cam); /* 影步 (BACKLOG 284) */ drawSpiritFloor(cam); drawDragTracks(cam); /* BACKLOG 267 */ drawUndoPrints(cam); /* BACKLOG 268 */
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
-  const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
+  const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => rowOf(a) - rowOf(b));
   drawColossus(cam); // 总装巨像 (BACKLOG 219): behind everybody
   drawRifts(cam); // 你的影子's 裂空波 (BACKLOG 183): behind everyone, the hero stays in sight
   if (game.choice) summons(cam); // while 你的影子 kneels: behind it, its hand and the light (BACKLOG 183)
@@ -321,7 +321,7 @@ export function render(): void {
   let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
   let shade = knife() ? decoyRow() : null, twin = knife() ? twinRow() : null; const paper = (y: number): void => { if (shade !== null && y >= shade) { shade = null; drawDecoy(cam); } if (twin !== null && y >= twin) { twin = null; drawTwin(cam); } }; // 影分身 (BACKLOG 294), 影缚's (297): each in its row
   for (const o of list) { machines(o.y); paper(o.y); if (o === hero) { drawArcs(cam); arc = false; drawOrbs(cam, false); drawStag(cam, false); } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) hung(o, () => drawProj(o, cam)); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === hero) { drawOrbs(cam, true); drawStag(cam, true); } covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
-  machines(Infinity); paper(Infinity); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
+  machines(Infinity); paper(Infinity); if (knife()) drawDecoyOver(cam); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
   drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
@@ -333,7 +333,7 @@ export function render(): void {
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
-  drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && (stares(e) || loses(e))) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
+  drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && puzzled(e)) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
   drawMageSets(cam); if (knife()) drawKnifeSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)

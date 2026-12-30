@@ -11,12 +11,12 @@ import type { Ailment, Flaw } from '../logic/data';
 export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57', shock: '#e6d98a', blind: '#c8b28a', numb: '#c08ae0' };
 
 /**
- * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血);
+ * `size` in logical px before the pop; `mark` 'diamond' puts a 5×5 starlight-gold diamond left of the number (百分比掉血), 'links' two links of a chain;
  * `edge` the text's outline colour (default the near-black one); `life` s before it has faded out (default 0.95);
  * `shade` a colour drawn 1 px right and down under the text (a shadow, not an outline); `dx` logical px it is moved sideways.
  */
 /** `gash`: the length in logical px of the slanted white-gold gash on the number's left (破绽's 重创). */
-export interface NumLook { col: string; size: number; mark?: 'diamond'; edge?: string; life?: number; shade?: string; dx?: number; gash?: number }
+export interface NumLook { col: string; size: number; mark?: 'diamond' | 'links'; edge?: string; life?: number; shade?: string; dx?: number; gash?: number }
 
 /** Direct damage's size; a damage-over-time tick is one size smaller, a crit one larger (docs/ART.md). */
 const DIRECT = 9, SMALL = 7;
@@ -42,6 +42,8 @@ const LOOK: Record<NumKind, NumLook> = {
   copy: { col: '#5fd0e0', size: 12, edge: '#0b0d18', life: 1.2 },
   // 连锁 (BACKLOG 252): which reaction of the cast it is, right of and above the damage
   chain: { col: '#fff6d8', size: 9, dx: 12 },
+  // 缚链 (BACKLOG 305): what came down the chain from somebody else, iron grey, two links before it
+  link: { col: '#cfd6e2', size: 8, mark: 'links' },
   // 结账 (BACKLOG 254): the whole book in one, a direct hit's edged in deep violet, larger and held (data/view.json `settle`)
   settle: { col: '#ffd23f', size: DIRECT, edge: '#3a2470' },
 };
@@ -50,7 +52,7 @@ export const numLook = (k: NumKind): NumLook => LOOK[k];
  * The numbers that step back while a 史诗's slow-down runs (docs/ART.md 史诗掉落让位): merged ones, 升级, the green ones of
  * healing and every number over an enemy (BACKLOG 161b). What the hero loses, 打断！, 格挡！ and 闪避 stay as they are.
  */
-const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain', 'settle'];
+const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison', 'chain', 'link', 'settle'];
 export const yields = (n: Pick<Num, 'kind' | 'n'>): boolean => (n.n ?? 1) >= 2 || YIELD.includes(n.kind);
 /** How fast a number floats up, logical px a second. */
 const RISE = 30;

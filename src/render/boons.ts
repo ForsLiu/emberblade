@@ -29,7 +29,7 @@ const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530'
 const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE, cannon: '#ff8a2a', clock: '#b06e30', pistol: '#c8455a', element: '#e6d98a', summon: '#3fcf6e', chrono: '#9b6bff', raven: '#b0679f', venom: '#b6e04a', hunter: '#86a35c' };
 /** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效; the 枪手's 5×5 in the same room, too fine for three (BACKLOG 227). */
 const GLYPHS: Record<string, string> = {
-  tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#/.#./#.#',
+  tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#../.#.#./..#.#/.#.#./#.#..',
   dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
   flames: '..#../.##../.###./##.##/.###.', dial: '.###./##..#/#.#.#/#..##/.###.', cog: '#.#.#/.###./##.##/.###./#.#.#', key: '##.##/#####/..#../..##./..#..', six: '..#../#...#/...../#...#/..#..', backArrow: '.#./##./.#.',
   sparks: '#...#/##.##/...../..#../.###.', rounds: '.##../.##../...../##.##/##.##', wave: '...../.#.../#.#.#/...#./.....', nest: '..#../#####/.###./..#../#...#', pair: '#...#/...../#...#/#...#/#...#', slip: '###../#.##./#..##/#...#/#####',

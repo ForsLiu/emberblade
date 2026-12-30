@@ -5,6 +5,7 @@ import { clamp } from '../logic/util';
 import { atBackOf } from '../logic/back';
 import { imprintHud, imprintNow, imprintsNow, leapt } from '../logic/shade';
 import { twinNow } from '../logic/twinShade';
+import { decoyNow } from '../logic/decoy';
 import { bigOf } from '../logic/pace';
 import { SCARF } from './heroBody';
 import { flush, rect } from './batch';
@@ -30,8 +31,8 @@ export function drawImprint(cam: number): void {
     g.globalAlpha = 1;
   }
   const V = W.D.view.backArc; for (const e of W.ents) {
-    if (Math.abs(e.x - h.x) > V.far || Math.abs(e.y - h.y) > V.row || !atBackOf(h, e)) continue; const s = Math.sign(-e.face), rx = e.w / 2 + 7, ry = Math.max(4, rx * 0.34), a0 = s > 0 ? -Math.PI / 2 : Math.PI / 2, x = e.x - cam;
-    g.globalAlpha = 0.55; arc(x, e.y + 1, rx + 1, ry + 1, a0, a0 + Math.PI, '#1a1024', 3); g.globalAlpha = 1; arc(x, e.y, rx, ry, a0, a0 + Math.PI, RAVEN); g.globalAlpha = 0.35; arc(x, e.y, rx - 3, ry - 1, a0, a0 + Math.PI, RAVEN, 1); g.globalAlpha = 1;
+    if (Math.abs(e.x - h.x) > V.far || Math.abs(e.y - h.y) > V.row || !atBackOf(h, e)) continue; const s = Math.sign(-e.face), rx = e.w / 2 + 7, ry = Math.max(4, rx * 0.34), a0 = s > 0 ? -Math.PI / 2 : Math.PI / 2, x = e.x - cam, k = Math.abs(e.x - h.x) - e.w / 2 > V.near || Math.abs(e.y - h.y) > V.nearRow ? V.dim : 1 /* out of his reach: a shade less (BACKLOG 305) */;
+    g.globalAlpha = 0.55 * k; arc(x, e.y + 1, rx + 1, ry + 1, a0, a0 + Math.PI, '#1a1024', 3); g.globalAlpha = k; arc(x, e.y, rx, ry, a0, a0 + Math.PI, RAVEN); g.globalAlpha = 0.35 * k; arc(x, e.y, rx - 3, ry - 1, a0, a0 + Math.PI, RAVEN, 1); g.globalAlpha = 1;
   }
 }
 
@@ -49,7 +50,7 @@ export function drawLeap(cam: number): void {
   if (L.at === null) { if (h.cast === L.cast && h.state === 'move') pool(h.x, h.y, clamp(h.mt / 0.06, 0, 1)); return; }
   const t = game.atime - L.at; if (t < 0 || t > SEEN) return; const J = W.D.skills.imprint.imprint!.jump, r = J.blast.r * bigOf(h), out = clamp(t / 0.13, 0, 1), fade = clamp(1 - (t - 0.1) / 0.16, 0, 1);
   pool(L.x1, L.y1, clamp(1 - t / 0.2, 0, 1)); if (t < 0.07) for (const [x, y] of [[L.x0, L.y0], [L.x1, L.y1]]) { const k = 1 - t / 0.07; g.globalAlpha = 0.9; px(x - cam - 13 * k, y - 20, 26 * k, 1, RIM); px(x - cam - 1, y - 20 - 18 * k, 2, 36 * k, RIM); g.globalAlpha = 1; } // both ends at once, a card turned over
-  if (fade > 0) { g.globalAlpha = fade; const ry = r * J.blast.yScale; arc(L.x1 - cam, L.y1, r * out, ry * out, 0, Math.PI * 2, SHADE, 3); arc(L.x1 - cam, L.y1 + 1, r * out - 3, ry * out - 1, 0, Math.PI * 2, RIM, 1); for (let i = 0; i < 6; i++) { const a = Math.PI * (1.08 + i * 0.168), q = r * out * 0.9; px(L.x1 - cam + Math.cos(a) * q - 2, L.y1 + Math.sin(a) * ry * out * 0.9 - 9 * fade, 3, 9 * fade, SHADE); } g.globalAlpha = 1; }
+  if (fade > 0) { g.globalAlpha = fade; const ry = r * J.blast.yScale; arc(L.x1 - cam, L.y1, r * out, ry * out, 0, Math.PI * 2, SHADE, 3); arc(L.x1 - cam, L.y1 + 1, r * out - 3, ry * out - 1, 0, Math.PI * 2, RAVEN, 1); /* (gold, it was a boss's warning) */ for (let i = 0; i < 6; i++) { const a = Math.PI * (1.08 + i * 0.168), q = r * out * 0.9; px(L.x1 - cam + Math.cos(a) * q - 2, L.y1 + Math.sin(a) * ry * out * 0.9 - 9 * fade, 3, 9 * fade, SHADE); } g.globalAlpha = 1; }
   const X = L.x0 - cam; if (t < TURNED) { sheet(X, L.y0, L.face, Math.max(0.05, Math.cos(t / TURNED * Math.PI / 2))); return; }
   const u = (t - TURNED) / (SEEN - TURNED); g.globalAlpha = clamp((1 - u) * 1.8, 0, 1); for (const [a, z, d] of PIECES) sheet(X, L.y0, L.face, 0.7 * Math.sin(u * 5 + a), a, z, d * u, (FLAT_HERO[0].length - z) * u * u); g.globalAlpha = 1;
 }
@@ -61,9 +62,19 @@ export function drawImprintHud(x: number, y: number): { left: number } | null {
   const c = m ? '#9aabea' : '#262b44'; r(-1, -3, 2, 2, c); r(-1.6, -1, 3.2, 2.4, c); r(-1.6, 1.4, 1.2, 1.8, c); r(0.4, 1.4, 1.2, 1.8, c); if (m) { r(-2.8, -1.2, 1.8, 0.9, SCARF[0]); r(0.9, -1, 0.7, 2.2, RIM); } if (imprintsNow().length > 1) { r(2.4, -5.6, 3.2, 3.2, '#0b0d18'); r(3, -5, 2, 2, RAVEN); } /* one more besides (断链 3 件, BACKLOG 300) */
   return { left: m ? m.left : 0 };
 }
-/** The 影印 out of the picture: a small arrow at that edge. `x0`: the room px at the picture's left, `w`: how wide it is. */
-export function drawImprintArrow(x0: number, w: number, top: number): 'left' | 'right' | null {
-  const m = save.branch === 'raven' ? twinNow() ?? imprintNow() : null; /* where a press takes him */ if (!m) return null; const x = m.x - x0; if (x > -6 && x < w + 6) return null; const d = x < 0 ? -1 : 1, X = d < 0 ? 5 : w - 5, Y = top + m.y - 3;
-  for (const [o, c] of [[1.2, '#0b0d18'], [0, RAVEN]] as const) { cx.fillStyle = c; cx.beginPath(); cx.moveTo((X + d * (3 + o)) * S, Y * S); cx.lineTo((X - d * (2.5 + o)) * S, (Y - 4 - o * 1.4) * S); cx.lineTo((X - d * (2.5 + o)) * S, (Y + 4 + o * 1.4) * S); cx.closePath(); cx.fill(); }
-  return d < 0 ? 'left' : 'right';
+/** A small arrow at the edge of the picture, its middle at (`X`, `Y`), pointing `a` (0: right). */
+function pointer(X: number, Y: number, a: number, col: string): void {
+  cx.save(); cx.translate(X * S, Y * S); cx.rotate(a); for (const [o, c] of [[1.4, '#0b0d18'], [0, col]] as const) { cx.fillStyle = c; cx.beginPath(); cx.moveTo((5 + o * 1.4) * S, 0); cx.lineTo((-3.5 - o) * S, (-5.5 - o * 1.4) * S); cx.lineTo((-1.5 - o) * S, 0); cx.lineTo((-3.5 - o) * S, (5.5 + o * 1.4) * S); cx.closePath(); cx.fill(); } cx.restore();
 }
+/** Half of a shadow on its feet, px. */
+const HALF = 20;
+/** Where it points: past the left or right end of the picture, or down, where the skill bar (`bar`, view px) lies over the spot. */
+export type Edge = 'left' | 'right' | 'under';
+function pointAt(m: { x: number; y: number } | null, x0: number, w: number, top: number, bar: { left: number; top: number } | null, col: string, lift = 0, /** how much of it (px from its feet) must be under the bar: one that stands is in sight with only its feet there */ deep = 0): Edge | null {
+  if (!m) return null; const x = m.x - x0, y = top + m.y; if (x <= -6 || x >= w + 6) { const d = x < 0 ? -1 : 1; pointer(d < 0 ? 7 : w - 7, (d > 0 && bar ? Math.min(y - 3, bar.top - 9) /* clear of the skill bar */ : y - 3) - lift, d < 0 ? Math.PI : 0, col); return d < 0 ? 'left' : 'right'; }
+  if (bar && x > bar.left && y - deep > bar.top) { pointer(Math.min(x, w - 7), bar.top - 8 - lift, Math.PI / 2, col); return 'under'; } return null;
+}
+/** The 影印 out of sight: an arrow at that edge. `x0`: the room px at the picture's left, `w`: how wide it is. */
+export const drawImprintArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(save.branch === 'raven' ? twinNow() ?? imprintNow() : null /* where a press takes him */, x0, w, top, bar, RAVEN, 0, twinNow() ? HALF : 0);
+/** The 影分身 out of sight (BACKLOG 305): the same in its own dimmed gold, a little higher. */
+export const drawDecoyArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(decoyNow(), x0, w, top, bar, RIM, 14, HALF);
