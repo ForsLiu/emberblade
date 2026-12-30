@@ -126,6 +126,13 @@ const Corridor = z.object({ after: z.array(num.positive()).min(1), mult: num.pos
 /** 终焉时刻 (BACKLOG 265, logic/still.ts): at `t` s all but the hero stands still, for `time` s; his cooldowns run `cd` × as fast; then all that was booked, × `more`, in `hit` (more than `cap`: in as many as it takes). */
 const Still = z.object({ /** the colour begins to go (the drawing, the sound) */ from: num.min(0), t: num.positive(), time: num.positive(), cd: num.min(1), more: num.min(1), cap: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.from < s.t, '终焉时刻要 from < t');
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
+/**
+ * 影缚 (BACKLOG 297, logic/twinShade.ts): the shadow stands `off` px on the other side of whom he fights (`body` px clear of the broad), there within `go` s; on the 影印 as long as that is within `stay` px along and `row` px
+ * up the room of them; looks for them `see` px about. `k`: how hard it strikes, × his own; `more`: the 影分身, what is no 普攻. 影印 every `swap` s; the skills in `cd` go on so much of their cooldown. `guard`: its stab after a 完美格挡.
+ */
+const Twin = z.object({ /** s after the press it is torn off the floor */ up: num.min(0), k: num.positive(), more: num.positive(), off: num.positive(), body: num.min(0), go: num.positive(), stay: num.positive(), row: num.positive(), see: num.positive(), /** … and as far off it stays by one */ keep: num.positive(), swap: num.positive(), cd: z.record(z.string(), num.positive().max(1)), guard: z.object(hitFields).strict() }).strict();
+/** 影葬 (BACKLOG 297): from `t` s, `waves`, and one more for each `per` 背刺, `every` s apart: `hit` in the back of everyone in the picture; the first a 重击 that holds the game `stop` s. */
+const Burial = z.object({ t: num.positive(), every: num.positive(), /** s between those over `waves` */ later: num.positive(), waves: num.int().positive(), per: num.int().positive(), stop: num.min(0), /** the last still seen so long, s */ linger: num.positive(), hit: z.object(hitFields).strict() }).strict();
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 /**
  * 星灵 (BACKLOG 264, logic/stag.ts): up in `mount` s, ridden for `time` s, off in what is left of the move. `speed`, `depth`: px/s along and up and down the room, `turn`: how soon it goes the way held; `tread`: every
@@ -242,9 +249,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

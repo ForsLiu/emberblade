@@ -17,6 +17,7 @@ import { skillSpec } from './branch';
 import { atItsBack, backStep, facePast } from './back';
 import { blast } from './blast';
 import { skillCd } from './sets';
+import { resetTwin, twinHook, twinNow, twinSnap, twinSwap } from './twinShade';
 import { resetChain } from './chain'; import { resetDecoy } from './decoy';
 import { branchTally } from './stats';
 import type { MoveSpec } from './data';
@@ -27,8 +28,8 @@ const TAKEN = -99;
 /** How far off the ends of the room the hook stops, px; where it leaves his hand, px in front and up. */
 const WALL = 4, HAND = { x: 14, z: 24 };
 /** The hook out: its point now; whom it holds, since when (of the move's clock), from where they are hauled; `gone`: when it met nobody or something that is not hauled. */
-interface Hook { cast: number; x0: number; x: number; m: Mon | null; at: number; /** the move's own length, s */ dur: number; self: boolean; from: { x: number; y: number }; gone: number | null }
-const none = (): Hook => ({ cast: -1, x0: 0, x: 0, m: null, at: 0, dur: 0, self: false, from: { x: 0, y: 0 }, gone: null });
+interface Hook { cast: number; x0: number; x: number; m: Mon | null; at: number; /** the move's own length, s */ dur: number; self: boolean; from: { x: number; y: number }; /** where a small one is hauled to, if not before him (影缚, BACKLOG 297) */ mid: number | null; gone: number | null }
+const none = (): Hook => ({ cast: -1, x0: 0, x: 0, m: null, at: 0, dur: 0, self: false, from: { x: 0, y: 0 }, mid: null, gone: null });
 let H = none();
 /** The last 影步, from where to where (the drawing). */
 let went: { x0: number; y0: number; x1: number; y1: number; cast: number } | null = null;
@@ -38,7 +39,7 @@ export interface Imprint { x: number; y: number; left: number; of: number; face:
 export interface Leap { x0: number; y0: number; x1: number; y1: number; face: number; cast: number; at: number | null }
 const I = { mark: null as Imprint | null, leap: null as Leap | null };
 /** A new run, a new room, another branch: nothing left on the floor. */
-export function resetShade(): void { H = none(); went = null; I.mark = null; I.leap = null; resetChain(); resetDecoy(); }
+export function resetShade(): void { H = none(); went = null; I.mark = null; I.leap = null; resetChain(); resetDecoy(); resetTwin(); }
 export const slipped = (h: Hero): typeof went => (went && went.cast === h.cast ? went : null);
 /** The hook under way, null: none. */
 export const hookNow = (h: Hero): Readonly<Hook> | null => (h.state === 'move' && h.move?.hook && H.cast === h.cast ? H : null);
@@ -55,7 +56,7 @@ export function slipStep(e: Hero, d: MoveSpec, t: number): void {
     if ((e.x - m.x) * m.face > near) e.face = -m.face; else { e.face = m.face; atItsBack(e, m); }
   }
   else { e.x = roomX(e.x + e.face * K.plain * big); e.hitDone.add(0); }
-  went = { x0, y0, x1: e.x, y1: e.y, cast: e.cast }; dust(x0, y0, 5); dust(e.x, e.y, 5); sfx('slip');
+  twinSnap(e, m ?? null); /* 影缚 (BACKLOG 297): it is before that one in the same moment */ went = { x0, y0, x1: e.x, y1: e.y, cast: e.cast }; dust(x0, y0, 5); dust(e.x, e.y, 5); sfx('slip');
 }
 
 /** It has met nobody to haul: the move is no longer than its own. */
@@ -71,7 +72,7 @@ export function hookStep(e: Hero, d: MoveSpec, t: number): void {
   const from = x0 === H.x0 ? e.x : x0, lo = Math.min(from, H.x), hi = Math.max(from, H.x); dbgPush(lo, hi, e.y, K.depth, 0, K.top, 0, 0.04); // (whoever stands right in him too)
   const m = W.ents.filter((q) => there(q) && strikable(q) && q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - e.y) < K.depth && q.z < K.top).sort((a, b) => Math.abs(a.x - from) - Math.abs(b.x - from))[0];
   if (m) {
-    H.x = m.x; if (!hitTarget(e, m, K, e.x, e.mkey ?? 'other', e.cast) || m.dead || m.kind === 'prop') { back(e, d, t); return; }
+    H.x = m.x; if (!hitTarget(e, m, K, e.x, e.mkey ?? 'other', e.cast) || m.dead || m.kind === 'prop' || ((H.mid = twinHook(e, m, K)), m.dead)) { back(e, d, t); return; }
     Object.assign(H, { m, at: t, self: !hauled(m), from: { x: m.x, y: m.y } }); if (H.self) { H.from = { x: e.x, y: e.y }; dust(e.x, e.y, 6); } shake(2);
     e.move = { ...d, dur: Math.max(H.dur, t + K.drag), cancel: Math.max(d.cancel, t + K.drag) }; return; // his hands are free once it is over
   }
@@ -83,7 +84,7 @@ function haul(e: Hero, K: NonNullable<MoveSpec['hook']>, t: number): void {
   if (H.self) { // never past where he was: right up to it already, he stays
     const dir = Math.sign(m.x - H.from.x) || e.face, to = m.x - dir * (m.w / 2 + K.stand); e.vx = 0; e.vy = 0;
     if ((to - H.from.x) * dir > 0) e.x = roomX(H.from.x + (to - H.from.x) * k); e.y = clamp(H.from.y + (m.y - H.from.y) * k, ROOM.top, ROOM.bot);
-  } else { m.vx = 0; m.vy = 0; m.x = roomX(H.from.x + (e.x + e.face * K.to - H.from.x) * k); m.y = H.from.y + (e.y - H.from.y) * k; }
+  } else { m.vx = 0; m.vy = 0; m.x = roomX(H.from.x + ((H.mid ?? e.x + e.face * K.to) - H.from.x) * k); m.y = H.from.y + (e.y - H.from.y) * k; }
   H.x = m.x; if (u >= 1) { H.gone = t; dust(H.self ? e.x : m.x, e.y, 5); }
 }
 
@@ -99,7 +100,7 @@ export const leapt = (): Readonly<Leap> | null => I.leap;
 export function shadeTick(h: Hero, dt: number): void { if (I.mark && ((I.mark.left -= dt) <= 0 || h.dead)) I.mark = null; }
 /** Pressed: with one on the floor the move is the jump back to it, else null, the skill's own, which leaves one. Asked just before that move starts. */
 export function imprintJump(h: Hero, d: MoveSpec): MoveSpec | null {
-  const K = d.imprint, m = I.mark; if (!K || !m) return null;
+  const K = d.imprint, m = twinNow() /* 影缚 (BACKLOG 297): to where his shadow stands */ ?? I.mark; if (!K || !m) return null;
   I.leap = { x0: h.x, y0: h.y, x1: m.x, y1: m.y, face: h.face, cast: h.cast + 1, at: null }; return { ...d, dur: K.jump.dur, cancel: K.jump.cancel, inv: K.jump.inv };
 }
 function leave(x: number, y: number, face: number, of: number): void { I.mark = { x, y, left: of, of, face, born: game.atime }; }
@@ -107,7 +108,7 @@ function leave(x: number, y: number, face: number, of: number): void { I.mark = 
 export function imprintStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.imprint, L = leaping(e); if (!K || t < (L ? K.jump.t : K.t) || e.hitDone.has(TAKEN)) return; e.hitDone.add(TAKEN); e.vx = 0; e.vy = 0;
   if (!L) { leave(e.x, e.y, e.face, K.time); dust(e.x, e.y, 3); sfx('imprint'); return; }
-  Object.assign(L, { x0: e.x, y0: e.y, face: e.face, at: game.atime }); leave(e.x, e.y, e.face, K.time); e.x = L.x1; e.y = L.y1; branchTally.jumps++;
-  backStep(e); facePast(e); // whom he has gone past stares before the blast could turn it round
-  const k = e.mkey ?? 'other'; e.cds[k] = skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast });
+  const T = twinNow(); Object.assign(L, { ...(T ? { x1: T.x, y1: T.y } : {}), x0: e.x, y0: e.y, face: e.face, at: game.atime }); leave(e.x, e.y, e.face, K.time); e.x = L.x1; e.y = L.y1; branchTally.jumps++;
+  backStep(e); facePast(e); twinSnap(e, T?.foe); // whom he has gone past stares before the blast could turn it round; and his shadow is where he was (BACKLOG 297)
+  const k = e.mkey ?? 'other'; e.cds[k] = twinSwap(k) ?? skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast });
 }

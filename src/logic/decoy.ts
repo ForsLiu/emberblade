@@ -5,14 +5,16 @@ import { game, save, sfx, W } from './state';
 import { inert } from './consts';
 import { tierOf } from './afflict';
 import { behind } from './back';
-import { hitTarget } from './combat';
+import { boxHit, hitTarget } from './combat';
+import { mergedFrom } from './numMerge';
+import { twinSpec } from './twinShade';
 import { dbgPush, dust, shake } from './fx';
 import { bigOf } from './pace';
 import { strikable } from './props';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
 import { inEllipse } from './zones';
-import type { Box, MoveSpec } from './data';
+import type { Box, HitSpec, MoveSpec } from './data';
 import type { Attacker, Facing, Hero, Mon } from './types';
 
 const KEY = 'decoy';
@@ -69,6 +71,12 @@ export function decoyFollows(e: Hero, d: MoveSpec, t: number): void {
     hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * D.k, light: true, still: true, stop: 0, shade: true }, s.x, KEY, e.cast);
   });
 }
+/** 影缚 (BACKLOG 297): it strikes with the rest of his moves as well, `k` × as hard, from where it stands, at whoever is nearest. */
+export function decoyAlso(e: Hero, b: HitSpec & { box: Box }, k: number, /** him alone (锁链钩) */ one: Mon | null = null): void {
+  const s = S.d; if (!s || !e.mkey || !e.move || ATK.has(e.mkey)) return; const near = W.ents.filter((q) => there(q) && strikable(q)).sort((a, c) => Math.abs(a.x - s.x) - Math.abs(c.x - s.x))[0];
+  if (s.act?.cast !== e.cast) { s.act = { key: e.mkey, move: e.move, cast: e.cast, at: game.atime }; s.done.clear(); } if (near && Math.abs(near.x - s.x) > 1) s.face = Math.sign(near.x - s.x);
+  mergedFrom(KEY, () => { for (const m of [...W.ents]) if ((!one || m === one) && there(m) && strikable(m) && boxHit(s, b.box, m)) hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * k, light: true, still: true, stop: 0, shade: true }, s.x, KEY, e.cast); });
+}
 /** What the HUD tells of it: null: none stands. */
 export const decoyHud = (): { left: number; of: number } | null => (save.cls === 'assassin' && S.d ? { left: S.d.left, of: spec().time } : null);
 
@@ -78,7 +86,7 @@ const K = { last: null as { at: number; cast: number; on: Stab[] } | null };
 /** Whom 影杀 would strike now from where `h` stands: all with their backs to him, else the nearest. */
 export function killFoes(h: Hero, S0: NonNullable<MoveSpec['kill']>, big: number): Stab[] {
   const z = { x: h.x, y: h.y, rx: S0.r * big, ry: S0.r * big * S0.yScale }, all = W.ents.filter((m) => there(m) && strikable(m) && inEllipse(z, m.x, m.y)), as = (m: Mon, back: boolean): Stab => ({ m, x: m.x, y: m.y, face: m.face, back });
-  const on = all.filter((m) => behind(m, h)); if (on.length) return on.map((m) => as(m, true));
+  const on = all.filter((m) => !!twinSpec() /* 影缚 (BACKLOG 297): whichever way they face */ || behind(m, h)); if (on.length) return on.map((m) => as(m, true));
   const near = all.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return near ? [as(near, false)] : [];
 }
 /** The feet lit while his fist is still closing (the drawing): who it will be, as they stand now. */

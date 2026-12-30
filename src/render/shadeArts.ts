@@ -23,7 +23,7 @@ const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
 interface Sheet { x: CanvasRenderingContext2D; img: ImageData; key: string; of: object }
 const page = (): Sheet => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d')!; return { x, img: x.createImageData(FW, FH), key: '', of: {} }; };
 /** Both made before the first fight: none in the middle of one (BACKLOG 188). */
-const sheets: Record<'decoy' | 'kill', Sheet> = { decoy: page(), kill: page() };
+const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page() };
 /** Torn out of it: the far shoulder with the arm under it, its edge ragged; an empty star at the mark. Px from the feet. */
 const torn = (u: number, v: number): boolean => (u >= -11 && u <= -4 - ((v * 7) & 1) && v >= -29 && v <= -20 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 1);
 /** Red enough to be the scarf's. */
@@ -35,13 +35,13 @@ export function shadowOf(data: Uint32Array, out: Uint32Array): void {
   for (let y = 0, i = 0; y < FH; y++) for (let x = 0; x < FW; x++, i++) out[i] = !has(x, y) ? 0 : scarf(data[i]) ? C : !at(x, y) ? E : !(at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1)) ? R : B;
 }
 /** That of the hero doing `as`, standing the way +x. */
-function sheet(id: 'decoy' | 'kill', h: Hero, as: Partial<Hero>): HTMLCanvasElement {
-  const s = sheets[id], key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)}`; if (s.key === key) return s.x.canvas; s.key = key;
+export function sheet(id: keyof typeof sheets, h: Hero, as: Partial<Hero>): HTMLCanvasElement {
+  const s = sheets[id], key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)} ${as.anim ?? 0} ${(as.vz ?? 0) > 0}`; if (s.key === key) return s.x.canvas; s.key = key;
   const b: Hero = { ...h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, flash: 0, inv: 0, anim: 0, st: 0, move: null, mkey: null, mt: 0, ...as }; s.x.clearRect(0, 0, FW, FH); drawTo(s.x, () => drawHero(b, OX, OY, undefined, undefined, true));
   const p = pictureOf(b); s.x.clearRect(0, 0, FW, FH); if (p) { shadowOf(p.data, new Uint32Array(s.img.data.buffer)); s.x.putImageData(s.img, 0, 0); } return s.x.canvas;
 }
 /** Up at (`x`, `y`) on the screen, `wide` of its breadth, `tall` of its height, bent `lean` px at the head. */
-function up(c: HTMLCanvasElement, x: number, y: number, face: number, wide: number, tall: number, lean = 0, z0 = 0, z1 = FH): void {
+export function up(c: HTMLCanvasElement, x: number, y: number, face: number, wide: number, tall: number, lean = 0, z0 = 0, z1 = FH): void {
   if (wide <= 0.02 || tall <= 0.02) return; const sm = g.imageSmoothingEnabled; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, -lean / 40, 1, 0, 0); g.scale(face * wide, tall); g.drawImage(c, 0, z0, FW, z1 - z0, -OX, z0 - OY, FW, z1 - z0); g.restore(); g.imageSmoothingEnabled = sm;
 }
 
@@ -72,16 +72,24 @@ export function drawKillMarks(cam: number): void {
 /** Over everybody: the shadows, each at the back of its own, the blade through to the front; the first of them as the fist closes. */
 export function drawKills(cam: number): void {
   const h = W.hero; if (!h) return; const M = killMarks(h), L = killed(), t = L ? game.atime - L.at : 9, rise = M ? clamp((M.u - 0.55) / 0.45, 0, 1) : 1, on = M ? (rise > 0 ? M.on : []) : L && t >= 0 && t < STAY + SINK ? L.on : []; if (!on.length) return;
-  const S0 = W.D.skills.slipBehind, c = sheet('kill', h, { state: 'move', mkey: 'slipBehind', move: S0, mt: M ? 0.11 : 0.14, cast: h.cast }), down = M ? 0 : clamp((t - STAY) / SINK, 0, 1);
+  stabs(on, h, M ? rise : null, t, cam);
+}
+/** Those of 影缚 and 影葬 (BACKLOG 297), `t` s after they struck. */
+export function drawStabs(l: Stab[], h: Hero, t: number, cam: number): void { if (l.length && t >= 0 && t < STAY + SINK) stabs(l, h, null, t, cam); }
+/** `rise`: how far up they are before it lands; null: it has, `t` s ago. */
+function stabs(on: Stab[], h: Hero, rise: number | null, t: number, cam: number): void {
+  const S0 = W.D.skills.slipBehind, c = sheet('kill', h, { state: 'move', mkey: 'slipBehind', move: S0, mt: rise !== null ? 0.11 : 0.14, cast: h.cast }), down = rise !== null ? 0 : clamp((t - STAY) / SINK, 0, 1);
   for (const q of nearest(on, h)) {
-    const f = q.back ? q.face : Math.sign(q.m.x - h.x) || 1, x = q.m.x - f * (q.m.w / 2 + 11) - cam, y = q.m.y; up(c, x, y, f, M ? 0.3 + 0.7 * rise : 1, M ? rise : 1 - down);
-    if (!M && t < OUT) { const z = Math.min(q.m.h * 0.6, 34), a = clamp(1 - t / OUT, 0, 1), n = Math.round(12 + 12 * a), X = q.m.x - cam + f * q.m.w * 0.3, l = (dx: number, w: number, hh: number, col: string): void => px(f > 0 ? X + dx : X - dx - w, y - z - hh / 2, w, hh, col); g.globalAlpha = 0.4 + 0.6 * a; l(-4, n + 4, 4, GOLD); l(-2, n + 6, 2, STAR); l(n + 2, 4, 1, STAR); g.globalAlpha = 1; }
+    const f = q.back ? q.face : Math.sign(q.m.x - h.x) || 1, x = q.m.x - f * (q.m.w / 2 + 11) - cam, y = q.m.y; up(c, x, y, f, rise !== null ? 0.3 + 0.7 * rise : 1, rise !== null ? rise : 1 - down);
+    if (rise === null && t < OUT) { const z = Math.min(q.m.h * 0.6, 34), a = clamp(1 - t / OUT, 0, 1), n = Math.round(12 + 12 * a), X = q.m.x - cam + f * q.m.w * 0.3, l = (dx: number, w: number, hh: number, col: string): void => px(f > 0 ? X + dx : X - dx - w, y - z - hh / 2, w, hh, col); g.globalAlpha = 0.4 + 0.6 * a; l(-4, n + 4, 4, GOLD); l(-2, n + 6, 2, STAR); l(n + 2, 4, 1, STAR); g.globalAlpha = 1; }
   }
 }
 
+/** How far up him a hook has whoever it has, px. */
+export const HEAD_LINK = 22;
 const mid = (m: Mon): { x: number; y: number } => ({ x: m.x, y: m.y - m.z - m.h * 0.48 });
 /** Links from one point to another, hanging `sag` px; `lit`: how bright at that share of the way. */
-function links(a: { x: number; y: number }, b: { x: number; y: number }, sag: number, cam: number, lit?: (u: number) => boolean): void {
+export function links(a: { x: number; y: number }, b: { x: number; y: number }, sag: number, cam: number, lit?: (u: number) => boolean): void {
   const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)); for (let i = 0; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u - cam, y = a.y + (b.y - a.y) * u + sag * 4 * u * (1 - u), on = lit?.(u); px(x - 2, y - 1, 4, 3, '#0b0d18'); if (i % 2) px(x - 1, y - 1, 3, 2, on ? STAR : IRON[0]); else px(x - 2, y, 4, 1, on ? GOLD : IRON[1]); }
 }
 /** How long a blow takes along the chain, s. */

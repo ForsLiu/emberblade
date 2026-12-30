@@ -6,6 +6,7 @@ import type { Hero } from '../logic/types';
 import { diveOver } from '../logic/knives';
 import { hookNow, leaping } from '../logic/shade';
 import { setFxOf } from '../logic/setMoves';
+import { skillSpec } from '../logic/branch';
 import { card, pose, type Card } from './swordCards';
 import type { Run } from './swordArts';
 
@@ -46,6 +47,9 @@ export const KNIFE_CARDS: Record<string, Card> = {
   decoy: lit([], card('0.07 握9,-15 竖1.3 倾6 沉6 扭0.2 腿3/-8 左竖2.7 左握-6,-15', '0.16! 握-9,-22 竖2.5 倾-7 沉2 扭-0.4 腿17/-4 提12/0 左竖2.7 左握9,-27', '0.24 握-8,-20 竖2.4 倾-5 沉4 扭-0.5 腿8/-10 左竖2.6 左握8,-23', '0.36 握10,-19 竖0.9 倾-3 沉3 扭0 腿5/-8 左竖2.5 左握-7,-18')),
   // 影杀: the blades put away; a fist, and he does not move at all; let go; then one is out again and wiped
   shadowKill: lit([], card('0.08 握-6,-15 竖2.8 空 倾1 沉2 扭-0.2 腿4/-5 左竖2.8 左握-8,-15 左空', '0.17 握12,-27 竖-0.4 空 倾0 沉1 扭0.2 腿5/-5 左竖2.8 左握-8,-15 左空', '0.24! 握14,-30 竖-0.4 空 倾-2 沉1 扭0.3 腿5/-5 左竖2.8 左握-8,-15 左空', '0.44 握14,-30 竖-0.4 空 倾-2 沉1 扭0.3 腿5/-5 左竖2.8 左握-8,-15 左空', '0.54 握14,-22 竖0.2 空 倾0 沉1 扭0.2 腿5/-5 左竖2.8 左握-8,-15 左空', '0.66 握12,-22 竖0.2 倾1 沉1 扭0.1 腿5/-5 左竖2.6 左握7,-21 左空')),
+  // 影缚: his head down, its head comes up; torn off his feet with one hand; and there they stand, back to back. 影葬: the lamp at his belt up to his mouth, blown out; not a move; then it is lit again
+  twinShade: lit([], card('0.12 握9,-17 竖1.6 倾5 沉5 扭0.2 腿4/-6 左竖2.7 左握-7,-16', '0.24 握11,-4 竖1.5 空 倾13 沉11 扭0.4 腿8/-8 左竖2.7 左握-8,-13', '0.32! 握-10,-33 竖-2.4 空 倾-8 沉2 扭-0.7 腿12/-9 左竖2.7 左握-9,-17', '0.40 握-11,-34 竖-2.5 空 倾-8 沉3 扭-0.8 腿12/-9 左竖2.7 左握-9,-17', '0.52 握12,-20 竖0.4 倾-1 沉4 扭0.2 腿10/-8 左竖2.6 左握-9,-17')),
+  twinShadeOut: lit([], card('0.10 握6,-14 竖1.5 空 倾3 沉3 扭-0.2 腿5/-6 左竖2.8 左握-8,-15 左空', '0.20 握9,-29 竖1.4 空 倾-2 沉2 扭0 腿5/-6 左竖2.8 左握-8,-15 左空', '0.26 握10,-28 竖1.4 空 倾6 沉3 扭0.2 腿6/-6 左竖2.8 左握-8,-15 左空', '0.40! 握13,-29 竖-0.4 空 倾-1 沉1 扭0.3 腿5/-5 左竖2.8 左握-8,-15 左空', '1.85 握13,-29 竖-0.4 空 倾-1 沉1 扭0.3 腿5/-5 左竖2.8 左握-8,-15 左空', '2.00 握6,-14 竖1.2 空 倾2 沉2 扭0 腿5/-5 左竖2.8 左握-8,-15 左空', '2.14 握10,-19 竖1.2 倾0 沉1 扭0.2 腿4/-4 左竖2.2 左握-8,-18')),
   // 锁链钩: two rounds at his side, off; then hand over hand, or off his own feet
   hookChain: lit([], card('0.03 握9,-29 竖-0.8 空 倾-2 沉3 扭-0.6 腿5/-6 左竖2.6 左握-6,-19', '0.06 握6,-23 竖0.8 空 倾-3 沉4 扭-0.8 腿5/-7 左竖2.6 左握-6,-19', '0.09 握11,-28 竖-0.8 空 倾-4 沉4 扭-1 腿5/-7 左竖2.6 左握-6,-19', '0.12! 握17,-25 竖0 空 倾9 沉3 扭1 腿13/-9 左竖2.8 左握-9,-20', '0.36 握16,-24 竖0 空 倾7 沉3 扭0.8 腿12/-9 左竖2.8 左握-9,-20')),
   // (these two by the time since it caught: hookClock)
@@ -101,7 +105,7 @@ export function rend(_d: MoveSpec, Ts: number[]): Run {
 }
 /** The card of what he is doing now where that is not told by the move's name: a 飞刀 or the 匕首, over somebody in a 坠刺, how the hook has met. */
 export function knifeCard(h: Hero, k: string): string {
-  const fx = setFxOf(h.move)?.kind; if (fx === 'call' || fx === 'finish') return fx; const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
+  const un = skillSpec(k)?.unleash; if (un && h.move?.name === un.name) return `${k}Out`; /* 影葬 (BACKLOG 297) */ const fx = setFxOf(h.move)?.kind; if (fx === 'call' || fx === 'finish') return fx; const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
   if (k === 'air' && diveOver(h) !== null) return 'over'; if (k === 'imprint' && leaping(h)) return 'imprintJump'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k === 'blastTrap' ? 'beartrap' /* the same hands (BACKLOG 296) */ : k;
 }
 /** The hauling itself on its two cards, s, however long the data makes it. */

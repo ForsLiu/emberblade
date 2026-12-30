@@ -12,6 +12,9 @@ import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
 import { behind, blinded, stares } from './back';
 import { imprintNow } from './shade';
+import { burialWaves, twinNow } from './twinShade';
+import { awakeNow } from './awake';
+import { openPick } from './gunBot';
 import { tied } from './chain'; import { decoyNow, killFoes } from './decoy';
 import { rangeK } from './pace';
 import { branchData } from './branch';
@@ -45,7 +48,7 @@ const slipTo = (h: Hero): boolean => { const m = foes().filter((e) => (e.x - h.x
 /** 影舞者 (BACKLOG 287): leaves an 影印 in front of whom he fights and goes round by 影步, however near; whenever that one looks at him and the 影印 is at its back, back to it. */
 function shadeWay(h: Hero): SkillKey | null {
   const B = branchData()?.bot?.imprint; if (!B) return null; const t = foes().filter((e) => Math.abs(e.x - h.x) <= B.near && Math.abs(e.y - h.y) <= B.row).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!t || behind(t, h) || stares(t)) return null;
-  const m = imprintNow(), d = m ? Math.abs(m.x - t.x) : 0, slip = (t.x - h.x) * h.face > 0;
+  const m = twinNow() /* 影缚 (BACKLOG 297): they change places */ ?? imprintNow(), d = m ? Math.abs(m.x - t.x) : 0, slip = (t.x - h.x) * h.face > 0;
   if (ready(h, 'imprint') && (m ? behind(t, m) && d <= B.far && d > t.w / 2 : slip && (ready(h, 'slipBehind') || h.backCd <= 0))) return 'imprint';
   return slip && ready(h, 'slipBehind') ? 'slipBehind' : null;
 }
@@ -59,7 +62,9 @@ function shadeArts(h: Hero): SkillKey | null {
   return null;
 }
 /** An 影舞者 goes to its back from wherever he can. */
-const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind' || k === 'linkChain' || k === 'decoy' || k === 'shadowKill');
+const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind' || k === 'linkChain' || k === 'decoy' || k === 'shadowKill' || k === 'twinShade');
+/** 影葬 (BACKLOG 297): once so many waves are due, or under `left` s of the state are left, somebody near. */
+function buries(h: Hero): boolean { const a = awakeNow(), s = W.D.skills.twinShade, B = s.bot!; return !!twinNow() && !!a && !a.released && inBar('twinShade') && (burialWaves(s.unleash!.burial!) >= B.waves || a.left < B.left) && foes().some((e) => Math.abs(e.x - h.x) <= B.near); }
 /** Which of the five 异常 each of a 毒牙's skills puts on; his blades poison by themselves. */
 const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'numb', rend: 'bleed' };
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
@@ -114,7 +119,7 @@ export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
   const O = rollsOf('smoke'); if (O && ready(h, 'smoke') && foes().some((e) => { const d = (e.x - h.x) * h.face; return d >= -O.bot.near && d <= O.step * (O.n - 1) + O.bot.near && Math.abs(e.y - h.y) <= O.bot.line; })) return 'smoke'; // 黄铜 5 件 (BACKLOG 291): three blows now
-  const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate'; const art = venomArts(h); if (art) return art;
+  if (openPick(h, 'twinShade') || buries(h)) return 'twinShade'; const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate'; const art = venomArts(h); if (art) return art;
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
   if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob' || (!!branchData()?.bot?.imprint && stares(e) && behind(e, h)))) return 'jabs'; // full of 飞刀: all out at the last
   if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }

@@ -30,7 +30,8 @@
     "pistol": "twinChamber,ammo:glue,deadeye:1,gunDance,ammo:fire,twinRun,scatter,atk,atk,atk,fanfire,ammo:glue,deadeye:1,hover,kick,ammo:fire,gunDance,spinKick,grenade,atk,atk,atk,ammo:glue,deadeye:1,ammo:burst,twinRun,twinChamber",
     "element": "cycle,fireball,strike,icicle,atk,atk,atk,fireRain,strike,iceWall,gust,fireball,stormCloud,starcall,atk,atk,atk,icicle,strike,fireball,strike,ray,cycle",
     "summon": "resonate,thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,salamander,atk,atk,atk,trade,starcall,resonate,atk,atk,atk,trade,ray,trade",
-    "chrono": "corridor,drift,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,slit,corridor,gravity,gust,ray,atk,atk,atk,slit,turnBack,halt,starcall,atk,atk,atk,halt"
+    "chrono": "corridor,drift,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,slit,corridor,gravity,gust,ray,atk,atk,atk,slit,turnBack,halt,starcall,atk,atk,atk,halt",
+    "raven": "twinShade,imprint,atk,atk,atk,shadowKill,slipBehind,atk,atk,atk,knifeFan,sweep,atk,atk,atk,imprint,jabs,decoy,shadowKill,atk,atk,atk,slipBehind,linkChain,hookChain,atk,atk,atk,smoke,twinShade"
   },
   "seqAwakeLv": 40,
   "seqDraw": {

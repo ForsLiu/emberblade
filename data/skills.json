@@ -694,6 +694,15 @@
     "kill": {"t": 0.24, "r": 200, "yScale": 0.35, "top": 90, "mult": 5, "one": 2.5, "knock": 30, "stun": 0.6, "stop": 0.1},
     "bot": {"crowd": 2}
   },
+  "twinShade": {
+    "name": "影缚", "desc": "你的影子撕下来，站到敌人的另一边。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "twin": {
+      "up": 0.24, "k": 0.4, "more": 0.25, "off": 34, "body": 16, "go": 0.2, "stay": 110, "row": 40, "see": 260, "keep": 320, "swap": 0.4, "cd": {"slipBehind": 0.5, "shadowKill": 0.4}, "guard": {"mult": 3, "knock": 10, "stun": 0.4, "stop": 0.06}}},
+    "unleash": {"name": "影葬", "abbr": "影葬", "dur": 2.2, "armor": [0, 2.2], "inv": [0, 0.2], "burial": {
+      "t": 0.4, "every": 0.25, "later": 0.15, "waves": 3, "per": 12, "stop": 0.1, "linger": 0.4, "hit": {"mult": 5, "knock": 10, "stun": 0.4, "stop": 0.02, "flash": 0.04}}},
+    "bot": {"near": 200, "crowd": 3, "waves": 8, "left": 6}
+  },
   "detonate": {
     "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,

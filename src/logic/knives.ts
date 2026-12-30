@@ -19,6 +19,7 @@ import { resetKnifeSets } from './knifeSets';
 import { isPillar } from './setForms';
 import { resetShade } from './shade';
 import { resetTraps } from './traps';
+import { twinBlow, twinSticks, twinThrow } from './twinShade';
 import { resetHunterArts } from './hunterArts';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
 import { COAT, coat, resetVenom, seepEvery } from './venom';
@@ -91,7 +92,7 @@ export function knivesOut(e: Hero, d: MoveSpec, t: number): void {
   d.knives?.forEach((s, i) => {
     const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; e.hitDone.add(id); if (left() <= 0) return;
     const out: Out = { left: pouch().back, on: null, own: true, ...(s.arrow ? { arrow: true as const } : {}) }, x = e.x + e.face * HAND.x; S.out.push(out); branchTally.thrown++;
-    W.projs.push({ isProj: true, k: 'knife', x, y: e.y, z: e.z + HAND.z + (s.up ?? 0), face: e.face, from: e.x, thrown: e.x, to: e.x + e.face * s.range * bigOf(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, out }); sfx(!s.arrow ? 'knife' : s.light ? 'bow' : 'bowBig');
+    W.projs.push({ isProj: true, k: 'knife', x, y: e.y, z: e.z + HAND.z + (s.up ?? 0), face: e.face, from: e.x, thrown: e.x, to: e.x + e.face * s.range * bigOf(e), t: 0, h: s, src: e.mkey ?? 'other', cast: e.cast, out }); twinThrow(e, s, HAND); sfx(!s.arrow ? 'knife' : s.light ? 'bow' : 'bowBig');
   });
   brandStep(e, d, t, HAND, bigOf(e));
 }
@@ -106,12 +107,12 @@ export function updateKnife(p: KnifeProj, dt: number): void {
   }
   if (hit) {
     // on their feet they are not staggered (BACKLOG 258's `light`); in the air it keeps them up
-    p.dead = true; const m = hit; if (!hitTarget(W.hero!, m, m.z > 0 ? { ...s, light: undefined } : s, p.x - p.face * 40, p.src, p.cast)) return;
+    p.dead = true; const m = hit; if (p.shade) { twinSticks(p, m); burst(p.x, p.y, p.z, 3, IRON, 60, 0.18, 2); return; } if (!hitTarget(W.hero!, m, m.z > 0 ? { ...s, light: undefined } : s, p.x - p.face * 40, p.src, p.cast)) return;
     burst(p.x, p.y, p.z, 3, STAR, 60, 0.18, 2); sfx('stick'); S.landed.set(m, landedOn(m) + 1);
     if (p.src === 'brand') mark(m); else if (!m.dead && !inert(m.kind) && S.out.includes(p.out)) p.out.on = m;
     return;
   }
-  if (strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - p.y) < s.depth && q.z <= s.top && Math.abs(q.x - p.thrown) - q.w / 2 <= ENDINGS.choice.near, { heavy: s.heavy, cast: p.cast, key: p.src })) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 80, 0.3, 2); return; }
+  if (!p.shade && strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - p.y) < s.depth && q.z <= s.top && Math.abs(q.x - p.thrown) - q.w / 2 <= ENDINGS.choice.near, { heavy: s.heavy, cast: p.cast, key: p.src })) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 80, 0.3, 2); return; }
   if ((p.x - p.to) * p.face >= 0 || p.x < 4 || p.x > ROOM.w - 4) { p.dead = true; burst(p.x, p.y, p.z, 2, IRON, 30, 0.2, 1); }
 }
 
@@ -151,7 +152,7 @@ export function diveStep(e: Hero, d: MoveSpec, t: number): void {
   }
   if (e.z <= 0 || t < H.t) return; e.vx = e.face * V.speed; e.vz = -V.fall; if (e.hitDone.has(0)) return; // (till then he goes on as he jumped, his knees drawn up)
   const on = W.ents.filter((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, H.box, m)); if (!meleeHits(e, H, false)) return;
-  e.hitDone.add(0); sfx('stab'); const m = on.filter((q) => !inert(q.kind)).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!m) return;
+  twinBlow(e, H); /* 影缚 (BACKLOG 297) */ e.hitDone.add(0); sfx('stab'); const m = on.filter((q) => !inert(q.kind)).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!m) return;
   Object.assign(D, { cast: e.cast, at: t, x0: e.x, z0: e.z, x1: roomX(m.x + e.face * (m.w / 2 + V.past)), top: Math.max(e.z, m.z + m.h * 0.6) + V.hop, m }); e.move = { ...d, dur: t + V.over, cancel: t + V.over };
 }
 
