@@ -73,7 +73,7 @@ import { byPast } from './past';
 import { enter, halted } from './ledger';
 import { corridorGuard } from './corridor';
 import { skillSpec } from './branch';
-import { twinBack, twinGuard } from './twinShade';
+import { twinBack, twinGuard } from './twinShade'; import { fangNotes } from './ravenGear';
 import { chaseArrow, chaseGuard } from './chase';
 import { handOn, nestCoat, nestGuard, nestHit } from './nest';
 import { roomX } from './physics';
@@ -152,7 +152,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
   if (fromHero && !extra && !post && h.fix === undefined && t.kind !== 'hero') chainNote(t, dmg, cast ?? hero?.cast ?? 0); // 缚链 (BACKLOG 294)
-  if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); }
+  if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); fangNotes(t as Mon); /* 影之牙 (BACKLOG 300) */ }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;

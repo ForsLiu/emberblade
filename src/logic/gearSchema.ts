@@ -138,7 +138,13 @@ export const Plant = z.object({ n: z.number().int().min(2), time: pos, gap: num.
   hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), coat: z.number().int().min(1).optional() }).strict() }).strict();
 export const Round = z.object({ off: pos, yScale: pos.max(1), see: num.min(0), after: num.min(0) }).strict();
 export const Rolls = z.object({ n: z.number().int().min(2), step: pos, every: pos, mult: pos, bot: z.object({ near: pos, line: pos }).strict() }).strict();
-const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional() };
+/**
+ * 影舞者's (BACKLOG 300, logic/ravenGear.ts): `stab` (鸦羽 3 件: 背刺's own `up` instead), `row` (5 件: 锁链钩 takes a whole row; the small ones it hauls stand `gap` px behind one another before him, the
+ * `most` nearest of them, any others with the last, and stare `stare` s, their backs to him); `pass` (断链 2 件: 缚链's own `share` instead), `marks` (3 件: so many 影印 at once).
+ */
+export const HookRow = z.object({ stare: pos, gap: num.min(0), most: z.number().int().min(1) }).strict();
+const RavenBonus = { stab: pos.optional(), row: HookRow.optional(), pass: pos.max(1).optional(), marks: z.number().int().min(1).optional() };
+const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus };
 const Bonus = z.looseObject({ ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
@@ -206,6 +212,10 @@ export const GuideLamp = EpicData.extend({ every: z.number().int().min(1), low: 
 export const Hourglass = EpicData.extend({ skills: z.array(z.string()).min(1), cd: pos.max(1), within: pos });
 /** 回音 (BACKLOG 268): a 大飞弹 leaves a 旧我 too; those of a skill a full 水晶 paid for strike × `mult`. */
 export const Seashell = EpicData.extend({ mult: pos });
+/** 影之牙 (BACKLOG 300): `after` s after a 背刺 his shadow stabs once more, the same enemy every `gap` s at most. */
+export const ShadowFang = EpicData.extend({ after: num.min(0), gap: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+/** 无灯巷 (BACKLOG 300): one of `skills` that fells somebody is back at once and leaves an 影印 there. */
+export const DarkAlley = EpicData.extend({ skills: z.array(z.string()).min(1) });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -260,6 +270,9 @@ export type GuideLamp = z.infer<typeof GuideLamp>;
 export type Split = z.infer<typeof Split>;
 export type Hourglass = z.infer<typeof Hourglass>;
 export type Seashell = z.infer<typeof Seashell>;
+export type HookRow = z.infer<typeof HookRow>;
+export type ShadowFang = z.infer<typeof ShadowFang>;
+export type DarkAlley = z.infer<typeof DarkAlley>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

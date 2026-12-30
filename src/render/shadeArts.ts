@@ -13,6 +13,7 @@ import { arc } from './imprint';
 import { pixel } from './pix';
 import { RAVEN, RIM } from './ravenOutfit';
 import { cx, S } from './screen';
+import { chainThick } from '../logic/ravenGear';
 
 const BODY = '#2c3660', EDGE = '#141a34', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** How many shadows are drawn at once, the nearest; what they do is done all the same. */
@@ -89,8 +90,8 @@ function stabs(on: Stab[], h: Hero, rise: number | null, t: number, cam: number)
 export const HEAD_LINK = 22;
 const mid = (m: Mon): { x: number; y: number } => ({ x: m.x, y: m.y - m.z - m.h * 0.48 });
 /** Links from one point to another, hanging `sag` px; `lit`: how bright at that share of the way. */
-export function links(a: { x: number; y: number }, b: { x: number; y: number }, sag: number, cam: number, lit?: (u: number) => boolean): void {
-  const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)); for (let i = 0; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u - cam, y = a.y + (b.y - a.y) * u + sag * 4 * u * (1 - u), on = lit?.(u); px(x - 2, y - 1, 4, 3, '#0b0d18'); if (i % 2) px(x - 1, y - 1, 3, 2, on ? STAR : IRON[0]); else px(x - 2, y, 4, 1, on ? GOLD : IRON[1]); }
+export function links(a: { x: number; y: number }, b: { x: number; y: number }, sag: number, cam: number, lit?: (u: number) => boolean, /** 断链 2 件 (BACKLOG 300): a size up */ thick = false): void {
+  const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)); for (let i = 0; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u - cam, y = a.y + (b.y - a.y) * u + sag * 4 * u * (1 - u), on = lit?.(u); if (thick) { px(x - 3, y - 2, 6, 5, on ? RAVEN : '#0b0d18'); if (i % 2) px(x - 2, y - 1, 4, 3, on ? STAR : IRON[0]); else px(x - 2, y, 4, 2, on ? STAR : IRON[1]); continue; } px(x - 2, y - 1, 4, 3, '#0b0d18'); if (i % 2) px(x - 1, y - 1, 3, 2, on ? STAR : IRON[0]); else px(x - 2, y, 4, 1, on ? GOLD : IRON[1]); }
 }
 /** How long a blow takes along the chain, s. */
 const PASS = 0.2;
@@ -104,7 +105,7 @@ export function drawLinks(cam: number): void {
     g.globalAlpha = dim; C.on.forEach((m, i) => {
       const a = mid(m), next = C.on[i + 1], w = Math.min(m.w, 40); for (let x = -w / 2; x < w / 2; x += 4) { px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 3, '#0b0d18'); px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 2, IRON[Math.abs(x / 4) % 2 ? 0 : 1]); }
       px(a.x - 3 - cam, a.y + 3, 6, 6, '#0b0d18'); px(a.x - 2 - cam, a.y + 4, 4, 4, P && Math.abs(Math.abs(m.x - fx) / span - front) < 0.3 ? STAR : RIM); px(a.x - 1 - cam, a.y + 5, 1, 2, '#0b0d18'); // the lock
-      if (next) { const b = mid(next); links(a, b, (1 - taut) * Math.min(16, Math.abs(b.x - a.x) * 0.16 + 3), cam, P ? (u) => Math.abs(Math.abs(a.x + (b.x - a.x) * u - fx) / span - front) < 0.22 : undefined); }
+      if (next) { const b = mid(next); links(a, b, (1 - taut) * Math.min(16, Math.abs(b.x - a.x) * 0.16 + 3), cam, P ? (u) => Math.abs(Math.abs(a.x + (b.x - a.x) * u - fx) / span - front) < (chainThick() ? 0.34 : 0.22) : undefined, chainThick()); }
     }); g.globalAlpha = 1; return;
   }
   const o = chainGone(), k = o ? (t - o.at) / 0.3 : 1; if (!o || k >= 1 || k < 0) return; g.globalAlpha = 1 - k; o.pts.forEach((p, i) => { const b = o.pts[i + 1]; if (b) links({ x: p.x, y: p.y + 26 * k * k }, { x: b.x, y: b.y + 26 * k * k }, 8, cam); }); g.globalAlpha = 1;

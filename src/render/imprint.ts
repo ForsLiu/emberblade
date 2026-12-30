@@ -3,7 +3,7 @@
 import { game, save, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { atBackOf } from '../logic/back';
-import { imprintHud, imprintNow, leapt } from '../logic/shade';
+import { imprintHud, imprintNow, imprintsNow, leapt } from '../logic/shade';
 import { bigOf } from '../logic/pace';
 import { SCARF } from './heroBody';
 import { ell, g, px } from './gfx';
@@ -19,11 +19,12 @@ const SEEN = 0.42;
 
 /** On the floor, under every warning: the 影印, the half rings. */
 export function drawImprint(cam: number): void {
-  if (save.branch !== 'raven') return; const h = W.hero, m = imprintNow(); if (!h) return;
-  if (m) {
-    const x = Math.round(m.x - cam), y = Math.round(m.y), age = game.atime - m.born, seen = clamp(age / 0.12, 0, 1) * (m.left < 1.5 && Math.sin(m.left * 18) < -0.2 ? 0.45 : 1), d = h.x - m.x, to = Math.sign(d) || 1, far = Math.round(clamp((Math.abs(d) - 30) / 220, 0, 1) * 14), f = m.face;
+  if (save.branch !== 'raven') return; const h = W.hero, aim = imprintNow(), two = imprintsNow().length > 1; if (!h) return;
+  for (const m of imprintsNow()) { // of two (断链 3 件, BACKLOG 300) the one he would jump to is dark, its edge lit; the other pale
+    const x = Math.round(m.x - cam), y = Math.round(m.y), age = game.atime - m.born, seen = clamp(age / 0.12, 0, 1) * (m.left < 1.5 && Math.sin(m.left * 18) < -0.2 ? 0.45 : 1) * (two && m !== aim ? 0.45 : 1), d = h.x - m.x, to = Math.sign(d) || 1, far = Math.round(clamp((Math.abs(d) - 30) / 220, 0, 1) * 14), f = m.face;
     for (let i = 0; i < far; i++) { g.globalAlpha = seen * 0.7 * (1 - i / far); px(x + to * (13 + i) - (to < 0 ? 1 : 0), y - 1, 1, i < far / 2 ? 3 : 2, SHADE); } // drawn out towards him
     const glow = 0.8 + 0.2 * Math.sin(game.atime * 3.2), n = FLAT_HERO[0].length, mid = FLAT_HERO.length / 2; for (const { c, v, u0, u1 } of FLAT_RUNS) { const gold = c === 'R' || c === 'r'; g.globalAlpha = seen * (gold ? glow : 1); px(x + (f > 0 ? n / 2 - 1 - u1 : u0 - n / 2), y - mid + v, u1 - u0 + 1, 1, gold ? RIM : c === 'a' ? SCARF[0] : BODY); }
+    if (two && m === aim) { g.globalAlpha = seen * glow; arc(x, y, n / 2 + 5, mid + 4, 0, Math.PI * 2, RAVEN, 1); }
     g.globalAlpha = 1;
   }
   const V = W.D.view.backArc; for (const e of W.ents) {
@@ -55,7 +56,7 @@ export function drawLeap(cam: number): void {
 export function drawImprintHud(x: number, y: number): { left: number } | null {
   const q = imprintHud(); if (!q) return null; const m = q.mark, r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); }, ring = (k: number, c: string): void => { cx.strokeStyle = c; cx.lineWidth = 1.1 * S; cx.beginPath(); cx.arc(x * S, y * S, 4.4 * S, -Math.PI / 2 - Math.PI * 2 * k, -Math.PI / 2); cx.stroke(); };
   cx.fillStyle = '#0b0d18'; cx.beginPath(); cx.arc(x * S, y * S, 5.2 * S, 0, Math.PI * 2); cx.fill(); ring(1, '#4a3a5a'); if (m) ring(m.left / m.of, RAVEN);
-  const c = m ? '#9aabea' : '#262b44'; r(-1, -3, 2, 2, c); r(-1.6, -1, 3.2, 2.4, c); r(-1.6, 1.4, 1.2, 1.8, c); r(0.4, 1.4, 1.2, 1.8, c); if (m) { r(-2.8, -1.2, 1.8, 0.9, SCARF[0]); r(0.9, -1, 0.7, 2.2, RIM); }
+  const c = m ? '#9aabea' : '#262b44'; r(-1, -3, 2, 2, c); r(-1.6, -1, 3.2, 2.4, c); r(-1.6, 1.4, 1.2, 1.8, c); r(0.4, 1.4, 1.2, 1.8, c); if (m) { r(-2.8, -1.2, 1.8, 0.9, SCARF[0]); r(0.9, -1, 0.7, 2.2, RIM); } if (imprintsNow().length > 1) { r(2.4, -5.6, 3.2, 3.2, '#0b0d18'); r(3, -5, 2, 2, RAVEN); } /* one more besides (断链 3 件, BACKLOG 300) */
   return { left: m ? m.left : 0 };
 }
 /** The 影印 out of the picture: a small arrow at that edge. `x0`: the room px at the picture's left, `w`: how wide it is. */

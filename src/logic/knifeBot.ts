@@ -12,6 +12,7 @@ import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
 import { behind, blinded, stares } from './back';
 import { imprintNow } from './shade';
+import { rowOf } from './ravenGear';
 import { burialWaves, twinNow } from './twinShade';
 import { awakeNow } from './awake';
 import { nestSpec } from './nest';
@@ -50,6 +51,7 @@ const slipTo = (h: Hero): boolean => { const m = foes().filter((e) => (e.x - h.x
 /** 影舞者 (BACKLOG 287): leaves an 影印 in front of whom he fights and goes round by 影步, however near; whenever that one looks at him and the 影印 is at its back, back to it. */
 function shadeWay(h: Hero): SkillKey | null {
   const B = branchData()?.bot?.imprint; if (!B) return null; const t = foes().filter((e) => Math.abs(e.x - h.x) <= B.near && Math.abs(e.y - h.y) <= B.row).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (!t || behind(t, h) || stares(t)) return null;
+  if (rowOf() && ready(h, 'hookChain') && foes().some((e) => (e.x - h.x) * h.face > 0 && Math.abs(e.x - h.x) <= (W.D.skills.hookChain.bot as Record<string, number>).to && Math.abs(e.y - h.y) <= (W.D.skills.hookChain.bot as Record<string, number>).line && !behind(e, h) && !stares(e))) return 'hookChain'; // 鸦羽 5 件 (BACKLOG 300): their backs to him at once
   const m = twinNow() /* 影缚 (BACKLOG 297): they change places */ ?? imprintNow(), d = m ? Math.abs(m.x - t.x) : 0, slip = (t.x - h.x) * h.face > 0;
   if (ready(h, 'imprint') && (m ? behind(t, m) && d <= B.far && d > t.w / 2 : slip && (ready(h, 'slipBehind') || h.backCd <= 0))) return 'imprint';
   return slip && ready(h, 'slipBehind') ? 'slipBehind' : null;
@@ -64,7 +66,7 @@ function shadeArts(h: Hero): SkillKey | null {
   return null;
 }
 /** An 影舞者 goes to its back from wherever he can. */
-const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind' || k === 'linkChain' || k === 'decoy' || k === 'shadowKill' || k === 'twinShade');
+const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind' || k === 'linkChain' || k === 'decoy' || k === 'shadowKill' || k === 'twinShade' || (k === 'hookChain' && !!rowOf()));
 /** 影葬 (BACKLOG 297): once so many waves are due, or under `left` s of the state are left, somebody near. */
 function buries(h: Hero): boolean { const a = awakeNow(), s = W.D.skills.twinShade, B = s.bot!; return !!twinNow() && !!a && !a.released && inBar('twinShade') && (burialWaves(s.unleash!.burial!) >= B.waves || a.left < B.left) && foes().some((e) => Math.abs(e.x - h.x) <= B.near); }
 /** 瘟疫之潮 (BACKLOG 298): 引爆 just used, so that it is back at once, or under `left` s of the state are left; somebody near. */

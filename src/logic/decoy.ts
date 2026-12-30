@@ -12,6 +12,7 @@ import { dbgPush, dust, shake } from './fx';
 import { bigOf } from './pace';
 import { strikable } from './props';
 import { strikeSpots } from './choice';
+import { alleyKill } from './ravenGear';
 import { ENDINGS } from './endings';
 import { inEllipse } from './zones';
 import type { Box, HitSpec, MoveSpec } from './data';
@@ -99,6 +100,7 @@ export function killStep(e: Hero, d: MoveSpec, t: number): void {
   const big = bigOf(e), on = killFoes(e, S0, big), key = e.mkey ?? 'other', hit = { knock: S0.knock, stun: S0.stun, stop: S0.stop, shade: true as const }; K.last = { at: game.atime, cast: e.cast, on };
   dbgPush(e.x - S0.r * big, e.x + S0.r * big, e.y, S0.r * big * S0.yScale, 0, S0.top, 0, 0.2);
   for (const { m, face, back } of on) hitTarget(SHADOW, m, back ? { ...hit, mult: S0.mult, heavy: true } : { ...hit, mult: S0.one, fromBack: 0 }, back ? m.x - face * 20 : e.x, key, e.cast);
+  alleyKill(e, key, on); // 无灯巷 (BACKLOG 300)
   if (game.choice) strikeSpots((q) => q.z < S0.top && Math.abs(q.x - e.x) - q.w / 2 <= ENDINGS.choice.near && inEllipse({ x: e.x, y: e.y, rx: S0.r * big, ry: S0.r * big * S0.yScale }, q.x, q.y), { heavy: true, cast: e.cast, key }); // (天洞's last blow: from close by, as with whatever reaches far)
   if (on.length) shake(Math.min(5, 2 + on.length)); sfx(on.length ? 'shadeKill' : 'slip');
 }

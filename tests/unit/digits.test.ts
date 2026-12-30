@@ -168,7 +168,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     console.log(`biggest 魔法师 hit: ${worst}`); expect(worst).toBeGreaterThan(5000); expect(worst).toBeLessThan(CAP);
   });
 
-  it('a 刺客 too (BACKLOG 292; each branch\'s own come with 300–302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
+  it('a 刺客 too (BACKLOG 292; 影舞者\'s own: 300, the others\' with 301, 302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
     const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), knives = D.equipment.flatMap((e, i) => (e.cls === 'assassin' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])), A = D.moves.assassin; expect(knives).toHaveLength(5);
     const own = Object.values(D.skills).filter((s) => s.cls === 'assassin'), top = Math.max(...mults(own), ...mults(A), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.assassin ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
     // 拔刀, one number (logic/numMerge.ts): the quiver, what 箭雨 and 甩刀 leave. 引爆: each layer all its time to go
@@ -177,6 +177,11 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
       const s = heroStats({ lv: LV, cls: 'assassin', branch, gear: g }), up = branch === 'raven' ? D.branches.raven.core!.back!.up : branch === 'hunter' ? 0.3 : (D.status.poison.vuln ?? 0) * faithPower(s.fai), hit = (mult: number, crit: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit, up, def: 0, lv: LV }), crit = s.critDmg + (branch === 'raven' ? s.crit : 0);
       worst = Math.max(worst, hit(top, crit)); if (branch === 'hunter') last = Math.max(last, hit(L.hit.mult! + 56 * L.per /* 终猎 with all the traps he can lay in one state: 51 in an empty room (review 299) */, crit)); all = Math.max(all, hit(pull, crit)); if (branch === 'venom') snap = Math.max(snap, hit(50 * C.coat.mult * (C.coat.time / C.coat.tick) * faithPower(s.fai) * C.five.full * (1 + C.five.up * 5) * more, 1));
+    }
+    // 影舞者 in 鸦羽, 断链 and either pair (BACKLOG 300): his hardest and all that can be drawn out, from behind (what goes down the chain is a share of one such)
+    for (const [knife] of D.equipment.flatMap((e, i) => (e.cls === 'assassin' && e.branch === 'raven' ? [[i]] : []))) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : at((e) => (e.set === 'ravenCoat' || e.set === 'brokenChain') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
+      const s = heroStats({ lv: LV, cls: 'assassin', branch: 'raven', gear: g }), hit = (mult: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg + s.crit, up: D.sets.ravenCoat.bonus['3']!.stab!, def: 0, lv: LV }); worst = Math.max(worst, hit(top)); all = Math.max(all, hit(pull));
     }
     console.log(`biggest 刺客 hit: ${worst}, 拔刀: ${all}, 引爆: ${snap}, 终猎: ${last}`); for (const v of [worst, all, snap, last]) { expect(v).toBeGreaterThan(5000); expect(v).toBeLessThan(CAP); }
   });

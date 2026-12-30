@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, RainOfSpec, TrapSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, WAYS } from './schemaBase';
-import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, ThreePhase, Rod, ChorusOrb, GuideLamp, Hourglass, Seashell, gearChecks } from './gearSchema';
+import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, ThreePhase, Rod, ChorusOrb, GuideLamp, Hourglass, Seashell, ShadowFang, DarkAlley, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, ReactCore, BondCore, PastCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
@@ -257,7 +257,7 @@ export const GameDataSchema = z.object({
   view: ViewData,
   difficulty: DifficultyData,
   sets: z.record(z.string(), SetData),
-  epics: z.object({ meteorRain: Rain, orbit: Orbit, thunder: Thunder, flaw: Flaw, bloodDrinker: Drinker, hungryWolf: Wolf, requiemBlade: Requiem, sleepless: Sleepless, thousand: Thousand, swordCase: SwordCase, fireTrail: FireTrail, pentThunder: PentThunder, queenBee: QueenBee, clockHeart: ClockHeart, sixShot: SixShot, comeBack: ComeBack, threePhase: ThreePhase, rod: Rod, chorusOrb: ChorusOrb, guideLamp: GuideLamp, hourglass: Hourglass, seashell: Seashell }).catchall(EpicData), // each has its own fields checked (BACKLOG 133–137)
+  epics: z.object({ meteorRain: Rain, orbit: Orbit, thunder: Thunder, flaw: Flaw, bloodDrinker: Drinker, hungryWolf: Wolf, requiemBlade: Requiem, sleepless: Sleepless, thousand: Thousand, swordCase: SwordCase, fireTrail: FireTrail, pentThunder: PentThunder, queenBee: QueenBee, clockHeart: ClockHeart, sixShot: SixShot, comeBack: ComeBack, threePhase: ThreePhase, rod: Rod, chorusOrb: ChorusOrb, guideLamp: GuideLamp, hourglass: Hourglass, seashell: Seashell, shadowFang: ShadowFang, darkAlley: DarkAlley }).catchall(EpicData), // each has its own fields checked (BACKLOG 133–137)
   well: WellData, // 百星井 (SPEC M5.5 3., BACKLOG 147)
 }).superRefine((d, ctx) => {
   gearChecks(d, ctx); // 神器 and 史诗 name sets and effects that exist (BACKLOG 128)
@@ -306,7 +306,7 @@ export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];
 export { WAYS };
-export type { Bomblets, Hoard, Sweep, Trail, Plant, Round, Rolls, Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind, Stomp, Finish, Fan, Burst, Pillar, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, Melt, Shards, ThreePhase, Rod, OneBig, Drag, ChorusOrb, GuideLamp, Split, Hourglass, Seashell, Back } from './gearSchema';
+export type { Bomblets, Hoard, Sweep, Trail, Plant, Round, Rolls, Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind, Stomp, Finish, Fan, Burst, Pillar, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, Melt, Shards, ThreePhase, Rod, OneBig, Drag, ChorusOrb, GuideLamp, Split, Hourglass, Seashell, HookRow, ShadowFang, DarkAlley, Back } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;

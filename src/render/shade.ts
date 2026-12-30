@@ -5,6 +5,7 @@ import { hookNow, slipped } from '../logic/shade';
 import { fanSpot, type KnifeMove } from '../logic/knifeSets';
 import type { Hero } from '../logic/types';
 import { ell, g, px } from './gfx';
+import { hookIn } from './ravenGear';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** The hero's own shadow: deep indigo, and just inside its edge a line of star gold a shade down (docs/ART.md 主角的影子). */
@@ -41,6 +42,7 @@ function drawChain(h: Hero, cam: number): void {
     const u = (i + 0.5) / n, shake = m ? Math.round(Math.sin(game.atime * 90 + i * 2)) : Math.round(Math.sin(u * 9 - h.mt * 40) * 1.5 * u), x = Math.round(x0 + (x1 - x0) * u - cam), y = Math.round(h.y + (y1 - h.y) * u - (z0 + (z1 - z0) * u) + Math.sin(u * Math.PI) * sag + shake);
     if (i % 2) { px(x - 4, y - 2, 8, 5, INK); px(x - 3, y - 1, 6, 3, STEEL); px(x - 1, y, 2, 1, INK); } else { px(x - 3, y - 1, 6, 3, INK); px(x - 3, y, 6, 1, STEEL_DK); }
   }
+  if (H.row) for (const q of H.row.on) if (q.m !== m && !q.m.dead && back === 0) { const v = clamp((q.m.x - x0) / (x1 - x0 || 1), 0, 1); hookIn(Math.round(q.m.x - cam), Math.round(h.y + (y1 - h.y) * v - (z0 + (z1 - z0) * v)), dir); } // 鸦羽 5 件 (BACKLOG 300): a hook in each
   const hx = Math.round(x1 - cam), hy = Math.round(y1 - z1); for (const o of [1, 0]) for (const [u, v, w, l, c] of HOOK) px(hx + (dir > 0 ? u : -u - w) - o, hy + v - o, w + 2 * o, l + 2 * o, o ? INK : c);
   if (H.self && m) for (const dy of [-2, 2]) { const w = Math.abs(h.x - H.from.x); g.globalAlpha = 0.5; px(Math.min(h.x, H.from.x) - cam, h.y + dy, w, 1, '#8a7f78'); g.globalAlpha = 1; } // his two heels along the floor
   if (K && !m && back === 0) { g.globalAlpha = 0.5; px(dir > 0 ? hx - 26 : hx + 6, hy, 20, 1, GOLD); g.globalAlpha = 1; }
