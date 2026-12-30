@@ -10,7 +10,7 @@ async function yard(page: Page, branch: string | null): Promise<void> {
 }
 const key = async (page: Page, k: string): Promise<void> => { await page.waitForFunction(() => window.__game.hero.state === 'idle'); await page.keyboard.press(await page.evaluate((s) => { const G = window.__game; if (!G.bar().includes(s)) G.save.bar[0] = s; return G.D.skillbar.keys[(G.bar() as (string | null)[]).indexOf(s)][0] as string; }, k)); };
 /** Puts the mouse on the key of the first skill of the bar. */
-const onKey = async (page: Page): Promise<void> => { await page.waitForFunction(() => { const G = window.__game; return !!(G.keyRects as Record<string, E>)[G.save.bar[0]]; }); const at = await page.evaluate(() => { const G = window.__game, r = (G.keyRects as Record<string, E>)[G.save.bar[0]]; return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }); await page.mouse.move(at.x, at.y); await expect(page.locator('#skillTip')).toBeVisible(); };
+const onKey = async (page: Page): Promise<void> => { await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); })); /* the bar drawn as it is now: until then the key stands where it was */ await page.waitForFunction(() => { const G = window.__game; return !!(G.keyRects as Record<string, E>)[G.save.bar[0]]; }); const at = await page.evaluate(() => { const G = window.__game, r = (G.keyRects as Record<string, E>)[G.save.bar[0]]; return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }); await page.mouse.move(at.x, at.y); await expect(page.locator('#skillTip')).toBeVisible(); };
 
 test('a bubble goes under the card of a skill just learnt', async ({ page }) => {
   const errors = collectErrors(page); await yard(page, null); await page.evaluate(() => { window.__game.goto('play', 0); });
@@ -22,7 +22,7 @@ test('a bubble goes under the card of a skill just learnt', async ({ page }) => 
 });
 
 test('of no branch: whose basic skill it is; the info of a skill keeps its place as the boss falls', async ({ page }) => {
-  const errors = collectErrors(page); await yard(page, null); await page.evaluate(() => { const G = window.__game; G.save.bar[0] = 'fireball'; G.dojo.spawn('victor', { act: false }); }); await onKey(page);
+  const errors = collectErrors(page); await yard(page, null); await page.evaluate(() => { const G = window.__game; const b = G.save.bar as (string | null)[]; b.fill(null); b[0] = 'fireball'; G.dojo.spawn('victor', { act: false }); }); await onKey(page);
   await expect(page.locator('#skillTip p').first()).toHaveText('元素师的基础技能 · 元素 · 魔法'); await page.waitForTimeout(150); const top = (): Promise<number> => page.evaluate(() => document.getElementById('skillTip')!.getBoundingClientRect().top), was = await top(); await page.screenshot({ path: `${SHOTS}/306b-basic.png` });
   await page.evaluate(() => { window.__game.game.boss.remove = true; }); await expect.poll(() => page.evaluate(() => !window.__game.bossBar)).toBe(true); await page.waitForTimeout(100); expect(await top()).toBe(was);
   await page.mouse.move(5, 600); await expect(page.locator('#skillTip')).toBeHidden(); await onKey(page); expect(await top()).toBeLessThan(was); expect(errors).toEqual([]);
