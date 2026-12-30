@@ -4,11 +4,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hero, Mon } from '../../src/logic/types';
 
 let rects: [string, number, number, number, number][] = [], style = '';
-const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? 1 : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => { rects.push([style, x, y, w, h]); } : () => ({ addColorStop() {} })), set: (_t, k, v) => { if (k === 'fillStyle') style = v as string; return true; } });
+const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? 1 : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => { rects.push([style, x, y, w, h]); } : k === 'fill' ? (p?: { r?: number[][] }) => { for (const q of p?.r ?? []) rects.push([style, q[0], q[1], q[2], q[3]]); } : () => ({ addColorStop() {} })), set: (_t, k, v) => { if (k === 'fillStyle') style = v as string; return true; } });
 const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
 const load = async () => ({ K: await import('../../src/render/epicKnives'), R: await import('../../src/render/ravenGear'), I: await import('../../src/render/imprint'), Sh: await import('../../src/render/shade'), L: await import('../../src/logic/ravenGear'), S: await import('../../src/logic/shade'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), C: await import('../../src/logic/combat'), hs: await import('../../src/render/heroSprite') });
 let M: Awaited<ReturnType<typeof load>>;
-beforeAll(async () => { vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false })); M = await load(); });
+beforeAll(async () => { vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('Path2D', class { r: number[][] = []; rect(...q: number[]): void { this.r.push(q); } }); vi.stubGlobal('matchMedia', () => ({ matches: false })); M = await load(); });
 const drawn = (f: () => void): typeof rects => { rects = []; f(); return rects; }, has = (r: typeof rects, c: string): boolean => r.some(([q]) => q === c);
 function wear(names: string[]): void {
   const { save, game, W } = M.st; W.D = M.D.clone(M.D.DEFAULT_DATA); Object.assign(save, M.st.newSave('assassin'), { lv: 40, branch: 'raven' }); for (const n of names) { const id = W.D.equipment.findIndex((q) => q.name === n); save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); save.worn[W.D.equipment[id].slot] = save.bag.length - 1; }
@@ -24,7 +24,7 @@ describe('in his hands', () => {
   });
   it('无灯巷: no light on it at all; 影杀 fells somebody: the lamp is lit a moment', () => {
     wear(['无灯巷']); const at = (): typeof rects => drawn(() => { M.K.epicKnife()!(false); M.K.epicKnife()!(true); }), out = at(); for (const c of ['#ff8a2a', '#fff6d8', '#ffffff', '#ffd36b']) expect(has(out, c), c).toBe(false); const m = foe(450); m.hp = 0; m.dead = true;
-    M.L.alleyKill(M.st.W.hero!, 'shadowKill', [{ m, x: m.x, y: m.y, face: 1, back: true }]); expect(has(at(), '#ff8a2a')).toBe(true); M.st.game.atime += 0.7; expect(at()).toEqual(out);
+    M.L.alleyKill(M.st.W.hero!, 'shadowKill', [{ m, x: m.x, y: m.y, face: 1, back: true }]); expect(has(at(), '#ff8a2a')).toBe(true); M.st.game.atime += 1.2; expect(at()).toEqual(out);
   });
   it('on him, in every state: no throw', () => { for (const n of ['影之牙', '无灯巷']) for (const [s, k] of [['idle', null], ['run', null], ['move', 'atk3'], ['move', 'roll'], ['down', null]] as const) { wear([n]); const h = M.st.W.hero!; Object.assign(h, { state: s, mkey: k, mt: 0.12, move: k ? (k === 'roll' ? M.st.W.D.moves.roll : M.st.W.D.moves.assassin.atk3) : null }); expect(() => M.hs.drawHero(h, 100, 200), `${n} ${s} ${k}`).not.toThrow(); } });
 });

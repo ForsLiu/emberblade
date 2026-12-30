@@ -8,6 +8,7 @@ import type { Hero, Mon } from '../logic/types';
 import { HERO_FRAME, pictureOf } from './figure';
 import { IRON, SCARF } from './heroBody';
 import { drawHero } from './heroSprite';
+import { flush, rect } from './batch';
 import { drawTo, g, px } from './gfx';
 import { arc } from './imprint';
 import { pixel } from './pix';
@@ -91,7 +92,7 @@ export const HEAD_LINK = 22;
 const mid = (m: Mon): { x: number; y: number } => ({ x: m.x, y: m.y - m.z - m.h * 0.48 });
 /** Links from one point to another, hanging `sag` px; `lit`: how bright at that share of the way. */
 export function links(a: { x: number; y: number }, b: { x: number; y: number }, sag: number, cam: number, lit?: (u: number) => boolean, /** 断链 2 件 (BACKLOG 300): a size up */ thick = false): void {
-  const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)); for (let i = 0; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u - cam, y = a.y + (b.y - a.y) * u + sag * 4 * u * (1 - u), on = lit?.(u); if (thick) { px(x - 3, y - 2, 6, 5, on ? RAVEN : '#0b0d18'); if (i % 2) px(x - 2, y - 1, 4, 3, on ? STAR : IRON[0]); else px(x - 2, y, 4, 2, on ? STAR : IRON[1]); continue; } px(x - 2, y - 1, 4, 3, '#0b0d18'); if (i % 2) px(x - 1, y - 1, 3, 2, on ? STAR : IRON[0]); else px(x - 2, y, 4, 1, on ? GOLD : IRON[1]); }
+  const px = (u: number, v: number, w: number, h: number, c: string): void => rect(c, Math.round(u), Math.round(v), w, h); const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)); for (let i = 0; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u - cam, y = a.y + (b.y - a.y) * u + sag * 4 * u * (1 - u), on = lit?.(u); if (thick) { px(x - 3, y - 2, 6, 5, on ? RAVEN : '#0b0d18'); if (i % 2) px(x - 2, y - 1, 4, 3, on ? STAR : IRON[0]); else px(x - 2, y, 4, 2, on ? STAR : IRON[1]); continue; } px(x - 2, y - 1, 4, 3, '#0b0d18'); if (i % 2) px(x - 1, y - 1, 3, 2, on ? STAR : IRON[0]); else px(x - 2, y, 4, 1, on ? GOLD : IRON[1]); } flush(g);
 }
 /** How long a blow takes along the chain, s. */
 const PASS = 0.2;

@@ -47,17 +47,17 @@ const BLADES: Record<string, Look> = {
   // 影之牙 (BACKLOG 300): one of real steel, curved like a fang; the other its flat shadow, a thin line of star gold along the edge; in a swing they change hands and back
   shadowFang: (far) => {
     const shade = far !== (swings() && Math.floor((W.hero?.mt ?? 0) / 0.1) % 2 === 1), at: readonly (readonly [number, number, number])[] = [[2, -3, 5], [4, -3, 5], [6, -3, 4], [8, -2, 3], [10, -1, 2], [12, 0, 1]];
-    if (shade) { px(-4, -1, 6, 2, INDIGO_DK); px(1, -4, 1, 7, INDIGO); for (const [x, y, l] of at) { px(x, y, 2, l, INDIGO_DK); px(x, y - 1, 2, 1, GOLD); } } // flat: no inside to it
+    if (shade) { px(-4, -1, 6, 2, INDIGO_DK); px(1, -4, 1, 7, INDIGO); for (const [x, y, l] of at) { px(x, y, 2, l, INDIGO); px(x, y - 1, 2, 1, GOLD); if (l < 4) px(x, y + l, 2, 1, GOLD); } } // flat: no inside to it
     else { px(-4, -1, 6, 2, STONE_DK); px(-3, -1, 1, 2, STONE_LT); px(-1, -1, 1, 2, STONE_LT); px(1, -4, 1, 7, GOLD_DK); for (const [x, y, l] of at) { px(x, y, 2, l, IRON); px(x, y, 2, 1, '#ffffff'); if (l > 2) px(x, y + l - 1, 2, 1, IRON_DK); } }
   },
   // 无灯巷 (BACKLOG 300): dull all along, nothing shines on it; the grip a narrow house plate of old gold, a little lamp on it, out; 影杀 fells somebody: it is lit a moment
   darkAlley: (far) => {
     const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-6, -2, 7, 4, GOLD_DK); px(-5, -1, 5, 2, NIGHT); px(-4, 0, 1, 1, GOLD_DK); px(-2, 0, 1, 1, GOLD_DK);
-    px(-1, -5, 3, 3, on ? '#ff8a2a' : STONE_DK); px(-1, -6, 3, 1, GOLD_DK); if (on) { px(0, -4, 1, 1, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-4, -8, 9, 9, '#ff8a2a'); g.globalAlpha = a; }
+    px(-2, -6, 4, 4, on ? '#ff8a2a' : STONE_DK); px(-2, -7, 4, 1, GOLD_DK); if (on) { px(-1, -5, 2, 2, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-6, -10, 12, 12, '#ff8a2a'); g.globalAlpha = a; }
   },
 };
 /** How long the lamp of 无灯巷 is lit, s. */
-const LAMP = 0.6;
+const LAMP = 1.1;
 /** The same four bound to one end of a bow, from the wood (0, 0) outward along +x, 5 px. */
 const ENDS: Record<string, Look> = {
   meteorRain: (far) => { px(-2, 0, 5, 1, GOLD); px(0, -2, 1, 5, GOLD); px(-1, -1, 3, 3, GOLD); px(0, 0, 1, 1, '#ffffff'); px(3, -1, 4, 1, IRON_LT); px(3, 0, 4, 1, IRON); px(3, 1, 4, 1, IRON_DK); px(6, -1, 1, 3, far ? IRON : GOLD); }, // the star where it is bound on: the wood's own ends are as pale

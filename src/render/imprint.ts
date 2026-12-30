@@ -4,22 +4,24 @@ import { game, save, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { atBackOf } from '../logic/back';
 import { imprintHud, imprintNow, imprintsNow, leapt } from '../logic/shade';
+import { twinNow } from '../logic/twinShade';
 import { bigOf } from '../logic/pace';
 import { SCARF } from './heroBody';
+import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
 import { FLAT_HERO, FLAT_RUNS, RAVEN, RIM, SHADE } from './ravenOutfit';
 import { cx, S } from './screen';
 
-/** An arc on the floor, 2 px thick, from `a0` to `a1` (0: right), in whole pixels. */
+/** An arc on the floor, 2 px thick, from `a0` to `a1` (0: right), in whole pixels; one fill, a dozen feet are lit at once (the canvas budget, BACKLOG 300). */
 export function arc(x: number, y: number, rx: number, ry: number, a0: number, a1: number, c: string, h = 2): void {
-  const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * rx / 1.5)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); px(x + Math.cos(a) * rx - 1, y + Math.sin(a) * ry - 1, 2, h, c); }
+  const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * rx / 1.5)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); rect(c, Math.round(x + Math.cos(a) * rx - 1), Math.round(y + Math.sin(a) * ry - 1), 2, h); } flush(g);
 }
 /** How long the last of the jump is seen, s. */
 const SEEN = 0.42;
 
 /** On the floor, under every warning: the 影印, the half rings. */
 export function drawImprint(cam: number): void {
-  if (save.branch !== 'raven') return; const h = W.hero, aim = imprintNow(), two = imprintsNow().length > 1; if (!h) return;
+  if (save.branch !== 'raven') return; const h = W.hero, aim = imprintNow(), two = imprintsNow().length > 1 && !twinNow() /* 影缚: he goes to where his shadow stands, to neither */; if (!h) return;
   for (const m of imprintsNow()) { // of two (断链 3 件, BACKLOG 300) the one he would jump to is dark, its edge lit; the other pale
     const x = Math.round(m.x - cam), y = Math.round(m.y), age = game.atime - m.born, seen = clamp(age / 0.12, 0, 1) * (m.left < 1.5 && Math.sin(m.left * 18) < -0.2 ? 0.45 : 1) * (two && m !== aim ? 0.45 : 1), d = h.x - m.x, to = Math.sign(d) || 1, far = Math.round(clamp((Math.abs(d) - 30) / 220, 0, 1) * 14), f = m.face;
     for (let i = 0; i < far; i++) { g.globalAlpha = seen * 0.7 * (1 - i / far); px(x + to * (13 + i) - (to < 0 ? 1 : 0), y - 1, 1, i < far / 2 ? 3 : 2, SHADE); } // drawn out towards him
@@ -61,7 +63,7 @@ export function drawImprintHud(x: number, y: number): { left: number } | null {
 }
 /** The 影印 out of the picture: a small arrow at that edge. `x0`: the room px at the picture's left, `w`: how wide it is. */
 export function drawImprintArrow(x0: number, w: number, top: number): 'left' | 'right' | null {
-  const m = save.branch === 'raven' ? imprintNow() : null; if (!m) return null; const x = m.x - x0; if (x > -6 && x < w + 6) return null; const d = x < 0 ? -1 : 1, X = d < 0 ? 5 : w - 5, Y = top + m.y - 3;
+  const m = save.branch === 'raven' ? twinNow() ?? imprintNow() : null; /* where a press takes him */ if (!m) return null; const x = m.x - x0; if (x > -6 && x < w + 6) return null; const d = x < 0 ? -1 : 1, X = d < 0 ? 5 : w - 5, Y = top + m.y - 3;
   for (const [o, c] of [[1.2, '#0b0d18'], [0, RAVEN]] as const) { cx.fillStyle = c; cx.beginPath(); cx.moveTo((X + d * (3 + o)) * S, Y * S); cx.lineTo((X - d * (2.5 + o)) * S, (Y - 4 - o * 1.4) * S); cx.lineTo((X - d * (2.5 + o)) * S, (Y + 4 + o * 1.4) * S); cx.closePath(); cx.fill(); }
   return d < 0 ? 'left' : 'right';
 }

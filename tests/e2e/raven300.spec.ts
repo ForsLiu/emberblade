@@ -19,6 +19,8 @@ async function row(page: Page, n: number, x: number, gap: number, face: number, 
 }
 const wear = (page: Page, names: string[]): Promise<void> => page.evaluate((l) => { const G = window.__game; for (const n of l) { const id = G.D.equipment.findIndex((q: E) => q.name === n); G.save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); G.save.worn[G.D.equipment[id].slot] = G.save.bag.length - 1; } }, names);
 const COAT = ['鸦羽的披肩大衣', '鸦羽的窄腿裤', '鸦羽的遮面兜帽', '鸦羽的软底靴', '鸦羽的铁钩手套'], CHAIN = ['断链的半只手铐', '断链的锁头坠', '断链的铁环戒'];
+/** Counts the canvas calls of each frame. */
+const COUNT = (): void => { const P = CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>, C = ((window as any).__calls = { n: 0, frames: [] as number[] }); for (const k of Object.getOwnPropertyNames(P)) { const f = Object.getOwnPropertyDescriptor(P, k)!.value as unknown; if (typeof f !== 'function' || k === 'constructor' || k === 'getTransform') continue; P[k] = function (this: unknown, ...a: unknown[]) { C.n++; return (f as (...x: unknown[]) => unknown).apply(this, a); }; } const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { const n = C.n; f(t); if (C.n > n) C.frames.push(C.n - n); }); };
 
 test('d: 鸦羽, 断链, 影之牙, 无灯巷 by their keys', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
@@ -41,4 +43,18 @@ test('d: 鸦羽, 断链, 影之牙, 无灯巷 by their keys', async ({ browser }
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
   for (const [k, t] of [['hookChain', '锁链钩一次勾一整排。'], ['imprint', '影印能留两个，每次跳到远的那个。'], ['linkChain', '打一个，别的也挨 50%。'], ['shadowKill', '影杀打倒一个，冷却立刻转好。']]) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); }
   await page.screenshot({ path: `${SHOTS}/300_d_skills.png` }); await page.keyboard.press('Escape'); await page.keyboard.press('KeyI'); await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/300_d_bag.png` }); expect(errors).toEqual([]); await ctx.close();
+});
+
+test('d: 影缚, all of it on, six skeletons and as many posts: every skill of his one after another, at most 1500 canvas calls a frame', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd '); await page.addInitScript(COUNT);
+  await page.goto('./?dev&dojo'); await expect(page.locator('#dojo')).toBeVisible(); await page.selectOption('#dkCls', { label: '刺客' }); await page.click('#dkToggle');
+  await page.evaluate(() => { const G = window.__game; G.dojo.set({ lv: 40, hero: { learnAll: true, infMp: true } }); G.branch('raven'); G.save.bar.splice(0, 14, 'hookChain', 'linkChain', 'shadowKill', 'imprint', 'twinShade', ...Array(9).fill(null)); G.game.god = true; });
+  await wear(page, [...COAT, ...CHAIN, '影之牙']); await row(page, 6, 420, 24, -1); await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 12; i++) G.dojo.post({ size: 'mob' }); G.ents.filter((e: E) => e.kind === 'post' && !e.remove).forEach((e: E, i: number) => { e.post.hx = e.x = 380 + i * 26; e.post.hy = e.y = 224; }); });
+  const use = async (k: string): Promise<void> => { const c = await page.evaluate(() => { const h = window.__game.hero; for (const q in h.cds) h.cds[q] = 0; return h.cast; }); await page.keyboard.press(k); await expect.poll(() => page.evaluate(() => window.__game.hero.cast)).toBeGreaterThan(c); await idle(page); };
+  await put(page, 350, 1); await use('KeyF'); await use('KeyG'); const out: string[] = [];
+  for (const [name, keys] of [['row', ['KeyA', 'KeyX', 'KeyX', 'KeyX', 'KeyX']], ['all', ['KeyA', 'KeyS', 'KeyX', 'KeyF', 'KeyX']], ['kill', ['KeyD']]] as const) {
+    await page.evaluate(() => { (window as any).__calls.frames = []; }); await put(page, 350, 1); for (const k of keys) await use(k);
+    const r = await page.evaluate(() => { const f = [...(window as any).__calls.frames].sort((a: number, b: number) => a - b); return { n: f.length, p95: f[Math.floor(f.length * 0.95)], max: f.at(-1) }; }); out.push(`${name} ${JSON.stringify(r)}`); expect.soft(r.n).toBeGreaterThan(20); expect.soft(r.p95, name).toBeLessThanOrEqual(1500);
+  }
+  console.log('[300] canvas calls a frame', out.join('; ')); await page.screenshot({ path: `${SHOTS}/300_d_twin.png` }); expect(errors).toEqual([]); await ctx.close();
 });

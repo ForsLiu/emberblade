@@ -48,7 +48,7 @@ const fang = (): ShadowFang | null => (epicName('shadowFang') ? (W.D.epics.shado
 export function resetRavenGear(): void { S.fangs = []; S.plumes = []; S.last = new WeakMap(); S.lamp = -Infinity; }
 /** A 背刺 has landed on `m`, whoever's hand it was (combat.hitTarget): 鸦羽's feather, 影之牙's stab to come. */
 export function fangNotes(m: Mon, cast: number): void {
-  if (plumed() && !S.plumes.some((q) => q.m === m && game.atime - q.at < 0.25)) { S.plumes.push({ m, x: m.x, y: m.y, z: m.z + Math.min(m.h, 60) * 0.8, way: S.plumes.length % 2 ? -m.face : m.face, at: game.atime }); if (S.plumes.length > PLUMES) S.plumes.shift(); }
+  if (plumed() && !S.plumes.some((q) => q.m === m && game.atime - q.at < 0.25)) { S.plumes.push({ m, x: m.x, y: m.y, z: m.z + Math.min(m.h, 60) * 0.6, way: -m.face /* at its back: clear of the numbers */, at: game.atime }); if (S.plumes.length > PLUMES) S.plumes.shift(); }
   const F = fang(); if (!F || game.atime - (S.last.get(m) ?? -Infinity) < F.gap - 1e-9) return;
   S.last.set(m, game.atime); S.fangs.push({ m, face: m.face, at: game.atime + F.after, hit: false, cast });
 }
