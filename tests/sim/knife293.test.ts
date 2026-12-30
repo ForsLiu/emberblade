@@ -47,7 +47,7 @@ describe('what does not pay', () => {
   });
   it.each([10, 20])('Lv%i: a 毒牙 who throws and only keeps away: no more than 0.45 of the damage', (lv) => {
     const run = (seq: string, seed: number): number => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(lv); setBranch('venom'); let done = false; fixSeed(seed); startRun({ seq: seq.split(','), seconds: 60, post: 'boss' }, () => { done = true; }); for (let i = 0; i < 36000 && !done; i++) tick(STEP); expect(done).toBe(true); const d = runStats().dmgDealt; endDojo(); return d; };
-    const k = mean([1, 2, 3].map((q) => run(DEFAULT_DATA.dojo.seqKite.venom, q))) / mean([1, 2, 3].map((q) => run(DEFAULT_DATA.dojo.seq.venom!, q))); console.log(`[293] Lv${lv} kite ${k.toFixed(2)}`); expect(k).toBeLessThanOrEqual(0.45);
+    const k = mean(SEEDS.map((q) => run(DEFAULT_DATA.dojo.seqKite.venom, q))) / mean(SEEDS.map((q) => run(DEFAULT_DATA.dojo.seq.venom!, q))); console.log(`[293] Lv${lv} kite ${k.toFixed(2)}`); expect(k).toBeLessThanOrEqual(0.45);
   });
 });
 
