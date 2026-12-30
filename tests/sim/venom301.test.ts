@@ -41,7 +41,7 @@ it.each(['蝎尾', '药罐子'].flatMap((w) => (['boss', 'skeleton'] as const).m
   for (const q of l) { expect(q.most).toBeGreaterThan(40); expect(q.big).toBeGreaterThan(30000); expect(q.big, q.then.join()).toBeLessThan(100000); }
 });
 
-/** The hardest found by trying some 12000 orders at random (review 301): in what order he does what is ready, 撕裂 not before `rendAt`; `nestAt` the state, `tideAt` the tide, `at` 引爆; `mp`: his MP is really spent, 15 kept for 引爆. The numbers they came to before it was turned down: 107624, 104273, 102629. */
+/** The hardest found by trying orders at random, some thousands of them (review 301): in what order he does what is ready, 撕裂 not before `rendAt`; `nestAt` the state, `tideAt` the tide, `at` 引爆; `mp`: his MP is really spent, 15 kept for 引爆. The numbers they came to before it was turned down: 107624, 104273, 102629. */
 interface Found { kind: 'boss' | 'skeleton'; seed: number; order: string[]; nestAt: number; tideAt: number; rendAt: number; at: number; mp: boolean }
 const FOUND: Found[] = [
   { kind: 'skeleton', seed: 1, order: ['fang', 'sweep', 'numbDart', 'smoke', 'sand', 'knifeFan', 'rend', 'atk'], nestAt: 11.5, tideAt: 39.2, rendAt: 16, at: 46.02, mp: true },
