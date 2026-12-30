@@ -37,7 +37,7 @@ export function drawSelves(h: Hero, sx: number, sy: number): void {
   const a = g.globalAlpha, waits = pastsNow().filter((q) => now < q.last + 0.1 && Math.abs(q.y - h.y) < 14);
   for (let i = 2; i >= 0; i--) {
     const S = SELVES[i], come = clamp((now - M.since - FROM - i * NEXT) / COME, 0, 1), gone = on ? 0 : clamp((now - M.over - (2 - i) * 0.1) / GO, 0, 1); if (come <= 0 || gone >= 1) continue;
-    const x = Math.round(sx + M.side * S.off * come), was = (M.was.filter((q) => now - q.at >= S.lag - 1e-6).at(-1) ?? M.was[0]).p, b = M.bodies[i], wx = h.x + x - sx, k = waits.some((q) => Math.abs(q.x - wx) < NEAR) ? 0.15 : stillNow() ? S.still : S.a, y = Math.round(sy + h.z - was.z);
+    const hides = i > 0 && W.ents.some((e) => e.kind === 'boss' && !e.dead && e.y < h.y && Math.abs(e.x - (h.x + M.side * S.off)) < e.w / 2 + 14); /* before a boss only the nearest is as ever (BACKLOG 306) */ const x = Math.round(sx + M.side * S.off * come), was = (M.was.filter((q) => now - q.at >= S.lag - 1e-6).at(-1) ?? M.was[0]).p, b = M.bodies[i], wx = h.x + x - sx, k = waits.some((q) => Math.abs(q.x - wx) < NEAR) ? 0.15 : hides ? Math.min(W.D.view.clear.boss.own, S.a) : stillNow() ? S.still : S.a, y = Math.round(sy + h.z - was.z);
     Object.assign(b, was, { flash: 0, inv: 0 }); face(x, Math.round(sy + h.z), a * k * 1.2 * come * (1 - gone), now - M.since - FROM - i * NEXT < 0.3 && on);
     g.save(); g.globalAlpha = a * k * come; if (gone) { g.beginPath(); g.rect(x - 60, y - 70, 120, 76 - Math.round(46 * gone)); g.clip(); } brassHero(b, x, y, drawHero); g.restore();
     if (gone) for (let j = 0; j < 8; j++) { g.globalAlpha = a * k * (1 - gone); px(x + ((j * 7) % 19) - 9, y - 46 * gone * ((j * 0.61) % 1) - 10 * gone, j % 3 ? 2 : 3, 2, BRASS); }
