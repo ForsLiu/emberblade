@@ -17,6 +17,7 @@ import { bigOf } from './pace';
 import { branchTally } from './stats';
 import { inEllipse } from './zones';
 import { roomX } from './physics';
+import { TWIN, twinPlace } from './twinShade';
 import { statusOf } from './status';
 import { dropAt } from './weather';
 import type { HitSpec, MoveSpec, TrapSpec } from './data';
@@ -46,6 +47,7 @@ export const armed = (q: Trap): boolean => !q.bit && q.lit === undefined && q.t 
 export function trapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.trap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
   const x = roomX(e.x + e.face * K.ahead); S.all.push({ S: K, x: game.doorOpen ? x : Math.min(x, DOOR_STOP), y: clamp(e.y, ROOM.top, ROOM.bot), t: 0, dir: e.face, big: bigOf(e), src: e.mkey ?? 'other', cast: e.cast, bit: null });
+  const T = twinPlace(); if (T) { const at = roomX(T.x + T.face * K.ahead); S.all.push({ S: { ...K, ...(K.mult ? { mult: K.mult * T.k } : {}), ...(K.blast ? { blast: { ...K.blast, mult: K.blast.mult! * T.k } } : {}) }, x: game.doorOpen ? at : Math.min(at, DOOR_STOP), y: clamp(T.y, ROOM.top, ROOM.bot), t: 0, dir: T.face, big: bigOf(e), src: TWIN, cast: e.cast, bit: null }); } // 影缚 (BACKLOG 297)
   dust(e.x + e.face * K.ahead, e.y, 3); sfx('trapSet');
 }
 /** One of 艾薇's (训练场, BACKLOG 290): out at (x, y) and open already, the hero's own in all else. */
@@ -119,6 +121,7 @@ export function arrowsStep(e: Hero, d: MoveSpec, t: number): void {
   const R = d.rainOf; if (!R || t < R.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
   const big = bigOf(e), w = R.wide / 2, { x, y } = crowdSpot(e, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w * big, (R.deep + R.hit.r * R.hit.yScale) * big);
   W.projs.push({ isProj: true, k: 'arrows', x, y, from: e.x, face: e.face, t: 0, src: e.mkey ?? 'other', cast: e.cast, big, R, n: 0, on: new Set() }); sfx('bow');
+  const T = twinPlace(); if (T) { const p = crowdSpot({ ...e, ...T } as Hero, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w * big, (R.deep + R.hit.r * R.hit.yScale) * big); W.projs.push({ isProj: true, k: 'arrows', x: p.x, y: p.y, from: T.x, face: T.face, t: 0, src: TWIN, cast: e.cast, big, R: { ...R, hit: { ...R.hit, mult: R.hit.mult! * T.k } }, n: 0, on: new Set(), shade: true }); } // 影缚 (BACKLOG 297)
 }
 /** Where the `i`th comes down, and when. */
 export const arrowAt = (p: ArrowsProj, i: number): { x: number; y: number; at: number } => dropAt({ x: p.x, y: p.y, big: p.big, R: { ...p.R, r: p.R.hit.r } }, i);
@@ -129,6 +132,6 @@ export function updateArrows(p: ArrowsProj): void {
   const R = p.R, h = W.hero; if (p.t >= R.time + STANDS || !h) p.dead = true; if (!h) return;
   while (p.n < R.n && p.t >= arrowAt(p, p.n).at - 1e-9) {
     const i = p.n++, q = arrowAt(p, i); dust(q.x, q.y, 2); sfx('stick');
-    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, by: (m, s) => { const got = hitTarget(h, m, { ...s, arrow: true }, p.from, p.src, p.cast); if (got && !m.dead) stickIn(m, 1, true); return got; } })) p.on.add(i);
+    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, by: (m, s) => { const got = p.shade ? hitTarget({ team: 0 }, m, { ...s, shade: true, quick: true }, p.from, p.src, p.cast) : hitTarget(h, m, { ...s, arrow: true }, p.from, p.src, p.cast); if (got && !m.dead && !p.shade) stickIn(m, 1, true); return got; } })) p.on.add(i);
   }
 }

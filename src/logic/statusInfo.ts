@@ -7,6 +7,7 @@ import { fill, TXT } from './text';
 import { skillSpec, branchData } from './branch';
 import { awakeNow } from './awake';
 import { awakenLines } from './awakeInfo';
+import { burialWaves } from './twinShade';
 import { rageSpd, rageTier, rageUp } from './blood';
 import { circles, runeUp } from './rune';
 import { chainStacks, heroWeapon, weaponSpec } from './saint';
@@ -133,7 +134,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   awake: () => {
     const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
-    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s)]);
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(TXT.tip.twinNow, { 个数: burialWaves(s.unleash.burial) }) : null]);
   },
   frenzy: () => {
     const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;

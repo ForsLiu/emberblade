@@ -10,6 +10,7 @@ import { inert } from './consts';
 import { tierOf } from './afflict';
 import { coat, fogEvery } from './venom';
 import { roomX } from './physics';
+import { TWIN, twinPlace } from './twinShade';
 import type { KnifeMove } from './knifeSets';
 import type { BlastSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -30,7 +31,7 @@ export const hiddenIn = (): Cloud | null => S.on;
 /** The moment of a move with `smoke`. */
 export function smokeOut(e: Hero, d: MoveSpec, t: number): void {
   const K = d.smoke; if (!K || t < K.t || e.hitDone.has(0)) return; e.hitDone.add(0);
-  const big = bigOf(e), O = (d as KnifeMove).rolls, src = e.mkey ?? 'other', id = ++S.id; if (!O) { puff(e, K, { big, src, cast: e.cast, id }); return; }
+  const big = bigOf(e), O = (d as KnifeMove).rolls, src = e.mkey ?? 'other', id = ++S.id; const T = twinPlace(); if (T) puff(T, { ...K, blast: { ...K.blast, mult: K.blast.mult! * T.k } }, { big, src: TWIN, cast: e.cast, id }); /* 影缚 (BACKLOG 297): where his shadow stands too, of the same smoke */ if (!O) { puff(e, K, { big, src, cast: e.cast, id }); return; }
   for (let i = 0; i < O.n; i++) S.rolls.push({ x0: e.x, x: roomX(e.x + e.face * O.step * i), y: e.y, from: game.atime, at: game.atime + i * O.every, i, id, K, big, src, cast: e.cast }); smokeRolls();
 }
 /** 黄铜 5 件 (BACKLOG 291), each step (logic/setMoves.ts setTick): those whose time has come go off, whatever he is at. */

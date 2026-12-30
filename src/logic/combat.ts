@@ -72,6 +72,7 @@ import { bySpirit } from './bond';
 import { byPast } from './past';
 import { enter, halted } from './ledger';
 import { corridorGuard } from './corridor';
+import { twinBack, twinGuard } from './twinShade';
 import { roomX } from './physics';
 
 /** Where the hero stands at the start of every room. */
@@ -126,7 +127,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); twinGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -148,7 +149,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
   if (fromHero && !extra && !post && h.fix === undefined && t.kind !== 'hero') chainNote(t, dmg, cast ?? hero?.cast ?? 0); // 缚链 (BACKLOG 294)
-  if (back) recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;

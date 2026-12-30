@@ -75,7 +75,7 @@ const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wh
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (d.bolts) return d.bolts.map((q) => q.t);
-  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? d.fire?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
+  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? d.fire?.t ?? (k === 'twinShadeOut' ? skillSpec(mkey)?.unleash?.burial?.t : undefined) ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];

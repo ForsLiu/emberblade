@@ -19,6 +19,7 @@ const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', GRIP = '#4a3020', BAND = '#b08d57
 export function drawKnife(p: KnifeProj, cam: number): void {
   if (p.h.arrow) { drawShot(p, cam); return; } // (BACKLOG 289)
   const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), q = Math.floor(p.t * 30) % 4;
+  if (p.shade) { g.globalAlpha = 0.5; px(p.face > 0 ? x - 16 : x + 6, y, 10, 1, '#535f96'); g.globalAlpha = 1; if (q % 2) px(x - 1, y - 3, 2, 6, '#2c3660'); else px(x - 3, y - 1, 6, 2, '#2c3660'); px(x, y, 1, 1, '#d8ab4a'); return; } // his shadow's (影缚, BACKLOG 297)
   px(x - p.face * 9 - (p.face > 0 ? 0 : 0), y + (q % 2), 4, 1, CLOTH); g.globalAlpha = 0.5; px(p.face > 0 ? x - 20 : x + 8, y, 12, 1, GOLD); g.globalAlpha = 1;
   if (q % 2) { px(x - 1, y - 3, 2, 4, STEEL_LT); px(x - 1, y + 1, 2, 2, GRIP); } else { px(x - 3, y - 1, 6, 2, STEEL_LT); px(p.face * (q ? -1 : 1) > 0 ? x - 4 : x + 2, y - 1, 2, 2, GRIP); }
 }

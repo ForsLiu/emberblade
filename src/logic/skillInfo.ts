@@ -41,9 +41,8 @@ import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
 import { rainRounds } from './chamber';
-import { stormWaves } from './orbs';
-import { netNow } from './resonate';
-import { corridorNow } from './corridor';
+import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './twinShade';
+import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
 import { burns } from './cannonGear';
@@ -69,8 +68,8 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; cls?: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag'] };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor'] };
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag']; burial?: NonNullable<SkillSpec['unleash']>['burial'] };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor']; twin?: NonNullable<SkillSpec['awaken']>['twin'] };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -141,6 +140,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const rn = s.unleash?.rain; if (rn) add('rain', rn.hit.mult, rainRounds(rn)); // 弹雨: as many rounds as it would be now
   if (s.awaken?.resonate) { add('netFlare', s.awaken.resonate.flare.mult); add('netPull', s.awaken.resonate.guard.hit.mult); } const sg = s.unleash?.stag; if (sg) { add('stag', sg.tread.mult!); add('antler', sg.horn.hit.mult!); } // 共鸣核心 (BACKLOG 263)
   if (s.awaken?.cycle) add('orb', s.awaken.cycle.hit.mult); const sm = s.unleash?.storm; if (sm) add('storm', sm.hit.mult, stormWaves(sm)); // 元素轮转, 元素天灾 (BACKLOG 262): as many waves as with the orbs about him now
+  if (s.awaken?.twin) add('stabBack', s.awaken.twin.guard.mult); const bu = s.unleash?.burial; if (bu) add('burial', bu.hit.mult, burialWaves(bu)); // 影缚, 影葬 (BACKLOG 297): as many waves as it would be now
   const cr = s.awaken?.corridor; if (cr) { add('bigBolt', (W.D.moves.mage.atk3.bolts?.find((q) => q.heavy)?.mult ?? 0) * cr.bolt); add('again', cr.burst.mult); } // 时空回廊 (BACKLOG 265)
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
@@ -374,7 +374,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.spirit && b === data.school && !(mine && netNow())) push(fill(T.held, { 百分比: num((mine ? holdOf(s.spirit) : s.spirit.hold) * 100) }), 'mp'); // 立约 (BACKLOG 253)
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
-  const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);
+  const cd = mine ? twinSwap(k) ?? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);
   const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur); return w && mine ? [realTime(k, s, w[0], sp), realTime(k, s, w[1], sp)] : w;
   };
