@@ -31,6 +31,6 @@ test('d: 影分身, 影杀 and 缚链 by their keys', async ({ browser }) => {
   await put(page, 380, 1); await page.keyboard.press(KEYS.linkChain); await shot(page, `h.mkey === 'linkChain' && h.mt > 0.13`, 'swing'); await shot(page, 'G.tied === 3', 'tied1'); await idle(page); await shot(page, 'true', 'tied2');
   const was = await page.evaluate(() => window.__game.stats().moves.linkChain.dmg); await page.keyboard.press('KeyX'); await expect.poll(() => page.evaluate(() => window.__game.stats().moves.linkChain.dmg)).toBeGreaterThan(was); await shot(page, 'true', 'share');
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
-  for (const [k, t] of [['linkChain', '打一个，别的也挨 35%。'], ['decoy', '它照你的普攻跟着打，伤害是 40%。'], ['shadowKill', '一个背对的都没有，只打最近的，轻一半。']]) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); }
+  for (const [k, t] of [['linkChain', '打一个，别的也挨 35%。'], ['decoy', '它照你的普攻跟着打，伤害是 40%。'], ['shadowKill', '一个背对的都没有，只打最近的，轻得多。']]) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); }
   await page.screenshot({ path: `${SHOTS}/294_d_skills.png` }); expect(errors).toEqual([]); await ctx.close();
 });

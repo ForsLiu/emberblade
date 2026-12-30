@@ -246,7 +246,7 @@ export function bossAI(e: Mon, dt: number): void {
       turnTo(e, glance(e) ?? (dx >= 0 ? 1 : -1), 'look'); // (影分身: BACKLOG 294)
       const k = tideDue(e) ?? (e.cd <= 0 ? pickMove(e) : null);
       if (k) { turnTo(e, dx >= 0 ? 1 : -1, 'move'); startMove(e, k); break; } // slow to look round (BACKLOG 281b), it still starts facing the hero
-      approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
+      approach(e, M.gap, sp); if (glance(e) === (dx >= 0 ? -1 : 1)) e.vx = 0; /* looking back over there he does not walk on backwards (playtest 294) */ e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
     case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }

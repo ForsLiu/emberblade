@@ -20,7 +20,7 @@ export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[]
   const T = TXT.tip, stick = s.hits?.find((h) => h.stick)?.stick;
   return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...venomLines(s, k, b), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
     ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []),
-    ...(s.chain ? [fill(T.chainShare, { 百分比: num(s.chain.share * 100) }), T.chainStare] : []), ...(s.decoy ? [T.decoyLure, fill(T.decoyHits, { 百分比: num(s.decoy.k * 100) })] : []), ...(s.kill ? [T.killNone] : []), /* BACKLOG 294 */ ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
+    ...(s.chain ? [fill(T.chainShare, { 百分比: num(s.chain.share * 100) }), T.chainPull, T.chainStare] : []), ...(s.decoy ? [T.decoyLure, fill(T.decoyHits, { 百分比: num(s.decoy.k * 100) })] : []), ...(s.kill ? [T.killHeavy, T.killNone] : []), /* BACKLOG 294 */ ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
     ...(s.trap ? [T.trapHold, T.trapBoss] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear] : []), ...(s.brand ? brandLines() : [])];
 }
 /** 标记箭 (BACKLOG 289). */

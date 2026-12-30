@@ -81,7 +81,7 @@ describe('影分身', () => {
   it('they have their backs to him, however he strikes them; an elite for less long; a boss only looks round, what it starts is at him', () => {
     const m = foe(60, -1, 'skeleton', true); stand(); Object.assign(h(), { x: m.x + 40 }); run(0.4); expect(behind(m, h())).toBe(true); for (let i = 0; i < 4; i++) { hitTarget(h(), m, { mult: 1, stop: 0, knock: 0, stun: 0.1 }, h().x, 'atk1', h().cast + 10 + i); expect(m.face).toBe(-1); run(0.15); } expect(runStats().branch.backHits).toBeGreaterThanOrEqual(4);
     hall(); const e = foe(150, -1, 'golem', true); stand(); expect(lured(e)).toBe(true); run(D.hold.elite - 0.5); expect(lured(e)).toBe(true); run(0.7); expect([lured(e), aimOf(e) === h()]).toEqual([false, true]);
-    hall(); const b = foe(120, -1, 'boss', true, 'hawk'); b.cd = 0.8; cast('decoy'); until(() => !!decoyNow()); h().x = b.x + 60; expect(aimOf(b)).toBe(h()); run(0.1); expect(b.face).toBe(-1); until(() => b.state === 'wind'); expect(b.face).toBe(1); run(D.hold.boss + 0.2); expect(lured(b)).toBe(false);
+    hall(); const b = foe(120, -1, 'boss', true, 'hawk'); b.cd = 0.8; cast('decoy'); until(() => !!decoyNow()); h().x = b.x + 60; expect(aimOf(b)).toBe(h()); const bx = b.x; run(0.1); expect(b.face).toBe(-1); expect(b.x).toBeLessThanOrEqual(bx); until(() => b.state === 'wind'); expect(b.face).toBe(1); run(D.hold.boss + 0.2); expect(lured(b)).toBe(false);
   });
   it('strikes with each blow of his 普攻, by the share, whoever is nearest to it; turns nobody round; no 普攻, no blow', () => {
     const m = foe(30, -1); stand(); run(0.5); expect(lost(m)).toBe(0); const own = foe(300, -1); Object.assign(h(), { x: own.x - 30 }); own.hp = 1e7; press('atk'); until(() => lost(m) > 0); until(() => lost(own) > 0); expect(lost(m) / lost(own)).toBeCloseTo(D.k, 1); expect(runStats().moves.decoy.dmg).toBe(lost(m)); expect(m.face).toBe(-1);
@@ -111,7 +111,7 @@ describe('影杀', () => {
 describe('together, and what the skill page says', () => {
   it('影分身, then 影杀: the whole pack has its back to him', () => { const l = [60, 90, 120].map((d) => foe(d, -1, 'skeleton', true)); cast('decoy'); until(free); Object.assign(h(), { x: 580 }); run(1); cast('shadowKill'); until(() => !!killed()); expect(killed()!.on.filter((q) => q.back)).toHaveLength(l.length); });
   it('every number from the data', () => {
-    const say = (k: string): string => skillInfo(k as never, 'raven')!.lines.map((l) => l.text).join('\n'); for (const t of [`${C.time} 秒`, `别的也挨 ${C.share * 100}%。`, '愣得更久', '王道关', '从背后打中']) expect(say('linkChain'), t).toContain(t);
-    for (const t of [`${D.time} 秒`, `伤害是 ${D.k * 100}%。`, '首领只回头看一眼', '星塔']) expect(say('decoy'), t).toContain(t); for (const t of ['挨一刀重的', '轻一半', '审判庭地牢', '从背后打中']) expect(say('shadowKill'), t).toContain(t);
+    const say = (k: string): string => skillInfo(k as never, 'raven')!.lines.map((l) => l.text).join('\n'); for (const t of [`${C.time} 秒`, `别的也挨 ${C.share * 100}%。`, '愣得更久', '小怪往中间拽近', '王道关', '从背后打中']) expect(say('linkChain'), t).toContain(t);
+    for (const t of [`${D.time} 秒`, `伤害是 ${D.k * 100}%。`, '首领只回头看一眼', '星塔']) expect(say('decoy'), t).toContain(t); for (const t of ['挨一刀重的', '能打断首领', '轻得多', '审判庭地牢', '从背后打中']) expect(say('shadowKill'), t).toContain(t);
   });
 });
