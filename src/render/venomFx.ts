@@ -11,6 +11,8 @@ import { g, px, setTint } from './gfx';
 import { washed } from './whiteHit';
 import { AIL_COL } from './numLook';
 import { knows } from '../logic/absorb';
+import { flavored, lingers } from '../logic/venomGear';
+import { fiveRing } from './venomGear';
 import { cx, S } from './screen';
 
 const INK = '#141a2e', DARK = '#6f9430', PALE = '#e2f7a4';
@@ -23,7 +25,7 @@ export const SORT_COL: Record<Sort, string> = { poison: AIL_COL.poison, blind: A
 export const climb = (n: number): number => (n <= 0 ? 0 : 0.14 + 0.72 * (1 - Math.exp(-n / 12)));
 /** The poison on the body, from the feet up: `paint` (the body) once more in 毒黄绿, half seen through, up to a ragged line; beads along that line, a drop running back down now and then. A boss's weak spot stays clear of it. */
 export function drawCoat(e: Mon, sx: number, sy: number, paint: () => void): void {
-  const n = layersOn(e); if (!n || e.dead) return; const h = e.state === 'down' ? 12 : e.h, top = h * climb(n), t = game.atime, wide = e.w + 60, spot = e.kind === 'boss' ? bossOf(e).weak : null, line = (i: number): number => top + Math.sin(i * 1.7 + t * 2.2) * 2 + (hash(i, 5) - 0.5) * Math.min(7, top * 0.3);
+  const n = layersOn(e); if (!n || e.dead) return; const h = e.state === 'down' ? 12 : e.h, top = h * Math.min(0.92, climb(n) + (lingers() ? 0.1 : 0) /* 蛇医 3 件: a step higher (BACKLOG 301) */), t = game.atime, wide = e.w + 60, spot = e.kind === 'boss' ? bossOf(e).weak : null, line = (i: number): number => top + Math.sin(i * 1.7 + t * 2.2) * 2 + (hash(i, 5) - 0.5) * Math.min(7, top * 0.3);
   g.save(); const edge = new Path2D(); for (let i = 0; i * 3 < wide; i++) edge.rect(sx - wide / 2 + i * 3, sy - line(i), 3, line(i) + 8); g.clip(edge); // (one path: a room full of them in 毒巢, the canvas budget, BACKLOG 298)
   if (spot) { const x = sx + e.face * spot[0], y = sy - spot[1]; g.beginPath(); g.rect(sx - wide, sy - 200, 2 * wide, 240); g.rect(x - 9, y - 10, 18, 20); g.clip('evenodd'); }
   washed(0.5, () => { setTint(AIL_COL.poison); try { paint(); } finally { setTint(null); } }); g.restore();
@@ -52,6 +54,7 @@ export function drawSnap(cam: number): void {
     if (v < 0) { const u = clamp(t / L.beat, 0, 1); for (let k = 0; k < n; k++) { const a = hash(k, i + 3) * Math.PI * 2, r = far * (1 - u * u) * (0.6 + 0.4 * hash(k, 7)); rect(INK, Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.9) - 1, 5, 5); rect(col(k), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.9), 3, 3); } flush(g); continue; }
     const out = 1 - (1 - v) ** 3; if (v < 0.25) { const k = 1 - v / 0.25, r = (6 + sorts.length * 3 + q.w * 0.35) * k; g.globalAlpha = k; for (const [d, c] of [[2, col(0)], [0, '#fff6d8']] as const) { px(x - r - d, y - 2 - d / 2, 2 * r + 2 * d, 4 + d, c); px(x - 2 - d / 2, y - r - d, 4 + d, 2 * r + 2 * d, c); } }
     if (tide && v < 0.7) { const u = v / 0.7, r = far * (0.3 + 1.1 * (1 - (1 - u) ** 2)); for (const [w, c, d] of [[5, INK, 0], [3, PALE, 0], [1.5, '#b6e04a', -5]] as const) { g.globalAlpha = (1 - u) * 0.95; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(1, r + d), Math.max(1, (r + d) * 0.8), 0, 0, Math.PI * 2); g.stroke(); } } // 瘟疫之潮's: the green of its crest goes out round them (BACKLOG 298)
+    if (flavored()) fiveRing(x, y, v, far * 0.8); // 五味 2 件 (BACKLOG 301)
     g.globalAlpha = clamp((1 - v) * 1.8, 0, 1);
     for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + hash(k, i + 11) * 0.5, r = far * (0.35 + out * (0.9 + 0.9 * hash(k, 13))), X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.8 + 26 * v * v), s = (v < 0.4 ? 4 : 3) + (tide ? 1 : 0); rect(INK, X - 1, Y - 1, s + 2, s + 2); rect(col(k), X, Y, s, s); if (k % 2 === 0) rect(col(k), Math.round(x + Math.cos(a) * (r - 6)), Math.round(y + Math.sin(a) * (r - 6) * 0.8 + 26 * v * v), 3, 2); }
     flush(g); g.globalAlpha = 1;

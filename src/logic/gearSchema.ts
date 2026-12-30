@@ -144,7 +144,15 @@ export const Rolls = z.object({ n: z.number().int().min(2), step: pos, every: po
  */
 export const HookRow = z.object({ stare: pos, gap: num.min(0), most: z.number().int().min(1) }).strict();
 const RavenBonus = { stab: pos.optional(), row: HookRow.optional(), pass: pos.max(1).optional(), marks: z.number().int().min(1).optional() };
-const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus };
+/**
+ * 毒牙's (BACKLOG 301, logic/venomGear.ts): `layer` (蛇医 3 件: how long a layer of poison stays, s, instead of the branch's own `coat.time`), `bog` (5 件: where a 烟雾弹 goes off a bog of `r` px lies `time` s,
+ * `coat` layers each `every` s on whoever stands in it; a 引爆 blows it up, `hit` once however many of them one stands in; a bot lays one with somebody within `bot.near` px of him and none there for `bot.left` s more);
+ * `settle` (五味 2 件: 引爆's own `more` instead), `relapse` (3 件: all five anew on whoever had them all, `coat` layers, the same one every `gap` s at most).
+ */
+export const Bog = z.object({ r: pos, yScale: pos.max(1), top: pos, time: pos, every: pos, coat: z.number().int().min(1), bot: z.object({ near: pos, left: num.min(0) }).strict(), hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
+export const Relapse = z.object({ coat: z.number().int().min(1), gap: num.min(0) }).strict();
+const VenomBonus = { layer: pos.optional(), bog: Bog.optional(), settle: pos.optional(), relapse: Relapse.optional() };
+const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus };
 const Bonus = z.looseObject({ ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
@@ -216,6 +224,10 @@ export const Seashell = EpicData.extend({ mult: pos });
 export const ShadowFang = EpicData.extend({ after: num.min(0), gap: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
 /** 无灯巷 (BACKLOG 300): one of `skills` that fells somebody is back at once and leaves an 影印 there. */
 export const DarkAlley = EpicData.extend({ skills: z.array(z.string()).min(1) });
+/** 蝎尾 (BACKLOG 301): every `every`th blow of the 普攻 that lands puts on one of the five 异常 it has not got. */
+export const Scorpion = EpicData.extend({ every: z.number().int().min(2) });
+/** 药罐子 (BACKLOG 301): off everybody a 引爆 (`skills`) strikes a pearl for each 异常 of its own, each to somebody else within `reach` px (`yScale` of it up and down the room), `fly` s on its way: `hit`, and that one is on. */
+export const MedicineJar = EpicData.extend({ skills: z.array(z.string()).min(1), reach: pos, yScale: pos.max(1), fly: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -271,6 +283,7 @@ export type Split = z.infer<typeof Split>;
 export type Hourglass = z.infer<typeof Hourglass>;
 export type Seashell = z.infer<typeof Seashell>;
 export type HookRow = z.infer<typeof HookRow>;
+export type Bog = z.infer<typeof Bog>; export type Relapse = z.infer<typeof Relapse>; export type Scorpion = z.infer<typeof Scorpion>; export type MedicineJar = z.infer<typeof MedicineJar>;
 export type ShadowFang = z.infer<typeof ShadowFang>;
 export type DarkAlley = z.infer<typeof DarkAlley>;
 export type Back = z.infer<typeof Back>;

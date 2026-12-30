@@ -76,6 +76,7 @@ import { skillSpec } from './branch';
 import { twinBack, twinGuard } from './twinShade'; import { fangNotes } from './ravenGear';
 import { chaseArrow, chaseGuard } from './chase';
 import { handOn, nestCoat, nestGuard, nestHit } from './nest';
+import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 
 /** Where the hero stands at the start of every room. */
@@ -178,6 +179,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
   if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
+  if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)
@@ -187,6 +189,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat * nestCoat(key), key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
   if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
+  if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailHangs(t as Mon, key); // 蝎尾 (BACKLOG 301): what is still lacking
   if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)
   if (fromHero && !extra && t.kind !== 'hero') markHit(t as Mon, key, cast ?? hero?.cast ?? 0, false, h.mark); // 元素反应 (BACKLOG 252)
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)

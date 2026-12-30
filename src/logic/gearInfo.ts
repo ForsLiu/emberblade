@@ -4,6 +4,7 @@
 import { W, save } from './state';
 import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
+import { faithTime } from './damage';
 import { frenzyOf } from './frenzy';
 import { epicNow, epicSpec, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
 import { isSkillKey } from './branch';
@@ -54,6 +55,9 @@ export function setVars(id: string, c: number): Vars {
     case 'pocketWatch.3': return { 秒: n(obj(b.undo).within) };
     case 'ravenCoat.3': return { 平时: pct(W.D.branches.raven.core!.back!.up), 百分比: pct(n(b.stab)) };
     case 'brokenChain.2': return { 平时: pct(W.D.skills.linkChain.chain!.share), 百分比: pct(n(b.pass)) };
+    case 'snakeDoctor.3': { const T = W.D.branches.venom.core!.venom!.coat.time, f = heroStats().fai; return { 秒: r1(faithTime(n(b.layer), f) - faithTime(T, f)) }; }
+    case 'snakeDoctor.5': return { 秒: n(obj(b.bog).time) };
+    case 'fiveFlavors.2': return { 百分比: pct(n(b.settle) - W.D.skills.detonate.snap!.more) };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -67,7 +71,7 @@ export function epicVars(fx: string): Vars {
   switch (fx) {
     case 'meteorRain': return { 个数: n(e.n) };
     case 'flaw': return { 百分比: pct(1 - n(e.atk)) };
-    case 'bloodDrinker': return { 次数: n(e.every) };
+    case 'scorpion': case 'bloodDrinker': return { 次数: n(e.every) };
     case 'hungryWolf': return { 个数: n(e.grab) };
     case 'requiemBlade': return { 秒: n(e.life) };
     case 'queenBee': case 'rod': case 'fireTrail': return { 秒: n(e.life) };

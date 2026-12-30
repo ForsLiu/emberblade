@@ -7,9 +7,13 @@ import { epicHeld } from '../logic/sets';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { clamp } from '../logic/util';
 import { lampAge } from '../logic/ravenGear';
+import { tailReady } from '../logic/venomGear';
+import { venomHud } from '../logic/venom';
+import { SORT_COL } from './venomFx';
 import { g, px } from './gfx';
 
 const STAR = '#fff6d8', STAR_WG = '#ffe9b0', GOLD = '#ffd36b', GOLD_DK = '#b08d57', IVORY = '#efe3c8', IVORY_DK = '#a59c86', IRON = '#b9c0cc', IRON_LT = '#e6ebf2', IRON_DK = '#6e7686';
+const TOXIN = '#b6e04a', TOXIN_DK = '#6f9430', VIOLET = '#c08ae0', EMBER = '#ff8a2a', RAG_LT = '#8b8a80', RAG_DK = '#5f6058';
 const STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#a8a8b8', CHAR = '#4a2414', CHAR_DK = '#2a1610', CHAR_LT = '#8a4a24', INDIGO = '#3a4a8a', INDIGO_DK = '#232a4a', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048';
 /** How long 袖里刀 flares when an interrupt lands (s). */
 const FLARE = 0.15;
@@ -55,7 +59,20 @@ const BLADES: Record<string, Look> = {
     const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-6, -2, 7, 4, GOLD_DK); px(-5, -1, 5, 2, NIGHT); px(-4, 0, 1, 1, GOLD_DK); px(-2, 0, 1, 1, GOLD_DK);
     px(-2, -6, 4, 4, on ? '#ff8a2a' : STONE_DK); px(-2, -7, 4, 1, GOLD_DK); if (on) { px(-1, -5, 2, 2, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-6, -10, 12, 12, '#ff8a2a'); g.globalAlpha = a; }
   },
+  // 蝎尾 (BACKLOG 301): bent back into a hook, joint by joint like a scorpion's tail, old cord round the grip; a drop on the sting, lit up as the next blow is the fifth
+  scorpion: (far) => {
+    const m = far ? WINE : WINE_LT; px(-4, -1, 6, 2, CHAR_LT); px(-3, -1, 1, 2, IVORY_DK); px(-1, -1, 1, 2, IVORY_DK); px(1, -1, 1, 2, IVORY_DK);
+    for (const [x, y, s] of SEGS) { px(x, y, s, s, m); px(x, y + s - 1, s, 1, far ? CHAR_DK : WINE); px(x + s - 1, y, 1, s, CHAR_DK); }
+    px(8, -8, 2, 2, TOXIN_DK); px(6, -9, 3, 1, TOXIN); if (far) return; const on = tailReady(); px(5, -8, 2, 2, on ? '#ffffff' : TOXIN); if (on) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; px(3, -10, 6, 6, TOXIN); g.globalAlpha = a; px(5, -8, 2, 2, '#ffffff'); }
+  },
+  // 药罐子 (BACKLOG 301): short and broad like a spatula; the grip a little glass jar, a layer in it for each 异常 on the nearest one
+  medicineJar: (far) => {
+    const l = venomHud()?.sorts ?? []; px(-7, -3, 7, 6, INDIGO_DK); px(-6, -2, 5, 4, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(-6 + i, -2, 1, 4, SORT_COL[s])); if (!far) px(-6, -2, 5, 1, IVORY); px(-8, -2, 1, 4, GOLD_DK);
+    px(0, -1, 3, 2, STONE_DK); px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
+  },
 };
+/** The joints of 蝎尾, from the grip on: where, how large. */
+const SEGS: readonly (readonly [number, number, number])[] = [[2, -2, 4], [5, -3, 4], [8, -5, 3], [9, -7, 3]];
 /** How long the lamp of 无灯巷 is lit, s. */
 const LAMP = 1.1;
 /** The same four bound to one end of a bow, from the wood (0, 0) outward along +x, 5 px. */
@@ -87,6 +104,8 @@ export const KNIFE_LOOK: Record<string, { col: Record<string, string>; rows: rea
   flaw: { col: { R: WINE, W: WINE_LT, N: '#5a6496', n: DULL, a: STAR }, rows: ['...........a', '.R........NN', 'RWR......Nn.', '.RWR....Nn..', '..RNn..Nn...', '...nNnNn....', '....nNn.....', '....NnNn....', '..RNn.nNn...', '.RWR...nNn..', 'RWR.....nN..', '.R........N.'] },
   shadowFang: { col: { L: '#ffffff', S: IRON, s: IRON_DK, G: GOLD_DK, K: STONE_DK, D: INDIGO, d: INDIGO_DK, a: GOLD }, rows: ['.a........LL', 'aDa......LSs', 'aDda....LSS.', '.aDda..LSSs.', '..aDdaLSSs..', '...aDLSSs...', '....LSSsa...', '..GLSSsDda..', '..KGSs.aDGd.', '.KK.G...GdD.', 'KK.......DDd', 'K.........dd'] },
   darkAlley: { col: { N: NIGHT, n: DULL, G: GOLD_DK, g: GOLD, k: '#4a5278', o: '#c86a2a', D: STONE_DK }, rows: ['kk........kk', 'kNk......kNk', '.kNk....kNk.', '..kNk..kNk..', '...kNkkNk...', '....kNNk....', '...kNkkNk...', '.GkNk..kNkG.', 'GgGk....kGgG', 'GDGG....GGDG', 'GoG......GoG', '.G........G.'] },
+  scorpion: { col: { W: WINE_LT, w: WINE, K: CHAR_LT, k: IVORY_DK, T: TOXIN, t: TOXIN_DK }, rows: ['.tTT....TTt.', 'tw..T..T..wt', 'Ww........wW', 'wWw......wWw', '.wWw....wWw.', '..wWw..wWw..', '...wWwwWw...', '....KWWK....', '...KkwwkK...', '..KkK..KkK..', '.KkK....KkK.', '.KK......KK.'] },
+  medicineJar: { col: { L: IRON_LT, S: RAG_LT, s: RAG_DK, D: STONE_DK, g: '#7f9a92', G: GOLD_DK, a: TOXIN, b: VIOLET, c: EMBER }, rows: ['SLL......LLS', 'SSSL....LSSS', '.sSSL..LSSs.', '..sSSLLSSs..', '...sSDDSs...', '....DssD....', '...DsDDsD...', '.gggD..Dggg.', 'gaaag..gaaag', 'gbbbg..gbbbg', 'gcccg..gcccg', '.GGG....GGG.'] },
 };
 
 // ---- what they leave in the air (docs/ART.md 套装和史诗的特效·刺客的)

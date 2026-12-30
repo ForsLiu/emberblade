@@ -12,7 +12,7 @@ import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
 import { behind, blinded, stares } from './back';
 import { imprintNow } from './shade';
-import { rowOf } from './ravenGear';
+import { rowOf } from './ravenGear'; import { bogBid } from './venomGear';
 import { burialWaves, twinNow } from './twinShade';
 import { awakeNow } from './awake';
 import { nestSpec } from './nest';
@@ -126,6 +126,7 @@ function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
+  if (ready(h, 'smoke') && bogBid(h, foes())) return 'smoke'; // 蛇医 5 件 (BACKLOG 301)
   const O = rollsOf('smoke'); if (O && ready(h, 'smoke') && foes().some((e) => { const d = (e.x - h.x) * h.face; return d >= -O.bot.near && d <= O.step * (O.n - 1) + O.bot.near && Math.abs(e.y - h.y) <= O.bot.line; })) return 'smoke'; // 黄铜 5 件 (BACKLOG 291): three blows now
   if (openPick(h, 'twinShade') || buries(h)) return 'twinShade'; if (openPick(h, 'nest') || floods(h)) return 'nest'; if (openPick(h, 'hunt') || huntsLast(h)) return 'hunt'; const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate'; const art = venomArts(h); if (art) return art;
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
