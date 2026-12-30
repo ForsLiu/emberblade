@@ -41,7 +41,7 @@ const petal = (c: string, x: number, y: number, d: number): void => { rect(c, x 
 export function flower(on: readonly Sort[], x: number, y: number): void {
   const all = on.length >= SORTS.length, turn = all ? Math.floor(game.atime * 7) % 5 : 0, at = SORTS.map((s, i) => ({ s, p: PETALS[(i + turn) % 5], lit: on.includes(s) }));
   rect(INK, x + 5, y + 7, 2, 7); rect(DARK, x + 5, y + 8, 1, 6); // its stalk, down to whose it is
-  for (const { p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(INK, x + u, y + v, 1); rect(INK, x + a - 1, y + b - 1, w + 2, h + 2); } else rect(INK, x + u, y + v, 3, 3); rect(INK, x + 3, y + 3, 5, 4);
+  for (const { p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(INK, x + u, y + v, 1); rect(INK, x + a - 1, y + b - 1, w + 2, h + 2); } rect(INK, x + 3, y + 3, 5, 4); /* (nothing dark for what is not there: with one or two of them on it was a lamp post) */
   for (const { s, p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(SORT_COL[s], x + u, y + v, 0); rect(SORT_COL[s], x + u, y + v, 3, 3); rect(SORT_COL[s], x + a, y + b, w, h); } else rect('#5a6488', x + u + 1, y + v + 1, 1, 1);
   rect(all ? '#fff6d8' : on.length ? '#efe3c8' : '#5a6488', x + 4, y + 4, 3, 2);
 }
@@ -69,7 +69,7 @@ export function drawSnap(cam: number): void {
     if (v < 0) { const u = clamp(t / L.beat, 0, 1); for (let k = 0; k < n; k++) { const a = hash(k, i + 3) * Math.PI * 2, r = far * (1 - u * u) * (0.6 + 0.4 * hash(k, 7)); rect(INK, Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.9) - 1, 5, 5); rect(col(k), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.9), 3, 3); } flush(g); continue; }
     const out = 1 - (1 - v) ** 3; if (v < 0.25) { const k = 1 - v / 0.25, r = (6 + sorts.length * 3 + q.w * 0.35) * k * (0.5 + 0.5 * few); g.globalAlpha = k; for (const [d, c] of [[2, col(0)], [0, '#fff6d8']] as const) { px(x - r - d, y - 2 - d / 2, 2 * r + 2 * d, 4 + d, c); px(x - 2 - d / 2, y - r - d, 4 + d, 2 * r + 2 * d, c); } }
     if (tide && i < PILES && v < 0.7) { const u = v / 0.7, r = far * (0.3 + 1.1 * (1 - (1 - u) ** 2)); for (const [w, c, d] of [[5, INK, 0], [3, PALE, 0], [1.5, '#b6e04a', -5]] as const) { g.globalAlpha = (1 - u) * 0.95; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(1, r + d), Math.max(1, (r + d) * 0.8), 0, 0, Math.PI * 2); g.stroke(); } } // 瘟疫之潮's: the green of its crest goes out round them (BACKLOG 298)
-    g.globalAlpha = clamp((1 - v) * 1.8, 0, 1); if (flavored()) fiveRing(x, y, v, far * 0.8); // 五味 2 件 (BACKLOG 301): filled with the splinters below
+    g.globalAlpha = clamp((1 - v) * 1.8, 0, 1); if (flavored() && i < PILES) fiveRing(x, y, v, far * 0.8); // 五味 2 件 (BACKLOG 301): filled with the splinters below
     for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + hash(k, i + 11) * 0.5, r = far * (0.35 + out * (0.9 + 0.9 * hash(k, 13))), X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.8 + 26 * v * v), s = (v < 0.4 ? 4 : 3) + (tide ? 1 : 0); rect(INK, X - 1, Y - 1, s + 2, s + 2); rect(col(k), X, Y, s, s); if (k % 2 === 0) rect(col(k), Math.round(x + Math.cos(a) * (r - 6)), Math.round(y + Math.sin(a) * (r - 6) * 0.8 + 26 * v * v), 3, 2); }
     flush(g); g.globalAlpha = 1;
   }

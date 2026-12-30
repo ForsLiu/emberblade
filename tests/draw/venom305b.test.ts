@@ -31,6 +31,10 @@ describe('a 毒牙 among many (BACKLOG 305b)', () => {
     const one = count(1); expect(one).toBeGreaterThan(20); expect(count(3)).toBe(3 * one); expect(count(12)).toBeLessThanOrEqual(3.5 * one); expect(count(12, true)).toBeLessThanOrEqual(3.6 * count(1, true));
     const { save, W } = M.st, id = W.D.equipment.findIndex((q) => q.name === '药罐子'); save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); save.worn.weapon = save.bag.length - 1; count(12); const all = M.VG.pearlsNow().length, big = seen(() => M.G.drawVenomGear(0)).filter(([c, , , w, hh]) => c === INK && w === 8 && hh === 6).length; expect(all).toBeGreaterThan(12); expect(big).toBeLessThanOrEqual(5); expect(big).toBeGreaterThan(0);
   });
+  it('a pearl or a bead is of its own colour at its middle, whichever are about it', () => {
+    const l = M.V.SORTS.map((q, i) => ({ at: (v: number): [number, number] => [100 + i * 3 + v * 40, 100], u: 0.5, c: M.X.SORT_COL[q], lead: i < 3, ring: true })), top = (x: number, y: number): string => rects.filter(([, a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h).at(-1)![0]; for (const q of l) { seen(() => M.G.beads([q])); expect(top(...q.at(q.u))).toBe(q.c); }
+    seen(() => M.G.beads(l)); const [x, y] = l[4].at(0.5); expect(top(x + 1, y)).toBe(l[4].c); expect(l.map((q) => q.c)).toContain(top(...l[0].at(0.5)));
+  });
   it('one cut of 撕裂 through six: three whole wounds, the others only bleed', () => {
     const K = M.st.W.D.skills.rend.rend!, wounds = (n: number): number => { M.st.W.ents = []; M.L.resetVenomArts(); M.st.game.atime += 5; const h = hero({ state: 'move', mkey: 'rend', move: M.st.W.D.skills.rend as unknown as MoveSpec, mt: K.from, cast: 900 + n }); M.st.W.hero = h; for (let i = 0; i < n; i++) foe(322 + i * 3); M.L.rendStep(h, h.move!, K.from); expect(M.L.rendNow(h)!.cuts[0].on).toHaveLength(n); return seen(() => M.A.drawVenomArts(0)).filter(([c, , , , hh]) => c === '#fff6d8' && hh === 1).length; };
     const one = wounds(1); expect(one).toBeGreaterThan(3); expect(wounds(3)).toBe(3 * one); expect(wounds(6)).toBe(3 * one);
