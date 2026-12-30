@@ -19,6 +19,7 @@ import { decoyAlso, type Stab } from './decoy';
 import { imprintNow } from './shade';
 import { tie } from './chain';
 import { strikeSpots } from './choice';
+import { ENDINGS } from './endings';
 import { bigOf } from './pace';
 import { statusOf } from './status';
 import type { Box, HitSpec, KnifeSpec, MoveSpec, SkillKey, SkillSpec } from './data';
@@ -35,7 +36,7 @@ type Where = 'mark' | 'foe' | 'hero';
 const S = {
   state: null as Awake | null, x: 0, y: 0, face: 1, born: -Infinity, /** where it is, by whom, on which side of them he is */ at: 'hero' as Where, foe: null as Mon | null, side: 1, /** s of its way there, and from where */ t: 1, x0: 0, y0: 0,
   /** whom a move of his has just set it by */ pin: null as { m: Mon; cast: number } | null, gone: null as { x: number; y: number; face: number; at: number } | null,
-  /** the last it hooked, and those it has stabbed (the drawing) */ hook: null as { m: Mon; at: number } | null, stabs: null as { at: number; on: Stab[] } | null, run: null as BurialRun | null,
+  /** the last it hooked, and those it has stabbed (the drawing) */ hook: null as { m: Mon; at: number } | null, stabs: null as { at: number; on: Stab[] } | null, run: null as BurialRun | null, /** the last of the numbers its stabs go by */ guards: -3e6,
 };
 /** A new run, another room, 一键复位, another branch or class: it is by him again at the next step, if the state is on. */
 export function resetTwin(): void { Object.assign(S, { state: null, at: 'hero', foe: null, t: 1, pin: null, gone: null, hook: null, stabs: null, run: null }); }
@@ -54,10 +55,11 @@ export const twinSwap = (k: string): number | null => (skillSpec(k)?.imprint ? t
 
 const foe = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
 const there = (m: Mon | null | undefined): m is Mon => !!m && !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && W.ents.includes(m);
-/** Whom he fights: whom a move has just set him by, whom he struck last, else the nearest. */
+/** Whom he fights: whom a move has just set him by, whom he struck last unless the one it is by is nearer, else the nearest. */
 function whom(h: Hero, C: TwinSpec): Mon | null {
   const near = (m: Mon): boolean => Math.abs(m.x - h.x) <= C.see && Math.abs(m.y - h.y) <= C.see;
-  if (S.pin && S.pin.cast === h.cast && there(S.pin.m)) return S.pin.m; if (there(heroFoe.m) && near(heroFoe.m)) return heroFoe.m;
+  if (S.pin && S.pin.cast === h.cast && there(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = heroFoe.m;
+  if (there(m) && near(m)) return o && far(o) <= far(m) ? o : m; // (a blow through several: it stays by the nearer one)
   return W.ents.filter((m) => there(m) && near(m)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] ?? null;
 }
 /** Where it belongs now. */
@@ -79,7 +81,7 @@ export function twinSnap(h: Hero, m: Mon | null = null): void { const C = twinSp
 const more = (b: HitSpec, k: number, both: boolean) => ({ mult: (b.mult ?? 1) * k, stop: 0, shade: true as const, quick: true as const, ...(b.status ? { status: b.status } : {}), ...(both ? { light: true as const, still: true as const } : { knock: b.knock, lift: b.lift, stun: b.stun }) });
 /** A blow of his move with box `b.box` has struck (logic/hero.ts, logic/knives.ts): the same from where it stands, and from where the 影分身 does. */
 export function twinBlow(e: Hero, b: HitSpec & { box: Box }): void {
-  const C = twinSpec(); if (!C || !S.state || e !== W.hero) return; if (e.move?.chain) { line(e, C, b); return; }
+  const C = twinSpec(); if (!C || !S.state || e !== W.hero) return; if (e.move?.chain) { line(e, C, b); decoyAlso(e, b, C.more); return; }
   const from = { x: S.x, y: S.y, z: e.z, face: S.face }, lo = from.face > 0 ? S.x + b.box[0] : S.x - b.box[1]; dbgPush(lo, lo + b.box[1] - b.box[0], S.y, b.box[2], b.box[3], b.box[4], e.z, 0.1);
   mergedFrom('twin', () => { for (const m of [...W.ents]) if (foe(m) && boxHit(from, b.box, m)) hitTarget(SHADOW, m, more(b, C.k, boxHit(e, b.box, m)), S.x, TWIN, e.cast); });
   decoyAlso(e, b, C.more);
@@ -92,14 +94,14 @@ function line(e: Hero, C: TwinSpec, b: HitSpec & { box: Box }): void {
 /** He throws a 飞刀: so does it. None of the belt's: it sticks in nobody. */
 export function twinThrow(e: Hero, s: KnifeSpec, up: { x: number; z: number }): void {
   const C = twinSpec(); if (!C || !S.state) return;
-  W.projs.push({ isProj: true, k: 'knife', x: S.x + S.face * up.x, y: S.y, z: e.z + up.z + (s.up ?? 0), face: S.face, from: S.x, thrown: S.x, to: S.x + S.face * s.range * bigOf(e), t: 0, h: s, src: TWIN, cast: e.cast, out: { left: 0, on: null, own: false }, shade: true });
+  W.projs.push({ isProj: true, k: 'knife', x: S.x + S.face * up.x, y: S.y, z: e.z + up.z + (s.up ?? 0), face: S.face, from: S.x, thrown: S.x, to: S.x + S.face * s.range * bigOf(e), t: 0, h: { ...s, mult: (s.mult ?? 1) * C.k }, src: TWIN, cast: e.cast, out: { left: 0, on: null, own: false }, shade: true });
 }
 /** That one has met `m`. */
-export function twinSticks(p: KnifeProj, m: Mon): void { const C = twinSpec(), b = p.h; mergedFrom('twin', () => hitTarget(SHADOW, m, { ...more(b, C?.k ?? 0, false), light: true }, p.x - p.face * 40, TWIN, p.cast)); }
+export function twinSticks(p: KnifeProj, m: Mon): void { mergedFrom('twin', () => hitTarget(SHADOW, m, { ...more(p.h, 1 /* its own already: it may land after the state is over */, false), light: true }, p.x - p.face * 40, TWIN, p.cast)); }
 /** 锁链钩 has caught `m`: so has its own. Where a small one is hauled to: between them, if it stands off on the 影印; null: before him as ever, and it is on the other side of it. */
 export function twinHook(e: Hero, m: Mon, K: NonNullable<MoveSpec['hook']>): number | null {
   const C = twinSpec(); if (!C || !S.state) return null; S.hook = { m, at: game.atime };
-  mergedFrom('twin', () => hitTarget(SHADOW, m, more(K, C.k, true), S.x, TWIN, e.cast)); const mid = (e.x + S.x) / 2; return S.at === 'mark' && (mid - e.x) * e.face >= K.to ? mid : null;
+  mergedFrom('twin', () => hitTarget(SHADOW, m, more(K, C.k, true), S.x, TWIN, e.cast)); decoyAlso(e, { ...K, box: [0, K.range, K.depth, 0, K.top] }, C.more); const mid = (e.x + S.x) / 2; return S.at === 'mark' && (mid - e.x) * e.face >= K.to ? mid : null;
 }
 /** Where it does the same once more (烟雾弹, 捕兽夹, 箭雨), as whom and how hard; null: nowhere. */
 export const twinPlace = (): { x: number; y: number; face: number; k: number } | null => { const C = twinSpec(); return C && S.state ? { x: S.x, y: S.y, face: S.face, k: C.k } : null; };
@@ -110,7 +112,7 @@ const inBack = (m: Mon): Stab => ({ m, x: m.x, y: m.y, face: m.face, back: true 
 /** A 完美格挡 stopped a hit from `by` (combat.hitTarget). Nobody known (a bullet's): nothing. */
 export function twinGuard(by: Attacker): void {
   const C = twinSpec(), h = W.hero, m = by as Mon; if (!C || !h || !there(m) || !foe(m)) return; const q = inBack(m); S.stabs = { at: game.atime, on: [q] };
-  mergedFrom('twin', () => hitTarget(SHADOW, m, { ...C.guard, shade: true, quick: true }, m.x - q.face * 20, TWIN, h.cast)); sfx('shadeKill'); recordReact('guard');
+  mergedFrom('twin', () => hitTarget(SHADOW, m, { ...C.guard, shade: true, quick: true }, m.x - q.face * 20, TWIN, --S.guards)); /* no move of his: the last may be 影葬 */ sfx('shadeKill'); recordReact('guard');
 }
 
 /** A 背刺 has landed, whoever's hand it was (combat.hitTarget). */
@@ -119,13 +121,11 @@ export function twinBack(): void { const a = awakeNow(); if (a && twinSpec() && 
 export const burialWaves = (R: Burial, n = twinSpec() ? awakeNow()!.store : 0): number => R.waves + Math.floor(n / R.per);
 /** The 解放 is pressed, its move `cast` has begun (logic/hero.ts). */
 export function burialCall(k: SkillKey, cast: number): void { const R = skillSpec(k)?.unleash?.burial; if (!R) return; S.run = { R, k, cast, n: burialWaves(R), i: 0, t: -1 }; }
-/** So long the last wave is still seen, s. */
-export const LINGER = 0.4;
 const onScreen = (x: number): boolean => x >= game.camX && x <= game.camX + VW;
-function wave(q: BurialRun): void {
+function wave(h: Hero, q: BurialRun): void {
   const first = q.i === 0, on = W.ents.filter((m) => foe(m) && onScreen(m.x)).map(inBack), H = q.R.hit; S.stabs = { at: game.atime, on };
   mergedFrom('burial', () => { for (const { m, face } of on) hitTarget(SHADOW, m, { ...H, shade: true, ...(first ? { heavy: true, stop: q.R.stop } : { quick: true as const }) }, m.x - face * 20, q.k, q.cast); });
-  if (game.choice) strikeSpots((s) => onScreen(s.x), { heavy: first, cast: q.cast, key: q.k }); shake(first ? 5 : 2); sfx('burialWave', { step: Math.min(q.i, 8) });
+  if (game.choice) strikeSpots((s) => Math.abs(s.x - h.x) - s.w / 2 <= ENDINGS.choice.near /* from close by, as 影杀 */, { heavy: first, cast: q.cast, key: q.k }); shake(first ? 5 : 2); sfx('burialWave', { step: Math.min(q.i, 8) });
 }
 /** Each step, whatever he is at (logic/hero.ts). */
 export function twinStep(h: Hero, dt: number): void {
@@ -135,6 +135,6 @@ export function twinStep(h: Hero, dt: number): void {
   } else if (!C && S.state) { S.state = null; S.gone = { x: S.x, y: S.y, face: S.face, at: game.atime }; sfx('decoyOff'); }
   else if (C && game.atime >= S.born) goes(h, C, dt); else if (C) { S.x = S.x0 = h.x; S.y = S.y0 = h.y; } // (still at his feet)
   if (!q) return;
-  if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { q.t = 0; q.i = 0; wave(q); q.i = 1; } return; }
-  q.t += dt; while (q.i < q.n && q.t >= q.i * q.R.every - 1e-9) { wave(q); q.i++; } if (q.t > (q.n - 1) * q.R.every + LINGER) S.run = null;
+  if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { q.t = 0; q.i = 0; wave(h, q); q.i = 1; } return; }
+  q.t += dt; while (q.i < q.n && q.t >= q.i * q.R.every - 1e-9) { wave(h, q); q.i++; } if (q.t > (q.n - 1) * q.R.every + q.R.linger) S.run = null;
 }

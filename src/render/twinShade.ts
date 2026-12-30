@@ -3,7 +3,7 @@
 import { game, W } from '../logic/state';
 import { VH, VW } from '../logic/consts';
 import { clamp } from '../logic/util';
-import { burialNow, LINGER, twinNow, twinSeen } from '../logic/twinShade';
+import { burialNow, twinNow, twinSeen } from '../logic/twinShade';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { drawStabs, HEAD_LINK, links, sheet, up } from './shadeArts';
@@ -42,7 +42,7 @@ export function drawTwinFx(cam: number): void {
 
 /** How dark it is, 0 to 1. */
 export function gloom(): number {
-  const q = burialNow(), h = W.hero; if (!q || !h) return 0; if (q.t < 0) return clamp((h.mt - 0.1) / 0.12, 0, 1); return clamp(((q.n - 1) * q.R.every + LINGER - q.t) / 0.25, 0, 1);
+  const q = burialNow(), h = W.hero; if (!q || !h) return 0; if (q.t < 0) return clamp((h.mt - 0.1) / 0.12, 0, 1); return clamp(((q.n - 1) * q.R.every + q.R.linger - q.t) / 0.25, 0, 1);
 }
 /** The place two shades darker, under every warning. */
 export function drawBurialDark(): void { const k = gloom(); if (!k) return; g.globalAlpha = 0.68 * k; g.fillStyle = NIGHT; g.fillRect(0, -12, VW, VH + 24); g.globalAlpha = 1; }

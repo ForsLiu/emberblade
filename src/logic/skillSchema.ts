@@ -132,7 +132,7 @@ const Still = z.object({ /** the colour begins to go (the drawing, the sound) */
  */
 const Twin = z.object({ /** s after the press it is torn off the floor */ up: num.min(0), k: num.positive(), more: num.positive(), off: num.positive(), body: num.min(0), go: num.positive(), stay: num.positive(), row: num.positive(), see: num.positive(), swap: num.positive(), cd: z.record(z.string(), num.positive().max(1)), guard: z.object(hitFields).strict() }).strict();
 /** 影葬 (BACKLOG 297): from `t` s, `waves`, and one more for each `per` 背刺, `every` s apart: `hit` in the back of everyone in the picture; the first a 重击 that holds the game `stop` s. */
-const Burial = z.object({ t: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), stop: num.min(0), hit: z.object(hitFields).strict() }).strict();
+const Burial = z.object({ t: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), stop: num.min(0), /** the last still seen so long, s */ linger: num.positive(), hit: z.object(hitFields).strict() }).strict();
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 /**
  * 星灵 (BACKLOG 264, logic/stag.ts): up in `mount` s, ridden for `time` s, off in what is left of the move. `speed`, `depth`: px/s along and up and down the room, `turn`: how soon it goes the way held; `tread`: every

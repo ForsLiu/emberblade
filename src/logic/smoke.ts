@@ -4,6 +4,7 @@ import { game, sfx, W } from './state';
 import { rnd } from './util';
 import { burst, dust, shake } from './fx';
 import { blast } from './blast';
+import { hitTarget } from './combat';
 import { bigOf } from './pace';
 import { inEllipse } from './zones';
 import { inert } from './consts';
@@ -31,7 +32,7 @@ export const hiddenIn = (): Cloud | null => S.on;
 /** The moment of a move with `smoke`. */
 export function smokeOut(e: Hero, d: MoveSpec, t: number): void {
   const K = d.smoke; if (!K || t < K.t || e.hitDone.has(0)) return; e.hitDone.add(0);
-  const big = bigOf(e), O = (d as KnifeMove).rolls, src = e.mkey ?? 'other', id = ++S.id; const T = twinPlace(); if (T) puff(T, { ...K, blast: { ...K.blast, mult: K.blast.mult! * T.k } }, { big, src: TWIN, cast: e.cast, id }); /* 影缚 (BACKLOG 297): where his shadow stands too, of the same smoke */ if (!O) { puff(e, K, { big, src, cast: e.cast, id }); return; }
+  const big = bigOf(e), O = (d as KnifeMove).rolls, src = e.mkey ?? 'other', id = ++S.id; const T = twinPlace(); if (T) puff(T, { ...K, blast: { ...K.blast, mult: K.blast.mult! * T.k } }, { big, src: TWIN, cast: e.cast, id, shade: true }); /* 影缚 (BACKLOG 297): where his shadow stands too, of the same smoke */ if (!O) { puff(e, K, { big, src, cast: e.cast, id }); return; }
   for (let i = 0; i < O.n; i++) S.rolls.push({ x0: e.x, x: roomX(e.x + e.face * O.step * i), y: e.y, from: game.atime, at: game.atime + i * O.every, i, id, K, big, src, cast: e.cast }); smokeRolls();
 }
 /** 黄铜 5 件 (BACKLOG 291), each step (logic/setMoves.ts setTick): those whose time has come go off, whatever he is at. */
@@ -41,8 +42,8 @@ export function smokeRolls(): void {
 }
 const BRASS = '#c9a24a';
 /** One goes off at `e`: its burst, and the cloud. */
-function puff(e: { x: number; y: number }, K: Smoke, o: { big: number; src: string; cast: number; id: number }, brass = false): void {
-  const B: BlastSpec = K.blast, { big, id } = o, kept = W.ents.flatMap((m) => (m.lost?.id === id ? [[m.lost, m.lost.left] as const] : [])); blast(e, B, { big, src: o.src, cast: o.cast });
+function puff(e: { x: number; y: number }, K: Smoke, o: { big: number; src: string; cast: number; id: number; /** his shadow's (BACKLOG 297): not his own hand's */ shade?: true }, brass = false): void {
+  const B: BlastSpec = K.blast, { big, id } = o, kept = W.ents.flatMap((m) => (m.lost?.id === id ? [[m.lost, m.lost.left] as const] : [])); blast(e, B, { big, src: o.src, cast: o.cast, ...(o.shade ? { own: false, by: (m, s, x) => hitTarget({ team: 0 }, m, { ...s, shade: true, quick: true }, x, o.src, o.cast) } : {}) });
   for (const [l, left] of kept) l.left = left; // (the next of 黄铜 5 件's three does not give him away)
   S.all.push({ id, ...(brass ? { brass: true as const } : {}), x: e.x, y: e.y, r: B.r * big, ry: B.r * big * B.yScale, top: B.top * big, left: K.time, time: K.time, used: !!S.last && S.last.id === id && S.last.used, after: K.after, lose: K.lose, ...(fogEvery() ? { fog: 0 } : {}) });
   for (let i = 0; i < 12; i++) W.parts.push({ t: 'smoke', x: e.x + rnd(-20, 20), y: e.y + rnd(-4, 4), z: rnd(2, 20), vx: rnd(-90, 90), vz: rnd(10, 50), life: 0.5, max: 0.5, size: rnd(5, 9), col: '#8a8a9c' });

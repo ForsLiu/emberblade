@@ -132,6 +132,6 @@ export function updateArrows(p: ArrowsProj): void {
   const R = p.R, h = W.hero; if (p.t >= R.time + STANDS || !h) p.dead = true; if (!h) return;
   while (p.n < R.n && p.t >= arrowAt(p, p.n).at - 1e-9) {
     const i = p.n++, q = arrowAt(p, i); dust(q.x, q.y, 2); sfx('stick');
-    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, by: (m, s) => { const got = p.shade ? hitTarget({ team: 0 }, m, { ...s, shade: true, quick: true }, p.from, p.src, p.cast) : hitTarget(h, m, { ...s, arrow: true }, p.from, p.src, p.cast); if (got && !m.dead && !p.shade) stickIn(m, 1, true); return got; } })) p.on.add(i);
+    if (blast(q, R.hit, { big: p.big, src: p.src, cast: p.cast, ...(p.shade ? { own: false } : {}), by: (m, s) => { const got = p.shade ? hitTarget({ team: 0 }, m, { ...s, shade: true, quick: true }, p.from, p.src, p.cast) : hitTarget(h, m, { ...s, arrow: true }, p.from, p.src, p.cast); if (got && !m.dead && !p.shade) stickIn(m, 1, true); return got; } })) p.on.add(i);
   }
 }
