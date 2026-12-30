@@ -35,7 +35,7 @@ import { drawBars, drawCage } from './harold';
 import { drawLampPool, drawWellDark, drawWellGear, drawWellLines } from './well';
 import { drawDigFog, drawDigRise } from './digFx';
 import { drawWellBG } from './wellBG';
-import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
+import { drawBlooms } from './boonKnife'; import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
 import { lastRoom } from '../logic/rooms';
 import { drawCaptiveCarts, drawCartProj } from './foreman';
 import { drawBall, drawShells } from './baul';
@@ -298,7 +298,7 @@ export function render(): void {
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }
   drawDigRise(cam); drawLampPool(cam); game.atime = clock; // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
-  drawBurialDark(); /* 影葬 (BACKLOG 297) */ drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawStillness(cam); /* 终焉时刻 (BACKLOG 265) */ drawNet(cam); drawAcid(cam); /* 酸水 (BACKLOG 295) */ if (knife()) drawBogs(cam); /* 毒沼 (301) */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawBurialDark(); /* 影葬 (BACKLOG 297) */ drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawStillness(cam); /* 终焉时刻 (BACKLOG 265) */ drawNet(cam); drawAcid(cam); /* 酸水 (BACKLOG 295) */ if (knife()) { drawBogs(cam); drawBlooms(cam); } /* 毒沼 (301), 借影 (303) */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)

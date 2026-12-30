@@ -27,7 +27,8 @@ function passes(cam: number): void {
     if (t < 0.16) { const a = 1 - t / 0.16, n = Math.round(16 + 12 * a), X = q.m.x - cam - q.face * q.m.w * 0.3, z = y - q.m.z - Math.min(q.m.h * 0.45, 24), bar = (dx: number, w: number, hh: number, col: string): void => px(q.face > 0 ? X + dx : X - dx - w, z - hh / 2, w, hh, col); g.globalAlpha = 0.4 + 0.6 * a; bar(-3, n + 6, 5, INK); bar(-2, n + 4, 3, RIM); bar(0, n + 4, 1, STAR); g.globalAlpha = 1; }
   }
 }
-function blooms(cam: number): void {
+/** On the floor, under every warning and everybody: 借影's flower is broad (playtest 303). */
+export function drawBlooms(cam: number): void {
   for (const q of bloomsNow()) {
     const u = clamp((game.atime - q.at) / BLOOM_SEEN, 0, 1), out = 1 - (1 - u) ** 3, r = q.r * (0.25 + 0.75 * out), x = q.x - cam, k = clamp((1 - u) * 2, 0, 1), N = 9;
     // each petal from the heart to its tip, flat on the floor, its middle bowed up as it opens
@@ -59,4 +60,4 @@ function loose(cam: number): void {
   }
 }
 /** Over the actors. */
-export function drawKnifeBoons(cam: number): void { blooms(cam); passes(cam); sips(cam); tricks(cam); loose(cam); }
+export function drawKnifeBoons(cam: number): void { passes(cam); sips(cam); tricks(cam); loose(cam); }
