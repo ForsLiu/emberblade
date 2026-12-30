@@ -18,9 +18,9 @@ function feather(x: number, y: number, a: number, k: number): void {
 export function drawRavenGear(cam: number): void {
   const now = game.atime, h = W.hero; if (!h) return;
   for (const q of plumesNow()) { const u = clamp((now - q.at) / PLUME_SEEN, 0, 1); feather(q.x - cam + q.way * (6 + 10 * u) + Math.sin(u * 9) * 5, q.y - q.z + (q.z - 3) * u * u, Math.sin(u * 9 + 1) * 0.7 + 0.5, clamp((1 - u) * 4, 0, 1)); }
-  for (const q of fangsNow()) {
-    if (!q.hit) continue; const m = q.m, t = now - q.at, a = clamp(1 - t / FANG_SEEN, 0, 1), f = q.face, z = m.z + Math.min(m.h * 0.6, 34), w = m.w * 0.5, n = Math.round((w * 2 + 26) * clamp(t / 0.05, 0.4, 1)), X = m.x - cam - f * (w + 12), Y = m.y - z, l = (dx: number, len: number, hh: number, c: string): void => px(f > 0 ? X + dx : X - dx - len, Y - hh / 2, len, hh, c);
-    g.globalAlpha = 0.35 + 0.65 * a; l(0, n, 7, RIM); l(1, n - 1, 5, SHADE); l(4, n - 8, 1, LIT); l(n, 5, 3, RIM); l(n, 4, 1, SHADE); g.globalAlpha = 1; // in at the back, out in front: a flat blade of shadow, the thin gold just at its edge
+  for (const [i, q] of fangsNow().entries()) {
+    if (!q.hit) continue; const m = q.m, t = now - q.at, a = clamp(1 - t / FANG_SEEN, 0, 1), f = q.face, z = m.z + Math.min(m.h * 0.6, 34), w = m.w * 0.5, n = Math.round((w + 20) * clamp(t / 0.05, 0.4, 1)), X = m.x - cam - f * 8, Y = m.y - z + ((i % 3) - 1) * 6 /* several in a heap are several */, l = (dx: number, len: number, hh: number, c: string): void => px(f > 0 ? X + dx : X - dx - len, Y - hh / 2, len, hh, c);
+    g.globalAlpha = 0.35 + 0.65 * a; for (const [u, hh] of [[0, 5], [0.45, 4], [0.75, 2]] as const) { const d = Math.round(n * u); px(f > 0 ? X + d : X - n, Y - hh, n - d, hh, SHADE); } px(f > 0 ? X : X - n, Y, n, 1, RIM); l(n, 3, 2, RIM); px(f > 0 ? X + 2 : X - n + 6, Y - 2, n - 8, 1, LIT); g.globalAlpha = 1; // in at the back, out in front: a flat blade of shadow drawn out to a point, the thin gold along its edge
   }
   const H = hookNow(h), Q = H?.row; if (!H || !Q || !H.m || !h.move?.hook) return; const u = clamp((h.mt - H.at) / h.move.hook.drag, 0, 1), since = H.gone === null ? 0 : (h.mt - H.gone) / 0.14; if (since >= 1) return;
   for (const { m } of Q.on) { // spun half round like a top: a ring of streaks about its middle

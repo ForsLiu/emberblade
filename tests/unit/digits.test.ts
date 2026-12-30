@@ -47,7 +47,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 169: every real 史诗 +12 with every 防具 and 首饰 set (they count as Lv50 on a Lv50 hero), the Lv50 稀有 in the slots left
     const id = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), rare50 = real(50);
-    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono'); // (the 枪手's own: below, BACKLOG 221–223)
+    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono' && s.branch !== 'raven'); // (the others' own: below, BACKLOG 221–223, 266–268, 300)
     const grown = Object.keys(D.epics).filter((fx) => D.equipment.some((e) => e.fx === fx && e.cls === 'swordsman')).flatMap((fx) => his.filter(([, s]) => s.kind === 'armor').flatMap(([a]) => his.filter(([, s]) => s.kind === 'acc').map(([c]) => SLOTS.map((slot, i) => {
       const own = slot === 'weapon' ? id((e) => e.fx === fx) : id((e) => e.slot === slot && (e.set === a || e.set === c)); return own >= 0 ? { id: own, lv: slot === 'weapon' ? ENH : 0 } : rare50[i]; }))));
     expect(grown).toHaveLength(10 * 7 * 3); expect(new Set(grown.flat().map((g) => D.equipment[g.id].set).filter(Boolean)).size).toBe(10);

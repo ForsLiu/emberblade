@@ -6,8 +6,8 @@ import { lureOf } from './decoy';
 import { W } from './state';
 import type { Hero, Mon } from './types';
 
-/** `look`: turns to see, empty-handed, walking or at the end of a recovery; `move`: takes its direction for a move; `hit`: a blow turned it round; `other`: a blow that was not the hero's own hand (跟出来的伤害). */
-export type Why = 'look' | 'move' | 'hit' | 'other';
+/** `look`: turns to see, empty-handed, walking or at the end of a recovery; `move`: takes its direction for a move; `hit`: a blow turned it round; `other`: a blow that was not the hero's own hand (跟出来的伤害); `spun`: the hook has spun it round (鸦羽 5 件, BACKLOG 300), whatever it stares at. */
+export type Why = 'look' | 'move' | 'hit' | 'other' | 'spun';
 /** Turns `e` (whoever a blow turns round: the hero as well) to `dir`. All of them just turn, but for a 刺客's enemies (logic/back.ts). */
 export function turnTo(e: Mon | Hero, dir: number, why: Why): void { if (e.kind === 'hero' || !staysAs(e, dir, why)) e.face = dir; }
 

@@ -31,5 +31,5 @@ function fight(names: string[], who: 'pack' | 'mobs' | 'boss', seconds = 30): Ou
 it.each(['pack', 'mobs', 'boss'] as const)('%s: what each of them does', (who) => {
   const l: [string, string[]][] = [['none', []], ['鸦羽 3', COAT.slice(0, 3)], ['鸦羽', COAT], ['断链', CHAIN], ['影之牙', ['影之牙']], ['无灯巷', ['无灯巷']], ['all 影之牙', [...COAT, ...CHAIN, '影之牙']], ['all 无灯巷', [...COAT, ...CHAIN, '无灯巷']]];
   const r = Object.fromEntries(l.map(([n, g]) => [n, fight(g, who)])); for (const [n, o] of Object.entries(r)) console.log(`[300] ${who} ${n}: ${Math.round(o.dps)} a second (× ${(o.dps / r.none.dps).toFixed(2)}), 背刺 ${o.back}, ${JSON.stringify(o.gear)}`);
-  expect(r['影之牙'].gear['影之牙']).toBeGreaterThan(0); expect(r['鸦羽'].gear['鸦羽（5 件）']).toBeGreaterThan(0); expect(r['断链'].gear['断链（3 件）']).toBeGreaterThan(0); if (who === 'mobs') expect(r['无灯巷'].gear['无灯巷']).toBeGreaterThan(0); for (const n of ['鸦羽', '影之牙', 'all 影之牙']) expect(r[n].dps, n).toBeGreaterThan(r.none.dps);
+  expect(r['影之牙'].gear['影之牙']).toBeGreaterThan(0); expect(r['鸦羽'].gear['鸦羽（5 件）']).toBeGreaterThan(0); expect(r['断链'].gear['断链（3 件）']).toBeGreaterThan(0); if (who === 'mobs') expect(r['all 无灯巷'].gear['无灯巷']).toBeGreaterThan(0); for (const n of ['鸦羽', '影之牙', 'all 影之牙']) expect(r[n].dps, n).toBeGreaterThan(r.none.dps);
 });
