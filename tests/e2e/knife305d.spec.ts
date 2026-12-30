@@ -29,12 +29,12 @@ async function shot(page: Page, f: string, name: string): Promise<void> {
 
 for (const br of Object.keys(OWN) as Br[]) test(`d: ${br}: a picture of every skill of his`, async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), key = await yard(page, br);
-  const all = [...(br === 'raven' ? COMMON.filter((k) => k !== 'smoke') : []), ...OWN[br]]; if (br === 'raven') all.splice(-1, 0, 'smoke'); // (he hides in it for a while)
+  const all = [...COMMON.filter((k) => k !== 'smoke'), ...OWN[br]]; all.splice(-1, 0, 'smoke'); // (he hides in it for a while)
   for (const k of all) {
     await place(page); if (k === 'detonate') { await key('sand'); await idle(page); await key('fang'); }
     await key(k); const code = await page.evaluate((q) => window.__game.D.skillbar.keys[window.__game.bar().indexOf(q)][0] as string, k);
     if (k === 'fullDraw') { await page.waitForFunction(() => window.__game.hero.state === 'charge'); await page.waitForTimeout(250); await shot(page, `h.state === 'charge'`, `${br}_${k}`); await page.waitForTimeout(700); await shot(page, `h.state === 'charge'`, `${br}_${k}0`); await page.keyboard.up(code); await shot(page, `h.state === 'move' && h.mt > 0.04`, `${br}_${k}1`); }
-    else { const at = await page.evaluate((q) => { const S = window.__game.D.skills[q]; return (S.hits?.[0]?.t ?? S.dur * 0.3) as number; }, k); await shot(page, `h.mkey !== '${k}' || h.mt >= ${at + 0.03}`, `${br}_${k}0`); await shot(page, `h.mkey !== '${k}' || h.mt >= ${at + 0.15}`, `${br}_${k}1`); }
+    else { const at = await page.evaluate((q) => { const S = window.__game.D.skills[q]; return (S.hits?.[0]?.t ?? S.dur * 0.3) as number; }, k); await shot(page, `h.mkey !== '${k}' || h.mt >= ${at + 0.03}`, `${br}_${k}0`); await shot(page, `h.mkey !== '${k}' || h.mt >= ${at + 0.15}`, `${br}_${k}1`); if (k === 'acid') { await page.waitForTimeout(450); await shot(page, 'true', `${br}_${k}2`); } }
     await idle(page);
   }
   const awake = OWN[br].at(-1)!; await key(awake); if (br === 'venom') await shot(page, 'G.state().tide?.u > 0.35 && G.state().tide.t > 0', `${br}_tide`); else await shot(page, `h.mkey === '${awake}' && h.mt > 0.9`, `${br}_last0`); await shot(page, `h.mkey !== '${awake}' || h.mt > 1.5`, `${br}_last1`);
