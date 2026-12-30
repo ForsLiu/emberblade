@@ -45,7 +45,7 @@ export function flower(on: readonly Sort[], x: number, y: number): void {
   for (const { s, p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(SORT_COL[s], x + u, y + v, 0); rect(SORT_COL[s], x + u, y + v, 3, 3); rect(SORT_COL[s], x + a, y + b, w, h); } else rect('#5a6488', x + u + 1, y + v + 1, 1, 1);
   rect(all ? '#fff6d8' : on.length ? '#efe3c8' : '#5a6488', x + 4, y + 4, 3, 2);
 }
-/** Of the many that are ill the nearest `FLOWERS` that a 引爆 would reach have the flower; the rest a row of five specks (BACKLOG 295). */
+/** Of the many that are ill the nearest `FLOWERS` that a 引爆 would reach have the flower; the rest a row of specks (BACKLOG 295). */
 const FLOWERS = 5, near = { n: -1, on: new Set<Mon>() };
 export function blooms(e: Mon): boolean {
   const h = W.hero; if (!h || e.kind === 'boss') return true;
@@ -53,7 +53,7 @@ export function blooms(e: Mon): boolean {
   return near.on.has(e);
 }
 /** That row, 11 px wide, at (`x`, `y`). */
-export function specks(on: readonly Sort[], x: number, y: number): void { rect(INK, x - 1, y + 8, 13, 4); SORTS.forEach((s, i) => { if (on.includes(s)) rect(SORT_COL[s], x + i * 2 + (i ? 1 : 0), y + 9, 2, 2); }); }
+export function specks(on: readonly Sort[], x: number, y: number): void { const at = SORTS.filter((s) => on.includes(s)), u0 = x + 6 - at.length * 2; for (const o of [1, 0]) at.forEach((s, i) => rect(o ? INK : SORT_COL[s], u0 + i * 4 - o, y + 9 - o, 3 + 2 * o, 2 + 2 * o)); } // (each its own dark edge, only those it has: on a bar of ink they were a black stripe, BACKLOG 305d)
 
 /** How long the burst is seen, s. */
 const BURST = 0.45;

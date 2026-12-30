@@ -58,7 +58,7 @@ function drawTide(cam: number): void {
         strip(body, face, back, z); strip(skin, face, face - w.dir * (9 + 8 * v), z); strip(foam, face, face - w.dir * (v > 0.75 ? 7 : 2 + 2 * hash(z, step + 3)), z);
       }
       for (let q = 0; q < 4; q++) { const a = 24 + 7 * Math.sin((q / 3) * Math.PI * 0.9), d = q / 3; foam.rect(Math.round(X + w.dir * a) - 2, Math.round(y - tk + 1 + d * 17), 5 - q, 4); } // the lip, falling over
-      g.globalAlpha = (0.46 + 0.06 * r) * k; g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
+      g.globalAlpha = (0.6 + 0.05 * r) * k; /* its long back a body, not a haze (playtest 298) */ g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
     } g.globalAlpha = k;
     // what turns over in it: vials, feathers, sand
     for (let i = 0; i < 16; i++) { const a = game.atime * 7 + i * 2.4, X = Math.round(x - w.dir * (4 + hash(i, 5) * 60) + Math.cos(a) * 7), Y = Math.round(ROOM.top + hash(i, 7) * (base - ROOM.top) - tall * (0.35 + 0.5 * hash(i, 9)) + Math.sin(a) * 7);

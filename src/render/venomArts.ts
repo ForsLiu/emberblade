@@ -15,11 +15,13 @@ const ACID = ['#3a3d16', '#8a7a1e', '#b98f28', '#e6de62'] as const;
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
+/** What of his lies on the floor pales while a boss winds up: the edge of its warning runs over it (playtest 305b). */
+export const hush = (): number => (W.ents.some((e) => e.kind === 'boss' && !e.dead && e.state === 'wind') ? 0.55 : 1);
 /** On the floor: each pool as wide as it burns, out at once, drying from the edge in at the last; bubbles that rise, swell and burst. */
 export function drawAcid(cam: number): void {
   for (const p of acidPools()) {
     const x = p.x - cam; if (x < -p.r || x > 480 + p.r) continue; const grow = 1 - (1 - clamp(p.t / 0.16, 0, 1)) ** 2, left = p.K.time - p.t, k = grow * (0.55 + 0.45 * clamp(left / 0.7, 0, 1)), rx = p.r * k, ry = p.ry * k;
-    g.globalAlpha = 0.6 * clamp(left / 0.4, 0, 1); ell(x, p.y, rx, ry, ACID[0]); ell(x, p.y, rx - 2, ry - 1.5, ACID[1]); ell(x - rx * 0.12, p.y - ry * 0.1, rx * 0.72, ry * 0.66, ACID[2]);
+    g.globalAlpha = 0.6 * hush() * clamp(left / 0.4, 0, 1); ell(x, p.y, rx, ry, ACID[0]); ell(x, p.y, rx - 2, ry - 1.5, ACID[1]); ell(x - rx * 0.12, p.y - ry * 0.1, rx * 0.72, ry * 0.66, ACID[2]);
     for (let i = 0; i < 6; i++) { const a = hash(i, 3) * Math.PI * 2, d = 0.86 + 0.1 * hash(i, 5); rect(ACID[1], Math.round(x + Math.cos(a) * rx * d) - 3, Math.round(p.y + Math.sin(a) * ry * d) - 1, 7, 2); } // (its edge is not an ellipse's)
     for (let i = 0; i < 9; i++) { const u = (game.atime * 1.5 + hash(i, 7)) % 1, turn = Math.floor(game.atime * 1.5 + hash(i, 7)), a = hash(i + turn * 11, 9) * Math.PI * 2, d = 0.8 * Math.sqrt(hash(i + turn * 7, 13)), X = Math.round(x + Math.cos(a) * rx * d), Y = Math.round(p.y + Math.sin(a) * ry * d);
       if (u < 0.7) { const s = 1 + Math.round(u * 4); rect(ACID[0], X - s - 1, Y - s, 2 * s + 1, s + 1); rect(ACID[3], X - s, Y - s, 2 * s - 1, s); } else { const o = Math.round((u - 0.7) * 16); rect(ACID[3], X - 2 - o, Y - 3 - o, 2, 1); rect(ACID[3], X + 1 + o, Y - 3 - o, 2, 1); } }
@@ -57,8 +59,8 @@ export function drawVenomArts(cam: number): void {
     }
   }
 }
-/** 麻痹: as it twitches three grains of 药紫 jump off it, a short crooked line across its chest: plain in a pack too (BACKLOG 305b). */
+/** 麻痹: as it twitches two grains of 药紫 jump off it, a crooked line like a small bolt across its chest, wider than it is, white at the core: plain in a pack too (BACKLOG 305b). */
 export function drawTwitch(e: Mon, sx: number, sy: number): void {
-  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 0, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * (s ? 0.75 : 1) - (s ? 52 : 40) * u * (1 - u)); px(x - 3, y - 3, 6, 6, INK); px(x - 2, y - 2, 4, 4, AIL_COL.numb); px(x - 2, y - 2, 2, 1, STAR); }
-  for (const [c, w] of [[INK, 3], [AIL_COL.numb, 1]] as const) for (let i = 0; i < 12; i++) px(Math.round(sx - 6 + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (i % 4 < 2 ? i % 4 : 4 - (i % 4)) * 2 - 2) - (w >> 1), w, w, c);
+  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * 0.75 - 52 * u * (1 - u)); px(x - 3, y - 3, 6, 6, INK); px(x - 2, y - 2, 4, 4, AIL_COL.numb); px(x - 2, y - 2, 2, 1, STAR); }
+  const n = Math.round(e.w * 0.5 + 5); for (const [c, w] of [[INK, 5], [AIL_COL.numb, 3], [STAR, 1]] as const) for (let i = -n; i <= n; i++) { const v = (i + 60) % 10; px(Math.round(sx + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (v < 5 ? v : 10 - v) - 2) - (w >> 1), 1 + (w >> 1), w, c); } // (dots before: a violet rash, BACKLOG 305d)
 }

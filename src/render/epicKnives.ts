@@ -69,7 +69,7 @@ const BLADES: Record<string, Look> = {
   },
   // 药罐子 (BACKLOG 301): short and broad like a spatula; at the butt, clear of the fist, a little glass jar, a layer in it for each 异常 on the nearest one
   medicineJar: (far) => {
-    const l = venomHud()?.sorts ?? []; px(-4, -1, 7, 2, STONE_DK); px(2, -10, 7, 8, INDIGO_DK); px(3, -9, 5, 6, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(3 + i, -8, 1, 5, SORT_COL[s])); px(3, -10, 5, 1, GOLD_DK); if (!far) px(3, -9, 1, 2, '#ffffff'); /* the jar on the back of the blade, clear of the fist, the arm and the face (305b) */ px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
+    const l = venomHud()?.sorts ?? []; px(-4, -1, 7, 2, STONE_DK); px(2, -9, 7, 7, INDIGO_DK); px(3, -12, 5, 4, INDIGO_DK); px(3, -8, 5, 5, far ? '#4a5274' : '#a9c0b8'); px(4, -10, 3, 2, far ? '#4a5274' : '#a9c0b8'); px(4, -12, 3, 2, far ? CHAR_LT : '#c08a4a'); /* a neck and a cork: empty, it was a broad green shovel (305d) */ if (!l.length && !far) px(3, -4, 5, 1, '#5f7a72'); l.forEach((s, i) => px(3 + i, -8, 1, 5, SORT_COL[s])); if (!far) px(3, -8, 1, 2, '#ffffff'); /* the jar on the back of the blade, clear of the fist, the arm and the face (305b) */ px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
   },
 };
 /** The joints of 蝎尾, from the grip on: where, how large. */
@@ -100,7 +100,7 @@ const BOWS: Record<string, BowLook> = {
   starChaser: {
     wood: (at, pull) => {
       for (let u = -13; u <= 13; u++) { const v = (u + 13) / 26, w = u < -6 ? 1 : u < 3 ? 2 : 3, y = at(u) + (u < 0 ? Math.round((u / 13) ** 2 * 5) : 0) /* the tail swept on */; px(u, y - 1, 1, w + 2, STAR_INK); px(u, y, 1, w, v < 0.2 ? STAR_WG : v < 0.38 ? GOLD : u < 0 && u % 3 === 0 ? GOLD : BARK); if (w > 1) px(u, y + w - 1, 1, 1, v < 0.38 ? GOLD_DK : BARK_DK); }
-      const end = at(-13) + 5; for (let i = 1; i <= 9; i++) { const y = end + Math.round(i * 0.9), f = Math.sin(game.atime * 9 - i) > -0.3; px(-13 - i, y, 1, i < 4 ? 2 : 1, i < 4 ? STAR : i < 7 ? GOLD : GOLD_DK); if (i % 3 === 0 && f) px(-13 - i, y + 3, 1, 1, GOLD); } // … and on past the wood in sparks (BACKLOG 305c)
+      const end = at(-13) + 5; for (let i = 1; i <= 6; i++) { const y = end + Math.round(i * 0.5), f = Math.sin(game.atime * 9 - i) > -0.3; px(-13 - i, y, 1, i < 4 ? 2 : 1, i < 3 ? STAR : i < 5 ? GOLD : GOLD_DK); if (i % 3 === 0 && f) px(-13 - i, y + 3, 1, 1, GOLD); } // … and on past the wood in sparks (BACKLOG 305c), not down to the floor like a rope (305d)
       const y = at(0); px(-2, y - 2, 5, 5, STAR_INK); px(-1, y - 1, 3, 3, GOLD); px(0, y - 2, 1, 5, STAR); px(-2, y, 5, 1, STAR); px(0, y, 1, 1, '#ffffff'); if (pull > 0) return; const a = g.globalAlpha; g.globalAlpha = a * (0.5 + 0.3 * Math.sin(game.atime * 3)); px(-3, y - 3, 1, 1, GOLD); px(3, y + 2, 1, 1, GOLD); g.globalAlpha = a;
     },
     string: (y) => { for (const v of [-8, 0, 8]) { const u = Math.round(v ? y * 0.38 : y * 0.7); /* on the two halves of the string and on the shaft: the nock itself is under his hand */ px(u - 2, v - 2, 5, 5, STAR_INK); px(u - 1, v - 1, 3, 3, GOLD); px(u, v, 1, 1, '#ffffff'); } },
