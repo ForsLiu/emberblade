@@ -570,6 +570,21 @@
     "fireLit": { "gap": 0.2, "parts": [
       {"noise": [0.45, 420, 1500, 0.4], "filter": "bandpass", "q": 0.7, "at": 0}, {"noise": [0.03, 3000, 2600, 0.22], "filter": "bandpass", "q": 2, "at": 0.2}, {"noise": [0.03, 2600, 2200, 0.2], "filter": "bandpass", "q": 2, "at": 0.34}
     ] },
+    "vials": { "gap": 0.2, "parts": [
+      {"noise": [0.08, 6600, 3400, 0.34], "filter": "highpass", "q": 0.8, "at": 0.3}, {"tone": [2700, 2100, 0.08, 0.07], "wave": "sine", "at": 0.31}, {"tone": [3300, 2500, 0.07, 0.06], "wave": "sine", "at": 0.34}, {"noise": [0.5, 700, 300, 0.24], "filter": "lowpass", "q": 0.8, "at": 0.36}
+    ] },
+    "drip": { "gap": 0.06, "parts": [
+      {"tone": [520, 880, 0.05, 0.08], "wave": "sine", "at": 0}
+    ] },
+    "tide": { "gap": 0.3, "parts": [
+      {"noise": [0.7, 180, 520, 0.4], "filter": "lowpass", "q": 0.8, "at": 0}, {"tone": [58, 74, 0.6, 0.2], "wave": "triangle", "at": 0.05}
+    ] },
+    "tideWave": { "gap": 0.1, "scale": [1, 1.08, 1.16], "parts": [
+      {"noise": [0.5, 420, 1500, 0.42], "filter": "bandpass", "q": 0.7, "at": 0}, {"noise": [0.4, 260, 90, 0.4], "filter": "lowpass", "q": 0.8, "at": 0.16}, {"tone": [82, 46, 0.4, 0.26], "wave": "triangle", "at": 0.14}
+    ] },
+    "snapReady": { "gap": 0.2, "parts": [
+      {"tone": [784, 784, 0.06, 0.1], "wave": "triangle", "at": 0}, {"tone": [1175, 1175, 0.14, 0.1], "wave": "triangle", "at": 0.07}
+    ] },
     "acid": { "gap": 0.1, "parts": [
       {"noise": [0.07, 6400, 3600, 0.3], "filter": "highpass", "q": 0.8, "at": 0}, {"tone": [2600, 2050, 0.08, 0.07], "wave": "sine", "at": 0.015}, {"noise": [0.5, 3200, 1500, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.05}
     ] },

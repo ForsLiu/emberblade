@@ -10,6 +10,7 @@ import { faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { skillIds, skillSpec } from './branch';
 import { recordUse } from './stats';
+import { dropSnap } from './nest';
 import type { MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** The state on: which 觉醒技, seconds left, the 解放 used, and the branch's store (血星's blood, 剑域's swords; 114–116). */
@@ -29,9 +30,9 @@ const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, li
 const A: { cur: Awake | null; stats: AwakeStats; unleash: { k: SkillKey; cast: number } | null } = { cur: null, stats: zero(), unleash: null };
 
 /** A new run (flow.resetRun): no state, the run's numbers from zero. */
-export function resetAwake(): void { A.cur = null; A.stats = zero(); A.unleash = null; }
+export function resetAwake(): void { A.cur = null; A.stats = zero(); A.unleash = null; dropSnap(); }
 /** The 修炼场's 一键复位: no state; the numbers stay (like its other stats). */
-export function endAwake(): void { A.cur = null; }
+export function endAwake(): void { A.cur = null; dropSnap(); }
 
 /** Skill `k` is a 觉醒技 (it has `awaken`). */
 export const isAwake = (k: string): boolean => !!skillSpec(k)?.awaken;

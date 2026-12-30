@@ -14,6 +14,7 @@ import { bigOf, rangeK } from './pace';
 import { branchTally } from './stats';
 import { fixedHit } from './ways';
 import { resetVenomArts } from './venomArts';
+import { handOn, nestSpec, resetNest, takeSnap } from './nest';
 import { inEllipse } from './zones';
 import type { BranchData, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -24,7 +25,7 @@ export const COAT = 'coat';
 export const SORTS = ['poison', 'blind', 'burn', 'numb', 'bleed'] as const;
 export type Sort = (typeof SORTS)[number];
 /** The poison layers on somebody: `t` s since the last tick of all of them; those put on alike together, `k` of them, `n` ticks to come, `per` each. */
-export interface Coat { t: number; on: { k: number; n: number; per: number }[] }
+export interface Coat { t: number; on: { k: number; n: number; per: number }[]; /** none of it his own: handed on in 毒巢 (BACKLOG 298) */ handed?: boolean }
 
 type Core = NonNullable<NonNullable<BranchData['core']>['venom']>;
 const core = (): Core | null => branchData()?.core?.venom ?? null;
@@ -36,9 +37,12 @@ export const coatTicks = (C: Core): number => Math.max(1, Math.floor((faithTime(
 export const coatPer = (C: Core, e: Mon | null): number => heroDotRaw(e, C.coat.mult, COAT);
 /** `n` more layers on `e`, from move `key`: false for whoever is no 毒牙, or another branch's move. */
 export function coat(e: Mon, n: number, key: string): boolean {
-  const C = core(); if (!C || !takesPassives(key) || inert(e.kind)) return false; if (e.dead || e.remove) return true;
-  const c = (e.coat ??= { t: 0, on: [] }), ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
-  if (same) same.k += n; else c.on.push({ k: n, n: ticks, per }); return true;
+  if (!core() || !takesPassives(key) || inert(e.kind)) return false; if (!e.dead && !e.remove) layer(e, n); return true;
+}
+/** … whatever put them there; `handed`: by another that had it (毒巢, BACKLOG 298). */
+export function layer(e: Mon, n: number, handed = false): void {
+  const C = core(); if (!C || inert(e.kind)) return; const c = (e.coat ??= { t: 0, on: [], handed }); if (!handed) c.handed = false; const ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
+  if (same) same.k += n; else c.on.push({ k: n, n: ticks, per });
 }
 /** Every layer on `e` lasts its full time again (撕裂, BACKLOG 295), what it deals as it was. */
 export function refillCoat(e: Mon): void {
@@ -49,6 +53,8 @@ export const layersOn = (e: Mon): number => e.coat?.on.reduce((s, g) => s + g.k,
 const sick = (e: Mon, s: Sort): boolean => has(e, s) || (s === 'poison' && !!e.coat?.on.length);
 /** Which of the five are on `e`, whoever put them there. */
 export const sortsOn = (e: Mon): Sort[] => (e.fx || e.coat ? SORTS.filter((s) => sick(e, s)) : []);
+/** … but for what was handed on to it in 毒巢 (BACKLOG 298). */
+export const ownSorts = (e: Mon): Sort[] => sortsOn(e).filter((s) => (s === 'poison' ? !e.coat?.on.length || !e.coat.handed : !e.fx![s]!.handed));
 const count = (e: Mon): number => { let n = 0; if (e.fx || e.coat) for (const s of SORTS) if (sick(e, s)) n++; return n; };
 
 /** 五毒 on a direct hit of move `key`: so much more for each of the five on `t`. */
@@ -63,8 +69,8 @@ export function coatTick(e: Mon, dt: number): void {
   const C = core(); if (C && !e.dead) { const all = count(e) >= SORTS.length; if (all && !e.five) branchTally.fulls++; e.five = all; }
   const c = e.coat, tick = W.D.branches.venom.core!.venom!.coat.tick; if (!c) return; if (e.dead) { e.coat = undefined; return; }
   c.t += dt; if (c.t < tick - EPS) return; c.t -= tick;
-  const v = c.on.reduce((s, g) => s + g.k * g.per, 0) * fiveDot(e, COAT); for (const g of c.on) g.n--; c.on = c.on.filter((g) => g.n > 0); if (!c.on.length) e.coat = undefined;
-  branchTally.dotDmg += fixedHit(e, fixedDmg(v), 'dot', COAT, 'poison'); sfx('ooze');
+  const v = c.on.reduce((s, g) => s + g.k * g.per, 0) * fiveDot(e, COAT); for (const g of c.on) g.n--;
+  branchTally.dotDmg += fixedHit(e, fixedDmg(v), 'dot', COAT, 'poison'); /* (still there as it kills: handed on, BACKLOG 298) */ c.on = c.on.filter((g) => g.n > 0); if (!c.on.length && e.coat === c) e.coat = undefined; sfx('ooze');
 }
 
 /** Everything still to come of what goes on hurting `e`, at the 五毒 of this moment. */
@@ -79,11 +85,11 @@ export function cure(e: Mon): void { e.coat = undefined; for (const s of SORTS) 
 /** One a 引爆 is for, as it stood, and what with. */
 interface Hit { m: Mon; x: number; y: number; z: number; w: number; h: number; sorts: Sort[] }
 /** The last 引爆 (the drawing): when he snapped his fingers (game time) and where that hand was; whom it is for; `done`: when it went off, half a beat later, in `hits`. */
-export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null }
-let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number } | null = null;
+export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null; /** 瘟疫之潮's: so much harder; 1: a plain one (BACKLOG 298) */ more: number }
+let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number; /** 瘟疫之潮's (BACKLOG 298) */ more: number } | null = null;
 /** None from the moment he falls before it went off, without waiting for venomTick to clear it. */
 export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W.hero?.dead ? null : last);
-export function resetVenom(): void { last = null; due = null; resetVenomArts(); }
+export function resetVenom(): void { last = null; due = null; resetVenomArts(); resetNest(); }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
 export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {
@@ -94,17 +100,17 @@ export const snapReach = (h: Hero): Mon[] => snapFoes(h, W.D.skills.detonate.sna
 /** The moment of a move with `snap`: the fingers, and whom it is for: whoever has any of the five on. */
 export function snapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); sfx('fingers');
-  last = { at: game.atime, beat: K.beat, x: e.x + e.face * 14, y: e.y - e.z - 30, on: snapFoes(e, K, bigOf(e)).map(asIs), hits: [], done: null }; due = { left: K.beat, K, key: e.mkey ?? 'other', cast: e.cast };
+  last = { at: game.atime, beat: K.beat, x: e.x + e.face * 14, y: e.y - e.z - 30, on: snapFoes(e, K, bigOf(e)).map(asIs), hits: [], done: null, more: 1 }; last.more = last.on.length ? takeSnap() : 1; due = { left: K.beat, K, key: e.mkey ?? 'other', cast: e.cast, more: last.more };
 }
 /** Each step (game time): half a beat after the fingers, whatever he does by then, each of them takes the rest of it at once and so much for each sort; from `heavyAt` of them on it is a 重击. */
 export function venomTick(e: Hero, dt: number): void {
-  if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast } = due, L = last; due = null; if (e.dead) { last = null; return; } L.done = game.atime;
+  if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast, more } = due, L = last; due = null; if (e.dead) { last = null; return; } L.done = game.atime;
   for (const { m } of L.on) {
-    if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length; if (!n) continue;
-    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more }, e.x, key, cast))) continue;
-    L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; cure(m);
+    if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length, own = ownSorts(m); if (!n) continue;
+    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more * more }, e.x, key, cast))) continue;
+    L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
   }
-  if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
+  if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); if (more > 1) { shake(9); sfx('tideWave', { step: 2 }); } /* the tide's own (BACKLOG 298) */ SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
 }
 
 /** Seconds till the first of the sorts on `e` is gone (the bots). */

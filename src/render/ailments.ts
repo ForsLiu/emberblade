@@ -104,10 +104,11 @@ function sandy(e: Mon, sx: number, sy: number): void {
   const E = W.D.view.eyes[e.kind === 'boss' ? e.bid : e.kind] ?? [2, Math.round(e.h * 0.9), 9]; if (e.state === 'down') return; let [u, v] = E; const w = E[2];
   if (e.kind === 'bat' && (e.state === 'bite' || e.state === 'recover')) { const [dx, dy] = batDip(e); u += dx; v -= dy; } // it swoops, its feet stay
   const x = Math.round(sx + e.face * u - w / 2), y = Math.round(sy - v) - 1;
-  px(x - 1, y - 1, w + 2, 5, ICON_EDGE); px(x, y, w, 3, AIL_COL.blind);
-  for (let i = 0; i < w; i++) { const n = hash(i, 21); if (n > 0.55) px(x + i, y - 1, 1, 1, '#efe0bd'); if (n < 0.45) px(x + i, y + 3, 1, 1, AIL_COL.blind); if (n > 0.3 && n < 0.6) px(x + i, y + 1, 1, 1, '#8f7a52'); }
-  for (const [d, k] of [[-2, 0], [-3, 2], [w + 1, 1], [w + 2, 3]] as const) px(x + d, y + k, 1, 1, AIL_COL.blind);
-  for (let i = 0; i < 4; i++) { const p = (game.atime * 1.3 + hash(i, 9)) % 1; px(x + hash(i, 4) * w, y + 4 + p * 10, 1, 1, AIL_COL.blind); }
+  rect(ICON_EDGE, x - 1, y - 1, w + 2, 5); rect(AIL_COL.blind, x, y, w, 3); // (a fill a colour: a whole room is blind in 瘟疫之潮, the canvas budget, BACKLOG 298)
+  for (let i = 0; i < w; i++) { const n = hash(i, 21); if (n > 0.55) rect('#efe0bd', x + i, y - 1, 1, 1); if (n < 0.45) rect(AIL_COL.blind, x + i, y + 3, 1, 1); if (n > 0.3 && n < 0.6) rect('#8f7a52', x + i, y + 1, 1, 1); }
+  for (const [d, k] of [[-2, 0], [-3, 2], [w + 1, 1], [w + 2, 3]] as const) rect(AIL_COL.blind, x + d, y + k, 1, 1);
+  for (let i = 0; i < 4; i++) { const p = (game.atime * 1.3 + hash(i, 9)) % 1; rect(AIL_COL.blind, Math.round(x + hash(i, 4) * w), Math.round(y + 4 + p * 10), 1, 1); }
+  flush(g);
 }
 
 /** 感电 (BACKLOG 252): hair and hems stand on end, twitching now and then; a flash of them each time it takes its share. */

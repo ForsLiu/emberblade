@@ -34,7 +34,7 @@ import { frenzyStacks } from '../logic/frenzy';
 import { circles } from '../logic/rune';
 import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
-import { awakeCell, drawAwakeHud } from './awake'; import { cutArrow } from './cutArrow';
+import { nextSnap } from '../logic/nest'; import { awakeCell, drawAwakeHud } from './awake'; import { cutArrow } from './cutArrow';
 import { heldSlots } from '../logic/pad';
 import { cdText } from '../logic/skillKey';
 import { choiceRects } from '../logic/padFade';
@@ -218,7 +218,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
   const mp = mpCost(k), low = !lvPass(k), idle = traits().idleGrey && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || (hero.mp < mp && !undoLeft(k) && !callShare(k)) || !castable(k)), ag = againShare(k) || callShare(k) /* 巡夜者 5 件 (BACKLOG 291) */ || undoLeft(k) /* 怀表 3 件 (BACKLOG 268) */ || (sk.halt && !stillNow() ? 1 - (ledgerNow()?.k ?? 1) : 0) /* 时停 again settles (BACKLOG 254) */, cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  const quick = !cd && quickFor(k) /* a cell still cooling lights when it is ready (BACKLOG 273) */, kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
+  const quick = !cd && quickFor(k) /* a cell still cooling lights when it is ready (BACKLOG 273) */, kept = keptForLoad(k) || (!cd && k === 'detonate' && nextSnap() !== null) /* 瘟疫之潮 is over: this one now (BACKLOG 298) */; // 快枪 waiting for the 装弹 (BACKLOG 213)
   frame(x, y, w, aw ? aw.col : lit || kept || ag || quick ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0 || quick); if (quick) cutArrow(x + w, y + CELL); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), lit ? IVORY : low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);

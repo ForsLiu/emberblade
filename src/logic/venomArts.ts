@@ -11,6 +11,7 @@ import { inert } from './consts';
 import { bigBox, bigOf } from './pace';
 import { statusOf } from './status';
 import { refillCoat, SORTS, sortsOn, type Sort } from './venom';
+import { nestHit, nestSpec } from './nest';
 import { inEllipse } from './zones';
 import type { MoveSpec } from './data';
 import type { Actor, Hero, Mon } from './types';
@@ -74,7 +75,7 @@ export function rendStep(e: Hero, d: MoveSpec, t: number): void {
     const box = bigBox(K.box, bigOf(e)), key = e.mkey ?? 'other', i = R.i++;
     for (const m of W.ents) if (!m.dead && !m.remove && !R.of.has(m) && statusOf(m) !== 'inv' && boxHit(e, box, m)) R.of.set(m, { want: K.n + sortsOn(m).length, got: 0 });
     const done = [...R.of].filter(([, q]) => q.got >= q.want).map(([m]) => m), hit = new Set<Actor>(done), c: Run['cuts'][number] = { at: game.atime, n: i, on: [] }; meleeHits(e, { ...K, box }, true, hit);
-    for (const m of hit as Set<Mon>) { const q = R.of.get(m); if (!q || done.includes(m)) continue; q.got++; if (!m.dead) { if (q.got === 1) afflict(m, 'bleed', key); refill(m, SORTS); refillCoat(m); } c.on.push({ m, sorts: sortsOn(m) }); }
+    for (const m of hit as Set<Mon>) { const q = R.of.get(m); if (!q || done.includes(m)) continue; q.got++; if (!m.dead) { if (q.got === 1) afflict(m, 'bleed', key); nestHit(m, key, true); if (nestSpec()) q.want = Math.max(q.want, K.n + sortsOn(m).length); /* 毒巢 (BACKLOG 298): one more with each cut, and each of those a cut more */ refill(m, SORTS); refillCoat(m); } c.on.push({ m, sorts: sortsOn(m) }); }
     R.cuts.push(c); sfx(c.on.length ? 'rip' : 'swing'); for (const { m } of c.on) for (let k = 0; k < 4; k++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * 0.5, vx: (i % 2 ? -1 : 1) * rnd(60, 190), vz: rnd(20, 130), life: 0.35, max: 0.35, size: 2, col: '#d8323e', g: 480 });
   }
 }

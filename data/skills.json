@@ -726,6 +726,15 @@
     "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [0, 50, 16, 0, 66], "mult": 0.75, "knock": 4, "stun": 0.35, "coat": 1},
     "bot": {"near": 38, "line": 12, "sorts": 4}
   },
+  "nest": {
+    "name": "毒巢", "desc": "药瓶一起碎了，绿雾绕着你爬。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "nest": {
+      "order": ["poison", "bleed", "burn", "blind", "numb"], "gap": 0.5, "not": ["detonate"], "near": 110, "yScale": 0.5, "fly": 0.36, "cd": {"detonate": 0.35}, "coat": {"fang": 2}, "wide": {"sand": 1.3, "acid": 1.3, "numbDart": 1.3}, "puff": {"r": 44, "yScale": 0.35, "top": 40, "time": 2.5}}},
+    "unleash": {"name": "瘟疫之潮", "abbr": "瘟疫", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "tide": {
+      "t": 0.4, "every": 0.6, "waves": 3, "cross": 0.4, "fall": 0.25, "edge": 40, "stop": 0.08, "coat": 4, "more": 2, "hit": {"mult": 3, "knock": 20, "stun": 0.4, "flash": 0.04}}},
+    "bot": {"near": 200, "crowd": 3, "wait": 1, "left": 5}
+  },
   "brand": {
     "name": "标记箭", "abbr": "标记", "desc": "钉中谁，谁就是猎物。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"master": "ivy"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 10, "cd": 4, "dur": 0.4, "cancel": 0.26,

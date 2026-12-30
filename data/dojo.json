@@ -31,7 +31,8 @@
     "element": "cycle,fireball,strike,icicle,atk,atk,atk,fireRain,strike,iceWall,gust,fireball,stormCloud,starcall,atk,atk,atk,icicle,strike,fireball,strike,ray,cycle",
     "summon": "resonate,thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,salamander,atk,atk,atk,trade,starcall,resonate,atk,atk,atk,trade,ray,trade",
     "chrono": "corridor,drift,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,slit,corridor,gravity,gust,ray,atk,atk,atk,slit,turnBack,halt,starcall,atk,atk,atk,halt",
-    "raven": "twinShade,imprint,atk,atk,atk,shadowKill,slipBehind,atk,atk,atk,knifeFan,sweep,atk,atk,atk,imprint,jabs,decoy,shadowKill,atk,atk,atk,slipBehind,linkChain,hookChain,atk,atk,atk,smoke,twinShade"
+    "raven": "twinShade,imprint,atk,atk,atk,shadowKill,slipBehind,atk,atk,atk,knifeFan,sweep,atk,atk,atk,imprint,jabs,decoy,shadowKill,atk,atk,atk,slipBehind,linkChain,hookChain,atk,atk,atk,smoke,twinShade",
+    "venom": "nest,fang,atk,atk,atk,detonate,rend,atk,atk,detonate,jabs,sweep,atk,detonate,atk,atk,atk,acid,numbDart,detonate,nest,detonate,atk,atk,fang,sand,detonate,knifeFan,atk,atk,atk,smoke"
   },
   "seqAwakeLv": 40,
   "seqDraw": {
