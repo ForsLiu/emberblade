@@ -113,6 +113,7 @@ describe('影缚', () => {
   it.each(['boss', 'skeleton'] as const)('he turns to another, a %s farther off: it goes over to that one, though the first is nearer', (kind) => {
     const a = foe(-34, 1); a.km = 0; open(); expect(T().foe).toBe(a); const b = kind === 'boss' ? foe(48, -1, 'boss', false, 'hawk') : foe(42, -1); b.km = 0; const at = [h().x, a.x, b.x]; for (let i = 0; i < 90; i++) { [h().x, a.x, b.x] = at; h().face = 1; if (free() || h().mt > (h().move?.cancel ?? 9)) press('atk'); tick(STEP); } expect(T().foe).toBe(b); expect(T().x).toBeGreaterThan(b.x);
   });
+  it('the one it is by falls to a blow through several: on to the nearest of the rest', () => { const l = [30, 60, 110, 160].map((d) => foe(d)); for (const m of l) { m.km = 0; m.lm = 0; } open(); l[0].hp = 1; cast('knifeFan'); until(free); expect(l[0].dead).toBe(true); expect(T().foe).toBe(l[1]); });
   it('they change places in a pack: it stays where he was, not off beyond the next one', () => { const l = [40, 90, 140].map((d) => foe(d)); for (const m of l) { m.km = 0; m.lm = 0; } open(); cast('sweep'); until(free); run(0.3); const x = h().x; cast('imprint'); until(free); run(0.4); expect(h().x).toBeGreaterThan(l[0].x); expect(T()).toMatchObject({ on: 'mark', foe: l[0] }); expect(T().x).toBeCloseTo(x, 0); });
   it('its smoke turns nobody round to it; a 飞刀 of its lands as hard after the state is over', () => {
     const m = foe(80, -1); m.km = 0; open(); m.face = -1; m.stare = undefined; cast('smoke'); until(free); expect(lost(m)).toBeGreaterThan(0); expect(m.face).toBe(-1);

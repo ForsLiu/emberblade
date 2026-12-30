@@ -55,12 +55,12 @@ export const twinSwap = (k: string): number | null => (skillSpec(k)?.imprint ? t
 
 const foe = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
 const there = (m: Mon | null | undefined): m is Mon => !!m && !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && W.ents.includes(m);
-/** Whom he fights: whom a move has just set him by, whom he struck last unless that blow struck the one it is by as well, and that is nearer, else the nearest. */
+/** Whom he fights: whom a move has just set him by, whom he struck last (of several the nearest), else the nearest. */
 function whom(h: Hero, C: TwinSpec): Mon | null {
   const near = (m: Mon): boolean => { const r = m === S.foe ? C.keep : C.see; return Math.abs(m.x - h.x) <= r && Math.abs(m.y - h.y) <= r; };
-  if (S.pin && S.pin.cast === h.cast && there(S.pin.m) && near(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = heroFoe.m;
+  if (S.pin && S.pin.cast === h.cast && there(S.pin.m) && near(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = [...heroFoe.all].filter((q) => there(q) && near(q)).sort((p, q) => far(p) - far(q))[0] ?? heroFoe.m; // (of those his last move struck, the nearest)
   if (o && heroFoe.cast === S.seen) return o; S.seen = heroFoe.cast; // (only a new move of his takes it to another)
-  if (there(m) && near(m)) return o && heroFoe.all.has(o) && far(o) <= far(m) ? o : m; // (a blow through several: it stays by the nearer one)
+  if (there(m) && near(m)) return m;
   return W.ents.filter((m) => there(m) && near(m)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] ?? null;
 }
 /** Where it belongs now. */
