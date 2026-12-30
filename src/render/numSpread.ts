@@ -46,7 +46,7 @@ export function numShifts(nums: readonly Num[] = W.nums): Map<Num, Shift> {
   for (const n of nums) {
     if (!COUNTS.includes(n.kind)) continue;
     const s = standOf(n), len = n.v.length + String(n.n ?? '').length; let d = set.get(n);
-    if (!d || d.len !== len) {
+    if (!d || d.len !== len || (n.src?.startsWith('tide.') /* those that add up in 瘟疫之潮 stay long, and the others about them grow (BACKLOG 305b) */ && there.some((o) => runsInto(at(s, d!), o, line)))) {
       const was = d ?? { up: 0, side: 0 }, wide = 2 * s.half + s.size * DIGIT + 4, clash = (q: Shift): number => there.filter((o) => runsInto(at(s, q), o, line)).length;
       let best: Shift = was, least = clash(was); // no room anywhere: where the fewest are
       for (const t of SLOTS) { if (!least) break; const q = { up: t.up * step, side: t.col * wide }, c = clash(q); if (c < least) { best = q; least = c; } }

@@ -62,7 +62,7 @@ describe('the pieces', () => {
   });
   it('the skills say so, with the numbers the fight takes; without them not', () => {
     hall([...DOC, ...FIVE, '药罐子']); expect(gearSkillLines('smoke').join()).toContain('毒沼'); expect(gearSkillLines('detonate').join()).toMatch(/五种从头再挂一遍.*毒珠/); const t = skillInfo('detonate')!; expect(t.parts.filter((p) => p.part === '毒沼' || p.part === '毒珠').map((p) => p.mult)).toEqual([BOG.hit.mult, JAR.hit.mult]); expect(JSON.stringify(t.lines)).toContain('125%');
-    const secs = (): string => JSON.stringify(passiveInfo('venom', '淬毒')); const long = secs(); hall(DOC.slice(0, 2)); expect(secs()).not.toBe(long); const u = skillInfo('detonate')!; expect(u.parts.map((p) => p.part)).toEqual(['几种']); expect(JSON.stringify(u.lines)).toContain('120%');
+    const secs = (): string => JSON.stringify(passiveInfo('venom', '淬毒')); const long = secs(); hall(DOC.slice(0, 2)); expect(secs()).not.toBe(long); const u = skillInfo('detonate')!; expect(u.parts.map((p) => p.part)).toEqual(['每种异常']); expect(JSON.stringify(u.lines)).toContain('120%');
   });
   it('the numbers in the data are SPEC\'s', () => { const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['烟雾弹冷却 ×0.75 ／ 毒层 5 → 5.5 秒', '半径 80，留 8 秒，踩着每秒 1 层', '引爆结清 ×1.2 → ×1.25', '同一个敌人 5 秒一次', '各飞向 150 以内']) expect(spec).toContain(t); expect([BOG.r, BOG.time, BOG.every, BOG.coat, BOG.hit.mult, AGAIN.coat, AGAIN.gap, JAR.reach, JAR.hit.mult]).toEqual([80, 8, 1, 1, 2.4, 5, 5, 150, 0.8]); });
 });

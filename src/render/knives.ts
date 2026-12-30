@@ -75,7 +75,7 @@ export function drawBeltHud(x: number, y: number): { left: number; n: number; st
   const b = beltNow(); if (!b) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); };
   for (let i = 0; i < b.n; i++) {
     const u = x + i * 2.9 - 1.1, v = y - 5, fill = i < b.left ? 1 : i === b.left ? b.next : 0; r(u - 0.4, v - 0.4, 3, 9.2, INK); r(u, v, 2.2, 8.4, '#33384a');
-    if (fill > 0) { const h = 8.4 * fill; cx.globalAlpha = fill < 1 ? 0.6 : 1; r(u, v + 8.4 - h, 2.2, h, STEEL); if (fill === 1) { r(u, v, 2.2, 3, BAND); r(u + 0.3, v + 3, 0.7, 5, STAR); r(u, v + 7.2, 0.6, 1.2, INK); r(u + 1.6, v + 7.2, 0.6, 1.2, INK); } cx.globalAlpha = 1; }
+    if (fill > 0) { const h = 8.4 * fill; cx.globalAlpha = fill < 1 ? 0.6 : 1; r(u, v + 8.4 - h, 2.2, h, STEEL); if (fill === 1) { r(u, v, 2.2, 3, BAND); r(u + 0.3, v + 3, 0.7, 5, STAR); for (const [d, w] of [[5.8, 0.3], [6.8, 0.6], [7.6, 0.85]] as const) { r(u, v + d, w, 8.4 - d, INK); r(u + 2.2 - w, v + d, w, 8.4 - d, INK); } /* to a point: beside the vials six blunt ones were six more vials (305b) */ } cx.globalAlpha = 1; }
     if (i >= b.left && i - b.left < b.own) r(u + 0.4, v + 9.6, 1.4, 1.4, GOLD);
   }
   return { left: b.left, n: b.n, stuck: b.stuck };

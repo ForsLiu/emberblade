@@ -137,7 +137,7 @@ describe('瘟疫之潮', () => {
 
 describe('the words', () => {
   it('the skill page: its lines and part; the HUD: how hard the next 引爆 is, after the tide only', () => {
-    const t = skillInfo('nest')!, l = t.lines.map((q) => q.text); for (const s of ['你每打中一下，补一种它还没有的异常。', '引爆不清掉异常，冷却只剩 35%。', '撒沙、酸液瓶、麻痹针，范围大 30%。', '完美格挡时，它当场挂满五种。', '瘟疫之潮：所有敌人挂满五种，引爆转好。', '潮水过后，下一次引爆，“几种”那一份 ×2。']) expect(l, s).toContain(s); expect(t.parts.map((p) => [p.part, p.n])).toEqual([['瘟疫之潮', 3]]);
-    foe(60); open(); const line = '下一次引爆，“几种”那一份 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); expect(skillInfo('fang')!.lines.map((q) => q.text).join()).toContain('10'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
+    const t = skillInfo('nest')!, l = t.lines.map((q) => q.text); for (const s of ['你每打中一下，补一种它还没有的异常。', '引爆不清掉异常，冷却只剩 35%。', '撒沙、酸液瓶、麻痹针，范围大 30%。', '完美格挡时，它当场挂满五种。', '瘟疫之潮：所有敌人挂满五种，引爆转好。', '潮水过后，下一次引爆，“每种异常”那一份 ×2。']) expect(l, s).toContain(s); expect(t.parts.map((p) => [p.part, p.n])).toEqual([['瘟疫之潮', 3]]);
+    foe(60); open(); const line = '下一次引爆，“每种异常”那一份 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); expect(skillInfo('fang')!.lines.map((q) => q.text).join()).toContain('10'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
   });
 });

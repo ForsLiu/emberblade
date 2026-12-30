@@ -15,8 +15,13 @@ let run: Run | null = null;
 export const REACT_NUM = 'react';
 /** A 引爆 (BACKLOG 288): the blow and all that was still to come, one number, larger and held (render/numLook.ts). */
 export const SNAP_NUM = 'snap';
+/** While 瘟疫之潮 rolls (BACKLOG 305b): the small numbers of what goes on hurting add up, one a sort on each, for as long as that number is up (each blow keeps it up). */
+export const TIDE = { on: false };
+const DOTS: readonly NumKind[] = ['poison', 'bleed', 'burn'];
+/** The source under which a number of `kind` adds up in the 潮; null: it stands alone, as ever. */
+export const tideSrc = (kind: NumKind): string | null => (TIDE.on && DOTS.includes(kind) ? `tide.${kind}` : null);
 /** The "×{次数}" beside a merged number: how many hits, 0 for none shown. */
-export const timesOf = (n: Pick<Num, 'n' | 'src'>): number => ((n.n ?? 1) > 1 && n.src !== REACT_NUM && n.src !== SNAP_NUM ? n.n! : 0);
+export const timesOf = (n: Pick<Num, 'n' | 'src'>): number => ((n.n ?? 1) > 1 && n.src !== REACT_NUM && n.src !== SNAP_NUM && !n.src?.startsWith('tide.') ? n.n! : 0);
 
 /** Runs `f` with direct-damage numbers merged under source `src` (nested calls: the inner source wins while it runs). */
 export function mergedFrom<T>(src: string, f: () => T, own: Run | null = null): T {
@@ -36,7 +41,7 @@ export function gashFrom<T>(f: () => T): T {
 /** A 重创 is being dealt now (fx.addNum reads it). */
 export const gashNow = (): boolean => gash;
 
-/** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
+/** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md); in 瘟疫之潮 `tideSrc`. */
 export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit' || kind === 'link';
 
 /**

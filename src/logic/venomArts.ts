@@ -35,7 +35,7 @@ export function acidStep(e: Hero, d: MoveSpec, t: number): void {
 /** Down: glass everywhere, whoever is there burns and has his armour eaten; the pool stays. */
 function breaks(f: Flask): void {
   const h = W.hero, { K, big, src, cast } = f, r = K.r * big; if (!h) return;
-  blast(f, K, { big, src, cast, by: (m, s, x) => { const got = hitTarget(h, m, s, x, src, cast); if (got && !m.dead && afflict(m, 'break', src)) for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: m.x + rnd(-6, 6), y: m.y, z: m.z + m.h * 0.6, vx: rnd(-50, 50), vz: rnd(20, 90), life: 0.6, max: 0.6, size: i ? 2 : 5, col: i ? '#8a6d43' : '#b08d57', g: 420 }); return got; /* (a plate of its armour comes off) */ } });
+  blast(f, K, { big, src, cast, by: (m, s, x) => { const got = hitTarget(h, m, s, x, src, cast); if (got && !m.dead && afflict(m, 'break', src)) for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: m.x + rnd(-6, 6), y: m.y, z: m.z + m.h * 0.6, vx: rnd(-50, 50), vz: rnd(20, 90) + (i ? 0 : 60), life: i ? 0.6 : 0.95, max: i ? 0.6 : 0.95, size: i ? 3 : 7, col: i ? '#8a6d43' : '#b08d57', g: 420 }); return got; /* (a plate of its armour comes off, high and long enough to outlast the white of the blow: BACKLOG 305b) */ } });
   A.pools.push({ K, big, src, cast, x: f.x, y: f.y, r, ry: r * K.yScale, t: 0, n: 0, at: game.atime });
   burst(f.x, f.y, 6, 12, '#dfe9ee', 150, 0.4, 2); burst(f.x, f.y, 4, 16, '#ff9a3a', 130, 0.45, 3); burst(f.x, f.y, 4, 10, '#c8c24a', 90, 0.5, 3); dust(f.x, f.y, 5); shake(2); sfx('acid');
 }

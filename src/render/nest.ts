@@ -11,6 +11,7 @@ import type { Hero } from '../logic/types';
 import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
 import { FOG, SORT_COL } from './venomFx';
+import { beads } from './venomGear';
 import { cx } from './screen';
 
 const INK = '#141a2e', PALE = '#e2f7a4', STAR = '#fff6d8', GLASS = '#a9c98a';
@@ -72,7 +73,7 @@ export function drawNest(cam: number): void {
   if (h && h.state === 'move' && h.mkey === 'nest' && h.move?.name !== W.D.skills.nest.unleash!.name) {
     const t = h.mt - 0.3, x = h.x - cam; if (t >= 0 && t < 0.3) { const u = t / 0.3, l = Object.values(SORT_COL); for (let i = 0; i < 20; i++) { const a = -Math.PI * hash(i, 3), v = 20 + 42 * hash(i, 5), X = Math.round(x + Math.cos(a) * v * u), Y = Math.round(h.y + Math.sin(a) * v * u + 34 * u * u); rect(INK, X - 1, Y - 1, 4, 4); rect(i % 2 ? GLASS : l[i % 5], X, Y, 2, 2); } flush(g); g.globalAlpha = 0.6 * (1 - u); ell(x, h.y - 4, 12 + 34 * u, 5 + 9 * u, FOG[2]); g.globalAlpha = 1; }
   }
-  for (const d of nestDrops()) { const i = SORTS.indexOf(d.s), u = clamp(d.t / d.fly, 0, 1), at = (v: number): [number, number] => [d.x + (d.m.x - d.x) * v - cam, d.y - d.z + (d.m.y - d.m.z - d.m.h * 0.7 - d.y + d.z) * v - (50 + 34 * i) * v * (1 - v)]; /* each sort on a bow of its own */ for (const [b, s] of [[0.2, 1], [0.1, 2], [0, 4]] as const) if (u >= b) { const [x, y] = at(u - b), c = SORT_COL[d.s]; if (s === 4) rect(INK, Math.round(x) - 3, Math.round(y) - 3, 6, 6); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); if (s === 4) rect(STAR, Math.round(x) - 1, Math.round(y) - 2, 1, 1); } } flush(g);
+  const led = new Set<string>(); beads(nestDrops().map((d) => { const lead = !led.has(d.s), i = SORTS.indexOf(d.s); led.add(d.s); /* one of each colour ringed in light (BACKLOG 305b); each sort on a bow of its own */ return { lead, ring: true, u: clamp(d.t / d.fly, 0, 1), c: SORT_COL[d.s], at: (v: number): [number, number] => [d.x + (d.m.x - d.x) * v - cam, d.y - d.z + (d.m.y - d.m.z - d.m.h * 0.7 - d.y + d.z) * v - (50 + 34 * i) * v * (1 - v)] }; }));
   if (h && !h.dead && nextSnap()) { const x = Math.round(h.x - cam + h.face * 13), y = Math.round(h.y - h.z - 33), r = 3 + Math.round(1.5 + 1.5 * Math.sin(game.atime * 9)); px(x - r - 1, y - 1, 2 * r + 3, 3, INK); px(x - 1, y - r - 1, 3, 2 * r + 3, INK); px(x - r, y, 2 * r + 1, 1, PALE); px(x, y - r, 1, 2 * r + 1, PALE); px(x - 1, y - 1, 3, 3, STAR); }
 }
 

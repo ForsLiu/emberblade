@@ -4,7 +4,7 @@ import { game } from '../logic/state';
 import { VW } from '../logic/consts';
 import { flyLift } from '../logic/fx';
 import { clamp } from '../logic/util';
-import { SORTS } from '../logic/venom';
+import { SORTS, type Sort } from '../logic/venom';
 import { bogsNow, HEAVE, heaves, pearlsNow, STING_SEEN, stingsNow } from '../logic/venomGear';
 import { flush, rect } from './batch';
 import { ell, g } from './gfx';
@@ -49,9 +49,15 @@ export function drawVenomGear(cam: number): void {
     const u = (now - q.at) / STING_SEEN, m = q.m; if (u < 0 || u >= 1) continue; const f = q.face, x = m.x - cam - f * (m.w / 2 + 4), y = m.y - m.z - flyLift(m) - Math.min(m.h * 0.62, 40), n = 15, on = clamp(u / 0.3, 0.2, 1); g.globalAlpha = clamp((1 - u) * 2, 0, 1);
     for (let i = 0; i < n * on; i++) { const v = i / (n - 1), a = Math.PI * (1.05 - 1.35 * v), X = Math.round(x + f * (13 + Math.cos(a) * 14)), Y = Math.round(y - Math.sin(a) * 14), w = Math.max(2, Math.round(5 * (1 - v * 0.6))); rect(INK, X - 1, Y - 1, w + 2, w + 2); rect(v > 0.72 ? SORT_COL[q.s] : i % 3 ? '#a03048' : '#6e1a2a', X, Y, w, w); if (v > 0.9) rect(STAR, X, Y, 1, 1); } flush(g);
   } g.globalAlpha = 1;
-  for (const p of pearlsNow()) {
-    const u = clamp(p.t / p.fly, 0, 1), tx = p.m ? p.m.x : p.x1, ty = p.m ? p.m.y - p.m.z - p.m.h * 0.55 : p.y1, i = SORTS.indexOf(p.s), at = (v: number): [number, number] => [p.x + (tx - p.x) * v - cam, p.y - p.z + (ty - p.y + p.z) * v - (60 + 16 * i) * v * (1 - v)], c = SORT_COL[p.s];
-    for (const [b, s] of [[0.24, 2], [0.12, 3]] as const) if (u >= b) { const [x, y] = at(u - b); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); }
-    const [x, y] = at(u).map(Math.round); rect(INK, x - 4, y - 3, 8, 6); rect(INK, x - 3, y - 4, 6, 8); rect(c, x - 3, y - 2, 6, 4); rect(c, x - 2, y - 3, 4, 6); rect(STAR, x - 2, y - 2, 2, 1); // round, with a glint: a glass pearl
-  } flush(g);
+  const led = new Set<Sort>(), dots: Bead[] = []; for (const p of pearlsNow()) { const lead = !led.has(p.s); led.add(p.s); // of the many in a pack one of each colour is a pearl ringed in light, the others beads: all of them full size hid whom they came out of (BACKLOG 305b)
+    const u = clamp(p.t / p.fly, 0, 1), tx = p.m ? p.m.x : p.x1, ty = p.m ? p.m.y - p.m.z - p.m.h * 0.55 : p.y1, i = SORTS.indexOf(p.s), at = (v: number): [number, number] => [p.x + (tx - p.x) * v - cam, p.y - p.z + (ty - p.y + p.z) * v - (60 + 16 * i) * v * (1 - v)]; dots.push({ at, u, c: SORT_COL[p.s], lead, ring: u > 0.2 && u < 0.75 }); // the ring once they have parted, while the splinters of its colour are about it
+  } beads(dots);
+}
+/** One in the air: where it is at `v` of its way, how far it has come, its colour; `lead`: a pearl, else a bead; `ring`ed in light. */
+export interface Bead { at: (v: number) => [number, number]; u: number; c: string; lead: boolean; ring: boolean }
+/** Tails, light, dark, colour, glint: a layer of all of them at a time, or the batch lays the dark of one over the colour of another (render/batch.ts: a colour first seen earlier lies under). */
+export function beads(l: readonly Bead[]): void {
+  const each = (f: (q: Bead, x: number, y: number) => void): void => { for (const q of l) { const [x, y] = q.at(q.u).map(Math.round); f(q, x, y); } flush(g); }, disc = (c: string, x: number, y: number, r: number): void => { rect(c, x - r, y - r + 1, 2 * r, 2 * r - 2); rect(c, x - r + 1, y - r, 2 * r - 2, 2 * r); };
+  each((q) => { for (const [b, s] of q.lead ? [[0.36, 2], [0.24, 3], [0.12, 4]] : [[0.12, 2]]) if (q.u >= b) { const [x, y] = q.at(q.u - b); rect(q.c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); } });
+  each((q, x, y) => { if (q.lead && q.ring) disc(STAR, x, y, 5); }); each((q, x, y) => { if (q.lead) disc(INK, x, y, 4); else rect(INK, x - 2, y - 2, 5, 5); }); each((q, x, y) => { if (q.lead) disc(q.c, x, y, 3); else rect(q.c, x - 1, y - 1, 3, 3); }); each((q, x, y) => { if (q.lead) rect(STAR, x - 2, y - 2, 2, 1); });
 }

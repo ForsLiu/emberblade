@@ -64,17 +64,16 @@ const BLADES: Record<string, Look> = {
   // 蝎尾 (BACKLOG 301): bent back into a hook, joint by joint like a scorpion's tail, old cord round the grip; a drop on the sting, lit up as the next blow is the fifth
   scorpion: (far) => {
     const m = far ? WINE : WINE_LT; px(-4, -1, 6, 2, CHAR_LT); px(-3, -1, 1, 2, IVORY_DK); px(-1, -1, 1, 2, IVORY_DK); px(1, -1, 1, 2, IVORY_DK);
-    for (const [x, y, s] of SEGS) { px(x, y, s, s, m); px(x, y + s - 1, s, 1, far ? CHAR_DK : WINE); px(x + s - 1, y, 1, s, CHAR_DK); }
-    px(8, -8, 2, 2, TOXIN_DK); px(6, -9, 3, 1, TOXIN); if (far) return; const on = tailReady(); px(5, -8, 2, 2, on ? '#ffffff' : TOXIN); if (on) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; px(3, -10, 6, 6, TOXIN); g.globalAlpha = a; px(5, -8, 2, 2, '#ffffff'); }
+    for (const [x, y, s] of SEGS) { px(x - 1, y - 1, s + 1, s + 1, '#3a0e18'); px(x, y, s, s, m); px(x, y + s - 1, s, 1, far ? CHAR_DK : WINE); px(x, y, 1, 1, far ? m : '#d8788a'); } /* a dark seam between joints (305b) */
+    px(6, -12, 3, 1, TOXIN_DK); px(5, -12, 2, 1, TOXIN); if (far) return; const on = tailReady(); px(4, -11, 2, 2, on ? '#ffffff' : TOXIN); if (on) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; px(2, -13, 6, 6, TOXIN); g.globalAlpha = a; px(4, -11, 2, 2, '#ffffff'); }
   },
   // 药罐子 (BACKLOG 301): short and broad like a spatula; at the butt, clear of the fist, a little glass jar, a layer in it for each 异常 on the nearest one
   medicineJar: (far) => {
-    const l = venomHud()?.sorts ?? []; px(-13, -4, 9, 7, INDIGO_DK); px(-12, -3, 7, 5, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(-11 + i, -3, 1, 5, SORT_COL[s])); if (!far) px(-12, -3, 7, 1, IVORY); px(-14, -3, 1, 5, GOLD_DK);
-    px(-4, -1, 7, 2, STONE_DK); px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
+    const l = venomHud()?.sorts ?? []; px(-4, -1, 7, 2, STONE_DK); px(2, -10, 7, 8, INDIGO_DK); px(3, -9, 5, 6, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(3 + i, -8, 1, 5, SORT_COL[s])); px(3, -10, 5, 1, GOLD_DK); if (!far) px(3, -9, 1, 2, '#ffffff'); /* the jar on the back of the blade, clear of the fist, the arm and the face (305b) */ px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
   },
 };
 /** The joints of 蝎尾, from the grip on: where, how large. */
-const SEGS: readonly (readonly [number, number, number])[] = [[2, -2, 4], [5, -3, 4], [8, -5, 3], [9, -7, 3]];
+const SEGS: readonly (readonly [number, number, number])[] = [[2, -2, 4], [6, -4, 3], [9, -7, 3], [8, -11, 2]];
 /** How long the lamp of 无灯巷 is lit, s. */
 const LAMP = 1.1;
 /** The same four bound to one end of a bow, from the wood (0, 0) outward along +x, 5 px. */
@@ -127,7 +126,7 @@ export const KNIFE_LOOK: Record<string, { col: Record<string, string>; rows: rea
   shadowFang: { col: { L: '#ffffff', S: IRON, s: IRON_DK, G: GOLD_DK, K: STONE_DK, D: INDIGO, d: INDIGO_DK, a: GOLD }, rows: ['.a........LL', 'aDa......LSs', 'aDda....LSS.', '.aDda..LSSs.', '..aDdaLSSs..', '...aDLSSs...', '....LSSsa...', '..GLSSsDda..', '..KGSs.aDGd.', '.KK.G...GdD.', 'KK.......DDd', 'K.........dd'] },
   darkAlley: { col: { N: NIGHT, n: DULL, G: GOLD_DK, g: GOLD, k: '#4a5278', o: '#c86a2a', D: STONE_DK }, rows: ['kk........kk', 'kNk......kNk', '.kNk....kNk.', '..kNk..kNk..', '...kNkkNk...', '....kNNk....', '...kNkkNk...', '.GkNk..kNkG.', 'GgGk....kGgG', 'GDGG....GGDG', 'GoG......GoG', '.G........G.'] },
   scorpion: { col: { W: WINE_LT, w: WINE, K: CHAR_LT, k: IVORY_DK, T: TOXIN, t: TOXIN_DK }, rows: ['.tTT....TTt.', 'tw..T..T..wt', 'Ww........wW', 'wWw......wWw', '.wWw....wWw.', '..wWw..wWw..', '...wWwwWw...', '....KWWK....', '...KkwwkK...', '..KkK..KkK..', '.KkK....KkK.', '.KK......KK.'] },
-  medicineJar: { col: { L: IRON_LT, S: RAG_LT, s: RAG_DK, D: STONE_DK, g: '#7f9a92', G: GOLD_DK, a: TOXIN, b: VIOLET, c: EMBER }, rows: ['SLL......LLS', 'SSSL....LSSS', '.sSSL..LSSs.', '..sSSLLSSs..', '...sSDDSs...', '....DssD....', '...DsDDsD...', '.gggD..Dggg.', 'gaaag..gaaag', 'gbbbg..gbbbg', 'gcccg..gcccg', '.GGG....GGG.'] },
+  medicineJar: { col: { L: IRON_LT, S: RAG_LT, s: RAG_DK, D: STONE_DK, g: '#7f9a92', G: GOLD_DK, a: TOXIN, b: VIOLET, c: EMBER }, rows: ['SLL......LLS', 'SSSL....LSSS', '.sSSL..LSSs.', '..sSSLLSSs..', '...sSDDSs...', '.GGGGDsD....', 'gLgggDDsD...', 'gLaaag.DDD..', 'gLbbbg..DD..', 'gLcccg......', 'gcccgg......', '.GGGG.......'] },
   starChaser: { col: { B: BARK, b: BARK_DK, G: GOLD, g: GOLD_DK, a: STAR, l: IRON_LT }, rows: ['..........GG', '.......GGG.l', '.....GGg...l', '...BBb....l.', '..BBb.....l.', '.aBB.....l..', 'aaab.....l..', '.aBBb...l...', '..BBBb..l...', '..BBBBbl....', '...BBBBb....', '....BBb.....'] },
   castNet: { col: { W: NET_GREEN, w: '#86a35c', n: NET, b: BARK_DK, L: LEAD, i: IRON_LT, l: '#7f8798' }, rows: ['.....WW....n', '...WnWn...iL', '..WnWn...lLL', '..nWn....l..', '.WnW.....l..', '.nbb.....l..', '.Wbb.....l..', '.nWn.....l..', '..WnW....l..', '..nWnW...lLL', '...nWnW..iLL', '.....WW..nL.'] },
 };
