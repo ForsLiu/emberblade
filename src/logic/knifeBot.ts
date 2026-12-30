@@ -33,7 +33,7 @@ import { crowdSpot } from './arcane';
 import { aimCharge } from './draw';
 import { fireSide } from './hunterArts';
 import type { SkillKey } from './data';
-import type { Hero, Mon } from './types';
+import type { Hero, Mon, OrbProj } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
 type Act = (a: Action, dir: number) => void;
@@ -79,7 +79,7 @@ const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'n
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
 function snapsNow(h: Hero): boolean {
   const B = branchData()?.bot?.venom; if (!B || !ready(h, 'detonate')) return false; const most = 1 + Object.keys(PUTS).filter((k) => W.D.skills[k] && knows(k) && inBar(k)).length;
-  return snapReach(h).some((e) => { const l = sortsOn(e), n = l.length; if (B.kinds > 3 && !l.includes('bleed') && rends(h, e) && !breakable(e)) return false; /* 撕裂 first (BACKLOG 295) */ return n >= B.kinds || (n >= Math.min(most, B.kinds) && (firstOff(e) <= B.late || layersOn(e) >= B.layers)) || (n > 3 && n >= B.kinds - 1 && firstOff(e) <= B.late) /* all but one, and one of them about to go (BACKLOG 295) */ || (n >= B.brk && breakable(e)); });
+  return snapReach(h).some((e) => { const l = sortsOn(e), n = l.length; if (B.kinds > 3 && !nestSpec() && !l.includes('bleed') && rends(h, e) && !breakable(e)) return false; /* 撕裂 first (BACKLOG 295) */ return n >= B.kinds || (!!nestSpec() && n >= B.brk) /* 毒巢: nothing is lost by it (BACKLOG 307) */ || (n >= Math.min(most, B.kinds) && (firstOff(e) <= B.late || layersOn(e) >= B.layers)) || (n > 3 && n >= B.kinds - 1 && firstOff(e) <= B.late) /* all but one, and one of them about to go (BACKLOG 295) */ || (n >= B.brk && breakable(e)); });
 }
 /** So many of the other four on `e` make 撕裂 worth it: all, or all but one with nothing at hand to put that on with (BACKLOG 295). */
 const ripe = (h: Hero, e: Mon): boolean => { const n = sortsOn(e).filter((s) => s !== 'bleed').length, all = (W.D.skills.rend.bot as Record<string, number>).sorts; return n >= all || (n === all - 1 && !Object.keys(PUTS).some((k) => k !== 'rend' && ready(h, k))); };
@@ -97,8 +97,8 @@ const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDar
 /** 猎人 (BACKLOG 289): first a trap in the way of whoever is coming, then a 标记箭 into the nearest ahead, while nobody is the 猎物. */
 function huntWay(h: Hero): SkillKey | null {
   if (!branchData()?.bot?.hunt) return null; if (ready(h, 'campfire') && h.hp < h.maxHp * (W.D.skills.campfire.bot as Record<string, number>).hurt && !fireSide(h) && foes().length) return 'campfire'; // (BACKLOG 296)
-  if (ready(h, 'fullDraw') && drawsBow(h)) { aimCharge(1); return 'fullDraw'; } for (const k of ['beartrap', 'blastTrap'] as const) if (ready(h, k) && trapGoes(h, k)) return k;
-  if (!ready(h, 'brand') || preyNow()) return null; const on = foes().filter((e) => fits(h, 'brand', e)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return on ? 'brand' : null;
+  if (ready(h, 'fullDraw') && drawsBow(h)) { aimCharge(1); return 'fullDraw'; } for (const k of ['beartrap', 'blastTrap'] as const) if (ready(h, k) && (trapGoes(h, k) || (chaseSpec() && foes().length) /* they go to him by themselves (BACKLOG 307) */)) return k;
+  if (!ready(h, 'brand') || preyNow() || chaseSpec() /* the first he hits is the 猎物 by itself (BACKLOG 307) */) return null; const on = foes().filter((e) => fits(h, 'brand', e)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return on ? 'brand' : null;
 }
 /** 蓄力射击 (BACKLOG 296): nobody near enough to spoil it, and in its way the 猎物 with enough in it, a few of them in a row, or a big one. */
 function drawsBow(h: Hero): boolean {
@@ -115,13 +115,30 @@ function trapGoes(h: Hero, k: string): boolean {
   const K = W.D.skills[k], x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
   return foes().some((e) => e.z <= 0 && (fits(h, k, e) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
 }
+/** How far off a small one or a boss keeps by itself. */
+const gapOf = (e: Mon): number => (e.kind === 'boss' ? W.D.bosses[e.bid]?.gap : (W.D.monsters as Record<string, { gap?: number } | undefined>)[e.kind]?.gap) ?? 0;
+/** It throws from where it stands and walks into no trap (BACKLOG 307), and nobody else comes: a 猎人 goes in to it, and lays one at its feet. */
+function standsOff(h: Hero, t: Mon): boolean {
+  const B = branchData()?.bot?.hunt; return !!B && gapOf(t) >= B.far && !foes().some((e) => e !== t && Math.abs(e.x - h.x) <= cfg()!.far && gapOf(e) < B.far);
+}
+/** The boss's weak spot is lit (BACKLOG 307): a 重击 that reaches him from here. True: struck. */
+function breaksIt(h: Hero, t: Mon, dir: number, act: Act): boolean {
+  if (t.kind !== 'boss' || !breakable(t) || !FREE.includes(h.state)) return false;
+  const k = (['brand', 'knifeFan', 'slipBehind', 'hookChain'] as const).find((q) => ready(h, q) && fits(h, q, t, dir)); if (k) act(k, dir); return !!k;
+}
 /** With a trap of his lying ready he stands behind it and lets them come over it; with none between them and too near, a 后跳. True: he is on his way. */
 function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
-  const B = branchData()?.bot?.hunt; if (!B || !FREE.includes(h.state)) return false;
+  const B = branchData()?.bot?.hunt; if (!B || !FREE.includes(h.state) || ['hurt', 'air', 'down', 'getup'].includes(t.state) /* it goes nowhere now: at it (BACKLOG 307) */) return false;
   const dir = Math.sign(t.x - h.x) || h.face, q = trapsNow().filter((o) => armed(o) && Math.abs(o.y - h.y) <= B.row && (t.x - o.x) * dir > 0).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
   if (q) { const want = q.x - dir * B.behind; if (want < 24 || want > ROOM.w - 24 || (Math.abs(want - h.x) <= B.off && Math.abs(q.y - h.y) <= 3)) return false; steer(want - h.x, q.y - h.y); return true; }
   const back = h.x - dir * 130; if (Math.abs(t.x - h.x) - t.w / 2 >= B.hop || back < 24 || back > ROOM.w - 24 || h.backCd > 0 || h.face !== dir || stuckIn(t) > 2 || ['wind', 'act', 'lunge'].includes(t.state) || t.fx?.bind) return false;
   act('back', 0); return true;
+}
+/** 猎人 (BACKLOG 307): something flies at him along the row he shoots from: out of it, up or down, and nearer meanwhile. True: he goes. */
+function offRow(h: Hero, t: Mon): boolean {
+  const B = branchData()?.bot?.hunt; if (!B || (!FREE.includes(h.state) && h.state !== 'move')) return false;
+  const p = W.projs.find((o) => o.k === 'orb' && !o.dead && (h.x - o.x) * Math.sign(o.vx) > -h.w - (o.A.radius ?? 0) && Math.abs(h.x - o.x) <= B.orb && Math.abs(h.y - o.y) < (o.A.radius ?? 0) + 9) as OrbProj | undefined; if (!p) return false;
+  const off = (p.A.radius ?? 0) + 4, up = p.y - off > ROOM.top + 1, down = p.y + off < ROOM.bot - 1; if (Math.abs(h.y - p.y) < off) inp.ay = (h.y <= p.y && up) || !down ? -1 : 1; if (Math.abs(t.x - h.x) > cfg()!.stand) inp.ax = Math.sign(t.x - h.x); return true; // (off it already: on along his own row while it passes)
 }
 /** 诱饵 3 件 (BACKLOG 302): a trap of his lies right ahead and `t` a good way beyond it, not so far that it would stop short: a 前滚翻 over it. True: he goes. */
 function kicksIt(h: Hero, t: Mon, act: Act): boolean {
@@ -171,12 +188,12 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; } // wherever he stands (BACKLOG 288)
-  if (kicksIt(h, t, act)) return true; if (!open && lures(h, t, steer, act)) return true; // (BACKLOG 302, 289)
-  if (roundIt(h, t, act)) return true;
+  if (offRow(h, t) || kicksIt(h, t, act)) return true; const off = standsOff(h, t); if (!open && !off && lures(h, t, steer, act)) return true; // (BACKLOG 307, 302, 289)
+  if (breaksIt(h, t, dir, act) || roundIt(h, t, act)) return true;
   if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || k === 'brand' || throwsIt(k) || ravens(k) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k!, dir); return true; }
-  if (b.left && !(open && stuckIn(t) > 2) && !(branchData()?.bot?.imprint && t.kind !== 'boss' && d < branchData()!.bot!.imprint!.far)) { // (an 影舞者 runs in on a small one: 突袭 takes him past it, BACKLOG 293)
+  if (b.left && !off && !(open && stuckIn(t) > 2) && !(branchData()?.bot?.imprint && t.kind !== 'boss' && d < branchData()!.bot!.imprint!.far)) { // (an 影舞者 runs in on a small one: 突袭 takes him past it, BACKLOG 293)
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { inp.ax = d > B.stand + 50 && (h.face !== dir || !huntCore()) ? dir : h.face === dir ? 0 : dir; if (huntCore()) sway(h, t); else if (Math.abs(dy) > 2) inp.ay = Math.sign(dy); inp.held.atk = true; } // on towards it as he throws (BACKLOG 293)
     return true;
   }
@@ -186,7 +203,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   if (cfg() && FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; }
   if (cfg() && kicksIt(h, b, act)) return true;
-  if (cfg() && b.state !== 'wind' && b.state !== 'act' && lures(h, b, (dx, dy) => { inp.ax = Math.abs(dx) > 3 ? Math.sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; }, act)) return true; // (BACKLOG 289)
+  if (cfg() && b.state !== 'wind' && b.state !== 'act' && !standsOff(h, b) && lures(h, b, (dx, dy) => { inp.ax = Math.abs(dx) > 3 ? Math.sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; }, act)) return true; // (BACKLOG 289)
   const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'beartrap' || k === 'arrowRain' || k === 'detonate' || k === 'brand' || throwsIt(k) || ravens(k)) { act(k!, dir); return true; } // what it walks into, what comes down on it (BACKLOG 285)

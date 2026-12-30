@@ -102,9 +102,9 @@ describe('影印', () => {
 
 describe('what the info says', () => {
   it('影印: how long, the jump, the new one; 背刺 last of what each skill of his that hurts does', () => {
-    const say = (k: string, b: 'raven' | null = 'raven'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = `从背后打中，伤害 +${UP * 100}%，必定暴击。`; expect(say('imprint')).toContain(`留 ${K.time} 秒。`); for (const t of ['跳的那一下无敌', '又留一个新的', '落地', '渡鸦夫人', `${S.cd} 秒`]) expect(say('imprint'), t).toContain(t);
+    const say = (k: string, b: 'raven' | null = 'raven'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = `从背后打中，伤害 +${Math.round(UP * 100)}%，必定暴击。`; expect(say('imprint')).toContain(`留 ${K.time} 秒。`); for (const t of ['跳的那一下无敌', '又留一个新的', '落地', '渡鸦夫人', `${S.cd} 秒`]) expect(say('imprint'), t).toContain(t);
     for (const k of ['imprint', 'slipBehind', 'hookChain', 'knifeFan', 'jabs', 'sweep']) expect(say(k), k).toContain(line); for (const k of ['fang', 'arrowRain', 'guard']) expect(say(k), k).not.toContain(line); setBranch(null); expect(say('slipBehind', null)).not.toContain(line);
-    expect(passiveInfo('raven', '背刺')!.lines.map((l) => l.text).join('')).toContain(`+${UP * 100}%`);
+    expect(passiveInfo('raven', '背刺')!.lines.map((l) => l.text).join('')).toContain(`+${Math.round(UP * 100)}%`);
   });
 });
 function keysOf(ax: number): void { inp.ax = ax; }

@@ -50,7 +50,7 @@ afterEach(() => { endDojo(); overrideRandom(null); game.god = false; Object.assi
 
 describe('影缚', () => {
   it('the numbers of the table; opened: invincible for 0.6 s, 25 s and more by 信仰, its cooldown from then', () => {
-    expect([S.twinShade.mp, S.twinShade.cd, S.twinShade.lv, S.twinShade.awaken!.time, S.twinShade.dur, S.twinShade.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.k, C.more, C.off, C.go, C.swap, C.cd]).toEqual([0.4, 0.25, 34, 0.2, 0.4, { slipBehind: 0.5, shadowKill: 0.4 }]); expect([U.dur, U.armor, U.inv, R.t, R.every, R.waves, R.hit.mult]).toEqual([2.2, [0, 2.2], [0, 0.2], 0.4, 0.25, 3, 5]);
+    expect([S.twinShade.mp, S.twinShade.cd, S.twinShade.lv, S.twinShade.awaken!.time, S.twinShade.dur, S.twinShade.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.k, C.more, C.off, C.go, C.swap, C.cd]).toEqual([0.4, 0.25, 34, 0.2, 0.4, { slipBehind: 0.2, shadowKill: 0.25, decoy: 0.25 }]); expect([U.dur, U.armor, U.inv, R.t, R.every, R.waves, R.hit.mult]).toEqual([2.2, [0, 2.2], [0, 0.2], 0.4, 0.25, 3, 5]);
     cast('twinShade'); tick(STEP); expect(statusOf(h())).toBe('inv'); expect(awakeInfo()).toMatchObject({ id: 'twinShade', released: false, store: 0 }); expect(awakeNow()!.time).toBeGreaterThanOrEqual(25); expect(h().cds.twinShade).toBeGreaterThan(50); awakeNow()!.left = 0.1; run(0.2); expect(twinNow()).toBeNull(); expect(twinSeen().gone).not.toBeNull();
   });
   it('it stands on the other side of whom he fights, looking at him; round the other way within 0.2 s; with nobody about, back to back with him', () => {
@@ -79,8 +79,8 @@ describe('影缚', () => {
     save.bar.splice(1, 4, 'beartrap', 'arrowRain', 'fang', 'sand'); still(m); cast('beartrap'); until(() => trapsNow().length > 0); expect(trapsNow()).toHaveLength(2); expect(trapsNow()[1].S.mult).toBeCloseTo(S.beartrap.trap!.mult! * C.k); until(free); cast('arrowRain'); until(() => W.projs.filter((p) => p.k === 'arrows').length === 2); until(free); run(2);
     for (const k of ['fang', 'sand']) { still(m); m.x = h().x + 34; run(0.3); const a = dmg('twinShade'); cast(k); until(free); expect(dmg('twinShade'), k).toBeGreaterThan(a); }
   });
-  it('影步: half its cooldown; as he comes out behind it, his shadow is before it', () => {
-    const m = foe(80, -1); m.km = 0; expect(skillCd('slipBehind', 10)).toBe(10); open(); expect(skillCd('slipBehind', 10)).toBeCloseTo(5); cast('slipBehind'); until(() => h().x > m.x); expect(T().x).toBeLessThan(m.x); expect(T()).toMatchObject({ on: 'foe', face: 1 }); expect(h().face).toBe(-1); const a = dmg('twinShade'); until(free); expect(dmg('twinShade')).toBeGreaterThan(a);
+  it('影步: a fifth of its cooldown; as he comes out behind it, his shadow is before it', () => {
+    const m = foe(80, -1); m.km = 0; expect(skillCd('slipBehind', 10)).toBe(10); open(); expect(skillCd('slipBehind', 10)).toBeCloseTo(2); cast('slipBehind'); until(() => h().x > m.x); expect(T().x).toBeLessThan(m.x); expect(T()).toMatchObject({ on: 'foe', face: 1 }); expect(h().face).toBe(-1); const a = dmg('twinShade'); until(free); expect(dmg('twinShade')).toBeGreaterThan(a);
   });
   it('影印: at once, every 0.4 s, they change places; both look at whom they have between them', () => {
     const m = foe(40, -1); m.km = 0; open(); const x = h().x, there = T().x; cast('imprint'); until(() => h().x !== x); expect(h().x).toBeCloseTo(there); expect(T().x).toBeCloseTo(x); expect([h().face, T().face]).toEqual([-1, 1]); expect(h().cds.imprint).toBeLessThanOrEqual(C.swap); expect(h().cds.imprint).toBeGreaterThan(C.swap - 0.05);
@@ -95,8 +95,8 @@ describe('影缚', () => {
   });
   it('影分身: with 缚链 and 锁链钩 as well', () => { for (const k of ['linkChain', 'hookChain']) { hall(); const m = foe(60, -1); m.km = 0; open(); cast('decoy'); until(free); run(0.2); h().face = 1; const a = dmg('decoy'); cast(k); until(free); expect(dmg('decoy'), k).toBeGreaterThan(a); } });
   it('影分身: that one strikes with his skills too, × 0.25', () => { const m = foe(30, -1); open(); cast('decoy'); until(free); expect(decoyNow()).not.toBeNull(); Object.assign(h(), { x: m.x - 34, face: 1 }); m.x = decoyNow()!.x + 30; h().x = m.x + 34; h().face = -1; run(0.3); const a = dmg('decoy'); cast('sweep'); until(free); expect(dmg('decoy')).toBeGreaterThan(a); });
-  it('影杀: 0.4 of its cooldown; whoever faces him is struck from behind all the same', () => {
-    const l = [foe(50, -1), foe(-60, 1), foe(90, 1)]; expect(killFoes(h(), S.shadowKill.kill!, 1).map((q) => q.m)).toEqual([l[2]]); open(); expect(skillCd('shadowKill', 10)).toBeCloseTo(4); l.forEach((m) => { m.stare = undefined; }); const b = runStats().branch.backHits; cast('shadowKill'); until(() => dmg('shadowKill') > 0); expect(l.every((m) => lost(m) > 0)).toBe(true); expect(runStats().branch.backHits - b).toBe(3);
+  it('影杀, 影分身: a quarter of their cooldown; whoever faces him is struck from behind all the same', () => {
+    const l = [foe(50, -1), foe(-60, 1), foe(90, 1)]; expect(killFoes(h(), S.shadowKill.kill!, 1).map((q) => q.m)).toEqual([l[2]]); open(); for (const k of ['shadowKill', 'decoy']) expect(skillCd(k, 10)).toBeCloseTo(2.5); l.forEach((m) => { m.stare = undefined; }); const b = runStats().branch.backHits; cast('shadowKill'); until(() => dmg('shadowKill') > 0); expect(l.every((m) => lost(m) > 0)).toBe(true); expect(runStats().branch.backHits - b).toBe(3);
   });
   it('a 完美格挡: it stabs whoever struck, in the back', () => {
     const m = foe(30, -1); open(); press('guard'); inp.held.guard = true; until(() => h().state === 'guard'); const b = runStats().branch.backHits; expect(hitTarget(m, h(), { mult: 1 }, m.x)).toBe(false); inp.held.guard = false; expect(lost(m)).toBeGreaterThan(0); expect(runStats().branch.backHits - b).toBe(1); expect(twinSeen().stabs!.on[0].m).toBe(m); expect(awakeStats().reacts.guard).toBe(1);
@@ -145,7 +145,7 @@ describe('影葬', () => {
 
 describe('the words', () => {
   it('the skill page: its lines and parts; the HUD: how many waves now', () => {
-    const t = skillInfo('twinShade')!, l = t.lines.map((q) => q.text); for (const s of ['你出什么招，影子跟着出，伤害是 40%。', '影印没有冷却，和影子换位置。', '影步冷却只剩 50%，影杀 40%。', '影杀不管它朝哪边。', '完美格挡时，影子从背后捅它。', `影葬：每背刺 ${R.per} 下，多来一波影子。`]) expect(l, s).toContain(s);
+    const t = skillInfo('twinShade')!, l = t.lines.map((q) => q.text); for (const s of ['你出什么招，影子跟着出，伤害是 40%。', '影印没有冷却，和影子换位置。', '影步冷却只剩 20%，影杀、影分身 25%。', '影杀不管它朝哪边。', '完美格挡时，影子从背后捅它。', `影葬：每背刺 ${R.per} 下，多来一波影子。`]) expect(l, s).toContain(s);
     expect(t.parts.map((p) => [p.part, p.n])).toEqual([['回捅', 1], ['影葬', 3]]); open(); awakeNow()!.store = R.per * 2; expect(statusInfo({ id: 'awake' })!.lines.map((q) => q.text)).toContain('影葬现在来 5 波。');
   });
 });

@@ -651,13 +651,13 @@
   "knifeFan": {
     "name": "甩刀", "desc": "翻到半空，往前面甩下一扇飞刀。", "school": "common", "cls": "assassin", "cat": "thrown", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 9, "dur": 0.66, "cancel": 0.5,
-    "hits": [{"t": 0.28, "box": [20, 190, 34, 0, 66], "mult": 2.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.08, "shake": 4, "heavy": true, "stick": 2, "coat": 1}], "bot": {"crowd": 2, "from": 26, "to": 180, "line": 26}
+    "hits": [{"t": 0.28, "box": [20, 190, 34, 0, 66], "mult": 2.3, "knock": 40, "lift": 160, "stun": 0.5, "stop": 0.08, "shake": 4, "heavy": true, "stick": 2, "coat": 3}], "bot": {"crowd": 2, "from": 26, "to": 180, "line": 26}
   },
   "jabs": {
     "name": "乱刺", "desc": "一口气捅 {次数} 下。", "school": "common", "cls": "assassin", "cat": "dagger", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 1.1, "cancel": 0.96, "aspd": true, "move": 50, "lockFace": true, "backSpeed": 0, "stopNear": 10,
     "multi": {"from": 0.08, "to": 0.84, "every": 0.08, "box": [0, 46, 14, 0, 66], "mult": 0.38, "knock": 4, "stun": 0.3},
-    "hits": [{"t": 0.94, "box": [0, 46, 14, 0, 66], "mult": 1.3, "knock": 60, "stun": 0.45, "stop": 0.07, "shake": 3, "pull": true, "coat": 1}], "bot": {"near": 34, "line": 10, "stuck": 2}
+    "hits": [{"t": 0.94, "box": [0, 46, 14, 0, 66], "mult": 1.3, "knock": 60, "stun": 0.45, "stop": 0.07, "shake": 3, "pull": true, "coat": 4}], "bot": {"near": 34, "line": 10, "stuck": 2}
   },
   "slipBehind": {
     "name": "影步", "desc": "从最近那个敌人的背后出来，捅一刀。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
@@ -698,7 +698,7 @@
     "name": "影缚", "desc": "你的影子撕下来，站到敌人的另一边。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "twin": {
-      "up": 0.24, "k": 0.4, "more": 0.25, "off": 34, "body": 16, "go": 0.2, "stay": 110, "row": 40, "see": 260, "keep": 320, "swap": 0.4, "cd": {"slipBehind": 0.5, "shadowKill": 0.4}, "guard": {"mult": 3, "knock": 10, "stun": 0.4, "stop": 0.06}}},
+      "up": 0.24, "k": 0.4, "more": 0.25, "off": 34, "body": 16, "go": 0.2, "stay": 110, "row": 40, "see": 260, "keep": 320, "swap": 0.4, "cd": {"slipBehind": 0.2, "shadowKill": 0.25, "decoy": 0.25}, "guard": {"mult": 3, "knock": 10, "stun": 0.4, "stop": 0.06}}},
     "unleash": {"name": "影葬", "abbr": "影葬", "dur": 2.2, "armor": [0, 2.2], "inv": [0, 0.2], "burial": {
       "t": 0.4, "every": 0.25, "later": 0.15, "waves": 3, "per": 12, "stop": 0.1, "linger": 0.4, "hit": {"mult": 5, "knock": 10, "stun": 0.4, "stop": 0.02, "flash": 0.04}}},
     "bot": {"near": 200, "crowd": 3, "waves": 8, "left": 6}
@@ -706,33 +706,33 @@
   "detonate": {
     "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
-    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
+    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.0, "mult": 0.5, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
   },
   "acid": {
     "name": "酸液瓶", "abbr": "酸液", "desc": "扔一只瓶子，碎成一滩酸水。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.44, "cancel": 0.3,
-    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 1.2, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
+    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 0.25, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
     "bot": {"from": 24, "to": 230, "line": 40}
   },
   "numbDart": {
     "name": "麻痹针", "abbr": "麻痹", "desc": "一根吹针，穿过一整排。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 8, "dur": 0.38, "cancel": 0.26,
-    "hits": [{"t": 0.12, "box": [0, 260, 12, 0, 66], "mult": 0.9, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "numb"}],
+    "hits": [{"t": 0.12, "box": [0, 260, 12, 0, 66], "mult": 0.3, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "numb"}],
     "bot": {"from": 4, "to": 250, "line": 9}
   },
   "rend": {
     "name": "撕裂", "desc": "顺着伤口撕 {次数} 刀。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
     "armor": true, "inv": null, "mp": 55, "cd": 12, "dur": 1.1, "cancel": 0.96,
-    "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [0, 50, 16, 0, 66], "mult": 0.75, "knock": 4, "stun": 0.35, "coat": 1},
+    "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [0, 50, 16, 0, 66], "mult": 0.3, "knock": 4, "stun": 0.35, "coat": 1},
     "bot": {"near": 38, "line": 12, "sorts": 4}
   },
   "nest": {
     "name": "毒巢", "desc": "药瓶一起碎了，绿雾绕着你爬。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "nest": {
-      "order": ["poison", "bleed", "burn", "blind", "numb"], "gap": 0.5, "not": ["detonate"], "near": 110, "yScale": 0.5, "fly": 0.36, "cd": {"detonate": 0.35}, "coat": {"fang": 2}, "wide": {"sand": 1.3, "acid": 1.3, "numbDart": 1.3}, "puff": {"r": 44, "yScale": 0.35, "top": 40, "time": 2.5}}},
+      "order": ["poison", "bleed", "burn", "blind", "numb"], "gap": 0.5, "not": ["detonate"], "near": 110, "yScale": 0.5, "fly": 0.36, "cd": {"detonate": 0.5}, "coat": {"fang": 2}, "wide": {"sand": 1.3, "acid": 1.3, "numbDart": 1.3}, "puff": {"r": 44, "yScale": 0.35, "top": 40, "time": 2.5}}},
     "unleash": {"name": "瘟疫之潮", "abbr": "瘟疫", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "tide": {
-      "t": 0.4, "every": 0.6, "waves": 3, "cross": 0.4, "fall": 0.25, "edge": 40, "stop": 0.08, "coat": 1, "more": 2, "hit": {"mult": 8, "knock": 20, "stun": 0.4, "flash": 0.04}}},
+      "t": 0.4, "every": 0.6, "waves": 3, "cross": 0.4, "fall": 0.25, "edge": 40, "stop": 0.08, "coat": 1, "more": 2, "hit": {"mult": 11, "knock": 20, "stun": 0.4, "flash": 0.04}}},
     "bot": {"near": 200, "crowd": 3, "wait": 1, "left": 5}
   },
   "brand": {
@@ -743,17 +743,17 @@
   "fang": {
     "name": "蛇吻", "desc": "往前一窜，把带毒的匕首送进去。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0, 0.12, 320], "stopNear": 14,
-    "hits": [{"t": 0.12, "box": [0, 56, 14, 0, 66], "mult": 1.1, "knock": 20, "stun": 0.4, "stop": 0.05, "status": "poison", "coat": 5}], "bot": {"near": 70, "line": 10}
+    "hits": [{"t": 0.12, "box": [0, 56, 14, 0, 66], "mult": 0.8, "knock": 20, "stun": 0.4, "stop": 0.05, "status": "poison", "coat": 7}], "bot": {"near": 70, "line": 10}
   },
   "beartrap": {
     "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 25, "cd": 5, "dur": 0.4, "cancel": 0.26,
-    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "leap": 58, "hold": 1.5, "mult": 2.6, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "leap": 58, "hold": 1.5, "mult": 2.7, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 90, "line": 12, "apart": 40}
   },
   "sand": {
     "name": "撒沙", "desc": "一把沙子扬进眼睛里。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 25, "cd": 8, "dur": 0.36, "cancel": 0.22,
-    "hits": [{"t": 0.08, "box": [0, 90, 30, 0, 66], "mult": 0.6, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "blind"}], "bot": {"near": 70, "line": 24}
+    "hits": [{"t": 0.08, "box": [0, 90, 30, 0, 66], "mult": 0.4, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "blind"}], "bot": {"near": 70, "line": 24}
   },
   "arrowRain": {
     "name": "箭雨", "desc": "朝天射一把箭，落在人最多的地方。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
@@ -764,7 +764,7 @@
   "blastTrap": {
     "name": "爆炸陷阱", "abbr": "陷阱", "desc": "在身前埋一只，踩中就炸。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.42, "cancel": 0.28,
-    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "fuse": 0.12, "chain": 0.08, "blast": {"r": 58, "yScale": 0.4, "top": 90, "mult": 2.6, "knock": 40, "lift": 220, "stun": 0.5, "stop": 0.06, "heavy": true}}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "fuse": 0.12, "chain": 0.08, "blast": {"r": 58, "yScale": 0.4, "top": 90, "mult": 3.3, "knock": 40, "lift": 220, "stun": 0.5, "stop": 0.06, "heavy": true}}, "bot": {"from": 40, "to": 90, "line": 12, "apart": 40}
   },
   "campfire": {
     "name": "营火", "desc": "脚下点一堆火，烧 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["dot"],
@@ -776,7 +776,7 @@
     "armor": false, "inv": null, "mp": 60, "cd": 12, "dur": 0.4, "cancel": 0.28,
     "charge": {"full": 1, "over": 0.6, "mult": [2.2, 6], "heavyAt": 1, "armed": [0, 0.12]},
     "release": {"armor": false, "inv": null, "beam": {"t": 0.04, "box": [0, 440, 12, 0, 66], "knock": 90, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true, "arrow": true, "drive": true}},
-    "bot": {"from": 20, "to": 420, "line": 9, "crowd": 2, "stuck": 2, "clear": 50}
+    "bot": {"from": 20, "to": 420, "line": 9, "crowd": 2, "stuck": 2, "clear": 30}
   },
   "hunt": {
     "name": "围猎", "desc": "一声口哨，陷阱全醒了。", "school": "hunter", "cls": "assassin", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
@@ -784,6 +784,6 @@
     "awaken": {"time": 25, "hunt": {"fly": 0.25, "gap": 0.4, "keep": 0.9, "arrows": 3, "apart": 40, "cd": {"beartrap": 0.4, "blastTrap": 0.4}, "roll": 1}},
     "unleash": {"name": "终猎", "abbr": "终猎", "dur": 2.2, "cancel": 1.9, "armor": [0, 2.2], "inv": [0, 0.2], "last": {
       "t": 1.2, "per": 0.35, "pin": 1.6, "stop": 0.12, "run": 800, "hit": {"mult": 20, "knock": 120, "stun": 0.6, "flash": 0.08}}},
-    "bot": {"near": 220, "crowd": 3, "traps": 6, "left": 5}
+    "bot": {"near": 220, "crowd": 3, "traps": 4, "left": 5}
   }
 }
