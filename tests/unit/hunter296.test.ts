@@ -65,6 +65,7 @@ describe('爆炸陷阱', () => {
       expect(n * STEP, `${gap}`).toBeLessThan(T.fuse! + 20 * (T.chain! + 2 * STEP)); expect(runStats().branch.traps).toBe(20); if (gap) expect(seen.size).toBeGreaterThan(5); expect(spent / n, 'ms a step').toBeLessThan(4);
     }
   });
+  it('whoever sets it off is in it, however far off its row', () => { for (const dy of [-21.9, 0, 21.9]) { hall(); lay('blastTrap', 600); const m = foe(600, 'skeleton', undefined, h().y + dy); run(0.3); expect(lost(m), `${dy}`).toBeGreaterThan(0); } });
   it('left behind with the room, with those on their way back', () => { lay('blastTrap', 600); foe(600); run(0.05); knivesLeave(); run(0.5); expect(lost(W.ents.find((e) => e.kind === 'skeleton')!)).toBe(0); expect([trapsNow().length, trapsBack().length]).toEqual([0, 0]); });
 });
 

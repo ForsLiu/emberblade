@@ -35,6 +35,6 @@ test('d: 爆炸陷阱, 营火, 蓄力射击 by their keys', async ({ browser }) 
   await put(page, 380); await page.keyboard.down(KEYS.fullDraw); await shot(page, `h.state === 'charge' && h.st > 0.35`, 'draw'); await shot(page, `h.state === 'charge' && h.st > 1.05`, 'full'); await page.keyboard.up(KEYS.fullDraw); await shot(page, `h.mkey === 'fullDraw' && h.mt > 0.06`, 'shot'); await shot(page, `h.mkey === 'fullDraw' && h.mt > 0.16`, 'after'); await idle(page); expect(await page.evaluate(() => window.__game.stats().moves.fullDraw.dmg)).toBeGreaterThan(0);
 
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
-  for (const [k, t] of [['blastTrap', '炸到别的陷阱，一起响。'], ['campfire', '火边的陷阱响过，2.5 秒后又张开。'], ['fullDraw', '拉满算重击，能打断首领。']]) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); await page.screenshot({ path: `${SHOTS}/296_d_tip_${k}.png` }); }
+  for (const [k, t] of [['blastTrap', '炸到别的陷阱，一起响。'], ['campfire', '火边的陷阱响过，3.5 秒后又张开。'], ['fullDraw', '拉满算重击，能打断首领。']]) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); await page.screenshot({ path: `${SHOTS}/296_d_tip_${k}.png` }); }
   expect(errors).toEqual([]); await ctx.close();
 });

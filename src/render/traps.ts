@@ -36,10 +36,10 @@ const MANY = 12, FAR = 200;
 const HAND = 20;
 /** On the floor, under every warning: each open or opening, going pale in turns in its last two seconds. */
 export function drawTraps(cam: number): void {
-  const all = trapsNow(), back = trapsBack().filter((b) => b.left < 0.6); if (!all.length && !back.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
+  const all = trapsNow(), back = trapsBack(); if (!all.length && !back.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
   const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else if (q.S.blast) pot(q, x, y, u); else jaws(x, y, q.t >= q.S.set ? 1 : u); };
   for (const q of all) if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
-  flush(g); if (back.length) { g.globalAlpha = 0.35; for (const { q } of back) { const x = Math.round(q.x - cam), y = Math.round(q.y); if (q.S.blast) pot({ ...q, lit: undefined }, x, y, 0); else jaws(x, y, 0); } flush(g); g.globalAlpha = 1; } /* (by a 营火: about to be there again, BACKLOG 296) */ if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
+  flush(g); if (back.length) { g.globalAlpha = 0.55; for (const { q, left } of back) { const x = Math.round(q.x - cam), y = Math.round(q.y); if (q.S.blast) pot({ ...q, lit: undefined }, x, y, 0); else if (!q.bit || !holds(q)) jaws(x, y, 0.8 * clamp(1 - left / 2, 0, 1)); } flush(g); g.globalAlpha = 1; } /* (by a 营火: about to be there again, BACKLOG 296) */ if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
 }
 /** Over everybody: those that have shut, on the foot till they let go. */
 export function drawBites(cam: number): void {

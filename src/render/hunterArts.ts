@@ -52,14 +52,14 @@ export function drawHunterArts(cam: number): void {
   }
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'fullDraw' && h.move?.hits) shot(h, cam);
 }
-/** How long the line is seen, s; how soon it is all the way out. */
+/** How long the line is seen, s; how soon its tail starts after it. */
 const LINE = 0.24, OUT = 0.04;
 function shot(h: Hero, cam: number): void {
-  const H = h.move!.hits![0], t = h.mt - H.t; if (t < 0 || t >= LINE) return; const full = H.heavy !== false, from = 20, to = H.box[1], head = from + (to - from) * clamp(t / OUT, 0, 1), tail = from + (to - from) * clamp((t - OUT * 1.5) / (LINE - OUT * 1.5), 0, 1) ** 1.6, y = Math.round(h.y - h.z - 26), a = g.globalAlpha;
+  const H = h.move!.hits![0], t = h.mt - H.t; if (t < 0 || t >= LINE) return; const full = H.heavy !== false, from = 20, to = H.box[1], head = to /* at once: the hit-stop holds this very moment (playtest 296) */, tail = from + (to - from) * clamp((t - OUT * 1.5) / (LINE - OUT * 1.5), 0, 1) ** 1.6, y = Math.round(h.y - h.z - 26), a = g.globalAlpha;
   const bar = (p: number, q: number, dy: number, w: number, c: string): void => { if (q > p) px((h.face > 0 ? h.x + p : h.x - q) - cam, y + dy, q - p, w, c); }, k = 1 - t / LINE;
   if (full) { g.globalAlpha = a * 0.3 * k; bar(tail, head, -4, 9, GOLD); g.globalAlpha = a * 0.55 * k; bar(tail, head, -2, 5, GOLD); } g.globalAlpha = a; bar(tail, head, -1, 3, full ? GOLD : '#b98f4a'); bar(tail, head, 0, 1, STAR);
   if (head > tail) { bar(head - 9, head, -2, 5, INK); bar(head - 8, head - 1, -1, 3, '#e6ebf2'); }
-  for (let i = 0; i < 34; i++) { const d = from + (to - from) * ((i + hash(i, 3)) / 34); if (d > head) break; const u = clamp((t - (d / to) * OUT) / 0.2, 0, 1), s = i % 2 ? 1 : -1, bend = Math.round((full ? 5 : 3) * Math.sin(Math.PI * Math.min(1, u * 1.3))); g.globalAlpha = a * k; for (let v = 0; v < 4; v++) px(h.x + h.face * d - cam + h.face * Math.round((bend * v) / 4), h.y + s * (5 + hash(i, 5) * 5) - v + (s > 0 ? Math.round((bend * v) / 8) : 0), 1, 1, i % 3 ? '#86a35c' : '#4a6b3a'); } // the grass on either side leans away
+  for (let i = 0; i < 34; i++) { const d = from + (to - from) * ((i + hash(i, 3)) / 34); const u = clamp((t - (d / to) * OUT) / 0.2, 0, 1), s = i % 2 ? 1 : -1, bend = Math.round((full ? 5 : 3) * Math.sin(Math.PI * Math.min(1, u * 1.3))); g.globalAlpha = a * k; for (let v = 0; v < 4; v++) px(h.x + h.face * d - cam + h.face * Math.round((bend * v) / 4), h.y + s * (5 + hash(i, 5) * 5) - v + (s > 0 ? Math.round((bend * v) / 8) : 0), 1, 1, i % 3 ? '#86a35c' : '#4a6b3a'); } // the grass on either side leans away
   g.globalAlpha = a;
 }
 /** 蓄力射击 being drawn, in the hero's own space: a light on the arrow's point, larger the farther it is bent, a flash as it is full; the ring at his feet closing as 拔刀术's does. Anybody but a 猎人 holds a plain bow for it. */

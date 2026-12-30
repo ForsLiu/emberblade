@@ -105,7 +105,13 @@ function goesOff(q: Trap): void {
 }
 /** By a fire, a while after it went off: another in its place, as if just laid; the fire out before that: none. */
 function backAgain(dt: number): void {
-  if (!S.again.length) return; S.again = S.again.filter((a) => fireBy(a.q.x, a.q.y) && ((a.left -= dt) > 1e-9 || !S.all.push({ S: a.q.S, x: a.q.x, y: a.q.y, t: 0, dir: a.q.dir, big: a.q.big, src: a.q.src, cast: a.q.cast, bit: null })));
+  if (!S.again.length) return;
+  S.again = S.again.filter((a) => { if (!fireBy(a.q.x, a.q.y)) return false; if ((a.left -= dt) > 1e-9) return true; laidAgain(a.q); return false; });
+}
+/** Another in its place, seen and heard. */
+function laidAgain(q: Trap): void {
+  S.all.push({ S: q.S, x: q.x, y: q.y, t: 0, dir: q.dir, big: q.big, src: q.src, cast: q.cast, bit: null }); sfx('trapSet');
+  for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-7, 7), y: q.y, z: rnd(2, 6), vx: rnd(-30, 30), vz: rnd(50, 120), life: 0.4, max: 0.4, size: 2, col: i % 2 ? '#ffe9a8' : '#ff9a3a', g: 160 });
 }
 
 /** The moment of a move with `rainOf`: they are up, over where most of the enemies ahead stand. */
