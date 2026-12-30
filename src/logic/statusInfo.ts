@@ -17,6 +17,7 @@ import { crystalNow } from './crystal';
 import { beltNow, pouch, stuckIn } from './knives';
 import { hiddenIn, smokeCrit } from './smoke';
 import { imprintHud } from './shade';
+import { decoyHud } from './decoy';
 import { venomHud } from './venom';
 import { huntCore, preyNow } from './hunt';
 import { trapsNow } from './traps';
@@ -47,7 +48,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'venom', 'prey', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -99,6 +100,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   knives: () => { const b = beltNow(), T = huntCore() ? TXT.status.quiver : TXT.status.knives; return b && said(T.name, [fill(T.now, { 个数: b.left }), b.stuck ? fill(T.out, { 个数: b.stuck }) : null], T.how.map((l) => fill(l, { 秒: num(pouch().back) }))); }, // 飞刀 (BACKLOG 282)
   imprint: () => { const q = imprintHud(), T = TXT.status.imprint; return q && said(T.name, [q.mark ? fill(T.now, { 秒: left(q.mark.left) }) : T.none], [T.how]); }, // 影舞者 (BACKLOG 287)
+  decoy: () => { const q = decoyHud(), T = TXT.status.decoy; return q && said(T.name, [fill(T.now, { 秒: left(q.left) })], [fill(TXT.tip.decoyHits, { 百分比: String(Math.round(W.D.skills.decoy.decoy!.k * 100)) })]); }, // 影分身 (BACKLOG 294)
   venom: () => { const q = venomHud(), T = TXT.status.venom; return q && said(T.name, [q.sorts.length ? fill(T.now, { 层数: q.layers, 个数: q.sorts.length }) : T.none], [T.how]); }, // 毒牙 (BACKLOG 288)
   prey: () => { const q = preyNow(), n = trapsNow().filter((t) => !t.bit).length, T = TXT.status.prey; return huntCore() && said(T.name, [q ? fill(T.now, { 个数: stuckIn(q.m) }) : T.none, n ? fill(T.traps, { 个数: n }) : null]); }, // 猎人 (BACKLOG 289)
   smoke: () => { const T = TXT.status.smoke; return hiddenIn() && said(T.name, [T.now, smokeCrit() ? T.crit : null]); },

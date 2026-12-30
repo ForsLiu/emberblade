@@ -12,6 +12,8 @@ import { closeWind, inReach } from './guardBot';
 import { notices } from './reactBot';
 import { behind, blinded, stares } from './back';
 import { imprintNow } from './shade';
+import { tied } from './chain'; import { decoyNow, killFoes } from './decoy';
+import { rangeK } from './pace';
 import { branchData } from './branch';
 import { breakable } from './combat';
 import { firstOff, layersOn, snapReach, sortsOn } from './venom';
@@ -45,8 +47,17 @@ function shadeWay(h: Hero): SkillKey | null {
   if (ready(h, 'imprint') && (m ? behind(t, m) && d <= B.far && d > t.w / 2 : slip && (ready(h, 'slipBehind') || h.backCd <= 0))) return 'imprint';
   return slip && ready(h, 'slipBehind') ? 'slipBehind' : null;
 }
+/** 缚链, 影分身, 影杀 (BACKLOG 294): a few of them in front tied together, or one that is no small one; his shadow left among them, or by a boss; once their backs are to him, everybody at once. */
+function shadeArts(h: Hero): SkillKey | null {
+  if (!branchData()?.bot?.imprint) return null; const S = W.D.skills, all = foes(), n = (k: string): number => (S[k].bot as Record<string, number>).crowd, big = (l: Mon[]): boolean => l.some((e) => tierOf(e) !== 'mob');
+  if (ready(h, 'shadowKill')) { const l = killFoes(h, S.shadowKill.kill!, rangeK('shadowKill')).filter((q) => q.back).map((q) => q.m); if (l.length >= n('shadowKill') || big(l) || (l.length && all.length === 1)) return 'shadowKill'; }
+  const by = (k: string, both: boolean): Mon[] => { const B = S[k].bot as { to: number; line: number }; return all.filter((e) => (both ? Math.abs(e.x - h.x) : (e.x - h.x) * h.face) <= B.to + e.w / 2 && (both || (e.x - h.x) * h.face > 0) && Math.abs(e.y - h.y) <= B.line); };
+  if (ready(h, 'decoy') && !decoyNow()) { const l = by('decoy', true); if (big(l) || (l.length && all.length >= n('decoy'))) return 'decoy'; }
+  if (ready(h, 'linkChain')) { const l = by('linkChain', false); if ((l.length >= n('linkChain') || big(l)) && !l.every(tied)) return 'linkChain'; }
+  return null;
+}
 /** An 影舞者 goes to its back from wherever he can. */
-const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind');
+const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && (k === 'imprint' || k === 'slipBehind' || k === 'linkChain' || k === 'decoy' || k === 'shadowKill');
 /** Which of the five 异常 each of a 毒牙's skills puts on; his blades poison by themselves. */
 const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'numb', rend: 'bleed' };
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
@@ -81,7 +92,7 @@ export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
   const O = rollsOf('smoke'); if (O && ready(h, 'smoke') && foes().some((e) => { const d = (e.x - h.x) * h.face; return d >= -O.bot.near && d <= O.step * (O.n - 1) + O.bot.near && Math.abs(e.y - h.y) <= O.bot.line; })) return 'smoke'; // 黄铜 5 件 (BACKLOG 291): three blows now
-  const way = shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate';
+  const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate';
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
   if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob' || (!!branchData()?.bot?.imprint && stares(e) && behind(e, h)))) return 'jabs'; // full of 飞刀: all out at the last
   if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }

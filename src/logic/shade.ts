@@ -17,6 +17,7 @@ import { skillSpec } from './branch';
 import { atItsBack, backStep, facePast } from './back';
 import { blast } from './blast';
 import { skillCd } from './sets';
+import { resetChain } from './chain'; import { resetDecoy } from './decoy';
 import { branchTally } from './stats';
 import type { MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -37,7 +38,7 @@ export interface Imprint { x: number; y: number; left: number; of: number; face:
 export interface Leap { x0: number; y0: number; x1: number; y1: number; face: number; cast: number; at: number | null }
 const I = { mark: null as Imprint | null, leap: null as Leap | null };
 /** A new run, a new room, another branch: nothing left on the floor. */
-export function resetShade(): void { H = none(); went = null; I.mark = null; I.leap = null; }
+export function resetShade(): void { H = none(); went = null; I.mark = null; I.leap = null; resetChain(); resetDecoy(); }
 export const slipped = (h: Hero): typeof went => (went && went.cast === h.cast ? went : null);
 /** The hook under way, null: none. */
 export const hookNow = (h: Hero): Readonly<Hook> | null => (h.state === 'move' && h.move?.hook && H.cast === h.cast ? H : null);
