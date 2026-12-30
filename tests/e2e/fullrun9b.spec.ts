@@ -7,7 +7,7 @@ import { END_TITLE, story } from './storyRun';
 // 审判庭地牢 → 镜湖 → 星阶 → 观星台 → 天洞 → an ending and the credits (storyRun.ts); then from that save 巡井, 捞星 and 探底, one trip each and each to its own result.
 type E = any;
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1mage.json', 'utf8')) as E;
-const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
+const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; lampR: number; shaftX: number };
 const SKILLS = JSON.parse(fs.readFileSync('data/skills.json', 'utf8')) as Record<string, { cls?: string; school: string }>;
 /** The skill bar as 拜师 leaves it: what everybody has, then this branch's own three (the fixture's is 元素师's). */
 const COMMON = ['gust', 'blink', 'starcall', 'ray'], OWN = { element: ['fireball', 'icicle', 'strike'], summon: ['salamander', 'iceWolf', 'trade'], chrono: ['gravity', 'slit', 'halt'] } as const;
