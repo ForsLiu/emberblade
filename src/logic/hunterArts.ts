@@ -5,10 +5,11 @@ import { game, sfx, W } from './state';
 import { rnd } from './util';
 import { addNum, dust } from './fx';
 import { afflict } from './afflict';
-import { inert } from './consts';
+import { DOOR_STOP, inert } from './consts';
 import { isPrey } from './hunt';
 import { pinDeep } from './knives';
 import { bigOf } from './pace';
+import { roomX } from './physics';
 import { statusOf } from './status';
 import { inEllipse } from './zones';
 import type { MoveSpec } from './data';
@@ -25,7 +26,7 @@ export function resetHunterArts(): void { S.fires = []; S.by = 0; S.deep = null;
 /** The moment of a move with `fire`: it is lit where he crouches. */
 export function fireStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.fire; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
-  S.fires.push({ K, x: e.x + e.face * K.ahead, y: e.y, t: 0, burnt: 0, big: bigOf(e), src: e.mkey ?? 'other' }); dust(e.x, e.y, 4); sfx('fireLit');
+  const x = roomX(e.x + e.face * K.ahead); S.fires.push({ K, x: game.doorOpen ? x : Math.min(x, DOOR_STOP), y: e.y, t: 0, burnt: 0, big: bigOf(e), src: e.mkey ?? 'other' }); dust(e.x, e.y, 4); sfx('fireLit');
 }
 /** (`x`, `y`) is within `r` px of the fire along the floor, `w` its own width. */
 const by = (f: Fire, r: number, x: number, y: number, w = 0): boolean => inEllipse({ x: f.x, y: f.y, rx: r * f.big + w / 2, ry: r * f.big * f.K.yScale }, x, y);

@@ -1,7 +1,7 @@
 // BACKLOG 296 (SPEC M10 总表, 陷阱; docs/CLASS.md 猎人): 爆炸陷阱 goes up a moment after it is trodden on and takes the others near by with it, twenty in a row; 营火 mends him, burns them, and lays again what has gone off by it as long
 // as it burns; 蓄力射击 held, broken off, let go: how hard, a 重击 only when full, all that sticks in the 猎物 driven in.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STEP } from '../../src/logic/consts';
+import { ROOM, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -60,9 +60,9 @@ describe('爆炸陷阱', () => {
   it('one still opening is not set off; one shut on somebody already is left be', () => { lay('blastTrap', 600); lay('blastTrap', 640); trapsNow()[1].t = -1; foe(600); run(0.5); expect([boomsNow().length, trapsNow().length]).toEqual([1, 1]); expect(trapsNow()[0].x).toBe(640); });
   it('twenty in a row, one after another, every one of them, in no time to speak of; twenty in one heap too', () => {
     for (const gap of [30, 0]) {
-      hall(); for (let i = 0; i < 20; i++) lay('blastTrap', 250 + gap * i); foe(250); for (let i = 0; i < 12; i++) foe(300 + i * 45); let worst = 0, n = 0; const seen = new Set<number>();
-      for (; trapsNow().length && n < 300; n++) { const t0 = performance.now(); trapTick(STEP); worst = Math.max(worst, performance.now() - t0); for (const b of boomsNow()) seen.add(b.x); }
-      expect(n * STEP, `${gap}`).toBeLessThan(T.fuse! + 20 * (T.chain! + 2 * STEP)); expect(runStats().branch.traps).toBe(20); if (gap) expect(seen.size).toBeGreaterThan(5); expect(worst).toBeLessThan(25);
+      hall(); for (let i = 0; i < 20; i++) lay('blastTrap', 250 + gap * i); foe(250); for (let i = 0; i < 12; i++) foe(300 + i * 45); let spent = 0, n = 0; const seen = new Set<number>();
+      for (; trapsNow().length && n < 300; n++) { const t0 = performance.now(); trapTick(STEP); spent += performance.now() - t0; for (const b of boomsNow()) seen.add(b.x); }
+      expect(n * STEP, `${gap}`).toBeLessThan(T.fuse! + 20 * (T.chain! + 2 * STEP)); expect(runStats().branch.traps).toBe(20); if (gap) expect(seen.size).toBeGreaterThan(5); expect(spent / n, 'ms a step').toBeLessThan(4);
     }
   });
   it('left behind with the room, with those on their way back', () => { lay('blastTrap', 600); foe(600); run(0.05); knivesLeave(); run(0.5); expect(lost(W.ents.find((e) => e.kind === 'skeleton')!)).toBe(0); expect([trapsNow().length, trapsBack().length]).toEqual([0, 0]); });
@@ -74,6 +74,7 @@ describe('营火', () => {
     h().hp = Math.round(h().maxHp / 2); const a = h().hp, one = Math.round(h().maxHp * F.heal); lit(); expect(fireSide(h())).toBe(firesNow()[0]); run(1); expect(h().hp).toBe(a + one); run(2); expect(h().hp).toBe(a + 3 * one); h().x -= F.r + 40; expect(fireSide(h())).toBeNull(); run(2); expect(h().hp).toBe(a + 3 * one);
     h().x = firesNow()[0].x; h().hp = h().maxHp - 1; run(1); expect(h().hp).toBe(h().maxHp); run(F.time - 5.9); expect(firesNow()).toHaveLength(0);
   });
+  it('by a wall it stays in the room', () => { h().x = ROOM.w - 16; lit(); expect(firesNow()[0].x).toBeLessThanOrEqual(ROOM.w - 14); });
   it('two at once mend him no more than one; nor does it a fallen one', () => { lit(); h().cds.campfire = 0; until(free); lit(); h().hp = 100; run(1); expect(h().hp).toBeLessThanOrEqual(100 + 2 * Math.round(h().maxHp * F.heal)); run(1); const a = h().hp; run(3); expect(h().hp - a).toBeLessThanOrEqual(4 * Math.round(h().maxHp * F.heal)); });
   it('whoever comes against it burns, as long as it stays there; a little farther off not; it holds nobody up', () => { lit(); const f = firesNow()[0], m = foe(f.x + 20), o = foe(f.x + 60); run(1.5); expect([has(m, 'burn'), has(o, 'burn')]).toEqual([true, false]); expect(lost(m)).toBeGreaterThan(0); expect(m.state).toBe('idle'); expect(runStats().moves.campfire).toBeDefined(); });
   it('a trap by it that has gone off is there again a while later, both kinds, again and again; one farther off is not', () => {
@@ -104,6 +105,6 @@ describe('蓄力射击', () => {
 
 it('what the skill page says, every number from the data', () => {
   const say = (k: string): string => skillInfo(k as never, 'hunter')!.lines.map((l) => l.text).join('\n');
-  for (const t of ['在身前埋一只，踩中就炸。', '炸开：260%', '炸到别的陷阱，一起响。', '猎物踩中，伤害 ×2', '王道关']) expect(say('blastTrap'), t).toContain(t); expect(say('blastTrap')).not.toContain('夹'); for (const t of [`烧 ${F.time} 秒`, '每秒回 1% 生命', '敌人碰到火会灼烧', '灼烧：每跳', `响过，${F.again} 秒后又张开`, '星塔']) expect(say('campfire'), t).toContain(t);
+  for (const t of ['在身前埋一只，踩中就炸。', '炸开：260%', '炸到别的陷阱，一起响。', '炸开算重击', `没人踩，${T.time} 秒后`, '猎物踩中，伤害 ×2', '王道关']) expect(say('blastTrap'), t).toContain(t); expect(say('blastTrap')).not.toContain('夹'); for (const t of [`烧 ${F.time} 秒`, '每秒回 1% 生命', '敌人碰到火会灼烧', '灼烧：每跳', `响过，${F.again} 秒后又张开`, '星塔']) expect(say('campfire'), t).toContain(t);
   for (const t of ['箭：220%–600%', '拉满算重击，能打断首领。', '插着的箭全扎深', '霸体到箭离手', '后跳、翻滚能断掉蓄力', '松手放箭', '审判庭地牢']) expect(say('fullDraw'), t).toContain(t); resetTraps();
 });
