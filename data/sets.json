@@ -62,5 +62,9 @@
   "belfry":      { "name": "钟楼", "kind": "armor", "lv": 40, "branch": "chrono", "skill": "gravity", "mark": "#9b6bff",
     "bonus": { "2": { "cd": 0.75 }, "3": { "self": { "mult": 1, "corridor": 0.5 } }, "5": { "split": { "mult": 0.7, "slant": 0.12, "gap": 4 } } } },
   "pocketWatch": { "name": "怀表", "kind": "acc", "lv": 40, "branch": "chrono", "skill": "halt", "mark": "#9b6bff",
-    "bonus": { "2": { "book": { "time": 0.5, "more": 0.05 } }, "3": { "undo": { "within": 3 } } } }
+    "bonus": { "2": { "book": { "time": 0.5, "more": 0.05 } }, "3": { "undo": { "within": 3 } } } },
+  "ravenCoat":   { "name": "鸦羽", "kind": "armor", "lv": 40, "branch": "raven", "skill": "hookChain", "mark": "#b0679f",
+    "bonus": { "2": { "cd": 0.75 }, "3": { "stab": 0.55 }, "5": { "row": { "stare": 0.8, "gap": 9, "most": 4 } } } },
+  "brokenChain": { "name": "断链", "kind": "acc", "lv": 40, "branch": "raven", "skill": "linkChain", "mark": "#b0679f",
+    "bonus": { "2": { "pass": 0.5 }, "3": { "marks": 2 } } }
 }

@@ -10,7 +10,7 @@ import { heroStats } from './heroStats';
 import { faithPower, faithTime } from './damage';
 import { chainOf } from './optionInfo';
 import { holdOf, upEach } from './summonGear';
-import { selfK } from './chronoGear';
+import { selfK } from './chronoGear'; import { stabUp } from './ravenGear';
 import type { BranchData, BranchId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -52,7 +52,7 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.bond && name === B.passives[0]) out.百分比.push(pct(holdOf(W.D.skills.salamander.spirit!)), pct(holdOf(W.D.skills.stoneGolem.spirit!)));
   if (C.bond && name === B.passives[1]) { out.倍数.push(num(C.bond.sweep)); out.百分比.push(pct(upEach(C.bond))); out.秒.push(num(W.D.moves.mage.spirits.active)); }
   if (C.past && name === B.passives[0]) { out.秒.push(num(C.past.after)); out.百分比.push(pct(selfK(C.past.mult, false))); } // 旧我 (BACKLOG 254)
-  if (C.back && name === B.passives[0]) out.百分比.push(pct(C.back.up)); // 背刺 (BACKLOG 287)
+  if (C.back && name === B.passives[0]) out.百分比.push(pct(stabUp(C.back.up))); // 背刺 (BACKLOG 287)
   if (C.venom && name === B.passives[0]) out.秒.push(num(faithTime(C.venom.coat.time, fai))); // 淬毒, 五毒 (BACKLOG 288)
   if (C.venom && name === B.passives[1]) { out.百分比.push(pct(C.venom.five.up)); out.倍数.push(num(C.venom.five.full)); }
   if (C.hunt && name === B.passives[0]) out.个数.push(String(W.D.moves.assassin.quiver.n)); // 长弓, 狩猎标记 (BACKLOG 289)

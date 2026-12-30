@@ -16,7 +16,7 @@ import { mergedFrom } from './numMerge';
 import { skillSpec } from './branch';
 import { boxHit, heroFoe, hitTarget } from './combat';
 import { decoyAlso, type Stab } from './decoy';
-import { imprintNow } from './shade';
+import { imprintsNow } from './shade';
 import { tie } from './chain';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
@@ -65,8 +65,8 @@ function whom(h: Hero, C: TwinSpec): Mon | null {
 }
 /** Where it belongs now. */
 function goal(h: Hero, C: TwinSpec): { at: Where; foe: Mon | null; side: number; x: number; y: number } {
-  const m = whom(h, C), I = imprintNow(), d = m ? h.x - m.x : 0, side = m && Math.abs(d) >= W.D.moves.assassin.turn.near ? Math.sign(d) : m && m === S.foe ? S.side : -h.face;
-  if (I && (!m || (Math.abs(I.x - m.x) <= C.stay && Math.abs(I.y - m.y) <= C.row && (I.x - m.x) * side < 0 /* not on his own side of them */))) return { at: 'mark', foe: m, side, x: I.x, y: I.y };
+  const m = whom(h, C), d = m ? h.x - m.x : 0, side = m && Math.abs(d) >= W.D.moves.assassin.turn.near ? Math.sign(d) : m && m === S.foe ? S.side : -h.face;
+  const I = imprintsNow().find((q) => !m || (Math.abs(q.x - m.x) <= C.stay && Math.abs(q.y - m.y) <= C.row && (q.x - m.x) * side < 0 /* not on his own side of them */)); if (I) return { at: 'mark', foe: m, side, x: I.x, y: I.y };
   return m ? { at: 'foe', foe: m, side, x: roomX(m.x - side * Math.max(C.off, m.w / 2 + C.body)), y: m.y } : { at: 'hero', foe: null, side, x: roomX(h.x - h.face * C.off), y: h.y };
 }
 /** One step of its way; `now`: it is there. */

@@ -7,11 +7,11 @@ import { loses } from './smoke';
 import { inp } from './input';
 import { branchTally } from './stats';
 import { branchData, takesPassives } from './branch';
-import { leaping } from './shade';
-import { stareK } from './chain'; import { lured } from './decoy';
+import { hookedBehind, leaping } from './shade';
+import { stabUp } from './ravenGear'; import { stareK } from './chain'; import { lured } from './decoy';
 import type { KnifeMove } from './knifeSets';
 import type { GameData } from './data';
-import type { Why } from './face';
+import { turnTo, type Why } from './face';
 import type { Actor, Hero, Mon } from './types';
 
 type Turn = GameData['moves']['assassin']['turn'];
@@ -55,6 +55,11 @@ export function atItsBack(h: Hero, e: Mon): void {
   const T = turn(); if (!T) return; const s = -e.face, was = (began.h === h && began.cast === h.cast ? began.at.get(e) : undefined) ?? sides.get(e);
   sides.set(e, s); began.at.set(e, s); if (was === -s && !e.dead && !inert(e.kind) && e.state !== 'seated') wentPast(T, h, e);
 }
+/** 锁链钩 has hauled `e` over turned round (鸦羽 5 件, BACKLOG 300): it looks away from him, `face`, and stares `time` s. */
+export function twisted(h: Hero, e: Mon, face: number, time: number): void {
+  const T = turn(); if (!T || e.dead || inert(e.kind)) return; turnTo(e, face, 'spun'); sides.set(e, -face); if (began.h === h && began.cast === h.cast) began.at.set(e, -face);
+  e.stare = { left: Math.max(e.stare?.left ?? 0, time * stareK(e)), gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh');
+}
 /** Come out of one with the way he set off still held, he has not turned: for a moment the first 普攻 goes at whom he went past all the same, as long as that way is not let go (playtest 282). */
 let owed: { m: Mon; ax: number; at: number } | null = null;
 /** The way his next 普攻 goes: back at them, else the way held (0: none). */
@@ -71,7 +76,7 @@ const nearestPast = (h: Hero): Mon | undefined => [...began.past].filter((e) => 
 export function facePast(h: Hero): void { const m = inp.ax ? undefined : nearestPast(h); if (m && Math.abs(m.x - h.x) > 1) h.face = Math.sign(m.x - h.x); }
 /** Such a move is over, or another cuts it short: with no way held he comes out of it facing the nearest he went past (BACKLOG 282, docs/ART.md 匕首的动作). */
 export function lookBack(h: Hero): void {
-  if (!turn() || h.mkey === 'hookChain') { owed = null; return; } // (his eyes are on whom he has hooked)
+  if (!turn() || (h.mkey === 'hookChain' && !hookedBehind(h) /* 鸦羽 5 件 (BACKLOG 300) */)) { owed = null; return; } // (his eyes are on whom he has hooked)
   if (!h.mkey || !(ROUND.has(h.mkey) || leaping(h)) || began.h !== h || began.cast !== h.cast) { if (owed && h.mkey && stares(owed.m)) owed.at = game.atime; return; } // one blow after another: as long as it stares (BACKLOG 284)
   owed = null;
   const m = nearestPast(h); if (!m) return;
@@ -94,7 +99,7 @@ export const stunned = (e: Mon): boolean => (stares(e) && tierOf(e) !== 'boss') 
 
 /** Whether `e` stays as it faces, asked to turn to `dir`. */
 export function staysAs(e: Mon, dir: number, why: Why): boolean {
-  const T = turn(), h = W.hero; if (!T || !h) return false;
+  const T = turn(), h = W.hero; if (!T || !h || why === 'spun') return false;
   const s = sideOf(T, e, h.x);
   if (why === 'move') { if (blinded(e) && tierOf(e) !== 'boss') return true; /* it strikes the way it faced */ if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
   if (why === 'hit' && e.kind === 'post' && tierOf(e) === 'boss') return true; // a boss-size 木桩 is not turned by a blow, as no boss is (BACKLOG 287)
@@ -119,7 +124,7 @@ export function behind(e: Mon, from: Actor | { x: number; face?: number }): bool
  * skill of another branch's, or no 影舞者.
  */
 export function backstab(t: Mon, key: string, from: Actor | { x: number }): number {
-  const C = branchData()?.core?.back; return C && !inert(t.kind) && takesPassives(key) && behind(t, from) ? C.up : 0;
+  const C = branchData()?.core?.back; return C && !inert(t.kind) && takesPassives(key) && behind(t, from) ? stabUp(C.up) /* 鸦羽 3 件 (BACKLOG 300) */ : 0;
 }
 /** The hero stands at `e`'s back and would strike it from behind: the light at its feet (the drawing, the bots). */
 export const atBackOf = (h: Hero, e: Mon): boolean => !!branchData()?.core?.back && !e.dead && !e.remove && !inert(e.kind) && e.state !== 'spawn' && behind(e, h);

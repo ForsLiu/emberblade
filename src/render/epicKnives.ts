@@ -6,6 +6,7 @@ import { epicsNow } from '../logic/epics';
 import { epicHeld } from '../logic/sets';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { clamp } from '../logic/util';
+import { lampAge } from '../logic/ravenGear';
 import { g, px } from './gfx';
 
 const STAR = '#fff6d8', STAR_WG = '#ffe9b0', GOLD = '#ffd36b', GOLD_DK = '#b08d57', IVORY = '#efe3c8', IVORY_DK = '#a59c86', IRON = '#b9c0cc', IRON_LT = '#e6ebf2', IRON_DK = '#6e7686';
@@ -43,7 +44,20 @@ const BLADES: Record<string, Look> = {
     const on = flares(); px(-2, -1, 3, 2, NIGHT); px(-1, -1, 1, 2, far ? WINE : WINE_LT); if (!swings() && !on) return;
     if (on) { px(-3, -2, 15, 1, GOLD); px(1, -1, 11, 1, '#ffffff'); px(1, 0, 10, 1, STAR); } else { px(1, -1, 11, 1, far ? NIGHT : DULL); px(1, 0, 9, 1, NIGHT); }
   },
+  // 影之牙 (BACKLOG 300): one of real steel, curved like a fang; the other its flat shadow, a thin line of star gold along the edge; in a swing they change hands and back
+  shadowFang: (far) => {
+    const shade = far !== (swings() && Math.floor((W.hero?.mt ?? 0) / 0.1) % 2 === 1), at: readonly (readonly [number, number, number])[] = [[2, -3, 5], [4, -3, 5], [6, -3, 4], [8, -2, 3], [10, -1, 2], [12, 0, 1]];
+    if (shade) { px(-4, -1, 6, 2, INDIGO_DK); px(1, -4, 1, 7, INDIGO); for (const [x, y, l] of at) { px(x, y, 2, l, INDIGO); px(x, y - 1, 2, 1, GOLD); if (l < 4) px(x, y + l, 2, 1, GOLD); } } // flat: no inside to it
+    else { px(-4, -1, 6, 2, STONE_DK); px(-3, -1, 1, 2, STONE_LT); px(-1, -1, 1, 2, STONE_LT); px(1, -4, 1, 7, GOLD_DK); for (const [x, y, l] of at) { px(x, y, 2, l, IRON); px(x, y, 2, 1, '#ffffff'); if (l > 2) px(x, y + l - 1, 2, 1, IRON_DK); } }
+  },
+  // 无灯巷 (BACKLOG 300): dull all along, nothing shines on it; the grip a narrow house plate of old gold, a little lamp on it, out; 影杀 fells somebody: it is lit a moment
+  darkAlley: (far) => {
+    const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-6, -2, 7, 4, GOLD_DK); px(-5, -1, 5, 2, NIGHT); px(-4, 0, 1, 1, GOLD_DK); px(-2, 0, 1, 1, GOLD_DK);
+    px(-2, -6, 4, 4, on ? '#ff8a2a' : STONE_DK); px(-2, -7, 4, 1, GOLD_DK); if (on) { px(-1, -5, 2, 2, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-6, -10, 12, 12, '#ff8a2a'); g.globalAlpha = a; }
+  },
 };
+/** How long the lamp of 无灯巷 is lit, s. */
+const LAMP = 1.1;
 /** The same four bound to one end of a bow, from the wood (0, 0) outward along +x, 5 px. */
 const ENDS: Record<string, Look> = {
   meteorRain: (far) => { px(-2, 0, 5, 1, GOLD); px(0, -2, 1, 5, GOLD); px(-1, -1, 3, 3, GOLD); px(0, 0, 1, 1, '#ffffff'); px(3, -1, 4, 1, IRON_LT); px(3, 0, 4, 1, IRON); px(3, 1, 4, 1, IRON_DK); px(6, -1, 1, 3, far ? IRON : GOLD); }, // the star where it is bound on: the wood's own ends are as pale
@@ -71,6 +85,8 @@ export const KNIFE_LOOK: Record<string, { col: Record<string, string>; rows: rea
   thunder: { col: { K: CHAR, k: CHAR_DK, G: STONE_DK, L: STONE_LT, S: STONE, a: IVORY }, rows: ['KK.......aL.', 'KkK......LS.', '.KKG...aLS..', '..GaL..LS...', '...LSaL.....', '....SLS.....', '...aLSLa....', '..LS...LS...', '..aL..aLS...', '.GLS..LS....', 'KKG....aL...', 'kK......LSa.'] },
   orbit: { col: { W: INDIGO, D: INDIGO_DK, g: GOLD, L: IVORY, S: '#d8ccb0' }, rows: ['WD......L..L', 'DWDg...LS.LS', '.DWD...LSLS.', '.gDL..LLSS..', '....LLLS....', '....LLL.....', '...LLSLL....', '.gLLS..LS.LL', '.DWD...LLLS.', 'DWDg...LS...', 'WD......LS..', '.........L..'] },
   flaw: { col: { R: WINE, W: WINE_LT, N: '#5a6496', n: DULL, a: STAR }, rows: ['...........a', '.R........NN', 'RWR......Nn.', '.RWR....Nn..', '..RNn..Nn...', '...nNnNn....', '....nNn.....', '....NnNn....', '..RNn.nNn...', '.RWR...nNn..', 'RWR.....nN..', '.R........N.'] },
+  shadowFang: { col: { L: '#ffffff', S: IRON, s: IRON_DK, G: GOLD_DK, K: STONE_DK, D: INDIGO, d: INDIGO_DK, a: GOLD }, rows: ['.a........LL', 'aDa......LSs', 'aDda....LSS.', '.aDda..LSSs.', '..aDdaLSSs..', '...aDLSSs...', '....LSSsa...', '..GLSSsDda..', '..KGSs.aDGd.', '.KK.G...GdD.', 'KK.......DDd', 'K.........dd'] },
+  darkAlley: { col: { N: NIGHT, n: DULL, G: GOLD_DK, g: GOLD, k: '#4a5278', o: '#c86a2a', D: STONE_DK }, rows: ['kk........kk', 'kNk......kNk', '.kNk....kNk.', '..kNk..kNk..', '...kNkkNk...', '....kNNk....', '...kNkkNk...', '.GkNk..kNkG.', 'GgGk....kGgG', 'GDGG....GGDG', 'GoG......GoG', '.G........G.'] },
 };
 
 // ---- what they leave in the air (docs/ART.md 套装和史诗的特效·刺客的)

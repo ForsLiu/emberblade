@@ -496,5 +496,15 @@
   {"name": "星钉", "slot": "weapon", "cls": "assassin", "lv": 20, "tier": 4, "fx": "meteorRain", "affix": {"agi": 10, "crit": 0.03}, "desc": "天上掉下来的东西，都让它钉住了。"},
   {"name": "旱雷", "slot": "weapon", "cls": "assassin", "lv": 25, "tier": 4, "fx": "thunder", "affix": {"agi": 12, "crit": 0.03}, "desc": "没有云，也没有雨。先见刀，后听响。"},
   {"name": "燕子", "slot": "weapon", "cls": "assassin", "lv": 30, "tier": 4, "fx": "orbit", "affix": {"str": 12, "aspd": 0.03}, "desc": "飞出去三圈，自己回来。"},
-  {"name": "袖里刀", "slot": "weapon", "cls": "assassin", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"str": 16, "critDmg": 0.1}, "desc": "平时看不见。等你把肋骨露出来。"}
+  {"name": "袖里刀", "slot": "weapon", "cls": "assassin", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"str": 16, "critDmg": 0.1}, "desc": "平时看不见。等你把肋骨露出来。"},
+  {"name": "鸦羽的披肩大衣", "slot": "top", "lv": 40, "tier": 3, "set": "ravenCoat", "branch": "raven", "affix": {"agi": 14}, "desc": "鸦巢的人都有一件。丢了，就当没来过。"},
+  {"name": "鸦羽的窄腿裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "ravenCoat", "branch": "raven", "affix": {"agi": 14}, "desc": "鸦巢的人都有一件。丢了，就当没来过。"},
+  {"name": "鸦羽的遮面兜帽", "slot": "head", "lv": 40, "tier": 3, "set": "ravenCoat", "branch": "raven", "affix": {"agi": 14}, "desc": "鸦巢的人都有一件。丢了，就当没来过。"},
+  {"name": "鸦羽的软底靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "ravenCoat", "branch": "raven", "affix": {"agi": 14}, "desc": "鸦巢的人都有一件。丢了，就当没来过。"},
+  {"name": "鸦羽的铁钩手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "ravenCoat", "branch": "raven", "affix": {"agi": 14}, "desc": "鸦巢的人都有一件。丢了，就当没来过。"},
+  {"name": "断链的半只手铐", "slot": "bracelet", "lv": 40, "tier": 3, "set": "brokenChain", "branch": "raven", "affix": {"crit": 0.01}, "desc": "审判庭的锁。断口还很新。"},
+  {"name": "断链的锁头坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "brokenChain", "branch": "raven", "affix": {"crit": 0.01}, "desc": "审判庭的锁。断口还很新。"},
+  {"name": "断链的铁环戒", "slot": "ring", "lv": 40, "tier": 3, "set": "brokenChain", "branch": "raven", "ring": "cdr", "affix": {"crit": 0.01}, "desc": "审判庭的锁。断口还很新。"},
+  {"name": "影之牙", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "shadowFang", "branch": "raven", "affix": {"agi": 20, "crit": 0.04}, "desc": "白天是一把，灯一亮，就成了两把。"},
+  {"name": "无灯巷", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "darkAlley", "branch": "raven", "affix": {"agi": 24}, "desc": "鸦巢门口那条巷子，从来没人点灯。"}
 ]

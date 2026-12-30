@@ -52,6 +52,8 @@ export function setVars(id: string, c: number): Vars {
     case 'belfry.5': return { 百分比: pct(n(obj(b.split).mult)) };
     case 'pocketWatch.2': return { 秒: n(obj(b.book).time), 百分比: pct(n(obj(b.book).more)) };
     case 'pocketWatch.3': return { 秒: n(obj(b.undo).within) };
+    case 'ravenCoat.3': return { 平时: pct(W.D.branches.raven.core!.back!.up), 百分比: pct(n(b.stab)) };
+    case 'brokenChain.2': return { 平时: pct(W.D.skills.linkChain.chain!.share), 百分比: pct(n(b.pass)) };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -117,7 +119,7 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
  * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
  * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
  */
-const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.skill); // 怀表 3 件 is 逆转's (BACKLOG 268)
+const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.bonus[String(c) as '2']?.marks ? 'imprint' : setSpec(id)!.skill); // 怀表 3 件 is 逆转's (BACKLOG 268), 断链 3 件 影印's (300)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {
