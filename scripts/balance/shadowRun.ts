@@ -39,7 +39,9 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));
 /** `b`'s own: a 奇术师 takes 50 s for the real one where the other two take 30, and 2.8 times that would be a fight half as long again as the 剑士's (BACKLOG 270). */
-export const hpOf = (b: BranchId): number => (b === 'chrono' && !process.env.HP ? 1.7 : HP);
+export const hpOf = (b: BranchId): number => (process.env.HP ? HP : OWN[b] ?? HP);
+/** The 刺客's (BACKLOG 304): the real one takes a 影舞者 42 s, a 毒牙 20, a 猎人 51. */
+const OWN: Partial<Record<BranchId, number>> = { chrono: 1.7, raven: 1.5, venom: 3.4, hunter: 1.4 };
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 
 export interface ShadowTrip { won: boolean; falls: number; stuck: number; time: number; clear: number; hurt: number; tides: number; broke: number; tideHits: number; lamps: number; breaks: number; moves: RunStats['shadow'] }
