@@ -36,7 +36,7 @@ for (const [tag, pick] of [['d', 'raven'], ['d2', 'venom'], ['d3', 'hunter']] as
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick');
     await go('#bTrain'); await expect.poll(() => shown(page)).toBe('m10.ready'); expect((await train(page)).sign).toBe(false);
     await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 30_000 }); await page.keyboard.up('ArrowRight');
-    for (const [b, words] of [['raven', ['影舞者', '师父：渡鸦夫人', '绕到背后捅，影子也在另一头动手', '学会：影印', '被动：背刺', '从背后打中，伤害 +55%，必定暴击。']], ['venom', ['毒牙', '师父：多萝西', '学会：引爆', '被动：淬毒、五毒', '身上每多一种异常，伤害 +6%，凑到五种。']], ['hunter', ['猎人', '师父：艾薇', '学会：标记箭', '被动：长弓、狩猎标记', '猎物踩到陷阱，伤害 ×2，箭全扎深。']]] as const)
+    for (const [b, words] of [['raven', ['影舞者', '师父：渡鸦夫人', '绕到背后捅，影子也在另一头动手', '学会：影印', '被动：背刺', '从背后打中，伤害 +55%，必定暴击。']], ['venom', ['毒牙', '师父：多萝西', '学会：引爆', '被动：淬毒、五毒', '身上每多一种异常，伤害 +5%，凑到五种。']], ['hunter', ['猎人', '师父：艾薇', '学会：标记箭', '被动：长弓、狩猎标记', '猎物踩到陷阱，伤害 ×2，箭全扎深。']]] as const)
       for (const w of words) await expect(page.locator(`#pkCards .pcard[data-branch="${b}"]`)).toContainText(w);
     await expect(page.locator('#pkCards button')).toHaveText(['拜渡鸦夫人为师', '拜多萝西为师', '拜艾薇为师']); await pic('panel'); await go('#pkBack');
     await pickMaster(page, pick, false, `290_${tag}`);
