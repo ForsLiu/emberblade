@@ -83,7 +83,7 @@ export function report({ sword, cls, runs: gun, wells }) {
   // the 刺客's: the two trips after 拜师 together (SPEC M10)
   for (const b of of) {
     const rs = B(b), two = (g) => 2 * mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} 拜师后那两趟`;
-    if (b === 'raven') { inside(`${n} 背刺占打中的`, backs(S), 0.3, 1); inside(`${n} 背刺占伤害的`, S((r) => r.branch.backDmg) / S((r) => r.dmgDealt), 0.45, 1); inside(`${n} 跳影印`, two((r) => r.branch.jumps), 6, 999); }
+    if (b === 'raven') { inside(`${n} 背刺占打中的`, backs(S), 0.3, 1); inside(`${n} 背刺占伤害的`, S((r) => r.branch.backDmg) / S((r) => r.dmgDealt), 0.48, 1); inside(`${n} 跳影印`, two((r) => r.branch.jumps), 6, 999); }
     if (b === 'venom') { inside(`${n} 引爆`, two((r) => r.branch.detonates), 5, 999); for (const d of [3, 4]) inside(`${BR[b].name} ${DG[d].name} 引爆时几种`, sorts((g) => sum(rs.filter((r) => r.d === d).map(g))), 1.6, 5); }
     if (b === 'hunter') { inside(`${n} 踩响陷阱`, two((r) => r.branch.traps), 8, 999); inside(`${n} 猎物吃到的伤害`, S((r) => r.branch.preyDmg) / S((r) => r.dmgDealt), 0.45, 1); }
   }
@@ -99,7 +99,7 @@ export function report({ sword, cls, runs: gun, wells }) {
     const G = every(gun, of), S = every(sword, sb), first = (runs) => runs.flatMap((r) => r.rows), raw = (runs) => mean(first(runs).map((r) => r.dmgTaken));
     console.log(`每座受到伤害（首通）：${NAME} ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：${NAME} ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：${NAME} ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：${NAME} ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
     console.log(`没有敌人在匕首够得着的地方、还站着不动：${NAME} ${pct(off(G))}，剑士 ${pct(off(S))}`);
-    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), { mage: 0.25, assassin: 0.4 }[cls] ?? 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
+    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), { mage: 0.25, assassin: 0.4 }[cls] ?? 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); if (cls === 'assassin') inside('没有敌人在匕首够得着的地方、还站着不动的占比', off(G), 0, 0.15); /* QUESTIONS Q222: his blows are struck from where he stands */ else inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
   }
   if (cls === 'mage') for (let d = 0; d < 5; d++) { // not a turret (SPEC M9)
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.grazes)), c = mean(rs.map((r) => r.branch.crystals));

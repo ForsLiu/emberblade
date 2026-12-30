@@ -23,7 +23,7 @@ type How = 'play' | /** 普攻 held, turning, not a step */ 'stand' | /** the sa
 const BAR = ['sweep', 'smoke', 'knifeFan', 'jabs'], HUNTER = ['beartrap', 'arrowRain', 'brand'];
 /** 60 s against enemies that never fall, the hero never falling either; small ones as strong as in the dungeon of his level. */
 function fight(how: How, branch: BranchId | null, foe: 'pack' | 'buck' | 'harold', lv: number, seed: number): { dmg: number; hurt: number } {
-  W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; const l = [...BAR, ...(branch === 'hunter' ? HUNTER : [])]; Object.assign(save, newSave('assassin'), { started: true, lv, cleared: 5, branch }); save.bar = [...l, ...Array(14 - l.length).fill(null)] as typeof save.bar; fixSave(); fixSeed(seed);
+  W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; const l = [...BAR, ...(branch === 'hunter' ? HUNTER : how === 'stand' ? [] : ['beartrap', 'slipBehind', 'fang'])]; Object.assign(save, newSave('assassin'), { started: true, lv, cleared: 5, branch }); save.bar = [...l, ...Array(14 - l.length).fill(null)] as typeof save.bar; fixSave(); fixSeed(seed);
   game.dungeon = lv >= 17 ? 4 : 2; resetRun(); bot.guard = true; game.god = true; const x0 = branch ? 380 : 420; Object.assign(W.hero!, { x: x0, y: 222, face: 1 });
   W.ents = (foe === 'pack' ? [90, 150, -140] : [branch ? 160 : 120]).map((d) => { const m: Mon = foe === 'pack' ? makeMon('skeleton', x0 + d, 222) : makeMon('boss', x0 + d, 222, foe); Object.assign(m, { inv: 0, hp: 5e6, maxHp: 5e6 }); go(m, 'idle'); return m; }); game.boss = foe === 'pack' ? null : W.ents[0];
   if (how === 'play') setBot(true, 'walk');
@@ -41,6 +41,9 @@ describe('what does not pay', () => {
   it('a 猎人 behind two traps, not a step (Lv20, when he becomes one): no more than 0.65 of the damage on a boss, 0.75 on a pack, struck half as much again and more', () => {
     for (const foe of FOES) { const a = SEEDS.map((q) => fight('camp', 'hunter', foe, 20, q)), b = SEEDS.map((q) => fight('play', 'hunter', foe, 20, q)), dmg = mean(a.map((x) => x.dmg)) / mean(b.map((x) => x.dmg)), [ha, hb] = [a, b].map((l) => mean(l.map((x) => x.hurt)));
       console.log(`[293] camp ${foe}: ${dmg.toFixed(2)} of the damage, struck ${ha.toFixed(2)} against ${hb.toFixed(2)}`); expect(dmg, foe).toBeLessThanOrEqual(foe === 'pack' ? 0.75 : 0.65); expect(ha, foe).toBeGreaterThanOrEqual(1.5 * hb); expect(ha, foe).toBeGreaterThanOrEqual(foe === 'pack' ? 2 : 0.8); }
+  });
+  it('no branch yet (Lv10), the same two traps: struck for eight tenths of the HP, half as much again as one who plays', () => {
+    for (const foe of FOES) { const [ha, hb] = (['camp', 'play'] as const).map((how) => mean(SEEDS.map((q) => fight(how, null, foe, 10, q).hurt))); console.log(`[293] Lv10 camp ${foe}: struck ${ha.toFixed(2)} against ${hb.toFixed(2)}`); expect(ha, foe).toBeGreaterThanOrEqual(0.8); expect(ha, foe).toBeGreaterThanOrEqual(1.5 * hb); }
   });
   it.each([10, 20])('Lv%i: a 毒牙 who throws and only keeps away: no more than 0.45 of the damage', (lv) => {
     const run = (seq: string, seed: number): number => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('town', true); setClass('assassin'); setHeroLv(lv); setBranch('venom'); let done = false; fixSeed(seed); startRun({ seq: seq.split(','), seconds: 60, post: 'boss' }, () => { done = true; }); for (let i = 0; i < 36000 && !done; i++) tick(STEP); expect(done).toBe(true); const d = runStats().dmgDealt; endDojo(); return d; };

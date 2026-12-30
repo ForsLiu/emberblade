@@ -41,7 +41,7 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
     npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
     npm run e2e:shard -- 1   # 只跑七片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 七片并行）
     npm run balance:same     # 剑士、枪手、魔法师和存下的基准比：重跑两条平衡命令，和 tests/fixtures/base-swordsman/、base-gunner/、base-mage/ 逐行比（约 6 分钟）；`-- --cls gunner` 只比一个；改了 src/logic/ 或 data/ 的 PR 跑一遍
-    npm run balance:ch1     # 枪手的第一章：和剑士各打种子 1–20，三派拜师后再打两座、下巡井，对照 SPEC“M8 验收·平衡·第一章”逐条查（四核约 2 分半）；`-- --seeds 1,2,3 --no-well` 快看一眼；`-- --cls mage` 量魔法师（SPEC“M9 验收”），`--alone` 不跑剑士
+    npm run balance:ch1     # 枪手的第一章：和剑士各打种子 1–20，三派拜师后再打两座、下巡井，对照 SPEC“M8 验收·平衡·第一章”逐条查（四核约 2 分半）；`-- --seeds 1,2,3 --no-well` 快看一眼；`-- --cls mage` 量魔法师（SPEC“M9 验收”），`-- --cls assassin` 量刺客（SPEC“M10 验收”），`--alone` 不跑剑士
     npm run dojo -- --cls gunner   # 修炼场里的出招机器人；--cls 选职业（不写就是剑士），`npm run balance -- playthrough --cls gunner` 也认
     npm run whole    # 发布前跑：剑士从新游戏、从 M1 旧存档，枪手、魔法师从新游戏，各打到结局一遍（约 19 分钟；不在 e2e 和 CI 里）
 
