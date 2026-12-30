@@ -2,7 +2,7 @@
 import { expect } from 'vitest';
 import { DEFAULT_DATA } from '../../src/logic/data';
 import { bossFights, moveShares } from './bossFights';
-import { CH2 } from './playthrough';
+import { CH2, type Row } from './playthrough';
 import { CLS } from '../cls';
 
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
@@ -11,8 +11,9 @@ const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
  * the walking bot sees; SPEC M2, BACKLOG 118/119): 20 boss-room fights of the walking bot (`npm run balance -- bosses`)
  * per chapter 2 boss. The first clears above are printed alongside: there the branch bots fight from afar and the bosses'
  * close moves come up less (QUESTIONS Q122).
+ * `first`: the class's first clears of chapter 2, every branch's.
  */
-export function checkBossFreq(): void {
+export function checkBossFreq(first: Row[]): void {
   console.log('\n第二章首领每招比例（走位机器人，首领房 20 场，`npm run balance -- bosses` 的做法）：\n| 首领 | 招式 | 占前摇 | freq |\n|---|---|---|---|');
   for (const d of CH2) {
     const bid = DEFAULT_DATA.dungeons[d].boss;
@@ -23,6 +24,11 @@ export function checkBossFreq(): void {
     for (const m of shares) {
       console.log(`| ${DEFAULT_DATA.bosses[bid].name} | ${m.move} | ${pct(m.share)} | ${pct(m.freq)} |`);
       const at = A[m.move]; if (CLS !== 'swordsman' && (at.rage || at.reach !== undefined)) { const n = 1; console.log(`（${m.move}：20 场里 ${seen(m.move)} 场出现）`); expect.soft(seen(m.move), `${bid}.${m.move}: seen in ≥ ${n} of 20 fights`).toBeGreaterThanOrEqual(n); continue; }
+      // (the 刺客: those fights are with no branch, and nobody goes to chapter 2 so. Half of it as well, in the first clears of the three, QUESTIONS Q223)
+      if (CLS === 'assassin') {
+        const n = (k: string): number => first.reduce((a, r) => a + (r.d === d ? r.bossMoves[`${bid}.${k}`]?.starts ?? 0 : 0), 0), got = n(m.move) / Math.max(1, shares.reduce((a, q) => a + n(q.move), 0));
+        console.log(`（${m.move}：三派首通里 ${pct(got)}）`); expect.soft(got, `${bid}.${m.move} ≥ half its freq ${m.freq} (the first clears)`).toBeGreaterThanOrEqual(m.freq / 2); continue;
+      }
       // (the 魔法师 half of it: a move that asks for a certain distance comes up less against whoever goes up and down the row at 110 px, BACKLOG 274)
       if (CLS === 'mage') { expect.soft(m.share, `${bid}.${m.move} ≥ half its freq ${m.freq} (20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq / 2); continue; }
       expect.soft(m.share, `${bid}.${m.move} ≥ freq ${m.freq} (walking bot, 20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq);

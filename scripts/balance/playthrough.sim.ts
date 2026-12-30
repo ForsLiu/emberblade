@@ -184,7 +184,8 @@ function checkBase(res: Result): void {
 /** What skill `k` dealt, a 觉醒技 with its 解放 (a row of its own since BACKLOG 244). */
 const dmgOf = (r: Row, k: string): number => (r.moves[k]?.dmg ?? 0) + (r.moves[`${k}.unleash`]?.dmg ?? 0);
 /** This branch's skills (two base skills and the signature skill: the 第二章 ones are not learned in play) as a share of all hero damage (SPEC M3.6 验收·平衡). */
-const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
+/* (淬毒 is 毒牙's own as well, a passive: BACKLOG 307) */
+const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? [...Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b), ...(b === 'venom' ? ['coat'] : [])].reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
 const possessN = (r: Row): number => r.branch.possess.ice + r.branch.possess.fire + r.branch.possess.plague;
 const heldKinds = (r: Row): number => Object.values(r.branch.weapons).filter((t) => t > 0).length;
 
@@ -430,5 +431,5 @@ it('first playthrough table', () => {
       : [...m10Core(mains), ...besideOthers('刺客', mains, played('swordsman'), [...played('gunner'), ...played('mage')], mainMinutes)];
     if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]);
   }
-  if (results.some((r) => r.branch)) checkBossFreq();
+  if (results.some((r) => r.branch)) checkBossFreq(results.flatMap((r) => r.rows2));
 });

@@ -30,6 +30,6 @@ test('d: 影舞者, 影印 and 背刺 by their keys', async ({ browser }) => {
   await page.evaluate(() => { const h = window.__game.hero; h.x = 1000; }); await expect.poll(() => page.evaluate(() => window.__game.imprint.arrow)).toBe('left'); await shot(page, 'true', 'far');
   await page.evaluate(() => { const h = window.__game.hero; h.x = 200; }); await page.waitForTimeout(700); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(60); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(60); await page.keyboard.down('ArrowRight'); await shot(page, `h.state === 'run' && Math.abs(h.vx) > 150`, 'run'); await page.keyboard.up('ArrowRight');
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
-  for (const t of ['离开的地方，又留一个新的。', '从背后打中，伤害 +40%，必定暴击。']) { await page.hover('#skList [data-row="imprint"] .tipName'); await expect(page.locator('#skillTip')).toContainText(t); }
+  for (const t of ['离开的地方，又留一个新的。', '从背后打中，伤害 +55%，必定暴击。']) { await page.hover('#skList [data-row="imprint"] .tipName'); await expect(page.locator('#skillTip')).toContainText(t); }
   await page.screenshot({ path: `${SHOTS}/287_d_skills.png` }); expect(errors).toEqual([]); await ctx.close();
 });
