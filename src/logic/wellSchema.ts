@@ -119,6 +119,13 @@ export const WellData = z.object({
     homing: Boon.extend({ r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), /** px off somebody may be */ far: num.positive(), speed: num.positive(), /** s before it sets off */ wind: num.min(0) }),
     early: Boon.extend({ after: num.positive() }),
     oldDebt: Boon.extend({ r: num.positive(), /** s the slip is on its way */ fly: num.min(0), knock: num.min(0), stun: num.min(0) }),
+    // BACKLOG 303: the 刺客's own (logic/boonKnife.ts)
+    slipPast: Boon.extend({ mult: num.positive(), /** s till the shadow stabs */ after: num.min(0), /** s between two on the same one */ gap: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    leftShade: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    aftertaste: Boon.extend({ /** layers of poison */ coat: int.min(1) }),
+    dirtyTrick: Boon.extend({ /** the first that bursts: the `from`th 异常, for `mult`; the fourth and the fifth */ from: int.min(1), r: num.positive(), mult: num.positive(), four: num.positive(), five: num.positive(), gap: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    linkedTraps: Boon.extend({ /** s it is in the air */ fly: num.positive() }),
+    looseArrows: Boon.extend({ r: num.positive(), mult: num.positive(), speed: num.positive(), knock: num.min(0), stun: num.min(0) }),
   }).catchall(Boon),
 }).strict();
 export type WellData = z.infer<typeof WellData>;

@@ -17,7 +17,7 @@ import { tierOf } from './afflict';
 import { skillSpec } from './branch';
 import { atItsBack, backStep, facePast, twisted } from './back';
 import { farDone, markCap, resetRavenGear, rowDone, rowOf } from './ravenGear';
-import { blast } from './blast';
+import { blast } from './blast'; import { boonLeft } from './boonKnife';
 import { skillCd } from './sets';
 import { resetTwin, twinHook, twinNow, twinSnap, twinSwap } from './twinShade';
 import { resetChain } from './chain'; import { resetDecoy } from './decoy';
@@ -155,5 +155,5 @@ export function imprintStep(e: Hero, d: MoveSpec, t: number): void {
   if (!L) { leave(e.x, e.y, e.face, K.time); dust(e.x, e.y, 3); sfx('imprint'); return; }
   const T = twinNow(); Object.assign(L, { ...(T ? { x1: T.x, y1: T.y } : {}), x0: e.x, y0: e.y, face: e.face, at: game.atime }); if (L.to && I.marks.length > 1) farDone(); leave(e.x, e.y, e.face, K.time, L.to ?? (T && I.marks.find((q) => q.x === T.x && q.y === T.y)) ?? null); e.x = L.x1; e.y = L.y1; branchTally.jumps++;
   backStep(e); facePast(e); twinSnap(e, T?.foe); // whom he has gone past stares before the blast could turn it round; and his shadow is where he was (BACKLOG 297)
-  const k = e.mkey ?? 'other'; e.cds[k] = twinSwap(k) ?? skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast });
+  const k = e.mkey ?? 'other'; e.cds[k] = twinSwap(k) ?? skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast }); if (L.to) boonLeft(L.x0, L.y0, e.cast); /* 借影 (BACKLOG 303) */
 }
