@@ -691,7 +691,7 @@
   "shadowKill": {
     "name": "影杀", "desc": "身边每个背对你的敌人，挨一刀重的。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
     "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 13, "dur": 0.72, "cancel": 0.5,
-    "kill": {"t": 0.24, "r": 200, "yScale": 0.35, "mult": 5, "one": 2.5, "knock": 30, "stun": 0.6, "stop": 0.1},
+    "kill": {"t": 0.24, "r": 200, "yScale": 0.35, "top": 90, "mult": 5, "one": 2.5, "knock": 30, "stun": 0.6, "stop": 0.1},
     "bot": {"crowd": 2}
   },
   "detonate": {

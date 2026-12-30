@@ -106,7 +106,7 @@ export const ChainSpec = z.object({ time: num.positive(), share: prob, beat: num
 /** 影分身 (BACKLOG 294, logic/decoy.ts): at `t` s his shadow gets up where he stands, for `time` s. Whoever is within `near` px takes it for him as long as `hold` says (a boss only looks round at it); with each blow of his 普攻 it strikes the nearest, within `reach` px and `depth` off its row, × `k`. */
 export const DecoySpec = z.object({ t: num.min(0), time: num.positive(), near: num.positive(), hold: z.object({ mob: num.positive(), elite: num.positive(), boss: num.min(0) }).strict(), k: num.positive(), reach: num.positive(), depth: num.positive() }).strict();
 /** 影杀 (BACKLOG 294, logic/decoy.ts): at `t` s everybody within `r` px (its depth × `yScale`) with their back to him takes `mult`, a 重击; nobody so: the nearest takes `one`, no 重击. */
-export const KillSpec = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), mult: num.positive(), one: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict();
+export const KillSpec = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), top: num.positive(), mult: num.positive(), one: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict();
 /**
  * 锁链钩 (BACKLOG 284, logic/shade.ts): the hook is off at `t` s at `speed` px/s for `range` px, within `depth` px of his row and under `top` px; the first it meets is struck. In `drag` s
  * a small one is hauled to `to` px in front of him; whoever will not be hauled hauls him, to `stand` px off its edge.

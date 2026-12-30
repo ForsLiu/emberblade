@@ -10,6 +10,7 @@ import { dbgPush, dust, shake } from './fx';
 import { bigOf } from './pace';
 import { strikable } from './props';
 import { strikeSpots } from './choice';
+import { ENDINGS } from './endings';
 import { inEllipse } from './zones';
 import type { Box, MoveSpec } from './data';
 import type { Attacker, Facing, Hero, Mon } from './types';
@@ -65,7 +66,7 @@ export function decoyFollows(e: Hero, d: MoveSpec, t: number): void {
     if (t < b.t || s.done.has(i)) return; s.done.add(i);
     const m = W.ents.filter((q) => there(q) && strikable(q) && Math.abs(q.x - s.x) - q.w / 2 <= D.reach && Math.abs(q.y - s.y) <= D.depth).sort((a, c) => Math.abs(a.x - s.x) - Math.abs(c.x - s.x))[0]; if (!m) return;
     if (Math.abs(m.x - s.x) > 1) s.face = Math.sign(m.x - s.x); dbgPush(Math.min(s.x, m.x), Math.max(s.x, m.x), s.y, D.depth, 0, 50, 0, 0.08);
-    hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * D.k, light: true, stop: 0, shade: true }, s.x, KEY, e.cast);
+    hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * D.k, light: true, still: true, stop: 0, shade: true }, s.x, KEY, e.cast);
   });
 }
 /** What the HUD tells of it: null: none stands. */
@@ -88,8 +89,8 @@ export const killed = (): typeof K.last => K.last;
 export function killStep(e: Hero, d: MoveSpec, t: number): void {
   const S0 = d.kill; if (!S0 || t < S0.t || e.hitDone.has(-1)) return; e.hitDone.add(-1);
   const big = bigOf(e), on = killFoes(e, S0, big), key = e.mkey ?? 'other', hit = { knock: S0.knock, stun: S0.stun, stop: S0.stop, shade: true as const }; K.last = { at: game.atime, cast: e.cast, on };
-  dbgPush(e.x - S0.r * big, e.x + S0.r * big, e.y, S0.r * big * S0.yScale, 0, 90, 0, 0.2);
+  dbgPush(e.x - S0.r * big, e.x + S0.r * big, e.y, S0.r * big * S0.yScale, 0, S0.top, 0, 0.2);
   for (const { m, face, back } of on) hitTarget(SHADOW, m, back ? { ...hit, mult: S0.mult, heavy: true } : { ...hit, mult: S0.one, fromBack: 0 }, back ? m.x - face * 20 : e.x, key, e.cast);
-  if (game.choice) strikeSpots((q) => q.z < 90 && inEllipse({ x: e.x, y: e.y, rx: S0.r * big, ry: S0.r * big * S0.yScale }, q.x, q.y), { heavy: true, cast: e.cast, key }); // (天洞's last blow)
+  if (game.choice) strikeSpots((q) => q.z < S0.top && Math.abs(q.x - e.x) - q.w / 2 <= ENDINGS.choice.near && inEllipse({ x: e.x, y: e.y, rx: S0.r * big, ry: S0.r * big * S0.yScale }, q.x, q.y), { heavy: true, cast: e.cast, key }); // (天洞's last blow: from close by, as with whatever reaches far)
   if (on.length) shake(Math.min(5, 2 + on.length)); sfx(on.length ? 'shadeKill' : 'slip');
 }

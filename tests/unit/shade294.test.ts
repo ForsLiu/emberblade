@@ -87,6 +87,9 @@ describe('影分身', () => {
     const m = foe(30, -1); stand(); run(0.5); expect(lost(m)).toBe(0); const own = foe(300, -1); Object.assign(h(), { x: own.x - 30 }); own.hp = 1e7; press('atk'); until(() => lost(m) > 0); until(() => lost(own) > 0); expect(lost(m) / lost(own)).toBeCloseTo(D.k, 1); expect(runStats().moves.decoy.dmg).toBe(lost(m)); expect(m.face).toBe(-1);
     until(free); const was = lost(m); h().cds.sweep = 0; cast('sweep'); until(free); expect(lost(m)).toBe(was); own.remove = true; tick(STEP); Object.assign(h(), { x: 700 }); press('atk'); run(0.3); expect(lost(m)).toBeGreaterThan(was); // (a 飞刀 thrown at nobody: it strikes all the same)
   });
+  it('only takes their HP: a small one, an elite, a boss stay just where they stand', () => {
+    for (const [kind, bid] of [['skeleton', undefined], ['golem', undefined], ['boss', 'hawk']] as const) { hall(); const m = foe(40, -1, kind, false, bid); stand(); h().x = 800; m.kb = 0; const x = m.x; for (let i = 0; i < 6; i++) { press('atk'); run(0.35); } expect(lost(m), kind).toBeGreaterThan(0); expect([m.x, m.kb], kind).toEqual([x, 0]); }
+  });
   it('gone with its time, his fall, another room; one press more is another in its place', () => {
     stand(); expect(decoyHud()!.left).toBeGreaterThan(D.time - 0.6); run(D.time); expect([decoyNow(), decoyHud()]).toEqual([null, null]); hall(); const m = foe(80); stand(); h().dead = true; tick(STEP); expect([decoyNow(), lured(m)]).toEqual([null, false]); hall(); stand(); knivesLeave(); expect(decoyNow()).toBeNull();
     hall(); stand(); h().x = 700; h().cds.decoy = 0; stand(); expect(decoyNow()!.x).toBe(700);

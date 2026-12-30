@@ -14,7 +14,7 @@
     "element": "stormCloud,icicle,atk,atk,atk,fireRain,strike,atk,atk,atk,iceWall,fireball,gust,atk,atk,atk,strike,icicle,starcall,atk,atk,atk,fireball,strike,ray",
     "summon": "thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,atk,atk,atk,trade,starcall,atk,atk,atk,trade,atk,atk,atk,ray,trade",
     "chrono": "drift,gravity,slit,halt,gust,atk,atk,atk,halt,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,ray,turnBack",
-    "raven": "knifeFan,atk,atk,atk,decoy,sweep,atk,atk,atk,hookChain,atk,atk,atk,linkChain,slipBehind,shadowKill,atk,atk,atk,jabs,imprint,atk,atk,atk,smoke,roll",
+    "raven": "decoy,knifeFan,atk,atk,atk,sweep,atk,atk,atk,slipBehind,shadowKill,atk,atk,atk,hookChain,linkChain,atk,atk,atk,jabs,imprint,shadowKill,atk,atk,atk,smoke,roll",
     "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,fang,atk,atk,atk,sand,jabs,atk,atk,atk,smoke,atk,atk,atk,detonate",
     "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,sweep,atk,atk,atk,beartrap,atk,atk,atk"
   },
