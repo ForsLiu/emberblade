@@ -22,6 +22,7 @@ import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON
 import { hookClock, jabs, rend, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { RAVEN_IDLE } from './ravenOutfit';
 import { VENOM_IDLE } from './venomOutfit';
+import { tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
@@ -75,7 +76,7 @@ const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wh
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (d.bolts) return d.bolts.map((q) => q.t);
-  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? d.fire?.t ?? (k === 'twinShadeOut' ? skillSpec(mkey)?.unleash?.burial?.t : k === 'nestOut' ? skillSpec(mkey)?.unleash?.tide?.t : undefined) ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
+  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? d.fire?.t ?? (k === 'twinShadeOut' ? skillSpec(mkey)?.unleash?.burial?.t : k === 'nestOut' ? skillSpec(mkey)?.unleash?.tide?.t : k === 'huntOut' ? skillSpec(mkey)?.unleash?.last?.t : undefined) ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
@@ -238,8 +239,8 @@ const AWAY = 0.6;
 export function swordPose(h: Hero, p: Pose): void {
   const L = lineOf(h); if (h.state === 'move' && !L) return; // a move of no card (none of the 剑士's: tests/draw/sword240.test.ts)
   const m = enter(h), t = L ? clockOf(h, L) : 0, w = heroWeapon(), k1 = L ? keyAt(L, t, m.from) : bare(h, still(h, m, p), w), k0 = steps(h, k1, p), k = L && h.mkey === 'spin' && !setFxOf(h.move) ? facing(L, t, k0, p) : k0, r = L?.r ?? FLAT; m.last = k0; if (h.state === 'idle') p.bob = 0; // the breath is in the card
-  const ball = L && h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1], [ax, ay] = aim(k, r);
-  Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
+  const over = knives() ? tumbles(h) ?? null : null /* 终猎 (BACKLOG 299) */, ball = L && ((h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1]) || over !== null), [ax, ay] = aim(k, r);
+  Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: over !== null ? over : ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
   if ((k.kneel ?? 0) > 0.5) p.kneel = true;
   if (knives()) { if (k.up) p.hop = k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = hunts() ? 0 : toss(h); if (q) p.toss = q; if (h.state === 'idle' && lookBranch() !== 'venom' /* he blows on the point: venomOutfit.ts */ && !hunts()) p.twirl = twirl(); }

@@ -1,6 +1,7 @@
 // The 猎人's 动作卡 (BACKLOG 289, docs/ART.md 动作卡：猎人), beside those of knifeCards.ts. 握 is where the hand on the middle of the bow is, the angle the way its upper half points
 // (竖-1.57: upright); 左握 the other hand, on the string or beside the first. Of the 刺客's other moves he has the same cards, the bow for the 匕首 in his right hand.
 import type { MoveSpec } from '../logic/data';
+import { skillSpec } from '../logic/branch';
 import { card, pose, type Card } from './swordCards';
 
 const lit = (light: Card['light'], c: Card, more: Partial<Card> = {}): Card => ({ ...c, light, own: true, ...more });
@@ -18,6 +19,9 @@ export const HUNT_CARDS: Record<string, Card> = {
   brand: lit([], card('0.05 握11,-19 竖-1.57 倾1 沉3 扭-0.4 腿5/-6 左竖0 左握7,-32 左空', '0.11 握15,-29 竖-1.57 倾-4 沉4 扭-0.7 腿11/-8 左竖0 左握0,-29 左空', '0.14! 握18,-29 竖-1.45 倾7 沉3 扭0.6 腿16/-10 左竖0 左握-8,-29 左空', '0.20 握12,-20 竖-1.4 倾0 沉2 扭0 腿10/-7 左竖0 左握8,-31 左空', '0.27 握11,-20 竖-1.45 倾-1 沉2 扭-0.3 腿8/-7 左竖0 左握13,-36 左空')),
   // 蓄力射击: the bow's foot on the floor and his own against it; let go he is thrown back a step, the wood still humming
   bowFull: lit([], card('0.02 握15,-20 竖-1.57 倾-10 沉9 扭-1 腿15/-10 左竖0 左握-7,-21 左空', '0.04! 握17,-21 竖-1.42 倾-11 沉6 扭0.4 腿14/-13 左竖0 左握-14,-24 左空', '0.08 握16,-22 竖-1.66 倾-9 沉5 扭0.5 腿11/-14 左竖0 左握-13,-28 左空', '0.12 握16,-22 竖-1.46 倾-7 沉4 扭0.5 腿10/-13 左竖0 左握-11,-30 左空', '0.2 握13,-20 竖-1.57 倾-2 沉3 扭0.2 腿7/-8 左竖0 左握-8,-20 左空')),
+  // 围猎: two fingers to his mouth, a breath, the whistle with his head thrown back; an open hand after it. 终猎: down on a knee, the bow set across before him, all of him back on the string, down to the floor; it throws him over
+  hunt: lit([], card('0.12 握12,-19 竖-1.5 倾4 沉5 扭0.1 腿6/-6 左竖0 左握6,-28 左空', '0.26 握11,-19 竖-1.5 倾-3 沉3 扭-0.3 腿7/-6 左竖0 左握7,-33 左空', '0.30! 握12,-20 竖-1.4 倾-9 沉1 扭-0.5 腿9/-7 左竖0 左握6,-36 左空', '0.44 握12,-20 竖-1.4 倾-8 沉1 扭-0.5 腿9/-7 左竖0 左握6,-36 左空', '0.56 握13,-20 竖-1.5 倾3 沉3 扭0.3 腿9/-7 左竖0 左握16,-30 左空')),
+  huntOut: lit([], card('0.18 握13,-22 竖-1.3 倾6 沉10 扭0.2 腿10/-9 左竖0 左握8,-18 左空', '0.40 握15,-29 竖-1.57 倾2 沉8 扭-0.2 腿14/-9 左竖0 左握9,-27 左空', '0.80 握16,-30 竖-1.57 倾-10 沉9 扭-0.9 腿16/-9 左竖0 左握-9,-24 左空', '1.16 握16,-31 竖-1.57 倾-15 沉12 扭-1.1 腿17/-9 左竖0 左握-16,-20 左空', '1.20! 握17,-31 竖-1.42 倾-15 沉9 扭0.4 腿16/-11 左竖0 左握-19,-26 左空', '1.30 握15,-28 竖-1.7 倾-13 沉6 扭0.5 腿13/-13 左竖0 左握-14,-30 左空', '1.66 握13,-15 竖-1.2 倾9 沉12 扭0.2 腿13/-12 左竖0 左握9,-7 左空', '1.90 握12,-18 竖-1.4 倾5 沉8 扭0.1 腿9/-8 左竖0 左握4,-14 左空', '2.14 握12,-20 竖-1.57 倾1 沉2 扭0.1 腿5/-6 左竖0 左握-7,-18 左空')),
   // 箭雨: right back, the bow at the sky, a handful let go; a hand at his brow to see them come down
   bowRain: lit([], card('0.06 握8,-33 竖-2.3 倾-3 沉4 扭-0.5 腿7/-7 左竖0 左握3,-25 左空', '0.12 握8,-38 竖-2.65 倾-8 沉4 扭-1 腿10/-7 左竖0 左握-1,-25 左空', '0.14! 握9,-39 竖-2.6 倾-9 沉2 扭-0.8 腿10/-7 左竖0 左握-6,-21 左空', '0.27 握9,-37 竖-2.5 倾-8 沉2 扭-0.6 腿10/-7 左竖0 左握-7,-20 左空', '0.36 握12,-20 竖-1.6 倾-3 沉1 扭0.3 腿6/-6 左竖0 左握8,-34 左空')),
 };
@@ -25,7 +29,7 @@ const NEAR: Record<string, string> = { atk1: 'bowJab', atk2: 'bowRip', atk3: 'bo
 /** 蓄力射击 held (BACKLOG 296): just begun, drawn full; without the wood in their hands for anybody else. */
 export const BOW_HELD = [pose('握14,-19 竖-1.57 倾-1 沉5 扭-0.4 腿13/-8 左竖0 左握5,-20 左空'), pose('握15,-20 竖-1.57 倾-10 沉9 扭-1 腿15/-10 左竖0 左握-7,-21 左空')] as const;
 /** The card of a 猎人's move `d` of key `k` where he has his own. */
-export const huntCard = (k: string, d: MoveSpec | null): string | null => (d?.knives ? { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' }[k] ?? null : NEAR[k] ?? (k === 'brand' ? k : null));
+export const huntCard = (k: string, d: MoveSpec | null): string | null => (d?.knives ? { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' }[k] ?? null : NEAR[k] ?? (k === 'brand' ? k : k === 'hunt' ? (d?.name === skillSpec(k)?.unleash?.name ? 'huntOut' : k) : null));
 
 /** At rest he leans on the bow, its foot on the floor, and listens. */
 export const HUNT_IDLE = ['握12,-20 竖-1.57 倾1 沉2 扭0.1 腿5/-6 左竖0 左握-7,-18 左空', '握12,-20 竖-1.56 倾1 沉3 扭0.1 腿5/-6 左竖0 左握-7,-17 左空', '握12,-20 竖-1.55 倾2 沉3 扭0 腿5/-6 左竖0 左握-7,-17 左空', '握12,-20 竖-1.56 倾1 沉3 扭0.1 腿5/-6 左竖0 左握-7,-17 左空'].map((l) => pose(l));

@@ -137,6 +137,10 @@ const Nest = z.object({ order: z.array(z.enum(['poison', 'blind', 'burn', 'numb'
   near: num.positive(), yScale: num.positive(), /** s a drop is on its way */ fly: num.positive(), cd: z.record(z.string(), num.positive().max(1)), coat: z.record(z.string(), num.min(1)), wide: z.record(z.string(), num.min(1)), puff: z.object({ r: num.positive(), yScale: num.positive(), top: num.positive(), time: num.positive() }).strict() }).strict();
 /** 瘟疫之潮 (BACKLOG 298): from `t` s `waves`, `every` s apart, each over the picture (`edge` px beyond either side) in `cross` s: `hit`, all five and `coat` layers on everyone; the first a 重击 that holds the game `stop` s once. The next 引爆 × `more`. */
 const Tide = z.object({ t: num.positive(), every: num.positive(), waves: num.int().positive(), cross: num.positive(), /** s it takes to fall in on itself then (the drawing) */ fall: num.positive(), edge: num.min(0), stop: num.min(0), coat: num.int().positive(), more: num.min(1), hit: z.object(hitFields).strict() }).strict();
+/** 围猎 (BACKLOG 299, logic/chase.ts): a trap is `fly` s on its way to the 猎物, one in `gap` s; one owed waits `keep` s for a trap or a 猎物; `arrows` into it bring one; the second of two lies `apart` px off the first; `cd` by skill, × its cooldown; a 前滚翻 leaves one every `roll` s. */
+const Chase = z.object({ fly: num.positive(), gap: num.positive(), keep: num.positive(), arrows: num.int().positive(), apart: num.positive(), cd: z.record(z.string(), num.positive().max(1)), roll: num.positive() }).strict();
+/** 终猎 (BACKLOG 299): at `t` s `hit` as a 重击 that holds the game `stop` s on everyone in the picture, `per` more of its multiplier for each trap on the floor; what sticks in them goes in × `pin`; the traps go off as the arrow comes by, `run` px/s. */
+const LastHunt = z.object({ t: num.positive(), per: num.positive(), pin: num.min(1), stop: num.min(0), run: num.positive(), hit: z.object(hitFields).strict() }).strict();
 /** 元素天灾 (BACKLOG 262): let loose at `t` s; `waves`, and one more for each `per` orbs, the first `fall` s later, `every` s apart: `hit` on everyone in the picture. */
 const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.positive(), waves: num.int().positive(), per: num.int().positive(), hit: z.object(hitFields).strict() }).strict().refine((s) => s.fall < s.every, '元素天灾要 fall < every');
 /**
@@ -254,9 +258,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional(), nest: Nest.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional(), nest: Nest.optional(), hunt: Chase.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional(), tide: Tide.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional(), tide: Tide.optional(), last: LastHunt.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

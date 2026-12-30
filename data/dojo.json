@@ -32,7 +32,8 @@
     "summon": "resonate,thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,salamander,atk,atk,atk,trade,starcall,resonate,atk,atk,atk,trade,ray,trade",
     "chrono": "corridor,drift,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,slit,corridor,gravity,gust,ray,atk,atk,atk,slit,turnBack,halt,starcall,atk,atk,atk,halt",
     "raven": "twinShade,imprint,atk,atk,atk,shadowKill,slipBehind,atk,atk,atk,knifeFan,sweep,atk,atk,atk,imprint,jabs,decoy,shadowKill,atk,atk,atk,slipBehind,linkChain,hookChain,atk,atk,atk,smoke,twinShade",
-    "venom": "nest,fang,atk,atk,atk,detonate,rend,atk,atk,detonate,jabs,sweep,atk,detonate,atk,atk,atk,acid,numbDart,detonate,nest,detonate,atk,atk,fang,sand,detonate,knifeFan,atk,atk,atk,smoke"
+    "venom": "nest,fang,atk,atk,atk,detonate,rend,atk,atk,detonate,jabs,sweep,atk,detonate,atk,atk,atk,acid,numbDart,detonate,nest,detonate,atk,atk,fang,sand,detonate,knifeFan,atk,atk,atk,smoke",
+    "hunter": "hunt,brand,campfire,beartrap,blastTrap,shoot,shoot,shoot,arrowRain,beartrap,shoot,shoot,shoot,blastTrap,fullDraw:1,beartrap,shoot,shoot,shoot,sweep,beartrap,blastTrap,hunt,atk,atk,atk,beartrap,shoot,shoot,shoot,jabs,atk,atk,atk"
   },
   "seqAwakeLv": 40,
   "seqDraw": {

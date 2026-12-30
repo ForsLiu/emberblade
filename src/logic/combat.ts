@@ -74,6 +74,7 @@ import { enter, halted } from './ledger';
 import { corridorGuard } from './corridor';
 import { skillSpec } from './branch';
 import { twinBack, twinGuard } from './twinShade';
+import { chaseArrow, chaseGuard } from './chase';
 import { handOn, nestCoat, nestGuard, nestHit } from './nest';
 import { roomX } from './physics';
 
@@ -129,7 +130,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); twinGuard(a); nestGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); twinGuard(a); nestGuard(a); chaseGuard(a); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -186,6 +187,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat * nestCoat(key), key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
   if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
+  if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)
   if (fromHero && !extra && t.kind !== 'hero') markHit(t as Mon, key, cast ?? hero?.cast ?? 0, false, h.mark); // 元素反应 (BACKLOG 252)
   if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)

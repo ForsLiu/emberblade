@@ -21,6 +21,7 @@ import { resetShade } from './shade';
 import { resetTraps } from './traps';
 import { twinBlow, twinSticks, twinThrow } from './twinShade';
 import { resetHunterArts } from './hunterArts';
+import { resetChase } from './chase';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
 import { COAT, coat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
@@ -47,7 +48,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetHunterArts(); resetKnifeSets(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetHunterArts(); resetKnifeSets(); resetChase(); }
 /** What he throws from: the belt; a 猎人 the quiver (BACKLOG 289). */
 export const pouch = (): { n: number; back: number } => { const A = W.D.moves.assassin; return huntCore() ? A.quiver : A.belt; };
 const left = (): number => { const A = knife(); return A ? pouch().n - S.out.filter((o) => o.own).length : 0; };
@@ -132,9 +133,9 @@ export function pullOut(e: Hero): void {
 }
 
 /** 扎深 (BACKLOG 289): whatever sticks in `m` goes in deep, each once more, one number for all; none of them is in it any more. How many. */
-export function pinDeep(e: Hero, m: Mon, cast: number): number {
+export function pinDeep(e: Hero, m: Mon, cast: number, /** 终猎: so much deeper (BACKLOG 299) */ k = 1): number {
   const A = knife(), shot = arrowsIn(m), n = shot.length; if (!A || !n || m.dead) return 0; S.out = S.out.filter((o) => o.on !== m); branchTally.pinned += n; pins.set(m, { at: game.atime, shot });
-  mergedFrom(PIN, () => { for (const arrow of shot) if (!m.dead) hitTarget(e, m, { mult: A.pin.mult, light: true, still: true, stop: 0, trap: true, ...(arrow ? { arrow: true as const } : {}) }, e.x, PIN, cast); });
+  mergedFrom(PIN, () => { for (const arrow of shot) if (!m.dead) hitTarget(e, m, { mult: A.pin.mult * k, light: true, still: true, stop: 0, trap: true, ...(arrow ? { arrow: true as const } : {}) }, e.x, PIN, cast); });
   sfx('pin'); shake(3); return n;
 }
 /** The last time that was done to somebody (the drawing). */

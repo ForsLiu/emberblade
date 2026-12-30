@@ -15,6 +15,7 @@ import { imprintNow } from './shade';
 import { burialWaves, twinNow } from './twinShade';
 import { awakeNow } from './awake';
 import { nestSpec } from './nest';
+import { chaseSpec, lastTraps } from './chase';
 import { openPick } from './gunBot';
 import { tied } from './chain'; import { decoyNow, killFoes } from './decoy';
 import { rangeK } from './pace';
@@ -68,6 +69,8 @@ const ravens = (k: SkillKey | null): boolean => !!branchData()?.bot?.imprint && 
 function buries(h: Hero): boolean { const a = awakeNow(), s = W.D.skills.twinShade, B = s.bot!; return !!twinNow() && !!a && !a.released && inBar('twinShade') && (burialWaves(s.unleash!.burial!) >= B.waves || a.left < B.left) && foes().some((e) => Math.abs(e.x - h.x) <= B.near); }
 /** 瘟疫之潮 (BACKLOG 298): 引爆 just used, so that it is back at once, or under `left` s of the state are left; somebody near. */
 function floods(h: Hero): boolean { const a = awakeNow(), B = W.D.skills.nest.bot!; return !!nestSpec() && !!a && !a.released && inBar('nest') && ((h.cds.detonate ?? 0) > B.wait || a.left < B.left) && foes().some((e) => Math.abs(e.x - h.x) <= B.near); }
+/** 终猎 (BACKLOG 299): once so many traps lie about, or under `left` s of the state are left; somebody near. */
+function huntsLast(h: Hero): boolean { const a = awakeNow(), B = W.D.skills.hunt.bot!; return !!chaseSpec() && !!a && !a.released && inBar('hunt') && (lastTraps() >= B.traps || a.left < B.left) && foes().some((e) => Math.abs(e.x - h.x) <= B.near); }
 /** Which of the five 异常 each of a 毒牙's skills puts on; his blades poison by themselves. */
 const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'numb', rend: 'bleed' };
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
@@ -87,7 +90,7 @@ function venomArts(h: Hero): SkillKey | null {
   for (const [k, s] of [['acid', 'burn'], ['numbDart', 'numb']] as const) if (ready(h, k) && !keeps(h, k) && all.some((e) => fits(h, k, e) && !e.fx?.[s])) return k; return null;
 }
 /** What a 毒牙 throws from afar; what a 猎人 does from there (BACKLOG 296). */
-const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDart' || k === 'nest' || k === 'blastTrap' || k === 'campfire' || k === 'fullDraw';
+const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDart' || k === 'nest' || k === 'hunt' || k === 'blastTrap' || k === 'campfire' || k === 'fullDraw';
 /** 猎人 (BACKLOG 289): first a trap in the way of whoever is coming, then a 标记箭 into the nearest ahead, while nobody is the 猎物. */
 function huntWay(h: Hero): SkillKey | null {
   if (!branchData()?.bot?.hunt) return null; if (ready(h, 'campfire') && h.hp < h.maxHp * (W.D.skills.campfire.bot as Record<string, number>).hurt && !fireSide(h) && foes().length) return 'campfire'; // (BACKLOG 296)
@@ -122,7 +125,7 @@ export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
   if (ready(h, 'smoke') && !hiddenIn() && h.hp < h.maxHp * B.hurt && foes().filter((e) => tierOf(e) !== 'boss' && Math.abs(e.x - h.x) <= B.near).length >= B.crowd) return 'smoke';
   const O = rollsOf('smoke'); if (O && ready(h, 'smoke') && foes().some((e) => { const d = (e.x - h.x) * h.face; return d >= -O.bot.near && d <= O.step * (O.n - 1) + O.bot.near && Math.abs(e.y - h.y) <= O.bot.line; })) return 'smoke'; // 黄铜 5 件 (BACKLOG 291): three blows now
-  if (openPick(h, 'twinShade') || buries(h)) return 'twinShade'; if (openPick(h, 'nest') || floods(h)) return 'nest'; const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate'; const art = venomArts(h); if (art) return art;
+  if (openPick(h, 'twinShade') || buries(h)) return 'twinShade'; if (openPick(h, 'nest') || floods(h)) return 'nest'; if (openPick(h, 'hunt') || huntsLast(h)) return 'hunt'; const way = shadeArts(h) ?? shadeWay(h) ?? huntWay(h); if (way) return way; const V = !!branchData()?.bot?.venom; if (snapsNow(h)) return 'detonate'; const art = venomArts(h); if (art) return art;
   const S = W.D.skills, all = foes(), ahead = (e: Mon): number => (e.x - h.x) * h.face, at = (k: string, o: string): number => (S[k].bot as Record<string, number>)[o], far = all.filter((e) => fits(h, 'hookChain', e)), near = all.filter((e) => Math.abs(e.y - h.y) <= at('jabs', 'line') && ahead(e) > 0 && ahead(e) - e.w / 2 <= at('jabs', 'near'));
   if (ready(h, 'jabs') && near.some((e) => stuckIn(e) >= at('jabs', 'stuck') || tierOf(e) !== 'mob' || (!!branchData()?.bot?.imprint && stares(e) && behind(e, h)))) return 'jabs'; // full of 飞刀: all out at the last
   if (ready(h, 'knifeFan')) { const on = all.filter((e) => fits(h, 'knifeFan', e)); if (on.length >= at('knifeFan', 'crowd') || on.some((e) => tierOf(e) !== 'mob')) return 'knifeFan'; }
