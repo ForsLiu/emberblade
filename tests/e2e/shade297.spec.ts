@@ -39,6 +39,7 @@ test('d: 影缚 opened, striking from the other side, changing places; 影葬', 
 test('d: 影葬 over one that winds up: its warning still in sight', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), key = await yard(page, 1);
   await key('twinShade'); await idle(page); await page.evaluate(() => { const G = window.__game; G.ents.find((e: E) => e.kind === 'skeleton').remove = true; for (const [k, dx, dy] of [['golem', 80, 0], ['imp', 170, -14]] as const) { G.dojo.spawn(k, { act: true }); const m = G.ents.at(-1); Object.assign(m, { x: G.hero.x + dx, y: G.hero.y + dy, inv: 0, state: 'idle', hp: 1e6, maxHp: 1e6, cd: 0, brkCd: 99 }); } });
+  await page.evaluate(() => { const G = window.__game, id = setInterval(() => { const m = G.ents.find((e: E) => e.kind === 'golem'); if (((G.state() as E).burial?.t ?? 0) > 0 && m) { clearInterval(id); Object.assign(m, { state: 'wind', st: 0, vx: 0 }); } }, 5); });
   await key('twinShade'); await shot(page, `s.burial && s.burial.t > 0 && G.ents.some((e) => e.kind === 'golem' && e.state === 'wind' && e.st > 0.15)`, 'warning'); expect(errors).toEqual([]); await ctx.close();
 });
 

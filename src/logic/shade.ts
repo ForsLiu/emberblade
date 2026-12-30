@@ -109,6 +109,6 @@ export function imprintStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.imprint, L = leaping(e); if (!K || t < (L ? K.jump.t : K.t) || e.hitDone.has(TAKEN)) return; e.hitDone.add(TAKEN); e.vx = 0; e.vy = 0;
   if (!L) { leave(e.x, e.y, e.face, K.time); dust(e.x, e.y, 3); sfx('imprint'); return; }
   const T = twinNow(); Object.assign(L, { ...(T ? { x1: T.x, y1: T.y } : {}), x0: e.x, y0: e.y, face: e.face, at: game.atime }); leave(e.x, e.y, e.face, K.time); e.x = L.x1; e.y = L.y1; branchTally.jumps++;
-  backStep(e); facePast(e); twinSnap(e); // whom he has gone past stares before the blast could turn it round; and his shadow is where he was (BACKLOG 297)
+  backStep(e); facePast(e); twinSnap(e, T?.foe); // whom he has gone past stares before the blast could turn it round; and his shadow is where he was (BACKLOG 297)
   const k = e.mkey ?? 'other'; e.cds[k] = twinSwap(k) ?? skillCd(k, skillSpec(k)?.cd ?? 0); dust(e.x, e.y, 5); sfx('leap'); blast(e, K.jump.blast, { big: bigOf(e), src: k, cast: e.cast });
 }

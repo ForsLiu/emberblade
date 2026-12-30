@@ -60,6 +60,7 @@ describe('影缚', () => {
   it('on the 影印 while it is near whom he fights; gone too far from it, on the other side again', () => {
     cast('imprint'); until(free); const at = imprintNow()!.x; h().x += 80; const m = foe(-40); open(); expect(T()).toMatchObject({ on: 'mark', x: at }); m.x = at + C.stay + 30; h().x = m.x + 30; run(0.4); expect(T().on).toBe('foe');
   });
+  it('an 影印 on his own side of them holds it to nothing: it is on the other', () => { cast('imprint'); until(free); h().x += 20; h().face = 1; const m = foe(34); open(); expect(T().on).toBe('foe'); expect(T().x).toBeGreaterThan(m.x); });
   it('普攻, 扫腿, 甩刀, 乱刺, 突袭, 坠刺: once more from the other side, × 0.4, a row of its own, its numbers no 重击 and no push', () => {
     const m = foe(34, -1); m.km = 0; m.lm = 0; open();
     for (const k of ['atk', 'sweep', 'knifeFan', 'jabs']) { still(m); m.x = h().x + 34; m.face = 1; run(0.3); m.face = 1; m.stare = undefined; const a = dmg('twinShade'), n = runStats().direct.hits; if (k === 'atk') { press('atk'); until(() => h().state === 'move'); } else cast(k); until(free); expect(dmg('twinShade'), k).toBeGreaterThan(a); expect(runStats().direct.hits - n, k).toBeGreaterThan(1); }
@@ -87,7 +88,7 @@ describe('影缚', () => {
   });
   it('锁链钩: both hook the same one; it ends up between them', () => {
     const m = foe(150, -1); open(); cast('hookChain'); const a = dmg('twinShade'); until(free); expect(dmg('twinShade')).toBeGreaterThan(a); run(0.3); expect(m.x - h().x).toBeCloseTo(S.hookChain.hook!.to, -1); expect(T().x).toBeGreaterThan(m.x);
-    hall(); const n = foe(200, -1); open(); Object.assign(h(), { x: 560 }); cast('imprint'); until(free); /* they have changed places */ Object.assign(h(), { x: n.x - 180, face: 1 }); n.x = h().x + 170; run(0.3); expect(T().on).toBe('mark'); cast('hookChain'); until(free); expect(n.x).toBeCloseTo((h().x + T().x) / 2, -1);
+    hall(); const n = foe(200, -1); open(); cast('imprint'); until(free); const at = imprintNow()!.x; Object.assign(h(), { x: at - 200, face: 1 }); n.x = at - 60; run(0.4); expect(T().on).toBe('mark'); cast('hookChain'); until(free); expect(n.x).toBeCloseTo((h().x + T().x) / 2, -1);
   });
   it('缚链: whoever is on the line from him to it is tied, far as it is', () => {
     cast('imprint'); until(free); h().x += 190; h().face = -1; const near = foe(-85), far = foe(-175), off = foe(120); open(); expect(T().on).toBe('mark'); cast('linkChain'); until(() => !!chainNow()); expect([near, far, off].map(tied)).toEqual([true, true, false]);
@@ -109,6 +110,7 @@ describe('影缚', () => {
   it.each([['arrowRain', 160], ['smoke', 90]] as const)('天洞: %s from too far off does not choose for him, whatever its own reaches', (k, far) => {
     save.bar[1] = 'arrowRain' as (typeof save.bar)[1]; const b = foe(60, -1, 'boss', false, 'shadow'); open(); startChoice(b); const c = game.choice!, x = c.spots[2].x; Object.assign(h(), { x: x + far, face: 1 }); run(0.4); Object.assign(c, { phase: 'lit', t: 5, cast: h().cast }); cast(k); run(2); expect(c.end).toBeNull(); game.choice = null;
   });
+  it('they change places in a pack: it stays where he was, not off beyond the next one', () => { const l = [40, 90, 140].map((d) => foe(d)); for (const m of l) { m.km = 0; m.lm = 0; } open(); cast('sweep'); until(free); run(0.3); const x = h().x; cast('imprint'); until(free); run(0.4); expect(h().x).toBeGreaterThan(l[0].x); expect(T()).toMatchObject({ on: 'mark', foe: l[0] }); expect(T().x).toBeCloseTo(x, 0); });
   it('its smoke turns nobody round to it; a 飞刀 of its lands as hard after the state is over', () => {
     const m = foe(80, -1); m.km = 0; open(); m.face = -1; m.stare = undefined; cast('smoke'); until(free); expect(lost(m)).toBeGreaterThan(0); expect(m.face).toBe(-1);
     const thrown = (over: boolean): number => { hall(); const n = foe(150, -1); n.km = 0; open(); Object.assign(h(), { x: n.x - 150, face: 1 }); cast('imprint'); until(free); h().x = n.x - 100; n.face = -1; run(0.3); const a = dmg('twinShade'); press('atk'); until(() => W.projs.some((p) => p.k === 'knife' && p.shade)); if (over) awakeNow()!.left = 0.001; run(0.5); return dmg('twinShade') - a; }, on = thrown(false); expect(on).toBeGreaterThan(0); expect(Math.abs(thrown(true) - on)).toBeLessThanOrEqual(1);
@@ -125,7 +127,7 @@ describe('影葬', () => {
   function bury(n: number, m: Mon): { at: number[]; freeAt: number } { awakeNow()!.store = n; cast('twinShade'); const at: number[] = []; let was = m.hp, t = 0, freeAt = 0; for (let i = 0; i < 60 * 12 && (burialNow() || !freeAt); i++) { tick(STEP); t += STEP; if (m.hp < was) at.push(t); was = m.hp; if (!freeAt && free()) freeAt = t; } return { at, freeAt }; }
   it('three waves from 0.4 s on, a quarter of a second apart; one more for each `per` 背刺; those left over come by themselves', () => {
     const m = foe(60, -1); m.km = 0; open(); expect(burialWaves(R, 0)).toBe(3); expect(burialWaves(R, R.per - 1)).toBe(3); expect(burialWaves(R, R.per * 9)).toBe(12); const few = bury(0, m); expect(few.at).toHaveLength(3); expect(awakeNow()!.released).toBe(true); expect(few.freeAt).toBeGreaterThan(2);
-    hall(); const n = foe(60, -1); n.km = 0; open(); const many = bury(R.per * 9 + 3, n); expect(many.at).toHaveLength(12); expect(many.at.at(-1)!).toBeGreaterThan(many.freeAt);
+    hall(); const n = foe(60, -1); n.km = 0; open(); const many = bury(R.per * 9 + 3, n); expect(many.at).toHaveLength(12); expect(many.at.at(-1)! - many.at[2]).toBeCloseTo(9 * R.later, 0); hall(); const o = foe(60, -1); o.km = 0; open(); const most = bury(R.per * 15, o); expect(most.at).toHaveLength(18); expect(most.at.at(-1)!).toBeGreaterThan(most.freeAt);
   });
   it('everybody in the picture, whichever way they face, all of it 背刺; the first a 重击 that breaks a boss, the rest not; nobody out of the picture', () => {
     const l = [foe(60, 1), foe(-60, 1), foe(90, -1)], b = foe(40, -1, 'boss', false, 'hawk'), out = foe(0, 1); open(); out.x = game.camX + 700; go(b, 'wind'); b.mv = 'sweep'; b.brkCd = 0; b.hp = b.maxHp = 1e7; const back = runStats().branch.backHits, s = runStats().moves; void s; awakeNow()!.store = 0; Object.assign(b, { state: 'wind', st: 0 }); cast('twinShade'); until(() => burialNow()?.i === 1); expect(b.state).toBe('interrupted'); expect(runStats().branch.backHits - back).toBe(4); expect(l.every((m) => lost(m) > 0)).toBe(true); expect(lost(out)).toBe(0); expect(runStats().moves['twinShade.unleash']?.uses).toBe(1);

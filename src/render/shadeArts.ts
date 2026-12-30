@@ -36,7 +36,7 @@ export function shadowOf(data: Uint32Array, out: Uint32Array): void {
 }
 /** That of the hero doing `as`, standing the way +x. */
 export function sheet(id: keyof typeof sheets, h: Hero, as: Partial<Hero>): HTMLCanvasElement {
-  const s = sheets[id], key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)}`; if (s.key === key) return s.x.canvas; s.key = key;
+  const s = sheets[id], key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)} ${as.anim ?? 0} ${(as.vz ?? 0) > 0}`; if (s.key === key) return s.x.canvas; s.key = key;
   const b: Hero = { ...h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, flash: 0, inv: 0, anim: 0, st: 0, move: null, mkey: null, mt: 0, ...as }; s.x.clearRect(0, 0, FW, FH); drawTo(s.x, () => drawHero(b, OX, OY, undefined, undefined, true));
   const p = pictureOf(b); s.x.clearRect(0, 0, FW, FH); if (p) { shadowOf(p.data, new Uint32Array(s.img.data.buffer)); s.x.putImageData(s.img, 0, 0); } return s.x.canvas;
 }

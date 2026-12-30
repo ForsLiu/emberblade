@@ -36,10 +36,10 @@ type Where = 'mark' | 'foe' | 'hero';
 const S = {
   state: null as Awake | null, x: 0, y: 0, face: 1, born: -Infinity, /** where it is, by whom, on which side of them he is */ at: 'hero' as Where, foe: null as Mon | null, side: 1, /** s of its way there, and from where */ t: 1, x0: 0, y0: 0,
   /** whom a move of his has just set it by */ pin: null as { m: Mon; cast: number } | null, gone: null as { x: number; y: number; face: number; at: number } | null,
-  /** the last it hooked, and those it has stabbed (the drawing) */ hook: null as { m: Mon; at: number } | null, stabs: null as { at: number; on: Stab[] } | null, run: null as BurialRun | null, /** the last of the numbers its stabs go by */ guards: -3e6,
+  /** the last it hooked, and those it has stabbed (the drawing) */ hook: null as { m: Mon; at: number } | null, stabs: null as { at: number; on: Stab[] } | null, run: null as BurialRun | null, /** his move by which it last chose whom to be by */ seen: -1, /** the last of the numbers its stabs go by */ guards: -3e6,
 };
 /** A new run, another room, 一键复位, another branch or class: it is by him again at the next step, if the state is on. */
-export function resetTwin(): void { Object.assign(S, { state: null, at: 'hero', foe: null, t: 1, pin: null, gone: null, hook: null, stabs: null, run: null }); }
+export function resetTwin(): void { Object.assign(S, { state: null, at: 'hero', foe: null, t: 1, pin: null, gone: null, hook: null, stabs: null, run: null, seen: -1 }); }
 
 /** The state's data while it is on, else null. */
 export const twinSpec = (): TwinSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.twin ?? null : null; };
@@ -57,15 +57,16 @@ const foe = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && 
 const there = (m: Mon | null | undefined): m is Mon => !!m && !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && W.ents.includes(m);
 /** Whom he fights: whom a move has just set him by, whom he struck last unless the one it is by is nearer, else the nearest. */
 function whom(h: Hero, C: TwinSpec): Mon | null {
-  const near = (m: Mon): boolean => Math.abs(m.x - h.x) <= C.see && Math.abs(m.y - h.y) <= C.see;
+  const near = (m: Mon): boolean => { const r = m === S.foe ? C.keep : C.see; return Math.abs(m.x - h.x) <= r && Math.abs(m.y - h.y) <= r; };
   if (S.pin && S.pin.cast === h.cast && there(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = heroFoe.m;
+  if (o && heroFoe.cast === S.seen) return o; S.seen = heroFoe.cast; // (only a new move of his takes it to another)
   if (there(m) && near(m)) return o && far(o) <= far(m) ? o : m; // (a blow through several: it stays by the nearer one)
   return W.ents.filter((m) => there(m) && near(m)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] ?? null;
 }
 /** Where it belongs now. */
 function goal(h: Hero, C: TwinSpec): { at: Where; foe: Mon | null; side: number; x: number; y: number } {
   const m = whom(h, C), I = imprintNow(), d = m ? h.x - m.x : 0, side = m && Math.abs(d) >= W.D.moves.assassin.turn.near ? Math.sign(d) : m && m === S.foe ? S.side : -h.face;
-  if (I && (!m || (Math.abs(I.x - m.x) <= C.stay && Math.abs(I.y - m.y) <= C.row))) return { at: 'mark', foe: m, side, x: I.x, y: I.y };
+  if (I && (!m || (Math.abs(I.x - m.x) <= C.stay && Math.abs(I.y - m.y) <= C.row && (I.x - m.x) * side < 0 /* not on his own side of them */))) return { at: 'mark', foe: m, side, x: I.x, y: I.y };
   return m ? { at: 'foe', foe: m, side, x: roomX(m.x - side * Math.max(C.off, m.w / 2 + C.body)), y: m.y } : { at: 'hero', foe: null, side, x: roomX(h.x - h.face * C.off), y: h.y };
 }
 /** One step of its way; `now`: it is there. */
@@ -75,7 +76,7 @@ function goes(h: Hero, C: TwinSpec, dt: number, now = false): void {
   const d = G.foe ? G.foe.x - S.x : 0; S.face = Math.abs(d) >= 1 ? Math.sign(d) : G.foe ? S.face : -h.face; // back to back with him, nobody about
 }
 /** A move has just put him elsewhere (影步 behind `m`, 影印): it is on the other side in the same moment. */
-export function twinSnap(h: Hero, m: Mon | null = null): void { const C = twinSpec(); if (!C || !S.state) return; if (m) S.pin = { m, cast: h.cast }; goes(h, C, 0, true); }
+export function twinSnap(h: Hero, m: Mon | null = null): void { const C = twinSpec(); if (!C || !S.state) return; if (m) S.pin = { m, cast: h.cast }; S.seen = heroFoe.cast; goes(h, C, 0, true); }
 
 /** What a blow of his does by its hand to whom his own has struck as well: the number only. */
 const more = (b: HitSpec, k: number, both: boolean) => ({ mult: (b.mult ?? 1) * k, stop: 0, shade: true as const, quick: true as const, ...(b.status ? { status: b.status } : {}), ...(both ? { light: true as const, still: true as const } : { knock: b.knock, lift: b.lift, stun: b.stun }) });
@@ -121,6 +122,8 @@ export function twinBack(): void { const a = awakeNow(); if (a && twinSpec() && 
 export const burialWaves = (R: Burial, n = twinSpec() ? awakeNow()!.store : 0): number => R.waves + Math.floor(n / R.per);
 /** The 解放 is pressed, its move `cast` has begun (logic/hero.ts). */
 export function burialCall(k: SkillKey, cast: number): void { const R = skillSpec(k)?.unleash?.burial; if (!R) return; S.run = { R, k, cast, n: burialWaves(R), i: 0, t: -1 }; }
+/** When wave `i` comes, s after the first: those over the first few faster, one on another. */
+export const burialAt = (R: Burial, i: number): number => Math.min(i, R.waves - 1) * R.every + Math.max(0, i - R.waves + 1) * R.later;
 const onScreen = (x: number): boolean => x >= game.camX && x <= game.camX + VW;
 function wave(h: Hero, q: BurialRun): void {
   const first = q.i === 0, on = W.ents.filter((m) => foe(m) && onScreen(m.x)).map(inBack), H = q.R.hit; S.stabs = { at: game.atime, on };
@@ -136,5 +139,5 @@ export function twinStep(h: Hero, dt: number): void {
   else if (C && game.atime >= S.born) goes(h, C, dt); else if (C) { S.x = S.x0 = h.x; S.y = S.y0 = h.y; } // (still at his feet)
   if (!q) return;
   if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { q.t = 0; q.i = 0; wave(h, q); q.i = 1; } return; }
-  q.t += dt; while (q.i < q.n && q.t >= q.i * q.R.every - 1e-9) { wave(h, q); q.i++; } if (q.t > (q.n - 1) * q.R.every + q.R.linger) S.run = null;
+  q.t += dt; while (q.i < q.n && q.t >= burialAt(q.R, q.i) - 1e-9) { wave(h, q); q.i++; } if (q.t > burialAt(q.R, q.n - 1) + q.R.linger) S.run = null;
 }
