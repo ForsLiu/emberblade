@@ -1,5 +1,6 @@
 // The 刺客's traps and 箭雨 (BACKLOG 285, SPEC M10 总表, docs/CLASS.md 陷阱的规矩): a trap lies on the floor till somebody treads on it, any number of them, and goes by itself after a while; nothing
-// sees it, strikes it or is in its way, the hero least of all. Left behind with the room. And a handful of arrows straight up, down where most of them stand. Any other class: nothing.
+// sees it, strikes it or is in its way, the hero least of all. 爆炸陷阱 (BACKLOG 296) goes up a moment after, and with it every other near by, one after another; by a 营火 (logic/hunterArts.ts) one that has gone off is laid
+// again. Left behind with the room. And a handful of arrows straight up, down where most of them stand. Any other class: nothing.
 import { game, sfx, W } from './state';
 import { DOOR_STOP, inert, ROOM } from './consts';
 import { clamp, rnd } from './util';
@@ -11,25 +12,35 @@ import { blast } from './blast';
 import { hitTarget } from './combat';
 import { pinDeep, stickIn } from './knives';
 import { isPrey, trapK } from './hunt';
+import { fireBy } from './hunterArts';
 import { bigOf } from './pace';
+import { branchTally } from './stats';
+import { inEllipse } from './zones';
 import { roomX } from './physics';
 import { statusOf } from './status';
 import { dropAt } from './weather';
-import type { MoveSpec, TrapSpec } from './data';
+import type { HitSpec, MoveSpec, TrapSpec } from './data';
 import type { ArrowsProj, Hero, Mon } from './types';
 
 /** One on the floor: `t` s since it was laid; `bit`: whom it has shut on and when (of `t`). */
-export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number; /** it was the 猎物 */ prey: boolean } | null }
-const S = { all: [] as Trap[], was: new Map<Mon, { x: number; y: number }>() };
+export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number; /** it was the 猎物 */ prey: boolean } | null; /** s until it goes off: trodden on, or caught by another's going up (BACKLOG 296) */ lit?: number; gone?: true }
+/** One gone up, for the drawing: where, how wide, when (game time). */
+export interface Boom { x: number; y: number; r: number; ry: number; at: number }
+const S = { all: [] as Trap[], /** to be laid again by a fire: in so many s */ again: [] as { q: Trap; left: number }[], booms: [] as Boom[], was: new Map<Mon, { x: number; y: number }>() };
 /** Shut on nobody it can hold (a boss, somebody it killed) it is still seen this long, s. */
 export const SHUT = 0.45;
 /** Farther than this in one step nobody has walked: it was somewhere else (时之残影, 夜魇), px. */
 const LEAP = 40;
 /** A new run, another room, 一键复位, another class: none. */
-export function resetTraps(): void { S.all = []; S.was = new Map(); }
+export function resetTraps(): void { S.all = []; S.again = []; S.booms = []; S.was = new Map(); }
 export const trapsNow = (): readonly Trap[] => S.all;
+/** How long one gone up is drawn, s; those of now. */
+export const BOOM = 0.45;
+export const boomsNow = (): readonly Boom[] => S.booms;
+/** Those by a fire on their way back, and in how many s (the drawing, the tests). */
+export const trapsBack = (): readonly { q: Trap; left: number }[] => S.again;
 /** Open, and nobody in it yet. */
-export const armed = (q: Trap): boolean => !q.bit && q.t >= q.S.set;
+export const armed = (q: Trap): boolean => !q.bit && q.lit === undefined && q.t >= q.S.set;
 
 /** The moment of a move with `trap`: it lies in front of him, or as near as the wall or a shut door leaves room for. */
 export function trapStep(e: Hero, d: MoveSpec, t: number): void {
@@ -51,26 +62,50 @@ function passes(a: { x: number; y: number }, b: { x: number; y: number }, x: num
 }
 /** One step, everybody having gone where they go: who has trodden on one, or run over it. */
 export function trapTick(dt: number): void {
-  if (!S.all.length) { if (S.was.size) S.was.clear(); return; }
+  backAgain(dt); if (S.booms.length) S.booms = S.booms.filter((b) => game.atime - b.at < BOOM); if (!S.all.length) { if (S.was.size) S.was.clear(); return; }
   for (const q of S.all) {
-    q.t += dt; if (!armed(q)) continue; let on: Mon | null = null, d0 = Infinity;
+    q.t += dt; if (q.lit !== undefined) { if ((q.lit -= dt) <= 1e-9) goesOff(q); continue; } if (!armed(q)) continue; let on: Mon | null = null, d0 = Infinity;
     for (const m of W.ents) {
       if (!treads(m)) continue; const p = S.was.get(m), from = p && Math.hypot(m.x - p.x, m.y - p.y) <= LEAP ? p : m, d = passes(from, m, q.x, q.y); if (d <= near(q, m) && d < d0) { d0 = d; on = m; }
     }
-    if (on) shuts(q, on);
+    if (on) { if (q.S.blast) light(q, q.S.fuse!); else shuts(q, on); }
   }
   S.was = new Map(W.ents.filter(treads).map((m) => [m, { x: m.x, y: m.y }]));
-  S.all = S.all.filter((q) => (q.bit ? q.t - q.bit.at < SHUT || holds(q) : q.t < q.S.time));
+  S.all = S.all.filter((q) => !q.gone && (q.bit ? q.t - q.bit.at < SHUT || holds(q) : q.lit !== undefined || q.t < q.S.time));
 }
 /** Still on the foot of whom it shut on. */
 export const holds = (q: Trap): boolean => !!q.bit && !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind');
-/** Shut: one heavy blow that is not his own hand's (nobody turns to him for it), and a small one stays where it is. */
+/** One blow of trap `q` on `m`, not his own hand's (nobody turns to him for it), harder on the 猎物, in whom all that sticks goes in deep (BACKLOG 289). True: it landed. */
+function strikes(q: Trap, m: Mon, spec: HitSpec): boolean {
+  const h = W.hero, k = trapK(m, q.src); if (!h || !hitTarget(h, m, { ...spec, mult: (spec.mult ?? 1) * k, trap: true }, q.x, q.src, q.cast)) return false; if (isPrey(m) && k > 1) pinDeep(h, m, q.cast); return true;
+}
+/** It has gone off: counted; by a fire it is laid again in a while (BACKLOG 296). */
+function spent(q: Trap): void { branchTally.traps++; const F = fireBy(q.x, q.y); if (F) S.again.push({ q, left: F.again }); }
+/** Shut: one heavy blow, and a small one stays where it is. */
 function shuts(q: Trap, m: Mon): void {
-  const h = W.hero, k = trapK(m, q.src), prey = isPrey(m); if (!h || !hitTarget(h, m, { ...q.S, mult: (q.S.mult ?? 1) * k, trap: true }, q.x, q.src, q.cast)) return; q.bit = { m, at: q.t, prey };
-  if (isPrey(m) && k > 1) pinDeep(h, m, q.cast); // (BACKLOG 289)
+  const prey = isPrey(m); if (!strikes(q, m, q.S)) return; q.bit = { m, at: q.t, prey }; spent(q);
   if (!m.dead) afflict(m, 'bind', q.src, q.S.hold); dbgPush(q.x - q.S.reach * q.big, q.x + q.S.reach * q.big, q.y, q.S.reach * q.big, 0, 10, 0, 0.2);
   for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 8), vx: rnd(-110, 110), vz: rnd(60, 190), life: 0.3, max: 0.3, size: 2, col: i % 3 ? '#b9c0cc' : '#ffd36b', g: 520 });
   shake(3); sfx('trapSnap');
+}
+
+// ---- 爆炸陷阱 (BACKLOG 296)
+/** `secs` more and it goes off, whoever is on it by then. */
+function light(q: Trap, secs: number): void { q.lit = secs; sfx('fuse'); for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-2, 2), y: q.y, z: rnd(6, 10), vx: rnd(-40, 40), vz: rnd(50, 120), life: 0.25, max: 0.25, size: 2, col: i % 2 ? '#fff1a8' : '#ff9a3a', g: 300 }); }
+/** How far a 捕兽夹 set off by another jumps for somebody's leg, px. */
+const reachOf = (q: Trap): number => (q.S.leap ?? q.S.reach) * q.big;
+/** Its time is up. A 爆炸陷阱: everybody round it, up in the air, and every open trap it reaches is lit in its turn (so twenty in a row go up over as many steps, none inside another). A 捕兽夹 one of those has caught: it shuts on
+ * the nearest within its leap, on their feet or not; nobody there: it lies open as it was. */
+function goesOff(q: Trap): void {
+  q.lit = undefined; const B = q.S.blast; if (!B) { const on = W.ents.filter((m) => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && statusOf(m) !== 'inv' && Math.hypot(m.x - q.x, m.y - q.y) - m.w / 2 <= reachOf(q)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (on) shuts(q, on); return; }
+  q.gone = true; const r = B.r * q.big, ry = r * B.yScale; blast(q, B, { big: q.big, src: q.src, cast: q.cast, own: false, by: (m, s) => strikes(q, m, s) }); spent(q); S.booms.push({ x: q.x, y: q.y, r, ry, at: game.atime });
+  for (const o of S.all) if (o !== q && armed(o) && inEllipse({ x: q.x, y: q.y, rx: r, ry }, o.x, o.y)) light(o, q.S.chain!);
+  for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 12), vx: rnd(-190, 190), vz: rnd(90, 290), life: 0.55, max: 0.55, size: i % 3 ? 3 : 4, col: i % 3 === 0 ? '#b5663a' : i % 3 === 1 ? '#7a3f26' : '#ff9a3a', g: 520 });
+  dust(q.x, q.y, 6); shake(4); sfx('trapBlast');
+}
+/** By a fire, a while after it went off: another in its place, as if just laid; the fire out before that: none. */
+function backAgain(dt: number): void {
+  if (!S.again.length) return; S.again = S.again.filter((a) => fireBy(a.q.x, a.q.y) && ((a.left -= dt) > 1e-9 || !S.all.push({ S: a.q.S, x: a.q.x, y: a.q.y, t: 0, dir: a.q.dir, big: a.q.big, src: a.q.src, cast: a.q.cast, bit: null })));
 }
 
 /** The moment of a move with `rainOf`: they are up, over where most of the enemies ahead stand. */

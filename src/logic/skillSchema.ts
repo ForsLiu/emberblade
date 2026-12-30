@@ -177,7 +177,7 @@ export const Skill = SkillSpec.extend({
    * charge. While charging, skill `store` is pressed into the sheath; they fly out `storeGap` s apart after the cut's `t`.
    * 星光炮 (BACKLOG 214): no dash, no sheath; `hot`: it fills 1 + the share of the heat times as fast. The skill's own `armor` is the charge's.
    */
-  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]).optional(), store: z.string().min(1).optional(), storeGap: num.positive().optional(), hot: z.literal(true).optional(), /** filled less than this, the blow is no 重击 (BACKLOG 242) */ heavyAt: num.positive().max(1).optional() }).optional(),
+  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]).optional(), store: z.string().min(1).optional(), storeGap: num.positive().optional(), hot: z.literal(true).optional(), /** filled less than this, the blow is no 重击 (BACKLOG 242) */ heavyAt: num.positive().max(1).optional(), /** 蓄力射击 (BACKLOG 296): full, 霸体 for as long as it is held on, and over these seconds of the release */ armed: z.tuple([num, num]).optional() }).optional(),
   /**
    * What the drawn sword does when let go: its own 霸体 and 无敌 windows (seconds from the release), the lunge's [start,
    * end] (the speed follows the charge), and `cut`, which hits, `t` s in, every enemy the lunge passed through within

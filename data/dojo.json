@@ -16,7 +16,7 @@
     "chrono": "drift,gravity,slit,halt,gust,atk,atk,atk,halt,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,ray,turnBack",
     "raven": "decoy,knifeFan,atk,atk,atk,sweep,atk,atk,atk,slipBehind,shadowKill,atk,atk,atk,hookChain,linkChain,atk,atk,atk,jabs,imprint,shadowKill,atk,atk,atk,smoke,roll",
     "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,smoke,jabs,atk,atk,atk,acid,numbDart,sand,rend,detonate,atk,atk,atk",
-    "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,sweep,atk,atk,atk,beartrap,atk,atk,atk"
+    "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,fullDraw:1,blastTrap,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,campfire,sweep,atk,atk,atk,beartrap,atk,atk,atk"
   },
   "seqKite": { "venom": "kite", "hunter": "kite" },
   "seqStill": { "clock": "bees,ironGuard,turret,windup,rally,atk,atk,atk,fanfire,overload,turret,windup,rally,atk,atk,atk,kick,scatter,bees,turret,windup,rally,grenade,atk,atk,atk" },

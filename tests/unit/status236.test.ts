@@ -30,6 +30,7 @@ import { awakenLines } from '../../src/logic/awakeInfo';
 import { boons } from '../../src/logic/boons';
 import { boonMv } from '../../src/logic/boonMoves';
 import { decoyStep } from '../../src/logic/decoy';
+import { fireStep } from '../../src/logic/hunterArts';
 import { gearCells } from '../../src/logic/gearHud';
 import { epicEffect, setEffect } from '../../src/logic/gearInfo';
 import { heroUp } from '../../src/logic/damage';
@@ -61,6 +62,7 @@ const ON: Record<StatusId, () => void> = {
   decoy: () => { fresh('saint'); setClass('assassin'); save.branch = 'raven'; const h = W.hero!; decoyStep(h, W.D.skills.decoy, 1); }, // BACKLOG 294
   venom: () => { fresh('saint'); setClass('assassin'); save.branch = 'venom'; }, // BACKLOG 288
   prey: () => { fresh('saint'); setClass('assassin'); save.branch = 'hunter'; Object.assign(W.hero!, { mkey: 'beartrap', hitDone: new Set() }); trapStep(W.hero!, DEFAULT_DATA.skills.beartrap, 1); }, // BACKLOG 289
+  campfire: () => { fresh('saint'); setClass('assassin'); save.branch = 'hunter'; Object.assign(W.hero!, { mkey: 'campfire', hitDone: new Set() }); fireStep(W.hero!, DEFAULT_DATA.skills.campfire, 1); }, // BACKLOG 296
   mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   held: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },
   past: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; Object.assign(W.hero!, { mkey: 'gust', move: DEFAULT_DATA.skills.gust }); pastHit(W.hero!, DEFAULT_DATA.skills.gust.hits![0]); }, ledger: () => { fresh('saint'); setClass('mage'); save.branch = 'chrono'; W.ents.forEach((e) => Object.assign(e, { x: 340, y: 224 })); W.hero!.hitDone.clear(); haltMove(W.hero!, DEFAULT_DATA.skills.halt, 1); },
@@ -86,7 +88,7 @@ describe('every status on the HUD', () => {
   it.each(STATUS_IDS.map((id) => [id]))('%s: says its name, what it does, with every number filled in', (id) => {
     ON[id](); const who = id === 'boon' ? 'shatter' : undefined;
     expect(statusesOn().map((s) => s.id)).toContain(id);
-    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' || id === 'held' /* its one line is all there is to it (BACKLOG 272) */ ? 0 : 1);
+    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' || id === 'held' || id === 'campfire' /* BACKLOG 296 */ /* its one line is all there is to it (BACKLOG 272) */ ? 0 : 1);
     expect(text(id, who)).not.toMatch(/[{}]|NaN|undefined|Infinity/); for (const l of s.lines) expect(l.text).toBeTruthy();
   });
   it('one that is not on says nothing: no box', () => {

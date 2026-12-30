@@ -4,7 +4,7 @@ import { W } from './state';
 import { inp, type Action } from './input';
 import { random } from './rng';
 import { inert, ROOM } from './consts';
-import { tierOf } from './afflict';
+import { has, tierOf } from './afflict';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { mpCost } from './blood';
@@ -23,6 +23,8 @@ import { rollsOf } from './knifeSets';
 import { armed, trapsNow } from './traps';
 import { huntCore, preyNow } from './hunt';
 import { crowdSpot } from './arcane';
+import { aimCharge } from './draw';
+import { fireSide } from './hunterArts';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -76,21 +78,28 @@ function venomArts(h: Hero): SkillKey | null {
   if (!branchData()?.bot?.venom) return null; const all = foes(); if (all.some((e) => rends(h, e))) return 'rend';
   for (const [k, s] of [['acid', 'burn'], ['numbDart', 'numb']] as const) if (ready(h, k) && !keeps(h, k) && all.some((e) => fits(h, k, e) && !e.fx?.[s])) return k; return null;
 }
-/** What a 毒牙 throws from afar. */
-const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDart';
+/** What a 毒牙 throws from afar; what a 猎人 does from there (BACKLOG 296). */
+const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDart' || k === 'blastTrap' || k === 'campfire' || k === 'fullDraw';
 /** 猎人 (BACKLOG 289): first a trap in the way of whoever is coming, then a 标记箭 into the nearest ahead, while nobody is the 猎物. */
 function huntWay(h: Hero): SkillKey | null {
-  if (!branchData()?.bot?.hunt) return null; if (ready(h, 'beartrap') && trapGoes(h)) return 'beartrap';
+  if (!branchData()?.bot?.hunt) return null; if (ready(h, 'campfire') && h.hp < h.maxHp * (W.D.skills.campfire.bot as Record<string, number>).hurt && !fireSide(h) && foes().length) return 'campfire'; // (BACKLOG 296)
+  if (ready(h, 'fullDraw') && drawsBow(h)) { aimCharge(1); return 'fullDraw'; } for (const k of ['beartrap', 'blastTrap'] as const) if (ready(h, k) && trapGoes(h, k)) return k;
   if (!ready(h, 'brand') || preyNow()) return null; const on = foes().filter((e) => fits(h, 'brand', e)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return on ? 'brand' : null;
 }
-/** A trap laid from here opens right under `e`'s feet (BACKLOG 293): on one busy with somebody else, on a boss that is done with a blow. */
-function underIt(h: Hero, e: Mon): boolean {
-  const K = W.D.skills.beartrap.trap!; return Math.abs((e.x - h.x) * h.face - K.ahead) <= (tierOf(e) === 'mob' ? K.reach : Math.max(K.reach, e.w / 2)) - 4 && Math.abs(e.y - h.y) <= 8;
+/** 蓄力射击 (BACKLOG 296): nobody near enough to spoil it, and in its way the 猎物 with enough in it, a few of them in a row, or a big one. */
+function drawsBow(h: Hero): boolean {
+  const B = W.D.skills.fullDraw.bot as Record<string, number>, all = foes(), busy = (e: Mon): boolean => has(e, 'bind') || stares(e) || ['air', 'down', 'getup', 'recover', 'interrupted', 'bent'].includes(e.state);
+  if (all.some((e) => !busy(e) && Math.abs(e.x - h.x) - e.w / 2 < B.clear && Math.abs(e.y - h.y) < 40) || all.some((e) => e.kind === 'boss' && ['wind', 'act'].includes(e.state))) return false;
+  const on = all.filter((e) => fits(h, 'fullDraw', e) && e.z < 40); return on.length >= B.crowd || on.some((e) => tierOf(e) !== 'mob' || stuckIn(e) >= B.stuck);
 }
-/** Somebody comes this way and there is no trap where one would go. */
-function trapGoes(h: Hero): boolean {
-  const K = W.D.skills.beartrap, x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
-  return foes().some((e) => e.z <= 0 && (fits(h, 'beartrap', e) || underIt(h, e))) && !trapsNow().some((q) => !q.bit && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
+/** A trap laid from here opens right under `e`'s feet (BACKLOG 293): on one busy with somebody else, on a boss that is done with a blow. */
+function underIt(h: Hero, e: Mon, k: string): boolean {
+  const K = W.D.skills[k].trap!; return Math.abs((e.x - h.x) * h.face - K.ahead) <= (tierOf(e) === 'mob' ? K.reach : Math.max(K.reach, e.w / 2)) - 4 && Math.abs(e.y - h.y) <= 8;
+}
+/** Somebody comes this way and there is no trap of that kind where one would go. */
+function trapGoes(h: Hero, k: string): boolean {
+  const K = W.D.skills[k], x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
+  return foes().some((e) => e.z <= 0 && (fits(h, k, e) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
 }
 /** With a trap of his lying ready he stands behind it and lets them come over it; with none between them and too near, a 后跳. True: he is on his way. */
 function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
@@ -117,7 +126,7 @@ export function knifePick(h: Hero): SkillKey | null {
   if (ready(h, 'fang') && by('fang').some((e) => V || !e.fx?.poison)) return 'fang';
   if (ready(h, 'sand') && !keeps(h, 'sand')) { const on = by('sand').filter((e) => (V ? !e.fx?.blind : !blinded(e) && !behind(e, h))); if (on.length > 1 || (V && on.length) || on.some((e) => tierOf(e) !== 'mob')) return 'sand'; }
   if (ready(h, 'arrowRain')) { const R = S.arrowRain.rainOf!, w = R.wide / 2, z = crowdSpot(h, { near: R.near + w, far: R.far - w, plain: R.plain, see: R.far }, w, R.deep + R.hit.r * R.hit.yScale); if (z.n >= at('arrowRain', 'crowd') || all.some((e) => tierOf(e) !== 'mob' && ahead(e) >= at('arrowRain', 'from') && ahead(e) <= R.far)) return 'arrowRain'; }
-  if (ready(h, 'beartrap') && trapGoes(h)) return 'beartrap';
+  if (ready(h, 'beartrap') && trapGoes(h, 'beartrap')) return 'beartrap';
   // (what stands in him full of 飞刀 is for 拧刀)
   return ready(h, 'sweep') && all.some((e) => sweeps(h, e) && !stuckIn(e)) ? 'sweep' : null;
 }

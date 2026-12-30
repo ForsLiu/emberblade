@@ -44,10 +44,10 @@ beforeEach(() => fresh());
 afterEach(() => { game.train = null; game.mode = 'title'; hooks.trainDone = () => {}; hooks.showPick = () => {}; fixSeed(null); fresh('swordsman'); });
 
 describe('the way there', () => {
-  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; chapter two is still shut after 拜师', () => {
+  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; chapter two next after 拜师 (BACKLOG 296)', () => {
     game.first = true; game.dungeon = 2; expect([needsTraining(), resultNext(), guideKey(save)]).toEqual([true, 'train', 'town.masters']);
     for (const [lv, next, key] of [[19, 'gate', 'town.lv'], [20, 'trainGate', 'town.pick']] as const) { fresh('assassin', { lv, cleared: 5 }); game.first = true; game.dungeon = 4; expect(resultNext()).toBe(next); save.finished = true; expect(guideKey(save)).toBe(key); }
-    save.branch = 'venom'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.done']);
+    save.branch = 'venom'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.ch2']);
   });
   it('渡鸦夫人 left, 多萝西 in the middle, 艾薇 right, where the 剑士\'s three stand; coming in, 艾薇 says to wait, 多萝西 that it is time, each once', () => {
     yard(); expect(Object.keys(myMasters()!.at)).toEqual(['corva', 'dorothy', 'ivy']); expect(Object.values(myMasters()!.at)).toEqual(Object.values(CLASSES[0].masters!.at));

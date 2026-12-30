@@ -552,6 +552,15 @@
     "shadeKill": { "gap": 0.1, "parts": [
       {"noise": [0.05, 1700, 3600, 0.34], "filter": "bandpass", "q": 1.4, "at": 0}, {"noise": [0.2, 900, 160, 0.42], "filter": "lowpass", "q": 0.8, "at": 0.03}, {"tone": [170, 60, 0.2, 0.3], "wave": "triangle", "at": 0.03}
     ] },
+    "fuse": { "gap": 0.05, "parts": [
+      {"noise": [0.12, 5200, 7600, 0.24], "filter": "highpass", "q": 0.8, "at": 0}, {"tone": [900, 1500, 0.05, 0.05], "wave": "square", "at": 0}
+    ] },
+    "trapBlast": { "gap": 0.05, "parts": [
+      {"noise": [0.38, 900, 120, 0.7], "filter": "lowpass", "q": 0.7, "at": 0}, {"tone": [150, 46, 0.26, 0.4], "wave": "sine", "at": 0}, {"noise": [0.16, 3800, 2200, 0.2], "filter": "bandpass", "q": 1.4, "at": 0.06}
+    ] },
+    "fireLit": { "gap": 0.2, "parts": [
+      {"noise": [0.45, 420, 1500, 0.4], "filter": "bandpass", "q": 0.7, "at": 0}, {"noise": [0.03, 3000, 2600, 0.22], "filter": "bandpass", "q": 2, "at": 0.2}, {"noise": [0.03, 2600, 2200, 0.2], "filter": "bandpass", "q": 2, "at": 0.34}
+    ] },
     "acid": { "gap": 0.1, "parts": [
       {"noise": [0.07, 6400, 3600, 0.3], "filter": "highpass", "q": 0.8, "at": 0}, {"tone": [2600, 2050, 0.08, 0.07], "wave": "sine", "at": 0.015}, {"noise": [0.5, 3200, 1500, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.05}
     ] },

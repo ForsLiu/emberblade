@@ -18,6 +18,7 @@ import { beltNow, pouch, stuckIn } from './knives';
 import { hiddenIn, smokeCrit } from './smoke';
 import { imprintHud } from './shade';
 import { decoyHud } from './decoy';
+import { fireSide } from './hunterArts';
 import { venomHud } from './venom';
 import { huntCore, preyNow } from './hunt';
 import { trapsNow } from './traps';
@@ -48,7 +49,7 @@ import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'campfire', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -103,6 +104,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   decoy: () => { const q = decoyHud(), T = TXT.status.decoy; return q && said(T.name, [fill(T.now, { 秒: left(q.left) })], [fill(TXT.tip.decoyHits, { 百分比: String(Math.round(W.D.skills.decoy.decoy!.k * 100)) })]); }, // 影分身 (BACKLOG 294)
   venom: () => { const q = venomHud(), T = TXT.status.venom; return q && said(T.name, [q.sorts.length ? fill(T.now, { 层数: q.layers, 个数: q.sorts.length }) : T.none], [T.how]); }, // 毒牙 (BACKLOG 288)
   prey: () => { const q = preyNow(), n = trapsNow().filter((t) => !t.bit).length, T = TXT.status.prey; return huntCore() && said(T.name, [q ? fill(T.now, { 个数: stuckIn(q.m) }) : T.none, n ? fill(T.traps, { 个数: n }) : null]); }, // 猎人 (BACKLOG 289)
+  campfire: () => { const f = fireSide(W.hero), T = TXT.status.campfire; return f && said(T.name, [fill(T.now, { 秒: left(f.K.time - f.t), 百分比: num(f.K.heal * 100) })]); }, // 营火 (BACKLOG 296)
   smoke: () => { const T = TXT.status.smoke; return hiddenIn() && said(T.name, [T.now, smokeCrit() ? T.crit : null]); },
   crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
   dye: () => { const d = dyeNow(), T = TXT.status.dye; return d && said(T.name, [d.mark ? fill(T.now, { 印名: TXT.tip.marks[d.mark] }) : T.none, orbsNow().length ? fill(T.orbs, { 个数: orbsNow().length, 秒: left(Math.min(...orbsNow().map((o) => o.left))) }) : null], [T.how]); }, // 元素师 (BACKLOG 252)

@@ -117,7 +117,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
-  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap) add('trap', s.trap.mult); if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.kill) add('hit', s.kill.mult); /* BACKLOG 294 */ if (s.acid) add('hit', s.acid.mult); if (s.rend) add('hit', s.rend.mult, s.rend.n); /* 295 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.brand) add('arrow', s.brand.mult); /* 289 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
+  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap?.mult) add('trap', s.trap.mult); if (s.trap?.blast) add('blast', s.trap.blast.mult); /* 296 */ if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.kill) add('hit', s.kill.mult); /* BACKLOG 294 */ if (s.acid) add('hit', s.acid.mult); if (s.rend) add('hit', s.rend.mult, s.rend.n); /* 295 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.brand) add('arrow', s.brand.mult); /* 289 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
   for (const h of s.hits ?? []) if (late(h)) add(knives ? 'lastJab' : 'finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
   for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
@@ -167,7 +167,7 @@ export function fromLine(s: SkillSpec): string | null {
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
   // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
-  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.rend && 'bleed', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
+  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.rend && 'bleed', s.fire && 'burn', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -209,7 +209,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.chain?.time ?? s.decoy?.time ?? 0), 次数: s.rend?.n ?? (s.multi ? multiHits(s.multi) : 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.fire?.time ?? s.chain?.time ?? s.decoy?.time ?? 0), 次数: s.rend?.n ?? (s.multi ? multiHits(s.multi) : 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -225,9 +225,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
-  if (ch && rel?.beam) { // 星光炮 (BACKLOG 214)
-    const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); parts.push({ part: T.parts.pillar, mult: ch.mult[0], n: 1, dmg: dm[0] }, { part: T.parts.pillar, mult: ch.mult[1], n: 1, dmg: dm[1] });
-    push(fill(T.ranged, { 部分: T.parts.pillar, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
+  if (ch && rel?.beam) { const part = rel.beam.arrow ? T.parts.arrow /* 蓄力射击 (BACKLOG 296) */ : T.parts.pillar; // 星光炮 (BACKLOG 214)
+    const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); parts.push({ part, mult: ch.mult[0], n: 1, dmg: dm[0] }, { part, mult: ch.mult[1], n: 1, dmg: dm[1] });
+    push(fill(T.ranged, { 部分: part, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
   } else if (ch && rel?.shot) { // 致命一枪 (BACKLOG 216)
     const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); ch.mult.forEach((m, i) => parts.push({ part: T.parts.bullet, mult: m, n: 1, dmg: dm[i] }));
     push(fill(T.ranged, { 部分: T.parts.bullet, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
@@ -272,7 +272,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const close = s.hits?.find((x) => x.close)?.close; if (s.shots?.some((x) => x.boom)) push(T.shellPush); else if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
   // 重炮手 (BACKLOG 207): only on their own 重火器
   if (s.hold) push(T.holdOn);
-  if (ch?.heavyAt) push(T.chargeHalf);
+  if (ch?.heavyAt === 1) { push(T.drawFull); if (rel?.beam?.drive) push(T.drawDeep); if (ch.armed) push(T.drawArmed); push(T.chargeBreak); } /* 蓄力射击 (BACKLOG 296) */ else if (ch?.heavyAt) push(T.chargeHalf);
   if (ch?.hot) { push(T.chargeHot); push(T.chargeBreak); }
   if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : s.hold ? T.heatSec : s.barrage || ch ? T.heatEach : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1) * (mine ? armShare(k) : 1)) }));
   if (s.hold) push(T.holdStop);
@@ -320,7 +320,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (rel?.shot) { push(T.aimCrit); push(T.aimMore); push(T.aimBreak); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd); push(pullLine(s, b)); /* 乱刺 (BACKLOG 284) */ push(preyLine(s, k, b)); /* 289 */ if (parts.length) { push(backLine(k, b)); push(fiveLine(k, b)); } // 背刺 (287), 五毒 (288)
-  if (ch && (rel?.beam || rel?.shot)) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
+  if (ch && (rel?.beam || rel?.shot)) push(fill(rel.beam?.arrow ? T.arrowFire : T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
   // 兵器精通 (BACKLOG 93): 剑圣's own 拔刀术 and 剑气斩 go by the weapon in hand; 光剑 gives every 剑光 百分比掉血

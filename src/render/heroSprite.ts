@@ -17,6 +17,7 @@ import type { Hero } from '../logic/types';
 import type { WeaponId } from '../logic/data';
 import { g, px, shadesNow, tinted } from './gfx';
 import { drawCharge } from './draw';
+import { drawBowCharge } from './hunterArts';
 import { drawGuard } from './guard';
 import { drawEpicBlade } from './epicBlade';
 import { epicHeld } from '../logic/sets';
@@ -214,7 +215,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (!cut?.behind && !free) glow();
     if (look === 'rune' && !as) wisps(t, by, false);
   }
-  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
+  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else if (save.cls === 'assassin') drawBowCharge(by, cut ? [cut.hand[0], cut.hand[1]] : null); /* BACKLOG 296 */ else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
   if (hero && !as && !p.ball && !LAID.has(h.state)) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);

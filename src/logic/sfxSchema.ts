@@ -70,7 +70,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 288: a tick of the poison layers; the snap of his fingers, half a beat later all it settles (`step`: one more for each 异常)
   'ooze', 'fingers', 'settleAll', 'settleOne',
   // BACKLOG 289: the bow drawn full and let go, the whistle after a 标记箭, what sticks in somebody driven in
-  'bowBig', 'callOver', 'pin'] as const;
+  'bowBig', 'callOver', 'pin',
+  // BACKLOG 296: a 爆炸陷阱 trodden on, gone up; a 营火 lit
+  'fuse', 'trapBlast', 'fireLit'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
