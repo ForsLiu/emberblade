@@ -40,15 +40,15 @@ describe('numbers of one moment', () => {
   it('four digits keep 4 px free on either side, three do not', () => { const w = (v: string): number => nums.standOf(num(0, v)).half * 2; expect(w('1000') - (w('100') / 3) * 4).toBeCloseTo(8); });
 });
 
-describe('a pile on a boss', () => {
+describe('a pile on an elite, a boss', () => {
   const boss = { kind: 'boss', x: 300, y: 210, w: 40, h: 80, dead: false } as unknown as Mon, size = (): readonly [number, number] => [20, 22];
-  it('the nearest three as they are, the rest step back; behind it or beside it nobody does', () => {
+  it('an elite: the nearest three as they are, the rest step back; a boss: the nearest to the hero alone, the rest farther back (BACKLOG 306); behind it or beside it nobody does', () => {
     const on = [0, 4, 8, 12, 16].map((d) => ({ x: 300 + d, y: 215 })), off = [{ x: 300, y: 205 }, { x: 400, y: 215 }, { x: 300, y: 240 }];
-    expect([...view.crowd([...on, ...off], size, [boss])]).toEqual([on[3], on[4]]); expect(view.crowd(on, size, [{ ...boss, dead: true } as Mon]).size).toBe(0);
+    const elite = { ...boss, kind: 'post', post: { size: 'elite' } } as unknown as Mon; expect([...view.crowd([...on, ...off], size, [elite])]).toEqual([[on[3], 0.4], [on[4], 0.4]]); expect([...view.crowd([...on, ...off], size, [boss])]).toEqual([1, 2, 3, 4].map((i) => [on[i], 0.3])); expect(view.crowd(on, size, [{ ...boss, dead: true } as Mon]).size).toBe(0);
   });
   it('one steps back little by little, down to four tenths', () => {
-    const q = {}; st.game.atime = 10; expect(view.stepBack(q, false)).toBe(1); st.game.atime = 10.05; const k = view.stepBack(q, true); expect(k).toBeGreaterThan(0.4); expect(k).toBeLessThan(1);
-    st.game.atime = 11; expect(view.stepBack(q, true)).toBeCloseTo(0.4); st.game.atime = 12; expect(view.stepBack(q, false)).toBe(1);
+    const q = {}; st.game.atime = 10; expect(view.stepBack(q)).toBe(1); st.game.atime = 10.05; const k = view.stepBack(q, 0.4); expect(k).toBeGreaterThan(0.4); expect(k).toBeLessThan(1);
+    st.game.atime = 11; expect(view.stepBack(q, 0.4)).toBeCloseTo(0.4); st.game.atime = 12; expect(view.stepBack(q)).toBe(1);
   });
 });
 

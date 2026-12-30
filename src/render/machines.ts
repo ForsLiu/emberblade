@@ -81,7 +81,7 @@ const hides = (q: Machine): number => (q.M.kind === 'guard' && W.ents.some((m) =
 /** How wide and high each is drawn (render/clearView.ts crowd). */
 export const sizeOf = (q: Machine): readonly [number, number] => SIZE[q.M.kind];
 /** One machine, stepped `back` when it is one too many on a boss (BACKLOG 249b); a 炮台's shot is a thin star-gold line to what it struck. */
-export function drawMachine(q: Machine, cam: number, back = false): void {
+export function drawMachine(q: Machine, cam: number, back?: number): void {
   const fl = flight(q); if (!fl) return; const x = Math.round(q.x + fl.dx - cam); if (x < -40 || x > VW + 40) return; // part of 总装巨像, on its way there or home (BACKLOG 219)
   const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q), stepBack(q, back)); // (only one in front of the hero could hide them)
   const hot = q.off === null ? overheated() : 0;

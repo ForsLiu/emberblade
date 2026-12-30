@@ -5,7 +5,7 @@ import { MEET, SLAM, SPIT, spiritsOut, type Spirit } from '../logic/spirits';
 import { oneBig } from '../logic/summonGear';
 import { riding } from '../logic/stag';
 import { collar, grown } from './summonGear';
-import { ROOM, VW } from '../logic/consts';
+import { inert, ROOM, VW } from '../logic/consts';
 import { homesNow } from '../logic/boonMage';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -144,8 +144,8 @@ function plain(q: Spirit, of: object = q): void { if (q.M.kind === 'golem') pose
 /** More than this many out are a crowd: whoever of them stands idle is drawn lighter, and what lies on a small enemy lighter still, so the enemies and the hero stay in sight (BACKLOG 272; a boss or an elite: render/clearView.ts). */
 const CROWD = 12;
 function thinned(q: Spirit): number {
-  if (spiritsOut().length <= CROWD || q.act) return 1; const [w, t] = spiritSize(q);
-  return W.ents.some((m) => m.foe && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : 0.75;
+  const many = spiritsOut().length > CROWD; if (!(many || q.n > 1 /* one big one hides a small enemy whole (立约人 5 件, playtest 306) */) || q.act) return 1; const [w, t] = spiritSize(q);
+  return W.ents.some((m) => m.kind !== 'boss' && !inert(m.kind) && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && q.y - q.z > m.y - m.z - m.h - 6 /* (not one high over its head) */ && /* `foe` is only of those put down at the 修炼场: down in the dungeons nobody ever stepped back (BACKLOG 306); a boss: render/clearView.ts */ Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : many ? 0.75 : 1;
 }
 /** Where a wall leaves them no room they are drawn a little apart, those behind farther in: `i`th of those on one spot (looks only, a few px: their lines still end in them; BACKLOG 272). */
 const fans = new WeakMap<Spirit, { x: number; y: number; at: number }>();
@@ -170,7 +170,7 @@ function drops(cam: number): void {
 /** A big 石魔像 with somebody behind it is seen through: his wind-up must show (playtest 267). */
 const hides = (q: Spirit): boolean => q.n > 1 && q.M.kind === 'golem' && W.ents.some((m) => !m.dead && m.kind !== 'prop' && m.y < q.y && q.y - m.y < 60 && Math.abs(m.x - q.x) < spiritSize(q)[0] / 2 + m.w / 2);
 /** One 精灵, stepped `back` when it is one too many on a boss. */
-export function drawSpirit(q: Spirit, cam: number, back = false): void {
+export function drawSpirit(q: Spirit, cam: number, back?: number): void {
   const F = fan(q), x = Math.round(q.x - cam + F.x); if (x < -50 || x > VW + 50) return;
   const met = q.met ? (game.atime - q.met.at) / MEET : 1; if (met >= 0 && met < 1) { meets(q, met, cam); return; } if (parting(q, cam)) return;
   const a = g.globalAlpha, h = W.hero, K = bigK(q), A = q.act, wind = q.M.wind, w = A ? clamp(A.t / wind, 0, 1) : 0, on = !!A && A.t >= wind, rise = clamp(q.t / 0.18, 0.15, 1);

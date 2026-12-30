@@ -121,22 +121,23 @@ export function drawLight(age: number, paint: () => void): void {
 export interface Piled { x: number; y: number; z?: number }
 /** What may be buried: a boss, an elite, a post standing in for either. */
 const buried = (m: Mon): boolean => !m.dead && (m.kind === 'boss' || (m.kind === 'post' && m.post?.size !== 'mob') || isElite(m));
-/** Of `all`, those that step back: in front of somebody who may be buried, and not among the `near` nearest. */
-export function crowd<T extends Piled>(all: readonly T[], size: (q: T) => readonly [number, number], foes: readonly Mon[] = W.ents): Set<T> {
-  const back = new Set<T>(); if (dbg.noClear) return back; const far = (q: T, m: Mon): number => Math.abs(q.x - m.x) + Math.abs(q.y - m.y);
+/** Of `all`, those that step back and how solid each is then: in front of an elite, or a post, all but the `near` nearest to it; in front of a boss all but the one nearest the hero, more (BACKLOG 306: six tenths of its body are to be seen), and a 石魔像 (`big`) even as the nearest. */
+export function crowd<T extends Piled>(all: readonly T[], size: (q: T) => readonly [number, number], foes: readonly Mon[] = W.ents, big: (q: T) => boolean = () => false): Map<T, number> {
+  const back = new Map<T, number>(), put = (q: T, k: number): void => { back.set(q, Math.min(k, back.get(q) ?? 1)); }, C = W.D.view.clear; if (dbg.noClear) return back; const far = (q: T, m: Piled): number => Math.abs(q.x - m.x) + Math.abs(q.y - m.y);
   for (const m of foes) {
     if (!buried(m)) continue;
-    const on = all.filter((q) => { const [w, h] = size(q); return q.y > m.y && q.y - (q.z ?? 0) - h < m.y && Math.abs(q.x - m.x) < (m.w + w) / 2; });
-    on.sort((a, b) => far(a, m) - far(b, m)).slice(W.D.view.clear.near).forEach((q) => back.add(q));
+    const on = all.filter((q) => { const [w, h] = size(q); return q.y > m.y && q.y - (q.z ?? 0) - h < m.y && q.y - (q.z ?? 0) > m.y - (m.z ?? 0) - m.h - 6 /* (one high over his head hides nothing of him) */ && Math.abs(q.x - m.x) < (m.w + w) / 2; });
+    if (m.kind === 'boss' || (m.kind === 'post' && m.post?.size === 'boss')) { const h = W.hero ?? m; on.sort((a, b) => far(a, h) - far(b, h)).forEach((q, i) => { if (i >= C.boss.near) put(q, C.boss.own); else if (big(q)) put(q, C.boss.golem); }); continue; }
+    on.sort((a, b) => far(a, m) - far(b, m)).slice(C.near).forEach((q) => put(q, C.own));
   }
   return back;
 }
 /** From as it is to stepped back, or the other way, in this long (s): two at the same distance do not flicker. */
 const EASE = 0.15, eased = new WeakMap<object, { at: number; k: number }>();
-/** How solid `q` is drawn now, stepping back or not. */
-export function stepBack(q: object, back: boolean): number {
+/** How solid `q` is drawn now, stepping back to `back` or not (undefined). */
+export function stepBack(q: object, back?: number): number {
   if (dbg.noClear) return 1;
-  const to = back ? W.D.view.clear.own : 1, t = game.atime, l = eased.get(q), step = l ? Math.max(0, t - l.at) / EASE * (1 - W.D.view.clear.own) : 1;
+  const to = back ?? 1, t = game.atime, l = eased.get(q), step = l ? Math.max(0, t - l.at) / EASE * (1 - Math.min(W.D.view.clear.own, back ?? 1)) : 1;
   const k = !l ? to : l.k < to ? Math.min(to, l.k + step) : Math.max(to, l.k - step); eased.set(q, { at: t, k }); return k;
 }
 

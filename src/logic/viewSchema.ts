@@ -27,7 +27,9 @@ export const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camI
    * machines or spirits on a boss or an elite: only the `near` nearest as they are; a warning's lines once more over it all at
    * `line`; the solid heart of a big light stays `core` s, then the light is `after` solid; numbers of one moment stand `num` px apart.
    */
-  clear: z.object({ own: prob, near: z.number().int().min(0), line: prob, core: num.positive(), after: prob, num: num.positive() }).strict(),
+  clear: z.object({ own: prob, near: z.number().int().min(0), line: prob, core: num.positive(), after: prob, num: num.positive(), /** what of the hero's own stands before a boss (BACKLOG 306): so many, the nearest to the hero, as they are, the others `own`, a 石魔像 `golem` at most */ boss: z.object({ near: z.number().int().min(0), own: prob, golem: prob }).strict() }).strict(),
+  /** The spark of a light blow on a boss (BACKLOG 306): seen `life` s, at most `most` at once, `size` px. */
+  spark: z.object({ life: num.positive(), most: z.number().int().positive(), size: num.positive() }).strict(),
   /** 致盲 (BACKLOG 285, render/ailments.ts): where the eyes of each monster and boss are: px forward of its middle, up from its feet, how wide the sand over them is. */
   eyes: z.record(z.string(), z.tuple([num, num.positive(), num.int().positive()])),
   numUnder: prob }); // BACKLOG 182: what is left of a number floating through the boss's big words

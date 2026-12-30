@@ -85,11 +85,13 @@ function front(c: CanvasRenderingContext2D, l: Look): void {
 /** 0 to 1: its neck and head lie over a boss (it stands behind them): they are seen through, eased (BACKLOG 272). */
 let hide = { k: 0, at: 0 };
 function hid(l: Look): number { const to = W.ents.some((m) => m.kind === 'boss' && !m.dead && m.y <= l.y + 2 && Math.abs(l.x + l.face * 34 - m.x) < 30 + m.w / 2) ? 1 : 0, d = Math.max(0, game.atime - hide.at) / 0.15; hide = { k: hide.k + clamp(to - hide.k, -d, d), at: game.atime }; return hide.k; }
+/** How solid its body is with a boss behind it (BACKLOG 306). */
+const BEFORE_BOSS = 0.4;
 /** `over` false: the body, before the hero is drawn; true: neck, head and antlers, after. */
 export function drawStag(cam: number, over: boolean): void {
   const l = look(cam); if (!l) return; const x = Math.round(l.x - cam + l.face * l.back), y = Math.round(l.y), c = sheet;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH); c.save(); c.beginPath(); c.rect(0, 0, SW, FY + 1); c.clip(); c.translate(FX, FY + Math.round((1 - l.rise) * SUNK)); if (over) front(c, l); else body(c, l); c.restore();
   if (l.gone) { const from = SW * l.gone; c.clearRect(0, 0, from, SH); for (let i = 0; i < 60; i++) c.clearRect(from + (i * 37) % 34, (i * 53) % SH, 3, 5); } // from the tail on, ragged
   const a = g.globalAlpha; g.save(); g.translate(x, y); if (!over) { g.globalAlpha = a * 0.3 * l.rise * (1 - l.gone); g.fillStyle = '#0b0d18'; g.beginPath(); g.ellipse(0, 0, 34, 6, 0, 0, Math.PI * 2); g.fill(); }
-  g.scale(l.face, 1); g.globalAlpha = a * (over ? mix(0.88, 0.6, clamp(l.nod, 0, 1) * (l.back ? 1 : 0)) /* he is sliding down it: as solid as the body, or it came off it like a funnel (BACKLOG 273) */ - 0.4 * hid(l) * (l.back ? 0.5 : 1) : 0.55); g.drawImage(c.canvas, -FX, -FY); g.restore(); g.globalAlpha = a;
+  g.scale(l.face, 1); g.globalAlpha = a * (over ? mix(0.88, 0.6, clamp(l.nod, 0, 1) * (l.back ? 1 : 0)) /* he is sliding down it: as solid as the body, or it came off it like a funnel (BACKLOG 273) */ - 0.4 * hid(l) * (l.back ? 0.5 : 1) : W.ents.some((m) => m.kind === 'boss' && !m.dead && m.y <= l.y + 2 && Math.abs(l.x - m.x) < 40 + m.w / 2) ? BEFORE_BOSS : 0.55); g.drawImage(c.canvas, -FX, -FY); g.restore(); g.globalAlpha = a;
 }
