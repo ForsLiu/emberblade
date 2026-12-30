@@ -42,7 +42,7 @@ function bell(cam: number): void {
 /** 追星's arrows on their way, each the way it goes; the tail thins and dims. */
 function stars(cam: number): void {
   for (const p of starsNow()) {
-    const n = p.was.length; for (const o of [1, 0]) for (let i = n - 1; i > 0; i--) { const a = p.was[i], b = p.was[i - 1], w = i < 3 ? 2 : 1; for (let k = 0; k < 3; k++) { const x = Math.round(a.x + ((b.x - a.x) * k) / 3 - cam), y = Math.round(a.y + ((b.y - a.y) * k) / 3 - p.z); if (o) { if (i < 6) rect(INK, x - 1, y - 1, w + 3, w + 2); } else rect(i < 4 ? STAR : i < 8 ? GOLD : GOLD_DK, x, y, 3, w); } } flush(g);
+    const n = p.was.length; for (const o of [1, 0]) for (let i = n - 1; i > 0; i--) { const a = p.was[i], b = p.was[i - 1], w = i < 3 ? 2 : 1, m = Math.max(3, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3)) /* no gap for the ink to show in, however fast (BACKLOG 305c) */; for (let k = 0; k < m; k++) { const x = Math.round(a.x + ((b.x - a.x) * k) / m - cam), y = Math.round(a.y + ((b.y - a.y) * k) / m - p.z); if (o) { if (i < 6) rect(INK, x - 1, y - 1, w + 3, w + 2); } else rect(i < 4 ? STAR : i < 8 ? GOLD : GOLD_DK, x, y, 3, w); } } flush(g);
     g.save(); g.translate(Math.round(p.x - cam), Math.round(p.y - p.z)); g.rotate(p.dir); arrow(13); g.restore(); const x = Math.round(p.x - cam), y = Math.round(p.y - p.z); rect(GOLD, x - 1, y - 2, 3, 5); rect(GOLD, x - 2, y - 1, 5, 3); rect('#ffffff', x, y - 1, 1, 3); rect('#ffffff', x - 1, y, 3, 1); flush(g);
   }
 }

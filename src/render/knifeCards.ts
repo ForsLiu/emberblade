@@ -6,7 +6,8 @@ import type { Hero } from '../logic/types';
 import { diveOver } from '../logic/knives';
 import { hookNow, leaping } from '../logic/shade';
 import { setFxOf } from '../logic/setMoves';
-import { skillSpec } from '../logic/branch';
+import { lookBranch, skillSpec } from '../logic/branch';
+import { save } from '../logic/state';
 import { card, pose, type Card } from './swordCards';
 import type { Run } from './swordArts';
 
@@ -85,9 +86,10 @@ export const KNIFE_CARDS: Record<string, Card> = {
 const JABS = [[-0.12, 24], [0.1, 21], [0.14, 27], [-0.1, 17]] as const;
 /** 乱刺: brow to brow, left and right by turns at the moments its many land (render/swordBeats.ts), a small step ahead at each; the last with both, torn out to the sides. No light of its own: that is the points (render/shade.ts). */
 export function jabs(d: MoveSpec, Ts: number[]): Run {
+  const low = save.cls === 'assassin' && lookBranch() === 'hunter' ? 8 : 0; // a 猎人's bow, held by the middle: under his chin, its blade goes ahead (BACKLOG 305c)
   const keys: Run['keys'] = [], H = d.hits?.[0], last = H?.t ?? d.dur + 0.05, till = last - 0.05, half = Math.min(0.04, ...Ts.slice(1).map((T, i) => (T - Ts[i]) * 0.45));
   Ts.forEach((T, i) => {
-    if (T + half * 0.5 >= till) return; const right = i % 2 === 0, [u, y] = JABS[i % 4], step = i % 4 < 2 ? 1 : -1, arms = (out: boolean): string => (right === out ? `刺${u} 高${y} 伸${out ? 14 : 13}` : '握8,-15 竖0.2'), off = right ? '左竖0.3 左握10,-15' : `左刺${u} 左高${y} 左伸14`;
+    if (T + half * 0.5 >= till) return; const right = i % 2 === 0, [u, y0] = JABS[i % 4], y = y0 - low, step = i % 4 < 2 ? 1 : -1, arms = (out: boolean): string => (right === out ? `刺${u} 高${y} 伸${out ? 14 : 13}` : '握8,-15 竖0.2'), off = right ? '左竖0.3 左握10,-15' : `左刺${u} 左高${y} 左伸14`;
     if (T - half > (keys.at(-1)?.t ?? 0)) keys.push({ t: T - half, key: pose(`握0,-19 竖0.2 倾11 沉7 扭${right ? -0.6 : 0.4} 腿${8 + step}/-8 左竖0.3 左握3,-18`) });
     keys.push({ t: T, key: pose(`${arms(true)} 倾15 沉6 扭${right ? 0.8 : -0.8} 腿${9 + 2 * step}/-8 ${off}`) });
   });

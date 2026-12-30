@@ -159,10 +159,15 @@ function goldSpot(e: Mon, x: number, y: number, w: number, h: number): void {
 function plain(f: () => void): void { const t = tintColor(); setTint(null); try { f(); } finally { setTint(t); } }
 /** The three shades of a weak spot that is a thing of its own shape (a lantern's frame, a cage, an hourglass); null: as while a wind-up can be interrupted, between flashes. */
 export const spotRamp = (e: Mon | null): Ramp => (!e ? SPOT.brk : e.dead && !e.shade ? SPOT.off : flashing(e) ? SPOT.star : litEarly(e) ? SPOT.half : breakable(e) ? SPOT.brk : e.phase === 2 ? SPOT.rage : SPOT.gold);
+/** Where on the canvas the middle of each boss's weak spot was drawn last, if it is a thing that moves with the pose (BACKLOG 305c: 赛琳娜's lance). */
+const spots = new WeakMap<Mon, [number, number]>();
+function noteSpot(e: Mon, x: number, y: number): void { const T = g.getTransform?.(); if (T && Number.isFinite(T.e)) spots.set(e, [T.a * x + T.c * y + T.e, T.b * x + T.d * y + T.f]); }
+/** … in the frame drawn in now; null: never drawn. */
+export function spotSeen(e: Mon): [number, number] | null { const p = spots.get(e), T = g.getTransform?.(); return p && T && Number.isFinite(T.e) ? [(p[0] - T.e) / (T.a || 1), (p[1] - T.f) / (T.d || 1)] : null; }
 /** Lays a weak spot of its own shape over the figure: solid on a star shade too, its flash over what is round it (`w` × `h` from (x, y)); not on a silhouette. */
 export function overlaySpot(e: Mon, x: number, y: number, w: number, h: number, paint: (c: Ramp) => void): void {
   if (white.e === e) { const f = (): void => { white.laid = true; const ink: Ramp = [INK_LINE, INK_LINE, INK_LINE]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.save(); g.translate(dx, dy); paint(ink); g.restore(); } paint(e.phase === 2 ? SPOT.rage : SPOT.gold); }; plain(f); again(f); } // weak spot
-  if (tinted()) return; const a = g.globalAlpha; x = Math.round(x); y = Math.round(y);
+  if (tinted()) return; const a = g.globalAlpha; x = Math.round(x); y = Math.round(y); noteSpot(e, x + w / 2, y + h / 2);
   if (e.shade && !e.dead) g.globalAlpha = 1;
   if (flashing(e)) { const b = g.globalAlpha; g.globalAlpha = b * 0.55; glow(e, x, y, w, h, '#fff6d8'); g.globalAlpha = b; } // weak spot
   paint(spotRamp(e)); g.globalAlpha = a;
@@ -176,7 +181,7 @@ export const flashing = (e: Mon): boolean => breakable(e) && !litEarly(e) && Mat
 export function core(e: Mon, x: number, y: number, w: number, h: number, off: string | null = '#3a3440'): void {
   if (white.e === e) { const f = (): void => goldSpot(e, x, y, w, h); plain(f); again(f); } // weak spot
   if (tinted()) return; // part of the silhouette
-  x = Math.round(x); y = Math.round(y);
+  x = Math.round(x); y = Math.round(y); noteSpot(e, x + w / 2, y + h / 2);
   if (e.dead && !e.shade) { if (off) px(x, y, w, h, off); return; }
   const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1;
   const brk = breakable(e), blink = flashing(e), rage = e.phase === 2, half = litEarly(e);

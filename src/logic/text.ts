@@ -98,7 +98,7 @@ export const TextSchema = z.object({
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
     /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitQuick: s, suitHeat: s, suitGuns: s, /** and BACKLOG 218 */ suitShoulder: s, suitGuard: s, suitCarpet: s, suitReady: s, /** 总动员 (BACKLOG 219) */ musterSpring: s, musterLoose: s, musterFast: s, musterArc: s, musterLit: s, musterSmall: s, musterGuard: s, musterColossus: s, /** 双弹舱 (BACKLOG 220) */ chamberTwo: s, chamberGlue: s, chamberQuick: s, chamberRing: s, chamberGuard: s, chamberRain: s, /** 元素轮转 (BACKLOG 262) */ cycleOrb: s, cycleThrow: s, cycleCd: s, cycleLent: s, cycleGuard: s, cycleStorm: s, /** 时空回廊 (BACKLOG 265) */ corThree: s, corAgain: s, corAlso: s, corLeft: s, corDoors: s, corCd: s, corBurst: s, corGuard: s, corStill: s, corBook: s, corEnd: s, corHeavy: s, corSkill: s, /** 共鸣核心 (BACKLOG 263) */ netPays: s, netPair: s, netOne: s, netAgain: s, netLit: s, netCd: s, netTight: s, netGuard: s, netOver: s, netStag: s, netStagNet: s, netStagKeys: s,
-    awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
+    awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s, /** BACKLOG 305c */ invOpen: s, netHold: s, smallHold: s,
   }),
   /** 状态的提示 (BACKLOG 236, docs/STORY.md): each status on the HUD, what it is now, how it comes and goes (logic/statusInfo.ts). */
   status: z.object({

@@ -15,6 +15,8 @@ import { snapBlows, settleMore } from './venomGear';
 import type { BranchId, MoveSpec, SkillKey } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
+/** Held `time` s with his 信仰 (afflict.ts): a small one, an elite (BACKLOG 305c). */
+const held = (time: number): string[] => [1, W.D.status.bind.elite ?? 1].map((q) => String(Math.round(faithTime(time * q, heroStats().fai) * 100) / 100));
 /** The blows of skill `k` (`own`) as the 通用防具套 make them (BACKLOG 291): 甩刀's knives on their way back too; 乱刺 without its last stab, the finisher stands for it; 烟雾弹 three times. */
 export function setBlows<P extends [string, number, number]>(k: string, own: P[]): (P | ['knife' | 'smoke' | 'bog' | 'pearl' | 'net' | 'snare', number, number])[] {
   if (k === 'detonate') return [...own, ...snapBlows()]; // 毒沼, 毒珠 (BACKLOG 301)
@@ -27,7 +29,7 @@ export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[]
   return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...venomLines(s, k, b), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
     ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []),
     ...(s.chain ? [fill(T.chainShare, { 百分比: num(passShare(s.chain.share) * 100) }), T.chainPull, T.chainStare] : []), ...(s.decoy ? [T.decoyLure, fill(T.decoyHits, { 百分比: num(s.decoy.k * 100) })] : []), ...(s.kill ? [T.killHeavy, T.killNone] : []), /* BACKLOG 294 */ ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
-    ...venomArtLines(s), ...(s.trap?.hold ? [T.trapHold, T.trapBoss] : []), ...(s.trap?.blast ? [T.blastHeavy, T.blastChain, fill(T.blastTime, { 秒: num(s.trap.time) })] : []), ...(s.fire ? [fill(T.fireHeal, { 百分比: num(s.fire.heal * 100) }), T.fireBurn, fill(T.fireTraps, { 秒: num(s.fire.again) })] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear] : []), ...(s.brand ? brandLines() : [])];
+    ...venomArtLines(s), ...(s.trap?.hold ? [fill(T.trapHold, { 秒: held(s.trap.hold) }), T.trapBoss, ...(k === 'beartrap' && netOf() ? [fill(T.netHold, { 秒: held(netOf()!.hold) })] : [])] : []), ...(s.trap?.blast ? [T.blastHeavy, T.blastChain, fill(T.blastTime, { 秒: num(s.trap.time) })] : []), ...(s.fire ? [fill(T.fireHeal, { 百分比: num(s.fire.heal * 100) }), T.fireBurn, fill(T.fireTraps, { 秒: num(s.fire.again) })] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear, ...(k === 'arrowRain' && smallOf() ? [fill(T.smallHold, { 秒: [num(smallOf()!.time), ...held(smallOf()!.hold)] })] : [])] : []), ...(s.brand ? brandLines() : [])];
 }
 /** 酸液瓶, 麻痹针, 撕裂 (BACKLOG 295). */
 function venomArtLines(s: MoveSpec): string[] {

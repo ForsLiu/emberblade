@@ -22,7 +22,7 @@ import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON
 import { hookClock, jabs, rend, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { RAVEN_IDLE } from './ravenOutfit';
 import { VENOM_IDLE } from './venomOutfit';
-import { tumbles } from './chase';
+import { thrownBack, tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
@@ -243,7 +243,8 @@ export function swordPose(h: Hero, p: Pose): void {
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: over !== null ? over : ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
   if ((k.kneel ?? 0) > 0.5) p.kneel = true;
-  if (knives()) { if (k.up) p.hop = k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = hunts() ? 0 : toss(h); if (q) p.toss = q; if (h.state === 'idle' && lookBranch() !== 'venom' /* he blows on the point: venomOutfit.ts */ && !hunts()) p.twirl = twirl(); }
+  if (knives()) { const q = thrownBack(h); if (q) { p.slide = q.back; if (q.up) p.hop = q.up; } } // (BACKLOG 305c)
+  if (knives()) { if (k.up) p.hop = (p.hop ?? 0) + k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = hunts() ? 0 : toss(h); if (q) p.toss = q; if (h.state === 'idle' && lookBranch() !== 'venom' /* he blows on the point: venomOutfit.ts */ && !hunts()) p.twirl = twirl(); }
   if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * L.whirl[2] * Math.PI * 2; if (Math.cos(q) < 0) p.flip = true; if (Math.sin(q) > AWAY) p.back = true; }
   if (k !== k0 && Math.sin(k.u) < -AWAY) p.back = true; // 旋刃 turned away: only his back is seen
   m.home = w === 'tachi' && (L ? L.home !== undefined && t >= L.home : h.state === 'charge' || (h.state === 'idle' && !!m.homeAt && game.atime - m.at < HOME_TIME)); if (m.home) p.home = true;

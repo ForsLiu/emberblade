@@ -47,10 +47,10 @@ export const awakeOn = (k: string): boolean => A.cur?.key === k;
 /** How long a state of skill `s` lasts at 信仰 `fai` (docs/GROWTH.md: +0.1 % × 信仰, only the time). */
 export const awakeTime = (s: SkillSpec, fai = heroStats().fai): number => faithTime(s.awaken?.time ?? 0, fai);
 
-/** The 解放's move: its own duration and windows, nothing to cancel into before its end. */
+/** The 解放's move: its own duration and windows, nothing to cancel into before its end but where its data says so. */
 export function unleashMove(s: SkillSpec): MoveSpec | null {
   const u = s.unleash; if (!u) return null;
-  return { name: u.name, dur: u.dur, cancel: u.dur, armor: u.armor, inv: u.inv };
+  return { name: u.name, dur: u.dur, cancel: u.cancel ?? u.dur, armor: u.armor, inv: u.inv };
 }
 
 /**

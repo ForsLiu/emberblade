@@ -11,7 +11,7 @@ import { tailReady } from '../logic/venomGear';
 import { venomHud } from '../logic/venom';
 import { SORT_COL } from './venomFx';
 import type { BowLook } from './hunterOutfit';
-import { g, px } from './gfx';
+import { g, px, hang } from './gfx';
 
 const STAR = '#fff6d8', STAR_WG = '#ffe9b0', GOLD = '#ffd36b', GOLD_DK = '#b08d57', IVORY = '#efe3c8', IVORY_DK = '#a59c86', IRON = '#b9c0cc', IRON_LT = '#e6ebf2', IRON_DK = '#6e7686';
 const TOXIN = '#b6e04a', TOXIN_DK = '#6f9430', VIOLET = '#c08ae0', EMBER = '#ff8a2a', RAG_LT = '#8b8a80', RAG_DK = '#5f6058';
@@ -99,7 +99,8 @@ const BOWS: Record<string, BowLook> = {
   // 追星: bent like a falling star's way: the head of it a stout short limb, the other a tail that thins out in gold; a chip of star in the grip; drawn, three points of light on the string
   starChaser: {
     wood: (at, pull) => {
-      for (let u = -13; u <= 13; u++) { const v = (u + 13) / 26, w = u < -6 ? 1 : u < 3 ? 2 : 3, y = at(u) + (u < 0 ? Math.round((u / 13) ** 2 * 3) : 0) /* the tail swept on */; px(u, y - 1, 1, w + 2, STAR_INK); px(u, y, 1, w, v < 0.2 ? STAR_WG : v < 0.38 ? GOLD : u < 0 && u % 3 === 0 ? GOLD : BARK); if (w > 1) px(u, y + w - 1, 1, 1, v < 0.38 ? GOLD_DK : BARK_DK); }
+      for (let u = -13; u <= 13; u++) { const v = (u + 13) / 26, w = u < -6 ? 1 : u < 3 ? 2 : 3, y = at(u) + (u < 0 ? Math.round((u / 13) ** 2 * 5) : 0) /* the tail swept on */; px(u, y - 1, 1, w + 2, STAR_INK); px(u, y, 1, w, v < 0.2 ? STAR_WG : v < 0.38 ? GOLD : u < 0 && u % 3 === 0 ? GOLD : BARK); if (w > 1) px(u, y + w - 1, 1, 1, v < 0.38 ? GOLD_DK : BARK_DK); }
+      const end = at(-13) + 5; for (let i = 1; i <= 9; i++) { const y = end + Math.round(i * 0.9), f = Math.sin(game.atime * 9 - i) > -0.3; px(-13 - i, y, 1, i < 4 ? 2 : 1, i < 4 ? STAR : i < 7 ? GOLD : GOLD_DK); if (i % 3 === 0 && f) px(-13 - i, y + 3, 1, 1, GOLD); } // … and on past the wood in sparks (BACKLOG 305c)
       const y = at(0); px(-2, y - 2, 5, 5, STAR_INK); px(-1, y - 1, 3, 3, GOLD); px(0, y - 2, 1, 5, STAR); px(-2, y, 5, 1, STAR); px(0, y, 1, 1, '#ffffff'); if (pull > 0) return; const a = g.globalAlpha; g.globalAlpha = a * (0.5 + 0.3 * Math.sin(game.atime * 3)); px(-3, y - 3, 1, 1, GOLD); px(3, y + 2, 1, 1, GOLD); g.globalAlpha = a;
     },
     string: (y) => { for (const v of [-8, 0, 8]) { const u = Math.round(v ? y * 0.38 : y * 0.7); /* on the two halves of the string and on the shaft: the nock itself is under his hand */ px(u - 2, v - 2, 5, 5, STAR_INK); px(u - 1, v - 1, 3, 3, GOLD); px(u, v, 1, 1, '#ffffff'); } },
@@ -109,7 +110,7 @@ const BOWS: Record<string, BowLook> = {
     wood: (at) => {
       const h = W.hero, d = h?.state === 'move' ? h.move : null, t0 = d?.knives?.[0].t ?? d?.brand?.t ?? d?.rainOf?.t ?? d?.hits?.[0]?.t, since = t0 === undefined ? -1 : h!.mt - t0, jolt = since > 0 && since < 0.2 ? Math.round(Math.sin(since * 70) * 2) : 0;
       for (let u = -13; u <= 13; u++) { const y = at(u), folded = Math.abs(u) > 2 && Math.abs(u) < 11; if (folded) { px(u, y - 1 + (jolt > 0 ? 1 : 0), 1, 5, STAR_INK); px(u, y, 1, 3, NET_GREEN); px(u, y + ((u + 40) % 4 < 2 ? (u + 40) % 2 : 2 - ((u + 40) % 2)), 1, 1, NET); px(u, y + 3 + (u % 2 ? jolt : 0), 1, 1, u % 2 ? NET : NET_DK); } else { px(u, y, 1, 2, Math.abs(u) < 3 ? BARK_DK : NET_GREEN); } }
-      for (const s of [-1, 1]) { const x = s * 12 + jolt, y = at(12) + 2; px(s * 12, y, 1, 4, NET); px(x - 2, y + 4, 4, 4, STAR_INK); px(x - 1, y + 4, 3, 3, LEAD); px(x - 1, y + 4, 1, 1, IRON_LT); }
+      const [fx, fy] = hang(); for (const s of [-1, 1]) { const x0 = s * 12, y0 = at(12) + 3, L = 6 + (jolt ? 1 : 0), x = Math.round(x0 + fx * L) + jolt, y = Math.round(y0 + fy * L); for (let i = 0; i < L; i++) px(x0 + fx * i, y0 + fy * i, 1, 1, NET); px(x - 2, y - 2, 4, 4, STAR_INK); px(x - 1, y - 1, 3, 3, LEAD); px(x - 1, y - 1, 1, 1, IRON_LT); } // whichever way he holds it they hang (BACKLOG 305c)
     },
   },
 };

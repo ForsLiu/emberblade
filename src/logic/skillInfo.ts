@@ -393,7 +393,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // the 解放's 霸体 (BACKLOG 126): the whole move (a data test keeps every 解放's window the whole move)
   if (data.unleash?.armor) push(T.unleashArmor);
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
-  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
+  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : data.awaken ? T.invOpen /* or it reads as the 解放's (BACKLOG 305c) */ : T.inv, T.invAll));
   const blocks = s.panel ? optionBlocks(k, mine) : [];
   return { name: s.name, lines, ...(blocks.length ? { blocks } : {}), parts, mp, hp, cd, armor, inv };
 }

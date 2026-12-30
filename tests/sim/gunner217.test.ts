@@ -162,7 +162,7 @@ describe('普攻', () => {
 
 describe('its words, the save, the bots', () => {
   it('the skill info says what is there', () => {
-    const t = skillInfo('exosuit')!.lines.map((l) => l.text); expect(t).toEqual(expect.arrayContaining(['重炮手 · 其他 · 物理', '来源：幕间《觉醒》', '一副重火器外骨骼从天上落下来。', '走路换成喷汽滑行，快 50%。', '四件重火器由机械臂放，能一起响。', '一起响的越多，热得越快。', '普攻换成双臂机炮，不用装弹。', '消耗魔力：100', '冷却：60 秒', '无敌：0–0.6 秒'])); expect(t.join()).toMatch(/觉醒留 [\d.]+ 秒。/); expect(t.join()).toContain('解放「地毯轰炸」'); expect(barName('exosuit')).toBe('重装');
+    const t = skillInfo('exosuit')!.lines.map((l) => l.text); expect(t).toEqual(expect.arrayContaining(['重炮手 · 其他 · 物理', '来源：幕间《觉醒》', '一副重火器外骨骼从天上落下来。', '走路换成喷汽滑行，快 50%。', '四件重火器由机械臂放，能一起响。', '一起响的越多，热得越快。', '普攻换成双臂机炮，不用装弹。', '消耗魔力：100', '冷却：60 秒', '无敌：开启时 0–0.6 秒'])); expect(t.join()).toMatch(/觉醒留 [\d.]+ 秒。/); expect(t.join()).toContain('解放「地毯轰炸」'); expect(barName('exosuit')).toBe('重装');
     expect(skillInfo('exosuit')!.parts.map((p) => p.part)).toEqual(['落地', '机炮', '铁拳', '肩炮', '轰炸', '最后一下']);
   });
   it('version 13 to 14 writes only the number', () => { const r = { v: 13, slots: [{ cls: 'gunner', lv: 38, cleared: 8, bar: [null], fresh: [] }] }; expect(upgrade(r, 13, STEPS.slice(0, 14))).toEqual({ ...r, v: 14 }); });
