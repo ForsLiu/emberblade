@@ -87,7 +87,7 @@ export function stareTick(e: Mon, dt: number): void {
 export const stares = (e: Mon): boolean => (e.stare?.left ?? 0) > 0;
 /** Sand in its eyes (BACKLOG 285): it does not turn for as long as that lasts, a boss for the first of it only. */
 export function blinded(e: Mon): boolean {
-  const f = e.fx?.blind, C = W.D.status.blind; return !!f && (tierOf(e) !== 'boss' || f.age < (f.time * C.boss) / C.time);
+  const f = e.fx?.blind, C = W.D.status.blind; return !!f && (tierOf(e) !== 'boss' || f.age < ((f.first ?? f.time) /* 撕裂 (BACKLOG 295) holds no boss longer */ * C.boss) / C.time);
 }
 /** Staring, or with him lost in the smoke (BACKLOG 282), a small one or an elite starts nothing (a move already under way goes on); a boss does. */
 export const stunned = (e: Mon): boolean => (stares(e) && tierOf(e) !== 'boss') || loses(e);

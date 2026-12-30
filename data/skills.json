@@ -699,6 +699,24 @@
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
     "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.2, "mult": 0.8, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
   },
+  "acid": {
+    "name": "酸液瓶", "abbr": "酸液", "desc": "扔一只瓶子，碎成一滩酸水。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.44, "cancel": 0.3,
+    "acid": {"t": 0.12, "near": 40, "far": 220, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 1.2, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
+    "bot": {"from": 24, "to": 230, "line": 40}
+  },
+  "numbDart": {
+    "name": "麻痹针", "abbr": "麻痹", "desc": "一根吹针，穿过一整排。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 8, "dur": 0.38, "cancel": 0.26,
+    "hits": [{"t": 0.12, "box": [0, 260, 12, 0, 66], "mult": 0.9, "knock": 10, "stun": 0.3, "stop": 0.03, "status": "numb"}],
+    "bot": {"from": 4, "to": 250, "line": 9}
+  },
+  "rend": {
+    "name": "撕裂", "desc": "顺着伤口撕 {次数} 刀。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
+    "armor": true, "inv": null, "mp": 55, "cd": 12, "dur": 1.1, "cancel": 0.96,
+    "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [0, 50, 16, 0, 66], "mult": 0.75, "knock": 4, "stun": 0.35, "coat": 1},
+    "bot": {"near": 38, "line": 12, "sorts": 4}
+  },
   "brand": {
     "name": "标记箭", "abbr": "标记", "desc": "钉中谁，谁就是猎物。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"master": "ivy"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 10, "cd": 4, "dur": 0.4, "cancel": 0.26,

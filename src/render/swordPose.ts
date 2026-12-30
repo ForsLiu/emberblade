@@ -19,7 +19,7 @@ import { ARTS, flurry, wheel, type Run } from './swordArts';
 import { beatsOf } from './swordBeats';
 import type { MageMove } from '../logic/mageSets';
 import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON_STILL, stick, TREADS } from './staffCards';
-import { hookClock, jabs, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
+import { hookClock, jabs, rend, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { RAVEN_IDLE } from './ravenOutfit';
 import { VENOM_IDLE } from './venomOutfit';
 import { HUNT_CARDS, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
@@ -63,7 +63,7 @@ function flavour(list: At[], b: string | null): void {
 const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'lordCharge', swordField: 'swordRain' };
 /** Which card hero move `d` of key `k` is on (`w`: with that weapon's own); null: no card. */
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null, h: Hero): string | null {
-  if (knives()) { const f = (hunts() && huntCard(k, h.move)) || knifeCard(h, k); return f === 'jabs' || deck().cards[f] ? f : null; } // (BACKLOG 286)
+  if (knives()) { const f = (hunts() && huntCard(k, h.move)) || knifeCard(h, k); return f === 'jabs' || f === 'rend' || deck().cards[f] ? f : null; } // (BACKLOG 286)
   if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : d.name === skillSpec(k)?.unleash?.name ? `${k}Out` : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind !== 'stomp' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
@@ -71,11 +71,11 @@ function cardOf(k: string, d: MoveSpec, w: WeaponId | null, h: Hero): string | n
   return (w && WEAPON_CARDS[w][k]) || RUNS[k] || CARDS[k] || SKILLS[k] || ARTS[k] ? k : null;
 }
 /** The moves that are a run of cuts laid out by the data. */
-const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wheel, jabs: (d, beats) => jabs(d, beats) /* (of the 刺客's file, which comes later) */ };
+const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wheel, jabs: (d, beats) => jabs(d, beats), rend: (d, beats) => rend(d, beats) /* (of the 刺客's file, which comes later) */ };
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (d.bolts) return d.bolts.map((q) => q.t);
-  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
+  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
@@ -84,7 +84,7 @@ function moments(d: MoveSpec, k: string, mkey: string): number[] {
 }
 /** The card's keys on this move's own clock: every blow at the moment its hit really comes. */
 function timeline(d: MoveSpec, mkey: string, b: string | null, w: WeaponId | null, was: string, beats: number[]): Line {
-  if (RUNS[mkey]) { const L = laid(RUNS[mkey](d, beats), d, w, mkey === 'flurry'); return mkey === 'jabs' ? { ...L, ink: undefined, strokes: [] } : L; }
+  if (RUNS[mkey]) { const L = laid(RUNS[mkey](d, beats), d, w, mkey === 'flurry'); return mkey === 'jabs' || mkey === 'rend' ? { ...L, ink: undefined, strokes: [] } : L; }
   const arm = w ? WEAPON_CARDS[w][mkey] : undefined, c: Card = arm ?? deck().cards[mkey], struck = (d.hits ?? []).filter((h) => h.box), hits: { t: number; box?: Box; heavy?: boolean }[] = struck.length ? struck : moments(d, mkey, was).map((t) => ({ t })), blows = c.keys.filter((o) => o.hit).map((o) => o.t), n = Math.min(blows.length, hits.length || blows.length);
   const at = (i: number): number => hits[i]?.t ?? blows[i], last = blows[n - 1] ?? 0, lastAt = n ? at(n - 1) : 0;
   const when = (t: number): number => { if (!n) return t; if (t >= last) return lastAt + (t - last) * (lastAt / last); let a = 0, A = 0; for (let i = 0; i < n; i++) { if (t <= blows[i]) return A + (t - a) * (at(i) - A) / (blows[i] - a); a = blows[i]; A = at(i); } return t; };

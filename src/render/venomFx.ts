@@ -17,7 +17,7 @@ const INK = '#141a2e', DARK = '#6f9430', PALE = '#e2f7a4';
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** 流血's own red is lost on the dark: a step brighter, as its numbers are. */
-const COL: Record<Sort, string> = { poison: AIL_COL.poison, blind: AIL_COL.blind, burn: AIL_COL.burn, numb: AIL_COL.numb, bleed: '#d8323e' };
+export const SORT_COL: Record<Sort, string> = { poison: AIL_COL.poison, blind: AIL_COL.blind, burn: AIL_COL.burn, numb: AIL_COL.numb, bleed: '#d8323e' };
 
 /** How far up `n` layers climb, as a share of the body: quick at first, all but the head from thirty or so on. */
 export const climb = (n: number): number => (n <= 0 ? 0 : 0.14 + 0.72 * (1 - Math.exp(-n / 12)));
@@ -36,7 +36,7 @@ const PETALS: readonly (readonly [number, number, number, number][])[] = [[[4, 0
 /** The flower at (`x`, `y`): a petal for each sort in its own colour, dark where there is none; with all five it turns, a petal at a time. */
 export function flower(on: readonly Sort[], x: number, y: number): void {
   const all = on.length >= SORTS.length, turn = all ? Math.floor(game.atime * 7) % 5 : 0; rect(INK, x, y - 1, 11, 13); rect(INK, x - 1, y, 13, 11);
-  SORTS.forEach((s, i) => { const lit = on.includes(s); for (const [u, v, w, h] of PETALS[(i + turn) % 5]) rect(lit ? COL[s] : '#5a6488', x + u, y + v, w, h); });
+  SORTS.forEach((s, i) => { const lit = on.includes(s); for (const [u, v, w, h] of PETALS[(i + turn) % 5]) rect(lit ? SORT_COL[s] : '#5a6488', x + u, y + v, w, h); });
   rect(all ? '#fff6d8' : on.length ? '#efe3c8' : '#5a6488', x + 4, y + 4, 3, 2); 
 }
 
@@ -48,7 +48,7 @@ export function drawSnap(cam: number): void {
   if (t < 0.18) { const u = t / 0.18, x = L.x - cam; g.globalAlpha = 1 - u; g.strokeStyle = PALE; g.lineWidth = 1.5; for (const r of [3 + 9 * u, 1 + 4 * u]) { g.beginPath(); g.arc(x, L.y, r, 0, Math.PI * 2); g.stroke(); } px(x - 1, L.y - 1, 3, 3, '#fff6d8'); g.globalAlpha = 1; }
   const v = L.done === null ? -1 : (game.atime - L.done) / BURST; if (v > 1) return;
   for (const [i, q] of (L.done === null ? L.on : L.hits).entries()) {
-    const there = !q.m.dead && !q.m.remove, x = (there ? q.m.x : q.x) - cam, foot = there ? q.m.y - q.m.z - flyLift(q.m) : q.y - q.z, y = foot - q.h * 0.55, sorts = q.sorts, col = (k: number): string => COL[sorts[k % sorts.length]], n = 8 + sorts.length * 6, far = 20 + q.w * 0.5 + sorts.length * 7;
+    const there = !q.m.dead && !q.m.remove, x = (there ? q.m.x : q.x) - cam, foot = there ? q.m.y - q.m.z - flyLift(q.m) : q.y - q.z, y = foot - q.h * 0.55, sorts = q.sorts, col = (k: number): string => SORT_COL[sorts[k % sorts.length]], n = 8 + sorts.length * 6, far = 20 + q.w * 0.5 + sorts.length * 7;
     if (v < 0) { const u = clamp(t / L.beat, 0, 1); for (let k = 0; k < n; k++) { const a = hash(k, i + 3) * Math.PI * 2, r = far * (1 - u * u) * (0.6 + 0.4 * hash(k, 7)); rect(INK, Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.9) - 1, 5, 5); rect(col(k), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.9), 3, 3); } flush(g); continue; }
     const out = 1 - (1 - v) ** 3; if (v < 0.25) { const k = 1 - v / 0.25, r = (6 + sorts.length * 3 + q.w * 0.35) * k; g.globalAlpha = k; for (const [d, c] of [[2, col(0)], [0, '#fff6d8']] as const) { px(x - r - d, y - 2 - d / 2, 2 * r + 2 * d, 4 + d, c); px(x - 2 - d / 2, y - r - d, 4 + d, 2 * r + 2 * d, c); } }
     g.globalAlpha = clamp((1 - v) * 1.8, 0, 1);
@@ -70,7 +70,7 @@ export function drawVialsHud(x: number, y: number): { lit: number; line: boolean
   const q = venomHud(); if (!q) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); }, all = q.sorts.length >= SORTS.length, line = q.sorts.length >= W.D.skills.detonate.snap!.heavyAt;
   SORTS.forEach((s, i) => {
     const u = x + i * 5.2 + (all ? Math.sin(game.atime * 14 + 0.4 * i) * 0.6 : 0), on = q.sorts.includes(s);
-    r(u - 0.5, y + 1.3, 5, 7.2, INK); r(u + 0.7, y - 0.4, 2.6, 2.2, INK); r(u + 1.1, y, 1.8, 1.2, '#b08d57'); r(u, y + 1.8, 4, 6.2, '#4a5274'); r(u + 0.5, y + 2.3, 3, 5.2, on ? COL[s] : '#1c2238'); if (on) r(u + 0.8, y + 2.7, 0.7, 2.2, '#fff6d8'); else if (mayHave(s)) r(u + 0.5, y + 6.9, 3, 0.6, COL[s]);
+    r(u - 0.5, y + 1.3, 5, 7.2, INK); r(u + 0.7, y - 0.4, 2.6, 2.2, INK); r(u + 1.1, y, 1.8, 1.2, '#b08d57'); r(u, y + 1.8, 4, 6.2, '#4a5274'); r(u + 0.5, y + 2.3, 3, 5.2, on ? SORT_COL[s] : '#1c2238'); if (on) r(u + 0.8, y + 2.7, 0.7, 2.2, '#fff6d8'); else if (mayHave(s)) r(u + 0.5, y + 6.9, 3, 0.6, SORT_COL[s]);
   });
   if (line) r(x, y + 9.4, 5 * 5.2 - 1.2, 1, '#fff6d8'); return { lit: q.sorts.length, line, end: x + 5 * 5.2 };
 }

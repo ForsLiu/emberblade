@@ -66,7 +66,7 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 285: 撒沙; a 捕兽夹 pulled open, shut; the bowstring let go
   'sand', 'trapSet', 'trapSnap', 'bow',
   // BACKLOG 287: 影印 left at his feet; back on it
-  'imprint', 'leap', /* 缚链 closing, a blow going down it; 影分身 up and gone; 影杀 (BACKLOG 294) */ 'chainTie', 'chainPass', 'decoy', 'decoyOff', 'shadeKill',
+  'imprint', 'leap', /* 缚链 closing, a blow going down it; 影分身 up and gone; 影杀 (BACKLOG 294) */ 'chainTie', 'chainPass', 'decoy', 'decoyOff', 'shadeKill', /* 酸液瓶 broken, 麻痹针 blown, a twitch, a cut of 撕裂 (BACKLOG 295) */ 'acid', 'puff', 'twitch', 'rip',
   // BACKLOG 288: a tick of the poison layers; the snap of his fingers, half a beat later all it settles (`step`: one more for each 异常)
   'ooze', 'fingers', 'settleAll', 'settleOne',
   // BACKLOG 289: the bow drawn full and let go, the whistle after a 标记箭, what sticks in somebody driven in

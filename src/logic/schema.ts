@@ -81,7 +81,7 @@ export const StatusData = z.object({
   freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
   bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
   /** 感电 (BACKLOG 252): each blow of the hero's own takes `pct` of what is left as well, every `gap` s at most. */ shock: z.object({ time: num.positive(), pct: prob, gap: num.min(0) }).strict(),
-  /** 致盲 (BACKLOG 285, logic/back.ts): it cannot turn; an elite for that share of the time, a boss for `boss` s of it. */ blind: z.object({ time: num.positive(), elite: num.min(0), boss: num.min(0) }).strict(), /** 麻痹 (BACKLOG 288: how long; what it does is BACKLOG 295's) */ numb: z.object({ time: num.positive() }).strict(),
+  /** 致盲 (BACKLOG 285, logic/back.ts): it cannot turn; an elite for that share of the time, a boss for `boss` s of it. */ blind: z.object({ time: num.positive(), elite: num.min(0), boss: num.min(0) }).strict(), /** 麻痹 (BACKLOG 295, logic/venomArts.ts): every `mob` s, `elite` s it twitches, staggered for `stun` s; a boss does not */ numb: z.object({ time: num.positive(), mob: num.positive(), elite: num.positive(), stun: num.positive() }).strict(),
   icons: z.number().int().min(1),
 });
 /** `lvCost`: the gold price × (1 + lvCost × the weapon's level) (SPEC M5 2.). `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */

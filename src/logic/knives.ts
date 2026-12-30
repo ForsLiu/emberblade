@@ -172,7 +172,7 @@ export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
     for (let i = 0; i < 10; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (h.box[0] + (h.box[1] - h.box[0]) * ((i + 0.5) / 10)), y: e.y + rnd(-h.box[2], h.box[2]) * 0.8, z: rnd(1, 8), vx: rnd(-40, 40), vz: rnd(50, 130), life: 0.22, max: 0.22, size: 2, col: i % 3 ? STAR : IRON, g: 420 }); sfx('stick');
   } else if (key === 'jabs') { // the last of 乱刺: both hands out, all of it bursts
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * 6, y: e.y, z: z + Math.sin(a) * 6, vx: Math.cos(a) * 170, vz: Math.sin(a) * 150, life: 0.18, max: 0.18, size: i % 3 ? 2 : 3, col: i % 2 ? GOLD : STAR, g: 0 }); } sfx('twist');
-  } else if (key === 'sand') sfx('sand'); // (the fan of it, 蛇吻's light: render/traps.ts)
+  } else if (key === 'numbDart') sfx('puff'); else if (key === 'sand') sfx('sand'); // (the fan of it, 蛇吻's light: render/traps.ts)
   else if (key === 'slipBehind') { for (let i = 0; i < 6; i++) line(6 + i * 5, 24, 200, 0, i % 2 ? GOLD : STAR); sfx('stab');
   } else if (key === 'dash') { for (let i = 0; i < 7; i++) line(-14 + i * 6, 20, 260, 0, i % 2 ? GOLD : STAR); dust(e.x, e.y, 4); sfx('stab'); }
   else if (key !== 'air') { for (let i = 0; i < 4; i++) line(18 + i * 4, 25, 220, 0, i < 3 ? STAR : GOLD); sfx('stab'); } // (坠刺's: diveStep)

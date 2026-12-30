@@ -117,7 +117,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
-  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap) add('trap', s.trap.mult); if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.kill) add('hit', s.kill.mult); /* BACKLOG 294 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.brand) add('arrow', s.brand.mult); /* 289 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
+  if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap) add('trap', s.trap.mult); if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.kill) add('hit', s.kill.mult); /* BACKLOG 294 */ if (s.acid) add('hit', s.acid.mult); if (s.rend) add('hit', s.rend.mult, s.rend.n); /* 295 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.brand) add('arrow', s.brand.mult); /* 289 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
   for (const h of s.hits ?? []) if (late(h)) add(knives ? 'lastJab' : 'finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
   for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
@@ -167,7 +167,7 @@ export function fromLine(s: SkillSpec): string | null {
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
   // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
-  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
+  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.rend && 'bleed', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -175,7 +175,7 @@ function ailmentLines(s: Spec, key: SkillKey | null): string[] {
       out.push(fill(T.poisonAfter, { 秒: num(faithTime(S.poison.time, fai)) }));
       out.push(fill(T.poisonVuln, { 百分比: num((S.poison.vuln ?? 0) * pow * 100, 1) }));
     }
-    if (st === 'burn') out.push(fill(T.breakAt, { 次数: S.burn.breakAt, 百分比: num(Math.min(1, S.break.def * pow) * 100, 1) }));
+    if (st === 'burn' && !s.acid /* (at once, BACKLOG 295) */) out.push(fill(T.breakAt, { 次数: S.burn.breakAt, 百分比: num(Math.min(1, S.break.def * pow) * 100, 1) }));
     if (st === 'slow') {
       if (s.circle) out.push(fill(T.slowTick, { 秒: num(W.D.circles.tick) }));
       out.push(fill(T.slowLayer, { 百分比: num(S.slow.amt * pow * 100, 1), 秒: num(faithTime(S.slow.life, fai)) }));
@@ -209,7 +209,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.chain?.time ?? s.decoy?.time ?? 0), 次数: s.multi ? multiHits(s.multi) : 0 }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.chain?.time ?? s.decoy?.time ?? 0), 次数: s.rend?.n ?? (s.multi ? multiHits(s.multi) : 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)

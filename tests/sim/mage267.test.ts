@@ -1,5 +1,5 @@
 // BACKLOG 267: 召唤师's own gear on the bot, on a pack and against a boss: how much more he does with each than with the plain 法杖, how often lines cross as a skill goes out, how much 引路灯 gives back.
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
@@ -29,8 +29,13 @@ function fight(names: string[], who: 'pack' | 'boss', on: boolean, seconds = 60)
   }
   return { dps: total / seconds / 2, casts, met: met / casts, orb: orb / total, heal, drag: drag / seconds / 120, lines: crossT / seconds / 120, sweeps };
 }
-it.each(['pack', 'boss'] as const)('%s: each of them does more than none, and the crossings are met', (who) => {
-  const l: [string, string[]][] = [['none', []], ['立约人', KIN], ['音叉', FORK], ['共鸣宝珠', ['共鸣宝珠']], ['引路灯', ['引路灯']], ['all', [...KIN, ...FORK, '共鸣宝珠']]];
-  const r = Object.fromEntries(l.map(([n, g]) => [n, fight(g, who, false)])); for (const [n, o] of Object.entries(r)) console.log(`[267] ${who} ${n}: ${Math.round(o.dps)} a second (× ${(o.dps / r.none.dps).toFixed(2)}), ${o.casts} skills, ${(o.met * 100).toFixed(0)} % of them with lines crossed (${(o.lines * 100).toFixed(0)} % of the time), 共鸣宝珠 ${(o.orb * 100).toFixed(1)} %, ${o.sweeps} swept, 引路灯 ${o.heal} times, somebody dragged ${(o.drag * 100).toFixed(0)} %`);
-  expect(r['共鸣宝珠'].orb).toBeGreaterThan(0); expect(r.all.dps).toBeGreaterThan(r.none.dps); if (who === 'pack') expect(r['音叉'].drag).toBeGreaterThan(0); else expect(r['音叉'].drag).toBe(0);
+const SETS: [string, string[]][] = [['none', []], ['立约人', KIN], ['音叉', FORK], ['共鸣宝珠', ['共鸣宝珠']], ['引路灯', ['引路灯']], ['all', [...KIN, ...FORK, '共鸣宝珠']]];
+// (a test for each, the last one compares them: all in one took 18 s on a slow machine, BACKLOG 295)
+describe.each(['pack', 'boss'] as const)('%s', (who) => {
+  const r: Record<string, Out> = {};
+  it.each(SETS)('%s: the bot\'s 60 s, twice', (n, g) => { r[n] = fight(g, who, false); expect(r[n].dps).toBeGreaterThan(0); });
+  it('each of them does more than none, and the crossings are met', () => {
+    expect(Object.keys(r)).toHaveLength(SETS.length); for (const [n, o] of Object.entries(r)) console.log(`[267] ${who} ${n}: ${Math.round(o.dps)} a second (× ${(o.dps / r.none.dps).toFixed(2)}), ${o.casts} skills, ${(o.met * 100).toFixed(0)} % of them with lines crossed (${(o.lines * 100).toFixed(0)} % of the time), 共鸣宝珠 ${(o.orb * 100).toFixed(1)} %, ${o.sweeps} swept, 引路灯 ${o.heal} times, somebody dragged ${(o.drag * 100).toFixed(0)} %`);
+    expect(r['共鸣宝珠'].orb).toBeGreaterThan(0); expect(r.all.dps).toBeGreaterThan(r.none.dps); if (who === 'pack') expect(r['音叉'].drag).toBeGreaterThan(0); else expect(r['音叉'].drag).toBe(0);
+  });
 });
