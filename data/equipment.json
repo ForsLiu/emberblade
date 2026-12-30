@@ -506,5 +506,15 @@
   {"name": "断链的锁头坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "brokenChain", "branch": "raven", "affix": {"crit": 0.01}, "desc": "审判庭的锁。断口还很新。"},
   {"name": "断链的铁环戒", "slot": "ring", "lv": 40, "tier": 3, "set": "brokenChain", "branch": "raven", "ring": "cdr", "affix": {"crit": 0.01}, "desc": "审判庭的锁。断口还很新。"},
   {"name": "影之牙", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "shadowFang", "branch": "raven", "affix": {"agi": 20, "crit": 0.04}, "desc": "白天是一把，灯一亮，就成了两把。"},
-  {"name": "无灯巷", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "darkAlley", "branch": "raven", "affix": {"agi": 24}, "desc": "鸦巢门口那条巷子，从来没人点灯。"}
+  {"name": "无灯巷", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "darkAlley", "branch": "raven", "affix": {"agi": 24}, "desc": "鸦巢门口那条巷子，从来没人点灯。"},
+  {"name": "蛇医的油布长衣", "slot": "top", "lv": 40, "tier": 3, "set": "snakeDoctor", "branch": "venom", "affix": {"str": 14}, "desc": "穿上它，蛇会认你。人就不认了。"},
+  {"name": "蛇医的绑带裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "snakeDoctor", "branch": "venom", "affix": {"str": 14}, "desc": "穿上它，蛇会认你。人就不认了。"},
+  {"name": "蛇医的鸟嘴面具", "slot": "head", "lv": 40, "tier": 3, "set": "snakeDoctor", "branch": "venom", "affix": {"str": 14}, "desc": "穿上它，蛇会认你。人就不认了。"},
+  {"name": "蛇医的胶底靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "snakeDoctor", "branch": "venom", "affix": {"str": 14}, "desc": "穿上它，蛇会认你。人就不认了。"},
+  {"name": "蛇医的长手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "snakeDoctor", "branch": "venom", "affix": {"str": 14}, "desc": "穿上它，蛇会认你。人就不认了。"},
+  {"name": "五味的盐镯", "slot": "bracelet", "lv": 40, "tier": 3, "set": "fiveFlavors", "branch": "venom", "affix": {"fai": 10}, "desc": "多萝西说，毒也分酸甜苦辣咸。"},
+  {"name": "五味的苦药坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "fiveFlavors", "branch": "venom", "affix": {"fai": 10}, "desc": "多萝西说，毒也分酸甜苦辣咸。"},
+  {"name": "五味的辣椒戒", "slot": "ring", "lv": 40, "tier": 3, "set": "fiveFlavors", "branch": "venom", "ring": "dotUp", "affix": {"fai": 10}, "desc": "多萝西说，毒也分酸甜苦辣咸。"},
+  {"name": "蝎尾", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "scorpion", "branch": "venom", "affix": {"str": 20, "aspd": 0.05}, "desc": "前四下是客气。"},
+  {"name": "药罐子", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "medicineJar", "branch": "venom", "affix": {"str": 16, "fai": 10}, "desc": "什么都往里扔。扔进去的都没爬出来。"}
 ]

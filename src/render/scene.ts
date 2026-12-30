@@ -2,7 +2,7 @@
 import { isBullet } from '../logic/projectiles';
 import { drawChip } from './pistolGear';
 import { drawBlinkGhost, drawBolt, drawGraze } from './mage';
-import { drawShadeSkills, drawSlip } from './shade'; import { drawRavenGear } from './ravenGear';
+import { drawShadeSkills, drawSlip } from './shade'; import { drawRavenGear } from './ravenGear'; import { drawBogs, drawVenomGear } from './venomGear';
 import { drawImprint, drawLeap } from './imprint'; import { gloom, drawBurialDark, drawBurialHero, drawTwin, drawTwinBand, drawTwinFx, twinRow } from './twinShade'; import { drawNest, drawNestFloor } from './nest'; import { decoyRow, drawDecoy, drawKillMarks, drawKills, drawLinks } from './shadeArts'; import { drawCoat, drawSnap } from './venomFx'; import { drawAcid, drawVenomArts } from './venomArts'; import { drawPinned, drawPrey } from './huntFx'; import { ravenShadow } from './ravenOutfit'; import { lookBranch } from '../logic/branch';
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
@@ -298,7 +298,7 @@ export function render(): void {
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }
   drawDigRise(cam); drawLampPool(cam); game.atime = clock; // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
-  drawBurialDark(); /* 影葬 (BACKLOG 297) */ drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawStillness(cam); /* 终焉时刻 (BACKLOG 265) */ drawNet(cam); drawAcid(cam); /* 酸水 (BACKLOG 295) */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawBurialDark(); /* 影葬 (BACKLOG 297) */ drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawStillness(cam); /* 终焉时刻 (BACKLOG 265) */ drawNet(cam); drawAcid(cam); /* 酸水 (BACKLOG 295) */ if (knife()) drawBogs(cam); /* 毒沼 (301) */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
@@ -327,7 +327,7 @@ export function render(): void {
   drawPastDials(); drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
-  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ if (knife()) { drawLinks(cam); drawKills(cam); drawTwinFx(cam); drawRavenGear(cam); /* 300 */ drawBurialHero(cam); /* over the shadows of the waves: he is to be found */ } /* 294, 297 */ if (knife()) drawNest(cam); /* 298 */ drawSnap(cam); /* 288 */ drawVenomArts(cam); /* 295 */ drawTrapSkills(cam); /* 285 */ drawHunterArts(cam); /* 296 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ if (knife()) { drawLinks(cam); drawKills(cam); drawTwinFx(cam); drawRavenGear(cam); /* 300 */ drawBurialHero(cam); /* over the shadows of the waves: he is to be found */ } /* 294, 297 */ if (knife()) drawNest(cam); /* 298 */ drawSnap(cam); /* 288 */ drawVenomArts(cam); /* 295 */ if (knife()) drawVenomGear(cam); /* 301 */ drawTrapSkills(cam); /* 285 */ drawHunterArts(cam); /* 296 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)

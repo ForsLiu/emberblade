@@ -22,5 +22,7 @@
   "hourglass":    { "skills": ["turnBack"], "cd": 0.7, "within": 6 },
   "seashell":     { "mult": 1.3 },
   "shadowFang":   { "after": 0.12, "gap": 0.3, "hit": { "mult": 0.7, "knock": 6, "stun": 0.2, "stop": 0, "flash": 0.04 } },
-  "darkAlley":    { "skills": ["shadowKill"] }
+  "darkAlley":    { "skills": ["shadowKill"] },
+  "scorpion":     { "every": 5 },
+  "medicineJar":  { "skills": ["detonate"], "reach": 150, "yScale": 0.5, "fly": 0.36, "hit": { "mult": 0.8, "knock": 6, "stun": 0.2, "stop": 0, "flash": 0.04 } }
 }

@@ -15,6 +15,7 @@ import { branchTally } from './stats';
 import { fixedHit } from './ways';
 import { resetVenomArts } from './venomArts';
 import { handOn, nestSpec, resetNest, takeSnap } from './nest';
+import { bogsOff, bogsStrike, layerTime, relapses, resetVenomGear, settleMore, spills } from './venomGear';
 import { inEllipse } from './zones';
 import type { BranchData, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -32,7 +33,7 @@ const core = (): Core | null => branchData()?.core?.venom ?? null;
 const EPS = 1e-6;
 
 /** So many ticks one layer put on now gets. */
-export const coatTicks = (C: Core): number => Math.max(1, Math.floor((faithTime(C.coat.time, heroStats().fai) + EPS) / C.coat.tick));
+export const coatTicks = (C: Core): number => Math.max(1, Math.floor((faithTime(layerTime(C.coat.time), heroStats().fai) + EPS) / C.coat.tick));
 /** What one layer put on `e` now deals each tick, before 五毒 (null: nobody, the skill info). */
 export const coatPer = (C: Core, e: Mon | null): number => heroDotRaw(e, C.coat.mult, COAT);
 /** `n` more layers on `e`, from move `key`: false for whoever is no 毒牙, or another branch's move. */
@@ -89,7 +90,7 @@ export interface Snapped { at: number; beat: number; x: number; y: number; on: H
 let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number; /** 瘟疫之潮's (BACKLOG 298) */ more: number } | null = null;
 /** None from the moment he falls before it went off, without waiting for venomTick to clear it. */
 export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W.hero?.dead ? null : last);
-export function resetVenom(): void { last = null; due = null; resetVenomArts(); resetNest(); }
+export function resetVenom(): void { last = null; due = null; resetVenomArts(); resetNest(); resetVenomGear(); }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
 export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {
@@ -105,11 +106,14 @@ export function snapStep(e: Hero, d: MoveSpec, t: number): void {
 /** Each step (game time): half a beat after the fingers, whatever he does by then, each of them takes the rest of it at once and so much for each sort; from `heavyAt` of them on it is a 重击. */
 export function venomTick(e: Hero, dt: number): void {
   if (!due || !last || (due.left -= dt) > EPS) return; const { K, key, cast, more } = due, L = last; due = null; if (e.dead) { last = null; return; } L.done = game.atime;
+  const bogs = bogsOff(), met = new Set<Mon>(); // 蛇医 5 件 (BACKLOG 301): every bog goes with it; on whom it settles, in the same blow
   for (const { m } of L.on) {
     if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length, own = ownSorts(m); if (!n) continue;
-    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more * more }, e.x, key, cast))) continue;
-    L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
+    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more + (bogs?.under(m) ?? 0), knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * settleMore(K.more) /* (瘟疫之潮's `more` is not for this: a number of six digits, BACKLOG 301) */ }, e.x, key, cast))) continue;
+    met.add(m); L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
+    spills(m, own, cast); if (n >= SORTS.length) relapses(m, key); // 药罐子, 五味 3 件 (BACKLOG 301)
   }
+  bogsStrike(bogs, met, key, cast);
   if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); if (more > 1) { shake(9); sfx('tideWave', { step: 2 }); } /* the tide's own (BACKLOG 298) */ SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
 }
 
