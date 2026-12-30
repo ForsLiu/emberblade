@@ -10,7 +10,7 @@ import { boxHit, hitTarget, meleeHits } from './combat';
 import { boonLand } from './boonHits';
 import { mergedFrom } from './numMerge';
 import { strikable } from './props';
-import { strikeSpots } from './choice';
+import { choiceLit, spotOf, strikeSpots } from './choice';
 import { ENDINGS } from './endings';
 import { roomX } from './physics';
 import { bigOf } from './pace';
@@ -74,10 +74,10 @@ export function knifeTick(dt: number): void {
   const r = S.ring; if (r.left > 0 && (r.t -= dt) <= 0) { sfx('pull', { step: r.n++ }); r.left--; r.t = RING; }
 }
 
-/** Somebody he can strike is in his face, the way he is about to turn. */
+/** Somebody he can strike is in his face, the way he is about to turn; or the hollow of 你的影子 kneeling, once it can be struck (BACKLOG 304: else no 拧刀 ever comes there). */
 function close(h: Hero, A: GameData['moves']['assassin']): boolean {
   const at = { x: h.x, y: h.y, z: h.z, face: strikeWay(h) || h.face };
-  return W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, A.near, m));
+  return W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, A.near, m)) || (choiceLit() && boxHit(at, A.near, spotOf(game.choice!, 'hollow')));
 }
 type Atk = 'atk1' | 'atk2' | 'atk3';
 const FAR = { atk1: 'far1', atk2: 'far2', atk3: 'far3' } as const, BOW = { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' } as const;

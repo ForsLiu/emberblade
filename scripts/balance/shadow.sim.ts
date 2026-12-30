@@ -64,7 +64,7 @@ it('shadow: 你的影子 with 0, 3, 6 and 12 lamps (SPEC M6 11.)', () => {
   const out = [`\n你的影子那一间（${HP === 1 ? '' : `影子的生命 ×${brs.map((b) => hpOf(b)).join('、')}，`}Lv41 同档稀有，“真人反应”的走位机器人，不保血，陨落就再来；每格 ${seeds.length} 趟）`, '| 派 | 影子学来的三招 | 灯 | 用时(秒，含陨落) | 打赢那次(秒) | 挨打 ÷ 最大生命 | 陨落 | 夜潮起手 / 吸气打断 / 举灯 / 打中 | 打断 |', '|---|---|---|---|---|---|---|---|---|'];
   for (const c of cs) { const f = (g: (t: ShadowTrip) => number, n = 1): string => mean(c.t.map(g).filter(Number.isFinite)).toFixed(n); out.push(`| ${DEFAULT_DATA.branches[c.b].name} | ${SET_NAME[c.k]}（${SETS[c.b][c.k].map((s) => DEFAULT_DATA.skills[s].name).join('、')}） | ${c.lamps} | ${f((t) => t.time, 0)} | ${f((t) => t.clear, 0)} | ${f((t) => t.hurt, 2)} | ${f((t) => t.falls, 2)} | ${f((t) => t.tides)} / ${f((t) => t.broke)} / ${f((t) => t.lamps)} / ${f((t) => t.tideHits)} | ${f((t) => t.breaks)} |`); }
   out.push('\n| 招式 | 起手 | 第一下打中 | 慢半拍打中 | 被打断 |', '|---|---|---|---|---|');
-  for (const [k, m] of Object.entries(moves).sort((x, y) => y[1].hits / y[1].starts - x[1].hits / x[1].starts)) out.push(`| ${DEFAULT_DATA.skills[k]?.name ?? { sweep: '大横斩', whip: '烟鞭', tide: '夜潮' }[k] ?? k} | ${m.starts} | ${m.hits}（${((m.hits / m.starts) * 100).toFixed(0)}%） | ${m.echoHits} | ${m.broke} |`);
+  for (const [k, m] of Object.entries(moves).sort((x, y) => y[1].hits / y[1].starts - x[1].hits / x[1].starts)) out.push(`| ${DEFAULT_DATA.skills[k]?.name ?? { mow: '大横斩', whip: '烟鞭', tide: '夜潮' }[k] ?? k} | ${m.starts} | ${m.hits}（${((m.hits / m.starts) * 100).toFixed(0)}%） | ${m.echoHits} | ${m.broke} |`);
   console.log(out.join('\n'));
   const bad = shadowChecks(cs, moves);
   // the real one, 12 lamps: no branch may knock it over at once (BACKLOG 228)

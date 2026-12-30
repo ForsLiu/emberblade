@@ -52,7 +52,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await freezeWhen(page, "e.state === 'idle' || e.state === 'walk'"); await shot(page, `${tag}_164_idle`);
 
     // 大横斩: the wind-up (on a frame the hollow flashes), the cut
-    await begin(page, 'sweep'); await freezeWhen(page, "e.state === 'wind' && e.st > 0.6 && Math.floor(window.__game.game.atime * 12) % 2 === 0"); await shot(page, `${tag}_164_sweep_wind`);
+    await begin(page, 'mow'); await freezeWhen(page, "e.state === 'wind' && e.st > 0.6 && Math.floor(window.__game.game.atime * 12) % 2 === 0"); await shot(page, `${tag}_164_sweep_wind`);
     await page.evaluate(() => { window.__game.game.frozen = false; });
     await freezeWhen(page, "e.state === 'act' && e.st > 0.08"); await shot(page, `${tag}_164_sweep`);
     // 烟鞭

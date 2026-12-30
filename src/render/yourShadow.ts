@@ -17,6 +17,8 @@ import { hollowNow } from './choice';
 import { ink } from './shadowInk';
 import { rifleFor } from './shadowGuns';
 import { staffFor } from './shadowStaffs';
+import { knifeFor } from './shadowKnives';
+import { sunk } from '../logic/boss';
 import { perClass } from '../logic/heroClass';
 import { limb } from './figure';
 
@@ -43,7 +45,7 @@ function pose(e: Mon): Pose {
   else if (s === 'dead') { p.crouch = Math.min(6, 2 + e.st * 8); p.lean = 4; p.arm = 0.6; p.legA = 4; p.legB = -3; }
   // a lamp's light in its eyes (BACKLOG 166): bent double, the sword let down behind, the other arm before its eyes (drawn over the face)
   else if (bowed(e)) { const q = clamp(e.st / 0.2, 0, 1); p.lean = 11 * q; p.crouch = 9 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 + 1.85 * q; p.legA = 4; p.legB = -5; }
-  else if (e.mv === 'sweep') {
+  else if (e.mv === 'mow') {
     if (s === 'wind') { p.arm = 0.68 + (3.35 - 0.68) * ease(clamp(k * 1.6, 0, 1)); p.lean = -4 * k; p.crouch = 2 * k; p.legA = 3; p.legB = -4; }
     else if (s === 'act') { p.arm = 0.3; p.lean = 0; p.crouch = 2; p.legA = 6; p.legB = -5; }
     else { p.arm = 0.3 + clamp(held(e.st) / 0.6, 0, 1) * 0.35; p.crouch = 2; p.legA = 4; p.legB = -3; }
@@ -130,15 +132,15 @@ function star(x: number, y: number, r: number, c: string): void {
   g.closePath(); g.fill();
 }
 
-/** What it holds (`mv`: the move under way) as its hero's class: the great sword (0), a 枪手's long gun, a 魔法师's long staff. */
-const LONG: Record<string, (mv: string, e: Mon) => number> = { swordsman: () => 0, gunner: (mv) => (mv ? rifleFor(mv) : 1), mage: (mv, e) => (hollowNow(e) ? 7 : staffFor(mv)) /* kneeling, the crystal is dull (BACKLOG 272) */, assassin: () => 0 }; // (looked up when drawn: it is in a kit, scripts/build/kits.mjs)
+/** What it holds (`mv`: the move under way) as its hero's class: the great sword (0), a 枪手's long gun, a 魔法师's long staff, a 刺客's 匕首, chain or bow. */
+const LONG: Record<string, (mv: string, e: Mon) => number> = { swordsman: () => 0, gunner: (mv) => (mv ? rifleFor(mv) : 1), mage: (mv, e) => (hollowNow(e) ? 7 : staffFor(mv)) /* kneeling, the crystal is dull (BACKLOG 272) */, assassin: (mv, e) => knifeFor(mv, e) }; // (looked up when drawn: it is in a kit, scripts/build/kits.mjs)
 /** Drawn round its feet at (0, 0), facing right (drawCardBoss moves and mirrors it). */
 export function drawYourShadow(e: Mon): void {
   const h = W.hero; if (!h) return;
-  const outer = tintColor(), B = bossOf(e), p = pose(e), s = e.state, by = Math.round(p.bob + p.crouch), neck = (28 - by) * BIG, sweep = B.attacks.sweep, whip = B.attacks.whip;
+  const outer = tintColor(), B = bossOf(e), p = pose(e), s = e.state, by = Math.round(p.bob + p.crouch), neck = (28 - by) * BIG, mow = B.attacks.mow, whip = B.attacks.whip;
   const out = e.mv === 'whip' && s === 'act', after = e.mv === 'whip' && s === 'recover' ? 1 - e.st / 0.3 : 0;
   if (out || after > 0) lash(whip.box!, out ? clamp(e.st / (whip.hitAt ?? 0.05), 0.2, 1) : 1, out ? 1 : after);
-  else scarf(neck, e.mv === 'whip' && s === 'wind' ? clamp(e.st / 0.5, 0, 1) : 0);
+  else if (sunk(e) < 0.3) scarf(neck, e.mv === 'whip' && s === 'wind' ? clamp(e.st / 0.5, 0, 1) : 0);
   g.save(); g.scale(BIG, BIG);
   if (!outer) setShades(ink);
   drawHero({ ...h, face: 1, state: 'idle', move: null, mkey: null }, 0, 0, (hx, hy, cx) => {
@@ -160,5 +162,5 @@ export function drawYourShadow(e: Mon): void {
   setShades(null);
   g.restore();
   if (!outer || (e.mv === 'wheel' && s !== 'recover')) copySwing(e); // 轮斩's four weapons are inside the status outline too; fading after the blow they are not (a see-through silhouette fills with the outline's colour)
-  if (!outer && e.mv === 'sweep' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(sweep.box![1], s === 'act' ? clamp(e.st / (sweep.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
+  if (!outer && e.mv === 'mow' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(mow.box![1], s === 'act' ? clamp(e.st / (mow.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
 }

@@ -15,7 +15,7 @@ import { BODY, DEEP, left, LIT } from './shadowGuns';
 import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
 
 /** Which way round it holds the staff (HeroLook `rifle`; 1 to 4 and -1 are guns): 5 the crystal ahead, 6 the butt ahead (大横斩, 气浪), 7 idle at its side while the hand works: the crystal gone dull (BACKLOG 272). */
-export const staffFor = (mv: string): number => (mv === 'sweep' || mv === 'gust' ? 6 : HANDS.has(mv) ? 7 : 5);
+export const staffFor = (mv: string): number => (mv === 'mow' || mv === 'gust' ? 6 : HANDS.has(mv) ? 7 : 5);
 /** The long staff (sprite units along the arm, about 37 long: 110 px): wood of ink, a crystal split down the middle, cold cyan; `kind`: staffFor. */
 export function inkStaff(kind: number): void {
   const wood = '#b9aec6', light = '#ffffff', dark = '#2a2834', was = shadesNow(), dull = kind === 7, edge = (x: number, y: number, w: number, h: number, q = CYAN): void => { const c = dull ? (q === CYAN ? SMOKE : LIT) : q; if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
@@ -54,7 +54,7 @@ function ridge(x: number, y: number, w: number, h: number, s: number): void {
 }
 
 /** Its free hand held out ahead, at its feet facing right, open or shut; `low`: the arm from the side, under the hollow in its chest, which has to be seen to light up (BACKLOG 272). */
-function palm(x1: number, y1: number, open: boolean, low = false): void {
+export function palm(x1: number, y1: number, open: boolean, low = false): void {
   const x0 = low ? 21 : 10, y0 = low ? -46 : -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
   line(13, CYAN); line(10, BODY); const a = Math.atan2(y1 - my, x1 - mx);
   for (const [w, c] of [[6, CYAN], [3.5, BODY]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = -2; i <= 2; i++) { const q = a + i * (open ? 0.42 : 0.18), r = open ? 17 : 11; g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(q) * r, y1 + Math.sin(q) * r); } g.stroke(); }

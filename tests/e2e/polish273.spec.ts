@@ -24,7 +24,7 @@ test('你的影子: 火焰喷射器 from the first moment to the last, the hand 
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play'); await page.evaluate(() => { const G = window.__game; G.seed(273); G.game.god = true; G.room(2); });
   await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return !!b && b.bid === 'shadow' && b.state !== 'spawn'; }), { timeout: 10_000 }).toBe(true);
   const play = (mv: string, state: string, st: number, dx = 76): Promise<void> => page.evaluate(async ([m, s, t, d]) => {
-    const G = window.__game, h = G.hero, e = G.game.boss, B = G.D.bosses.shadow; G.game.frozen = true; G.game.talk = []; G.projs.length = 0; G.nums.length = 0; for (const k of ['sweep', 'whip']) B.attacks[k].reach = 0;
+    const G = window.__game, h = G.hero, e = G.game.boss, B = G.D.bosses.shadow; G.game.frozen = true; G.game.talk = []; G.projs.length = 0; G.nums.length = 0; for (const k of ['mow', 'whip']) B.attacks[k].reach = 0;
     Object.assign(h, { x: 560 - (d as number), y: 222, z: 0, vx: 0, vy: 0, face: 1, state: 'idle', move: null, mkey: null, inv: 0, hp: h.maxHp }); Object.assign(e, { x: 560, y: 222, z: 0, kb: 0, vx: 0, vy: 0, face: -1, state: 'idle', st: 0, cd: 0, phase: 1, copies: [m], echo: undefined, dive: undefined });
     for (let i = 0; i < 400 && !(e.mv === m && e.state === s && e.st > (t as number)); i++) { G.game.stepN = 1; while (G.game.stepN > 0) await new Promise((r) => requestAnimationFrame(r)); }
   }, [mv, state, st, dx] as const);

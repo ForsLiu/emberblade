@@ -4,7 +4,7 @@ import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, pr
 import { lakeByHand } from './lakeHand';
 import { choice, handOf, type End } from './shadowHand';
 
-// The road from the 镜湖 to an ending of one 枪手 or 魔法师 branch (gunner225.spec.ts, mage270.spec.ts): from just after 审判庭地牢 (tests/fixtures/ch3start.json
+// The road from the 镜湖 to an ending of one 枪手, 魔法师 or 刺客 branch (gunner225.spec.ts, mage270.spec.ts, knife304.spec.ts): from just after 审判庭地牢 (tests/fixtures/ch3start.json
 // moved back: eight cleared, asleep, Lv 40): the 镜湖 by its real button, 格挡 and the 觉醒技 learned and used by real keys; 星阶 and 观星台 by the auto-fighter,
 // where the class's own line about the invitation is said; the master's word; 天洞, its three the skills used most; an ending struck by hand, its third page
 // the branch's; the credits; then 捞星 and 探底 a floor each from that save. No console error, nothing of the 剑士's.
@@ -15,7 +15,7 @@ const ENDINGS = JSON.parse(fs.readFileSync('data/endings.json', 'utf8')) as Reco
 const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
 const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
 
-export interface Road { tag: string; vp: { width: number; height: number }; tap: boolean; cls: 'gunner' | 'mage'; branch: string; /** casts so far, the most used first */ uses: Record<string, number>; awake: string; end: End; /** the invitation's line */ cut: string; /** screenshot prefix */ shot: string; lake: string }
+export interface Road { tag: string; vp: { width: number; height: number }; tap: boolean; cls: 'gunner' | 'mage' | 'assassin'; branch: string; /** casts so far, the most used first */ uses: Record<string, number>; awake: string; end: End; /** the invitation's line */ cut: string; /** screenshot prefix */ shot: string; lake: string }
 export const endTitle = (end: End): string => ENDINGS[end].title;
 export async function lakeToEnd(browser: Browser, o: Road): Promise<void> {
   const { tag, vp, tap, cls, branch, uses, awake, end } = o;

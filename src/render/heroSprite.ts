@@ -27,6 +27,7 @@ import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
 import { inkRifle } from './shadowGuns';
 import { inkStaff } from './shadowStaffs';
+import { inkKnife } from './shadowKnives';
 import { duoHands, drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
 import { breastplate, CANNON_DRESS, heatPlate, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
@@ -77,7 +78,7 @@ let bowPull = 0, bowTied = false, /** 终猎's (BACKLOG 299) */ bowBig = 0;
 const tooth = (far = false): void => { const b = lookBranch(); if (b === 'hunter') { if (bowBig) { greatBow(bowBig, bowPull); return; } longBow(bowPull, bowTied, epicEnds(), epicBow()); return; } const own = epicKnife(); if (own) { own(far); if (b === 'venom') { const at = dropAt(); if (at) { px(at[0], at[1], 2, 2, TOXIN); px(at[0] + 1, at[1] + 2, 1, 1, TOXIN); } } } else if (b === 'venom') fangBlade(); else dagger(); };
 const offTooth = (): void => tooth(true);
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
-  if (rifle) { if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
+  if (rifle) { if (rifle >= 10) inkKnife(rifle); else if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
   const arms = perClass(ARMS); if (arms === 'knives') { g.save(); g.translate(9, 0); tooth(); g.restore(); return; } if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
@@ -109,7 +110,7 @@ function oneAura(aura: CircleKind): void {
 /** How a likeness is drawn from this sprite (你的影子, BACKLOG 164; the endings' pictures): its own pose, one weapon in hand for 剑圣, no soul fires or chain. */
 export interface HeroLook {
   pose: Pose; hand: WeaponId;
-  /** 你的影子 of a 枪手 (BACKLOG 225): its long gun in hand; -1 held by the barrel; 2 to 4 the 重炮手's big ones (shadowGuns.ts inkRifle); 5 and 6 a 魔法师's long staff (BACKLOG 270, shadowStaffs.ts inkStaff). */ rifle?: number;
+  /** 你的影子 of a 枪手 (BACKLOG 225): its long gun in hand; -1 held by the barrel; 2 to 4 the 重炮手's big ones (shadowGuns.ts inkRifle); 5 and 6 a 魔法师's long staff (BACKLOG 270, shadowStaffs.ts inkStaff); from 10 on a 刺客's 匕首, chain and bow (BACKLOG 304, shadowKnives.ts inkKnife). */ rifle?: number;
   /** With the scarf after all (the hero in an ending's picture, BACKLOG 166b); 你的影子's is smoke, drawn apart. */ scarf?: true;
   /** The mark gone out: a plain scar (《斩影》). */ scar?: boolean;
   /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;

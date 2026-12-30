@@ -20,8 +20,8 @@ export function dress(b: BranchId, o: Outfit, from: 'ch2end' | 'ch3start' = 'ch2
   W.D = clone(DEFAULT_DATA);
   for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
   Object.assign(save, newSave(CLS), clone(FIXTURE[from]), { cls: CLS });
-  // the save's weapon is a 剑士's: a 魔法师 has the 法杖 of the same level and tier (BACKLOG 270; the 枪手's saved tables were made with the sword, so theirs stays, BACKLOG 274)
-  if (CLS === 'mage') { const w = save.bag[save.worn.weapon], q = EQ[w.id]; w.id = EQ.findIndex((x) => x.slot === 'weapon' && x.cls === CLS && x.lv === q.lv && x.tier === q.tier); if (w.id < 0) throw new Error(`no 法杖 like ${q.name}`); }
+  // the save's weapon is a 剑士's: a 魔法师 has the 法杖 of the same level and tier (BACKLOG 270), a 刺客 the 匕首 (304; the 枪手's saved tables were made with the sword, so theirs stays, BACKLOG 274)
+  if (CLS === 'mage' || CLS === 'assassin') { const w = save.bag[save.worn.weapon], q = EQ[w.id]; w.id = EQ.findIndex((x) => x.slot === 'weapon' && x.cls === CLS && x.lv === q.lv && x.tier === q.tier); if (w.id < 0) throw new Error(`no weapon like ${q.name}`); }
   fixSave(); setBranch(b);
   Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
   if (o === 'rare') return '同档稀有';

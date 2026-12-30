@@ -56,7 +56,7 @@ describe('the timetable', () => {
     for (let i = 1; i < at.length; i++) { expect(at[i] - at[i - 1]).toBeGreaterThan(TIDE.every[0] - 0.05); expect(at[i] - at[i - 1]).toBeLessThan(TIDE.every[1] + 1); } // (a moment more: the hit-stop)
   });
   it('waits for the move before it and for the 慢半拍 to be over', () => {
-    const b = duel(); go(b, 'wind'); b.mv = 'sweep'; b.tide!.t = 0; run(5, () => b.mv === 'tide' || (expect(['wind', 'act', 'recover', 'idle']).toContain(b.state), false)); expect(b.mv).toBe('tide');
+    const b = duel(); go(b, 'wind'); b.mv = 'mow'; b.tide!.t = 0; run(5, () => b.mv === 'tide' || (expect(['wind', 'act', 'recover', 'idle']).toContain(b.state), false)); expect(b.mv).toBe('tide');
     const c = duel(); c.tide!.t = 0; c.echo = { t: -1, k: 'rise', on: false, shot: { dead: false }, g: { ...c, ghost: true, state: 'wind', mv: 'rise' }, A: S.copies!.rise, lane: null } as unknown as Mon['echo'];
     c.echo!.t = 0; c.echo!.shot = { dead: false } as never; run(1); expect(c.state).not.toBe('wind'); c.echo = undefined; run(0.1); expect(c.mv).toBe('tide');
   });
@@ -160,7 +160,7 @@ describe('举灯的人', () => {
     }
     expect([12, 6, 3].map((n) => +openFor(duel(), n).toFixed(2))).toEqual([2.7, 2.1, 1.8]);
     // another move interrupted: none
-    const b = duel(); go(b, 'wind'); b.mv = 'sweep'; run(0.3); strike(b, heavy()); expect([b.state, lampsLeft(b)]).toEqual(['interrupted', 1]);
+    const b = duel(); go(b, 'wind'); b.mv = 'mow'; run(0.3); strike(b, heavy()); expect([b.state, lampsLeft(b)]).toEqual(['interrupted', 1]);
     const t = run(5, () => b.state !== 'interrupted'); expect(t).toBeLessThan(S.brkStun + 0.3);
   });
 
