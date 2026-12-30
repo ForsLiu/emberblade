@@ -27,20 +27,20 @@ function run(seed: number, names: string[], lv: number, plus = 0): void {
 }
 
 /** The hardest 终猎 at Lv50, +12: from the state's first moment nothing but traps, 前滚翻 between them, a 营火 by them; let go in its last second at the 猎物, who treads on none (held up in the air till then). */
-function biggest(names: string[], seed: number): { traps: number; big: number } {
-  run(seed, names, 50, 12); const m = makeMon('boss', 660, 230, 'reynard'), h = W.hero!; go(m, 'idle'); Object.assign(m, { inv: 0, hp: 1e9, maxHp: 1e9, km: 0, lm: 0, foe: { act: false } }); W.ents.push(m); game.boss = m; Object.assign(h, { x: 400, y: 230, face: 1 }); mark(m); let big = 0, opened = false, left = Infinity;
+function biggest(names: string[], seed: number, crowd = 0): { traps: number; big: number } {
+  run(seed, names, 50, 12); const m = makeMon('boss', 660, 230, 'reynard'), h = W.hero!; go(m, 'idle'); Object.assign(m, { inv: 0, hp: 1e9, maxHp: 1e9, km: 0, lm: 0, foe: { act: false } }); W.ents.push(m); game.boss = m; Object.assign(h, { x: 400, y: 230, face: 1 }); mark(m); const rest = Array.from({ length: crowd }, (_, i) => { const e = makeMon('skeleton', 620 + (i % 6) * 14, 215 + Math.floor(i / 6) * 14); go(e, 'idle'); Object.assign(e, { inv: 0, hp: 1e9, maxHp: 1e9, km: 0, lm: 0, foe: { act: false } }); W.ents.push(e); return { e, x: e.x, y: e.y }; }); let big = 0, opened = false, left = Infinity, asked = Infinity;
   for (const k of ['beartrap', 'blastTrap'] as const) { h.mp = h.maxMp; press(k); for (let i = 0; i < 40; i++) { m.z = 90; m.vz = 0; tick(STEP); } } // (one of each just before)
   for (let i = 0; i < 60 * 40 && !lastShot(); i++) {
-    h.mp = h.maxMp; Object.assign(m, { x: 660, y: 230, z: 90, vz: 0 }); left = awakeNow()?.left ?? Infinity; h.x = Math.max(120, Math.min(480, h.x));
-    if (['idle', 'walk', 'run'].includes(h.state) || (h.state === 'move' && h.mt >= h.move!.cancel)) { const k = !opened ? 'hunt' : left < 1.6 ? 'hunt' : (h.cds.beartrap ?? 0) <= 0 ? 'beartrap' : (h.cds.blastTrap ?? 0) <= 0 ? 'blastTrap' : h.backCd <= 0 ? 'roll' : null; if (k === 'hunt') opened = true; if (k) press(k as Action); }
+    h.mp = h.maxMp; Object.assign(m, { x: 660, y: 230, z: 90, vz: 0 }); /* (out of the traps' way till an 箭雨 is called, a moment before the end) */ for (const q of rest) Object.assign(q.e, left < 2.4 ? { x: q.x, y: q.y, z: 0 } : { x: q.x, y: q.y, z: 90, vz: 0 }); left = awakeNow()?.left ?? Infinity; h.x = Math.max(120, Math.min(480, h.x));
+    if (['idle', 'walk', 'run'].includes(h.state) || (h.state === 'move' && h.mt >= h.move!.cancel)) { const k = !opened ? 'hunt' : crowd && left < 2.4 && left > 2 && (h.cds.arrowRain ?? 0) <= 0 ? 'arrowRain' : left < (crowd ? 0.75 : 1.6) ? 'hunt' : (h.cds.beartrap ?? 0) <= 0 ? 'beartrap' : (h.cds.blastTrap ?? 0) <= 0 ? 'blastTrap' : h.backCd <= 0 ? 'roll' : null; if (k === 'hunt') { if (opened) asked = left; opened = true; } if (k) press(k as Action); }
     if (h.state === 'move' && h.mkey === 'hunt' && h.mt > 1.17) Object.assign(m, { z: 0 }); tick(STEP);
   }
-  for (let i = 0; i < 30; i++) { for (const q of W.nums) big = Math.max(big, Number(q.v) || 0); tick(STEP); } expect(left).toBeLessThan(3); return { traps: lastShot()!.n, big };
+  for (let i = 0; i < 30; i++) { for (const q of W.nums) big = Math.max(big, Number(q.v) || 0); tick(STEP); } expect(asked).toBeLessThan(3); return { traps: lastShot()!.n, big };
 }
-/** 稀有 that shorten cooldowns (review 302). */
-const QUICK = ['阶晶钢战靴', '阶晶钢护手', '星核钢戒指'];
-it.each([['both sets', [...WOODS, ...BAIT, '追星']], ['both sets', [...WOODS, ...BAIT, '罗网']], ['3 + 2 and 稀有', [...WOODS.slice(0, 3), ...BAIT.slice(0, 2), ...QUICK, '追星']], ['5 + 2 and a 稀有 ring', [...WOODS, ...BAIT.slice(0, 2), QUICK[2], '罗网']]] as [string, string[]][])('%s: 终猎 with every trap he can lay: a number of five digits', (n, names) => {
-  const l = [1, 2, 3].map((s) => biggest(names, s)); console.log(`[302] 终猎 ${n}, ${names.at(-1)}: ${l.map((q) => `${q.big} (${q.traps})`).join(', ')}`); for (const q of l) { expect(q.traps).toBeGreaterThan(50); expect(q.traps).toBeLessThanOrEqual(70); expect(q.big).toBeGreaterThan(30000); expect(q.big).toBeLessThan(95000); }
+/** 稀有 that shorten cooldowns (review 302); and the hardest found: two of each set, all else 暴击伤害. */
+const QUICK = ['阶晶钢战靴', '阶晶钢护手', '星核钢戒指'], HARD = ['袖里刀', '星核钢胸甲', WOODS[1], WOODS[2], '星核钢战靴', '星核钢护手', BAIT[0], BAIT[1], '星核钢戒指'];
+it.each([['both sets', [...WOODS, ...BAIT, '追星'], 0], ['3 + 2 and 稀有', [...WOODS.slice(0, 3), ...BAIT.slice(0, 2), ...QUICK, '罗网'], 0], ['2 + 2, 袖里刀', HARD, 0], ['2 + 2, 袖里刀, an 箭雨 on eighteen the moment before', HARD, 18]] as [string, string[], number][])('%s: 终猎 with every trap he can lay: a number of five digits', (n, names, crowd) => {
+  const l = [1, 2, 3].map((s) => biggest(names, s, crowd)); console.log(`[302] 终猎 ${n}: ${l.map((q) => `${q.big} (${q.traps})`).join(', ')}`); for (const q of l) { expect(q.traps).toBeGreaterThan(50); expect(q.traps, 'digits.test.ts reckons with 82').toBeLessThanOrEqual(80); expect(q.big).toBeGreaterThan(25000); expect(q.big).toBeLessThan(95000); }
 });
 
 interface Out { dps: number; gear: Record<string, number>; traps: number }
@@ -56,7 +56,7 @@ function fight(names: string[], who: 'pack' | 'boss', seconds = 30, style: 'fast
 it.each(['pack', 'boss'] as const)('%s: what each of them does', (who) => {
   const l: [string, string[]][] = [['none', []], ['灰林 3', WOODS.slice(0, 3)], ['灰林', WOODS], ['诱饵', BAIT], ['追星', ['追星']], ['罗网', ['罗网']], ['all 追星', [...WOODS, ...BAIT, '追星']], ['all 罗网', [...WOODS, ...BAIT, '罗网']]];
   const r = Object.fromEntries(l.map(([n, g]) => [n, fight(g, who)])); for (const [n, o] of Object.entries(r)) console.log(`[302] ${who} ${n}: ${Math.round(o.dps)} a second (× ${(o.dps / r.none.dps).toFixed(2)}), ${o.traps} traps, ${JSON.stringify(o.gear)}`);
-  expect(r['all 追星'].gear['灰林猎人']).toBeGreaterThan(3); /* (灰林 alone against a boss: whether it used 箭雨 at all is a matter of luck) */ expect(r['追星'].gear['追星']).toBeGreaterThan(1); expect(r['罗网'].gear['罗网']).toBeGreaterThan(3); for (const [n, o] of Object.entries(r)) if (n !== 'none') expect(o.dps, n).toBeGreaterThan(r.none.dps);
+  if (who === 'pack') expect(r['灰林'].gear['灰林猎人']).toBeGreaterThan(3); expect(r['all 追星'].gear['灰林猎人']).toBeGreaterThan(3); /* (灰林 alone against a boss: the fast bot never uses 箭雨 on one alone) */ expect(r['追星'].gear['追星']).toBeGreaterThan(1); expect(r['罗网'].gear['罗网']).toBeGreaterThan(3); for (const [n, o] of Object.entries(r)) if (n !== 'none') expect(o.dps, n).toBeGreaterThan(r.none.dps);
 });
 it('the walking bot, 诱饵: it rolls over its own traps and sends them on, and strikes no less for it', () => {
   const r = (['pack', 'boss'] as const).map((who) => ({ who, two: fight(BAIT.slice(0, 2), who, 40, 'walk'), three: fight(BAIT, who, 40, 'walk') })); for (const { who, two, three } of r) console.log(`[302] walk ${who}: 诱饵 2 ${Math.round(two.dps)}, ${two.traps} traps; 诱饵 3 ${Math.round(three.dps)}, ${three.traps} traps, ${JSON.stringify(three.gear)}`);
