@@ -80,7 +80,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const WB = D.well.boons as unknown as Record<string, Record<string, number>>;
     expect(mults(D.well.boons)).toContain(WB.riposte.mult); expect(mults(D.well.boons)).toContain(WB.beads.mult);
     const edge = Math.max(...drawFull) * WB.edgeHold.mult, call = Math.max(...Object.values(weapons).map((w) => ((w as { slash?: { mult?: number } }).slash?.mult ?? D.skills.slash.wave!.mult ?? 0))) * WB.swordCall.mult;
-    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, ...mults(D.well.boons).filter((m) => m > 1), edge, call);
+    const top = Math.max(...mults(Object.fromEntries(Object.entries(D.skills).filter(([, s]) => s.cls !== 'assassin'))) /* the 刺客's with what a 刺客 wears: below (终猎, BACKLOG 299) */, ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, ...mults(D.well.boons).filter((m) => m > 1), edge, call);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
@@ -173,12 +173,12 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const own = Object.values(D.skills).filter((s) => s.cls === 'assassin'), top = Math.max(...mults(own), ...mults(A), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.assassin ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
     // 拔刀, one number (logic/numMerge.ts): the quiver, what 箭雨 and 甩刀 leave. 引爆: each layer all its time to go
     const stuck = Math.max(A.belt.n, A.quiver.n) + D.skills.arrowRain.rainOf!.n + D.skills.knifeFan.hits![0].stick!, pull = stuck * A.pull.mult, C = D.branches.venom.core!.venom!, more = D.skills.detonate.snap!.more; expect(stuck).toBeGreaterThanOrEqual(22);
-    let worst = 0, all = 0, snap = 0; for (const knife of knives) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) for (const branch of ['raven', 'venom', 'hunter', null] as const) {
+    let worst = 0, all = 0, snap = 0, last = 0; const L = D.skills.hunt.unleash!.last!; for (const knife of knives) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) for (const branch of ['raven', 'venom', 'hunter', null] as const) {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
       const s = heroStats({ lv: LV, cls: 'assassin', branch, gear: g }), up = branch === 'raven' ? D.branches.raven.core!.back!.up : branch === 'hunter' ? 0.3 : (D.status.poison.vuln ?? 0) * faithPower(s.fai), hit = (mult: number, crit: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit, up, def: 0, lv: LV }), crit = s.critDmg + (branch === 'raven' ? s.crit : 0);
-      worst = Math.max(worst, hit(top, crit)); all = Math.max(all, hit(pull, crit)); if (branch === 'venom') snap = Math.max(snap, hit(50 * C.coat.mult * (C.coat.time / C.coat.tick) * faithPower(s.fai) * C.five.full * (1 + C.five.up * 5) * more, 1));
+      worst = Math.max(worst, hit(top, crit)); if (branch === 'hunter') last = Math.max(last, hit(L.hit.mult! + 56 * L.per /* 终猎 with all the traps he can lay in one state: 51 in an empty room (review 299) */, crit)); all = Math.max(all, hit(pull, crit)); if (branch === 'venom') snap = Math.max(snap, hit(50 * C.coat.mult * (C.coat.time / C.coat.tick) * faithPower(s.fai) * C.five.full * (1 + C.five.up * 5) * more, 1));
     }
-    console.log(`biggest 刺客 hit: ${worst}, 拔刀: ${all}, 引爆: ${snap}`); for (const v of [worst, all, snap]) { expect(v).toBeGreaterThan(5000); expect(v).toBeLessThan(CAP); }
+    console.log(`biggest 刺客 hit: ${worst}, 拔刀: ${all}, 引爆: ${snap}, 终猎: ${last}`); for (const v of [worst, all, snap, last]) { expect(v).toBeGreaterThan(5000); expect(v).toBeLessThan(CAP); }
   });
 
   it('the hardest boss hit on a hero with no defense is under 100000 too', () => {

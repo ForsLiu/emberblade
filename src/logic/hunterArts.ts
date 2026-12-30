@@ -6,6 +6,7 @@ import { rnd } from './util';
 import { addNum, dust } from './fx';
 import { afflict } from './afflict';
 import { DOOR_STOP, inert } from './consts';
+import { chaseAll } from './chase';
 import { isPrey } from './hunt';
 import { pinDeep } from './knives';
 import { bigOf } from './pace';
@@ -49,4 +50,4 @@ export function fireTick(h: Hero, dt: number): void {
 /** A blow that drives the rest in has landed on `m` (combat.hitTarget). */
 export function deepOn(m: Mon): void { if (isPrey(m)) S.deep = m; }
 /** What it struck is all counted: into the 猎物 among them goes whatever sticks in it. */
-export function deepOut(e: Hero): void { const m = S.deep; S.deep = null; if (m) pinDeep(e, m, e.cast); }
+export function deepOut(e: Hero): void { const m = S.deep; S.deep = null; if (m) { pinDeep(e, m, e.cast); chaseAll(m); /* 围猎 (BACKLOG 299) */ } }

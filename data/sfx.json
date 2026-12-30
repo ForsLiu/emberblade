@@ -585,6 +585,18 @@
     "snapReady": { "gap": 0.2, "parts": [
       {"tone": [784, 784, 0.06, 0.1], "wave": "triangle", "at": 0}, {"tone": [1175, 1175, 0.14, 0.1], "wave": "triangle", "at": 0.07}
     ] },
+    "huntCall": { "gap": 0.3, "parts": [
+      {"tone": [1500, 2300, 0.12, 0.13], "wave": "sine", "at": 0.24}, {"tone": [2300, 1700, 0.22, 0.13], "wave": "sine", "at": 0.36}, {"tone": [900, 1300, 0.03, 0.08], "wave": "triangle", "at": 0.62}, {"tone": [1000, 1400, 0.03, 0.08], "wave": "triangle", "at": 0.68}
+    ] },
+    "trapLeap": { "gap": 0.05, "parts": [
+      {"tone": [260, 700, 0.09, 0.16], "wave": "triangle", "at": 0}, {"noise": [0.16, 700, 2600, 0.2], "filter": "bandpass", "q": 1.4, "at": 0.02}
+    ] },
+    "lastDraw": { "gap": 0.3, "parts": [
+      {"tone": [44, 96, 1.1, 0.26], "wave": "triangle", "at": 0.05}, {"noise": [0.9, 240, 900, 0.16], "filter": "bandpass", "q": 3, "at": 0.2}
+    ] },
+    "lastShot": { "gap": 0.3, "parts": [
+      {"tone": [98, 65, 1.3, 0.46], "wave": "sine", "at": 0}, {"tone": [196, 130, 0.7, 0.2], "wave": "triangle", "at": 0}, {"noise": [0.4, 2600, 260, 0.5], "filter": "bandpass", "q": 0.8, "at": 0}
+    ] },
     "acid": { "gap": 0.1, "parts": [
       {"noise": [0.07, 6400, 3600, 0.3], "filter": "highpass", "q": 0.8, "at": 0}, {"tone": [2600, 2050, 0.08, 0.07], "wave": "sine", "at": 0.015}, {"noise": [0.5, 3200, 1500, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.05}
     ] },

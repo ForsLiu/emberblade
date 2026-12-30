@@ -777,5 +777,13 @@
     "charge": {"full": 1, "over": 0.6, "mult": [2.2, 6], "heavyAt": 1, "armed": [0, 0.12]},
     "release": {"armor": false, "inv": null, "beam": {"t": 0.04, "box": [0, 440, 12, 0, 66], "knock": 90, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true, "arrow": true, "drive": true}},
     "bot": {"from": 20, "to": 420, "line": 9, "crowd": 2, "stuck": 2, "clear": 50}
+  },
+  "hunt": {
+    "name": "围猎", "desc": "一声口哨，陷阱全醒了。", "school": "hunter", "cls": "assassin", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "hunt": {"fly": 0.25, "gap": 0.4, "keep": 0.9, "arrows": 3, "apart": 40, "cd": {"beartrap": 0.4, "blastTrap": 0.4}, "roll": 1}},
+    "unleash": {"name": "终猎", "abbr": "终猎", "dur": 2.2, "armor": [0, 2.2], "inv": [0, 0.2], "last": {
+      "t": 1.2, "per": 0.8, "pin": 1.6, "stop": 0.12, "run": 800, "hit": {"mult": 18, "knock": 120, "stun": 0.6, "flash": 0.08}}},
+    "bot": {"near": 220, "crowd": 3, "traps": 6, "left": 5}
   }
 }

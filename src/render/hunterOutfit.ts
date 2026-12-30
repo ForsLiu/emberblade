@@ -8,6 +8,7 @@ import { HAIR, IRON, LAMP_EDGE, LEATHER, SCARF, type Dress } from './heroBody';
 import { bust } from './faceKit';
 import { g, px } from './gfx';
 import { ball } from './heroOutfit';
+import { greatPull } from './chase';
 
 /** 猎绿 and its bright side (docs/ART.md 颜色). */
 export const HUNT = '#4a6b3a', HUNT_LT = '#86a35c';
@@ -27,6 +28,7 @@ export function longBow(pull = 0, /** 标记箭: the red string tied on, its end
 /** How far the string is drawn now, from how far apart his hands are: only on the way to letting go. */
 export function drawn(h: Hero, near: readonly [number, number], far: readonly [number, number]): number {
   if (h.state === 'charge') return Math.max(4, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1]))); // 蓄力射击 (BACKLOG 296)
+  const big = greatPull(h, Math.hypot(near[0] - far[0], near[1] - far[1])); if (big) return big; // 终猎 (BACKLOG 299)
   const d = h.state === 'move' ? h.move : null, t = d?.knives?.[0].t ?? d?.brand?.t ?? (d?.rainOf && h.mkey === 'arrowRain' ? d.rainOf.t : undefined); if (t === undefined || h.mt >= t || (d!.knives && !d!.knives[0].arrow) || (d!.brand && h.mt < t * 0.4)) return 0;
   return Math.max(0, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1])));
 }
