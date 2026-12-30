@@ -50,12 +50,12 @@ import { armChain, RAVEN_DRESS, ravenBall, ravenFront, ravenTails, smokeScarf } 
 import { KNIFE } from './knifeCards';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
 import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
-import { ballHem, GLOVES, grains, HEM, palmFire } from './elementOutfit';
-import { ballCord, cordCol, cordHand, forkRing, LEAF_HEM, SHORT } from './summonOutfit';
+import { ballHem, GLOVES, grains, HEM, highCollar, palmFire } from './elementOutfit';
+import { ballCord, BOND_DRESS, MOSS, cordCol, cordHand, forkRing, LEAF_HEM, SHORT } from './summonOutfit';
 import { drawTraded, noteCord } from './bondFx';
 import { shoulderLight } from './summonGear';
 import { ballGlass, CHRONO_DRESS, CLOAK, hourglass, TICKS } from './chronoOutfit';
-import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeCloth, robeFront } from './mageOutfit';
+import { hood, mageBall, MAGE_DRESS, robe, robeArm, robeCloth, robeFront, ROBE } from './mageOutfit';
 export { kneelPose, type Pose } from './heroPose';
 /** Off his feet: the crystal's arc, which stands in front of him, does not lie down with him (BACKLOG 272). */
 const LAID: ReadonlySet<Hero['state']> = new Set<Hero['state']>(['air', 'down', 'dead', 'getup']);
@@ -125,7 +125,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
-  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : chrono ? CHRONO_DRESS : wand ? MAGE_DRESS : raven ? RAVEN_DRESS : venom ? VENOM_DRESS : hunt ? HUNT_DRESS : knives ? KNIFE_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
+  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : chrono ? CHRONO_DRESS : bond ? BOND_DRESS : wand ? MAGE_DRESS : raven ? RAVEN_DRESS : venom ? VENOM_DRESS : hunt ? HUNT_DRESS : knives ? KNIFE_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L + (p.nod ?? 0)), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
   const cut = heldAt(p, swordLen(blade === 'saint' ? held(as?.hand) : null)), lit = red || bloodFlare() ? TIP : SCARF[0]; // the sword on its 动作卡 (BACKLOG 238), or null: only the arm turned
   const off = knives ? (cut && (hunt ? !!p.cut?.bare && !p.cut.left?.bare /* one bow, in either hand (BACKLOG 289) */ : !p.cut?.left?.bare || p.toss) ? leftHeld(p, hunt ? BOW : KNIFE) : null) : blade === 'saint' && cut && held(as?.hand) === 'dual' ? leftHeld(p) : null; // 双刀's 短剑, swung by the other hand (BACKLOG 240)
   if (iron) heatPlate(hero && !as);
@@ -153,7 +153,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.restore();
 
   figure(own, (pix: Pix) => {
-    robeCloth(chrono ? CLOAK : undefined);
+    robeCloth(chrono ? CLOAK : bond ? MOSS : undefined);
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
@@ -183,7 +183,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     else if (kit) { apron(x, by, sway, !!p.kneel); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); lantern(Math.round(x) - 6, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }
     else if (duo) { capeFront(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); lantern(Math.round(x) - 6, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }
     else if (gun) { bandolier(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); gunCoat(x, by, sway, flow, false, !!p.kneel); lantern(Math.round(x) - 5, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); } // a kick comes out from under the coat
-    else if (wand) { robeFront(x, by, tw * 2); robe(x, by, p, sway, lag.y, false, hem, cut0); lantern(Math.round(x) - 3, by, sway); hood(hx, hy, sway, lag.y); } else if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); if (!lying) wornHip(Math.round(x), by, p.home ? 'great' : as?.hand); } else if (knives) { if (hunt) hunterFront(x, by, sway); else { leathers(x, by, sway, beltLeft(hero && !as)); if (cut) sheathed(x, by, !!p.cut?.bare, !!p.cut?.left?.bare && !p.toss); } if (raven) ravenFront(x, by); if (venom) venomFront(x, by, hero && !as); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); } else if (!p.kneel) skirt(x, by, d, sway, false);
+    else if (wand) { robeFront(x, by, tw * 2); robe(x, by, p, sway, lag.y, false, hem, cut0); lantern(Math.round(x) - 3, by, sway); if (adept) highCollar(hx, hy, ROBE, IRON[0]); /* the hood let down inside it */ else hood(hx, hy, sway, lag.y); } else if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); if (!lying) wornHip(Math.round(x), by, p.home ? 'great' : as?.hand); } else if (knives) { if (hunt) hunterFront(x, by, sway); else { leathers(x, by, sway, beltLeft(hero && !as)); if (cut) sheathed(x, by, !!p.cut?.bare, !!p.cut?.left?.bare && !p.toss); } if (raven) ravenFront(x, by); if (venom) venomFront(x, by, hero && !as); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); } else if (!p.kneel) skirt(x, by, d, sway, false);
     if (p.back) { backCoat(x, by, look, raven ? RAVEN_DRESS : venom ? VENOM_DRESS : hunt ? HUNT_DRESS : knives ? KNIFE_DRESS : undefined); if (look === 'blood') cloak(x + 4, by, sway, t); }
     pix.cloth = false;
     if (p.back) backHead(hx, hy); else if (iron) cannonHead(hx, hy, EYE); else if (kit) clockHead(hx, hy, EYE); else if (duo) head(hx, hy, EYE); else if (gun) gunHead(hx, hy, EYE); else if (knives) knifeHead(hx, hy, EYE, p.look); else head(hx, hy, red ? BLOOD : EYE);

@@ -105,12 +105,16 @@ describe('learned, said, played', () => {
     for (const [d, bid, k] of [[0, 'hawk', 'starcall'], [1, 'buck', 'ray'], [4, 'baul', 'slit']] as const) { game.absorb = null; save.cleared = d; game.dungeon = d; const b = makeMon('boss', 500, 222, bid); bossDown(b); expect(game.absorb, k).toMatchObject({ key: k }); expect(fromLine(S[k])).toContain(W.D.dungeons[d].name); }
     game.absorb = null;
   });
+  it('of no branch yet the head says whose basic skill it is; one of the branch says the branch alone, and one of chapter two its own (BACKLOG 306b)', () => {
+    const head = (k: string, b?: 'element'): string => skillInfo(k, b)!.lines[0].text; expect(save.branch).toBe(null); for (const [k, t] of [['fireball', '元素师的基础技能 · 元素 · 魔法'], ['icicle', '元素师的基础技能 · 元素 · 魔法'], ['iceWolf', '召唤师的基础技能 · 精灵 · 魔法'], ['iceWall', '元素师 · 元素 · 魔法'], ['ray', '通用 · 法术 · 魔法']]) expect(head(k)).toBe(t);
+    expect(head('fireball', 'element')).toBe('元素师 · 元素 · 魔法'); save.branch = 'element'; expect(head('fireball')).toBe('元素师 · 元素 · 魔法'); expect(head('gravity')).toBe('奇术师 · 时空 · 魔法'); save.branch = null;
+  });
   it('the info: school, parts and lines as docs/STORY.md writes them, the numbers those of the fight', () => {
     const of = (k: string): { head: string; parts: [string, number, number][]; text: string[] } => { const i = skillInfo(k)!; return { head: i.lines[0].text, parts: i.parts.map((p) => [p.part, p.mult, p.n]), text: i.lines.map((l) => l.text) }; };
     expect(of('starcall')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['星屑', 2.3, 1]], text: expect.arrayContaining(['前面有敌人，就砸在人最多的地方。']) });
     expect(of('ray')).toMatchObject({ head: '通用 · 法术 · 魔法', parts: [['光', 0.42, 10]] }); expect(of('ray').text.some((t) => /^照着的时候，能用.+挪。$/.test(t) && !t.includes('{'))).toBe(true);
-    expect(of('gravity')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['井', 0.22, 4], ['塌掉', 1.3, 1]], text: expect.arrayContaining(['精英只吸一半，首领吸不动。', '塌掉时再炸一下。']) });
-    expect(of('slit')).toMatchObject({ head: '奇术师 · 时空 · 魔法', parts: [['切割', 4, 1]], text: expect.arrayContaining(['线上的敌人一起挨。']) });
+    expect(of('gravity')).toMatchObject({ head: '奇术师的基础技能 · 时空 · 魔法', parts: [['井', 0.22, 4], ['塌掉', 1.3, 1]], text: expect.arrayContaining(['精英只吸一半，首领吸不动。', '塌掉时再炸一下。']) });
+    expect(of('slit')).toMatchObject({ head: '奇术师的基础技能 · 时空 · 魔法', parts: [['切割', 4, 1]], text: expect.arrayContaining(['线上的敌人一起挨。']) });
     for (const k of ['starcall', 'ray', 'gravity', 'slit']) { W.ents = []; W.projs = []; until(free); steps(60); foe(110); const was = uses(k); overrideRandom(() => 0.99); cast(k); steps(150); expect(uses(k) - was, k).toBe(skillInfo(k)!.parts.reduce((a, p) => a + p.dmg * p.n, 0)); }
   });
   it('the bots: the well for a crowd, the star for one or a boss, the line along the row, 扫光 for want of anything else', () => {

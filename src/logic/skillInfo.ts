@@ -147,7 +147,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
 }
-
+const basic = (f: SkillSpec['from']): boolean => 'level' in f || ('core' in f && W.D.dungeons.find((d) => d.boss === f.core)?.chapter === 1); // one of the six of chapter one
 /** Where skill `k` comes from: 开局, a level (BACKLOG 85), a boss's star core, or the master on picking the branch. */
 export function fromLine(s: SkillSpec): string | null {
   const D = W.D, T = TXT.tip, f = s.from;
@@ -205,7 +205,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
   // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type
-  const head = { 派别: data.school === 'common' ? T.common : schoolName(data.school), 类别: T.cats[data.cat], 类型: T[type] };
+  const head = { 派别: data.school === 'common' ? T.common : !save.branch && !b && basic(data.from) ? fill(T.basic, { 分支: schoolName(data.school) }) /* not of any branch yet (BACKLOG 306b) */ : schoolName(data.school), 类别: T.cats[data.cat], 类型: T[type] };
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));

@@ -57,6 +57,10 @@ function wolf(q: Spirit, crouch: number, leap: boolean): void {
   if (G) { px(0, -16 + h, 6, 2, FUR_DK); px(-1, -14 + h, 6, 2, FUR_LT); } else for (const [x, c] of [[3, FUR_DK], [8, FUR_LT]] as const) { px(x - 1, -23 + h, 2, 3, c); px(x - 1, -20 + h, 4, 3, c); px(x, -17 + h, 5, 3, c); px(x + 1, -19 + h, 1, 3, ICE); } // two wide pointed ears, too big for it, tipped back
   px(11, -13 + h, 1, 2, ICE_DK); px(1, -10 + y, 2, 2, GOLD); px(1, -10 + y, 1, 1, STAR); // an eye; the light it has on loan
 }
+/** Its outline above, tail to muzzle, over a 冰狼 faded in front of a boss: against grey stone nobody knew it for a wolf (BACKLOG 306b). */
+function wolfLine(q: Spirit, y: number): void {
+  const w = Math.round(Math.sin(game.atime * 5 + q.cast)); for (const [x, v, n, h] of [[-16, -9 + w, 1, 3], [-15, -11 + w, 6, 1], [-9, -13, 9, 1], [2, -17, 1, 4], [2, -23, 1, 5], [3, -24, 2, 1], [5, -22, 1, 5], [7, -23, 1, 6], [8, -24, 2, 1], [10, -22, 1, 5], [12, -16, 1, 3], [13, -13, 3, 1], [16, -12, 1, 3], [13, -9, 3, 1]] as const) px(x, v + y, n, h, ICE_DK);
+}
 /** 雷鸟, 30 px from wing to wing: a round little body, wings bent like lightning, three feathers up on its head. `back`: wings drawn up before the dive. */
 function bird(q: Spirit, back: number): void {
   const f = back ? 1 : Math.sin(game.atime * 13 + q.cast), up = Math.round(f * 5);
@@ -143,6 +147,8 @@ function parting(q: Spirit, cam: number): boolean {
 function plain(q: Spirit, of: object = q): void { if (q.M.kind === 'golem') pose(q, of, () => golem(0, 0, 1), INK_LINE, BIG); else if (q.M.kind === 'bird') pose(q, of, () => bird(q, 0), INK_LINE, FRAME); else if (q.M.kind === 'wolf') pose(q, of, () => wolf(q, 0, false), INK_LINE, FRAME); else pose(q, of, () => salamander(q, 0), WARM_LINE, FRAME); }
 /** More than this many out are a crowd: whoever of them stands idle is drawn lighter, and what lies on a small enemy lighter still, so the enemies and the hero stay in sight (BACKLOG 272; a boss or an elite: render/clearView.ts). */
 const CROWD = 12;
+/** How solid that line is. */
+const EDGE = 0.7;
 function thinned(q: Spirit): number {
   const many = spiritsOut().length > CROWD; if (!(many || q.n > 1 /* one big one hides a small enemy whole (立约人 5 件, playtest 306) */) || q.act) return 1; const [w, t] = spiritSize(q);
   return W.ents.some((m) => m.kind !== 'boss' && !inert(m.kind) && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && q.y - q.z > m.y - m.z - m.h - 6 /* (not one high over its head) */ && /* `foe` is only of those put down at the 修炼场: down in the dungeons nobody ever stepped back (BACKLOG 306); a boss: render/clearView.ts */ Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : many ? 0.75 : 1;
@@ -178,6 +184,6 @@ export function drawSpirit(q: Spirit, cam: number, back?: number): void {
   g.save(); g.translate(x, Math.round(q.y - q.z + F.y)); g.scale((q.face * q.big) / K, (q.big / K) * rise);
   if (q.M.kind === 'golem') { const up = q.fall ? 1 : on ? 0 : w, v = on ? clamp((A!.t - wind) / SLAM, 0, 1) : 1, sq = clamp(q.t / 0.24, 0, 1); g.scale(1, 1 / rise); pose(q, q, () => golem(up, on ? 1 - v * v : 0, sq), INK_LINE, BIG); g.restore(); g.globalAlpha = a; return; }
   if (q.M.kind === 'bird') { if (!on) pose(q, q, () => bird(q, A ? w : 0), INK_LINE, FRAME); g.restore(); if (on) dive(q, clamp((A!.t - wind) / q.M.leap!, 0, 1), cam); g.globalAlpha = a; return; }
-  if (q.M.kind === 'wolf') pose(q, q, () => wolf(q, on ? 0 : w, on), INK_LINE, FRAME); else { pose(q, q, () => salamander(q, on ? 0 : w), WARM_LINE, FRAME); if (on) { g.scale(K / q.big, K / q.big); fire(q, clamp((A!.t - wind) / SPIT, 0, 1)); } }
+  if (q.M.kind === 'wolf') { pose(q, q, () => wolf(q, on ? 0 : w, on), INK_LINE, FRAME); if (back !== undefined && !A && K === 1 && !gaze(q)) { const f = g.globalAlpha; g.globalAlpha = a * EDGE; wolfLine(q, !q.rest && Math.floor(q.ran / 9) % 2 ? -1 : 0); g.globalAlpha = f; } } else { pose(q, q, () => salamander(q, on ? 0 : w), WARM_LINE, FRAME); if (on) { g.scale(K / q.big, K / q.big); fire(q, clamp((A!.t - wind) / SPIT, 0, 1)); } }
   g.restore(); g.globalAlpha = a;
 }

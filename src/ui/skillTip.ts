@@ -37,8 +37,8 @@ const HOLD_MS = 450;
 
 /** The status being read (BACKLOG 271): the row shuffles as things run out, so it stays this one until the mouse leaves the place it was pointed at. */
 let held: { st: StatusRef; r: Box } | null = null;
-/** The lower edge of the boss's bar the box hangs under, kept while one status is read: the boss falling does not throw it up over the buttons (BACKLOG 272). */
-let hung: { st: StatusRef; y: number } | null = null;
+/** The lower edge of the boss's bar the box hangs under, kept while one thing is read, a status or (306b) a skill: the boss falling does not throw it up over the buttons (BACKLOG 272). */
+let hung: { id: string; y: number } | null = null;
 
 const tipEl = (): HTMLElement => $('skillTip');
 
@@ -113,15 +113,18 @@ function place(t: Target, w: number, h: number): Box {
   if (ui.touchMode && ui.curOv === 'ovSkills') { const b = $('skBar').getBoundingClientRect(); return tipClear({ x: b.left, y: b.top, w: b.width, h: b.height }, t.item ?? t.r, w, h, win); }
   if (t.at === 'panel') return tipPlace({ kind: 'panel', panel: t.r }, w, h, win);
   if (t.at === 'fight') {
-    const now = t.opt ? undefined : underBoss(); if (!t.st) hung = null; else if (now !== undefined) hung = { st: t.st, y: now }; else if (hung && !same(hung.st, t.st)) hung = null;
+    const now = t.opt ? undefined : underBoss(), id = t.st ? t.st.id + '/' + (t.st.who ?? '') : t.opt ? '' : 'key ' + t.k; if (!id) hung = null; else if (now !== undefined) hung = { id, y: now }; else if (hung && hung.id !== id) hung = null;
     return tipPlace({ kind: 'fight', view: viewBox(), under: now ?? hung?.y }, w, h, win);
   }
   return tipPlace({ kind: 'touch', view: viewBox() }, w, h, win);
 }
 
+const TAIL = 5;
 function render(info: Pick<SkillInfo, 'name' | 'lines' | 'blocks'>): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const ps = (ls: SkillInfo['lines']): string => ls.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + esc(l.text) + '</p>').join('');
+  /** The last few signs of a line stay together: no "秒。" alone in a row of its own (BACKLOG 306b). */
+  const tail = (s: string): string => (s.length > TAIL * 2 ? esc(s.slice(0, -TAIL)) + '<span class="end">' + esc(s.slice(-TAIL)) + '</span>' : esc(s));
+  const ps = (ls: SkillInfo['lines']): string => ls.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + tail(l.text) + '</p>').join('');
   return '<b>' + esc(info.name) + '</b><div class="ls">' + ps(info.lines) + '</div>' + (info.blocks ? '<div class="opts">' + info.blocks.map((b) => '<div>' + ps(b) + '</div>').join('') + '</div>' : '');
 }
 

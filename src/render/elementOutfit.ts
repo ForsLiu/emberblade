@@ -4,6 +4,7 @@
 import { game } from '../logic/state';
 import { dyeNow, MARKS, type Mark } from '../logic/reaction';
 import { AIL_COL } from './numLook';
+import { bitmap, type Ramp } from './figure';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
 
@@ -30,6 +31,10 @@ export function grains(head: number): void {
 /** The small flame on the open palm at (x, y). */
 export function palmFire(x: number, y: number): void {
   const f = Math.floor(game.atime * 9) % 3, X = Math.round(x), Y = Math.round(y) - 4; px(X - 1, Y - 1, 4, 3, FIRE); px(X, Y - 3 - (f === 1 ? 1 : 0), 2, 3, LAMP); px(X + (f === 2 ? 1 : 0), Y - 1, 1, 2, GOLD);
+}
+/** The high collar standing up round the back of his head (BACKLOG 306b): blue with a silver edge, open in front; drawn before the head. */
+export function highCollar(hx: number, hy: number, [lt, mid, dk]: Ramp, edge: string): void {
+  bitmap(hx - 11, hy - 1, ['.SSSSS................', 'SaaaaS..............SS', 'SaaabcS............SaS', 'SaaabccS..........ScaS', '.SaabccS..........cbaS', '.SaaabcS..........cbaS', '..SaabccS........ccbS.', '..SaaabccS......ccbaS.', '...SaabbccccccccccbS..', '....SaabbbbbbbbbbbaS..', '.....SaabbbbbbbbbaS...', '......SabbbbbbbbaS....'], { a: lt, b: mid, c: dk, S: edge }); // two broad wings, dark inside, the head between them
 }
 /** The hem on a rolled up hero: a strip of the three round the ball (its own space). */
 export function ballHem(): void { MARKS.forEach((k, i) => { for (let j = 0; j < 4; j++) { const q = 0.35 + (i * 4 + j) * 0.13; px(Math.cos(q) * 8.5 - 1, Math.sin(q) * 8.5 - 1, 2, 3, MARK_COL[k]); } }); }

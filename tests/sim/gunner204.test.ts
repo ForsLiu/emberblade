@@ -133,7 +133,7 @@ describe('回旋踢射', () => {
     again(); const m = makeMon('slime', 220, 222); go(m, 'idle'); m.inv = 0; m.hp = m.maxHp = 1e6; W.ents.push(m); const k = runStats().direct.hits; press('spinKick'); steps(1); let up = 0; until(() => { up = Math.max(up, m.z); return free(); }); expect(up).toBeGreaterThan(30); expect(runStats().direct.hits - k).toBe(4); // the shots follow it up
   });
   it('双枪客\'s, before the branch is made; its short name; the info', () => {
-    const T = tip('spinKick'); expect(T[0]).toBe('双枪客 · 枪术 · 物理'); expect(T).toContain('来源：升到 Lv 9 学会'); expect(T.some((l) => l.startsWith('踢击：200%'))).toBe(true); expect(T.some((l) => l.startsWith('子弹：60% × 3 段'))).toBe(true); expect(barName('spinKick')).toBe('踢射');
+    const T = tip('spinKick'); expect(T[0]).toBe('双枪客的基础技能 · 枪术 · 物理'); expect(T).toContain('来源：升到 Lv 9 学会'); expect(T.some((l) => l.startsWith('踢击：200%'))).toBe(true); expect(T.some((l) => l.startsWith('子弹：60% × 3 段'))).toBe(true); expect(barName('spinKick')).toBe('踢射');
   });
 });
 
@@ -164,7 +164,7 @@ describe('滞空射击', () => {
     };
     expect(crossed(false)).toBe(true); expect(crossed(true)).toBe(false);
   });
-  it('the info', () => { const T = tip('hover'); for (const l of ['双枪客 · 枪术 · 物理', '在空中也能放。', '来源：黄铜大厅首领的星核', '无敌：0.02–0.14 秒']) expect(T).toContain(l); expect(T.some((l) => /^能用.+往前后飘。$/.test(l))).toBe(true); expect(T.some((l) => l.includes('往前后走'))).toBe(false); expect(T.some((l) => l.startsWith('子弹：58% × 8 段'))).toBe(true); });
+  it('the info', () => { const T = tip('hover'); for (const l of ['双枪客的基础技能 · 枪术 · 物理', '在空中也能放。', '来源：黄铜大厅首领的星核', '无敌：0.02–0.14 秒']) expect(T).toContain(l); expect(T.some((l) => /^能用.+往前后飘。$/.test(l))).toBe(true); expect(T.some((l) => l.includes('往前后走'))).toBe(false); expect(T.some((l) => l.startsWith('子弹：58% × 8 段'))).toBe(true); });
 });
 
 describe('learning them', () => {

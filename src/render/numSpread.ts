@@ -4,6 +4,7 @@ import { dbg, save, W } from '../logic/state';
 import { timesOf } from '../logic/numMerge';
 import { isPrey } from '../logic/hunt';
 import type { Mon, Num, NumKind } from '../logic/types';
+import { chainTail } from './chainNum';
 import { numLookOf, numRise } from './numLook';
 
 /** A digit's width as a share of its size (as render/hud.ts draws it, weight 900). */
@@ -27,7 +28,7 @@ export function overIcons(n: Num): number {
 /** Where a number stands: its middle, its half width with what it keeps free, its size (logical px). */
 export interface Stand { x: number; y: number; half: number; size: number }
 export function standOf(n: Num): Stand {
-  const L = numLookOf(n), times = timesOf(n) ? `×${n.n}` : '', w = n.v.length * L.size * DIGIT, more = times.length * L.size * 0.75 * DIGIT, side = n.v.length >= LONG ? SIDE : 0;
+  const L = numLookOf(n), times = timesOf(n) ? `×${n.n}` : chainTail(n), w = n.v.length * L.size * DIGIT, more = times.length * L.size * 0.75 * DIGIT, side = n.v.length >= LONG ? SIDE : 0;
   return { x: n.x + (L.dx ?? 0) + more / 2, y: n.y - n.z - 8 - numRise(n) - overIcons(n), half: (w + more) / 2 + side, size: L.size };
 }
 /** The two would be read as one: the same line, less than a digit between them. */
@@ -46,7 +47,7 @@ export function numShifts(nums: readonly Num[] = W.nums): Map<Num, Shift> {
   const at = (s: Stand, d: Shift): Stand => ({ ...s, x: s.x + d.side, y: s.y - d.up });
   for (const n of nums) {
     if (!COUNTS.includes(n.kind)) continue;
-    const s = standOf(n), len = n.v.length + String(n.n ?? '').length; let d = set.get(n);
+    const s = standOf(n), len = n.v.length + String(n.n ?? '').length + chainTail(n).length; let d = set.get(n);
     if (!d || d.len !== len || (n.src?.startsWith('tide.') /* those that add up in 瘟疫之潮 stay long, and the others about them grow (BACKLOG 305b) */ && there.some((o) => runsInto(at(s, d!), o, line)))) {
       const was = d ?? { up: 0, side: 0 }, wide = 2 * s.half + s.size * DIGIT + 4, clash = (q: Shift): number => there.filter((o) => runsInto(at(s, q), o, line)).length;
       let best: Shift = was, least = clash(was); // no room anywhere: where the fewest are

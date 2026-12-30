@@ -3,11 +3,10 @@ import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { numShifts, overIcons } from './numSpread'; import { timesOf } from '../logic/numMerge';
-import { critLabelDy, numLookOf, numRise, yields } from './numLook';
+import { chainTail, isTied, tieChains } from './chainNum'; import { numShifts, overIcons } from './numSpread'; import { timesOf } from '../logic/numMerge';
+import { critLabelDy, numLook, numLookOf, numRise, yields } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
-import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
-import { game, W, save } from '../logic/state';
+import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts'; import { game, W, save } from '../logic/state';
 import { traits } from '../logic/heroClass';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip, weaponLv } from '../logic/gear';
@@ -267,10 +266,11 @@ function drawBooks(): void {
   l.forEach(({ b, t, size, w, x }, i) => { T(t, x, ys[i], size, '#cdb5ff', 'center', 900, '#231540'); if (Number.isFinite(b.of)) watchDial(x - w / 2 - 5, ys[i], 1 - b.left / b.of); }); // 怀表 2 件 (BACKLOG 268)
 }
 export function drawNums(): void {
-  drawBooks();
+  drawBooks(); tieChains(W.nums);
   const moved = numShifts(); // side by side they would read as one (BACKLOG 249b)
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
+    if (isTied(n)) continue; // drawn with the number it belongs to (BACKLOG 306b)
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
@@ -280,7 +280,7 @@ export function drawNums(): void {
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
     T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
     // 合并的数字 (BACKLOG 126, docs/ART.md): "×{次数}" right of it, one size smaller, the same colour
-    if (timesOf(n)) { const w = cx.measureText(n.v).width / S; T(fill(TXT.hudTimes, { 次数: n.n! }), xx + w / 2 + 1, yy + 1, size * 0.75, n.col ?? L.col, 'left', 900, L.edge); }
+    const times = timesOf(n) ? fill(TXT.hudTimes, { 次数: n.n! }) : chainTail(n); if (times) { const w = cx.measureText(n.v).width / S; T(times, xx + w / 2 + 1, yy + 1, size * 0.75, timesOf(n) ? n.col ?? L.col : numLook('chain').col, 'left', 900, L.edge); }
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 4, yy); } if (L.mark === 'links') { const w = cx.measureText(n.v).width / S; for (const [o, c] of [[0.8, '#0b0d18'], [0, L.col]] as const) for (const u of [-8, -5]) { R(xx - w / 2 + u - o, yy - 1.5 - o, 4 + 2 * o, 3 + 2 * o, c); if (!o) R(xx - w / 2 + u + 1, yy - 0.5, 2, 1, '#0b0d18'); } }
     if (L.gash) { const w = cx.measureText(n.v).width / S; gashMark(xx - w / 2 - 2, yy, L.gash); } else if (n.back) { const w = cx.measureText(n.v).width / S; gashMark(xx - w / 2 - 4, yy, 7, '#d79ac8'); } // 背刺 (BACKLOG 287) // 破绽's 重创 (BACKLOG 145)
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy + critLabelDy(n, size), 6, '#ffd9a0', 'center', 800);

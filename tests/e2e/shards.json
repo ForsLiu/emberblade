@@ -138,6 +138,7 @@
   ],
   "5": [
     "boss306.spec.ts",
+    "old306b.spec.ts",
     "knife305d.spec.ts",
     "sword238.spec.ts",
     "sword239.spec.ts",
