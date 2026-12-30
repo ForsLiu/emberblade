@@ -14,15 +14,15 @@ const INK = '#141a2e', DEEP = '#1f3320', MID = '#335228', RIM = '#b6e04a', RIM_D
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-/** On the floor: each bog as wide as it poisons; it spreads at once, and dries in from the edge at the last. */
+/** On the floor: each bog as wide as it poisons; it spreads at once, and at the last it pales but keeps its size: it poisons as wide to the end. */
 export function drawBogs(cam: number): void {
   for (const q of bogsNow()) {
-    const x = q.x - cam; if (x < -q.r || x > VW + q.r) continue; const left = q.K.time - q.t, k = (1 - (1 - clamp(q.t / 0.3, 0, 1)) ** 2) * (0.6 + 0.4 * clamp(left / 0.8, 0, 1)), rx = q.r * k, ry = q.ry * k, a = clamp(left / 0.4, 0, 1);
+    const x = q.x - cam; if (x < -q.r || x > VW + q.r) continue; const left = q.K.time - q.t, k = 1 - (1 - clamp(q.t / 0.3, 0, 1)) ** 2, rx = q.r * k, ry = q.ry * k, a = 0.4 + 0.6 * clamp(left / 0.8, 0, 1);
     g.globalAlpha = 0.75 * a; ell(x, q.y, rx, ry, RIM_DK); g.globalAlpha = 0.9 * a; ell(x, q.y, rx - 2.5, ry - 1.5, DEEP); ell(x - rx * 0.1, q.y - ry * 0.08, rx * 0.7, ry * 0.62, MID);
     for (let i = 0; i < 26; i++) { const w = (i / 26) * Math.PI * 2 + 0.05 * Math.sin(game.atime * 1.5 + i), d = 0.97 + 0.03 * Math.sin(game.atime * 2 + i * 1.9); rect(i % 3 ? RIM : PALE, Math.round(x + Math.cos(w) * rx * d) - 3, Math.round(q.y + Math.sin(w) * ry * d), 3 + Math.round(3 * hash(i, 3)), 1); }
     for (let i = 0; i < 11; i++) { // bubbles: they swell, and burst
       const c = game.atime * 0.9 + hash(i, 7), u = c % 1, n = Math.floor(c), w = hash(i + n * 11, 9) * Math.PI * 2, d = 0.82 * Math.sqrt(hash(i + n * 7, 13)), X = Math.round(x + Math.cos(w) * rx * d), Y = Math.round(q.y + Math.sin(w) * ry * d);
-      if (u < 0.75) { const s = 1 + Math.round(u * 4); rect(INK, X - s - 1, Y - s - 1, 2 * s + 1, s + 2); rect(RIM_DK, X - s, Y - s, 2 * s - 1, s); rect(PALE, X - s + 1, Y - s, 1, 1); } else { const o = Math.round((u - 0.75) * 20); rect(RIM, X - 2 - o, Y - 4 - o, 2, 1); rect(RIM, X + 1 + o, Y - 4 - o, 2, 1); }
+      if (u < 0.75) { const s = 1 + Math.round(u * 4); for (const [d, c] of [[1, INK], [0, RIM_DK]] as const) { rect(c, X - s - d, Y - Math.ceil(s / 2) - d, 2 * s + 2 * d, Math.ceil(s / 2) + 2 * d); rect(c, X - s + 1 - d, Y - s - 1 - d, Math.max(1, 2 * s - 2) + 2 * d, s + 1); } rect(PALE, X - s + 1, Y - s, 1, 1); /* (a dome) */ } else { const o = Math.round((u - 0.75) * 20); rect(RIM, X - 2 - o, Y - 4 - o, 2, 1); rect(RIM, X + 1 + o, Y - 4 - o, 2, 1); }
     }
     flush(g); g.globalAlpha = 1;
   }
@@ -39,8 +39,8 @@ function sheet(q: { x: number; y: number; r: number; ry: number }, cam: number, 
 }
 /** 五味 2 件: round what is dealt a ring of all five colours, `v` of the way through (render/venomFx.ts drawSnap, which fills it). */
 export function fiveRing(x: number, y: number, v: number, r: number): void {
-  const R = r * (0.5 + 1.1 * (1 - (1 - v) ** 3)), n = 25;
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + v * 1.6, X = Math.round(x + Math.cos(a) * R), Y = Math.round(y + Math.sin(a) * R * 0.8); rect(INK, X - 2, Y - 2, 6, 5); rect(SORT_COL[SORTS[Math.floor((i / n) * SORTS.length)]], X - 1, Y - 1, 4, 3); }
+  if (v > 0.6) return; const R = Math.min(r, 40) * (0.7 + 0.6 * (1 - (1 - v / 0.6) ** 2)), n = Math.ceil((R * Math.PI * 2) / 2), turn = v * 0.9; // unbroken, five long arcs: the splinters are of the same colours; thin and soon gone, or it hides whom it is round
+  for (const d of [1, 0]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + turn; rect(d ? INK : SORT_COL[SORTS[Math.floor((i / n) * SORTS.length)]], Math.round(x + Math.cos(a) * R) - 1 - d, Math.round(y + Math.sin(a) * R * 0.8) - 1 - d, 3 + 2 * d, 3 + 2 * d); }
 }
 /** Over everybody. */
 export function drawVenomGear(cam: number): void {

@@ -58,6 +58,7 @@ export function setVars(id: string, c: number): Vars {
     case 'snakeDoctor.3': { const T = W.D.branches.venom.core!.venom!.coat.time, f = heroStats().fai; return { 秒: r1(faithTime(n(b.layer), f) - faithTime(T, f)) }; }
     case 'snakeDoctor.5': return { 秒: n(obj(b.bog).time) };
     case 'fiveFlavors.2': return { 百分比: pct(n(b.settle) - W.D.skills.detonate.snap!.more) };
+    case 'fiveFlavors.3': return { 秒: n(obj(b.relapse).gap) };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }

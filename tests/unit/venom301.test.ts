@@ -56,8 +56,8 @@ describe('the pieces', () => {
     for (const q of mine) { const row = doc.split('\n').filter((l) => l.startsWith(`| ${q.set ? DEFAULT_DATA.sets[q.set].name : q.name} |`)).at(-1)!; expect(row).toContain(q.name); const fix = Object.entries(q.affix!).map(([k, v]) => word[k](v)).join('，'); expect(row, q.name).toContain(`| ${fix} |`); expect(row).toContain(`| ${q.desc} |`); }
     expect(E.find((q) => q.name === '五味的辣椒戒')!.ring).toBe('dotUp'); hall();
     const secs = Math.round(10 * (faithTime(6, heroStats().fai) - faithTime(5, heroStats().fai))) / 10; expect(secs).toBeGreaterThanOrEqual(1);
-    expect([2, 3, 5].map((n) => setEffect('snakeDoctor', n))).toEqual(['烟雾弹冷却 -25%。', `每层毒多留 ${secs} 秒。`, '毒雾落地，变成一片毒沼，留 8 秒。引爆时，毒沼一起炸。']);
-    expect([2, 3].map((n) => setEffect('fiveFlavors', n))).toEqual(['引爆多结清 10%。', '引爆凑满五种的敌人，五种从头再挂一遍。']); expect([epicEffect('scorpion'), epicEffect('medicineJar')]).toEqual(['普攻每第 5 下，挂一种它还没有的异常。', '引爆时，它有几种异常，就溅出几颗毒珠。溅到谁，谁就染上那一种。']);
+    expect([2, 3, 5].map((n) => setEffect('snakeDoctor', n))).toEqual(['烟雾弹冷却 -25%。', `每层毒多留 ${secs} 秒。`, '毒雾落地，变成一片毒沼，留 8 秒。踩着就一层层中毒。引爆时，毒沼一起炸。']);
+    expect([2, 3].map((n) => setEffect('fiveFlavors', n))).toEqual(['引爆多结清 10%。', '引爆凑满五种的敌人，五种从头再挂一遍。同一个敌人，5 秒一次。']); expect([epicEffect('scorpion'), epicEffect('medicineJar')]).toEqual(['普攻每第 5 下，挂一种它还没有的异常。', '引爆时，它有几种异常，就溅出几颗毒珠。溅到谁，谁就染上那一种。']);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.snakeDoctor).flat(), ...Object.values(T.sets.fiveFlavors).flat(), ...T.epics.scorpion, ...T.epics.medicineJar]) expect(story).toContain(t);
   });
   it('the skills say so, with the numbers the fight takes; without them not', () => {

@@ -24,7 +24,7 @@ describe('in his hands', () => {
     wear(['蝎尾']); const m = foe(430), at = (far = false): typeof rects => drawn(() => M.K.epicKnife()!(far)); expect(has(at(), '#ffffff')).toBe(false); const far = at(true); for (let i = 0; i < 4; i++) M.L.tailCounts(m, 'atk1', 100 + i); expect(has(at(), '#ffffff')).toBe(true); expect(at(true)).toEqual(far); M.L.tailCounts(m, 'atk1', 104); expect(has(at(), '#ffffff')).toBe(false);
   });
   it('药罐子: a layer in the jar for each sort on the nearest one', () => {
-    wear(['药罐子']); const m = foe(430), cols = (): number => { const r = drawn(() => M.K.epicKnife()!(false)); return Object.values(M.F.SORT_COL).filter((c) => r.some(([q, , , w, h]) => q === c && w === 1 && h === 4)).length; }; expect(cols()).toBe(0); M.V.coat(m, 1, 'fang'); expect(cols()).toBe(1); M.A.afflict(m, 'burn', 'acid'); M.A.afflict(m, 'numb', 'numbDart'); expect(cols()).toBe(3);
+    wear(['药罐子']); const m = foe(430), cols = (): number => { const r = drawn(() => M.K.epicKnife()!(false)); return Object.values(M.F.SORT_COL).filter((c) => r.some(([q, , , w, h]) => q === c && w === 1 && h === 5)).length; }; expect(cols()).toBe(0); M.V.coat(m, 1, 'fang'); expect(cols()).toBe(1); M.A.afflict(m, 'burn', 'acid'); M.A.afflict(m, 'numb', 'numbDart'); expect(cols()).toBe(3);
   });
   it('on him, in every state: no throw', () => { for (const n of ['蝎尾', '药罐子']) for (const [s, k] of [['idle', null], ['run', null], ['move', 'atk3'], ['move', 'roll'], ['down', null]] as const) { wear([n]); const h = M.st.W.hero!; Object.assign(h, { state: s, mkey: k, mt: 0.12, move: k ? (k === 'roll' ? M.st.W.D.moves.roll : M.st.W.D.moves.assassin.atk3) : null }); expect(() => M.hs.drawHero(h, 100, 200), `${n} ${s} ${k}`).not.toThrow(); } });
 });

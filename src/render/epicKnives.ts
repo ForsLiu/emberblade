@@ -65,10 +65,10 @@ const BLADES: Record<string, Look> = {
     for (const [x, y, s] of SEGS) { px(x, y, s, s, m); px(x, y + s - 1, s, 1, far ? CHAR_DK : WINE); px(x + s - 1, y, 1, s, CHAR_DK); }
     px(8, -8, 2, 2, TOXIN_DK); px(6, -9, 3, 1, TOXIN); if (far) return; const on = tailReady(); px(5, -8, 2, 2, on ? '#ffffff' : TOXIN); if (on) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; px(3, -10, 6, 6, TOXIN); g.globalAlpha = a; px(5, -8, 2, 2, '#ffffff'); }
   },
-  // 药罐子 (BACKLOG 301): short and broad like a spatula; the grip a little glass jar, a layer in it for each 异常 on the nearest one
+  // 药罐子 (BACKLOG 301): short and broad like a spatula; at the butt, clear of the fist, a little glass jar, a layer in it for each 异常 on the nearest one
   medicineJar: (far) => {
-    const l = venomHud()?.sorts ?? []; px(-7, -3, 7, 6, INDIGO_DK); px(-6, -2, 5, 4, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(-6 + i, -2, 1, 4, SORT_COL[s])); if (!far) px(-6, -2, 5, 1, IVORY); px(-8, -2, 1, 4, GOLD_DK);
-    px(0, -1, 3, 2, STONE_DK); px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
+    const l = venomHud()?.sorts ?? []; px(-13, -4, 9, 7, INDIGO_DK); px(-12, -3, 7, 5, far ? '#4a5274' : '#7f9a92'); l.forEach((s, i) => px(-11 + i, -3, 1, 5, SORT_COL[s])); if (!far) px(-12, -3, 7, 1, IVORY); px(-14, -3, 1, 5, GOLD_DK);
+    px(-4, -1, 7, 2, STONE_DK); px(3, -3, 7, 5, far ? RAG_DK : RAG_LT); px(4, -3, 6, 1, far ? RAG_LT : IRON_LT); px(10, -2, 1, 3, far ? RAG_LT : IRON_LT); px(5, 0, 4, 1, TOXIN_DK);
   },
 };
 /** The joints of 蝎尾, from the grip on: where, how large. */
@@ -86,7 +86,7 @@ const pick = (of: Record<string, Look>): Look | undefined => { const b = save.ba
 /** The 史诗 匕首 worn, null: none (the caller draws the plain one). */
 export function epicKnife(): ((far?: boolean) => void) | null { const f = pick(BLADES); return f ? (far = false) => f(far, game.atime) : null; }
 /** Where a 毒牙's drop hangs on it: on the point, on the upper one of 燕子's two (between them it would close the fork); null: 袖里刀 is not out. */
-export const dropAt = (): [number, number] | null => { const fx = epicHeld(); if (fx === 'flaw' && !swings() && !flares()) return null; return fx === 'orbit' ? [11, -5] : fx === 'thunder' ? [11, -5] : [11, -2]; };
+export const dropAt = (): [number, number] | null => { const fx = epicHeld(); if (fx === 'scorpion' /* its own, on the sting */ || (fx === 'flaw' && !swings() && !flares())) return null; return fx === 'orbit' ? [11, -5] : fx === 'thunder' ? [11, -5] : [11, -2]; };
 /** 袖里刀 at rest: along the forearm from the fist at `hand` past the elbow at `elbow`, strapped on twice; nothing for any other, nor while it is out. */
 export function sleeveBlade(hand: readonly [number, number], elbow: readonly [number, number], far: boolean): void {
   if (epicHeld() !== 'flaw' || !epicKnife()) return; const out = swings() || flares(), n = Math.hypot(elbow[0] - hand[0], elbow[1] - hand[1]);
