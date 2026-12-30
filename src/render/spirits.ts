@@ -143,10 +143,8 @@ function parting(q: Spirit, cam: number): boolean {
 function plain(q: Spirit, of: object = q): void { if (q.M.kind === 'golem') pose(q, of, () => golem(0, 0, 1), INK_LINE, BIG); else if (q.M.kind === 'bird') pose(q, of, () => bird(q, 0), INK_LINE, FRAME); else if (q.M.kind === 'wolf') pose(q, of, () => wolf(q, 0, false), INK_LINE, FRAME); else pose(q, of, () => salamander(q, 0), WARM_LINE, FRAME); }
 /** More than this many out are a crowd: whoever of them stands idle is drawn lighter, and what lies on a small enemy lighter still, so the enemies and the hero stay in sight (BACKLOG 272; a boss or an elite: render/clearView.ts). */
 const CROWD = 12;
-/** More big ones (立约人 5 件) than this are one too: whichever hides a small enemy is lighter (playtest 276, BACKLOG 306). */
-const HEAP = 4;
 function thinned(q: Spirit): number {
-  const out = spiritsOut(), many = out.length > CROWD, heap = out.filter((o) => o.n > 1).length > HEAP; if (!(many || heap) || q.act) return 1; const [w, t] = spiritSize(q);
+  const many = spiritsOut().length > CROWD; if (!(many || q.n > 1 /* one big one hides a small enemy whole (立约人 5 件, playtest 306) */) || q.act) return 1; const [w, t] = spiritSize(q);
   return W.ents.some((m) => m.foe && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : many ? 0.75 : 1;
 }
 /** Where a wall leaves them no room they are drawn a little apart, those behind farther in: `i`th of those on one spot (looks only, a few px: their lines still end in them; BACKLOG 272). */

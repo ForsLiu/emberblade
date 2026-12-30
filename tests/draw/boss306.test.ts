@@ -53,6 +53,11 @@ describe('the boss under what is the hero\'s own', () => {
     const back = M.V.crowd(l, M.sp.spiritSize, [b], (q) => q.M.kind === 'golem'); expect(back.get(l[0])).toBe(C.golem); expect(l.slice(1).map((q) => back.get(q))).toEqual([C.own, C.own, C.own, C.own, C.own]); expect(M.V.crowd(l.slice(1), M.sp.spiritSize, [b]).has(l[1])).toBe(false);
     const share = (k: (q: Spirit) => number): number => hidden(b, l.map((q) => { M.gfx.frame.n++; M.sp.drawSpirit(q, 0); return { p: M.fig.pictureOf(q)!, x: q.x, y: q.y, k: k(q) }; })); const was = share(() => 1), is = share((q) => back.get(q) ?? 1); console.log(`[306] 精灵: ${was.toFixed(2)} hidden before, ${is.toFixed(2)} now`); expect(is).toBeLessThanOrEqual(0.4); expect(is).toBeLessThan(was);
   });
+  it('a big 精灵 (立约人 5 件) before a small enemy is drawn at four tenths, beside it or small as ever; one high over a boss does not step back', () => {
+    hero(100); const m = M.C.makeMon('slime', 300, 226); m.state = 'idle'; m.foe = {} as Mon['foe']; M.st.W.ents = [m]; const solid = (q: Spirit): number => { pass(); alphas = []; alpha = 1; M.sp.drawSpirit(q, 0); return Math.min(...alphas); };
+    expect(solid(spirit('iceWolf', 302, 231, 3))).toBeCloseTo(0.4); expect(solid(spirit('iceWolf', 420, 231, 3))).toBe(1); expect(solid(spirit('iceWolf', 302, 231))).toBe(1);
+    const b = selene(), up = { ...spirit('thunderbird', 300, 231), z: 130 } as Spirit, low = spirit('thunderbird', 312, 231); expect([...M.V.crowd([spirit('iceWolf', 290, 231), up, low], M.sp.spiritSize, [b]).keys()]).toEqual([low]);
+  });
   it('awake: 星灵 under the hero, two 石魔像 and the 精灵 about her: six tenths of 赛琳娜 are seen', () => {
     const b = selene(); hero(262); const l = [spirit('stoneGolem', 290, 232), spirit('stoneGolem', 312, 236), spirit('iceWolf', 302, 231)], back = M.V.crowd(l, M.sp.spiritSize, [b], (q) => q.M.kind === 'golem'); const over = l.map((q) => { M.gfx.frame.n++; M.sp.drawSpirit(q, 0); return { p: M.fig.pictureOf(q)!, x: q.x, y: q.y, k: back.get(q) ?? 1 }; });
     const stag = { w: 84, h: 60, ox: 42, oy: 60, data: new Uint32Array(84 * 60).fill(1) } as unknown as Pix; /* its body as one block, larger than it is */ const n = hidden(b, [...over, { p: stag, x: 262, y: 236, k: 0.4 }]); console.log(`[306] awake: ${n.toFixed(2)} hidden`); expect(n).toBeLessThanOrEqual(0.4);

@@ -126,7 +126,7 @@ export function crowd<T extends Piled>(all: readonly T[], size: (q: T) => readon
   const back = new Map<T, number>(), put = (q: T, k: number): void => { back.set(q, Math.min(k, back.get(q) ?? 1)); }, C = W.D.view.clear; if (dbg.noClear) return back; const far = (q: T, m: Piled): number => Math.abs(q.x - m.x) + Math.abs(q.y - m.y);
   for (const m of foes) {
     if (!buried(m)) continue;
-    const on = all.filter((q) => { const [w, h] = size(q); return q.y > m.y && q.y - (q.z ?? 0) - h < m.y && Math.abs(q.x - m.x) < (m.w + w) / 2; });
+    const on = all.filter((q) => { const [w, h] = size(q); return q.y > m.y && q.y - (q.z ?? 0) - h < m.y && q.y - (q.z ?? 0) > m.y - (m.z ?? 0) - m.h - 6 /* (one high over his head hides nothing of him) */ && Math.abs(q.x - m.x) < (m.w + w) / 2; });
     if (m.kind === 'boss' || (m.kind === 'post' && m.post?.size === 'boss')) { const h = W.hero ?? m; on.sort((a, b) => far(a, h) - far(b, h)).forEach((q, i) => { if (i >= C.boss.near) put(q, C.boss.own); else if (big(q)) put(q, C.boss.golem); }); continue; }
     on.sort((a, b) => far(a, m) - far(b, m)).slice(C.near).forEach((q) => put(q, C.own));
   }
