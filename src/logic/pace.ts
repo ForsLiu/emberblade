@@ -3,6 +3,7 @@
 // and swords (rune.ts, saint.ts), the projectiles and the skill info all read these functions, so what is drawn, what
 // hits and what the info says agree. No caps; hit-stop and the monsters' clocks never change.
 import { W } from './state';
+import { nestWide } from './nest';
 import { heroStats } from './heroStats';
 import { isSkillKey, takesPassives } from './branch';
 import { rageSpd } from './blood';
@@ -72,7 +73,7 @@ export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
 }
 
 /** Skill range: 1 + range for any skill; the attack chain, 后跳 and 前滚翻 stay 1. */
-export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? 1 + Math.max(0, heroStats().range) : 1);
+export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? (1 + Math.max(0, heroStats().range)) * nestWide(key) /* 毒巢 (BACKLOG 298) */ : 1);
 
 /** A box `k` times as big: both front edges, the depth and the top (the bottom stays on the ground). */
 export const bigBox = (b: Box, k: number): Box => (k === 1 ? b : [b[0] > 0 ? b[0] : b[0] * k /* where it begins in front of him stays (甩刀, BACKLOG 284) */, b[1] * k, b[2] * k, b[3], b[4] * k]);

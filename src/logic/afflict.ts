@@ -29,6 +29,7 @@ export interface FxEntry {
   layers?: number[];
   /** 感电 (BACKLOG 252): when it last took its share, game time; 麻痹 (295): when it last twitched. */ last?: number; /** what `time` was as it went on, once 撕裂 has made it longer (BACKLOG 295) */ first?: number;
   /** 致命一枪's 燃烧弹 aimed full (BACKLOG 216): each tick × `k` up to that age, whatever puts it on again meanwhile. */ hot?: { k: number; to: number };
+  /** By another that had it (毒巢, BACKLOG 298): never handed on again. */ handed?: boolean;
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
@@ -66,7 +67,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   if (dot) time *= m;
   // damage over time put on again (a circle every tick, BACKLOG 86) runs on from where it is, so its ticks keep coming
   const old = dot || k === 'numb' /* (its twitches come in their own time, BACKLOG 295) */ ? e.fx?.[k] : undefined;
-  if (old) { Object.assign(old, { time: old.age + time, src, per: dot ? tickDmg(e, k as DotKind, src) : 0, pow: faithPower(fai) }); return true; }
+  if (old) { Object.assign(old, { time: old.age + time, src, per: dot ? tickDmg(e, k as DotKind, src) : 0, pow: faithPower(fai), handed: false }); return true; }
   (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai), ...(k === 'shock' && e.fx?.shock ? { last: e.fx.shock.last } : {}) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   if (k === 'freeze') branchTally.freezes++; else if (k === 'break') branchTally.breaks++; // BACKLOG 91

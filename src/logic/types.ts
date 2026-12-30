@@ -87,7 +87,7 @@ export interface Mon extends ActorBase {
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
   /** 毒牙's layers on it; it has had all five 异常 since the step before (BACKLOG 288, logic/venom.ts). */
-  coat?: Coat; five?: boolean;
+  coat?: Coat; five?: boolean; /** when 毒巢 last put one on it (BACKLOG 298) */ nested?: number;
   /** Burn ticks counted toward the next break (BACKLOG 86). */
   burns?: number;
   /**

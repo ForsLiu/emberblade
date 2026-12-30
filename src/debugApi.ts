@@ -67,7 +67,7 @@ import { trainInfo } from './logic/train';
 import { yardInfo } from './logic/gunYard';
 import { ui } from './ui/uiState';
 import { errorsNow } from './ui/errors';
-import { hudInfo } from './render/hud'; import { imprintNow } from './logic/shade'; import { chainNow } from './logic/chain'; import { decoyNow } from './logic/decoy'; import { burialNow, twinNow } from './logic/twinShade'; import { layersOn, sortsOn } from './logic/venom'; import { preyNow } from './logic/hunt';
+import { hudInfo } from './render/hud'; import { imprintNow } from './logic/shade'; import { chainNow } from './logic/chain'; import { decoyNow } from './logic/decoy'; import { burialNow, twinNow } from './logic/twinShade'; import { layersOn, sortsOn } from './logic/venom'; import { nestDrops, nestPuffs, nestSpec, nextSnap, tideNow } from './logic/nest'; import { preyNow } from './logic/hunt';
 import { wellDrawn } from './render/wellBG';
 import { epicEdgeInfo } from './render/dropShow';
 import { downInfo, lampFarInfo } from './render/well';
@@ -163,7 +163,7 @@ function state() {
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
-    awake: awakeInfo(), /* 影缚, 影葬 (BACKLOG 297) */ twin: ((t) => t && { x: t.x, y: t.y, face: t.face, on: t.on })(twinNow()), burial: ((q) => q && { n: q.n, i: q.i, t: q.t })(burialNow()), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, kinds: kindsNow(), used: [...kindsUsed()], glue: bubblesNow().length, rain: rainNow() && { n: rainNow()!.n, i: rainNow()!.i } /* 双弹舱 (BACKLOG 220) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
+    awake: awakeInfo(), /* 影缚, 影葬 (BACKLOG 297) */ twin: ((t) => t && { x: t.x, y: t.y, face: t.face, on: t.on })(twinNow()), burial: ((q) => q && { n: q.n, i: q.i, t: q.t })(burialNow()), /* 毒巢, 瘟疫之潮 (BACKLOG 298) */ nest: nestSpec() && { drops: nestDrops().length, u: (nestDrops()[0]?.t ?? 0) / (nestDrops()[0]?.fly ?? 1), puffs: nestPuffs().length }, tide: ((q) => q && { i: q.i, t: q.t, u: (q.waves.at(-1)?.t ?? 0) / q.R.cross })(tideNow()), nextSnap: nextSnap(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, kinds: kindsNow(), used: [...kindsUsed()], glue: bubblesNow().length, rain: rainNow() && { n: rainNow()!.n, i: rainNow()!.i } /* 双弹舱 (BACKLOG 220) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
     choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen
     shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off

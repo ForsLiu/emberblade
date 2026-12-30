@@ -12,6 +12,7 @@ import { tierOf } from './afflict';
 import { coat, fogEvery } from './venom';
 import { roomX } from './physics';
 import { TWIN, twinPlace } from './twinShade';
+import { nestSpec } from './nest';
 import type { KnifeMove } from './knifeSets';
 import type { BlastSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -21,7 +22,7 @@ export interface Cloud { id: number; /** 黄铜 5 件's: bright filings in it */
 /** One 烟雾弹 rolling out (黄铜 5 件): from where to where, game time it set off and goes off. */
 export interface Ball { x0: number; x: number; y: number; from: number; at: number; i: number; id: number; K: Smoke; big: number; src: string; cast: number }
 type Smoke = NonNullable<MoveSpec['smoke']>;
-const S = { all: [] as Cloud[], id: 0, /** the one he is in */ on: null as Cloud | null, /** the one he was in last, and when */ last: null as Cloud | null, at: -Infinity, rolls: [] as Ball[] };
+const S = { all: [] as Cloud[], id: 0, /** the one he is in */ on: null as Cloud | null, /** the one he was in last, and when */ last: null as Cloud | null, at: -Infinity, rolls: [] as Ball[], /** where he was a step ago (毒巢) */ x: 0, y: 0 };
 /** A new run, another room, another class: none. */
 export function resetSmoke(): void { S.all = []; S.on = S.last = null; S.at = -Infinity; S.rolls = []; }
 export const ballsNow = (): readonly Ball[] => S.rolls;
@@ -57,7 +58,8 @@ function fogs(c: Cloud, dt: number): void {
 }
 /** One step: which he is in, and who has lost him. */
 export function smokeTick(h: Hero, dt: number): void {
-  if (!S.all.length) { S.on = null; return; }
+  const dx = h.x - S.x, dy = h.y - S.y; S.x = h.x; S.y = h.y; if (!S.all.length) { S.on = null; return; }
+  if (nestSpec() && S.on && !h.dead) { const id = S.on.id; for (const c of S.all) if (c.id === id) { c.x += dx; c.y += dy; } } // 毒巢 (BACKLOG 298): the one he is in goes with him
   for (const c of S.all) { c.left -= dt; fogs(c, dt); } S.all = S.all.filter((c) => c.left > 0);
   S.on = h.dead ? null : S.all.filter((c) => h.z < c.top && inEllipse({ x: c.x, y: c.y, rx: c.r, ry: c.ry }, h.x, h.y)).at(-1) ?? null; // (of several the newest)
   const c = S.on; if (!c) return; S.last = c; S.at = game.atime;
