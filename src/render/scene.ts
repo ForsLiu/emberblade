@@ -71,7 +71,7 @@ import { beginView, crowd, forgetHead, keepBoss, keepHead, noteHead, onHead, ove
 import { flush, rect } from './batch';
 import { drawBack, drawDoors, drawDrift, drawRibbon, drawSmear, drawTurnEdge, playedBack } from './fold';
 import { drawing } from './figure';
-import { puzzled, rowOf } from './rows';
+import { hop, puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -122,7 +122,7 @@ const STAR_WG = '#ffe9b0';
 /** The fallen blink away: not drawn in this frame. */
 const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0;
 /** Where an actor's feet are drawn. */
-const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - (game.train && e.kind === 'post' && e.state === 'walk' ? Math.abs(Math.sin(e.x * 0.22)) * 4 : 0) /* 艾薇's comes hopping (BACKLOG 305) */)];
+const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - hop(e))];
 function drawEnt(e: Actor, cam: number): void {
   const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)

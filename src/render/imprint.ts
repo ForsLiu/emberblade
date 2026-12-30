@@ -66,13 +66,15 @@ export function drawImprintHud(x: number, y: number): { left: number } | null {
 function pointer(X: number, Y: number, a: number, col: string): void {
   cx.save(); cx.translate(X * S, Y * S); cx.rotate(a); for (const [o, c] of [[1.4, '#0b0d18'], [0, col]] as const) { cx.fillStyle = c; cx.beginPath(); cx.moveTo((5 + o * 1.4) * S, 0); cx.lineTo((-3.5 - o) * S, (-5.5 - o * 1.4) * S); cx.lineTo((-1.5 - o) * S, 0); cx.lineTo((-3.5 - o) * S, (5.5 + o * 1.4) * S); cx.closePath(); cx.fill(); } cx.restore();
 }
+/** Half of a shadow on its feet, px. */
+const HALF = 20;
 /** Where it points: past the left or right end of the picture, or down, where the skill bar (`bar`, view px) lies over the spot. */
 export type Edge = 'left' | 'right' | 'under';
-function pointAt(m: { x: number; y: number } | null, x0: number, w: number, top: number, bar: { left: number; top: number } | null, col: string, lift = 0): Edge | null {
+function pointAt(m: { x: number; y: number } | null, x0: number, w: number, top: number, bar: { left: number; top: number } | null, col: string, lift = 0, /** how much of it (px from its feet) must be under the bar: one that stands is in sight with only its feet there */ deep = 0): Edge | null {
   if (!m) return null; const x = m.x - x0, y = top + m.y; if (x <= -6 || x >= w + 6) { const d = x < 0 ? -1 : 1; pointer(d < 0 ? 7 : w - 7, (d > 0 && bar ? Math.min(y - 3, bar.top - 9) /* clear of the skill bar */ : y - 3) - lift, d < 0 ? Math.PI : 0, col); return d < 0 ? 'left' : 'right'; }
-  if (bar && x > bar.left && y > bar.top) { pointer(Math.min(x, w - 7), bar.top - 8 - lift, Math.PI / 2, col); return 'under'; } return null;
+  if (bar && x > bar.left && y - deep > bar.top) { pointer(Math.min(x, w - 7), bar.top - 8 - lift, Math.PI / 2, col); return 'under'; } return null;
 }
 /** The 影印 out of sight: an arrow at that edge. `x0`: the room px at the picture's left, `w`: how wide it is. */
-export const drawImprintArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(save.branch === 'raven' ? twinNow() ?? imprintNow() : null /* where a press takes him */, x0, w, top, bar, RAVEN);
+export const drawImprintArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(save.branch === 'raven' ? twinNow() ?? imprintNow() : null /* where a press takes him */, x0, w, top, bar, RAVEN, 0, twinNow() ? HALF : 0);
 /** The 影分身 out of sight (BACKLOG 305): the same in its own dimmed gold, a little higher. */
-export const drawDecoyArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(decoyNow(), x0, w, top, bar, RIM, 14);
+export const drawDecoyArrow = (x0: number, w: number, top: number, bar: { left: number; top: number } | null = null): Edge | null => pointAt(decoyNow(), x0, w, top, bar, RIM, 14, HALF);

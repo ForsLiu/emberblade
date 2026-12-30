@@ -25,7 +25,7 @@ describe('影舞者 in a crowd (BACKLOG 305)', () => {
   });
   it('the 影分身 out of the picture: an arrow at that edge; under the skill bar: one that points down; in sight: none', () => {
     expect(M.I.drawDecoyArrow(0, 480, 0)).toBeNull(); callDecoy(); const d = M.S.decoyNow()!, bar = { left: 300, top: 220 };
-    expect(M.I.drawDecoyArrow(d.x + 20, 480, 0, bar)).toBe('left'); expect(M.I.drawDecoyArrow(d.x - 500, 480, 0, bar)).toBe('right'); expect(M.I.drawDecoyArrow(d.x - 400, 480, 0, bar)).toBe('under'); expect(M.I.drawDecoyArrow(d.x - 100, 480, 0, bar)).toBeNull(); expect(M.I.drawDecoyArrow(d.x - 400, 480, 0, null)).toBeNull();
+    expect(M.I.drawDecoyArrow(d.x + 20, 480, 0, bar)).toBe('left'); expect(M.I.drawDecoyArrow(d.x - 500, 480, 0, bar)).toBe('right'); expect(M.I.drawDecoyArrow(d.x - 400, 480, 0, bar)).toBeNull(); /* only its feet */ expect(M.I.drawDecoyArrow(d.x - 400, 480, 0, { left: 300, top: 205 })).toBe('under'); expect(M.I.drawDecoyArrow(d.x - 100, 480, 0, bar)).toBeNull(); expect(M.I.drawDecoyArrow(d.x - 400, 480, 0, null)).toBeNull();
   });
   it('two standing over the 影分身: it is laid over them once more, faint; one does not', () => {
     callDecoy(); const d = M.S.decoyNow()!; foe(d.x, d.y + 4); seen(() => M.A.drawDecoyOver(0)); expect(images).toHaveLength(0); foe(d.x + 6, d.y + 8); seen(() => M.A.drawDecoyOver(0)); expect(images.at(-1)).toBeCloseTo(0.45);
@@ -41,6 +41,9 @@ describe('影舞者 in a crowd (BACKLOG 305)', () => {
   });
   it('a boss gone round has a question mark standing or walking, none at a blow', () => {
     const b = foe(440); Object.assign(b, { kind: 'boss', stare: { left: 1 } }); for (const [s, on] of [['idle', true], ['walk', true], ['wind', false], ['atk', false]] as const) { b.state = s as Mon['state']; expect(M.R.puzzled(b), s).toBe(on); }
+  });
+  it('the post that comes walking in the 训练场 hops; one that stands, or one of the 修炼场, does not', () => {
+    const p = foe(440); Object.assign(p, { kind: 'post', state: 'walk' }); const high = (): number => Math.max(...Array.from({ length: 14 }, (_, i) => { p.x = 440 + i; return M.R.hop(p); })); expect(high()).toBe(0); M.st.game.train = true as never; try { expect(high()).toBeGreaterThan(3); p.state = 'idle'; expect(high()).toBe(0); } finally { M.st.game.train = null as never; }
   });
   it('the light where a 史诗 comes down lies under every warning', () => {
     const src = readFileSync('src/render/scene.ts', 'utf8'); expect(src.split('drawEpicFloor(cam)')).toHaveLength(2); expect(src.indexOf('drawEpicFloor(cam)')).toBeLessThan(src.indexOf('drawWarnings(cam)'));

@@ -58,7 +58,7 @@ const BLADES: Record<string, Look> = {
   },
   // 无灯巷 (BACKLOG 300): dull all along, nothing shines on it; the grip a narrow house plate of old gold, a little lamp on it, out; 影杀 fells somebody: it is lit a moment
   darkAlley: (far) => {
-    const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-8, -3, 9, 6, STAR_INK); px(-8, -3, 8, 6, GOLD_DK); px(-7, -2, 6, 4, far ? IVORY_DK : IVORY); px(-6, -1, 1, 2, NIGHT); px(-4, -1, 1, 2, NIGHT); px(-3, 0, 1, 1, NIGHT); /* a pale plate with its number: dark on dark was no plate (305) */
+    const on = lampAge() < LAMP; px(1, -3, 12, 5, STAR_INK); px(1, -2, 10, 1, far ? '#6e7686' : '#9aa0b0'); px(11, -1, 1, 1, far ? '#6e7686' : '#9aa0b0'); /* dull, but an edge: without one there was no blade in his hand (305) */ px(1, -1, 10, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-8, -3, 9, 6, STAR_INK); px(-8, -3, 8, 6, GOLD_DK); px(-7, -2, 6, 4, far ? IVORY_DK : IVORY); px(-6, -1, 1, 2, NIGHT); px(-4, -1, 1, 2, NIGHT); px(-3, 0, 1, 1, NIGHT); /* a pale plate with its number: dark on dark was no plate (305) */
     px(-2, -6, 4, 4, on ? '#ff8a2a' : STONE_DK); px(-2, -7, 4, 1, GOLD_DK); if (on) { px(-1, -5, 2, 2, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-6, -10, 12, 12, '#ff8a2a'); g.globalAlpha = a; }
   },
   // 蝎尾 (BACKLOG 301): bent back into a hook, joint by joint like a scorpion's tail, old cord round the grip; a drop on the sting, lit up as the next blow is the fifth
