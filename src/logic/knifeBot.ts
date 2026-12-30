@@ -59,10 +59,14 @@ function huntWay(h: Hero): SkillKey | null {
   if (!branchData()?.bot?.hunt) return null; if (ready(h, 'beartrap') && trapGoes(h)) return 'beartrap';
   if (!ready(h, 'brand') || preyNow()) return null; const on = foes().filter((e) => fits(h, 'brand', e)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return on ? 'brand' : null;
 }
+/** A trap laid from here opens right under `e`'s feet (BACKLOG 293): on one busy with somebody else, on a boss that is done with a blow. */
+function underIt(h: Hero, e: Mon): boolean {
+  const K = W.D.skills.beartrap.trap!; return Math.abs((e.x - h.x) * h.face - K.ahead) <= (tierOf(e) === 'mob' ? K.reach : Math.max(K.reach, e.w / 2)) - 4 && Math.abs(e.y - h.y) <= 8;
+}
 /** Somebody comes this way and there is no trap where one would go. */
 function trapGoes(h: Hero): boolean {
   const K = W.D.skills.beartrap, x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
-  return foes().some((e) => fits(h, 'beartrap', e) && e.z <= 0) && !trapsNow().some((q) => !q.bit && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
+  return foes().some((e) => e.z <= 0 && (fits(h, 'beartrap', e) || underIt(h, e))) && !trapsNow().some((q) => !q.bit && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
 }
 /** With a trap of his lying ready he stands behind it and lets them come over it; with none between them and too near, a 后跳. True: he is on his way. */
 function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
@@ -137,7 +141,9 @@ export const rollsBy = (b: Mon): boolean => !!cfg() && mem.of === b && mem.throu
 /** At his back while he is busy with a blow: it strikes. */
 export const atBack = (h: Hero, b: Mon): boolean => { const B = cfg(); return !!B && b.state === 'act' && Math.abs(b.x - h.x) <= B.stand && behind(b, h); };
 /** Not at a blow of his own, enough of them in him and none left to throw: in, to draw them out. */
-export const drawsNow = (b: Mon): boolean => !!cfg() && b.state !== 'wind' && b.state !== 'act' && ((!beltNow()!.left && stuckIn(b) > 2) || dosesNow(b));
+export const drawsNow = (b: Mon): boolean => !!cfg() && b.state !== 'wind' && b.state !== 'act' && ((!beltNow()!.left && stuckIn(b) > 2) || dosesNow(b) || goesIn(b));
+/** It stares: that long its back is his; an 影舞者 with 影步 ready goes to it, a 猎人 with a trap ready lays it at its feet (BACKLOG 293). */
+const goesIn = (b: Mon): boolean => { const h = W.hero, B = branchData()?.bot; return !!h && (stares(b) || (!!B?.imprint && ready(h, 'slipBehind')) || (!!B?.hunt && ready(h, 'beartrap') && !trapsNow().some((q) => !q.bit && Math.abs(q.x - b.x) < 60))); };
 /** A 毒牙 with 蛇吻 or 撒沙 to give (BACKLOG 288): in, and out again. */
 const dosesNow = (b: Mon): boolean => { const h = W.hero; return !!h && !!branchData()?.bot?.venom && (ready(h, 'fang') || (ready(h, 'sand') && !b.fx?.blind)); };
 /** One step: 'go': it stands ready for the boss's blow it means to roll through, or has just set off; 'wait': the blow is on its way, it fights on where it is; null: none. */

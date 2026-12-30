@@ -40,7 +40,10 @@ function oldChecks(bad, name, runs) {
 const COLS = {
   gunner: { heads: ['排热', '排热时热量', '过热', '热量 ≥ 50(秒)', '机械(台)', '上发条', '齐射', '机械伤害占比', '换弹', '用过几种', '贴近伤害占比'], cells: (m, S) => [f(m((r) => r.branch.vents)), f(S((r) => r.branch.ventHeat) / S((r) => r.branch.vents), 0), f(m((r) => r.branch.overheats)), f(m((r) => r.branch.heatT)), f(m((r) => r.branch.machines), 2), f(m((r) => r.branch.winds)), f(m((r) => r.branch.rallies)), pct(S((r) => r.branch.machineDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.ammoSwaps)), f(m(kinds)), pct(S((r) => r.branch.nearDmg) / S((r) => r.dmgDealt))] },
   mage: { heads: ['擦过去', '水晶亮满', '反应（蒸汽 / 冻裂 / 过载）', '连锁', '精灵(只)', '线伤占比', '扫过去占线伤次数', '替身', '旧我', '旧我伤害占比', '结账', '结账伤害占比'], cells: (m, S) => [f(m((r) => r.branch.grazes)), f(m((r) => r.branch.crystals)), `${f(m(reacts))}（${KINDS.map((k) => f(m((r) => r.branch.reacts[k]))).join(' / ')}）`, f(m((r) => r.branch.chains)), f(m((r) => r.branch.spirits), 2), pct(S((r) => r.branch.lineDmg) / S((r) => r.dmgDealt)), pct(S((r) => r.branch.sweepHits) / S((r) => r.branch.lineHits)), f(m((r) => r.branch.trades)), f(m((r) => r.branch.echoes)), pct(S((r) => r.branch.echoDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.settles)), pct(S((r) => r.branch.settleDmg) / S((r) => r.dmgDealt))] },
+  assassin: { heads: ['拔出来(把)', '愣', '背刺占打中', '背刺伤害占比', '跳影印', '引爆', '引爆时几种', '持续掉血加引爆', '踩响', '陷阱加扎深', '猎物吃到'], cells: (m, S) => [f(m((r) => r.branch.pulled)), f(m((r) => r.branch.stared)), pct(backs(S)), pct(S((r) => r.branch.backDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.jumps)), f(m((r) => r.branch.detonates)), f(sorts(S), 2), pct(S((r) => r.branch.dotDmg + r.branch.settleDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.traps)), pct(S((r) => r.branch.trapDmg + (r.moves.pin?.dmg ?? 0)) / S((r) => r.dmgDealt)), pct(S((r) => r.branch.preyDmg) / S((r) => r.dmgDealt))] },
 };
+/** 影舞者: of the blows that landed, those from behind; 毒牙: how many sorts were on, each time a 引爆 went off in somebody. */
+const backs = (S) => S((r) => r.branch.backHits) / S((r) => r.direct.hits), sorts = (S) => S((r) => r.branch.kinds) / S((r) => r.branch.snapped);
 const KINDS = ['steam', 'shatter', 'overload'], reacts = (r) => sum(KINDS.map((k) => r.branch.reacts[k])), kinds = (r) => Object.values(r.branch.ammoT).filter((t) => t > 0).length;
 
 /** Of what the lines took off, the share of the sweeping blows (each × `sweep`), as near as the counts tell. */
@@ -75,6 +78,9 @@ export function report({ sword, cls, runs: gun, wells }) {
     if (b === 'pistol') { inside(`${n} 换弹`, m((r) => r.branch.ammoSwaps), 6, 999); inside(`${n} 用过几种子弹`, m(kinds), 3, 5); }
     if (b === 'element') { inside(`${n} 反应`, m(reacts), 15, 9999); for (const k of KINDS) if (!S((r) => r.branch.reacts[k])) bad.push(`${n} 没有${k}`); }
     if (b === 'summon') { inside(`${n} 精灵`, m((r) => r.branch.spirits), 2, 99); inside(`${n} 扫过去占线伤`, sweepShare(rs), 0.3, 1); }
+    if (b === 'raven') { inside(`${n} 背刺占打中的`, backs(S), 0.4, 1); inside(`${n} 跳影印`, m((r) => r.branch.jumps), 6, 999); }
+    if (b === 'venom') { inside(`${n} 引爆`, m((r) => r.branch.detonates), 5, 999); inside(`${n} 引爆时几种`, sorts(S), 2, 5); }
+    if (b === 'hunter') { inside(`${n} 踩响陷阱`, m((r) => r.branch.traps), 8, 999); inside(`${n} 猎物吃到的伤害`, S((r) => r.branch.preyDmg) / S((r) => r.dmgDealt), 0.45, 1); }
     if (b === 'chrono') { inside(`${n} 旧我`, m((r) => r.branch.echoes), 12, 9999); inside(`${n} 结账`, m((r) => r.branch.settles), 4, 9999); }
   }
   // since BACKLOG 245 a machine is wound only with an enemy beside it: the two together, and once in each at the least (QUESTIONS Q216)
@@ -88,11 +94,15 @@ export function report({ sword, cls, runs: gun, wells }) {
     const every = (runs, bs) => runs.flatMap((r) => [...r.rows, ...bs.flatMap((b) => r.after[b] ?? [])]), hurt = (rs) => mean([0, 1, 2, 3, 4].map((d) => mean(rs.filter((r) => r.d === d).map((r) => r.dmgTaken / r.maxHp / r.attempts)))), still = (rs) => sum(rs.map((r) => r.branch.still)) / sum(rs.map((r) => r.branch.fightT));
     const G = every(gun, of), S = every(sword, sb), first = (runs) => runs.flatMap((r) => r.rows), raw = (runs) => mean(first(runs).map((r) => r.dmgTaken));
     console.log(`每座受到伤害（首通）：${NAME} ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：${NAME} ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：${NAME} ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：${NAME} ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
-    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), cls === 'mage' ? 0.25 : 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
+    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), { mage: 0.25, assassin: 0.4 }[cls] ?? 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
   }
   if (cls === 'mage') for (let d = 0; d < 5; d++) { // not a turret (SPEC M9)
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.grazes)), c = mean(rs.map((r) => r.branch.crystals));
     console.log(`${DG[d].name}：擦过去 ${f(g)}，水晶亮满 ${f(c)}，白送的技能 ${f(mean(rs.map((r) => r.branch.freeCasts)))}，挡下一半 ${f(mean(rs.map((r) => r.branch.shields)))}`); inside(`${DG[d].name} 擦过去`, g, 3, 999); inside(`${DG[d].name} 水晶亮满`, c, 8, 999);
+  }
+  if (cls === 'assassin') for (let d = 0; d < 5; d++) { // in for the 飞刀 and past them, not from afar (SPEC M10)
+    const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.pulled)), c = mean(rs.map((r) => r.branch.stared));
+    console.log(`${DG[d].name}：扔 ${f(mean(rs.map((r) => r.branch.thrown)))}，拔出来 ${f(g)}，愣 ${f(c)}`); inside(`${DG[d].name} 拔出来`, g, 12, 999); inside(`${DG[d].name} 愣`, c, 10, 999);
   }
   const W = Object.entries(wells);
   if (W.length) {

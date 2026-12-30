@@ -693,7 +693,7 @@
   "beartrap": {
     "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 25, "cd": 6, "dur": 0.4, "cancel": 0.26,
-    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 18, "hold": 1.5, "mult": 1.8, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 18, "hold": 1.5, "mult": 2.6, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
   },
   "sand": {
     "name": "撒沙", "desc": "一把沙子扬进眼睛里。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],

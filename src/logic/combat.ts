@@ -195,7 +195,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
     if (fromHero && !machineAlone(key) && !lone) struckWhilePausing(t, punchBy() ?? hornSince(t.st) ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
-    const shot = !!h.arrow && !h.heavy; // an arrow holds no boss off (BACKLOG 289): he walks on, onto what lies there
+    const shot = (!!h.arrow && !h.heavy) || !!h.quick; // an arrow holds no boss off (BACKLOG 289): he walks on, onto what lies there; nor do the first two of the 匕首 (293)
     if (!byPast(key)) t.kb = dir * (shot ? M.push * W.D.moves.mage.nudge.boss : h.heavy ? M.pushHeavy * (key === 'atk3' && save.cls === 'mage' ? W.D.moves.mage.nudge.big : 1) /* a 大飞弹 comes every second: pushed back in full, 老霍克 never got near (BACKLOG 275) */ : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && !lone && !shot && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
