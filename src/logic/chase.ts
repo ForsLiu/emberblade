@@ -22,9 +22,9 @@ export type ChaseSpec = NonNullable<NonNullable<SkillSpec['awaken']>['hunt']>;
 type Last = NonNullable<NonNullable<SkillSpec['unleash']>['last']>;
 /** 终猎 let go, for the drawing: when (game time), from where, which way, with how many traps. */
 export interface LastShot { at: number; x: number; y: number; face: number; n: number }
-const S = { /** traps still to be sent, s till the next may go, s one has waited with none to send or nobody to send it at */ owed: 0, wait: 0, idle: 0, /** arrows into the 猎物 since the last one sent for them */ arrows: 0, /** when a 前滚翻 last left one */ rolled: -Infinity, run: null as { R: Last; k: SkillKey; cast: number } | null, shot: null as LastShot | null };
+const S = { /** traps still to be sent: of each, how long it has waited with none to send or nobody to send it at, s */ owed: [] as number[], /** s till the next may go */ wait: 0, /** arrows into the 猎物 since the last one sent for them */ arrows: 0, /** when a 前滚翻 last left one */ rolled: -Infinity, run: null as { R: Last; k: SkillKey; cast: number } | null, shot: null as LastShot | null };
 /** A new run, another room, another class: none of it under way. */
-export function resetChase(): void { Object.assign(S, { owed: 0, wait: 0, idle: 0, arrows: 0, rolled: -Infinity, run: null, shot: null }); }
+export function resetChase(): void { Object.assign(S, { owed: [], wait: 0, arrows: 0, rolled: -Infinity, run: null, shot: null }); }
 
 /** The state's data while it is on, else null. */
 export const chaseSpec = (): ChaseSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.hunt ?? null : null; };
@@ -38,11 +38,11 @@ const nearest = (m: Mon): Trap | null => trapsNow().filter(armed).reduce<Trap | 
 export function chaseNext(): { m: Mon; q: Trap } | null { const p = chaseSpec() && preyNow(), q = p && nearest(p.m); return p && q ? { m: p.m, q } : null; }
 
 /** The hero used skill `k` (logic/hero.ts; one that is held: as it is let go). */
-export function chaseReact(k: string): void { if (!chaseSpec() || skillSpec(k)?.awaken) return; recordReact(k); S.owed++; }
+export function chaseReact(k: string): void { if (!chaseSpec() || skillSpec(k)?.awaken) return; recordReact(k); S.owed.push(0); }
 /** An arrow of his has struck `m` (combat.hitTarget). */
 export function chaseArrow(m: Mon): void {
   const C = chaseSpec(); if (!C || !there(m)) return; if (!preyNow()) mark(m); if (!isPrey(m)) return;
-  if (++S.arrows >= C.arrows) { S.arrows = 0; S.owed++; recordReact('arrows'); }
+  if (++S.arrows >= C.arrows) { S.arrows = 0; S.owed.push(0); recordReact('arrows'); }
 }
 /** A 标记箭 has struck somebody else: what sticks in `was`, the 猎物 till now, goes in deep (logic/hunt.ts). */
 export function chaseLeft(was: Mon): void { const h = W.hero; if (h && chaseSpec() && there(was) && pinDeep(h, was, h.cast)) recordReact('swap'); }
@@ -70,11 +70,11 @@ function letGo(h: Hero, R: Last, k: SkillKey, cast: number): void {
 }
 /** Each step (game time), whatever he is at (logic/hero.ts). */
 export function chaseTick(h: Hero, dt: number): void {
-  if (h.dead) { S.owed = 0; S.run = null; return; }
+  if (h.dead) { S.owed = []; S.run = null; return; }
   const q = S.run; if (q) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { S.run = null; letGo(h, q.R, q.k, q.cast); } }
-  const C = chaseSpec(); if (!C) { S.owed = 0; S.arrows = 0; return; } S.wait = Math.max(0, S.wait - dt); if (!S.owed || S.wait > 1e-9) return;
-  const p = preyNow(), t = p && there(p.m) && statusOf(p.m) !== 'inv' ? nearest(p.m) : null; if (!t) { if ((S.idle += dt) > C.keep) { S.owed = 0; S.idle = 0; } return; }
-  S.idle = 0; S.owed--; S.wait = C.gap; leapAt(t, p!.m, C.fly);
+  const C = chaseSpec(); if (!C) { S.owed = []; S.arrows = 0; return; } S.wait = Math.max(0, S.wait - dt); if (!S.owed.length || S.wait > 1e-9) return;
+  const p = preyNow(), t = p && there(p.m) && statusOf(p.m) !== 'inv' ? nearest(p.m) : null; if (!t) { S.owed = S.owed.map((q) => q + dt).filter((q) => q <= C.keep); return; }
+  S.owed.shift(); S.wait = C.gap; leapAt(t, p!.m, C.fly);
 }
 /** The state has just been opened: a whistle, and all of them prick up their ears. */
 export function chaseOpen(h: Hero): void { if (chaseSpec()) { dust(h.x, h.y, 3); sfx('huntCall'); } }

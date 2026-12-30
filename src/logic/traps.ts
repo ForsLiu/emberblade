@@ -26,7 +26,7 @@ import type { ArrowsProj, Hero, Mon } from './types';
 
 /** One on the floor: `t` s since it was laid; `bit`: whom it has shut on and when (of `t`). */
 export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which way it was pushed out (the drawing) */ dir: number; big: number; src: string; cast: number; bit: { m: Mon; at: number; /** it was the 猎物 */ prey: boolean } | null; /** s until it goes off: trodden on, or caught by another's going up (BACKLOG 296) */ lit?: number; gone?: true;
-  /** 围猎 (BACKLOG 299): on its way through the air at `m` from where it lay, `t` s of `fly`; it is no fire's to lay again */ leap?: { m: Mon; x0: number; y0: number; t: number; fly: number }; /** 终猎's: gone afterwards, whether it caught anybody or not */ last?: true }
+  /** 围猎 (BACKLOG 299): on its way through the air at `m` from where it lay, `t` s of `fly`; it is no fire's to lay again */ leap?: { m: Mon; x0: number; y0: number; t: number; fly: number; /** a 营火 has laid another in its place: it does not come down to lie as well */ laid: boolean }; /** 终猎's: gone afterwards, whether it caught anybody or not */ last?: true }
 /** One gone up, for the drawing: where, how wide, when (game time). */
 export interface Boom { x: number; y: number; r: number; ry: number; at: number }
 const S = { all: [] as Trap[], /** to be laid again by a fire: in so many s */ again: [] as { q: Trap; left: number }[], booms: [] as Boom[], was: new Map<Mon, { x: number; y: number }>() };
@@ -64,12 +64,12 @@ export function layTrap(h: Hero, x: number, y: number): void { const q = snare(h
 /** … up from under `m`'s feet and shut on it at once. */
 export function biteAt(h: Hero, m: Mon): void { const q = snare(h, m.x, m.y); if (q) { q.t = q.S.set; S.all.push(q); shuts(q, m); } }
 /** Up and at `m`, there in `fly` s; by a 营火 another lies in its place at once. */
-export function leapAt(q: Trap, m: Mon, fly: number): void { if (fireBy(q.x, q.y)) laidAgain(q); q.leap = { m, x0: q.x, y0: q.y, t: 0, fly }; sfx('trapLeap'); }
+export function leapAt(q: Trap, m: Mon, fly: number): void { const laid = !!fireBy(q.x, q.y); if (laid) laidAgain(q); q.leap = { m, x0: q.x, y0: q.y, t: 0, fly, laid }; sfx('trapLeap'); }
 /** One step of its way: there, it goes off. Whom it was after fallen, gone or not to be struck by then: it comes down where it is and lies open. */
 function flies(q: Trap, dt: number): void {
-  const L = q.leap!, m = L.m, u = Math.min(1, (L.t += dt) / L.fly); if (m.dead || m.remove) { q.leap = undefined; return; }
+  const L = q.leap!, m = L.m, u = Math.min(1, (L.t += dt) / L.fly); if (m.dead || m.remove) { q.leap = undefined; if (L.laid) q.gone = true; return; }
   q.x = roomX(L.x0 + (m.x - L.x0) * u); q.y = clamp(L.y0 + (m.y - L.y0) * u, ROOM.top, ROOM.bot); if (u < 1 - 1e-9) return;
-  if (statusOf(m) !== 'inv') { if (q.S.blast) goesOff(q); else shuts(q, m); } q.leap = undefined;
+  if (statusOf(m) !== 'inv') { if (q.S.blast) goesOff(q); else shuts(q, m); } q.leap = undefined; if (L.laid && !q.bit) q.gone = true;
 }
 /** 终猎: every one that has not shut goes off where it is, `run` px farther from `x` a second later. */
 export function allOff(x: number, run: number): void { for (const q of S.all) if (!q.bit && !q.gone) { q.leap = undefined; q.last = true; q.lit = Math.min(q.lit ?? Infinity, Math.abs(q.x - x) / run); } }

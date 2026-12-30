@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
-import { endDojo, posts, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, posts, resetDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
@@ -12,7 +12,7 @@ import { inp, press, type Action } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
 import { has } from '../../src/logic/afflict';
-import { chaseNext, chaseSpec, lastMult, lastShot, lastTraps } from '../../src/logic/chase';
+import { chaseAll, chaseNext, chaseSpec, lastMult, lastShot, lastTraps } from '../../src/logic/chase';
 import { preyNow } from '../../src/logic/hunt';
 import { stickIn, stuckIn } from '../../src/logic/knives';
 import { armed, layTrap, trapsNow } from '../../src/logic/traps';
@@ -48,7 +48,7 @@ afterEach(() => { endDojo(); overrideRandom(null); game.god = false; Object.assi
 
 describe('围猎', () => {
   it('the numbers of the table; opened: invincible for 0.6 s, 25 s and more by 信仰', () => {
-    expect([S.hunt.mp, S.hunt.cd, S.hunt.lv, S.hunt.awaken!.time, S.hunt.dur, S.hunt.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.fly, C.gap, C.arrows, C.cd, C.roll]).toEqual([0.25, 0.4, 3, { beartrap: 0.4, blastTrap: 0.4 }, 1]); expect([U.dur, U.armor, U.inv, R.t, R.hit.mult, R.per, R.pin]).toEqual([2.2, [0, 2.2], [0, 0.2], 1.2, 18, 1.5, 1.6]);
+    expect([S.hunt.mp, S.hunt.cd, S.hunt.lv, S.hunt.awaken!.time, S.hunt.dur, S.hunt.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.fly, C.gap, C.arrows, C.cd, C.roll]).toEqual([0.25, 0.4, 3, { beartrap: 0.4, blastTrap: 0.4 }, 1]); expect([U.dur, U.armor, U.inv, R.t, R.hit.mult, R.per, R.pin]).toEqual([2.2, [0, 2.2], [0, 0.2], 1.2, 18, 0.8, 1.6]);
     cast('hunt'); tick(STEP); expect(statusOf(h())).toBe('inv'); expect(awakeInfo()).toMatchObject({ id: 'hunt', released: false }); expect(awakeNow()!.time).toBeGreaterThanOrEqual(25); awakeNow()!.left = 0.01; run(0.1); expect(chaseSpec()).toBeNull();
   });
   it.each(['sweep', 'smoke', 'campfire', 'arrowRain'])('%s: the trap nearest to the 猎物 flies at it and goes off, a quarter of a second later; the other stays', (k) => {
@@ -97,8 +97,16 @@ describe('on its way', () => {
   it('gone from the room, or not to be struck as it comes: it lies open', () => {
     for (const f of [(m: Mon) => { m.remove = true; }, (m: Mon) => { m.inv = 9; }]) { hall(); open(); const m = foe(200); mark(m); lay(40, 20); run(0.3); cast('sweep'); until(() => flying() > 0); f(m); run(0.4); expect(trapsNow()).toHaveLength(1); expect(armed(trapsNow()[0])).toBe(true); }
   });
+  it.each(['beartrap', 'blastTrap', 'sweep'])('no 猎物 yet: %s and at once a 标记箭 from afar: a trap for each of them; what the last state still owed is not in the next', (k) => {
+    open(); const m = foe(260); lay(-60); lay(-90); run(0.3); const n0 = trapsNow().length; cast(k); until(() => h().mt >= h().move!.cancel); h().cds.brand = 0; press('brand'); until(() => preyNow()?.m === m); run(1.2); expect(trapsNow().filter(armed).length).toBe(n0 + (k === 'sweep' ? 0 : 2) - 2);
+    m.remove = true; run(0.1); cast('sweep'); run(0.3); awakeNow()!.left = 0.001; run(0.2); expect(chaseSpec()).toBeNull(); until(free); h().cds.hunt = 0; open(); mark(foe(200)); run(0.5); expect(flying()).toBe(0);
+  });
+  it('by a 营火, all of them up at once and the 猎物 falls meanwhile: no more lie there than before', () => {
+    open(); const m = foe(200); cast('campfire'); until(free); mark(m); run(0.5); for (let i = 0; i < 10; i++) lay(-40 + i * 6, 40); run(0.3); const n = trapsNow().length; chaseAll(m); expect(flying()).toBe(n); run(0.1); m.dead = true; run(0.4); expect(trapsNow()).toHaveLength(n);
+  });
+  it('一键复位, another branch: no trap, no 终猎 under way', () => { for (const f of [() => resetDojo(), () => setBranch('raven')]) { hall(); open(); mark(foe(200)); lay(60); run(0.2); cast('hunt'); run(0.3); f(); run(1.5); expect(trapsNow()).toHaveLength(0); expect(lastShot()).toBeNull(); expect(chaseSpec()).toBeNull(); } });
   it('no 猎物, or no trap: nothing flies, and what was owed is soon forgotten', () => {
-    open(); lay(60); run(0.3); cast('sweep'); run(1.2); const m = foe(200); mark(m); run(1); expect(flying()).toBe(0); expect(trapsNow()).toHaveLength(1); hall(); open(); mark(foe(200)); cast('sweep'); run(1.2); lay(60); run(1); expect(armed(trapsNow()[0])).toBe(true);
+    open(); lay(60); run(0.3); cast('sweep'); run(1.4); const m = foe(200); mark(m); run(1); expect(flying()).toBe(0); expect(trapsNow()).toHaveLength(1); hall(); open(); mark(foe(200)); cast('sweep'); run(1.4); lay(60); run(1); expect(armed(trapsNow()[0])).toBe(true);
   });
   it('from the far end of the room, up against either wall: it is there in its time, never outside', () => {
     for (const [a, b] of [[-1e4, 1e4], [1e4, -1e4]]) { hall(); open(); const m = foe(0); m.x = Math.max(20, Math.min(b, 940)); mark(m); lay(a); run(0.3); const q = trapsNow()[0]; cast('sweep'); until(() => flying() > 0); until(() => !!q.bit, C.fly + 0.1); expect(Math.abs(q.x - m.x)).toBeLessThan(12); }
@@ -134,7 +142,7 @@ describe('终猎', () => {
 
 describe('the words', () => {
   it('the skill page: its lines and part; the HUD: how many traps 终猎 would take along', () => {
-    const t = skillInfo('hunt')!, l = t.lines.map((q) => q.text); for (const s of ['你每放一个技能，一个陷阱扑向猎物。', '每射中猎物 3 箭，也扑一个。', '陷阱一次放两个，冷却只剩 40%。', '翻滚留下一只捕兽夹。', '完美格挡时，它脚下弹出一只夹子。', '终猎：场上每个陷阱，让这一箭多 150%。']) expect(l, s).toContain(s); expect(t.parts.map((p) => p.part)).toEqual(['终猎']);
-    open(); lay(60, 40); lay(80, 40); expect(statusInfo({ id: 'awake' })!.lines.map((q) => q.text)).toContain('终猎现在能带 2 个陷阱。'); expect(lastMult(R)).toBe(21);
+    const t = skillInfo('hunt')!, l = t.lines.map((q) => q.text); for (const s of ['你每放一个技能，一个陷阱扑向猎物。', '每射中猎物 3 箭，也扑一个。', '陷阱一次放两个，冷却只剩 40%。', '翻滚留下一只捕兽夹。', '完美格挡时，它脚下弹出一只夹子。', '终猎：场上每个陷阱，让这一箭多 80%。']) expect(l, s).toContain(s); expect(t.parts.map((p) => p.part)).toEqual(['终猎']);
+    open(); lay(60, 40); lay(80, 40); expect(statusInfo({ id: 'awake' })!.lines.map((q) => q.text)).toContain('终猎现在能带 2 个陷阱。'); expect(lastMult(R)).toBeCloseTo(19.6);
   });
 });
