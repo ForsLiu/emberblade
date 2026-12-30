@@ -14,7 +14,7 @@ import { sheet, up } from './shadeArts';
 import { arrow } from './traps';
 import { SORT_COL } from './venomFx';
 
-const INK = '#141a34', PETAL = '#3a4680', STAR = '#fff6d8', GOLD = '#ffd36b', LEAF = '#b6e04a', PALE = '#e2f7a4', RED = '#e0423a';
+const INK = '#141a34', PETAL = '#3a4680', STAR = '#fff6d8', GOLD = '#ffd36b', LEAF = '#b6e04a', MOSS = '#6f9430', RED = '#e0423a';
 /** How far up out of the floor 错身's shadow comes: to its waist, px; at most so many of each at once. */
 const WAIST = 12, SHOWN = 6, ARROWS = 24;
 
@@ -40,7 +40,7 @@ export function drawBlooms(cam: number): void {
 function sips(cam: number): void {
   for (const { m, at } of sipsNow().slice(-SHOWN * 2)) {
     if (m.dead || m.remove) continue; const u = (game.atime - at) / SIP_SEEN, x = Math.round(m.x - cam), y = Math.round(m.y - m.z), w = Math.max(9, Math.round(m.w * 0.42)); // one after another, and up
-    for (let i = 0; i < 3; i++) { const v = clamp((u - i * 0.16) / 0.5, 0, 1); if (v <= 0 || (u > 0.85 && Math.floor(u * 40) % 2)) continue; const Y = Math.round(y - 3 - i * 8 * v), half = w - i * 2; for (const s of [-1, 1]) { rect(INK, x + s * half - 4, Y - 5, 8, 7); rect(LEAF, x + s * half - 3, Y - 4, 6, 5); rect(PALE, x + s * half - 3, Y - 4, 6, 1); } }
+    for (let i = 0; i < 3; i++) { const v = clamp((u - i * 0.16) / 0.5, 0, 1); if (v <= 0 || (u > 0.85 && Math.floor(u * 40) % 2)) continue; const Y = Math.round(y - 3 - i * 8 * v), half = w - i * 2; for (const s of [-1, 1]) { rect(INK, x + s * half - 3, Y - 4, 6, 6); rect(MOSS, x + s * half - 2, Y - 3, 4, 4); rect(LEAF, x + s * half - 2, Y - 3, 4, 1); } }
   } flush(g);
 }
 function tricks(cam: number): void {
@@ -48,8 +48,8 @@ function tricks(cam: number): void {
   for (const q of tricksNow().filter((o) => o.hit).slice(-SHOWN * 3)) {
     const u = clamp((game.atime - q.at) / TRICK_SEEN, 0, 1), out = 1 - (1 - u) ** 3, k = clamp((1 - u) * 1.8, 0, 1), x = q.m.x - cam, y = q.m.y - q.m.z - q.m.h - 12, far = (14 + (q.n - 2) * 8) * (0.4 + 0.6 * out), col = SORT_COL[SORTS[(q.n - 1) % SORTS.length]], all = q.n >= SORTS.length;
     g.globalAlpha = k; const r = W.D.well.boons.dirtyTrick as unknown as { r: number }; g.strokeStyle = LEAF; g.lineWidth = q.n - 1; g.beginPath(); g.ellipse(q.m.x - cam, q.m.y, r.r * big * out, r.r * big * out * 0.35, 0, 0, Math.PI * 2); g.stroke(); // how far it reaches
-    const n = all ? 15 : 7 + q.n, a0 = all ? 0 : -Math.PI / 2 + ((q.n - 1) / 5) * Math.PI * 2 - 0.8, span = all ? Math.PI * 2 : 1.6, s = q.n - 1 + (u < 0.4 ? 1 : 0); // the petal's own side of the flower; the fifth: all round
-    for (const o of [1, 0]) for (let i = 0; i < n; i++) { const a = a0 + (span * i) / (all ? n : n - 1), d = far * (0.7 + 0.3 * ((i * 7) % 5) / 4), X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.85); rect(o ? INK : all ? SORT_COL[SORTS[i % 5]] : i % 3 ? col : LEAF, X - (s >> 1) - o, Y - (s >> 1) - o, s + 2 * o, s + 2 * o); }
+    const N = SORTS.length, a0 = all ? 0 : -Math.PI / 2 + ((q.n - 1) / N) * Math.PI * 2; // one broad petal thrown out on its own side of the flower, the fifth time all five: a shape, among the squares of the 引爆 (BACKLOG 305b)
+    for (let i = 0; i < (all ? N : 1); i++) { const a = a0 + (i / N) * Math.PI * 2, X = Math.cos(a), Y = Math.sin(a) * 0.85, w = 7 + q.n * 1.6, r0 = far * 0.35 * out; for (const [d, c] of [[2.5, INK], [0, all ? SORT_COL[SORTS[i]] : col], [-w * 0.55, STAR]] as const) { const f = far * 1.15 + d, W0 = w + d, bx = x + X * r0, by = y + Y * r0, mx = x + X * (r0 + (f - r0) * 0.6), my = y + Y * (r0 + (f - r0) * 0.6); g.fillStyle = c; g.beginPath(); g.moveTo(bx - X * d, by - Y * d); g.quadraticCurveTo(mx - Y * W0, my + X * W0, x + X * f, y + Y * f); g.quadraticCurveTo(mx + Y * W0, my - X * W0, bx - X * d, by - Y * d); g.fill(); } }
     if (u < 0.25) { rect(STAR, Math.round(x) - q.n, Math.round(y) - 1, q.n * 2, 3); rect(STAR, Math.round(x) - 1, Math.round(y) - q.n, 3, q.n * 2); } flush(g); g.globalAlpha = 1;
   }
 }

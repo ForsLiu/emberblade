@@ -34,6 +34,8 @@ function flask(x: number, y: number, a: number): void {
 const THREAD = 0.2, OUT = 0.05;
 /** How long a cut is seen, s. */
 const CUT = 0.2;
+/** So many of those one cut of 撕裂 strikes have the whole wound drawn (BACKLOG 305b). */
+const WOUNDS = 3;
 /** Over everybody. */
 export function drawVenomArts(cam: number): void {
   for (const f of flasks()) { const u = clamp(f.t / f.K.fly, 0, 1), at = (v: number): [number, number] => [f.x0 + (f.x - f.x0) * v - cam, f.y0 + (f.y - f.y0) * v - 24 * (1 - v) - 72 * v * (1 - v)]; for (const [d, w] of [[0.16, 2], [0.09, 3]] as const) if (u > d) { const [x, y] = at(u - d); px(x - 1, y - 1, w, w, ACID[3]); } const [x, y] = at(u); flask(x, y, f.face * u * 9); }
@@ -46,15 +48,17 @@ export function drawVenomArts(cam: number): void {
   const R = rendNow(h); if (!R) return;
   for (const c of R.cuts) {
     const u = (game.atime - c.at) / CUT; if (u < 0 || u >= 1) continue; const way = (c.n % 2 ? -1 : 1) * h.face, n = 11 + Math.min(8, c.n) * 2, z = [0.52, 0.42, 0.6, 0.36][c.n % 4], a = 1 - u * u;
+    const full = new Set([...c.on].sort((a, b) => Math.abs(a.m.x - h.x) - Math.abs(b.m.x - h.x)).slice(0, WOUNDS).map((q) => q.m)); // the nearest; the others only bleed
     for (const [m, sorts] of c.on.length ? c.on.map((q) => [q.m, q.sorts] as const) : [[null, []] as const]) {
       const x = (m ? m.x - h.face * m.w * 0.15 : h.x + h.face * 26) - cam, y = m ? m.y - m.z - Math.min(m.h * z, 48) : h.y - h.z - 44 * z; g.globalAlpha = a;
-      for (let i = -n; i < n; i += 2) { const v = i / n, thick = Math.max(1, Math.round((m ? 5 : 3) * (1 - v * v) * (1 - u * 0.6))), X = Math.round(x + way * (i + 8 * u)), up = c.n % 2 ? -1 : 1, Y = Math.round(y - (5 * (1 - v * v) + v * 4) * up); rect(INK, X - 1, Y - (thick >> 1) - 1, 3, thick + 2); rect(m ? '#d8323e' : '#8a93a6', X, Y - (thick >> 1), 2, thick); if (thick > 2) rect(STAR, X, Y, 2, 1); } // a flat bow, thick in the middle, by turns up and down
-      for (let k = 0; k < sorts.length * 3; k++) { const q = hash(k, c.n + 3), X = Math.round(x + way * (n * (0.3 + q * 0.8) + 34 * u * (0.5 + q))), Y = Math.round(y + (hash(k, 7) - 0.6) * 18 + 24 * u * u - 6 * u); rect(INK, X - 1, Y - 1, 4, 4); rect(SORT_COL[sorts[k % sorts.length]], X, Y, 2, 2); }
+      if (!m || full.has(m)) for (let i = -n; i < n; i += 2) { const v = i / n, thick = Math.max(1, Math.round((m ? 5 : 3) * (1 - v * v) * (1 - u * 0.6))), X = Math.round(x + way * (i + 8 * u)), up = c.n % 2 ? -1 : 1, Y = Math.round(y - (5 * (1 - v * v) + v * 4) * up); rect(INK, X - 1, Y - (thick >> 1) - 1, 3, thick + 2); rect(m ? '#d8323e' : '#8a93a6', X, Y - (thick >> 1), 2, thick); if (thick > 2) rect(STAR, X, Y, 2, 1); } // a flat bow, thick in the middle, by turns up and down
+      for (let k = 0; k < Math.max(m && !full.has(m) ? 4 : 0, sorts.length * 3); k++) { const q = hash(k, c.n + 3), X = Math.round(x + way * (n * (0.3 + q * 0.8) + 34 * u * (0.5 + q))), Y = Math.round(y + (hash(k, 7) - 0.6) * 18 + 24 * u * u - 6 * u); rect(INK, X - 1, Y - 1, 4, 4); rect(k % 2 || !sorts.length ? '#d8323e' : SORT_COL[sorts[k % sorts.length]], X, Y, 2, 2); }
       flush(g); g.globalAlpha = 1;
     }
   }
 }
-/** 麻痹: as it twitches two grains of 药紫 jump off it. */
+/** 麻痹: as it twitches three grains of 药紫 jump off it, a short crooked line over its head: plain in a pack too (BACKLOG 305b). */
 export function drawTwitch(e: Mon, sx: number, sy: number): void {
-  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.35 + 9 * u)), y = Math.round(sy - e.h * 0.75 - 26 * u * (1 - u) * 2); px(x - 2, y - 2, 5, 5, INK); px(x - 1, y - 1, 3, 3, AIL_COL.numb); }
+  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 0, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * (s ? 0.75 : 1) - (s ? 52 : 40) * u * (1 - u)); px(x - 3, y - 3, 6, 6, INK); px(x - 2, y - 2, 4, 4, AIL_COL.numb); px(x - 2, y - 2, 2, 1, STAR); }
+  for (const [c, w] of [[INK, 3], [AIL_COL.numb, 1]] as const) for (let i = 0; i < 12; i++) px(Math.round(sx - 6 + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (i % 4 < 2 ? i % 4 : 4 - (i % 4)) * 2 - 2) - (w >> 1), w, w, c);
 }

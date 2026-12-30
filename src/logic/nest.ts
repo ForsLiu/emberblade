@@ -6,6 +6,7 @@
 import { game, sfx, W } from './state';
 import { inert, VW } from './consts';
 import { dust, shake } from './fx';
+import { TIDE } from './numMerge';
 import { afflict } from './afflict';
 import { awakeNow, recordReact } from './awake';
 import { skillSpec } from './branch';
@@ -31,7 +32,7 @@ export interface Wave { t: number; x0: number; dir: number; i: number; on: Set<M
 export interface TideRun { R: Tide; k: SkillKey; cast: number; i: number; t: number; dir: number; waves: Wave[]; /** the last is across: 引爆 is ready, it only falls in on itself */ done?: true }
 const S = { drops: [] as Drop[], puffs: [] as Puff[], run: null as TideRun | null, /** the next 引爆 is so much harder */ more: null as number | null };
 /** A new run, another room, another class. What the 潮 left for the next 引爆 goes with him from room to room till he snaps his fingers, the state on or not; */
-export function resetNest(): void { S.drops = []; S.puffs = []; S.run = null; }
+export function resetNest(): void { S.drops = []; S.puffs = []; S.run = null; TIDE.on = false; }
 /** … a new run, 一键复位, another branch, his fall: gone (logic/awake.ts). */
 export function dropSnap(): void { S.more = null; }
 
@@ -93,14 +94,14 @@ function washes(h: Hero, q: TideRun, w: Wave): void {
   }
 }
 function tideTick(h: Hero, dt: number): void {
-  const q = S.run; if (!q) return; const { R } = q; if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') { S.run = null; return; } if (h.mt < R.t) return; q.t = 0; rolls(h, q); } else q.t += dt;
+  const q = S.run; TIDE.on = !!q && q.t >= 0; if (!q) return; const { R } = q; if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') { S.run = null; return; } if (h.mt < R.t) return; q.t = 0; rolls(h, q); } else q.t += dt;
   while (q.i < R.waves && q.t >= q.i * R.every - 1e-9) rolls(h, q); // (by themselves, whatever becomes of him)
   for (const w of q.waves) { const was = w.t; w.t += dt; if (was < R.cross) washes(h, q, w); }
   const last = q.waves.at(-1)!.t; if (q.i < R.waves || last < R.cross) return; if (last >= R.cross + R.fall) S.run = null; if (!q.done) { q.done = true; S.more = R.more; h.cds.detonate = 0; sfx('snapReady'); }
 }
 /** Each step (game time), whatever he is at (logic/hero.ts). */
 export function nestTick(h: Hero, dt: number): void {
-  if (h.dead) { S.drops = []; S.run = null; S.more = null; return; }
+  if (h.dead) { TIDE.on = false; S.drops = []; S.run = null; S.more = null; return; }
   const l = S.drops; S.drops = l.filter((d) => (d.t += dt) < d.fly && there(d.m)); for (const d of l) if (d.t >= d.fly && there(d.m) && !sortsOn(d.m).includes(d.s)) { put(d.m, d.s, 1, true); sfx('drip'); }
   const every = fogEvery(); for (const p of S.puffs) { p.t += dt; if (!every || p.t < (p.n + 1) * every - 1e-9) continue; p.n++; for (const m of W.ents) if (there(m) && m.z < p.top && inEllipse({ x: p.x, y: p.y, rx: p.r + m.w / 2, ry: p.ry }, m.x, m.y)) layer(m, 1); }
   S.puffs = S.puffs.filter((p) => p.t < p.time - 1e-9); tideTick(h, dt);

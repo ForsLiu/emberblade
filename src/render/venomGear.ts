@@ -51,7 +51,7 @@ export function drawVenomGear(cam: number): void {
   } g.globalAlpha = 1;
   for (const p of pearlsNow()) {
     const u = clamp(p.t / p.fly, 0, 1), tx = p.m ? p.m.x : p.x1, ty = p.m ? p.m.y - p.m.z - p.m.h * 0.55 : p.y1, i = SORTS.indexOf(p.s), at = (v: number): [number, number] => [p.x + (tx - p.x) * v - cam, p.y - p.z + (ty - p.y + p.z) * v - (60 + 16 * i) * v * (1 - v)], c = SORT_COL[p.s];
-    for (const [b, s] of [[0.24, 2], [0.12, 3]] as const) if (u >= b) { const [x, y] = at(u - b); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); }
-    const [x, y] = at(u).map(Math.round); rect(INK, x - 4, y - 3, 8, 6); rect(INK, x - 3, y - 4, 6, 8); rect(c, x - 3, y - 2, 6, 4); rect(c, x - 2, y - 3, 4, 6); rect(STAR, x - 2, y - 2, 2, 1); // round, with a glint: a glass pearl
+    for (const [b, s] of [[0.36, 2], [0.24, 3], [0.12, 4]] as const) if (u >= b) { const [x, y] = at(u - b); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); }
+    const [x, y] = at(u).map(Math.round); if (u > 0.2 && u < 0.75) { rect(STAR, x - 5, y - 3, 10, 6); rect(STAR, x - 3, y - 5, 6, 10); } /* a thin ring of light once they have parted, while the splinters of its colour are about it (BACKLOG 305b) */ rect(INK, x - 4, y - 3, 8, 6); rect(INK, x - 3, y - 4, 6, 8); rect(c, x - 3, y - 2, 6, 4); rect(c, x - 2, y - 3, 4, 6); rect(STAR, x - 2, y - 2, 2, 1); // round, with a glint: a glass pearl
   } flush(g);
 }

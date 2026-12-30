@@ -5,7 +5,7 @@ import { clamp, rnd, irnd } from './util';
 import { noData, type MobKind, type MonKind } from './consts';
 import type { Box, Flaw } from './data';
 import type { Facing, Mon, NumKind, Pos } from './types';
-import { gashNow, mergeInto, mergeRun, merges, mergeSrc } from './numMerge';
+import { gashNow, mergeInto, mergeRun, merges, mergeSrc, TIDE, tideSrc } from './numMerge';
 
 /** Hit-stop: freezes the simulation for t seconds (the longest request wins). */
 export const stop = (t: number): void => { game.freeze = Math.max(game.freeze, t); };
@@ -30,8 +30,8 @@ export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKin
   // 破绽's 重创 (BACKLOG 145): its own number, never merged (render/numLook.ts draws it larger, held, with its gash)
   const gash = typeof v === 'number' && merges(kind) && gashNow();
   // 合并的数字 (BACKLOG 126): a hit from a many-hit source adds to its last number on this enemy
-  const src = gash || typeof v !== 'number' ? null : merges(kind) ? mergeSrc() : kind === 'pct' && traits().pctOne ? 'pct' : null; // 穿甲弹's 百分比掉血 (BACKLOG 242): two bullets a press, one number
-  if (src && mergeInto(W.nums, o, v as number, kind, src, game.atime, mergeRun()?.gap ?? W.D.view.mergeGap, mergeRun()?.most)) return;
+  const src = gash || typeof v !== 'number' ? null : merges(kind) ? mergeSrc() : kind === 'pct' && traits().pctOne ? 'pct' : tideSrc(kind); // 穿甲弹's 百分比掉血 (BACKLOG 242): two bullets a press, one number
+  if (src && mergeInto(W.nums, o, v as number, kind, src, game.atime, tideSrc(kind) ? TIDE.gap : mergeRun()?.gap ?? W.D.view.mergeGap, mergeRun()?.most)) return;
   let k = 0; for (const n of W.nums) if (n.ref === o && n.t < 0.3) k++;
   // "打断！" over a 重创 just dealt on the same one steps `brkUp` px above it (docs/ART.md 重创), not into the usual stack
   const g = kind === 'brk' ? W.nums.find((n) => n.ref === o && n.gash && n.t < 0.3) : undefined;
