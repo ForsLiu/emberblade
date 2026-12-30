@@ -10,6 +10,8 @@ async function shot(page: Page, f: string, name: string): Promise<void> {
   await page.evaluate((src) => new Promise<void>((done, no) => { const ok = new Function('E', 'h', 's', 'b', `return ${src}`) as (g: E, h: E, s: E, b: E) => boolean, t0 = performance.now(), look = (): void => { const G = window.__game; if (ok(G, G.hero, G.state(), G.stats().branch)) { G.game.frozen = true; done(); } else if (performance.now() - t0 > 8000) no(new Error('never: ' + src)); else requestAnimationFrame(look); }; look(); }), f);
   await page.waitForTimeout(60); await page.screenshot({ path: `${SHOTS}/254_d_${name}.png` }); await page.evaluate(() => { window.__game.game.frozen = false; });
 }
+/** Waits frame by frame until `f` holds. */
+const when = (page: Page, f: string): Promise<void> => page.evaluate((src) => new Promise<void>((done, no) => { const ok = new Function('h', 's', `return ${src}`) as (h: E, s: E) => boolean, t0 = performance.now(), look = (): void => { if (ok(window.__game.hero, window.__game.state())) done(); else if (performance.now() - t0 > 8000) no(new Error('never: ' + src)); else requestAnimationFrame(look); }; look(); }), f);
 
 test('d: 转职 to 奇术师 in 落星镇 (?dev)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), go = (sel: string) => press(page, sel, false);
@@ -26,7 +28,7 @@ test('d: a well and a cut done again by his 旧我, then 时停, a book and its 
   const key = async (k: string): Promise<void> => { const code = await page.evaluate((s) => window.__game.D.skillbar.keys[(window.__game.bar() as (string | null)[]).indexOf(s)][0] as string, k); await page.keyboard.press(code); };
   const ready = (x: number, y: number): Promise<void> => page.evaluate(([X, Y]) => { const G = window.__game, h = G.hero; h.x = X; h.y = Y; h.face = 1; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; }, [x, y]);
   await page.click('#dkToggle'); await idle(page); await ready(mid.x - 120, mid.y); await shot(page, `h.state === 'idle'`, 'idle');
-  await key('gravity'); await shot(page, `h.mkey === 'gravity' && h.mt > 0.2`, 'well'); await idle(page); await key('slit'); await expect.poll(() => page.evaluate(() => window.__game.state().pasts.length)).toBe(2); await idle(page);
+  await key('gravity'); await shot(page, `h.mkey === 'gravity' && h.mt > 0.2`, 'well'); await when(page, `h.state === 'idle'`); await key('slit'); await when(page, `s.pasts.length === 2 && h.state === 'idle'`); // (the first is gone after 2 s: no polls that come seconds apart on a slow machine)
   await page.keyboard.down('ArrowDown'); await page.waitForTimeout(450); await page.keyboard.up('ArrowDown'); await shot(page, `s.pasts.length === 2 && s.pasts[0].left > 0.1`, 'wait');
   await shot(page, `s.pasts.some((q) => q.key === 'gravity' && q.left < -0.05)`, 'again'); await shot(page, `s.pasts.some((q) => q.key === 'slit' && q.left < -0.32)`, 'cut'); await expect.poll(() => page.evaluate(() => window.__game.stats().branch.echoes)).toBe(2);
   expect(await page.evaluate(() => (Object.values(window.__game.stats().moves as Record<string, { dmg: number; name: string }>)).find((q) => q.name === '旧我')!.dmg)).toBeGreaterThan(0);
