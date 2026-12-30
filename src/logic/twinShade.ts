@@ -131,9 +131,9 @@ function wave(q: BurialRun): void {
 export function twinStep(h: Hero, dt: number): void {
   const a = awakeNow(), C = twinSpec(), q = S.run; if (h.dead) { if (S.state || q) { const g = S.state ? { x: S.x, y: S.y, face: S.face, at: game.atime } : null; resetTwin(); S.gone = g; } return; }
   if (C && a && S.state !== a) {
-    const fresh = a.time - a.left < 0.1; Object.assign(S, { state: a, x: h.x, y: h.y, x0: h.x, y0: h.y, born: game.atime, t: 0, at: 'hero', foe: null, side: -h.face, face: h.face, gone: null }); if (fresh) { h.cds.imprint = 0; dust(h.x, h.y, 5); sfx('twin'); } goes(h, C, 0, !fresh);
+    const fresh = a.time - a.left < 0.1; Object.assign(S, { state: a, x: h.x, y: h.y, x0: h.x, y0: h.y, born: game.atime + (fresh ? C.up : 0), t: 0, at: 'hero', foe: null, side: -h.face, face: h.face, gone: null }); if (fresh) { h.cds.imprint = 0; dust(h.x, h.y, 5); sfx('twin'); } if (!fresh) goes(h, C, 0, true);
   } else if (!C && S.state) { S.state = null; S.gone = { x: S.x, y: S.y, face: S.face, at: game.atime }; sfx('decoyOff'); }
-  else if (C) goes(h, C, dt);
+  else if (C && game.atime >= S.born) goes(h, C, dt); else if (C) { S.x = S.x0 = h.x; S.y = S.y0 = h.y; } // (still at his feet)
   if (!q) return;
   if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { q.t = 0; q.i = 0; wave(q); q.i = 1; } return; }
   q.t += dt; while (q.i < q.n && q.t >= q.i * q.R.every - 1e-9) { wave(q); q.i++; } if (q.t > (q.n - 1) * q.R.every + LINGER) S.run = null;

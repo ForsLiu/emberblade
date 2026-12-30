@@ -27,7 +27,7 @@ export const twinRow = (): number | null => twinNow()?.y ?? twinSeen().gone?.y ?
 export function drawTwin(cam: number): void {
   const h = W.hero, T = twinNow(), t = game.atime; if (!h) return;
   if (!T) { const o = twinSeen().gone, k = o ? (t - o.at) / SINK : 1; if (o && k >= 0 && k < 1) { g.globalAlpha = 1 - k * 0.5; up(sheet('twin', h, { state: 'idle' }), o.x - cam, o.y, o.face, 1 + 0.4 * k, 1 - k); g.globalAlpha = 1; } return; }
-  const u = clamp((t - T.born) / RISE, 0, 1), on = h.state === 'move' && h.mkey && !APART.has(h.mkey) ? h : null, c = sheet('twin', h, on ? { state: 'move', move: on.move, mkey: on.mkey, mt: on.mt, cast: on.cast } : { state: 'idle' }), X = T.x - cam;
+  if (t < T.born) return; const u = clamp((t - T.born) / RISE, 0, 1), on = h.state === 'move' && h.mkey && !APART.has(h.mkey) ? h : null, c = sheet('twin', h, on ? { state: 'move', move: on.move, mkey: on.mkey, mt: on.mt, cast: on.cast } : { state: 'idle' }), X = T.x - cam;
   g.globalAlpha = 0.5; for (let i = -1; i < 2; i++) px(X - 13 + Math.abs(i) * 4, T.y + i, 26 - Math.abs(i) * 8, 1, '#141a34'); g.globalAlpha = 1;
   // on its way from one side to the other it is a sheet turned edge on
   up(c, X, T.y - (on ? h.z : 0), T.face, T.walk < 1 ? Math.max(0.15, Math.abs(Math.cos(T.walk * Math.PI))) : 1, 0.15 + 0.85 * u, on ? 0 : Math.sin(t * 2.2) * 0.8);
@@ -41,7 +41,7 @@ export function drawTwinFx(cam: number): void {
 }
 
 /** How dark it is, 0 to 1. */
-function gloom(): number {
+export function gloom(): number {
   const q = burialNow(), h = W.hero; if (!q || !h) return 0; if (q.t < 0) return clamp((h.mt - 0.1) / 0.12, 0, 1); return clamp(((q.n - 1) * q.R.every + LINGER - q.t) / 0.25, 0, 1);
 }
 /** The place two shades darker, under every warning. */
