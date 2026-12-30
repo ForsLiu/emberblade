@@ -20,7 +20,7 @@ import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
-import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLine, setBlows } from './knifeInfo';
+import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLine, setBlows } from './knifeInfo'; import { starsOf } from './hunterGear';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -225,9 +225,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
-  if (ch && rel?.beam) { const part = rel.beam.arrow ? T.parts.arrow /* 蓄力射击 (BACKLOG 296) */ : T.parts.pillar; // 星光炮 (BACKLOG 214)
-    const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); parts.push({ part, mult: ch.mult[0], n: 1, dmg: dm[0] }, { part, mult: ch.mult[1], n: 1, dmg: dm[1] });
-    push(fill(T.ranged, { 部分: part, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
+  if (ch && rel?.beam) { const st = mine ? starsOf(k) : null, each = st?.mult ?? 1, part = st ? T.parts.eachArrow /* 追星 (BACKLOG 302) */ : rel.beam.arrow ? T.parts.arrow /* 蓄力射击 (BACKLOG 296) */ : T.parts.pillar; // 星光炮 (BACKLOG 214)
+    const mm = ch.mult.map((m) => m * each), dm = mm.map((m) => plainDmg(m * low, type, up)); parts.push({ part, mult: mm[0], n: 1, dmg: dm[0] }, { part, mult: mm[1], n: 1, dmg: dm[1] });
+    push(fill(T.ranged, { 部分: part, 倍率: mm.map((m) => num(m * 100, 1)), 数字: dm }));
   } else if (ch && rel?.shot) { // 致命一枪 (BACKLOG 216)
     const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); ch.mult.forEach((m, i) => parts.push({ part: T.parts.bullet, mult: m, n: 1, dmg: dm[i] }));
     push(fill(T.ranged, { 部分: T.parts.bullet, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));

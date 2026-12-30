@@ -10,11 +10,13 @@ import { lampAge } from '../logic/ravenGear';
 import { tailReady } from '../logic/venomGear';
 import { venomHud } from '../logic/venom';
 import { SORT_COL } from './venomFx';
+import type { BowLook } from './hunterOutfit';
 import { g, px } from './gfx';
 
 const STAR = '#fff6d8', STAR_WG = '#ffe9b0', GOLD = '#ffd36b', GOLD_DK = '#b08d57', IVORY = '#efe3c8', IVORY_DK = '#a59c86', IRON = '#b9c0cc', IRON_LT = '#e6ebf2', IRON_DK = '#6e7686';
 const TOXIN = '#b6e04a', TOXIN_DK = '#6f9430', VIOLET = '#c08ae0', EMBER = '#ff8a2a', RAG_LT = '#8b8a80', RAG_DK = '#5f6058';
 const STONE = '#6a6a7a', STONE_DK = '#4a4a5a', STONE_LT = '#a8a8b8', CHAR = '#4a2414', CHAR_DK = '#2a1610', CHAR_LT = '#8a4a24', INDIGO = '#3a4a8a', INDIGO_DK = '#232a4a', NIGHT = '#1c2034', DULL = '#3a4060', WINE = '#6e1a2a', WINE_LT = '#a03048';
+const STAR_INK = '#0b0d18', BARK = '#9a7044', BARK_DK = '#5a3a22', NET_GREEN = '#4a6b3a', NET = '#cfd3d6', NET_DK = '#8b9096', LEAD = '#8a90a0';
 /** How long 袖里刀 flares when an interrupt lands (s). */
 const FLARE = 0.15;
 const flares = (): boolean => { const f = thunderFlawNow().flare; return f >= 0 && f < FLARE; };
@@ -93,6 +95,26 @@ export function sleeveBlade(hand: readonly [number, number], elbow: readonly [nu
   g.save(); g.translate(hand[0], hand[1]); g.rotate(Math.atan2(elbow[1] - hand[1], elbow[0] - hand[0])); if (!out) { px(1, -2, n + 4, 2, NIGHT); px(2, -2, n + 2, 1, far ? NIGHT : DULL); px(n + 4, -2, 2, 1, far ? STONE_DK : STONE_LT); }
   for (const u of [2, n - 1]) px(u, -2, 1, 5, far ? WINE : WINE_LT); g.restore();
 }
+/** The two bows that are no 匕首 at all (BACKLOG 302, docs/ART.md 追星, 罗网): their wood in the plain one's place, along +x, its back towards +y. */
+const BOWS: Record<string, BowLook> = {
+  // 追星: bent like a falling star's way: the head of it a stout short limb, the other a tail that thins out in gold; a chip of star in the grip; drawn, three points of light on the string
+  starChaser: {
+    wood: (at, pull) => {
+      for (let u = -13; u <= 13; u++) { const v = (u + 13) / 26, w = u < -6 ? 1 : u < 3 ? 2 : 3, y = at(u) + (u < 0 ? Math.round((u / 13) ** 2 * 3) : 0) /* the tail swept on */; px(u, y - 1, 1, w + 2, STAR_INK); px(u, y, 1, w, v < 0.2 ? STAR_WG : v < 0.38 ? GOLD : u < 0 && u % 3 === 0 ? GOLD : BARK); if (w > 1) px(u, y + w - 1, 1, 1, v < 0.38 ? GOLD_DK : BARK_DK); }
+      const y = at(0); px(-2, y - 2, 5, 5, STAR_INK); px(-1, y - 1, 3, 3, GOLD); px(0, y - 2, 1, 5, STAR); px(-2, y, 5, 1, STAR); px(0, y, 1, 1, '#ffffff'); if (pull > 0) return; const a = g.globalAlpha; g.globalAlpha = a * (0.5 + 0.3 * Math.sin(game.atime * 3)); px(-3, y - 3, 1, 1, GOLD); px(3, y + 2, 1, 1, GOLD); g.globalAlpha = a;
+    },
+    string: (y) => { for (const v of [-8, 0, 8]) { const u = Math.round(v ? y * 0.38 : y * 0.7); /* on the two halves of the string and on the shaft: the nock itself is under his hand */ px(u - 2, v - 2, 5, 5, STAR_INK); px(u - 1, v - 1, 3, 3, GOLD); px(u, v, 1, 1, '#ffffff'); } },
+  },
+  // 罗网: moss green, a fine net folded round it, a little lead weight on a thread at either end; let go, all of it shakes
+  castNet: {
+    wood: (at) => {
+      const h = W.hero, d = h?.state === 'move' ? h.move : null, t0 = d?.knives?.[0].t ?? d?.brand?.t ?? d?.rainOf?.t ?? d?.hits?.[0]?.t, since = t0 === undefined ? -1 : h!.mt - t0, jolt = since > 0 && since < 0.2 ? Math.round(Math.sin(since * 70) * 2) : 0;
+      for (let u = -13; u <= 13; u++) { const y = at(u), folded = Math.abs(u) > 2 && Math.abs(u) < 11; if (folded) { px(u, y - 1 + (jolt > 0 ? 1 : 0), 1, 5, STAR_INK); px(u, y, 1, 3, NET_GREEN); px(u, y + ((u + 40) % 4 < 2 ? (u + 40) % 2 : 2 - ((u + 40) % 2)), 1, 1, NET); px(u, y + 3 + (u % 2 ? jolt : 0), 1, 1, u % 2 ? NET : NET_DK); } else { px(u, y, 1, 2, Math.abs(u) < 3 ? BARK_DK : NET_GREEN); } }
+      for (const s of [-1, 1]) { const x = s * 12 + jolt, y = at(12) + 2; px(s * 12, y, 1, 4, NET); px(x - 2, y + 4, 4, 4, STAR_INK); px(x - 1, y + 4, 3, 3, LEAD); px(x - 1, y + 4, 1, 1, IRON_LT); }
+    },
+  },
+};
+export const epicBow = (): BowLook | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'assassin' ? BOWS[epicHeld() ?? ''] : undefined; };
 /** … and as the ends of a bow (`far`: the lower one). */
 export function epicEnds(): ((far: boolean) => void) | undefined { const f = pick(ENDS); return f && ((far) => f(far, game.atime)); }
 
@@ -106,6 +128,8 @@ export const KNIFE_LOOK: Record<string, { col: Record<string, string>; rows: rea
   darkAlley: { col: { N: NIGHT, n: DULL, G: GOLD_DK, g: GOLD, k: '#4a5278', o: '#c86a2a', D: STONE_DK }, rows: ['kk........kk', 'kNk......kNk', '.kNk....kNk.', '..kNk..kNk..', '...kNkkNk...', '....kNNk....', '...kNkkNk...', '.GkNk..kNkG.', 'GgGk....kGgG', 'GDGG....GGDG', 'GoG......GoG', '.G........G.'] },
   scorpion: { col: { W: WINE_LT, w: WINE, K: CHAR_LT, k: IVORY_DK, T: TOXIN, t: TOXIN_DK }, rows: ['.tTT....TTt.', 'tw..T..T..wt', 'Ww........wW', 'wWw......wWw', '.wWw....wWw.', '..wWw..wWw..', '...wWwwWw...', '....KWWK....', '...KkwwkK...', '..KkK..KkK..', '.KkK....KkK.', '.KK......KK.'] },
   medicineJar: { col: { L: IRON_LT, S: RAG_LT, s: RAG_DK, D: STONE_DK, g: '#7f9a92', G: GOLD_DK, a: TOXIN, b: VIOLET, c: EMBER }, rows: ['SLL......LLS', 'SSSL....LSSS', '.sSSL..LSSs.', '..sSSLLSSs..', '...sSDDSs...', '....DssD....', '...DsDDsD...', '.gggD..Dggg.', 'gaaag..gaaag', 'gbbbg..gbbbg', 'gcccg..gcccg', '.GGG....GGG.'] },
+  starChaser: { col: { B: BARK, b: BARK_DK, G: GOLD, g: GOLD_DK, a: STAR, l: '#7f8798' }, rows: ['.......GGa..', '.....GGgg.l.', '....GBb...l.', '...GBb....l.', '..aBb.....l.', '.aaab.....l.', '..aBb.....l.', '...BBb....l.', '...BBBb...l.', '....BBBb..l.', '.....BBBb.l.', '......BBbb..'] },
+  castNet: { col: { W: NET_GREEN, w: '#86a35c', n: NET, b: BARK_DK, L: LEAD, i: IRON_LT, l: '#7f8798' }, rows: ['.....WW....n', '...WnWn...iL', '..WnWn...lLL', '..nWn....l..', '.WnW.....l..', '.nbb.....l..', '.Wbb.....l..', '.nWn.....l..', '..WnW....l..', '..nWnW...lLL', '...nWnW..iLL', '.....WW..nL.'] },
 };
 
 // ---- what they leave in the air (docs/ART.md 套装和史诗的特效·刺客的)

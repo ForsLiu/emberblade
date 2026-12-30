@@ -6,6 +6,7 @@ import { inert } from './consts';
 import { tierOf } from './afflict';
 import { branchData, takesPassives } from './branch';
 import { chaseLeft } from './chase';
+import { preyArrow, preyBite } from './hunterGear';
 import { branchTally } from './stats';
 import type { BranchData, MoveSpec } from './data';
 import type { Hero, KnifeProj, Mon } from './types';
@@ -38,9 +39,9 @@ export function huntTick(h: Hero, dt: number): void {
 }
 
 /** How much more an arrow of move `key` deals `t`, added to every other "deal more". */
-export function arrowUp(t: Mon, key: string): number { const C = isPrey(t) ? huntCore() : null; return C && takesPassives(key) ? C.arrow : 0; }
+export function arrowUp(t: Mon, key: string): number { const C = isPrey(t) ? huntCore() : null; return C && takesPassives(key) ? preyArrow(C.arrow) : 0; }
 /** How many times as hard a trap of move `key` bites `t`. */
-export function trapK(t: Mon, key: string): number { const C = isPrey(t) ? huntCore() : null; return C && takesPassives(key) ? C.trap : 1; }
+export function trapK(t: Mon, key: string): number { const C = isPrey(t) ? huntCore() : null; return C && takesPassives(key) ? preyBite(C.trap) : 1; }
 /** Its walking only (docs/PILLARS.md: never a wind-up): how many times as fast. */
 export function roused(e: Mon): number { const C = isPrey(e) ? huntCore() : null; return C ? 1 + (tierOf(e) === 'boss' ? C.bossWalk : C.walk) : 1; }
 /** The marked boss is about to start something (the last of its idling): its weak spot is lit already, and a 重击 there counts as an interrupt, once its cooldown lets it. */

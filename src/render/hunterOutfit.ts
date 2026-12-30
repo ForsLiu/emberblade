@@ -17,13 +17,15 @@ export const HUNT_DRESS: Dress = { coat: [LEATHER[0], LEATHER[1], INK_LINE], sle
 /** From the hand on its middle to the point of either blade, px. */
 export const BOW = 18;
 
+/** A bow of other wood: `wood` its two limbs and what hangs on them, `at` where the wood is `u` px from the grip; `string` along the arrow, from the string at `y` on. */
+export interface BowLook { wood: (at: (u: number) => number, pull: number) => void; string?: (y: number) => void }
 /** The bow along +x, its middle at the origin, its back towards +y (upright, the way he faces). `pull`: the string drawn so far off it, px, an arrow on it. */
-export function longBow(pull = 0, /** 标记箭: the red string tied on, its ends hanging */ tied = false, /** a 史诗's blades on them (BACKLOG 292), drawn outward from the wood */ ends?: (far: boolean) => void): void {
+export function longBow(pull = 0, /** 标记箭: the red string tied on, its ends hanging */ tied = false, /** a 史诗's blades on them (BACKLOG 292), drawn outward from the wood */ ends?: (far: boolean) => void, /** 追星's or 罗网's wood (BACKLOG 302) */ look?: BowLook): void {
   const bend = 3 + Math.min(5, pull * 0.35), at = (u: number): number => Math.round(bend * (1 - (u / 13) ** 2) - bend * 0.55);
   if (pull > 0) { const n = 13; for (let i = 0; i <= n; i++) { const y = at(13) - (at(13) + pull) * (1 - i / n); px(i, y, 1, 1, EDGE); px(-i, y, 1, 1, EDGE); } } else px(-13, at(13) - 1, 26, 1, HAIR[1]);
-  for (let u = -13; u <= 13; u++) { px(u, at(u), 1, 2, Math.abs(u) < 3 ? LEATHER[1] : WOOD); if (Math.abs(u) >= 3 && Math.abs(u) < 12) px(u, at(u) + 1, 1, 1, LEATHER[0]); }
+  if (look) look.wood(at, pull); else for (let u = -13; u <= 13; u++) { px(u, at(u), 1, 2, Math.abs(u) < 3 ? LEATHER[1] : WOOD); if (Math.abs(u) >= 3 && Math.abs(u) < 12) px(u, at(u) + 1, 1, 1, LEATHER[0]); }
   for (const s of [-1, 1]) { px(s > 0 ? 12 : -13, at(13) - 1, 2, 3, LAMP_EDGE); if (ends) { g.save(); g.translate(s * 13, at(13)); g.scale(s, 1); ends(s < 0); g.restore(); continue; } px(s > 0 ? 14 : -BOW, at(13), 4, 2, IRON[0]); px(s > 0 ? 14 : -BOW, at(13), 4, 1, EDGE); }
-  if (pull > 0) { const y = -Math.round(pull); g.save(); g.rotate(Math.PI / 2); px(y, 0, 15 - y, 1, WOOD); px(13, -1, 2, 3, IRON[0]); px(15, 0, 2, 1, EDGE); px(y, -1, 4, 1, SCARF[0]); px(y, 1, 4, 1, SCARF[1]); if (tied) { px(7, -2, 3, 5, INK_LINE); px(8, -2, 2, 5, STRING); for (let i = 0; i < 7; i++) { px(6 - Math.floor(i / 2), 3 + i, 2, 1, INK_LINE); px(7 - Math.floor(i / 2), 3 + i, 1, 1, STRING); } } g.restore(); }
+  if (pull > 0) { const y = -Math.round(pull); g.save(); g.rotate(Math.PI / 2); px(y, 0, 15 - y, 1, WOOD); px(13, -1, 2, 3, IRON[0]); px(15, 0, 2, 1, EDGE); px(y, -1, 4, 1, SCARF[0]); px(y, 1, 4, 1, SCARF[1]); look?.string?.(y); if (tied) { px(7, -2, 3, 5, INK_LINE); px(8, -2, 2, 5, STRING); for (let i = 0; i < 7; i++) { px(6 - Math.floor(i / 2), 3 + i, 2, 1, INK_LINE); px(7 - Math.floor(i / 2), 3 + i, 1, 1, STRING); } } g.restore(); }
 }
 /** How far the string is drawn now, from how far apart his hands are: only on the way to letting go. */
 export function drawn(h: Hero, near: readonly [number, number], far: readonly [number, number]): number {
@@ -55,9 +57,9 @@ export function furRing(hx: number, hy: number, up: boolean): void {
 /** The fur let fly for a moment. */
 export const flung = (h: Hero): boolean => h === W.hero && h.state === 'move' && h.mkey === 'atk3' && !!h.move?.knives && h.mt >= h.move.knives[0].t && h.mt < h.move.knives[0].t + 0.12;
 /** Tucked up: the fur, and the bow round him. */
-export function hunterBall(ends?: (far: boolean) => void): void {
+export function hunterBall(ends?: (far: boolean) => void, look?: BowLook): void {
   ball(null, false, HUNT_DRESS); limb(-2, 0, 5, 3, 4, 4, WOOL); for (let i = 0; i < 6; i++) { const a = 3.1 + i * 0.36; px(Math.cos(a) * 8 - 1, Math.sin(a) * 8 - 1, 3, 3, FUR[i % 2]); } for (let i = 0; i < 4; i++) px(-9 + i, -2 + i * 2, 3, 3, CLOAK[1]);
-  g.save(); g.translate(2, 7); g.rotate(-0.2); longBow(0, false, ends); g.restore();
+  g.save(); g.translate(2, 7); g.rotate(-0.2); longBow(0, false, ends, look); g.restore();
 }
 
 /** The 对话头像: the cloak, a ring of fur; a smear of mud on the cheek. */

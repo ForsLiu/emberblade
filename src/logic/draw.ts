@@ -26,6 +26,7 @@ import { boonEdge, edgeLights, overOf } from './boonBranch';
 import { branchTally, recordSetFx, recordUse } from './stats';
 import { suitBeam } from './exosuit';
 import { beamLoad } from './cannonGear';
+import { starsOf, type StarMove } from './hunterGear';
 import type { Back, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -143,6 +144,7 @@ function store(h: Hero, k: SkillKey): void {
 /** Let go: the charge sets the cut's multiplier and the lunge's speed (the length over the lunge window); the cooldown starts. */
 function release(h: Hero, sk: SkillSpec, C: Charge): MoveSpec {
   const R = sk.release!, f = D.p, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
+  const st = R.beam && starsOf(D.k); if (st) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: f >= 1 && C.armed ? C.armed : R.armor, inv: R.inv, stars: { E: st, H: { ...R.beam!, mult: mult * st.mult, ...(f < (C.heavyAt ?? 0) ? { heavy: false } : {}) } } } as StarMove; } // 追星 (BACKLOG 302)
   if (R.beam) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: f >= 1 && C.armed ? C.armed : R.armor, inv: R.inv, hits: [beamLoad(suitBeam({ ...R.beam, mult, ...(f < (C.heavyAt ?? 0) ? { heavy: false } : {}) }))] } as MoveSpec; } // 星光炮 (BACKLOG 214): one blow of light, the hero stays
   if (R.shot) { D.on = false; skillCast(D.k); return { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, shots: [{ ...R.shot, mult, ...(f >= 1 ? { crit: true as const } : {}) }] } as MoveSpec; } // 致命一枪 (BACKLOG 216): one bullet, a sure crit once aimed full
   const L = R.lunge!;

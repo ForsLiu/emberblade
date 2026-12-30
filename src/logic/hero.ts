@@ -80,7 +80,7 @@ import { snapStep, venomTick } from './venom'; import { nestLeft, nestOpen, nest
 import { huntTick } from './hunt';
 import { chainStep, chainTick } from './chain'; import { decoyFollows, decoyStep, decoyTick, killStep } from './decoy';
 import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
-import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
+import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
 import { smokeOut, smokeTick } from './smoke';
 import { acidStep, acidTick, rendStep } from './venomArts';
@@ -233,7 +233,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   if (stagMove(e, t, mdt)) { if (e.backCd <= 0) evade(e, 'back'); else { inp.buf = null; endMove(e); } return; } // 星灵 (BACKLOG 264): 后跳, off it
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); weatherMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); chordMove(e, d, t); haltMove(e, d, t); portalMove(e, d, t); turnMove(e, d, t); driftMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250, 261)
-  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); decoyStep(e, d, t); decoyFollows(e, d, t); killStep(e, d, t); /* 294 */ snapStep(e, d, t); acidStep(e, d, t); rendStep(e, d, t); /* 295 */ fireStep(e, d, t); /* 296 */ trapStep(e, d, t); arrowsStep(e, d, t); roundStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
+  knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); decoyStep(e, d, t); decoyFollows(e, d, t); killStep(e, d, t); /* 294 */ snapStep(e, d, t); acidStep(e, d, t); rendStep(e, d, t); /* 295 */ fireStep(e, d, t); /* 296 */ trapStep(e, d, t); arrowsStep(e, d, t); starsStep(e, d, t); /* 302 */ roundStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
@@ -258,7 +258,7 @@ export function updateHero(h: Hero, dt: number): void {
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   backStep(h); // 绕到背后 (BACKLOG 281b); again after the step (logic/flow.ts)
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

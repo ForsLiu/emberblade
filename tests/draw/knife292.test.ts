@@ -45,7 +45,7 @@ describe('the four 史诗 匕首', () => {
   it('as icons: twelve by twelve, each its own; a plain 匕首 as before', () => {
     for (const L of Object.values(M.K.KNIFE_LOOK)) { expect(L.rows).toHaveLength(12); for (const r of L.rows) { expect(r).toHaveLength(12); for (const c of r) if (c !== '.') expect(Object.keys(L.col)).toContain(c); } }
     const pic = (fx?: string): string => { const c = (el() as { getContext: () => CanvasRenderingContext2D }).getContext(); return JSON.stringify(drawn(() => M.G.drawGearIcon(c, 'weapon', 4, { pic: 'daggers', fx }))); };
-    expect(new Set([undefined, ...Object.keys(M.K.KNIFE_LOOK)].map(pic)).size).toBe(9); expect(Object.keys(M.K.KNIFE_LOOK)).toEqual(['meteorRain', 'thunder', 'orbit', 'flaw', 'shadowFang', 'darkAlley', 'scorpion', 'medicineJar']); // (影舞者's own: BACKLOG 300)
+    expect(new Set([undefined, ...Object.keys(M.K.KNIFE_LOOK)].map(pic)).size).toBe(11); expect(Object.keys(M.K.KNIFE_LOOK)).toEqual(['meteorRain', 'thunder', 'orbit', 'flaw', 'shadowFang', 'darkAlley', 'scorpion', 'medicineJar', 'starChaser', 'castNet']); // (影舞者's own: BACKLOG 300)
   });
 });
 describe('what they do', () => {

@@ -47,7 +47,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 169: every real 史诗 +12 with every 防具 and 首饰 set (they count as Lv50 on a Lv50 hero), the Lv50 稀有 in the slots left
     const id = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), rare50 = real(50);
-    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono' && s.branch !== 'raven' && s.branch !== 'venom'); // (the others' own: below, BACKLOG 221–223, 266–268, 300, 301)
+    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono' && s.branch !== 'raven' && s.branch !== 'venom' && s.branch !== 'hunter'); // (the others' own: below, BACKLOG 221–223, 266–268, 300–302)
     const grown = Object.keys(D.epics).filter((fx) => D.equipment.some((e) => e.fx === fx && e.cls === 'swordsman')).flatMap((fx) => his.filter(([, s]) => s.kind === 'armor').flatMap(([a]) => his.filter(([, s]) => s.kind === 'acc').map(([c]) => SLOTS.map((slot, i) => {
       const own = slot === 'weapon' ? id((e) => e.fx === fx) : id((e) => e.slot === slot && (e.set === a || e.set === c)); return own >= 0 ? { id: own, lv: slot === 'weapon' ? ENH : 0 } : rare50[i]; }))));
     expect(grown).toHaveLength(10 * 7 * 3); expect(new Set(grown.flat().map((g) => D.equipment[g.id].set).filter(Boolean)).size).toBe(10);
@@ -168,7 +168,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     console.log(`biggest 魔法师 hit: ${worst}`); expect(worst).toBeGreaterThan(5000); expect(worst).toBeLessThan(CAP);
   });
 
-  it('a 刺客 too (BACKLOG 292; 影舞者\'s own: 300, 毒牙\'s 301, 猎人\'s with 302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
+  it('a 刺客 too (BACKLOG 292; 影舞者\'s own: 300, 毒牙\'s 301, 猎人\'s 302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
     const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), knives = D.equipment.flatMap((e, i) => (e.cls === 'assassin' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])), A = D.moves.assassin; expect(knives).toHaveLength(5);
     const own = Object.values(D.skills).filter((s) => s.cls === 'assassin'), top = Math.max(...mults(own), ...mults(A), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.assassin ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
     // 拔刀, one number (logic/numMerge.ts): the quiver, what 箭雨 and 甩刀 leave. 引爆: each layer all its time to go
@@ -191,6 +191,14 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       const rest = hit(50 * C.coat.mult * ticks * (1 + s.dotUp + D.growth.faith.power * s.fai) * C.five.full * (1 + C.five.up * 5) * FS['2']!.settle!, 1, up), blow = hit(N.mult * 5 + VS['5']!.bog!.hit.mult, s.critDmg, up + C.five.up * 5); own301 = Math.max(own301, rest + blow);
     }
     console.log(`毒牙 in his own: 引爆 ${own301}`); expect(own301).toBeGreaterThan(5000); expect(own301).toBeLessThan(CAP);
+    // 猎人 in 灰林猎人, 诱饵 and either bow (BACKLOG 302): a trap on the 猎物, all that can stick in it, one arrow of a 蓄力射击, 终猎 with all the traps, on the 猎物
+    let own302 = 0; const TW = D.sets.greyWoods.bonus['3']!.prey!, up302 = D.sets.bait.bonus['2']!.arrow!;
+    for (const [knife] of D.equipment.flatMap((e, i) => (e.cls === 'assassin' && e.branch === 'hunter' ? [[i]] : []))) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : at((e) => (e.set === 'greyWoods' || e.set === 'bait') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
+      const s = heroStats({ lv: LV, cls: 'assassin', branch: 'hunter', gear: g }), hit = (mult: number, up: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up, def: 0, lv: LV });
+      own302 = Math.max(own302, hit(L.hit.mult! + 64 * L.per /* 捕兽夹 comes back sooner: more of them (tests/sim/hunter302.test.ts) */, up302), hit(stuck * A.pin.mult * L.pin, up302), hit(D.skills.blastTrap.trap!.blast!.mult! * TW, 0), hit(D.skills.fullDraw.charge!.mult[1], up302));
+    }
+    console.log(`猎人 in his own: ${own302}`); expect(own302).toBeGreaterThan(5000); expect(own302).toBeLessThan(CAP);
     console.log(`biggest 刺客 hit: ${worst}, 拔刀: ${all}, 引爆: ${snap}, 终猎: ${last}`); for (const v of [worst, all, snap, last]) { expect(v).toBeGreaterThan(5000); expect(v).toBeLessThan(CAP); }
   });
 

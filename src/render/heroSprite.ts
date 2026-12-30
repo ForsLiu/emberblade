@@ -40,7 +40,7 @@ import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 import { bladeBlood } from './swordMarks';
-import { dropAt, epicEnds, epicKnife, sleeveBlade } from './epicKnives';
+import { dropAt, epicBow, epicEnds, epicKnife, sleeveBlade } from './epicKnives';
 import { beltLeft, dagger, KNIFE_DRESS, knifeBall, knifeHead, leathers, shoulderCap, tossed } from './knifeOutfit';
 import { drawBreath, fangBlade, rag, TOXIN, VENOM_DRESS, venomBall, venomFront } from './venomOutfit';
 import { greatBow, greatLen } from './chase';
@@ -74,7 +74,7 @@ let rifle = 0;
 /** How far the string of a 猎人's bow is drawn this time (BACKLOG 289). */
 let bowPull = 0, bowTied = false, /** 终猎's (BACKLOG 299) */ bowBig = 0;
 /** The 匕首 as his branch has it, a 史诗's in its place (BACKLOG 292; `far`: the other hand's): a 猎人's on the ends of the bow, a 毒牙's with the drop on the point. */
-const tooth = (far = false): void => { const b = lookBranch(); if (b === 'hunter') { if (bowBig) { greatBow(bowBig, bowPull); return; } longBow(bowPull, bowTied, epicEnds()); return; } const own = epicKnife(); if (own) { own(far); if (b === 'venom') { const at = dropAt(); if (at) { px(at[0], at[1], 2, 2, TOXIN); px(at[0] + 1, at[1] + 2, 1, 1, TOXIN); } } } else if (b === 'venom') fangBlade(); else dagger(); };
+const tooth = (far = false): void => { const b = lookBranch(); if (b === 'hunter') { if (bowBig) { greatBow(bowBig, bowPull); return; } longBow(bowPull, bowTied, epicEnds(), epicBow()); return; } const own = epicKnife(); if (own) { own(far); if (b === 'venom') { const at = dropAt(); if (at) { px(at[0], at[1], 2, 2, TOXIN); px(at[0] + 1, at[1] + 2, 1, 1, TOXIN); } } } else if (b === 'venom') fangBlade(); else dagger(); };
 const offTooth = (): void => tooth(true);
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
@@ -156,14 +156,14 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
-      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : undefined, chrono ? ballGlass : undefined); else if (raven) ravenBall(tooth); else if (venom) venomBall(tooth); else if (hunt) hunterBall(epicEnds()); else if (knives) knifeBall(tooth); else ball(look, red > 0); return;
+      turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else if (wand) mageBall(EYE, () => { g.save(); g.translate(-3, 7); g.rotate(-0.75); g.translate(-9, 0); if (bond && !epicHeld()) forkRing(HEAD); drawStaff(); g.restore(); }, adept ? ballHem : bond ? ballCord : undefined, chrono ? ballGlass : undefined); else if (raven) ravenBall(tooth); else if (venom) venomBall(tooth); else if (hunt) hunterBall(epicEnds(), epicBow()); else if (knives) knifeBall(tooth); else ball(look, red > 0); return;
     }
     if (free && !p.home) { const q = p.drop!; g.save(); g.scale(h.face, 1); if (knives) g.translate(8, -9 + 8 * q * q); else g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
     const inTheHand = (): void => { if (p.cut?.bare) return; if (p.twirl) { g.translate(9, 0); g.rotate(p.twirl); g.translate(-9, 0); } weapon(blade, epic, swing, off ? 'tachi' : as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5); }, left = off && knives ? (): void => { if (p.toss) tossed(off, p.toss, offTooth); else inHand(off, () => { g.translate(9, 0); offTooth(); }); if (!hunt && !p.toss) sleeveBlade(off.hand, bones(Math.round(x) - 5, -26 + by, ...off.hand, 4, 4, null), true); } : null, inFront = !!off && (!!p.toss || off.hand[0] > x + 6), slung = hunt && !free && !!cut && !!p.cut?.bare && !left; if (hunt) bowBig = as ? 0 : greatLen(h); if (hunt) bowTied = !as && h.mkey === 'brand'; if (hunt) bowPull = !as && cut && !p.cut?.bare ? drawn(h, cut.hand, emptyHand(p, Math.round(x), by, cut)) : 0; // the 刺客's other one: behind the chest, but where it is held out ahead (BACKLOG 286)
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (!left && off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
-    if (hunt) { hunterBack(x, by, sway, hero && !as); if (slung) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 6, -22 + by); g.rotate(-1.2); longBow(0, false, epicEnds()); g.restore(); pix.cloth = true; } }
+    if (hunt) { hunterBack(x, by, sway, hero && !as); if (slung) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 6, -22 + by); g.rotate(-1.2); longBow(0, false, epicEnds(), epicBow()); g.restore(); pix.cloth = true; } }
     if (raven) ravenTails(x, by, sway); if (!iron && !kit && !duo && (!as || as.scarf) && !(hunt && Math.abs(lag.x) < 60 && !lying) /* tucked into the cloak */) (raven ? smokeScarf : scarfTail)(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
     if (chrono && !lying && h.mkey !== 'turnBack' /* in front of him, render/staffMarks.ts */) { pix.cloth = false; hourglass(hx, hy, sway); pix.cloth = true; } // (BACKLOG 254)
     if (look === 'blood') cloak(x, by, sway, t);
