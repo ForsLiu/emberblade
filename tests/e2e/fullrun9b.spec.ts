@@ -36,7 +36,8 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summ
     // the well from that save, as after a reload (which forgets the seed: without one each run draws its own floors, now and then elites that take
     // minutes, and 捞星's 夜雾 may end the trip first: CI, PR 273; so each trip below is given one)
     await openGame(page); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    const cleared = (d: number) => page.waitForFunction((n) => { const G = window.__game, w = G.state().well as E; if (!w || w.d !== n || !(w.lit || w.cage)) return false; G.speed(1); G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true; }, d, { polling: 'raf', timeout: 240_000 });
+    // 召唤师's last blow may be 共鸣爆发, 3.5 s of it, and the lamp takes him home after one second in its light, whatever he is at (CI, PR 336): with floors still to go he is set beside it as it lights up
+    const cleared = (d: number, last: boolean) => page.waitForFunction(([n, end, x, R]) => { const G = window.__game, w = G.state().well as E; if (!w || w.d !== n || !(w.lit || w.cage)) return false; G.speed(1); G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; if (!end && Math.abs(G.hero.x - x) <= R) G.hero.x = x + R + 20; return true; }, [d, last, GEAR.lampX, GEAR.lampR] as const, { polling: 'raf', timeout: 240_000 });
     const fight = async (): Promise<void> => { await fastFights(page); await page.evaluate(() => { const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' }); }); };
     for (const [mode, name, seed] of [['rogue', '巡井', 818], ['dig', '捞星', 819], ['abyss', '探底', 820]] as const) {
       await page.evaluate((n) => window.__game.seed(n), seed); // each trip its own floors, whatever the fights before it drew: a floor of the hardest elites took over 4 minutes (CI, PR 285)
@@ -49,7 +50,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'summ
         if (k === 'portal') { await expect.poll(async () => (await st(page)).fold?.portal?.doors?.length ?? 0).toBe(2); await pic('portal'); }
       }
       for (let d = 1; d <= floors; d++) {
-        await fight(); await cleared(d); await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state) ? 'free' : `${h.state} ${h.mkey} ${h.mt} z ${h.z}, ${window.__game.state().mode}`; /* what he is at, should it fail (CI, PR 317) */ }), { timeout: 10_000 }).toBe('free');
+        await fight(); await cleared(d, d === floors); await expect.poll(() => page.evaluate((end) => { const h = window.__game.hero; if (end && window.__game.state().mode === 'result') return 'free'; /* home already: checked below */ return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state) ? 'free' : `${h.state} ${h.mkey} ${h.mt} z ${h.z}, ${window.__game.state().mode}`; /* what he is at, should it fail (CI, PR 317) */ }, d === floors), { timeout: 10_000 }).toBe('free');
         if (d === floors) break;
         const key = await page.evaluate((x) => (window.__game.hero.x > x ? 'ArrowLeft' : 'ArrowRight'), GEAR.shaftX);
         await page.keyboard.down(key); await expect.poll(async () => (await st(page)).well?.d, { timeout: 30_000 }).toBe(d + 1); await page.keyboard.up(key);
