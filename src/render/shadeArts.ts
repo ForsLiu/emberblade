@@ -3,7 +3,7 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { chainGone, chainNow } from '../logic/chain';
-import { decoyGone, decoyHud, decoyNow, killed, killMarks, type Stab } from '../logic/decoy';
+import { decoyGone, decoyHud, decoyNow, killed, killMarks, type Decoy, type Stab } from '../logic/decoy';
 import type { Hero, Mon } from '../logic/types';
 import { HERO_FRAME, INK_LINE, pictureOf } from './figure';
 import { IRON, SCARF } from './heroBody';
@@ -28,7 +28,7 @@ const page = (): Sheet => { const c = document.createElement('canvas'); c.width 
 /** Both made before the first fight: none in the middle of one (BACKLOG 188). */
 const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page(), /** 错身's (BACKLOG 303) */ past: page() };
 /** Torn out of it: the far shoulder with the arm under it, its edge ragged; an empty star at the mark. Px from the feet. */
-const torn = (u: number, v: number): boolean => (u >= -13 && u <= -4 - ((v * 7) & 1) && v >= -28 && v <= -18 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 1);
+const torn = (u: number, v: number): boolean => (u >= -13 && u <= -4 - ((v * 7) & 1) && v >= -28 && v <= -18 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 2);
 /** Red enough to be the scarf's. */
 const scarf = (p: number): boolean => { const r = p & 255, q = (p >>> 8) & 255, b = (p >>> 16) & 255; return r > 130 && r > q * 1.8 && r > b * 1.8; };
 /** The picture `data` (HERO_FRAME) in shadow, into `out`. */
@@ -54,12 +54,16 @@ const RISE = 0.2, FALL = 0.5;
 const PALE = 0.5;
 /** In its row among everybody: the 影分身. */
 export const decoyRow = (): number | null => decoyNow()?.y ?? decoyGone()?.y ?? null;
+/** As it stands at this moment: doing what he does, bent by a blow, blinking when it is nearly gone. */
+function stance(h: Hero, d: Readonly<Decoy>, t: number): { c: HTMLCanvasElement; sway: number; wide: number; k: number } {
+  const on = d.act && d.act.cast === h.cast && h.state === 'move' ? d.act : null, hit = d.hit ? clamp(1 - (t - d.hit.at) / 0.35, 0, 1) : 0, last = d.left < 1 && Math.sin(d.left * 22) < -0.3;
+  return { c: sheet('decoy', h, on ? { state: 'move', move: on.move, mkey: on.key, mt: h.mt, cast: on.cast } : { state: 'idle' }), sway: Math.sin(t * 2.6) * 1.2 + (hit ? d.hit!.dir * 11 * hit * Math.cos((1 - hit) * 9) : 0), wide: 1 - 0.3 * hit, k: (last ? 0.55 : 1) * (twinNow() ? PALE : 1) };
+}
 export function drawDecoy(cam: number): void {
   const h = W.hero, d = decoyNow(), t = game.atime; if (!h) return;
   if (d) {
-    const u = clamp((t - d.born) / RISE, 0, 1), on = d.act && d.act.cast === h.cast && h.state === 'move' ? d.act : null, c = sheet('decoy', h, on ? { state: 'move', move: on.move, mkey: on.key, mt: h.mt, cast: on.cast } : { state: 'idle' });
-    const hit = d.hit ? clamp(1 - (t - d.hit.at) / 0.35, 0, 1) : 0, sway = Math.sin(t * 2.6) * 1.2 + (hit ? d.hit!.dir * 11 * hit * Math.cos((1 - hit) * 9) : 0), X = d.x - cam, last = d.left < 1 && Math.sin(d.left * 22) < -0.3;
-    g.globalAlpha = 0.5; for (let i = -1; i < 2; i++) px(X - 13 + Math.abs(i) * 4, d.y + i, 26 - Math.abs(i) * 8, 1, EDGE); g.globalAlpha = (last ? 0.55 : 1) * (twinNow() ? PALE : 1); up(c, X, d.y, d.face, u < 1 ? Math.max(0.08, Math.abs(Math.cos((1 - u) * Math.PI * 1.5))) : 1 - 0.3 * hit, 0.15 + 0.85 * u, sway); g.globalAlpha = 1; return;
+    const u = clamp((t - d.born) / RISE, 0, 1), { c, sway, wide, k } = stance(h, d, t), X = d.x - cam;
+    g.globalAlpha = 0.5; for (let i = -1; i < 2; i++) px(X - 13 + Math.abs(i) * 4, d.y + i, 26 - Math.abs(i) * 8, 1, EDGE); g.globalAlpha = k; up(c, X, d.y, d.face, u < 1 ? Math.max(0.08, Math.abs(Math.cos((1 - u) * Math.PI * 1.5))) : wide, 0.15 + 0.85 * u, sway); g.globalAlpha = 1; return;
   }
   const o = decoyGone(), k = o ? (t - o.at) / FALL : 1; if (!o || k >= 1 || k < 0) return; const c = sheet('decoy', h, { state: 'idle' });
   g.globalAlpha = clamp((1 - k) * 1.8, 0, 1); for (const [z0, z1, dx] of [[OY - 46, OY - 34, -10], [OY - 34, OY - 23, 12], [OY - 23, OY - 11, -6], [OY - 11, OY + 4, 5]]) up(c, o.x - cam + dx * k, o.y + (OY - z1) * k * k, o.face, 0.75 * Math.cos(k * 6 + z0), 1, dx * k, z0, z1); g.globalAlpha = 1;
@@ -68,16 +72,16 @@ export function drawDecoy(cam: number): void {
 /** Two or more standing over the 影分身: once more over them, see-through. */
 export function drawDecoyOver(cam: number): void {
   const h = W.hero, d = decoyNow(); if (!h || !d || game.atime - d.born < RISE || W.ents.filter((e) => !e.dead && e.kind !== 'prop' && e.y >= d.y && e.y - d.y < 30 && Math.abs(e.x - d.x) < e.w / 2 + 8).length < 2) return;
-  g.globalAlpha = 0.45 * (twinNow() ? PALE : 1); up(sheet('decoy', h, { state: 'idle' }), d.x - cam, d.y, d.face, 1, 1, Math.sin(game.atime * 2.6) * 1.2); g.globalAlpha = 1;
+  const { c, sway, wide, k } = stance(h, d, game.atime); g.globalAlpha = 0.45 * k; up(c, d.x - cam, d.y, d.face, wide, 1, sway); g.globalAlpha = 1;
 }
 
 /** So long a shadow of 影杀 stays up before it sinks again, s; the blade is out for the first of it. */
 const STAY = 0.3, SINK = 0.18, OUT = 0.16;
 const nearest = (l: Stab[], h: Hero): Stab[] => (l.length <= SHOWN ? l : [...l].sort((a, b) => Math.abs(a.m.x - h.x) - Math.abs(b.m.x - h.x)).slice(0, SHOWN));
-/** On the floor: whom it is for, lit before it lands: half a ring at the back of each who has it to him; the one struck from the front, a hair of it on that side (`face`: the way the shadow strikes). */
+/** On the floor: whom it is for, lit before it lands: half a ring at the back of each who has it to him; the one struck from the front, a hair of it on his side. */
 export function drawKillMarks(cam: number): void {
   const h = W.hero, K = h && killMarks(h); if (!K) return; const k = clamp(K.u * 2.5, 0, 1);
-  for (const { m, back, face } of K.on) { const x = m.x - cam, y = m.y, rx = (m.w / 2 + 9) * (1.5 - 0.5 * k), ry = Math.max(5, rx * 0.36), a0 = face < 0 ? -Math.PI / 2 : Math.PI / 2, a1 = a0 + Math.PI;
+  for (const { m, back, face } of K.on) { const x = m.x - cam, y = m.y, rx = (m.w / 2 + 9) * (1.5 - 0.5 * k), ry = Math.max(5, rx * 0.36), side = back ? face : Math.sign(m.x - h.x) || 1, a0 = side < 0 ? -Math.PI / 2 : Math.PI / 2, a1 = a0 + Math.PI;
     g.globalAlpha = 0.7 * k; arc(x, y + 1, rx + 2, ry + 1, a0, a1, '#1a1024', back ? 5 : 2); g.globalAlpha = k; arc(x, y, rx, ry, a0, a1, RAVEN, back ? 4 : 1); if (back) arc(x, y, rx, ry, a0, a1, '#e7a5d8', 1); g.globalAlpha = 1; }
 }
 /** Over everybody: the shadows, each at the back of its own, the blade through to the front; the first of them as the fist closes. */

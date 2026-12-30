@@ -1,13 +1,15 @@
 // BACKLOG 305: the small things of an 影舞者 seen in a crowd: which shadow is which, what is out of sight, what is no warning.
+import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hero, Mon } from '../../src/logic/types';
 import type { MoveSpec } from '../../src/logic/data';
 import { pixel } from '../../src/render/pix';
 
+let painted = 0, lifts: [number, number][] = [];
 let fills: { c: string; a: number; x: number; w: number }[] = [], images: number[] = [], style = '', alpha = 1;
-const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? alpha : k === 'canvas' ? {} : k === 'drawImage' ? () => { images.push(alpha); } : k === 'fillRect' ? (x: number, _y: number, w: number) => { fills.push({ c: style, a: alpha, x, w }); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'fill' ? (p?: { r?: [number, number][] }) => { for (const [x, w] of p?.r ?? [[0, 0]]) fills.push({ c: style, a: alpha, x, w }); } : () => ({ addColorStop() {} })), set: (_t, k, v) => { if (k === 'fillStyle') style = v as string; if (k === 'globalAlpha') alpha = v as number; return true; } });
+const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? alpha : k === 'canvas' ? {} : k === 'drawImage' ? () => { images.push(alpha); } : k === 'fillRect' ? (x: number, _y: number, w: number) => { fills.push({ c: style, a: alpha, x, w }); } : k === 'translate' ? (x: number, y: number) => { lifts.push([x, y]); } : k === 'putImageData' ? () => { painted++; } : k === 'measureText' ? () => ({ width: 10 }) : k === 'fill' ? (p?: { r?: [number, number][] }) => { for (const [x, w] of p?.r ?? [[0, 0]]) fills.push({ c: style, a: alpha, x, w }); } : () => ({ addColorStop() {} })), set: (_t, k, v) => { if (k === 'fillStyle') style = v as string; if (k === 'globalAlpha') alpha = v as number; return true; } });
 const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
-const load = async () => ({ A: await import('../../src/render/shadeArts'), I: await import('../../src/render/imprint'), T: await import('../../src/render/twinShade'), O: await import('../../src/render/ravenOutfit'), N: await import('../../src/render/numLook'), B: await import('../../src/render/boons'), K: await import('../../src/render/knifeOutfit'), hs: await import('../../src/render/heroSprite'), fig: await import('../../src/render/figure'), gfx: await import('../../src/render/gfx'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), S: await import('../../src/logic/decoy'), L: await import('../../src/logic/twinShade'), Ch: await import('../../src/logic/chain'), C: await import('../../src/logic/combat') });
+const load = async () => ({ A: await import('../../src/render/shadeArts'), I: await import('../../src/render/imprint'), T: await import('../../src/render/twinShade'), O: await import('../../src/render/ravenOutfit'), N: await import('../../src/render/numLook'), B: await import('../../src/render/boons'), K: await import('../../src/render/knifeOutfit'), hs: await import('../../src/render/heroSprite'), fig: await import('../../src/render/figure'), gfx: await import('../../src/render/gfx'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), S: await import('../../src/logic/decoy'), L: await import('../../src/logic/twinShade'), Ch: await import('../../src/logic/chain'), aw: await import('../../src/logic/awake'), R: await import('../../src/render/rows'), C: await import('../../src/logic/combat') });
 let M: Awaited<ReturnType<typeof load>>;
 beforeAll(async () => { vi.stubGlobal('Path2D', class { r: [number, number][] = []; moveTo() {} ellipse() {} rect(x: number, _y: number, w: number) { this.r.push([x, w]); } }); vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false })); M = await load(); });
 const hero = (over: Partial<Hero> = {}): Hero => ({ kind: 'hero', team: 0, state: 'idle', x: 400, y: 230, z: 0, vx: 0, vy: 0, vz: 0, w: 16, h: 40, face: 1, anim: 0, st: 0, mt: 0, stun: 0, cast: 1, airAtk: false, move: null, mkey: null, inv: 0, hitDone: new Set(), hp: 100, maxHp: 100, cds: {}, ...over }) as unknown as Hero;
@@ -27,10 +29,26 @@ describe('影舞者 in a crowd (BACKLOG 305)', () => {
   });
   it('two standing over the 影分身: it is laid over them once more, faint; one does not', () => {
     callDecoy(); const d = M.S.decoyNow()!; foe(d.x, d.y + 4); seen(() => M.A.drawDecoyOver(0)); expect(images).toHaveLength(0); foe(d.x + 6, d.y + 8); seen(() => M.A.drawDecoyOver(0)); expect(images.at(-1)).toBeCloseTo(0.45);
+    const h = M.st.W.hero!, atk = M.st.W.D.moves.assassin.atk1 as unknown as MoveSpec; Object.assign(h, { state: 'move', mkey: 'atk1', move: atk, mt: 0.06, cast: 77 }); M.S.decoyFollows(h, atk, 0.06); expect(d.act).not.toBeNull(); M.A.drawDecoy(0); const drew = vi.spyOn(M.fig, 'pictureOf'); painted = 0; M.A.drawDecoyOver(0); expect(painted, 'the same sheet, not painted again').toBe(0); drew.mockRestore();
   });
-  it('影杀 from the front lights half a ring, thin, on the far side from the one at a back', () => {
+  it('影缚 at the end of a room, in somebody: before that one, see-through; as high as he is, leaping or striking', () => {
+    const T = M.L.twinSeen() as unknown as Record<string, unknown>, was = { ...T }, h = M.st.W.hero!; M.aw.awakeOpen('twinShade'); Object.assign(T, { state: M.aw.awakeNow(), x: 440, y: 230, face: 1, on: 'foe', foe: null, born: 0, t: 1, at: 'foe' }); const now = M.L.twinNow()!; expect(now).toMatchObject({ x: 440, y: 230 });
+    const at = (): number => { seen(() => M.T.drawTwin(0)); return images.at(-1)!; }; expect(M.T.twinRow()).toBe(230); expect(at()).toBe(1); foe(440, 236); expect(M.T.twinRow()).toBeGreaterThan(236); expect(at()).toBeCloseTo(0.7);
+    lifts = []; Object.assign(h, { state: 'jump', z: 31 }); M.T.drawTwin(0); Object.assign(h, { state: 'move', mkey: 'air', move: M.st.W.D.moves.assassin.air, mt: 0 }); M.T.drawTwin(0); const up = lifts.filter(([x]) => x === 440).map(([, y]) => y); expect(up.length).toBeGreaterThanOrEqual(2); expect(new Set(up)).toEqual(new Set([199])); /* up there with him before he strikes as while he does: no jump */ Object.assign(T, was); M.aw.resetAwake();
+  });
+  it('a small one left staring in somebody big is drawn before that one, the hero before both; one that does not stare is not', () => {
+    const big = foe(440, 236); big.w = 60; const m = foe(445, 232), h = M.st.W.hero!; h.y = 236; expect(M.R.rowOf(m)).toBe(232); m.stare = { left: 1, gap: 0, cast: null }; expect(M.R.rowOf(m)).toBeGreaterThan(M.R.rowOf(big)); expect(M.R.rowOf(h)).toBeGreaterThan(M.R.rowOf(m)); M.st.save.cls = 'swordsman'; expect(M.R.rowOf(m)).toBe(232); expect(M.R.rowOf(h)).toBe(236);
+  });
+  it('a boss gone round has a question mark standing or walking, none at a blow', () => {
+    const b = foe(440); Object.assign(b, { kind: 'boss', stare: { left: 1 } }); for (const [s, on] of [['idle', true], ['walk', true], ['wind', false], ['atk', false]] as const) { b.state = s as Mon['state']; expect(M.R.puzzled(b), s).toBe(on); }
+  });
+  it('the light where a 史诗 comes down lies under every warning', () => {
+    const src = readFileSync('src/render/scene.ts', 'utf8'); expect(src.split('drawEpicFloor(cam)')).toHaveLength(2); expect(src.indexOf('drawEpicFloor(cam)')).toBeLessThan(src.indexOf('drawWarnings(cam)'));
+  });
+  it('影杀 from the front lights half a ring, thin, on his side; at a back a whole half, there too', () => {
     const at = (face: number): { x: number; n: number } => { M.st.W.ents = []; foe(440, 230, face); Object.assign(M.st.W.hero!, { state: 'move', mkey: 'shadowKill', move: M.st.W.D.skills.shadowKill, mt: 0.15 }); const l = seen(() => M.A.drawKillMarks(0)).filter((q) => q.c === M.O.RAVEN && q.w <= 2); expect(l.length).toBeGreaterThan(5); return { x: l.reduce((s, q) => s + q.x, 0) / l.length, n: l.length }; };
-    const back = at(1), front = at(-1); expect(back.x).not.toBe(front.x); for (const q of [back, front]) expect(Math.abs(q.x - 440)).toBeGreaterThan(5); // half of a ring lies to one side, a whole one would be about the middle
+    const back = at(1), front = at(-1); for (const q of [back, front]) expect(q.x).toBeLessThan(435); // he is at 400
+    M.st.W.hero!.x = 480; expect(at(1).x).toBeGreaterThan(445);
   });
   it('the half ring of one out of reach is a shade less', () => {
     const peak = (x: number, y: number): number => { M.st.W.ents = []; foe(x, y); return Math.max(0, ...seen(() => M.I.drawImprint(0)).filter((q) => q.c === M.O.RAVEN).map((q) => q.a)); };

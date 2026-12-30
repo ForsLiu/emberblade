@@ -7,7 +7,7 @@ import { drawImprint, drawLeap } from './imprint'; import { gloom, drawBurialDar
 import { drawKnife, drawPuzzled, drawSmoke, drawStuck } from './knives';
 import { jolt } from './twitch';
 import { knife } from '../logic/knives'; import { drawFires, drawHunterArts } from './hunterArts'; import { drawArrowSpots, drawTraps, drawTrapSkills, reels } from './traps'; import { blinded } from '../logic/back';
-import { hiddenIn, loses } from '../logic/smoke';
+import { hiddenIn } from '../logic/smoke';
 import { stares } from '../logic/back';
 import { drawnIn } from '../logic/arcane';
 import { pastCore } from '../logic/past';
@@ -71,6 +71,7 @@ import { beginView, crowd, forgetHead, keepBoss, keepHead, noteHead, onHead, ove
 import { flush, rect } from './batch';
 import { drawBack, drawDoors, drawDrift, drawRibbon, drawSmear, drawTurnEdge, playedBack } from './fold';
 import { drawing } from './figure';
+import { puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -145,8 +146,6 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) { drawStuck(e, sx, sy); drawPinned(e, sx, sy); drawPrey(e, sx, sy); } /* 刺客 (BACKLOG 282, 289) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
-/** Its row among everybody. A small one a hook has left staring in somebody big (鸦羽 5 件: the whole row comes along) stands before that one, or it is lost in it (BACKLOG 305). */
-const rowOf = (o: Actor | Item | Proj): number => { if (!knife() || !('kind' in o) || o.kind === 'boss') return o.y; if (o.kind === 'hero') return o.y + 0.2; /* he before those */ if (!stares(o)) return o.y; const big = W.ents.find((b) => b !== o && !b.dead && b.w > o.w * 1.5 && b.y >= o.y && b.y - o.y < 24 && Math.abs(b.x - o.x) < (b.w + o.w) / 2); return big ? big.y + 0.1 : o.y; };
 /** The hero's own things among what flies (the rest is an enemy's). */
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back', 'knife', 'arrows']);
 /** The swing's light (BACKLOG 238) is a sword's. */
@@ -334,7 +333,7 @@ export function render(): void {
   drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
-  drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && (stares(e) || loses(e)) && !(e.kind === 'boss' && !['idle', 'walk'].includes(e.state)) /* at a blow he has not stopped (BACKLOG 305) */) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
+  drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && puzzled(e)) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
   drawMageSets(cam); if (knife()) drawKnifeSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
