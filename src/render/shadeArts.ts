@@ -22,7 +22,8 @@ const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
 /** His own picture as a sheet of shadow: painted again only when he stands otherwise. */
 interface Sheet { x: CanvasRenderingContext2D; img: ImageData; key: string; of: object }
 const page = (): Sheet => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d')!; return { x, img: x.createImageData(FW, FH), key: '', of: {} }; };
-const sheets: Partial<Record<'decoy' | 'kill', Sheet>> = {};
+/** Both made before the first fight: none in the middle of one (BACKLOG 188). */
+const sheets: Record<'decoy' | 'kill', Sheet> = { decoy: page(), kill: page() };
 /** Torn out of it: the far shoulder with the arm under it, its edge ragged; an empty star at the mark. Px from the feet. */
 const torn = (u: number, v: number): boolean => (u >= -11 && u <= -4 - ((v * 7) & 1) && v >= -29 && v <= -20 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 1);
 /** Red enough to be the scarf's. */
@@ -35,7 +36,7 @@ export function shadowOf(data: Uint32Array, out: Uint32Array): void {
 }
 /** That of the hero doing `as`, standing the way +x. */
 function sheet(id: 'decoy' | 'kill', h: Hero, as: Partial<Hero>): HTMLCanvasElement {
-  const s = (sheets[id] ??= page()), key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)} ${W.D.skills === undefined}`; if (s.key === key) return s.x.canvas; s.key = key;
+  const s = sheets[id], key = `${as.state} ${as.mkey ?? ''} ${as.cast ?? 0} ${Math.floor((as.mt ?? 0) * 40)}`; if (s.key === key) return s.x.canvas; s.key = key;
   const b: Hero = { ...h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, flash: 0, inv: 0, anim: 0, st: 0, move: null, mkey: null, mt: 0, ...as }; s.x.clearRect(0, 0, FW, FH); drawTo(s.x, () => drawHero(b, OX, OY, undefined, undefined, true));
   const p = pictureOf(b); s.x.clearRect(0, 0, FW, FH); if (p) { shadowOf(p.data, new Uint32Array(s.img.data.buffer)); s.x.putImageData(s.img, 0, 0); } return s.x.canvas;
 }
