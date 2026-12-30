@@ -12,7 +12,7 @@ import { blast } from './blast';
 import { hitTarget } from './combat';
 import { pinDeep, stickIn } from './knives';
 import { isPrey, trapK } from './hunt';
-import { fireBy } from './hunterArts';
+import { fireBy } from './hunterArts'; import { boonLink } from './boonKnife';
 import { chaseRain, chaseSpec } from './chase';
 import { castNet, kickDone, kickOf, leaveSmall } from './hunterGear';
 import { bigOf, rangeK } from './pace';
@@ -110,7 +110,7 @@ export function trapTick(dt: number): void {
     for (const m of W.ents) {
       if (!treads(m)) continue; const p = S.was.get(m), from = p && Math.hypot(m.x - p.x, m.y - p.y) <= LEAP ? p : m, d = passes(from, m, q.x, q.y); if (d <= near(q, m) && d < d0) { d0 = d; on = m; }
     }
-    if (on) { if (q.S.blast) light(q, q.S.fuse!); else shuts(q, on); }
+    if (on) { if (q.S.blast) light(q, q.S.fuse!); else shuts(q, on); boonLink(q, on); /* 连环 (BACKLOG 303) */ }
   }
   S.was = new Map(W.ents.filter(treads).map((m) => [m, { x: m.x, y: m.y }]));
   S.all = S.all.filter((q) => !q.gone && (q.bit ? q.t - q.bit.at < SHUT || holds(q) : !!q.leap || !!q.slide || q.lit !== undefined || q.t < q.S.time));

@@ -12,7 +12,7 @@ import { branchTally, recordGear } from './stats';
 import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
 import { reactCore } from './reaction';
-import { coatTick, fiveDot } from './venom';
+import { coatTick, count, fiveDot } from './venom'; import { boonSorts } from './boonKnife';
 import { numbTick } from './venomArts';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -68,10 +68,10 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   // damage over time put on again (a circle every tick, BACKLOG 86) runs on from where it is, so its ticks keep coming
   const old = dot || k === 'numb' /* (its twitches come in their own time, BACKLOG 295) */ ? e.fx?.[k] : undefined;
   if (old) { Object.assign(old, { time: old.age + time, src, per: dot ? tickDmg(e, k as DotKind, src) : 0, pow: faithPower(fai), handed: false }); return true; }
-  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai), ...(k === 'shock' && e.fx?.shock ? { last: e.fx.shock.last } : {}) };
+  const n0 = count(e); (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai), ...(k === 'shock' && e.fx?.shock ? { last: e.fx.shock.last } : {}) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   if (k === 'freeze') branchTally.freezes++; else if (k === 'break') branchTally.breaks++; // BACKLOG 91
-  return !!e.fx[k];
+  boonSorts(e, n0, count(e)); return !!e.fx[k]; // 脏招 (BACKLOG 303)
 }
 
 /** Those of `sorts` on `e` last their full time from now again (撕裂, BACKLOG 295): the time alone, what each tick deals stays as it was fixed. */

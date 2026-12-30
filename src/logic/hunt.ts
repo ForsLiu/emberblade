@@ -5,7 +5,7 @@ import { save, sfx, W } from './state';
 import { inert } from './consts';
 import { tierOf } from './afflict';
 import { branchData, takesPassives } from './branch';
-import { chaseLeft } from './chase';
+import { chaseLeft } from './chase'; import { boonFell } from './boonKnife';
 import { preyArrow, preyBite } from './hunterGear';
 import { branchTally } from './stats';
 import type { BranchData, MoveSpec } from './data';
@@ -29,7 +29,7 @@ export function brandStep(e: Hero, d: MoveSpec, t: number, hand: { x: number; z:
 }
 /** A 标记箭 has struck `m`: it is the 猎物 now, whoever was before; dead of it, it was for this moment (the cooldown is back). */
 export function mark(m: Mon): void {
-  if (!huntCore() || inert(m.kind)) return; const was = S.m; S.m = m; S.t = 0; if (was && was !== m) { chaseLeft(was); /* 围猎 (BACKLOG 299) */ if (was.dead && W.hero) W.hero.cds.brand = 0; }
+  if (!huntCore() || inert(m.kind)) return; const was = S.m; S.m = m; S.t = 0; if (was !== m && m.dead) boonFell(m, 'brand'); /* 散箭 (BACKLOG 303): it was the 猎物 for this moment */ if (was && was !== m) { chaseLeft(was); /* 围猎 (BACKLOG 299) */ if (was.dead && W.hero) W.hero.cds.brand = 0; }
   W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z: m.z + m.h * 0.75, r: 4, vr: 90, life: 0.2, max: 0.2, col: '#e0423a' });
 }
 /** Each step. */

@@ -114,7 +114,7 @@ describe('the eight 通用 残光', () => {
   it('连冲: a 突袭 twice more, each so much of it, and back the other way', () => {
     fresh(null); boons.dojo = ['dashChain']; h().state = 'run'; inp.pad = { x: 1, y: 0, run: true }; steps(0.1); press('atk'); const mults = new Map<number, number>(), faces: number[] = [];
     steps(1.8, () => { if (h().mkey === 'dash') { if (!mults.has(h().cast)) { mults.set(h().cast, h().move!.hits![0].mult!); faces.push(h().face); } if (h().mt > 0.26 && boonMv.chain < 2) { inp.pad = { x: -1, y: 0, run: false }; press('atk'); } } }); inp.pad = null;
-    const d = DEFAULT_DATA.moves.assassin.dash.hits![0].mult!, k = DEFAULT_DATA.well.boons.dashChain.mult as number; expect([...mults.values()].map((v) => Math.round(v * 100) / 100)).toEqual([d, d * k, d * k].map((v) => Math.round(v * 100) / 100)); expect(faces).toEqual([1, -1, -1]);
+    const d = DEFAULT_DATA.moves.assassin.dash.hits![0].mult!, k = (DEFAULT_DATA.well.boons.dashChain as unknown as { byCls: Record<string, { mult: number }> }).byCls.assassin.mult; /* (its own since BACKLOG 303) */ expect([...mults.values()].map((v) => Math.round(v * 100) / 100)).toEqual([d, d * k, d * k].map((v) => Math.round(v * 100) / 100)); expect(faces).toEqual([1, -1, -1]);
   });
   it('all eight go off and hurt on a 刺客\'s own actions; not taken, none does', () => {
     const DO: Record<string, () => void> = {
@@ -134,7 +134,7 @@ describe('the eight 通用 残光', () => {
     fresh(null); const doc = STORY.split('### 残光（刺客）')[1].split('\n### ')[0]; expect(Object.keys(TXT.well.boonFxByCls.assassin)).toEqual(['chaseLight', 'heavyLand', 'riposte', 'dashChain']);
     for (const [id, words] of Object.entries(TXT.well.boonFxByCls.assassin)) { expect(doc, id).toContain(words.join(' / ')); for (const l of boonLines(id)) expect(l).not.toMatch(/[{}]|\b0%|剑|重劈/); }
     const has = (k: SkillKey): boolean => k !== 'guard'; for (const b of ['raven', 'venom', 'hunter'] as const) {
-      const all = boonPool([], b, has); expect(all).toHaveLength(7); // (their own two: BACKLOG 303)
+      const all = boonPool([], b, has); expect(all).toHaveLength(9); // (their own two as well: BACKLOG 303)
       for (let s = 1; s < 30; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, b, has); expect(o).toHaveLength(Math.min(3, all.length - got.length)); expect(o).toContain(boonPick(o, b, W.D)); got = [...got, o[0]]; } }
     }
   });

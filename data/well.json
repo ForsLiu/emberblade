@@ -48,9 +48,9 @@
       "element": ["starfire", "applause", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "summon":  ["homing", "tremor", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "chrono":  ["oldDebt", "early", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "raven": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "venom": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "hunter": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "raven": ["slipPast", "leftShade", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "venom": ["dirtyTrick", "aftertaste", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "hunter": ["linkedTraps", "looseArrows", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,
@@ -61,7 +61,7 @@
     "heavyLand":  { "name": "重落", "on": "land", "glyph": "down", "fall": 30, "r": 70, "mult": 1.4, "lift": 140, "stun": 0.4, "air": 1.5 },
     "riposte":    { "name": "回锋", "on": "perfect", "need": "guard", "glyph": "shield", "range": 220, "speed": 660, "depth": 30, "from": 20, "mult": 3.0, "knock": 80, "stun": 0.5 },
     "shatter":    { "name": "碎星", "on": "break", "glyph": "crack", "time": 4, "rate": 2 },
-    "dashChain":  { "name": "连冲", "on": "dash", "glyph": "chevrons", "within": 0.4, "times": 2, "mult": 0.8, "turn": true, "back": 120, "armor": null, "inv": null, "byCls": { "mage": { "mult": 1 } } },
+    "dashChain":  { "name": "连冲", "on": "dash", "glyph": "chevrons", "within": 0.4, "times": 2, "mult": 0.8, "turn": true, "back": 120, "armor": null, "inv": null, "byCls": { "mage": { "mult": 1 }, "assassin": { "mult": 1.2 } } },
     "beads":      { "name": "连珠", "on": "combo", "glyph": "dots", "every": 30, "r": 90, "mult": 2.5, "lift": 160, "stun": 0.5 },
     "bleedOut":   { "name": "放血", "branch": "blood", "need": "frenzy", "on": "frenzy", "glyph": "drop", "to": 0.3, "per": 0.5 },
     "bloodDebt":  { "name": "血债", "branch": "blood", "need": "bloodLink", "on": "unlink", "glyph": "link", "mul": 1.0, "r": 80 },
@@ -80,6 +80,12 @@
     "tremor":     { "name": "余颤", "branch": "summon", "need": "trade", "on": "trade", "glyph": "wave", "time": 1.5, "wide": 2, "up": 1 },
     "homing":     { "name": "归巢", "branch": "summon", "on": "giveWay", "glyph": "nest", "r": 46, "mult": 4, "lift": 120, "stun": 0.4, "far": 360, "speed": 460, "wind": 0.14 },
     "early":      { "name": "早到", "branch": "chrono", "on": "fullCrystal", "glyph": "pair", "after": 0.4 },
-    "oldDebt":    { "name": "旧账", "branch": "chrono", "need": "halt", "on": "settleKill", "glyph": "slip", "r": 160, "fly": 0.35, "knock": 60, "stun": 0.4 }
+    "oldDebt":    { "name": "旧账", "branch": "chrono", "need": "halt", "on": "settleKill", "glyph": "slip", "r": 160, "fly": 0.35, "knock": 60, "stun": 0.4 },
+    "slipPast":   { "name": "错身", "branch": "raven", "on": "past", "glyph": "crossed", "mult": 1.6, "after": 0.12, "gap": 1, "knock": 0, "stun": 0.3 },
+    "leftShade":  { "name": "借影", "branch": "raven", "need": "imprint", "on": "jumpBack", "glyph": "bloom", "r": 60, "mult": 2.2, "knock": 80, "stun": 0.4 },
+    "aftertaste": { "name": "回味", "branch": "venom", "need": "detonate", "on": "detonate", "glyph": "hookDrop", "coat": 3 },
+    "dirtyTrick": { "name": "脏招", "branch": "venom", "on": "sorts", "glyph": "plum", "from": 3, "r": 40, "mult": 1.2, "four": 1.8, "five": 2.6, "gap": 4, "knock": 30, "stun": 0.3 },
+    "linkedTraps":{ "name": "连环", "branch": "hunter", "on": "preyTrap", "glyph": "rings", "fly": 0.22 },
+    "looseArrows":{ "name": "散箭", "branch": "hunter", "need": "brand", "on": "preyKill", "glyph": "fork", "r": 180, "mult": 0.9, "speed": 520, "knock": 20, "stun": 0.25 }
   }
 }

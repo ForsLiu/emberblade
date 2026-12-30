@@ -8,7 +8,7 @@ import { inp } from './input';
 import { branchTally } from './stats';
 import { branchData, takesPassives } from './branch';
 import { hookedBehind, leaping } from './shade';
-import { stabUp } from './ravenGear'; import { stareK } from './chain'; import { lured } from './decoy';
+import { boonPast } from './boonKnife'; import { stabUp } from './ravenGear'; import { stareK } from './chain'; import { lured } from './decoy';
 import type { KnifeMove } from './knifeSets';
 import type { GameData } from './data';
 import { turnTo, type Why } from './face';
@@ -49,7 +49,7 @@ export function backStep(h: Hero): void {
   }
 }
 /** He has gone past `e`: it stares, unless it has done so a moment ago. */
-function wentPast(T: Turn, h: Hero, e: Mon): void { began.past.add(e); if (e.stare) return; e.stare = { left: T[tierOf(e)] * stareK(e) /* 缚链 (BACKLOG 294) */, gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh'); }
+function wentPast(T: Turn, h: Hero, e: Mon): void { began.past.add(e); boonPast(h, e); /* 错身 (BACKLOG 303) */ if (e.stare) return; e.stare = { left: T[tierOf(e)] * stareK(e) /* 缚链 (BACKLOG 294) */, gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh'); }
 /** 影步 has just set him down at `e`'s back (BACKLOG 284), which a wall may leave no room for: it is its back all the same. */
 export function atItsBack(h: Hero, e: Mon): void {
   const T = turn(); if (!T) return; const s = -e.face, was = (began.h === h && began.cast === h.cast ? began.at.get(e) : undefined) ?? sides.get(e);

@@ -13,6 +13,7 @@ import { mergedFrom, SNAP_NUM } from './numMerge';
 import { bigOf, rangeK } from './pace';
 import { branchTally } from './stats';
 import { fixedHit } from './ways';
+import { boonSip, boonSorts } from './boonKnife';
 import { resetVenomArts } from './venomArts';
 import { handOn, nestSpec, resetNest, takeSnap } from './nest';
 import { bogsOff, bogsStrike, layerTime, relapses, resetVenomGear, settleMore, spills } from './venomGear';
@@ -42,8 +43,8 @@ export function coat(e: Mon, n: number, key: string): boolean {
 }
 /** … whatever put them there; `handed`: by another that had it (毒巢, BACKLOG 298). */
 export function layer(e: Mon, n: number, handed = false): void {
-  const C = core(); if (!C || inert(e.kind)) return; const c = (e.coat ??= { t: 0, on: [], handed }); if (!handed) c.handed = false; const ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
-  if (same) same.k += n; else c.on.push({ k: n, n: ticks, per });
+  const C = core(); if (!C || inert(e.kind)) return; const n0 = count(e), c = (e.coat ??= { t: 0, on: [], handed }); if (!handed) c.handed = false; const ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
+  if (same) same.k += n; else c.on.push({ k: n, n: ticks, per }); boonSorts(e, n0, count(e)); // 脏招 (BACKLOG 303)
 }
 /** Every layer on `e` lasts its full time again (撕裂, BACKLOG 295), what it deals as it was. */
 export function refillCoat(e: Mon): void {
@@ -56,7 +57,8 @@ const sick = (e: Mon, s: Sort): boolean => has(e, s) || (s === 'poison' && !!e.c
 export const sortsOn = (e: Mon): Sort[] => (e.fx || e.coat ? SORTS.filter((s) => sick(e, s)) : []);
 /** … but for what was handed on to it in 毒巢 (BACKLOG 298). */
 export const ownSorts = (e: Mon): Sort[] => sortsOn(e).filter((s) => (s === 'poison' ? !e.coat?.on.length || !e.coat.handed : !e.fx![s]!.handed));
-const count = (e: Mon): number => { let n = 0; if (e.fx || e.coat) for (const s of SORTS) if (sick(e, s)) n++; return n; };
+/** … how many. */
+export const count = (e: Mon): number => { let n = 0; if (e.fx || e.coat) for (const s of SORTS) if (sick(e, s)) n++; return n; };
 
 /** 五毒 on a direct hit of move `key`: so much more for each of the five on `t`. */
 export function fiveUp(t: Mon | null, key: string | null | undefined): number { const C = t && core(); return C && takesPassives(key) ? C.five.up * count(t) : 0; }
@@ -111,7 +113,7 @@ export function venomTick(e: Hero, dt: number): void {
     if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length, own = ownSorts(m); if (!n) continue;
     if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more + (bogs?.under(m) ?? 0), knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * settleMore(K.more) /* (瘟疫之潮's `more` is not for this: a number of six digits, BACKLOG 301) */ }, e.x, key, cast))) continue;
     met.add(m); L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
-    spills(m, own, cast); if (n >= SORTS.length) relapses(m, key); // 药罐子, 五味 3 件 (BACKLOG 301)
+    spills(m, own, cast); if (n >= SORTS.length) relapses(m, key); boonSip(m, key); // 药罐子, 五味 3 件 (BACKLOG 301), 回味 (303)
   }
   bogsStrike(bogs, met, key, cast);
   if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); if (more > 1) { shake(9); sfx('tideWave', { step: 2 }); } /* the tide's own (BACKLOG 298) */ SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)

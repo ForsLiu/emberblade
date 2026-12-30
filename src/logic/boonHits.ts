@@ -15,7 +15,7 @@ import type { Hero, Mon } from './types';
 /** A 残光's numbers (well.json `boons`, checked by wellSchema). */
 const B = (id: string): Record<string, number> => W.D.well.boons[id] as unknown as Record<string, number>;
 /** One hit of boon `id` (`h`) on `t`, knocked away from `srcX`: no hit-stop, counted under the boon. True if it landed. */
-export function boonHit(id: string, t: Mon, h: HitSpec, srcX: number, cast?: number): boolean {
+export function boonHit(id: string, t: Mon, h: HitSpec & { /** follows on a blow, whose stagger or launch it does not cut short (BACKLOG 303) */ trails?: true }, srcX: number, cast?: number): boolean {
   const hero = W.hero, name = W.D.well.boons[id]?.name; if (!hero || hero.dead || t.dead || !name || t.kind === 'prop') return false;
   const hp0 = t.hp, ok = mergedFrom(name, () => hitTarget(hero, t, { stop: 0, ...h }, srcX, name, cast));
   if (ok) boonDmg(id, Math.max(0, hp0 - Math.max(0, t.hp)));

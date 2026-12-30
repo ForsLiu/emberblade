@@ -5,6 +5,7 @@
 // own light: starlight white and gold, no outline; the branch boons (154) bring their branch's colour.
 import { drawGunBoons } from './boonGun';
 import { drawMageBoons } from './boonMage';
+import { drawKnifeBoons } from './boonKnife';
 import { cheered } from '../logic/boonMage';
 import { game, W } from '../logic/state';
 import { TXT } from '../logic/text';
@@ -32,6 +33,7 @@ const GLYPHS: Record<string, string> = {
   dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
   flames: '..#../.##../.###./##.##/.###.', dial: '.###./##..#/#.#.#/#..##/.###.', cog: '#.#.#/.###./##.##/.###./#.#.#', key: '##.##/#####/..#../..##./..#..', six: '..#../#...#/...../#...#/..#..', backArrow: '.#./##./.#.',
   sparks: '#...#/##.##/...../..#../.###.', rounds: '.##../.##../...../##.##/##.##', wave: '...../.#.../#.#.#/...#./.....', nest: '..#../#####/.###./..#../#...#', pair: '#...#/...../#...#/#...#/#...#', slip: '###../#.##./#..##/#...#/#####',
+  crossed: '#...#/.#.../..#../...#./#...#', bloom: '#####/#####/.###./...../#.#.#', hookDrop: '.##../#..#./..##./.####/..##.', plum: '..#../#...#/...../.#.#./.....', rings: '###../#.#../#####/..#.#/..###', fork: '#.#.#/.###./..#../..#../..#..',
 };
 /** The colour of boon `id`'s light and mark. */
 export const boonCol = (id: string): string => { const b = W.D.well.boons[id]; return (b?.branch && BRANCH_COL[b.branch]) || GOLD; };
@@ -76,7 +78,7 @@ function flat(x: number, y: number, f: number, len: number, half: number, tail: 
 }
 /** World layer, over the crowd: 星尾's stars (blinking), 追光's lights, the rings flat on the floor. */
 export function drawBoonFx(cam: number): void {
-  drawGunBoons(cam); drawMageBoons(cam); // the 枪手's (BACKLOG 224), the 魔法师's (269)
+  drawGunBoons(cam); drawMageBoons(cam); drawKnifeBoons(cam); // the 枪手's (BACKLOG 224), the 魔法师's (269), the 刺客's (303)
   for (const s of boonFx.stars) { if (Math.floor(game.atime * 12) % 2) continue; px(s.x - cam - 1, s.y - 4, 3, 3, GOLD); px(s.x - cam, s.y - 5, 1, 5, WHITE); }
   const b = W.D.well.boons.chaseLight as unknown as { range: number };
   for (const l of boonFx.lights) {
