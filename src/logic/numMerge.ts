@@ -41,7 +41,7 @@ export function gashFrom<T>(f: () => T): T {
 /** A 重创 is being dealt now (fx.addNum reads it). */
 export const gashNow = (): boolean => gash;
 
-/** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
+/** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md); in 瘟疫之潮 `tideSrc`. */
 export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit' || kind === 'link';
 
 /**
