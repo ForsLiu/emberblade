@@ -61,6 +61,6 @@ export function drawVenomArts(cam: number): void {
 }
 /** 麻痹: as it twitches two grains of 药紫 jump off it, a crooked line like a small bolt across its chest, wider than it is, white at the core: plain in a pack too (BACKLOG 305b). */
 export function drawTwitch(e: Mon, sx: number, sy: number): void {
-  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * 0.75 - 52 * u * (1 - u)); px(x - 3, y - 3, 6, 6, INK); px(x - 2, y - 2, 4, 4, AIL_COL.numb); px(x - 2, y - 2, 2, 1, STAR); }
-  const n = Math.round(e.w * 0.5 + 5); for (const [c, w] of [[INK, 5], [AIL_COL.numb, 3], [STAR, 1]] as const) for (let i = -n; i <= n; i++) { const v = (i + 60) % 10; px(Math.round(sx + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (v < 5 ? v : 10 - v) - 2) - (w >> 1), 1 + (w >> 1), w, c); } // (dots before: a violet rash, BACKLOG 305d)
+  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * 0.75 - 52 * u * (1 - u)); rect(INK, x - 3, y - 3, 6, 6); rect(AIL_COL.numb, x - 2, y - 2, 4, 4); rect(STAR, x - 2, y - 2, 2, 1); }
+  const n = Math.round(e.w * 0.5 + 2); for (const [c, w] of [[INK, 5], [AIL_COL.numb, 3], [STAR, 1]] as const) for (let i = -n; i <= n; i++) { const v = (i + 60) % 10; rect(c, Math.round(sx + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (v < 5 ? v : 10 - v) - 2) - (w >> 1), 1 + (w >> 1), w); } flush(g); // (a fill a colour: a room of them twitch at once) // (dots before: a violet rash, BACKLOG 305d)
 }
