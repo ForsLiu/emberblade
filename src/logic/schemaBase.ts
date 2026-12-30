@@ -126,7 +126,7 @@ const spot = { t: num.min(0), near: num.min(0), far: num.positive(), plain: num.
 /** 引星 (BACKLOG 249): called at `t` s, down `land` s into the move. */
 export const StarSpec = z.object({ ...spot, land: num.positive(), ...blastFields }).strict().refine((s) => s.near < s.far && s.t < s.land, '引星要 near < far，先拽（t）再落地（land）');
 /** 酸液瓶 (BACKLOG 295, logic/venomArts.ts): out of his hand at `t` s, `fly` s in the air; it breaks (the blast, its `status`, and 破甲), and the pool stays `time` s: every `every` s whoever stands in it burns on. */
-export const AcidSpec = z.object({ ...spot, fly: num.positive(), time: num.positive(), every: num.positive(), ...blastFields }).strict().refine((s) => s.near < s.far && s.every <= s.time, '酸液瓶要 near < far，every ≤ time');
+export const AcidSpec = z.object({ ...spot, /** looks for them this far off: thrown as far as it goes it still splashes them */ see: num.positive(), fly: num.positive(), time: num.positive(), every: num.positive(), ...blastFields }).strict().refine((s) => s.near < s.far && s.far <= s.see && s.every <= s.time, '酸液瓶要 near < far ≤ see，every ≤ time');
 /** 撕裂 (BACKLOG 295): the first cut at `from` s, one more every `every` s, `n` of them and one more on whoever for each of the five 异常 it had on; the first leaves it bleeding, each puts all of those back to their full time. */
 export const RendSpec = z.object({ from: num.min(0), every: num.positive(), n: num.int().positive(), box: Box, ...hitFields }).strict();
 /**

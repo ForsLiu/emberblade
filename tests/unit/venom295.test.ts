@@ -49,6 +49,9 @@ describe('酸液瓶', () => {
     let on = 0; for (let i = 0; i < 60 * (A.time - 1); i++) { late.x = p.x; tick(STEP); if (has(late, 'burn')) on++; } expect(on).toBe(60 * (A.time - 1)); expect(has(m, 'burn')).toBe(false); run(0.6); expect(acidPools()).toHaveLength(0); expect(lost(late)).toBeGreaterThan(0);
     h().cds.acid = 0; cast('acid'); until(() => acidPools().length > 0); knivesLeave(); expect(acidPools()).toHaveLength(0);
   });
+  it('somebody a little farther off than it goes: thrown as far as it does, and splashed; out of reach of that too: where it goes with nobody about', () => {
+    for (const [d, x] of [[240, A.far], [260, A.far], [330, A.plain]] as const) { hall(); const m = foe(d); cast('acid'); until(() => acidPools().length > 0); expect(acidPools()[0].x, `${d}`).toBeCloseTo(400 + x); expect(lost(m) > 0, `${d}`).toBe(d < 300); }
+  });
   it('nobody about: so far in front of him; in the air the pool does not reach', () => { cast('acid'); until(() => acidPools().length > 0); expect(acidPools()[0].x).toBeCloseTo(400 + A.plain); const m = foe(A.plain); Object.assign(m, { z: 60, state: 'air', vz: 400 }); run(0.3); expect(has(m, 'burn')).toBe(false); });
 });
 
