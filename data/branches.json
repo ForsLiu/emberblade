@@ -62,12 +62,12 @@
     "core": { "past": { "after": 2, "mult": 0.8 } },
     "bot": { "stand": 90, "out": 60 } },
   "raven": { "name": "影舞者", "master": "corva", "line": "绕到背后捅，影子也在另一头动手", "col": "#b0679f", "sig": "imprint", "passives": ["背刺"],
-    "core": { "back": { "up": 0.4 } },
+    "core": { "back": { "up": 0.5 } },
     "bot": { "imprint": { "near": 100, "far": 160, "row": 24 } } },
   "venom": { "name": "毒牙", "master": "dorothy", "line": "五种异常慢慢凑，一个响指全结清", "col": "#b6e04a", "sig": "detonate", "passives": ["淬毒", "五毒"],
-    "core": { "venom": { "coat": { "time": 5, "tick": 0.5, "mult": 0.03, "fog": 0.5, "seep": 1.5 }, "five": { "up": 0.12, "full": 1.5 } } },
+    "core": { "venom": { "coat": { "time": 2.5, "tick": 0.5, "mult": 0.08, "fog": 0.5, "seep": 1.5 }, "five": { "up": 0.1, "full": 1.2 } } },
     "bot": { "venom": { "kinds": 5, "soon": 2.5, "brk": 3, "late": 1.4, "layers": 5 } } },
   "hunter": { "name": "猎人", "master": "ivy", "line": "惹毛猎物，让它踩着陷阱来找你", "col": "#86a35c", "sig": "brand", "passives": ["长弓", "狩猎标记"],
     "core": { "hunt": { "arrow": 0.3, "trap": 2, "walk": 0.3, "bossWalk": 0.15, "early": 0.25 } },
-    "bot": { "hunt": { "behind": 36, "off": 16, "row": 20, "hop": 70, "wait": 1.2, "idle": 4 } } }
+    "bot": { "hunt": { "behind": 36, "off": 16, "row": 20, "hop": 40, "wait": 0.5, "idle": 5 } } }
 }

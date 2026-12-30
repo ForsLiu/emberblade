@@ -97,7 +97,7 @@ const throwsIt = (k: SkillKey | null): boolean => k === 'acid' || k === 'numbDar
 /** 猎人 (BACKLOG 289): first a trap in the way of whoever is coming, then a 标记箭 into the nearest ahead, while nobody is the 猎物. */
 function huntWay(h: Hero): SkillKey | null {
   if (!branchData()?.bot?.hunt) return null; if (ready(h, 'campfire') && h.hp < h.maxHp * (W.D.skills.campfire.bot as Record<string, number>).hurt && !fireSide(h) && foes().length) return 'campfire'; // (BACKLOG 296)
-  if (ready(h, 'fullDraw') && drawsBow(h)) { aimCharge(1); return 'fullDraw'; } for (const k of ['beartrap', 'blastTrap'] as const) if (ready(h, k) && !overNow() && trapGoes(h, k)) return k;
+  if (ready(h, 'fullDraw') && drawsBow(h)) { aimCharge(1); return 'fullDraw'; } for (const k of ['beartrap', 'blastTrap'] as const) if (ready(h, k) && trapGoes(h, k)) return k;
   if (!ready(h, 'brand') || preyNow()) return null; const on = foes().filter((e) => fits(h, 'brand', e)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return on ? 'brand' : null;
 }
 /** 蓄力射击 (BACKLOG 296): nobody near enough to spoil it, and in its way the 猎物 with enough in it, a few of them in a row, or a big one. */
@@ -113,7 +113,7 @@ function underIt(h: Hero, e: Mon, k: string): boolean {
 /** Somebody comes this way and there is no trap of that kind where one would go. */
 function trapGoes(h: Hero, k: string): boolean {
   const K = W.D.skills[k], x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
-  return foes().some((e) => e.z <= 0 && (fits(h, k, e) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
+  return foes().some((e) => e.z <= 0 && ((!overNow() /* on his way over: only right under them */ && fits(h, k, e)) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
 }
 /** He goes over to them now, traps or no traps. */
 const overNow = (): boolean => game.atime < mem.lure.until;
