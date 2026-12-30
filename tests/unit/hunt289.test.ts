@@ -96,7 +96,7 @@ describe('the weak spot lit early', () => {
 describe('what the info says', () => {
   it('标记箭, the trap, 拧刀\'s arrows, the two passives, the quiver and the 猎物 on the HUD, the first line of the help', () => {
     const say = (k: string, b: 'hunter' | 'raven' | null = 'hunter'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'); for (const t of ['箭：150%', '猎物吃箭 +30%，踩陷阱 ×2。', '更快地朝你走过来', '冷却马上转好', '艾薇']) expect(say('brand'), t).toContain(t);
-    expect(say('beartrap')).toContain('猎物踩中，伤害 ×2，箭全扎深。'); expect(say('beartrap', null)).not.toContain('猎物'); expect(say('jabs')).toContain('拔出插着的箭，每支再加 60%。'); expect(say('jabs', null)).toContain('拔出插着的飞刀');
+    expect(say('beartrap')).toContain('猎物踩中，伤害 ×2，箭全扎深。'); expect(say('beartrap', null)).not.toContain('猎物'); expect(say('jabs')).toContain('拔出插着的箭，每支再加 100%。'); expect(say('jabs', null)).toContain('拔出插着的飞刀');
     const told = (n: string): string => passiveInfo('hunter', n)!.lines.map((l) => l.text).join(''); expect(told('长弓')).toContain('箭袋 10 支'); expect(told('狩猎标记')).toContain('早亮 0.25 秒'); expect(told('狩猎标记')).toContain('踩陷阱 ×2');
     const st = (id: 'knives' | 'prey'): string => { const s = statusInfo({ id })!; return [s.name, ...s.lines.map((l) => l.text)].join('\n'); }; expect(st('knives')).toContain('箭袋里还有 10 支。'); expect(st('prey')).toContain('没有猎物。'); const m = foe(100); mark(m); stickIn(m, 2, true); cast('beartrap'); run(0.5); expect(st('prey')).toContain('插着 2 支箭'); expect(st('prey')).toContain('摆着 1 个陷阱'); expect(ownMoves()![0]).toContain('弓梢的刀'); setBranch(null); expect(ownMoves()![0]).toContain('匕首'); expect(statusInfo({ id: 'prey' })).toBeNull();
   });

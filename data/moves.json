@@ -107,7 +107,7 @@
     "turn": { "mob": 0.6, "elite": 0.45, "boss": 0.35, "gap": 2, "row": 24, "near": 4, "owe": 0.3 },
     "moveAtk": 0.6, "keep": 0.5, "near": [0, 46, 14, 0, 66], "empty": [0, 0.1, 420],
     "belt": { "n": 6, "back": 8 }, "quiver": { "n": 10, "back": 8 },
-    "bot": { "stand": 60, "far": 180, "line": 8, "dash": 78, "roll": 0.8, "lead": 0.12, "still": 0.4, "wall": 80, "hurt": 0.5, "crowd": 3, "near": 90, "in": 4 },
+    "bot": { "stand": 60, "far": 180, "line": 8, "dash": 78, "roll": 0.8, "lead": 0.12, "still": 0.4, "wall": 80, "past": 46, "hurt": 0.5, "crowd": 3, "near": 90, "in": 4 },
     "pull": { "name": "拔刀", "type": "phys", "ways": ["direct"], "mult": 1 }, "coat": { "name": "淬毒", "type": "phys", "ways": ["dot"] }, "pin": { "name": "扎深", "type": "phys", "ways": ["direct"], "mult": 1.2 },
     "atk1": { "name": "快刺", "type": "phys", "ways": ["direct"], "dur": 0.24, "cancel": 0.13, "lunge": [0.02, 0.08, 90], "stopNear": 10,
       "hits": [{ "t": 0.06, "box": [0, 48, 14, 0, 66], "mult": 0.7, "knock": 20, "stun": 0.28, "quick": true }] },
