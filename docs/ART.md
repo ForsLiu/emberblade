@@ -741,7 +741,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 燕子 | 刃从中间分叉，像燕尾；柄细，两侧各一片薄薄的翅形护手；挥出去带一道小弧 | 深靛、象牙白的刃、星光金的弧 | `pair of swallow-tailed forked daggers with thin wing-shaped guards` |
 | 袖里刀 | 没有护手，只有一条窄刃贴着小臂，两道酒红的绑带；出招时才从袖口伸出来，近黑、不反光；打断成功时整条亮一下（292） | 深夜蓝近黑、酒红的绑带；亮的那一下是星光白 | `narrow guardless blades strapped flat along the forearms, nearly black, flaring white for an instant` |
 | 影之牙 | 正手一把是实的，反手一把是它的影子：深靛、边上一线星光金；挥动时两把会换过来 | 银灰、深靛、星光金 | `one real steel fang dagger and its flat shadow twin edged in white-gold` |
-| 无灯巷 | 刃是磨砂的，不反光；柄做成一条窄巷子的门牌形，上面一盏灭了的小灯；影杀得手时小灯亮一下 | 深夜蓝、暗金的门牌、亮的那一下是灯火橙 | `matte light-swallowing daggers with grips shaped like an alley house plate and one tiny unlit lantern` |
+| 无灯巷 | 刃是磨砂的，不反光，只在上沿留一线哑灰（305：不然看不见刃；门牌的底是象牙白）；柄做成一条窄巷子的门牌形，上面一盏灭了的小灯；影杀得手时小灯亮一下 | 深夜蓝、暗金的门牌、亮的那一下是灯火橙 | `matte light-swallowing daggers with grips shaped like an alley house plate and one tiny unlit lantern` |
 | 蝎尾 | 刃往后弯成一个钩，一节一节像蝎子的尾巴；尖上一滴，数到第五下变亮；柄缠旧绳 | 暗酒红的节、毒黄绿的尖 | `pair of hooked daggers segmented like scorpion tails, a drop of venom brightening at the tip` |
 | 药罐子 | 刃短而宽，像一把药铲；柄是一只小玻璃罐，里面的药水换颜色，凑齐几种就几层 | 褪色布灰、毒黄绿、药紫、灼烧的橙 | `short spatula-like blades with glass jar grips filled with layered colored potions` |
 | 追星 | 弓身弯成一道流星的尾巴，弓把上嵌着一粒星屑；拉满时弦上出现三个光点 | 木褐、星光金 | `longbow curved like a meteor tail with a stardust chip in the grip, three points of light on the drawn string` |
@@ -1558,7 +1558,7 @@ M10 加（306，`reports/M9-魔法师.md` 第 6、8 节）：
 | 乱刺 | 面前一片密密的短亮点，中间那条线慢慢往前压；最后一下炸成一朵 |
 | 影步 | 脚下的影子先窜出去，拉成一条线到敌人背后；人沉下去，再从那里站起来；中间留一条淡下去的深靛 |
 | 锁链钩 | 铁灰的链子一节节看得见，钩尖一点星光金；拽人时链子绷直、抖；拽自己时脚下两道印；鸦羽 5 件拽过来的小怪画在大个子前面，主角又在小怪前面（305） |
-| 影印 | 见“主角的影子”；换位时两头同时闪一下，像翻过一张牌 |
+| 影印 | 见“主角的影子”；换位时两头同时闪一下，像翻过一张牌；落地那一圈是鸦羽紫，不用金色，免得像首领的预警（305） |
 | 缚链 | 链子在敌人之间拉成一条条弧，打一个，那一下顺着链子一节节亮过去，再落到别人身上；拴着五个以上又挤在一起时，只画锁和拉得开的链子（305） |
 | 影分身 | 影子站着晃，敌人打它时它像纸一样歪一下；时间到了碎成纸片往下落 |
 | 影杀 | 挨刀的敌人脚下先亮起鸦羽紫的半圈（0.24 秒里看得见会打到谁），背后同时站起影子，一刀从胸前穿出一截星光金；没有人背对着主角时，只打最近的一个，它朝主角那一侧亮半圈细线（305） |

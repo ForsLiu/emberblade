@@ -29,7 +29,7 @@ describe('影舞者 in a crowd (BACKLOG 305)', () => {
   });
   it('two standing over the 影分身: it is laid over them once more, faint; one does not', () => {
     callDecoy(); const d = M.S.decoyNow()!; foe(d.x, d.y + 4); seen(() => M.A.drawDecoyOver(0)); expect(images).toHaveLength(0); foe(d.x + 6, d.y + 8); seen(() => M.A.drawDecoyOver(0)); expect(images.at(-1)).toBeCloseTo(0.45);
-    const h = M.st.W.hero!, atk = M.st.W.D.moves.assassin.atk1 as unknown as MoveSpec; Object.assign(h, { state: 'move', mkey: 'atk1', move: atk, mt: 0.06, cast: 77 }); M.S.decoyFollows(h, atk, 0.06); expect(d.act).not.toBeNull(); M.A.drawDecoy(0); const drew = vi.spyOn(M.fig, 'pictureOf'); painted = 0; M.A.drawDecoyOver(0); expect(painted, 'the same sheet, not painted again').toBe(0); drew.mockRestore();
+    const h = M.st.W.hero!, atk = M.st.W.D.moves.assassin.atk1 as unknown as MoveSpec; Object.assign(h, { state: 'move', mkey: 'atk1', move: atk, mt: 0.06, cast: 77 }); M.S.decoyFollows(h, atk, 0.06); expect(d.act).not.toBeNull(); M.A.drawDecoy(0); painted = 0; M.A.drawDecoyOver(0); expect(painted, 'the same sheet, not painted again').toBe(0);
   });
   it('影缚 at the end of a room, in somebody: before that one, see-through; as high as he is, leaping or striking', () => {
     const T = M.L.twinSeen() as unknown as Record<string, unknown>, was = { ...T }, h = M.st.W.hero!; M.aw.awakeOpen('twinShade'); Object.assign(T, { state: M.aw.awakeNow(), x: 440, y: 230, face: 1, on: 'foe', foe: null, born: 0, t: 1, at: 'foe' }); const now = M.L.twinNow()!; expect(now).toMatchObject({ x: 440, y: 230 });

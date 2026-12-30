@@ -74,7 +74,7 @@ export const FLAT_RUNS: readonly { c: string; v: number; u0: number; u1: number 
 /** How flat it lies under his own feet. */
 const FLAT = 1;
 const LONG = FLAT_HERO[0].length, MID = Math.floor(FLAT_HERO.length / 2);
-/** Under his feet: his outline, long, falling away behind him, the gold on its upper edge alone; at rest it stirs half a beat before he does. */
+/** Under his feet: his outline, long, falling away behind him, the gold all round it, fainter on the lower edge; at rest it stirs half a beat before he does. */
 export function ravenShadow(h: Hero, x: number, y: number): void {
   const k = 1 - Math.min(0.6, h.z / 160), stir = h.state === 'idle' ? Math.sin(game.atime * 3 + 1.1) * 1.6 : 0, back = -h.face;
   const at = (u: number): number => Math.round(x + back * (u * k + 3) + (back < 0 ? -1 : 0) + (stir * u) / LONG);
