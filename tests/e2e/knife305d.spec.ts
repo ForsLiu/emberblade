@@ -17,7 +17,7 @@ async function yard(page: Page, br: Br): Promise<(k: string) => Promise<void>> {
   await expect.poll(() => page.evaluate(() => window.__game.ents.filter((e: E) => e.kind === 'skeleton' && e.state !== 'spawn').length)).toBe(2); await place(page);
   return async (k) => {
     await idle(page); const [c, code] = await page.evaluate((q) => { const G = window.__game, h = G.hero; h.cds[q] = 0; return [h.cast as number, G.D.skillbar.keys[G.bar().indexOf(q)][0] as string] as const; }, k);
-    await page.keyboard.down(code); await expect.poll(() => page.evaluate(() => window.__game.hero.cast)).toBeGreaterThan(c); if (k !== 'fullDraw') await page.keyboard.up(code);
+    await page.keyboard.down(code); if (k === 'fullDraw') return; /* (it counts as a cast once let go) */ await expect.poll(() => page.evaluate(() => window.__game.hero.cast)).toBeGreaterThan(c); await page.keyboard.up(code);
   };
 }
 const place = (page: Page): Promise<void> => page.evaluate(() => { const G = window.__game; Object.assign(G.hero, { x: 340, y: 232, face: 1 }); G.ents.filter((e: E) => e.kind === 'skeleton').forEach((e: E, i: number) => Object.assign(e, { x: 385 + i * 34, y: 230 + i * 8, face: -1, hp: 1e7, maxHp: 1e7 })); });
