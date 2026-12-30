@@ -47,6 +47,10 @@ export function leathers(x: number, by: number, sway: number, left: number): voi
   for (let i = 0; i < 6; i++) { const u = x - 5 + i * 2; px(u, -14 + by, 1, 3, i % 2 ? LEATHER[1] : INK_LINE); if (i < left) { px(u, -17 + by, 1, 1, LAMP_EDGE); px(u, -15 + by, 1, 2, STEEL); } }
   const lx = x - 8 - Math.round(sway * 0.5); px(lx + 1, -14 + by, 2, 1, LEATHER[1]); px(lx, -13 + by, 3, 4, LAMP_EDGE); px(lx, -12 + by, 3, 2, HAIR[2]); px(lx + 1, -10 + by, 1, 1, SCARF[0]); // the lantern, dimmed
 }
+/** A hand that is empty has put its 匕首 away: the grip out of the sheath at that side of the belt, not gone and back in a frame (BACKLOG 305). */
+export function sheathed(x: number, by: number, near: boolean, far: boolean): void {
+  x = Math.round(x); for (const [on, u] of [[far, -8], [near, 5]] as const) if (on) { px(u + x, -21 + by, 4, 12, INK_LINE); px(u + x + 1, -20 + by, 2, 4, LEATHER[0]); px(u + x + 1, -20 + by, 2, 1, LAMP_EDGE); px(u + x, -16 + by, 4, 1, LAMP_EDGE); px(u + x + 1, -15 + by, 2, 5, LEATHER[1]); }
+}
 export const beltLeft = (own: boolean): number => (own ? beltNow()?.left ?? 6 : 6);
 /** A leather cap on the near shoulder. */
 export function shoulderCap(x: number, by: number): void { x = Math.round(x); tone(x - 2, -27 + by, 5, 3, LEATHER); }

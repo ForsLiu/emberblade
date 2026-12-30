@@ -12,7 +12,7 @@ const LONG = 4, SIDE = 4;
 /** One this old (s) is going out: nobody makes way for it. */
 const OLD = 0.5;
 /** Those that are a loss of HP; the words (打断！, 闪避…) have their own places. */
-const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'settle'];
+const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'link', 'settle'];
 
 /** The row of status icons over a head, with what it keeps free (px, render/ailments.ts). */
 const ICONS = 13, lifted = new WeakMap<Num, number>();

@@ -65,6 +65,7 @@ export function drawSmoke(cam: number, under = false): void {
   }
   g.globalAlpha = 1; if (!under) drawFilings(cam); /* 291 */ const h = W.hero; if (under || !h || !hiddenIn()) return;
   if (hiddenIn()!.fog !== undefined) { for (const [dx, dy, r, q] of [[0, 14, 17, 1], [-6, 26, 14, 2], [7, 28, 14, 2], [0, 36, 13, 3]] as const) { g.globalAlpha = 0.42; ell(h.x - cam + dx, h.y - h.z - dy, r, r * 0.72, FOG[q]); } g.globalAlpha = 1; } // he himself is hidden all the same
+  if (!hiddenIn()!.brass) { g.globalAlpha = 0.45; g.strokeStyle = '#d8ab4a'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(h.x - cam), Math.round(h.y), 13, 4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } /* where his feet are (BACKLOG 305) */
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;
   px(x + f * 3 - 1, y, 2, 2, STAR); px(x + f * 7 - 1, y, 2, 2, STAR); px(x - f * 6 - 2, y + 7, 5, 3, SCARF[0]); px(x - f * 9 - 1, y + 9, 3, 3, SCARF[1]);
 }

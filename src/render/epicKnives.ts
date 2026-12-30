@@ -58,7 +58,7 @@ const BLADES: Record<string, Look> = {
   },
   // 无灯巷 (BACKLOG 300): dull all along, nothing shines on it; the grip a narrow house plate of old gold, a little lamp on it, out; 影杀 fells somebody: it is lit a moment
   darkAlley: (far) => {
-    const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-6, -2, 7, 4, GOLD_DK); px(-5, -1, 5, 2, NIGHT); px(-4, 0, 1, 1, GOLD_DK); px(-2, 0, 1, 1, GOLD_DK);
+    const on = lampAge() < LAMP; px(1, -2, 10, 1, far ? NIGHT : DULL); px(1, -1, 11, 2, NIGHT); px(9, 0, 3, 1, far ? NIGHT : DULL); px(-8, -3, 9, 6, STAR_INK); px(-8, -3, 8, 6, GOLD_DK); px(-7, -2, 6, 4, far ? IVORY_DK : IVORY); px(-6, -1, 1, 2, NIGHT); px(-4, -1, 1, 2, NIGHT); px(-3, 0, 1, 1, NIGHT); /* a pale plate with its number: dark on dark was no plate (305) */
     px(-2, -6, 4, 4, on ? '#ff8a2a' : STONE_DK); px(-2, -7, 4, 1, GOLD_DK); if (on) { px(-1, -5, 2, 2, STAR); const a = g.globalAlpha; g.globalAlpha = a * 0.45 * (1 - lampAge() / LAMP); px(-6, -10, 12, 12, '#ff8a2a'); g.globalAlpha = a; }
   },
   // 蝎尾 (BACKLOG 301): bent back into a hook, joint by joint like a scorpion's tail, old cord round the grip; a drop on the sting, lit up as the next blow is the fifth
@@ -152,7 +152,7 @@ export function starNails(cam: number): void {
 }
 /** The floor lit a moment where one goes in, as wide as it strikes. */
 export function nailGlow(cam: number): void {
-  for (const s of epicsNow().rain) { const k = (s.age - s.at) / 0.25; if (k < 0 || k > 1) continue; g.globalAlpha = 0.18 * (1 - k); g.fillStyle = STAR_WG; g.beginPath(); g.ellipse(s.x - cam, s.y, s.r, s.r, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.6 * (1 - k); g.strokeStyle = GOLD; g.lineWidth = 1; g.stroke(); }
+  for (const s of epicsNow().rain) { const k = (s.age - s.at) / 0.25; if (k < 0 || k > 1) continue; g.globalAlpha = 0.12 * (1 - k); g.fillStyle = STAR_WG; g.beginPath(); g.ellipse(s.x - cam, s.y, s.r, s.r, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.3 * (1 - k); g.strokeStyle = GOLD; g.lineWidth = 1; g.stroke(); }
   g.globalAlpha = 1;
 }
 /** 燕子: a small forked knife going round him point first, one wing dipping as it turns at either end, its shadow under it. */

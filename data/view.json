@@ -32,7 +32,7 @@
     "gargoyle": [13, 29, 8], "guard": [2, 37, 9], "construct": [2, 37, 9], "echo": [2, 37, 9], "inquisitor": [2, 37, 9], "wraith": [5, 32, 10], "beetle": [14, 6, 8], "inkshade": [2, 36, 9],
     "hawk": [20, 62, 11], "buck": [4, 60, 12], "harold": [3, 69, 12], "foreman": [-24, 73, 9], "baul": [-4, 73, 12], "reynard": [3, 57, 9], "cyrus": [3, 57, 9], "victor": [3, 58, 9], "selene": [3, 58, 9], "augustine": [3, 60, 10], "shadow": [4, 100, 14]
   },
-  "backArc": { "far": 200, "row": 40 },
+  "backArc": { "far": 200, "row": 70, "near": 90, "nearRow": 40, "dim": 0.4 },
   "behind": { "alpha": 0.75, "kinds": ["golem", "wraith"], "many": 3 },
   "clear": { "own": 0.4, "near": 3, "line": 0.6, "core": 0.1, "after": 0.6, "num": 10 },
   "res": { "steps": [3, 2, 1.5, 1], "secs": 2, "slow": 0.022, "share": 0.25, "gain": 0.9 }

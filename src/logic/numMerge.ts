@@ -37,7 +37,7 @@ export function gashFrom<T>(f: () => T): T {
 export const gashNow = (): boolean => gash;
 
 /** Only direct damage merges (and a 枪手's 百分比掉血 with itself, fx.ts); damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
-export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit';
+export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit' || kind === 'link';
 
 /**
  * Adds a direct hit of `v` from source `src` on `ref` to the number it merges into among `nums`, at game time `now`:

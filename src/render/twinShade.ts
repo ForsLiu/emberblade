@@ -4,7 +4,7 @@ import { game, W } from '../logic/state';
 import { VH, VW } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { burialAt, burialNow, twinNow, twinSeen } from '../logic/twinShade';
-import type { Hero } from '../logic/types';
+import type { Hero, Mon } from '../logic/types';
 import { g, px } from './gfx';
 import { drawStabs, HEAD_LINK, links, sheet, up } from './shadeArts';
 import { RAVEN, RIM } from './ravenOutfit';
@@ -23,14 +23,16 @@ export function drawTwinBand(cam: number): void {
   g.fillStyle = BAND; for (const [w, k] of [[3, 0.3], [1, 0.4]]) { g.globalAlpha = a * k; g.beginPath(); g.moveTo(x0, h.y - w); g.lineTo(x1, T.y - w); g.lineTo(x1, T.y + w); g.lineTo(x0, h.y + w); g.fill(); } g.globalAlpha = 1;
 }
 /** Its row among everybody. */
-export const twinRow = (): number | null => twinNow()?.y ?? twinSeen().gone?.y ?? null;
+export const twinRow = (): number | null => { const T = twinNow(); return T ? Math.max(T.y, ...on(T).map((e) => e.y + 0.1)) : twinSeen().gone?.y ?? null; };
+/** Those it stands in, at the end of a room (elsewhere it is beside them): it is before them then, see-through (BACKLOG 305). */
+const on = (T: { x: number; y: number }): Mon[] => W.ents.filter((e) => !e.dead && e.kind !== 'prop' && Math.abs(e.x - T.x) < e.w / 2 && Math.abs(e.y - T.y) < 14);
 export function drawTwin(cam: number): void {
   const h = W.hero, T = twinNow(), t = game.atime; if (!h) return;
   if (!T) { const o = twinSeen().gone, k = o ? (t - o.at) / SINK : 1; if (o && k >= 0 && k < 1) { g.globalAlpha = 1 - k * 0.5; up(sheet('twin', h, { state: 'idle' }), o.x - cam, o.y, o.face, 1 + 0.4 * k, 1 - k); g.globalAlpha = 1; } return; }
-  if (t < T.born) return; const u = clamp((t - T.born) / RISE, 0, 1), on = h.state === 'move' && h.mkey && !APART.has(h.mkey) ? h : null, c = sheet('twin', h, on ? { state: 'move', move: on.move, mkey: on.mkey, mt: on.mt, cast: on.cast } : ['walk', 'run', 'jump'].includes(h.state) ? { state: h.state, vx: Math.abs(h.vx), vz: h.vz, anim: Math.floor(h.anim * 12) / 12 } : { state: 'idle' }), X = T.x - cam, z = on || h.state === 'jump' ? h.z : 0;
+  if (t < T.born) return; const u = clamp((t - T.born) / RISE, 0, 1), as = h.state === 'move' && h.mkey && !APART.has(h.mkey) ? h : null, c = sheet('twin', h, as ? { state: 'move', move: as.move, mkey: as.mkey, mt: as.mt, cast: as.cast } : ['walk', 'run', 'jump'].includes(h.state) ? { state: h.state, vx: Math.abs(h.vx), vz: h.vz, anim: Math.floor(h.anim * 12) / 12 } : { state: 'idle' }), X = T.x - cam, z = as || h.state === 'jump' ? h.z : 0;
   g.globalAlpha = 0.5; for (let i = -1; i < 2; i++) px(X - 13 + Math.abs(i) * 4, T.y + i, 26 - Math.abs(i) * 8, 1, '#141a34'); g.globalAlpha = 1;
   // on its way from one side to the other it is a sheet turned edge on
-  up(c, X, T.y - z, T.face, T.walk < 1 ? Math.max(0.15, Math.abs(Math.cos(T.walk * Math.PI))) : 1, 0.15 + 0.85 * u, on ? 0 : Math.sin(t * 2.2) * 0.8);
+  g.globalAlpha = T.walk >= 1 && on(T).length ? 0.7 : 1; up(c, X, T.y - z, T.face, T.walk < 1 ? Math.max(0.15, Math.abs(Math.cos(T.walk * Math.PI))) : 1, 0.15 + 0.85 * u, as ? 0 : Math.sin(t * 2.2) * 0.8); g.globalAlpha = 1;
 }
 /** Its own chain on whom he has hooked, the stab after a 完美格挡, the waves. */
 export function drawTwinFx(cam: number): void {

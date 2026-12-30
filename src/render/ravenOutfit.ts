@@ -4,14 +4,14 @@
 import { game } from '../logic/state';
 import type { Hero } from '../logic/types';
 import { bitmap, INK_LINE, type Ramp } from './figure';
-import { IRON, SCARF, type Dress } from './heroBody';
+import { IRON, SCARF, scarfTail, type Dress } from './heroBody';
 import { bust } from './faceKit';
 import { g, px } from './gfx';
 import { knifeBall } from './knifeOutfit';
 import { pose } from './swordCards';
 
 export const RAVEN = '#b0679f';
-const MIST = '#343d6c', MIST_DK = '#1f2646';
+const MIST = '#343d6c';
 /** The hero's own shadow (docs/ART.md 主角的影子): deep indigo, the gold line inside its edge. */
 export const SHADE = '#232a4a', RIM = '#d8ab4a';
 const NIGHT: Ramp = ['#535f96', '#343d6c', '#1f2646'];
@@ -25,6 +25,7 @@ export function ravenTails(x: number, by: number, sway: number): void {
 export function ravenFront(x: number, by: number): void { x = Math.round(x); px(x + 2, -26 + by, 2, 5, RAVEN); px(x + 1, -27 + by, 3, 1, RAVEN); px(x + 4, -24 + by, 1, 6, NIGHT[1]); px(x - 5, -26 + by, 2, 6, RAVEN); px(x - 3, -27 + by, 1, 4, NIGHT[1]); }
 /** The scarf's two tails: cloth as far as the shoulder blades, then smoke, thinning out and rising. As heroBody.ts scarfTail. */
 export function smokeScarf(x: number, y: number, vx: number, vz: number, t: number, lying = false, over = false): void {
+  if (whole.on) { scarfTail(x, y, vx, vz, t, lying, over); return; }
   const dir = over ? -1 : 1, pull = Math.min(1, Math.abs(vx) / 170), up = Math.max(-0.9, Math.min(1.2, -vz / 260));
   for (const [n, len, off, wide] of [[1, 9, 2, 2], [0, 14, 0, 3]] as const) {
     let sx = x, sy = y + off; const cloth = n ? 4 : 6;
@@ -37,13 +38,20 @@ export function smokeScarf(x: number, y: number, vx: number, vz: number, t: numb
     }
   }
 }
-/** The chain round the near forearm, from the shoulder (`ax`, `ay`) to the hand; its hook hangs off the wrist. */
+/** His shadow has the scarf whole and red (docs/ART.md 主角的影子), no smoke: in outline its puffs were a string of gold dashes (BACKLOG 305). */
+export const whole = { on: false };
+/** The chain round the near forearm, from the shoulder (`ax`, `ay`) to the hand: dark iron, one lit px a turn, or the arm is a third blade; a loop of it hangs from the elbow back to the wrist, and off the wrist the hook, larger than life. */
 export function armChain(ax: number, ay: number, hand: readonly [number, number], sway: number): void {
-  const dx = hand[0] - ax, dy = hand[1] - ay; for (const u of [0.42, 0.6, 0.78, 0.94]) { const x = Math.round(ax + dx * u), y = Math.round(ay + dy * u); px(x - 2, y - 2, 4, 3, INK_LINE); px(x - 1, y - 2, 2, 2, IRON[0]); }
-  const x = Math.round(ax + dx * 0.7 - sway * 0.3), y = Math.round(ay + dy * 0.7) + 2; for (let i = 0; i < 6; i++) px(x + (i % 2), y + i, 1, 1, IRON[i % 2]); px(x, y + 6, 2, 1, IRON[0]); px(x + 2, y + 7, 2, 1, IRON[0]); px(x + 4, y + 5, 1, 2, IRON[0]);
+  const dx = hand[0] - ax, dy = hand[1] - ay, X = Math.round(ax + dx * 0.72 - sway * 0.3), Y = Math.round(ay + dy * 0.72) + 2;
+  for (const u of [0.42, 0.62, 0.82]) { const x = Math.round(ax + dx * u), y = Math.round(ay + dy * u); px(x - 2, y - 2, 4, 3, INK_LINE); px(x - 1, y - 1, 2, 1, IRON[2]); px(x - 1, y - 2, 1, 1, IRON[0]); }
+  px(X - 1, Y, 3, 8, INK_LINE); px(X - 4, Y + 6, 6, 6, INK_LINE); for (let i = 0; i < 3; i++) px(X + (i % 2), Y + i * 2, 1, 2, i % 2 ? IRON[2] : IRON[1]); // link by link; then the hook, its point back at him
+  px(X, Y + 6, 1, 4, IRON[0]); px(X - 2, Y + 10, 2, 1, IRON[0]); px(X - 3, Y + 8, 1, 2, IRON[1]); px(X - 3, Y + 7, 1, 1, IRON[0]);
 }
 /** Tucked up: the 刺客's ball, a wisp of indigo smoke round it. */
-export function ravenBall(blade?: () => void): void { knifeBall(blade); for (let i = 0; i < 5; i++) { const a = 2.2 + i * 0.42, r = 11 + i; px(Math.cos(a) * r, Math.sin(a) * r, 4 - Math.floor(i / 2), 3 - Math.floor(i / 2), i % 2 ? MIST : MIST_DK); } px(-3, -9, 5, 2, RAVEN); }
+export function ravenBall(blade?: () => void): void {
+  knifeBall(blade); for (let i = 0; i < 9; i++) { const a = 1.9 + i * 0.36, r = 11 + i * 0.7, w = 5 - Math.floor(i / 2); if (i % 4 === 3) continue; /* in puffs */ px(Math.cos(a) * r - w / 2, Math.sin(a) * r - w / 2, w, Math.max(1, w - 1), i < 2 ? SCARF[2] : i % 2 ? NIGHT[0] : MIST); }
+  px(-4, -9, 7, 3, RAVEN); px(-3, -9, 5, 1, '#d79ac8'); for (let i = 0; i < 4; i++) px(4 + (i % 2), -4 + i * 2, 2, 2, i % 2 ? IRON[2] : IRON[0]); // the lining out, the chain round the arm that holds his knees
+}
 
 /** The hero's outline laid flat, his head at the left: S the shade, R and r the gold just inside its edge (r: the lower one), a the scarf; a hole at the mark; one shoulder and arm torn off. */
 export const FLAT_HERO: readonly string[] = [
@@ -51,9 +59,9 @@ export const FLAT_HERO: readonly string[] = [
   '.................................RR.',
   '....RRR.....................RRRRRSSR',
   '..RRSSSRR......R........RRRRSSSSSrrr',
-  '.RSSSSSSSaaR.R.RRRRRRRRRSSSSSrrrr...',
-  '.RSSSSSSSaaSRSR..SSSSSSSrrrrr.......',
-  '.RSSSSSSSaaSSS....SSSSSR............',
+  '.RSSSSSSSaaR.........RRRSSSSSrrrr...',
+  '.RSSSSSSSaaSR..R.....RSSrrrrr.......',
+  '.RSSSSSSSaaSSSR...RRRSSR............',
   '.RSSSSSSSaaSSSSSSSSSSSSSRRRRR.......',
   '.rSSSSSSSr.aSSSSSSrrrrrrSSSSSRRRR...',
   '..rrSSSrr..raSSSSR......rrrrSSSSSRRR',
@@ -63,12 +71,14 @@ export const FLAT_HERO: readonly string[] = [
 ];
 /** Pixels of one kind side by side in a row of it: one stroke each, not one a pixel (BACKLOG 293): `u0` to `u1` in row `v`. */
 export const FLAT_RUNS: readonly { c: string; v: number; u0: number; u1: number }[] = FLAT_HERO.flatMap((r, v) => [...r.matchAll(/([^.])\1*/g)].map((m) => ({ c: m[1], v, u0: m.index, u1: m.index + m[0].length - 1 })));
+/** How flat it lies under his own feet. */
+const FLAT = 0.75;
 const LONG = FLAT_HERO[0].length, MID = Math.floor(FLAT_HERO.length / 2);
 /** Under his feet: his outline, long, falling away behind him, the gold on its upper edge alone; at rest it stirs half a beat before he does. */
 export function ravenShadow(h: Hero, x: number, y: number): void {
   const k = 1 - Math.min(0.6, h.z / 160), stir = h.state === 'idle' ? Math.sin(game.atime * 3 + 1.1) * 1.6 : 0, back = -h.face;
   const at = (u: number): number => Math.round(x + back * u * k + (back < 0 ? -1 : 0) + (stir * u) / LONG);
-  for (const { c, v, u0, u1 } of FLAT_RUNS) { const a = at(LONG - 1 - u0), b = at(LONG - 1 - u1); g.globalAlpha = c === 'R' ? 0.6 : 0.85; px(Math.min(a, b), y + (v - MID) * 0.62, Math.abs(a - b) + 1, 1, c === 'R' && v < MID ? RIM : SHADE); }
+  for (const { c, v, u0, u1 } of FLAT_RUNS) { const a = at(LONG - 1 - u0), b = at(LONG - 1 - u1); g.globalAlpha = c === 'R' ? 0.6 : 0.85; px(Math.min(a, b), y + (v - MID) * FLAT, Math.abs(a - b) + 1, 1, c === 'R' && v < MID ? RIM : SHADE); }
   g.globalAlpha = 1;
 }
 
