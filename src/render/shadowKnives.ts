@@ -70,8 +70,12 @@ function inkBow(bend: number, at: number, pull: number, along: boolean, strung: 
 
 /** Its other hand does these, not the 匕首 (bosses.json part 影手). */
 const HANDS = new Set(['sand', 'acid', 'numbDart', 'beartrap', 'blastTrap']);
-/** How far round 扫腿's leg is, 0 to 1; out ahead when it is done. */
-const swept = (e: Mon): number => (e.state === 'act' ? clamp(e.st / (moveOf(e, 'sweep')?.active ?? 0.2), 0, 1) : 1);
+/** How far round 扫腿's leg is, 0 to 1: all the way as it strikes, both sides at once; out ahead from then on. */
+const swept = (e: Mon): number => (e.state === 'act' ? clamp(e.st / (moveOf(e, 'sweep')?.hitAt ?? 0.05), 0, 1) : 1);
+/** The wind of it on the floor, from its tail to the toes (radians, 0 ahead): before him and behind as it strikes, then the tail draws in till the move is over. */
+export function sweepArc(e: Mon): [number, number] {
+  const A = moveOf(e, 'sweep'), at = A?.hitAt ?? 0.05, u = e.state === 'act' ? clamp((e.st - at) / ((A?.active ?? 0.2) - at), 0, 1) : 1, a1 = Math.PI * 2 * swept(e); return [a1 - Math.min(a1, Math.PI * (1.5 - 0.6 * u)), a1];
+}
 /** What a copied 刺客 skill adds to the pose (shadowMoves.ts copyPose). */
 export function knifeCopyPose(e: Mon, p: Pose, struck: boolean): void {
   const k = e.mv;
@@ -107,7 +111,7 @@ export function knifeHand(e: Mon, A: BossAttack): void {
 export function knifeSwing(e: Mon, A: BossAttack, k: number): boolean {
   const [lo, hi, depth, , top] = A.box!, t = e.state === 'act' ? e.st : A.active ?? 0;
   if (e.mv === 'sweep') { // the leg's track low over the floor: thick by the foot, thinning to nothing behind it, streaks and not a ring
-    const a1 = Math.PI * 2 * swept(e), rx = (hi - lo) / 2 - 3, ry = depth * 0.8, n = 22, span = Math.min(a1, Math.PI * 0.95); // its head at the toes (BACKLOG 305c: a whole ring was a ripple on the floor)
+    const [a0, a1] = sweepArc(e), rx = (hi - lo) / 2 - 3, ry = depth * 0.8, n = 22, span = a1 - a0; // its head at the toes (BACKLOG 305c: a whole ring was a ripple on the floor)
     inked(() => { for (let i = 0; i <= n; i++) { const a = a1 - span * i / n; g.lineTo(Math.cos(a) * rx, Math.sin(a) * ry - top * 0.3); } for (let i = n; i >= 0; i--) { const a = a1 - span * i / n, q = 1 - 0.3 * (1 - i / n); g.lineTo(Math.cos(a) * rx * q, Math.sin(a) * ry * q - top * 0.3); } }, BODY);
     for (let i = 0; i < 7; i++) { const a = a1 - 0.12 - i * 0.2, q = 0.72 + (i % 3) * 0.12, s = 5 - i * 0.5; ell(Math.cos(a) * rx * q, Math.sin(a) * ry * q - 2 - (i % 3) * 3, s, s * 0.6, i % 2 ? SMOKE : LIT); } return true; // dust off the floor behind the foot
   }
