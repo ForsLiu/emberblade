@@ -108,7 +108,7 @@ describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'ironGuard', 'jabs', 'knifeFan', 'meteor', 'muster', 'overload', 'ray', 'requiem', 'resonate', 'rift', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swordField', 'trade', 'turnBack', 'twinChamber', 'vent', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'ironGuard', 'jabs', 'knifeFan', 'linkChain', 'meteor', 'muster', 'overload', 'ray', 'requiem', 'resonate', 'rift', 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swordField', 'trade', 'turnBack', 'twinChamber', 'vent', 'wheel']);
   });
 });
 
@@ -135,7 +135,7 @@ describe('+50 %: a 霸体 window ends when the skill info says, in real seconds 
   /** The skills whose 霸体 is a [start, end] window (a whole-move one ends with the move). */
   const BRACKETED = WINDOWED.filter((k) => Array.isArray(DEFAULT_DATA.skills[k].armor));
   it('statusOf follows the data frame by frame, and 霸体 lasts realTime(end) real seconds', () => {
-    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'chord', 'cleave', 'fireRain', 'guillotine', 'hookChain', 'knifeFan', 'overload', 'requiem', 'rift', 'wheel']);
+    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'chord', 'cleave', 'fireRain', 'guillotine', 'hookChain', 'knifeFan', 'linkChain', 'overload', 'requiem', 'rift', 'shadowKill', 'wheel']);
     for (const attrs of [{}, { aspd: 0.5, cspd: 0.5 }]) for (const k of BRACKETED) {
       castTo(k, 0, attrs); const h = hero(), d = h.move!, sp = heroSpeeds(k);
       let t = STEP, last = 0;

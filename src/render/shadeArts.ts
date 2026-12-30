@@ -94,6 +94,7 @@ export function drawLinks(cam: number): void {
     const P = C.pulse && t - C.pulse.at < PASS + 0.1 ? C.pulse : null, front = P ? (t - P.at) / PASS : 0, fx = P?.from.x ?? 0, span = P ? Math.max(1, ...P.to.map((m) => Math.abs(m.x - fx))) : 1, seen = t - C.born, dim = C.left < 1 && Math.sin(C.left * 22) < -0.3 ? 0.4 : 1, taut = clamp(1 - seen / 0.3, 0, 1);
     g.globalAlpha = dim; C.on.forEach((m, i) => {
       const a = mid(m), next = C.on[i + 1], w = Math.min(m.w, 40); for (let x = -w / 2; x < w / 2; x += 4) { px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 3, '#0b0d18'); px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 2, IRON[Math.abs(x / 4) % 2 ? 0 : 1]); }
+      px(a.x - 3 - cam, a.y + 3, 6, 6, '#0b0d18'); px(a.x - 2 - cam, a.y + 4, 4, 4, P && Math.abs(Math.abs(m.x - fx) / span - front) < 0.3 ? STAR : RIM); px(a.x - 1 - cam, a.y + 5, 1, 2, '#0b0d18'); // the lock
       if (next) { const b = mid(next); links(a, b, (1 - taut) * Math.min(16, Math.abs(b.x - a.x) * 0.16 + 3), cam, P ? (u) => Math.abs(Math.abs(a.x + (b.x - a.x) * u - fx) / span - front) < 0.22 : undefined); }
     }); g.globalAlpha = 1; return;
   }

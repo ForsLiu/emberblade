@@ -684,7 +684,7 @@
   },
   "decoy": {
     "name": "影分身", "abbr": "分身", "desc": "影子站起来，替你待在那里，{秒} 秒。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
-    "armor": false, "inv": null, "mp": 55, "cd": 16, "dur": 0.46, "cancel": 0.34,
+    "armor": false, "inv": null, "mp": 55, "cd": 16, "dur": 0.46, "cancel": 0.34, "lunge": [0.17, 0.31, -190],
     "decoy": {"t": 0.16, "time": 6, "near": 320, "hold": {"mob": 6, "elite": 2.5, "boss": 1}, "k": 0.4, "reach": 64, "depth": 22},
     "bot": {"to": 60, "line": 18, "crowd": 2}
   },
