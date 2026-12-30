@@ -21,7 +21,7 @@ export const BOW = 18;
 export interface BowLook { wood: (at: (u: number) => number, pull: number) => void; string?: (y: number) => void }
 /** The bow along +x, its middle at the origin, its back towards +y (upright, the way he faces). `pull`: the string drawn so far off it, px, an arrow on it. */
 export function longBow(pull = 0, /** 标记箭: the red string tied on, its ends hanging */ tied = false, /** a 史诗's blades on them (BACKLOG 292), drawn outward from the wood */ ends?: (far: boolean) => void, /** 追星's or 罗网's wood (BACKLOG 302) */ look?: BowLook): void {
-  const bend = 3 + Math.min(9, pull * 0.42), at = (u: number): number => Math.round(bend * (1 - (u / 13) ** 2) - bend * 0.55);
+  const bend = 3 + Math.min(12, pull * 0.45), at = (u: number): number => Math.round(bend * (1 - (u / 13) ** 2) - bend * 0.55);
   if (pull > 0) { const n = 13; for (let i = 0; i <= n; i++) { const y = at(13) - (at(13) + pull) * (1 - i / n); px(i, y, 1, 1, EDGE); px(-i, y, 1, 1, EDGE); } } else px(-13, at(13) - 1, 26, 1, HAIR[1]);
   if (look) look.wood(at, pull); else for (let u = -13; u <= 13; u++) { px(u, at(u), 1, 2, Math.abs(u) < 3 ? LEATHER[1] : WOOD); if (Math.abs(u) >= 3 && Math.abs(u) < 12) px(u, at(u) + 1, 1, 1, LEATHER[0]); }
   for (const s of [-1, 1]) { px(s > 0 ? 12 : -13, at(13) - 1, 2, 3, LAMP_EDGE); if (ends) { g.save(); g.translate(s * 13, at(13)); g.scale(s, 1); ends(s < 0); g.restore(); continue; } px(s > 0 ? 14 : -BOW, at(13), 4, 2, IRON[0]); px(s > 0 ? 14 : -BOW, at(13), 4, 1, EDGE); }
@@ -29,7 +29,7 @@ export function longBow(pull = 0, /** 标记箭: the red string tied on, its end
 }
 /** How far the string is drawn now, from how far apart his hands are: only on the way to letting go. */
 export function drawn(h: Hero, near: readonly [number, number], far: readonly [number, number]): number {
-  if (h.state === 'charge') return Math.max(4, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1]))); // 蓄力射击 (BACKLOG 296)
+  if (h.state === 'charge') return Math.max(4, Math.min(27, Math.hypot(near[0] - far[0], near[1] - far[1]))); // 蓄力射击 (BACKLOG 296)
   const big = greatPull(h, Math.hypot(near[0] - far[0], near[1] - far[1])); if (big) return big; // 终猎 (BACKLOG 299)
   const d = h.state === 'move' ? h.move : null, t = d?.knives?.[0].t ?? d?.brand?.t ?? (d?.rainOf && h.mkey === 'arrowRain' ? d.rainOf.t : undefined); if (t === undefined || h.mt >= t || (d!.knives && !d!.knives[0].arrow) || (d!.brand && h.mt < t * 0.4)) return 0;
   return Math.max(0, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1])));

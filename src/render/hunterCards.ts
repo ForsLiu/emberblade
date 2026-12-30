@@ -27,7 +27,7 @@ export const HUNT_CARDS: Record<string, Card> = {
 };
 const NEAR: Record<string, string> = { atk1: 'bowJab', atk2: 'bowRip', atk3: 'bowTwist', arrowRain: 'bowRain', fullDraw: 'bowFull' };
 /** 蓄力射击 held (BACKLOG 296): just begun, drawn full; without the wood in their hands for anybody else. */
-export const BOW_HELD = [pose('握14,-19 竖-1.57 倾-1 沉5 扭-0.4 腿13/-8 提3/0 左竖0 左握5,-20 左空'), pose('握16,-20 竖-1.57 倾-12 沉9 扭-1 腿16/-10 提4/0 左竖0 左握-9,-21 左空')] as const;
+export const BOW_HELD = [pose('握14,-19 竖-1.57 倾-1 沉5 扭-0.4 腿13/-8 提3/0 左竖0 左握5,-20 左空'), pose('握16,-20 竖-1.57 倾-12 沉9 扭-1 腿16/-10 提4/0 左竖0 左握-11,-21 左空')] as const;
 /** The card of a 猎人's move `d` of key `k` where he has his own. */
 export const huntCard = (k: string, d: MoveSpec | null): string | null => (d?.knives ? { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' }[k] ?? null : NEAR[k] ?? (k === 'brand' ? k : k === 'hunt' ? (d?.name === skillSpec(k)?.unleash?.name ? 'huntOut' : k) : null));
 

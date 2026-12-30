@@ -30,10 +30,12 @@ const last = (h: Hero | null): { t: number; at: number } | null => { const u = h
 const KICK = 0.1, OVER = 0.36;
 /** How far round he is (radians), or null. */
 export function tumbles(h: Hero): number | null { const q = last(h), u = q ? (q.t - q.at - KICK) / OVER : -1; return u >= 0 && u <= 1 ? -u * Math.PI * 2 : null; }
+/** How far back 终猎 throws him, px. */
+const THROWN = 14;
 /** How far his own bow throws him, and how high (px): 终猎 head over heels, 蓄力射击 a step; then he walks back into his place (BACKLOG 305c). Looks only. */
 export function thrownBack(h: Hero): { back: number; up: number } | null {
   const q = last(h), out = (t: number, to: number, there: number, home: number, px: number): number => (t <= 0 || t >= home ? 0 : t < to ? px * (1 - (1 - t / to) ** 2) : t < there ? px : px * (1 - (t - there) / (home - there)));
-  if (q) { const t = q.t - q.at - KICK, u = t / OVER; return t <= 0 ? null : { back: out(t, OVER, OVER + 0.06, OVER + 0.42, 20), up: u < 1 ? Math.round(16 * Math.sin(u * Math.PI)) : 0 }; }
+  if (q) { const t = q.t - q.at - KICK, u = t / OVER; return t <= 0 ? null : { back: out(t, OVER, OVER + 0.02, OVER + 0.22, THROWN) /* home before another move may cut it short, or he would jump there (playtest 305c) */, up: u < 1 ? Math.round(16 * Math.sin(u * Math.PI)) : 0 }; }
   if (h.state !== 'move' || h.mkey !== 'fullDraw' || !(h.move?.hits || (h.move as { stars?: unknown } | null)?.stars)) return null; return { back: out(h.mt - 0.03, 0.04, 0.12, 0.3, 6), up: 0 };
 }
 /** How long the bow in his hand is, from the middle to an end, px; 0: his own as ever. */
@@ -69,7 +71,7 @@ export function drawChase(cam: number): void {
   }
   if (a && chaseSpec() && h.state === 'move' && h.mkey === 'hunt' && !last(h)) { const t = h.mt - CALL; if (t > 0 && t < 0.3) for (const o of [0, 0.08]) { const u = (t - o) / 0.22; if (u <= 0 || u >= 1) continue; g.globalAlpha = 1 - u; g.strokeStyle = o ? GOLD : STAR; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(h.x - cam + h.face * 9), Math.round(h.y - h.z - 34), 8 + 60 * u, 6 + 36 * u, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } }
   const q = last(h); if (q && q.t > 0.4 && q.t < q.at) { const u = clamp((q.t - 0.4) / (q.at - 0.4), 0, 1), x = Math.round(h.x - cam + h.face * 44), y = Math.round(h.y - h.z - 33), r = 2 + 5 * u, op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.05 + 0.05 * u; for (const v of [4, 3.2, 2.4, 1.7, 1.1]) ell(x, y, r * v, r * v * 0.8, GOLD); /* soft at its edge */ for (const v of [13, 9, 5]) ell(h.x - cam + h.face * 2, h.y - h.z - 27, v * u, v * u, GOLD); /* his face lit */ g.globalCompositeOperation = op; g.globalAlpha = 1; const s = Math.round(r + (Math.floor(game.atime * 16) % 2) * 3 * u); px(x - s - 1, y - 1, 2 * s + 3, 3, INK); px(x - 1, y - s - 1, 3, 2 * s + 3, INK); px(x - s, y, 2 * s + 1, 1, STAR); px(x, y - s, 1, 2 * s + 1, STAR); px(x - 1, y - 1, 3, 3, STAR); }
-  if (q) { const u = (q.t - q.at - KICK - OVER) / 0.28; if (u > 0 && u < 1) { g.globalAlpha = 1 - u; for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; rect(i % 3 ? '#a89a9c' : '#6a5a62', Math.round(h.x - cam - h.face * 20 + s * (5 + (i >> 1) * 3 + 14 * u)), Math.round(h.y - 1 - ((i >> 1) % 3) * 5 * u), 4 - (i >> 2), 2); } flush(g); g.globalAlpha = 1; } } // down on one knee
+  if (q) { const u = (q.t - q.at - KICK - OVER) / 0.28; if (u > 0 && u < 1) { g.globalAlpha = 1 - u; for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; rect(i % 3 ? '#a89a9c' : '#6a5a62', Math.round(h.x - cam - h.face * THROWN + s * (5 + (i >> 1) * 3 + 14 * u)), Math.round(h.y - 1 - ((i >> 1) % 3) * 5 * u), 4 - (i >> 2), 2); } flush(g); g.globalAlpha = 1; } } // down on one knee
   links(cam); band(cam);
 }
 /** 连环 (BACKLOG 305c): two rings of moss green, one through the other, where the first was trodden on, a line of them out to the one it wakes. */
@@ -85,7 +87,7 @@ const BAND = 0.42;
 /** All the width of the picture, broad ahead of him, a thin one behind; thinning from him outward. */
 function band(cam: number): void {
   const L = lastShot(); if (!L) return; const t = game.atime - L.at; if (t < 0 || t >= BAND) return; const u = t / BAND, x0 = L.x - cam + L.face * 18, end = L.face > 0 ? VW : 0, y = Math.round(L.y - 31), k = 1 - u * u, tail = x0 + (end - x0) * clamp((u - 0.25) / 0.75, 0, 1) ** 1.6;
-  const bar = (a: number, b: number, w: number, c: string, al: number): void => { g.globalAlpha = al * k; if (a === tail) for (const [i, q] of [[0, 0.25], [1, 0.5], [2, 0.75]] as const) { const s = Math.sign(end - x0), v = a + s * i * 14; if ((end - v) * s < 14) return; g.globalAlpha = al * k * q; px(Math.min(v, v + s * 14), y - Math.floor((w * (i + 1)) / 8), 14, Math.max(1, Math.round((w * (i + 1)) / 4)), c); if (i === 2) { a = v + s * 14; g.globalAlpha = al * k; } } /* in steps, not cut off (BACKLOG 305c) */ px(Math.min(a, b), y - Math.floor(w / 2), Math.abs(b - a), w, c); }, w = (v: number): number => Math.max(1, Math.round(v * (1 - 0.6 * u)));
+  const bar = (a: number, b: number, w: number, c: string, al: number): void => { g.globalAlpha = al * k; if (a === tail) for (let i = 0; i < 7; i++) { const s = Math.sign(end - x0), v = a + s * i * 7, q = (i + 1) / 8; if ((end - v) * s < 7) return; g.globalAlpha = al * k * q; px(Math.min(v, v + s * 7), y - Math.floor((w * q) / 2), 7, Math.max(1, Math.round(w * q)), c); if (i === 6) { a = v + s * 7; g.globalAlpha = al * k; } } /* in steps, not cut off (BACKLOG 305c) */ px(Math.min(a, b), y - Math.floor(w / 2), Math.abs(b - a), w, c); }, w = (v: number): number => Math.max(1, Math.round(v * (1 - 0.6 * u)));
   bar(tail, end, w(26), GOLD, 0.16); bar(tail, end, w(16), GOLD, 0.34); bar(tail, end, w(8), STAR, 0.8); bar(tail, end, w(2), '#ffffff', 1);
   const back = L.face > 0 ? 0 : VW; bar(L.x - cam - L.face * 14, back, w(6), GOLD, 0.25 * (1 - u)); bar(L.x - cam - L.face * 14, back, w(1), STAR, 0.7 * (1 - u));
   g.globalAlpha = k; for (let i = 0; i < 26; i++) { const X = Math.round(x0 + (end - x0) * ((i + hash(i, 3)) / 26)), s = i % 2 ? 1 : -1, v = 8 + hash(i, 5) * 12 + 26 * u; rect(i % 3 ? GOLD : STAR, X, Math.round(y + s * v), 5 - (i % 3), 1); rect(i % 3 ? MOSS : MOSS_DK, X + 4, Math.round(L.y + s * (6 + hash(i, 9) * 8)) - 3, 1, 4); } flush(g); g.globalAlpha = 1;
