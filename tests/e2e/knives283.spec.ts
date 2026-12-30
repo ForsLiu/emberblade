@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, departTo, fastFights, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 283: with ?dev a 刺客 can be made: the class card, the opening lines, 「独眼凯的活儿」 played by hand (飞刀 thrown, drawn out, a roll round 独眼凯 for the purse, the
-// door), 落星镇, the forge and the panel telling the same number, 黑泥洼's first room. Without ?dev the card does nothing.
+// door), 落星镇, the forge and the panel telling the same number, 黑泥洼's first room. Without ?dev it can be picked too (BACKLOG 293).
 interface Yard { phase: string; turns: number; fly: number; kai: { x: number; y: number; face: number }; straw: { x: number; y: number; stuck: number; down: boolean }[] }
 const yard = (page: Page): Promise<Yard | null> => page.evaluate(() => window.__game.state().yard?.knife ?? null);
 const seen = (page: Page): Promise<string[]> => page.evaluate(() => (window.__game.save.flags.seen as string[]).filter((k) => k.startsWith('knife.')));
@@ -49,12 +49,12 @@ test('d: not gone round in six turns he looks at the sky, his back to the 刺客
   await page.evaluate(() => { const E = window.__game, k = E.state().yard.knife.kai; E.hero.x = k.x - k.face * 30; E.hero.y = k.y; }); const k = (await yard(page))!.kai, key = k.face > 0 ? 'ArrowRight' : 'ArrowLeft'; await page.keyboard.down(key); await when(page, `k.phase === 'done'`); await page.keyboard.up(key); expect(errors).toEqual([]);
 });
 
-test('d: straight to the door without a throw; the doors not made yet say 后续版本; without ?dev the card does nothing', async ({ page }) => {
+test('d: straight to the door without a throw; the doors not made yet say 后续版本; without ?dev the card can be picked too', async ({ page }) => {
   const errors = collectErrors(page); await make(page); await page.click('#clsOk'); for (let n = 0; n < 3; n++) await page.click('#ovStory'); await expect.poll(async () => (await yard(page))?.phase).toBe('throw');
   await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 }); await page.keyboard.up('ArrowRight'); expect(await seen(page)).toEqual(['knife.start']);
   await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick'); await expect(page.locator('#bTrain')).toBeVisible();
   await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4) /* 影舞者, 毒牙, 猎人 (BACKLOG 287 to 289) */; await expect(page.locator('#chCards')).toContainText('不拜师，只用刺客自己的技能，没有被动。'); await page.click('#ovChange button[data-act="town"]');
   await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
-  await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="assassin"]'); await expect(card.locator('.lk')).toHaveText('后续版本');
-  await card.click({ force: true }); await expect(page.locator('#clsOk')).toHaveText('就选剑士'); expect(errors).toEqual([]);
+  await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="assassin"]'); await expect(card.locator('.lk')).toHaveCount(0);
+  await card.click(); await expect(page.locator('#clsOk')).toHaveText('就选刺客'); expect(errors).toEqual([]);
 });

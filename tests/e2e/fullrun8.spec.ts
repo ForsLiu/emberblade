@@ -48,7 +48,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     // 新建角色 → 起名 → 枪手, open to all → 玛格's yard
     await openGame(page); await fastFights(page); await page.evaluate((n) => window.__game.seed(n), seed);
     await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await page.locator('#nmInput').fill(name); await go('#ovName button[data-act="nameOk"]');
-    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(2); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手'); await go('#clsOk');
+    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(1); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手'); await go('#clsOk');
     for (let n = 0; n < 3; n++) await go('#ovStory');
     await expect.poll(async () => (await st(page)).yard?.bottles).toBe(3); await page.evaluate(() => window.__game.speed(1));
     for (let i = 0; i < 8 && (await st(page)).yard?.bottles === 3; i++) { if (tap) await page.tap('.b[data-a="atk"]'); else { await page.keyboard.down('KeyX'); await page.waitForTimeout(50); await page.keyboard.up('KeyX'); } await page.waitForTimeout(450); }

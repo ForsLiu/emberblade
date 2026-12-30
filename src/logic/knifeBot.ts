@@ -122,7 +122,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || k === 'brand' || (k && ravens(k)) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k, dir); return true; }
-  if (b.left && !(open && stuckIn(t) > 2)) {
+  if (b.left && !(open && stuckIn(t) > 2) && !(branchData()?.bot?.imprint && t.kind !== 'boss' && d < branchData()!.bot!.imprint!.far)) { // (an 影舞者 runs in on a small one: 突袭 takes him past it, BACKLOG 293)
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { inp.ax = d > B.stand + 50 && (h.face !== dir || !huntCore()) ? dir : h.face === dir ? 0 : dir; if (huntCore()) sway(h, t); else if (Math.abs(dy) > 2) inp.ay = Math.sign(dy); inp.held.atk = true; } // on towards it as he throws (BACKLOG 293)
     return true;
   }

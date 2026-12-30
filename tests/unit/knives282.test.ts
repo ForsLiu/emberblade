@@ -69,7 +69,7 @@ describe('插着、拔出来、自己回来', () => {
     const boss = foe('boss', 130, 'hawk'); boss.x = m.x - 20; go(boss, 'idle'); press('atk'); until(() => stuckIn(boss) > 0); expect(boss.state).not.toBe('flinch'); expect(landedOn(boss)).toBe(1);
   });
   it('each shows white on a small one, 拧刀 too with some of them in it; a boss only for a blink, his weak spot is not covered', () => {
-    const m = still('skeleton', 150); press('atk'); until(() => stuckIn(m) > 0); expect(m.flash).toBeGreaterThan(WHITE); until(free); m.x = h().x + 30; chain(2); press('atk'); until(() => !stuckIn(m)); expect(m.flash).toBeGreaterThan(WHITE);
+    const m = still('skeleton', 150); press('atk'); until(() => stuckIn(m) > 0); expect(m.flash).toBeGreaterThan(WHITE); until(free); run(A.keep); /* (from the first again, BACKLOG 293) */ m.x = h().x + 30; chain(2); press('atk'); until(() => !stuckIn(m)); expect(m.flash).toBeGreaterThan(WHITE);
     hall(); const b = foe('boss', 130, 'hawk'); press('atk'); until(() => stuckIn(b) > 0); expect(b.flash).toBeLessThanOrEqual(0.05);
   });
   it('one in the air is kept up by it', () => { const m = still('skeleton', 70); go(m, 'air'); m.z = 38; m.vz = 0; press('atk'); until(() => stuckIn(m) > 0); expect(m.vz).toBeGreaterThan(0); });
@@ -164,3 +164,4 @@ describe('烟雾弹', () => {
     const t = skillInfo('smoke')!.lines.map((l) => l.text).join('\n'); for (const w of ['留 3 秒', '身法', '烟：80%', '从烟里打出的第一下，必定暴击。', '冷却：9 秒']) expect(t).toContain(w); expect(skillInfo('sweep')!.parts.map((p) => p.mult)).toEqual([1.7]);
   });
 });
+it('a press every 0.6 s comes to 拧刀 all the same (BACKLOG 293)', () => { still('skeleton', 30); const seen: string[] = []; for (let i = 0; i < 3; i++) { seen.push(atk()); run(0.34); } expect(seen).toEqual(['快刺', '反撩', '拧刀']); });

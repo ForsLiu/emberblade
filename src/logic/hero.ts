@@ -53,7 +53,7 @@ import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
-import { attackMove, twoShot, thirdKept, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, isGunner, magEmpty, reloadStep, startReload, waitsLoad } from './gunner';
+import { attackMove, twoShot, nextKept, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, isGunner, magEmpty, reloadStep, startReload, waitsLoad } from './gunner';
 import { lobStep } from './grenade';
 import { machineMove, machineTick, rallyMove, windNear } from './machines';
 import { flameTick } from './heavy';
@@ -114,7 +114,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) { twoShot(e); lookBack(e); } e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow() && !strikesBack(h)) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) && knifeKey(h, 'atk3') === 'atk3' ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow() && !strikesBack(h)) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const k = nextKept(h), m = k && knifeKey(h, k) === k ? attackMove(h, k) : null; if (m) startMove(h, m, k!); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
 const swish = (n: 'swing' | 'heavy'): void => { if (traits().swish) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }

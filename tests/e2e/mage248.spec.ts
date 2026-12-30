@@ -10,7 +10,7 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOTS}/248
 const when = (page: Page, f: string): Promise<void> => page.evaluate((src) => new Promise<void>((done) => { const ok = new Function('w', 'h', `return ${src}`) as (w: unknown, h: unknown) => boolean, look = (): void => { if (ok(window.__game.state().yard.wand, window.__game.hero)) done(); else requestAnimationFrame(look); }; look(); }), f);
 async function make(page: Page): Promise<void> {
   await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]');
-  await expect(page.locator('#clsCards .shut')).toHaveCount(2); await page.click('#clsCards [data-cls="mage"]'); await expect(page.locator('#clsOk')).toHaveText('就选魔法师');
+  await expect(page.locator('#clsCards .shut')).toHaveCount(1); await page.click('#clsCards [data-cls="mage"]'); await expect(page.locator('#clsOk')).toHaveText('就选魔法师');
 }
 
 test('d: the 魔法师 from the class card through 温蒂\'s lesson to 黑泥洼', async ({ browser }) => {

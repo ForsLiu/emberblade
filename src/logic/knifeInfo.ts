@@ -4,10 +4,11 @@ import { fill, TXT } from './text';
 import { faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { takesPassives } from './branch';
-import { coatPer, coatTicks } from './venom';
+import { coatPer, coatTicks, SORTS } from './venom';
+import { knows } from './absorb';
 import { plantOf, rollsOf } from './knifeSets';
 import { skillBonus } from './sets';
-import type { BranchId, MoveSpec } from './data';
+import type { BranchId, MoveSpec, SkillKey } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
 /** The blows of skill `k` (`own`) as the 通用防具套 make them (BACKLOG 291): 甩刀's knives on their way back too; 乱刺 without its last stab, the finisher stands for it; 烟雾弹 three times. */
@@ -27,11 +28,13 @@ function brandLines(): string[] { const T = TXT.tip, C = W.D.branches.hunter.cor
 export function preyLine(s: MoveSpec, k: string, b: BranchId | null): string | null { const C = b && s.trap && takesPassives(k, b) ? W.D.branches[b]?.core?.hunt : undefined; return C ? fill(TXT.tip.trapPrey, { 倍数: num(C.trap) }) : null; }
 /** The 毒牙's numbers for a skill `k` of branch `b`'s (BACKLOG 288); null: another branch's, or none of theirs. */
 const venomOf = (k: string, b: BranchId | null) => (b && takesPassives(k, b) ? W.D.branches[b]?.core?.venom ?? null : null);
+/** How many of the five a 毒牙 can put on with what he has learned (BACKLOG 293): the blades' own poison, and one for each of these. */
+const sorts = (): number => 1 + ['sand', 'acid', 'numbDart', 'rend'].filter((k) => W.D.skills[k] && knows(k as SkillKey)).length;
 /** 蛇吻's layers, the fog, 引爆. */
 function venomLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
   const T = TXT.tip, C = venomOf(k, b), coat = Math.max(0, ...(s.hits ?? []).map((h) => h.coat ?? 0)), P = s.snap;
   return [...(C && coat > 1 ? [fill(T.fangCoat, { 层数: coat })] : []), ...(C && coat ? [fill(T.dot, { 名称: T.parts.coat, 数字: num(coatPer(C, null)), 次数: coatTicks(C) })] : []), ...(C && s.smoke ? [T.smokeFog] : []),
-    ...(P ? [fill(T.snapRest, { 百分比: num(P.more * 100) }), T.snapKinds, fill(T.snapHeavy, { 个数: P.heavyAt }), T.snapUsed] : [])];
+    ...(P ? [fill(T.snapRest, { 百分比: num(P.more * 100) }), T.snapKinds, fill(T.snapHeavy, { 个数: P.heavyAt }), T.snapUsed, ...(sorts() < SORTS.length ? [fill(T.snapFew, { 个数: sorts() })] : [])] : [])];
 }
 /** … of one of a 毒牙's that hurts: 五毒. */
 export function fiveLine(k: string, b: BranchId | null): string | null { const C = venomOf(k, b); return C ? fill(TXT.tip.fiveUp, { 百分比: num(C.five.up * 100) }) : null; }
