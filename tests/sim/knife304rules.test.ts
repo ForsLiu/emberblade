@@ -22,7 +22,7 @@ const who = (cls: 'swordsman' | 'gunner' | 'assassin', branch: BranchId | null, 
 beforeEach(() => { fixSeed(304); W.D = clone(DEFAULT_DATA); leaveTown(); Object.assign(game, { god: false, frozen: false, slowmo: false, dojo: null, train: null, lake: null, gate: null, well: null, diff: 'normal' }); for (const k in inp.held) inp.held[k] = false; });
 afterEach(() => { fixSeed(null); leaveTown(); Object.assign(save, newSave()); });
 
-describe('你的影子 of a 魔法师', () => {
+describe('你的影子 of a 刺客', () => {
   it('it can do every skill of theirs that hits by itself: 17; not 烟雾弹, 影印, 影分身, 引爆, 营火 nor the 觉醒技', () => {
     const own = Object.entries(DEFAULT_DATA.skills).filter(([, k]) => k.cls === 'assassin').map(([k]) => k), no = ['smoke', 'imprint', 'decoy', 'detonate', 'campfire', 'twinShade', 'nest', 'hunt'];
     expect(own.filter((k) => !S.copies![k]).sort()).toEqual(no.sort()); expect(own.length - no.length).toBe(17);
@@ -63,7 +63,7 @@ describe('what is said to the 刺客', () => {
     }
   });
   it('the invitation: struck down, from 奥古斯丁 and from 托比; the others hear theirs', () => {
-who('assassin', 'raven'); expect([storyLine('d10.cut')!.text, storyLine('talk.invite')!.text]).toEqual(['请帖划破了，你还是来了。', '请帖你给划了？上头写了管饭没有？']);
+    who('assassin', 'raven'); expect([storyLine('d10.cut')!.text, storyLine('talk.invite')!.text]).toEqual(['请帖划破了，你还是来了。', '请帖你给划了？上头写了管饭没有？']);
     who('swordsman', 'saint'); expect(storyLine('d10.cut')!.text).toBe('请帖砍了，你还是来了。'); who('gunner', 'clock'); expect(storyLine('d10.cut')!.text).toBe('请帖打下来了，你还是来了。');
   });
 });

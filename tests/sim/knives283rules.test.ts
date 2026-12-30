@@ -154,7 +154,7 @@ describe('「独眼凯的活儿」', () => {
 it('doors not made for the 刺客 yet (SPEC M10 6.\'s table)', () => {
   const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect(CLASSES[3]).toMatchObject({ open: true, branches: ['raven', 'venom', 'hunter'] }); expect(CLASSES[3].shut).toBeUndefined(); /* the 镜湖, the last: BACKLOG 304 */ // the 训练场: BACKLOG 290; 百星井: 292
   fresh('assassin', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([true, true, false, TXT.select.needBranch, 'town.pick']);
-  fresh('assassin', { lv: 40, cleared: 5, finished: true, branch: 'hunter' }); expect([unlocked(D6), guideKey(save)]).toEqual([true, 'town.ch2']); save.cleared = 8; expect([unlocked(8), lockNote(8) === later]).toEqual([false, false]); save.branch = null; save.cleared = 5;
+  fresh('assassin', { lv: 40, cleared: 5, finished: true, branch: 'hunter' }); expect([unlocked(D6), guideKey(save)]).toEqual([true, 'town.ch2']); save.cleared = 8; expect([unlocked(8), lockNote(8), guideKey(save)]).toEqual([false, '先救出玛格（审判庭地牢）', 'town.d8']); save.branch = null; save.cleared = 5;
   expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, TXT.select.needBranch]); save.cleared = 8; save.flags.rescued.mag = true; save.branch = 'hunter'; expect(lakeOpen()).toBe(true);
 });
 

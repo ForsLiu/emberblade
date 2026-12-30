@@ -24,7 +24,7 @@ import { isCopy, moveOf } from './shadowCopy';
 import { echoStep, firstOver, startEcho } from './echo';
 import { bentLeft, tideBegins, tideClock, tideDue, tidePast } from './tide';
 import { skillSpec } from './branch';
-import { aimOf, turnTo } from './face'; import { glance } from './decoy';
+import { aimOf, turnTo } from './face'; import { clamp } from './util'; import { glance } from './decoy';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -170,22 +170,22 @@ function diveStep(e: Mon, A: BossAttack): void {
   if (k >= 1) { e.dive = undefined; dust(e.x, e.y, 10); }
 }
 
-/** 影步 (BACKLOG 304): how long it takes to go down and to come up, s. */
-const DOWN = 0.3, UP = 0.22;
+/** When a `sink` move (影步, BACKLOG 304) is down in the floor and when it starts up again, `st`; undefined until it has begun. A 慢半拍 starts part of the way in: all of it in less time, the same shares. */
+function sinkTimes(e: Mon): { t0: number; down: number; up: number; at: number } | undefined {
+  const S = bossMove(e)?.sink, m = e.mk[0]; if (!S || !e.dive || !m || m.done || e.state !== 'act') return undefined;
+  const t0 = e.dive[2], q = (m.at - t0) / m.at; return { t0, down: t0 + S.down * q, up: m.at - S.up * q, at: m.at };
+}
 /** A `sink` move after its wind-up: down into the floor where it stands, along under it, up on the spot just as that goes off, turned to the hero. */
 function sinkStep(e: Mon): void {
   const m = e.mk[0]; if (!m || m.done) return;
-  if (!e.dive) e.dive = [e.x, e.y, 0];
-  const [x0, y0] = e.dive, k = Math.min(1, Math.max(0, (e.st - DOWN) / (m.at - UP - DOWN)));
+  if (!e.dive) e.dive = [e.x, e.y, e.st];
+  const T = sinkTimes(e)!, [x0, y0] = e.dive, k = clamp((e.st - T.down) / (T.up - T.down), 0, 1);
   e.x = x0 + (m.x - x0) * k; e.y = y0 + (m.y - y0) * k;
   if (k >= 1 && !e.ghost) turnTo(e, aimOf(e).x >= e.x ? 1 : -1, 'move');
   if (e.st >= m.at) e.dive = undefined;
 }
 /** How far a `sink` move has taken it into the floor, 0 to 1 (the drawing). */
-export function sunk(e: Mon): number {
-  const A = bossMove(e), m = e.mk[0]; if (!A?.sink || e.state !== 'act' || !m || m.done) return 0;
-  return Math.max(0, Math.min(1, e.st / DOWN, (m.at - e.st) / UP));
-}
+export function sunk(e: Mon): number { const T = sinkTimes(e); return T ? clamp(Math.min((e.st - T.t0) / (T.down - T.t0), (T.at - e.st) / (T.at - T.up)), 0, 1) : 0; }
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
 export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? moveOf(e, e.mv) : undefined);

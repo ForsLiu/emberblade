@@ -142,6 +142,6 @@ describe('what the bosses say to a 刺客', () => {
   });
   it('every new line has its place; no other class hears one', () => {
     const mine = ['assassin', ...CLASSES[3].branches] as string[], lines = STORY.more.filter((m) => mine.includes(m.for)).flatMap((m) => m.lines);
-    expect(new Set(lines).size).toBe(12); for (const [c, bs] of CLASSES.slice(0, 3).map((q) => [q.id, q.branches] as const)) for (const br of bs) { fresh(c, { branch: br }); for (const m of STORY.more) for (const a of m.after) for (const k of moreLines(a)) expect(lines).not.toContain(k); }
+    expect(new Set(lines).size).toBe(13); /* 天洞's hole.raven: BACKLOG 304 */ for (const [c, bs] of CLASSES.slice(0, 3).map((q) => [q.id, q.branches] as const)) for (const br of bs) { fresh(c, { branch: br }); for (const m of STORY.more) for (const a of m.after) for (const k of moreLines(a)) expect(lines).not.toContain(k); }
   });
 });
