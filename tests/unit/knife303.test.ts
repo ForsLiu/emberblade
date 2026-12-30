@@ -7,7 +7,7 @@ import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/log
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { afflict, has, type FxTable } from '../../src/logic/afflict';
 import { boonFits, boonLines, boonPool, boons, drawOffer } from '../../src/logic/boons';
-import { bloomsNow, looseNow, passesNow, tricksNow } from '../../src/logic/boonKnife';
+import { bloomsNow, boonFell, boonKnifeTick, boonLeft, boonPast, boonSip, boonSorts, looseNow, passesNow, sipsNow, tricksNow } from '../../src/logic/boonKnife';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { clearPosts, endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -18,6 +18,7 @@ import { stickIn, stuckIn } from '../../src/logic/knives';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { isExtra } from '../../src/logic/sets';
 import { imprintsNow } from '../../src/logic/shade';
+import { statusOf } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { lendTrap, trapsNow } from '../../src/logic/traps';
 import { twinNow } from '../../src/logic/twinShade';
@@ -64,7 +65,7 @@ describe('影舞者', () => {
   it('错身: past somebody in a 前滚翻, a stab of 1.6 at its back, once; without it, none', () => {
     for (const on of [true, false]) { fresh('raven', on ? ['slipPast'] : []); const m = foe(45); through(); expect(h().x).toBeGreaterThan(m.x); steps(15); expect(t('slipPast').n).toBe(on ? 1 : 0); expect(lost(m) > 0).toBe(on); expect(row('slipPast')).toBe(t('slipPast').dmg); expect(t('slipPast').dmg).toBe(lost(m)); }
   });
-  it('错身: everybody he goes past, each of them; the same one not again within a second; 影步 as well, a 突袭 not; a roll that goes past nobody: nothing', () => {
+  it('错身: everybody he goes past, each of them; the same one not again within a second; 影步 as well; a roll that goes past nobody: nothing', () => {
     fresh('raven', ['slipPast']); foe(35); foe(50, 4); through(); steps(15); expect(t('slipPast').n).toBe(2); h().face = -1; h().x = 300; W.ents.forEach((m) => { m.x -= 60; }); inp.ax = 0; steps(1); for (const m of W.ents) m.x = 270; until(free); h().face = -1; h().cds.roll = 0; inp.ax = -1; press('roll'); steps(25); expect(h().x).toBeLessThan(270); inp.ax = 0; expect(t('slipPast').n).toBe(2);
     fresh('raven', ['slipPast']); const m = foe(60); cast('slipBehind'); steps(20); expect(h().x).toBeGreaterThan(m.x); expect(t('slipPast').n).toBe(1); expect(runStats().moves.slipBehind.dmg).toBeGreaterThan(0);
     fresh('raven', ['slipPast']); foe(200); through(); steps(15); expect(t('slipPast').n).toBe(0); fresh('venom', ['slipPast']); expect(boonFits('slipPast', 'venom', () => true)).toBe(false);
@@ -73,6 +74,10 @@ describe('影舞者', () => {
     fresh('raven', ['slipPast']); const m = foe(45); through(); steps(3); const face = m.face; steps(12); expect(m.face).toBe(face); expect(runStats().branch.backDmg).toBe(0);
     fresh('raven', ['slipPast']); const d = foe(30); h().cds.roll = 0; inp.ax = 1; press('roll'); until(() => passesNow().length > 0); d.dead = true; d.remove = true; steps(20); expect(t('slipPast').n).toBe(0);
     fresh('raven', ['slipPast']); foe(30); inp.ax = 1; press('roll'); until(() => passesNow().length > 0); leave(); expect(passesNow()).toHaveLength(0);
+  });
+  it('错身: a 突袭 past somebody, a jump back to an 影印 past somebody: it stares, no stab', () => {
+    fresh('raven', ['slipPast']); const m = foe(75); inp.pad = { x: 1, y: 0, run: true }; h().state = 'run'; steps(1); press('atk'); let dash = false; steps(40, () => { if (!dash && h().mkey === 'dash') { dash = true; m.x = h().x + 30; /* (nearer than that at the start it is a 普攻) */ } }); inp.pad = null; expect(dash).toBe(true); expect(h().x).toBeGreaterThan(m.x); expect(runStats().branch.stared).toBe(1); steps(20); expect(t('slipPast').n).toBe(0);
+    fresh('raven', ['slipPast']); cast('imprint'); until(free); const o = foe(100); h().x = 500; steps(2); cast('imprint'); until(() => h().x < 400); steps(3); expect(o.stare).toBeDefined(); steps(20); expect(t('slipPast').n).toBe(0);
   });
   it('借影: back on the 影印, where he was goes off: 60 px, 2.2; laying one: nothing; without it, nothing', () => {
     for (const on of [true, false]) {
@@ -136,5 +141,15 @@ describe('猎人', () => {
     const q = fell(true, 2); q.l[0].dead = true; q.l[0].remove = true; steps(60); expect(lost(q.l[1])).toBeGreaterThan(0); const r = fell(true, 2); for (const e of [...r.l, r.out]) { e.dead = true; e.remove = true; } steps(60); expect(looseNow()).toHaveLength(0);
     const s = fell(true, 1); s.l[0].hp = 1; mark(s.l[0]); stickIn(s.l[0], 3, true); steps(60); expect(s.l[0].dead).toBe(true); expect(t('looseArrows').n).toBe(1); expect(lost(s.l[1])).toBe(0);
   });
+  it('散箭: felled by the very 标记箭 that marks it: it was the 猎物 for that moment, they fly; once, if it was marked before', () => {
+    for (const before of [false, true]) { fresh('hunter', ['looseArrows']); const m = foe(80, 0, 5), o = foe(150, 0); if (before) mark(m); stickIn(m, 3, true); cast('brand'); until(() => !!m.dead); steps(60); expect(t('looseArrows').n, `${before}`).toBe(1); expect(lost(o)).toBeGreaterThan(0); }
+  });
   it('another room: none on its way', () => { fell(true, 3); expect(looseNow()).toHaveLength(3); leave(); expect(looseNow()).toHaveLength(0); });
+});
+
+describe('all of them', () => {
+  /** One of each on its way or just seen. */
+  const busy = (): Mon => { fresh('raven', SIX); const m = foe(60); h().mkey = 'roll'; boonPast(h(), m); h().mkey = null; boonLeft(700, 222, 1); setBranch('venom'); boonSip(m, 'detonate'); boonSorts(m, 2, 3); setBranch('hunter'); const q = foe(90); mark(q); stickIn(q, 2, true); boonFell(q, 'atk1'); expect([passesNow(), bloomsNow(), sipsNow(), tricksNow(), looseNow()].map((l) => l.length)).toEqual([1, 1, 1, 1, 2]); return m; };
+  it('he falls: nothing is left of them, on its way or seen', () => { const m = busy(); h().dead = true; boonKnifeTick(STEP); expect([passesNow(), bloomsNow(), sipsNow(), tricksNow(), looseNow()].flat()).toHaveLength(0); expect(lost(m)).toBe(0); });
+  it('whoever cannot be struck just then (无敌) loses nothing by them', () => { const m = busy(), was = W.ents.map((e) => e.hp); for (const e of W.ents) { e.inv = 1; e.coat = undefined; /* (what ticks is no blow) */ } steps(40, () => { for (const e of W.ents) e.inv = 1; }); expect(W.ents.map((e) => e.hp)).toEqual(was); expect(statusOf(m)).toBe('inv'); expect([passesNow(), tricksNow(), looseNow()].flat()).toHaveLength(0); for (const id of ['slipPast', 'dirtyTrick', 'looseArrows']) expect(t(id).dmg).toBe(0); });
 });

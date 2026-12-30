@@ -103,7 +103,7 @@ export function looseAt(q: Loose): { x: number; y: number } { const u = clamp(q.
 
 /** Each step (game time; logic/flow.ts). */
 export function boonKnifeTick(dt: number): void {
-  const h = W.hero, now = game.atime; if (!h || h.dead) { S.passes = []; S.tricks = []; S.loose = []; return; }
+  const h = W.hero, now = game.atime; if (!h || h.dead) { resetBoonKnife(); return; }
   if (S.blooms.length) S.blooms = S.blooms.filter((q) => now - q.at < BLOOM_SEEN); if (S.sips.length) S.sips = S.sips.filter((q) => now - q.at < SIP_SEEN);
   if (S.passes.length) {
     for (const q of S.passes) { if (q.hit || now < q.at - 1e-9) continue; q.hit = true; q.at = there(q.m) ? now : -Infinity; if (there(q.m) && boonHit('slipPast', q.m, spec(B('slipPast')), q.m.x - q.face * 20, q.cast)) { boonTally('slipPast'); dust(q.m.x - q.face * (q.m.w / 2 + 10), q.m.y, 3); sfx('slip'); } }
