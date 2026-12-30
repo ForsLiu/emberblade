@@ -55,12 +55,12 @@ export const twinSwap = (k: string): number | null => (skillSpec(k)?.imprint ? t
 
 const foe = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
 const there = (m: Mon | null | undefined): m is Mon => !!m && !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && W.ents.includes(m);
-/** Whom he fights: whom a move has just set him by, whom he struck last unless the one it is by is nearer, else the nearest. */
+/** Whom he fights: whom a move has just set him by, whom he struck last unless that blow struck the one it is by as well, and that is nearer, else the nearest. */
 function whom(h: Hero, C: TwinSpec): Mon | null {
   const near = (m: Mon): boolean => { const r = m === S.foe ? C.keep : C.see; return Math.abs(m.x - h.x) <= r && Math.abs(m.y - h.y) <= r; };
-  if (S.pin && S.pin.cast === h.cast && there(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = heroFoe.m;
+  if (S.pin && S.pin.cast === h.cast && there(S.pin.m) && near(S.pin.m)) return S.pin.m; const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), o = there(S.foe) && near(S.foe) ? S.foe : null, m = heroFoe.m;
   if (o && heroFoe.cast === S.seen) return o; S.seen = heroFoe.cast; // (only a new move of his takes it to another)
-  if (there(m) && near(m)) return o && far(o) <= far(m) ? o : m; // (a blow through several: it stays by the nearer one)
+  if (there(m) && near(m)) return o && heroFoe.all.has(o) && far(o) <= far(m) ? o : m; // (a blow through several: it stays by the nearer one)
   return W.ents.filter((m) => there(m) && near(m)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] ?? null;
 }
 /** Where it belongs now. */
@@ -102,7 +102,7 @@ export function twinSticks(p: KnifeProj, m: Mon): void { mergedFrom('twin', () =
 /** 锁链钩 has caught `m`: so has its own. Where a small one is hauled to: between them, if it stands off on the 影印; null: before him as ever, and it is on the other side of it. */
 export function twinHook(e: Hero, m: Mon, K: NonNullable<MoveSpec['hook']>): number | null {
   const C = twinSpec(); if (!C || !S.state) return null; S.hook = { m, at: game.atime };
-  mergedFrom('twin', () => hitTarget(SHADOW, m, more(K, C.k, true), S.x, TWIN, e.cast)); decoyAlso(e, { ...K, box: [0, K.range, K.depth, 0, K.top] }, C.more); const mid = (e.x + S.x) / 2; return S.at === 'mark' && (mid - e.x) * e.face >= K.to ? mid : null;
+  mergedFrom('twin', () => hitTarget(SHADOW, m, more(K, C.k, true), S.x, TWIN, e.cast)); decoyAlso(e, { ...K, box: [0, K.range, K.depth, 0, K.top] }, C.more, m); const mid = (e.x + S.x) / 2; return S.at === 'mark' && (mid - e.x) * e.face >= K.to ? mid : null;
 }
 /** Where it does the same once more (烟雾弹, 捕兽夹, 箭雨), as whom and how hard; null: nowhere. */
 export const twinPlace = (): { x: number; y: number; face: number; k: number } | null => { const C = twinSpec(); return C && S.state ? { x: S.x, y: S.y, face: S.face, k: C.k } : null; };

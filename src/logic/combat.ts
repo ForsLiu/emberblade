@@ -112,7 +112,7 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
  * The enemy the hero last struck with a hit of their own (亡骑召唤's knight follows it, BACKLOG 95): unlike `game.focus`,
  * damage over time and 转嫁 never move it (playtest 95: a 瘟魂阵's poison ticks pulled the knight off the hero's target).
  */
-export const heroFoe: { m: Mon | null; /** by which move of his (影缚, BACKLOG 297) */ cast: number } = { m: null, cast: -1 };
+export const heroFoe: { m: Mon | null; /** by which move of his (影缚, BACKLOG 297) */ cast: number; /** everybody that move has struck */ all: Set<Mon> } = { m: null, cast: -1, all: new Set() };
 /** The number the last hit that landed took (夺血's mouthfuls go into 血星 by it, BACKLOG 114). */
 export const lastHit = { dmg: 0 };
 
@@ -160,7 +160,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   if (!book) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { heroFoe.m = t as Mon; heroFoe.cast = cast ?? hero?.cast ?? -1; } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {
     game.stats.dmgTaken += lost; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);

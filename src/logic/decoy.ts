@@ -72,10 +72,10 @@ export function decoyFollows(e: Hero, d: MoveSpec, t: number): void {
   });
 }
 /** 影缚 (BACKLOG 297): it strikes with the rest of his moves as well, `k` × as hard, from where it stands, at whoever is nearest. */
-export function decoyAlso(e: Hero, b: HitSpec & { box: Box }, k: number): void {
+export function decoyAlso(e: Hero, b: HitSpec & { box: Box }, k: number, /** him alone (锁链钩) */ one: Mon | null = null): void {
   const s = S.d; if (!s || !e.mkey || !e.move || ATK.has(e.mkey)) return; const near = W.ents.filter((q) => there(q) && strikable(q)).sort((a, c) => Math.abs(a.x - s.x) - Math.abs(c.x - s.x))[0];
   if (s.act?.cast !== e.cast) { s.act = { key: e.mkey, move: e.move, cast: e.cast, at: game.atime }; s.done.clear(); } if (near && Math.abs(near.x - s.x) > 1) s.face = Math.sign(near.x - s.x);
-  mergedFrom(KEY, () => { for (const m of [...W.ents]) if (there(m) && strikable(m) && boxHit(s, b.box, m)) hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * k, light: true, still: true, stop: 0, shade: true }, s.x, KEY, e.cast); });
+  mergedFrom(KEY, () => { for (const m of [...W.ents]) if ((!one || m === one) && there(m) && strikable(m) && boxHit(s, b.box, m)) hitTarget(SHADOW, m, { mult: (b.mult ?? 1) * k, light: true, still: true, stop: 0, shade: true }, s.x, KEY, e.cast); });
 }
 /** What the HUD tells of it: null: none stands. */
 export const decoyHud = (): { left: number; of: number } | null => (save.cls === 'assassin' && S.d ? { left: S.d.left, of: spec().time } : null);

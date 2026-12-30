@@ -110,6 +110,9 @@ describe('影缚', () => {
   it.each([['arrowRain', 160], ['smoke', 90]] as const)('天洞: %s from too far off does not choose for him, whatever its own reaches', (k, far) => {
     save.bar[1] = 'arrowRain' as (typeof save.bar)[1]; const b = foe(60, -1, 'boss', false, 'shadow'); open(); startChoice(b); const c = game.choice!, x = c.spots[2].x; Object.assign(h(), { x: x + far, face: 1 }); run(0.4); Object.assign(c, { phase: 'lit', t: 5, cast: h().cast }); cast(k); run(2); expect(c.end).toBeNull(); game.choice = null;
   });
+  it.each(['boss', 'skeleton'] as const)('he turns to another, a %s farther off: it goes over to that one, though the first is nearer', (kind) => {
+    const a = foe(-34, 1); a.km = 0; open(); expect(T().foe).toBe(a); const b = kind === 'boss' ? foe(48, -1, 'boss', false, 'hawk') : foe(42, -1); b.km = 0; const at = [h().x, a.x, b.x]; for (let i = 0; i < 90; i++) { [h().x, a.x, b.x] = at; h().face = 1; if (free() || h().mt > (h().move?.cancel ?? 9)) press('atk'); tick(STEP); } expect(T().foe).toBe(b); expect(T().x).toBeGreaterThan(b.x);
+  });
   it('they change places in a pack: it stays where he was, not off beyond the next one', () => { const l = [40, 90, 140].map((d) => foe(d)); for (const m of l) { m.km = 0; m.lm = 0; } open(); cast('sweep'); until(free); run(0.3); const x = h().x; cast('imprint'); until(free); run(0.4); expect(h().x).toBeGreaterThan(l[0].x); expect(T()).toMatchObject({ on: 'mark', foe: l[0] }); expect(T().x).toBeCloseTo(x, 0); });
   it('its smoke turns nobody round to it; a 飞刀 of its lands as hard after the state is over', () => {
     const m = foe(80, -1); m.km = 0; open(); m.face = -1; m.stare = undefined; cast('smoke'); until(free); expect(lost(m)).toBeGreaterThan(0); expect(m.face).toBe(-1);
