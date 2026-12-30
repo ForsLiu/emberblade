@@ -764,7 +764,7 @@
   "blastTrap": {
     "name": "爆炸陷阱", "abbr": "陷阱", "desc": "在身前埋一只，踩中就炸。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.42, "cancel": 0.28,
-    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "fuse": 0.12, "chain": 0.08, "blast": {"r": 58, "yScale": 0.4, "top": 90, "mult": 2.6, "knock": 40, "lift": 220, "stun": 0.5, "stop": 0.06, "heavy": true}}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "fuse": 0.12, "chain": 0.08, "blast": {"r": 58, "yScale": 0.4, "top": 90, "mult": 2.9, "knock": 40, "lift": 220, "stun": 0.5, "stop": 0.06, "heavy": true}}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
   },
   "campfire": {
     "name": "营火", "desc": "脚下点一堆火，烧 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["dot"],
