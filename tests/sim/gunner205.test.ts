@@ -75,7 +75,7 @@ describe('加农炮', () => {
   });
   it('flight and burst grow with skill range; the info', () => {
     setAttrs({ range: 1 }); again(); post(16 + SHOT.range + 200); cast('bigShot'); until(() => !shell()); steps(1); expect(hits('bigShot')).toBe(2); setAttrs({ range: 0 });
-    const T = tip('bigShot'); expect(T).toContain('重炮手 · 重火器 · 物理'); expect(T).toContain('把打中的敌人顶出去。'); expect(T).toContain('来源：升到 Lv 3 学会'); expect(T).toContain('霸体：0–0.24 秒');
+    const T = tip('bigShot'); expect(T).toContain('重炮手的基础技能 · 重火器 · 物理'); expect(T).toContain('把打中的敌人顶出去。'); expect(T).toContain('来源：升到 Lv 3 学会'); expect(T).toContain('霸体：0–0.24 秒');
     expect(skillInfo('bigShot')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['炮弹', 3, 1], ['炸开', 1.2, 1]]);
   });
 });
@@ -83,7 +83,7 @@ describe('加农炮', () => {
 describe('火焰喷射器', () => {
   it('nine ticks on one that stands in it, behind the hero none; it burns; 霸体 all the way', () => {
     const m = post(60); post(-40); press('flamer'); steps(10); expect(statusOf(h())).toBe('armor'); until(free); expect(hits('flamer')).toBe(9); expect(has(m, 'burn')).toBe(true);
-    const T = tip('flamer'); expect(T).toContain('重炮手 · 重火器 · 物理'); expect(T.some((l) => l.startsWith('灼烧：每跳'))).toBe(true); expect(T).not.toContain('能用方向键左右往前后走。'); expect(skillInfo('flamer')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['火焰', 0.45, 9]]);
+    const T = tip('flamer'); expect(T).toContain('重炮手的基础技能 · 重火器 · 物理'); expect(T.some((l) => l.startsWith('灼烧：每跳'))).toBe(true); expect(T).not.toContain('能用方向键左右往前后走。'); expect(skillInfo('flamer')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['火焰', 0.45, 9]]);
   });
   it('walks the way held at 40, never turning', () => {
     press('flamer'); steps(3); const x0 = h().x; inp.pad = { x: -1, y: 0, run: false }; secs(0.5); expect(h().face).toBe(1); expect(x0 - h().x).toBeGreaterThan(14); expect(x0 - h().x).toBeLessThan(24); inp.pad = null;
@@ -129,7 +129,7 @@ describe('哨戒炮台', () => {
     resetRun(); expect(machinesOut()).toHaveLength(0);
   });
   it('the info', () => {
-    const T = tip('turret'); for (const l of ['发条师 · 机械 · 物理', '发条走 14 秒，走完散架。', '你不动手，它不开火。', '能放几座，看冷却和发条。', '来源：发条矿场首领的星核']) expect(T).toContain(l);
+    const T = tip('turret'); for (const l of ['发条师的基础技能 · 机械 · 物理', '发条走 14 秒，走完散架。', '你不动手，它不开火。', '能放几座，看冷却和发条。', '来源：发条矿场首领的星核']) expect(T).toContain(l);
     expect(skillInfo('turret')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['炮台', 0.7, 1]]);
   });
 });
@@ -147,7 +147,7 @@ describe('发条兵', () => {
   });
   it('throws small ones up; the info', () => {
     const m = makeMon('skeleton', 320, 222); m.inv = 0; m.hp = m.maxHp = 1e5; go(m, 'idle'); m.cd = 99; W.ents.push(m); cast('windup'); until(() => m.z > 10, 2);
-    const T = tip('windup'); expect(T).toContain('发条师 · 机械 · 物理'); expect(T).toContain('前面没有敌人，就往前跑一段再炸。'); expect(skillInfo('windup')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['自爆', 3, 1]]);
+    const T = tip('windup'); expect(T).toContain('发条师的基础技能 · 机械 · 物理'); expect(T).toContain('前面没有敌人，就往前跑一段再炸。'); expect(skillInfo('windup')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['自爆', 3, 1]]);
   });
 });
 

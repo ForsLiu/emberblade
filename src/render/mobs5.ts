@@ -11,7 +11,17 @@ import { dome, hull, STAND, tatters } from './bossFigure';
 import { at, breathe, gait, jolt, leg, loose, mob, part, puff, rod, stance, trail } from './mobFigure';
 
 const BRASS: Ramp = ['#cfa65a', '#8c6a38', '#4e3a22'], BRASS_D: Ramp = ['#8c6a38', '#4e3a22', '#33261a'], TOWER = '#3a4a8a', TOWER_L = '#5a6cc0', GLASS: Ramp = ['#8ea2f0', TOWER_L, TOWER], ARCANE = '#9b6bff', ARCANE_L = '#c4a8ff', INK = '#0b0d18';
-const ROBE: Ramp = ['#a486ee', '#6f4cc0', '#452f80'], ROBE_D: Ramp = ['#6f4cc0', '#452f80', '#2c2058'], FACE = '#d4c4fa', STAFF: Ramp = ['#d4c4fa', '#a486ee', '#6f4cc0'];
+/** 时之残影: violet gone grey, a step darker than an 奇术师's robe (BACKLOG 306b). */
+const ROBE: Ramp = ['#8d7cb8', '#6a5a96', '#43396a'], ROBE_D: Ramp = ['#6a5a96', '#43396a', '#2a2348'], FACE = '#d4c4fa', STAFF: Ramp = ['#d4c4fa', '#8d7cb8', '#6a5a96'];
+/** Half a clock's marks standing over its head, going backwards (BACKLOG 306b). */
+function backTicks(hx: number, hy: number, t: number): void {
+  const u = 1 - (t * 0.6) % 1, a0 = g.globalAlpha, at = (r: number): [number, number] => [r, r * 0.95];
+  for (let i = 0; i < 7; i++) {
+    const k = (i + u) / 7, q = Math.PI * (1 + k), long = (i + Math.floor(t * 0.6)) % 3 === 0; g.globalAlpha = a0 * Math.min(1, k * 6, (1 - k) * 6);
+    for (const [grow, c] of [[1, INK], [0, FACE]] as const) for (let r = 12; r < (long ? 16 : 14); r++) { const [u1, v1] = at(r); px(Math.round(hx + Math.cos(q) * u1) - grow, Math.round(hy + Math.sin(q) * v1) - grow, 2 + 2 * grow, (long ? 2 : 1) + 2 * grow, c); }
+  }
+  g.globalAlpha = a0;
+}
 
 /** A long crystal standing in its brass: `w` × `h` with a pointed top, one lit facet. */
 const crystal = (x: number, y: number, w: number, h: number): void => { px(x + 1, y - 1, w - 2, 1, GLASS[0]); px(x, y, w, h, GLASS[1]); px(x, y, 1, h, GLASS[0]); px(x + w - 1, y, 1, h, GLASS[2]); px(x + 1, y + h - 2, w - 2, 1, GLASS[2]); };
@@ -82,7 +92,7 @@ export function drawEcho(e: Mon, sx: number, sy: number): void {
     ghosts.forEach((ga, i) => { g.globalAlpha = a0 * (0.32 - i * 0.12); mob(e, sx - e.face * (4 + i * 4), sy, false, () => mage(ga, near * 0.4 - 2, L, y0, sw), { of: of[i] }); });
     if (s === 'walk') { g.globalAlpha = a0 * 0.25; mob(e, sx - e.face * 6, sy, false, () => mage(a, lean, STAND, y0, sw), { of: of[0] }); }
   }
-  g.globalAlpha = a0 * (tinted() ? 1 : e.dead ? 0.5 : 0.78); mob(e, sx, sy, false, () => mage(a, lean, L, y0, sw), { pivot: 8 }); g.globalAlpha = a0;
+  g.globalAlpha = a0 * (tinted() ? 1 : e.dead ? 0.5 : 0.78); mob(e, sx, sy, false, () => mage(a, lean, L, y0, sw), { pivot: 8, over: () => { if (loose(e)) backTicks(Math.round(lean) + 2, y0 - 33, e.anim); } }); g.globalAlpha = a0;
 }
 
 /** A 星塔傀儡 orb: a slow ball of 星塔蓝 light with a 奇术紫 heart, a short fading trail behind it. */

@@ -6,12 +6,17 @@ import { bonded, heldShare, heldSum, nextOut } from '../logic/bond';
 import { holdOf } from '../logic/summonGear';
 import { netNow, resonateSeen } from '../logic/resonate';
 import { bitmap, type Ramp } from './figure';
+import { IRON, type Dress } from './heroBody';
+import { ROBE } from './mageOutfit';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
 import { flush, rect } from './batch';
 import type { Spirit } from '../logic/spirits';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', LEAF_DK = '#1f7a44', DARK = '#1d3a2c', INK = '#0b0810', GOLD = '#ffd36b';
+/** His own cloth, moss green and deep (BACKLOG 306b, docs/ART.md M10 改); under it the 魔法师's dark blue leggings. */
+export const MOSS: Ramp = ['#558a72', '#2f5a4a', '#1d3a2c'];
+export const BOND_DRESS: Dress = { coat: MOSS, sleeve: MOSS, legs: [ROBE[1], ROBE[2], ROBE[2]], trim: IRON[0] };
 export const LEAVES: Ramp = [LEAF_LT, LEAF, LEAF_DK];
 /** The hem, all one colour; how much shorter than the 魔法师's the robe is, px. */
 export const LEAF_HEM = [LEAF, LEAF_DK] as const, SHORT = 6;

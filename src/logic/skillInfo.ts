@@ -89,6 +89,7 @@ export function multiHits(m: { from: number; to: number; every: number; once?: b
 
 /** Small blows of 引力井 before it shuts (logic/arcane.ts updatePit): the first at once. */
 export const pitTicks = (p: { time: number; every: number }): number => Math.ceil(p.time / p.every - 1e-6);
+const bossChapter = (id: string): number | undefined => W.D.dungeons.find((d) => d.boss === id)?.chapter;
 /** The data of skill `k` (BACKLOG 83: by id, whatever the branch). */
 const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) ? (W.D.skills[k] as unknown as Spec) : undefined);
 
@@ -205,7 +206,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
   // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type
-  const head = { 派别: data.school === 'common' ? T.common : schoolName(data.school), 类别: T.cats[data.cat], 类型: T[type] };
+  const head = { 派别: data.school === 'common' ? T.common : !save.branch && !b && ('level' in data.from || ('core' in data.from && bossChapter(data.from.core) === 1)) ? fill(T.basic, { 分支: schoolName(data.school) }) /* not of any branch yet, one of the six of chapter one (BACKLOG 306b) */ : schoolName(data.school), 类别: T.cats[data.cat], 类型: T[type] };
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));

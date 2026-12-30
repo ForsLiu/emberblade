@@ -12,6 +12,7 @@ import { wrapWords } from '../logic/wrap';
 import { PEOPLE } from '../logic/story';
 import { hudInfo, msgRect, toView } from './hud';
 import { lowBubble, lowRoom } from './tide';
+import { cardInfo } from './absorb';
 import { ui } from '../ui/uiState';
 import { showOn } from './endingShow';
 import { bannerBox, dodgeDown, dodgeUp, type Box } from '../logic/hudDodge';
@@ -33,11 +34,11 @@ const NAME = 0.8, NAME_CSS = 10, NAME_COL = '#d8b878', ARROW = 4, GAP = 2, FACE_
 function barBox(): Box | null {
   const b = hudInfo.bossBar && toView(hudInfo.bossBar); return b && !view.top && game.boss?.tide?.lamps.length ? { ...b, h: b.h + 11 } : b;
 }
-/** What a bubble keeps off (BACKLOG 143, 182): the combo count, the banner, the boss's HP bar, the arrow pointing at the boss, the pickup lines. Only while the HUD is drawn. */
+/** What a bubble keeps off (BACKLOG 143, 182): the combo count, the banner, the boss's HP bar, the arrow pointing at the boss, the pickup lines; what has just been learnt (BACKLOG 306b). Only while the HUD is drawn. */
 function hudBoxes(): (Box | null)[] {
   if (game.mode !== 'play' || showOn()) return [];
   const a = hudInfo.bossArrow;
-  return [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null, barBox(), a && { x: a.x - 13, y: a.y - 10, w: 26, h: 20 }, msgRect()];
+  return [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null, barBox(), cardInfo.rect && toView(cardInfo.rect), a && { x: a.x - 13, y: a.y - 10, w: 26, h: 20 }, msgRect()];
 }
 
 
