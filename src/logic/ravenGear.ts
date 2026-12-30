@@ -34,7 +34,7 @@ export const farDone = (): void => recordSetFx('brokenChain', 3);
 
 // ---- 影之牙
 /** A stab of the shadow's: on whom, which way it goes, when (game time); `hit`: it has landed (the drawing). */
-export interface Fang { m: Mon; face: number; at: number; hit: boolean }
+export interface Fang { m: Mon; face: number; at: number; hit: boolean; /** the move the 背刺 was of: one from before a boss stopped to speak is none he has struck him with since */ cast: number }
 /** A feather off a 背刺 of 鸦羽's (the drawing): where, which way it drifts, when. */
 export interface Plume { m: Mon; x: number; y: number; z: number; way: number; at: number }
 const S = { fangs: [] as Fang[], plumes: [] as Plume[], last: new WeakMap<Mon, number>(), lamp: -Infinity };
@@ -47,10 +47,10 @@ const fang = (): ShadowFang | null => (epicName('shadowFang') ? (W.D.epics.shado
 /** A new run, another room, another branch: none on its way. */
 export function resetRavenGear(): void { S.fangs = []; S.plumes = []; S.last = new WeakMap(); S.lamp = -Infinity; }
 /** A 背刺 has landed on `m`, whoever's hand it was (combat.hitTarget): 鸦羽's feather, 影之牙's stab to come. */
-export function fangNotes(m: Mon): void {
+export function fangNotes(m: Mon, cast: number): void {
   if (plumed() && !S.plumes.some((q) => q.m === m && game.atime - q.at < 0.25)) { S.plumes.push({ m, x: m.x, y: m.y, z: m.z + Math.min(m.h, 60) * 0.8, way: S.plumes.length % 2 ? -m.face : m.face, at: game.atime }); if (S.plumes.length > PLUMES) S.plumes.shift(); }
   const F = fang(); if (!F || game.atime - (S.last.get(m) ?? -Infinity) < F.gap - 1e-9) return;
-  S.last.set(m, game.atime); S.fangs.push({ m, face: m.face, at: game.atime + F.after, hit: false });
+  S.last.set(m, game.atime); S.fangs.push({ m, face: m.face, at: game.atime + F.after, hit: false, cast });
 }
 /** Each step (game time). */
 export function fangTick(h: Hero): void {
@@ -58,7 +58,7 @@ export function fangTick(h: Hero): void {
   if (!S.fangs.length) return; const F = fang(), name = epicName('shadowFang'); if (!F || !name || h.dead) { S.fangs = []; return; }
   for (const q of S.fangs) {
     if (q.hit || game.atime < q.at - 1e-9) continue; q.hit = true; q.at = game.atime;
-    if (q.m.dead || q.m.remove) q.at = -Infinity; else { extraHit(q.m, { ...F.hit, quick: true }, q.m.x - q.face * 20, name); sfx('slip'); }
+    if (q.m.dead || q.m.remove) q.at = -Infinity; else { extraHit(q.m, { ...F.hit, quick: true, trails: true }, q.m.x - q.face * 20, name, q.cast); sfx('slip'); }
   }
   S.fangs = S.fangs.filter((q) => !q.hit || game.atime - q.at < FANG_SEEN);
 }

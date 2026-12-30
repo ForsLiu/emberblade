@@ -16,6 +16,7 @@ import { behind, stares } from '../../src/logic/back';
 import { chainNow } from '../../src/logic/chain';
 import { hookNow, imprintHud, imprintNow, imprintsNow } from '../../src/logic/shade';
 import { twinNow } from '../../src/logic/twinShade';
+import { fangTick } from '../../src/logic/ravenGear';
 import { skillCd } from '../../src/logic/sets';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { passiveInfo } from '../../src/logic/passiveInfo';
@@ -89,8 +90,12 @@ describe('鸦羽', () => {
   it('5 件, the way held all the while: his next 普攻 goes back at whom he went past', () => { hall(COAT); const m = foe(140, -1, 'golem'); inp.ax = 1; inp.held.right = true; cast('hookChain'); until(() => typeof hookNow(h())?.gone === 'number'); press('atk'); until(() => h().mkey === 'atk1'); expect(h().face).toBe(Math.sign(m.x - h().x)); inp.ax = 0; inp.held.right = false; });
   it('5 件: nobody there, one of them falls to it, the big one falls while he is on his way: no fault, his hands free again', () => {
     hall(COAT); use('hookChain'); expect(gear('鸦羽（5 件）')).toBe(0); hall(COAT); const weak = foe(70, -1, 'skeleton', 1), next = foe(140); use('hookChain'); expect(weak.dead).toBe(true); expect(behind(next, h())).toBe(true);
-    hall(COAT); const big = foe(150, -1, 'golem'), a = foe(80); cast('hookChain'); until(() => !!hookNow(h())?.m); run(0.05); hitTarget(h(), big, { mult: 1e9 }, h().x, 'atk1'); expect(big.dead).toBe(true); until(free); expect(behind(a, h())).toBe(true);
+    hall(COAT); const big = foe(150, -1, 'golem'), a = foe(80); const far = foe(195); cast('hookChain'); until(() => !!hookNow(h())?.m); const at = hookNow(h())!.at; until(() => h().mt >= at + 0.05); big.hp = 0; big.dead = true; until(free); for (const q of [a, far]) expect(behind(q, h())).toBe(true);
+    for (const t of [0.02, 0.08, 0.1, 0.12, 0.135]) { hall(COAT); const g = foe(150, -1, 'golem'), l = [foe(80), foe(195)]; cast('hookChain'); until(() => !!hookNow(h())?.m); const t0 = hookNow(h())!.at; until(() => h().mt >= t0 + t || free()); g.hp = 0; g.dead = true; until(free); for (const q of l) expect(behind(q, h()), `${t}`).toBe(true); } // (review 300)
     hall(COAT); foe(90); foe(130); cast('hookChain'); until(() => !!hookNow(h())?.m); enterRoom(0); run(0.5); expect(hookNow(h())).toBeNull();
+  });
+  it('5 件, his reach grown, another key pressed all the while: he does not let go before they are over with him (review 300)', () => {
+    for (const k of ['slipBehind', 'jabs', 'roll']) { hall(COAT); const l = [foe(80), foe(270)]; W.D.skills.hookChain.hook!.range *= 1.36; cast('hookChain'); let was = 0; for (let i = 0; i < 60 && h().mkey === 'hookChain'; i++) { press(k as Action); tick(STEP); was = Math.max(was, ...l.map((m) => (behind(m, h()) ? 1 : 0))); } for (const m of l) { expect(lost(m), k).toBeGreaterThan(0); expect(m.face, k).toBe(1); } expect(was).toBe(1); }
   });
   it('5 件 in 影缚, his shadow off on the 影印: between the two of them, their backs to him', () => {
     hall(COAT); h().x = 560; use('imprint'); h().x = 400; use('twinShade'); const l = [foe(90), foe(120)]; run(0.4); expect(twinNow()!.on).toBe('mark'); use('hookChain'); for (const m of l) { expect(m.x).toBeGreaterThan(430); expect(m.x).toBeLessThan(530); expect(m.face).toBe(1); }
@@ -126,6 +131,12 @@ describe('影之牙', () => {
   it('the same enemy every 0.3 s at most, each enemy for itself; it turns nobody round, holds no boss off', () => {
     hall(['影之牙']); const m = foe(60, 1), o = foe(90, 1); for (let i = 0; i < 12; i++) { m.face = o.face = 1; stab(m); stab(o); run(0.05); } run(0.5); expect(gear('影之牙')).toBe(4); expect([m.face, o.face]).toEqual([1, 1]);
     hall(['影之牙']); const b = foe(60, 1, 'boss', HP, 'hawk'); stab(b); go(b, 'walk'); run(FANG.after + 0.05); expect(gear('影之牙')).toBe(1); expect(b.state).not.toBe('flinch');
+  });
+  it('it never cuts short the stagger of the blow before it (review 300)', () => {
+    const down = (names: string[]): number => { hall(names); const m = foe(60, 1); use('shadowKill'); expect(m.state).toBe('hurt'); let n = 0; while (m.state === 'hurt' && n++ < 200) tick(STEP); return n; }; expect(down(['影之牙'])).toBeGreaterThanOrEqual(down([]) - 1);
+  });
+  it('it counts as of the move the 背刺 was: a boss who has stopped to speak meanwhile is not struck for it (review 300)', () => {
+    hall(['影之牙']); const b = foe(60, 1, 'boss', HP, 'reynard'); stab(b); go(b, 'pause'); Object.assign(b, { struck: false, st: 5, pc: h().cast }); h().cast += 5; game.atime += FANG.after; fangTick(h()); expect(gear('影之牙')).toBe(1); expect(b.struck).toBeFalsy();
   });
   it('his shadows\' 背刺 bring it on too, 影葬 a whole room of it; it fells one, or that one is gone already: no fault; another branch: none', () => {
     hall(['影之牙']); const l = [40, 60, 80].map((d) => foe(d, 1)); use('shadowKill'); run(0.5); expect(gear('影之牙')).toBe(3); expect(l.every((m) => lost(m) > 0)).toBe(true);

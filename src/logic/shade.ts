@@ -95,6 +95,7 @@ function rowStep(e: Hero, d: MoveSpec, K: Hooks, t: number, Q: NonNullable<Hook[
     H.mid = twinHook(e, m, K); if (!m.dead) Q.on.push({ m, x: m.x, y: m.y }); shake(2);
   }
   const spot = strikeSpots((q) => q.x + q.w / 2 >= lo && q.x - q.w / 2 <= hi && Math.abs(q.y - e.y) < K.depth && q.z <= K.top && Math.abs(q.x - e.x) - q.w / 2 <= ENDINGS.choice.near, { heavy: K.heavy, cast: e.cast, key: e.mkey ?? undefined });
+  if (Q.on.length && e.move) { const over = K.t + (K.range * bigOf(e)) / K.speed + K.drag; if (e.move.cancel < over) e.move = { ...e.move, dur: Math.max(e.move.dur, over), cancel: over }; } // it has a hold of somebody: no other key lets go of them (review 300)
   if (H.x !== end && !spot && (!Q.on.length || W.ents.some((q) => inWay(q, Math.min(H.x, end), Math.max(H.x, end))))) return;
   Q.on = Q.on.filter((q) => there(q.m)); if (!Q.on.length) { back(e, d, t); return; }
   const near = (l: typeof Q.on): typeof Q.on => l.sort((a, b) => Math.abs(a.m.x - e.x) - Math.abs(b.m.x - e.x)); near(Q.on); const big = Q.on.find((q) => !hauled(q.m)); for (const q of Q.on) { q.x = q.m.x; q.y = q.m.y; }
@@ -103,7 +104,7 @@ function rowStep(e: Hero, d: MoveSpec, K: Hooks, t: number, Q: NonNullable<Hook[
 }
 /** All of them over to him, one behind another, turned round on the way; he himself to the back of the first that will not be hauled, and they to where he comes down. */
 function rowHaul(e: Hero, K: Hooks, t: number, Q: NonNullable<Hook['row']>): void {
-  if (H.gone !== null) return; if (H.self && !there(H.m!)) H.self = false; // (it fell on his way: he stays where he has got to)
+  if (H.gone !== null) return; if (H.self && !there(H.m!)) { H.self = false; Q.turned = false; } /* and they come round to where he looks */ // (it fell on his way: he stays where he has got to)
   const m = H.m!, u = clamp((t - H.at) / K.drag, 0, 1), k = 1 - (1 - u) * (1 - u), l = Q.on.filter((q) => there(q.m) && hauled(q.m)); if (!H.self && !l.length) { H.gone = t; return; }
   let to = e.x, y = e.y, way = e.face;
   if (H.self) {

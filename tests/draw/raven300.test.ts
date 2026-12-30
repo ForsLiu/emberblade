@@ -35,8 +35,8 @@ describe('at work', () => {
     const ring = two.filter(([c]) => c === '#b0679f').map(([, x]) => x); expect(ring.length).toBeGreaterThan(10); expect(Math.max(...ring)).toBeLessThan(340); expect(M.S.imprintNow()!.x).toBe(300);
   });
   it('a feather with 鸦羽 3 件, a stab with 影之牙: from the 背刺 on, gone soon after; neither without', () => {
-    wear(['鸦羽的披肩大衣', '鸦羽的窄腿裤', '鸦羽的遮面兜帽', '影之牙']); const m = foe(430), h = M.st.W.hero!, all = (): number => drawn(() => M.R.drawRavenGear(0)).length; expect(all()).toBe(0); M.L.fangNotes(m); expect(all()).toBeGreaterThan(5); const plume = all(); M.st.game.atime += 0.13; M.L.fangTick(h); expect(m.hp).toBeLessThan(1e6); expect(all()).toBeGreaterThan(plume); M.st.game.atime += 1; M.L.fangTick(h); expect(all()).toBe(0);
-    wear([]); M.L.fangNotes(foe(430)); expect(all()).toBe(0);
+    wear(['鸦羽的披肩大衣', '鸦羽的窄腿裤', '鸦羽的遮面兜帽', '影之牙']); const m = foe(430), h = M.st.W.hero!, all = (): number => drawn(() => M.R.drawRavenGear(0)).length; expect(all()).toBe(0); M.L.fangNotes(m, 1); expect(all()).toBeGreaterThan(5); const plume = all(); M.st.game.atime += 0.13; M.L.fangTick(h); expect(m.hp).toBeLessThan(1e6); expect(all()).toBeGreaterThan(plume); M.st.game.atime += 1; M.L.fangTick(h); expect(all()).toBe(0);
+    wear([]); M.L.fangNotes(foe(430), 1); expect(all()).toBe(0);
   });
   it('the row on the hook: a hook in each of them, streaks about each as it is spun; over with the haul', () => {
     wear(['鸦羽的披肩大衣', '鸦羽的窄腿裤', '鸦羽的遮面兜帽', '鸦羽的软底靴', '鸦羽的铁钩手套']); const h = M.st.W.hero!, l = [470, 510, 550].map((x) => foe(x)); h.cast++; Object.assign(h, { state: 'move', mkey: 'hookChain', move: { ...M.st.W.D.skills.hookChain }, face: 1 });
