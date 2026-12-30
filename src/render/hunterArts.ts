@@ -23,8 +23,13 @@ export function pot(q: Trap, x: number, y: number, k: number): void {
   if (k >= 1) { for (let i = 0; i < 8; i++) rect(i % 2 ? '#b9c0cc' : '#6e7686', x + d * (6 + i) - (d < 0 ? 1 : 0), y - 1 + (i >> 2), 1, 1); rect(GOLD, x + d * 14 - 1, y, 2, 2); }
   if (q.lit !== undefined) { const f = Math.floor(game.atime * 40) % 2; rect(INK, x - 3, y - 11, 7, 6); rect(FIRE, x - 2, y - 10, 5, 4); rect(STAR, x - 1 + f, y - 9 - f, 3, 3); for (const [u, v] of [[-5, -10], [5, -12], [1, -14]]) rect(f ? STAR : FIRE, x + u, y + v - f, 2, 2); }
 }
+/** On the floor: how far a pot going up reached, run out to it at once and thin (it warns nobody). */
+function rings(cam: number): void {
+  for (const b of boomsNow()) { const u = (game.atime - b.at) / BOOM; if (u < 0 || u >= 1) continue; const out = 1 - (1 - Math.min(1, u * 2.2)) ** 2, a = g.globalAlpha; g.globalAlpha = a * (1 - u); g.strokeStyle = FIRE; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(b.x - cam), b.y, b.r * out, b.ry * out, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a * 0.3 * (1 - u); ell(Math.round(b.x - cam), b.y, b.r * out * 0.8, b.ry * out * 0.8, '#1a1210'); g.globalAlpha = a; }
+}
 /** Under every warning: the light of each fire on the floor, faint and warm and in no ring; the fire itself, lower the less it has left. */
 export function drawFires(cam: number): void {
+  rings(cam);
   for (const f of firesNow()) {
     const x = Math.round(f.x - cam), y = Math.round(f.y); if (x < -100 || x > 580) continue; const left = f.K.time - f.t, on = clamp(f.t / 0.2, 0, 1), k = on * (0.45 + 0.55 * clamp(left / f.K.time, 0, 1)), a = g.globalAlpha, rx = f.K.r * f.big, wave = 1 + 0.03 * Math.sin(game.atime * 9 + f.x);
     for (const [q, l] of [[1, 0.07], [0.72, 0.08], [0.45, 0.1]] as const) { g.globalAlpha = a * l * on * clamp(left / 0.6, 0, 1); ell(x, y, rx * q * wave, rx * q * f.K.yScale * wave, '#ffb347'); } g.globalAlpha = a;
@@ -35,13 +40,15 @@ export function drawFires(cam: number): void {
     flush(g);
   }
 }
-/** Over everybody: a pot going up, a flash and a ring that is gone at once (it warns nobody); the shot let go. */
+/** A round lump of fire or smoke, row by row, dark under it. */
+function lump(x: number, y: number, r: number, col: string, edge: string): void { r = Math.round(r); if (r < 1) return; for (const [o, c] of [[1, edge], [0, col]] as const) for (let v = -r - o; v < r + o; v++) { const w = Math.round(Math.sqrt(Math.max(0, (r + o) ** 2 - (v + 0.5) ** 2))); if (w) rect(c, x - w, y + v, w * 2, 1); } }
+/** Over everybody: a pot going up, lumps of fire thrown out and up, small and gone at once so that whom it strikes is seen, then smoke; the shot let go. */
 export function drawHunterArts(cam: number): void {
   for (const b of boomsNow()) {
-    const u = (game.atime - b.at) / BOOM; if (u < 0 || u >= 1) continue; const x = Math.round(b.x - cam), a = g.globalAlpha, out = 1 - (1 - Math.min(1, u * 2.2)) ** 2;
-    if (u < 0.5) { const v = u / 0.5; g.globalAlpha = a * (1 - v) * 0.85; ell(x, b.y - 10, b.r * (0.35 + 0.35 * out), 24 + 12 * out, FIRE_DK); ell(x, b.y - 10, b.r * (0.25 + 0.3 * out), 18 + 9 * out, FIRE); if (v < 0.45) ell(x, b.y - 9, b.r * 0.3, 16, STAR); }
-    g.globalAlpha = a * (1 - u); g.strokeStyle = FIRE; g.lineWidth = 3 * (1 - u) + 1; g.beginPath(); g.ellipse(x, b.y, b.r * out, b.ry * out, 0, 0, Math.PI * 2); g.stroke();
-    for (let i = 0; i < 7; i++) { const w = hash(i, b.x) * Math.PI * 2, d = b.r * out * (0.5 + 0.5 * hash(i, 5)); g.globalAlpha = a * (1 - u) * 0.6; ell(x + Math.cos(w) * d, b.y - 6 - 26 * u * hash(i, 9) + Math.sin(w) * b.ry * out * 0.7, 4 + 5 * u, 3 + 4 * u, '#4c4550'); } g.globalAlpha = a;
+    const u = (game.atime - b.at) / BOOM; if (u < 0 || u >= 1) continue; const x = Math.round(b.x - cam), y = Math.round(b.y), out = 1 - (1 - Math.min(1, u * 1.9)) ** 2, a = g.globalAlpha;
+    const at = (n: number, far: number, up: number): [number, number] => { const w = ((n + 0.5 * hash(n, b.x)) / 11) * Math.PI * 2, d = b.r * far * (0.55 + 0.45 * hash(n, 5)); return [Math.round(x + Math.cos(w) * d), Math.round(y - 7 + Math.sin(w) * d * 0.45 - up * (0.4 + hash(n, 9)))]; };
+    if (u > 0.2) { g.globalAlpha = a * 0.55 * (1 - u); for (let n = 0; n < 8; n++) { const [p, q] = at(n, 0.75 * out, 14 + 26 * u); lump(p, q, 5 - 3 * u, '#5a5058', '#332d38'); } flush(g); g.globalAlpha = a; }
+    if (u < 0.55) { const v = u / 0.55; for (let n = 0; n < 11; n++) { const [p, q] = at(n, 0.95 * out, 16 * v); lump(p, q, (n % 3 ? 5 : 7) * (1 - v * v), n % 2 ? FIRE : FIRE_DK, '#8a2f14'); } for (let n = 0; n < 6; n++) { const [p, q] = at(n * 2, 0.5 * out, 10 * v); lump(p, q, 6 * (1 - v * 1.4), n % 2 ? LIGHT : GOLD, FIRE); } if (u < 0.14) { for (let n = 0; n < 8; n++) { const w = (n / 8) * Math.PI * 2, L = n % 2 ? 18 : 30; for (let d = 4; d < L; d += 2) rect(d < L * 0.6 ? STAR : LIGHT, Math.round(x + Math.cos(w) * d) - 1, Math.round(y - 9 + Math.sin(w) * d * 0.7) - 1, d < L * 0.5 ? 3 : 2, d < L * 0.5 ? 3 : 2); } } flush(g); }
   }
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'fullDraw' && h.move?.hits) shot(h, cam);
 }
