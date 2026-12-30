@@ -141,7 +141,7 @@ describe('doors not made for the 枪手 yet (SPEC M8 4.\'s table)', () => {
       fresh('swordsman', { lv, cleared: 8, finished: true, branch: 'blood' }); save.flags.rescued.mag = true;
       expect(guideKey(save)).toMatch(/^town\.d8/); shutFor(['lake'], () => { expect(guideKey(save)).toBe('town.done'); expect([lakeShown(), lakeOpen()]).toEqual([true, false]); });
     }
-    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES.map((c) => c.shut)).toEqual([undefined, undefined, undefined, ['well', 'ch2', 'lake'], undefined]); // the 枪手's last, the 镜湖, opened with BACKLOG 225; the 魔法师's 训练场 with 255, 百星井 with 257, chapter two with 261, 镜湖 with 270; the 刺客's 训练场 with 290
+    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES.map((c) => c.shut)).toEqual([undefined, undefined, undefined, ['ch2', 'lake'], undefined]); // the 枪手's last, the 镜湖, opened with BACKLOG 225; the 魔法师's 训练场 with 255, 百星井 with 257, chapter two with 261, 镜湖 with 270; the 刺客's 训练场 with 290, 百星井 with 292
   });
   it('镇门: the letter can be shot down', () => {
     fresh('gunner', { lv: 20, cleared: 5 }); startGate(); inp.held.atk = true; Object.assign(h(), { x: 290, y: 216, face: 1 });

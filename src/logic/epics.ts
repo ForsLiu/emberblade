@@ -8,7 +8,8 @@
 // - 回旋: a blade goes round the hero (an ellipse of radius `r` and depth `depth`, `lap` s a lap) `laps` times; each lap it
 //   strikes each enemy it passes once. Several go round at once.
 // A 枪手's 礼花 and 流萤 (BACKLOG 212) are the same two, drawn as fireworks and as a bullet of light going round; a 魔法师's 星尘 and
-// 行星 (BACKLOG 257) as specks of stardust shaken off the staff and as a little stone with a ring.
+// 行星 (BACKLOG 257) as specks of stardust shaken off the staff and as a little stone with a ring; a 刺客's 星钉 and 燕子
+// (BACKLOG 292) as nails of light driven into the floor and as a small forked knife.
 // Both are 跟出来的伤害 (logic/extraHit.ts): their reach grows with 技能范围. Every number comes from data/epics.json.
 import { W, sfx } from './state';
 import { random, fxRandom } from './rng';
@@ -33,13 +34,13 @@ let cur: { k: string; charge: boolean } | null = null;
 /** How many 收招 brought the worn 史诗's effect since the reset (tests, state().epics). */
 let ends = 0;
 /** 流星雨's landing by class: 礼花 (BACKLOG 212) is drawn by its age, render/epicFx.ts; a 魔法师's 星尘 (BACKLOG 257) likewise, a small light where each speck lands. */
-const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop'), mage: () => sfx('ting') };
+const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop'), mage: () => sfx('ting'), assassin: () => sfx('stick') };
 /** What an 回旋 breaks up into after its last lap: motes of light, a 魔法师's 行星 (BACKLOG 257) sand. */
-const dusts = (): Record<string, string> => ({ swordsman: STAR, gunner: STAR, mage: '#b9a58a' }); // (asked for, not kept: `npm run dev` loads render/draw.ts later)
+const dusts = (): Record<string, string> => ({ swordsman: STAR, gunner: STAR, mage: '#b9a58a', assassin: STAR }); // (asked for, not kept: `npm run dev` loads render/draw.ts later)
 const S: Shower[] = [];
 const B: Blade[] = [];
-/** How long after its last sword a 流星雨 stays drawn (its ground flash). */
-const AFTER = 0.3;
+/** How long after its last sword a 流星雨 stays drawn (its ground flash; a 刺客's 星钉 stand in the floor a while, BACKLOG 292). */
+const AFTER: Record<string, number> = { swordsman: 0.3, gunner: 0.3, mage: 0.3, assassin: 0.6 };
 
 /** A new run, the 修炼场's 一键复位, a branch change, a new room: no cast waiting, no swords, no blades. */
 export function resetEpics(): void { cur = null; ends = 0; S.length = 0; B.length = 0; }
@@ -106,7 +107,7 @@ export function epicTick(dt: number): void {
       if (e?.fx === 'meteorRain') { const R = W.D.epics.meteorRain as Rain; for (const m of foes()) if (inRing(s.x, s.y, q.r, q.r, m.x, m.y)) extraHit(m, { mult: R.mult, lift: R.lift, stun: R.stun }, s.x, e.name); }
       perClass(LANDS)(s.x, s.y);
     }
-    if (q.swords.every((s) => s.done) && q.age >= q.swords[q.swords.length - 1].at + AFTER) S.splice(S.indexOf(q), 1);
+    if (q.swords.every((s) => s.done) && q.age >= q.swords[q.swords.length - 1].at + perClass(AFTER)) S.splice(S.indexOf(q), 1);
   }
   const O = W.D.epics.orbit as Orbit;
   for (const b of B.slice()) {

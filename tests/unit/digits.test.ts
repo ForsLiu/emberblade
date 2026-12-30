@@ -168,6 +168,19 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     console.log(`biggest 魔法师 hit: ${worst}`); expect(worst).toBeGreaterThan(5000); expect(worst).toBeLessThan(CAP);
   });
 
+  it('a 刺客 too (BACKLOG 292; each branch\'s own come with 300–302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
+    const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), knives = D.equipment.flatMap((e, i) => (e.cls === 'assassin' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])), A = D.moves.assassin; expect(knives).toHaveLength(5);
+    const own = Object.values(D.skills).filter((s) => s.cls === 'assassin'), top = Math.max(...mults(own), ...mults(A), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.assassin ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
+    // 拔刀, one number (logic/numMerge.ts): the quiver, what 箭雨 and 甩刀 leave. 引爆: each layer all its time to go
+    const stuck = Math.max(A.belt.n, A.quiver.n) + D.skills.arrowRain.rainOf!.n + D.skills.knifeFan.hits![0].stick!, pull = stuck * A.pull.mult, C = D.branches.venom.core!.venom!, more = D.skills.detonate.snap!.more; expect(stuck).toBeGreaterThanOrEqual(22);
+    let worst = 0, all = 0, snap = 0; for (const knife of knives) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) for (const branch of ['raven', 'venom', 'hunter', null] as const) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
+      const s = heroStats({ lv: LV, cls: 'assassin', branch, gear: g }), up = branch === 'raven' ? D.branches.raven.core!.back!.up : branch === 'hunter' ? 0.3 : (D.status.poison.vuln ?? 0) * faithPower(s.fai), hit = (mult: number, crit: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit, up, def: 0, lv: LV }), crit = s.critDmg + (branch === 'raven' ? s.crit : 0);
+      worst = Math.max(worst, hit(top, crit)); all = Math.max(all, hit(pull, crit)); if (branch === 'venom') snap = Math.max(snap, hit(50 * C.coat.mult * (C.coat.time / C.coat.tick) * faithPower(s.fai) * C.five.full * (1 + C.five.up * 5) * more, 1));
+    }
+    console.log(`biggest 刺客 hit: ${worst}, 拔刀: ${all}, 引爆: ${snap}`); for (const v of [worst, all, snap]) { expect(v).toBeGreaterThan(5000); expect(v).toBeLessThan(CAP); }
+  });
+
   it('the hardest boss hit on a hero with no defense is under 100000 too', () => {
     const D = W.D;
     let worst = 0;

@@ -737,7 +737,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 星钉 | 刃是一根四棱的长钉，从柄到尖一样粗；柄头是一颗小四角星；挥动时尖上掉一粒光 | 银灰、星光金 | `pair of four-sided nail-like daggers with tiny star pommels, a mote of light dripping from the tip` |
 | 旱雷 | 刃身是折线，一折一折往前；柄上缠着焦黑的布；刃边偶尔跳一下 | 石墙灰、焦褐、象牙白的弧 | `pair of zigzag-bladed daggers with scorched cloth grips, a faint arc along the edge` |
 | 燕子 | 刃从中间分叉，像燕尾；柄细，两侧各一片薄薄的翅形护手；挥出去带一道小弧 | 深靛、象牙白的刃、星光金的弧 | `pair of swallow-tailed forked daggers with thin wing-shaped guards` |
-| 袖里刀 | 没有护手，只有一条窄刃贴着小臂；平时看不见刃，打断成功时整条亮一下 | 深夜蓝近黑、酒红的绑带；亮的那一下是星光白 | `narrow guardless blades strapped flat along the forearms, nearly black, flaring white for an instant` |
+| 袖里刀 | 没有护手，只有一条窄刃贴着小臂，两道酒红的绑带；出招时才从袖口伸出来，近黑、不反光；打断成功时整条亮一下（292） | 深夜蓝近黑、酒红的绑带；亮的那一下是星光白 | `narrow guardless blades strapped flat along the forearms, nearly black, flaring white for an instant` |
 | 影之牙 | 正手一把是实的，反手一把是它的影子：深靛、边上一线星光金；挥动时两把会换过来 | 银灰、深靛、星光金 | `one real steel fang dagger and its flat shadow twin edged in white-gold` |
 | 无灯巷 | 刃是磨砂的，不反光；柄做成一条窄巷子的门牌形，上面一盏灭了的小灯；影杀得手时小灯亮一下 | 深夜蓝、暗金的门牌、亮的那一下是灯火橙 | `matte light-swallowing daggers with grips shaped like an alley house plate and one tiny unlit lantern` |
 | 蝎尾 | 刃往后弯成一个钩，一节一节像蝎子的尾巴；尖上一滴，数到第五下变亮；柄缠旧绳 | 暗酒红的节、毒黄绿的尖 | `pair of hooked daggers segmented like scorpion tails, a drop of venom brightening at the tip` |
@@ -1664,8 +1664,8 @@ M10 加（306，`reports/M9-魔法师.md` 第 6、8 节）：
 | 诱饵 2、3 件 | 主角走路时手腕上一粒铃铛轻轻闪；踢出去的陷阱贴着地打转飞，像踢一只罐头 |
 | 追星 | 三支箭分开又合拢，各拖一条细的星光金尾巴 |
 | 罗网 | 夹子一合，一张灰白的网从两边弹起来罩下去，网里的敌人缩成一团 |
-| 星钉 | 五根四棱的光钉一根接一根从半空钉进地里，“笃笃笃”，半秒后散成砂 |
-| 旱雷 | 照剑士「雷鸣」的雷，劈在甩刀落下来的那一片正中 |
+| 星钉 | 五根四棱的光钉一根接一根从半空钉进地里，“笃笃笃”，半秒后散成砂；钉帽是平的，没有护手和柄，免得像剑（292） |
+| 旱雷 | 照剑士「雷鸣」的雷，劈在甩刀落下来的那一片里、离正中最近的敌人身上；没人就劈在正中的地上（292） |
 | 燕子 | 一把分叉的小飞刀绕着主角飞三圈，拐弯时翅膀一侧 |
 | 袖里刀 | 照「破绽」的画法：小臂上那条刃整条亮一下，斩痕换成一个很细的叉 |
 

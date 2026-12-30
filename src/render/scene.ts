@@ -336,7 +336,7 @@ export function render(): void {
   drawMageSets(cam); if (knife()) drawKnifeSets(cam); drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
-  const hole = (p: Part): boolean => p.t === 'gash' && !!(p.hole || p.bell); // 冷枪's and 哑钟's over the light of the blow (BACKLOG 212, 257)
+  const hole = (p: Part): boolean => p.t === 'gash' && !!(p.hole || p.bell || p.cross); // 冷枪's, 哑钟's and 袖里刀's over the light of the blow (BACKLOG 212, 257, 292)
   const soft = (p: Part): boolean => p.t === 'dust' || p.t === 'smoke' || p.t === 'ember'; for (const p of W.parts) if (soft(p) && !hole(p)) drawPart(p, cam); // under the sparks: between them each would lay down all that was gathered (BACKLOG 275)
   for (const p of W.parts) if (soft(p)) continue; else if (p.t === 'pillar') { flush(g); drawPillar(p, cam); } else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam); flush(g);
   for (const p of W.parts) if (hole(p)) drawPart(p, cam);

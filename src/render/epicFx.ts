@@ -12,6 +12,7 @@ import { VW } from '../logic/consts';
 import type { FireTrail } from '../logic/data';
 import { g, px } from './gfx';
 import { drawThunderFx } from './thunderFx';
+import { nailGlow, starNails, swallows } from './epicKnives';
 import { ring, stone } from './epicStaffs';
 
 /** The hero's white-gold (docs/ART.md 剑士分支的技能特效) and its pale core. */
@@ -26,7 +27,7 @@ export function drawEpicFloor(cam: number): void {
   perClass(FLOORS)(cam);
 }
 /** 流星雨 by class (BACKLOG 212): 礼花 go off in the air, the floor only burns (焚城); under 星尘 (BACKLOG 257) it lights up for a moment. */
-const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow, assassin: () => {} };
+const FLOORS: Record<string, (cam: number) => void> = { swordsman: swordRings, gunner: flames, mage: speckGlow, assassin: (cam) => nailGlow(cam) };
 function swordRings(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
@@ -122,7 +123,7 @@ export function drawEpicFx(cam: number): void {
   drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
   perClass(OVER)(cam);
 }
-const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: (cam) => { specks(cam); planets(cam); }, assassin: () => {} /* its 史诗: BACKLOG 292 */ };
+const OVER: Record<string, (cam: number) => void> = { swordsman: swords, gunner: (cam) => { epicsNow().rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); }, mage: (cam) => { specks(cam); planets(cam); }, assassin: (cam) => { starNails(cam); swallows(cam); } };
 function swords(cam: number): void {
   const E = epicsNow();
   for (const s of E.rain) {
