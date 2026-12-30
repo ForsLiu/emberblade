@@ -62,8 +62,8 @@ export const starsNow = (): readonly ChaseStar[] => S.stars;
 export const netsNow = (): readonly Net[] => S.nets;
 
 const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
-/** Held by `time` s at least; one held longer already stays so. */
-function hold(m: Mon, time: number, src: string): void { const f = m.fx?.bind; if (!f || f.time - f.age < time) afflict(m, 'bind', src, time); }
+/** Held `time` s (an elite less); one held longer already stays so. */
+function hold(m: Mon, time: number, src: string): void { const f = m.fx?.bind, left = f ? f.time - f.age : 0; if (afflict(m, 'bind', src, time) && m.fx?.bind) m.fx.bind.time = Math.max(m.fx.bind.time, left); }
 
 // ---- 灰林猎人 5 件
 /** An arrow of a 箭雨 (`cast`) has come down at (`x`, `y`). */
@@ -85,7 +85,7 @@ function smallTick(dt: number): void {
 export type StarMove = MoveSpec & { stars?: { E: StarChaser; H: MeleeHit } };
 /** The moment they are off: fanned out if there is a 猎物 to come together on, else nearly side by side. */
 export function starsStep(e: Hero, d: MoveSpec, t: number): void {
-  const Q = (d as StarMove).stars; if (!Q || t < Q.H.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const { E, H } = Q, fan = ((preyNow() ? E.fan : E.plain) * Math.PI) / 180, on = e.face > 0 ? 0 : Math.PI;
+  const Q = (d as StarMove).stars; if (!Q || t < Q.H.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); const { E, H } = Q, m = preyNow()?.m, rad = Math.PI / 180, round = E.speed / (E.turn * rad), fan = m ? Math.min(E.fan * rad, 0.9 * Math.asin(Math.min(1, Math.hypot(m.x - e.x, m.y - e.y) / (2 * round))) /* no wider than they can come together again by the time they are there */) : E.plain * rad, on = e.face > 0 ? 0 : Math.PI;
   for (let i = 0; i < E.n; i++) S.stars.push({ E, H, x: e.x + e.face * 14, y: e.y, z: e.z + 26, dir: on + e.face * (i - (E.n - 1) / 2) * fan, left: E.range * bigOf(e), t: 0, x0: e.x, src: e.mkey ?? 'other', cast: e.cast, hit: new Set(), was: [] });
   recordEpicFx(epicName('starChaser')!); shake(3); sfx('bowBig'); sfx('star');
 }

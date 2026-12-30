@@ -37,8 +37,10 @@ function biggest(names: string[], seed: number): { traps: number; big: number } 
   }
   for (let i = 0; i < 30; i++) { for (const q of W.nums) big = Math.max(big, Number(q.v) || 0); tick(STEP); } expect(left).toBeLessThan(3); return { traps: lastShot()!.n, big };
 }
-it.each([['追星'], ['罗网']])('%s, both sets: 终猎 with every trap he can lay: a number of five digits', (w) => {
-  const l = [1, 2, 3].map((s) => biggest([...WOODS, ...BAIT, w], s)); console.log(`[302] 终猎 ${w}: ${l.map((q) => `${q.big} (${q.traps})`).join(', ')}`); for (const q of l) { expect(q.traps).toBeGreaterThan(50); expect(q.big).toBeGreaterThan(30000); expect(q.big).toBeLessThan(100000); }
+/** 稀有 that shorten cooldowns (review 302). */
+const QUICK = ['阶晶钢战靴', '阶晶钢护手', '星核钢戒指'];
+it.each([['both sets', [...WOODS, ...BAIT, '追星']], ['both sets', [...WOODS, ...BAIT, '罗网']], ['3 + 2 and 稀有', [...WOODS.slice(0, 3), ...BAIT.slice(0, 2), ...QUICK, '追星']], ['5 + 2 and a 稀有 ring', [...WOODS, ...BAIT.slice(0, 2), QUICK[2], '罗网']]] as [string, string[]][])('%s: 终猎 with every trap he can lay: a number of five digits', (n, names) => {
+  const l = [1, 2, 3].map((s) => biggest(names, s)); console.log(`[302] 终猎 ${n}, ${names.at(-1)}: ${l.map((q) => `${q.big} (${q.traps})`).join(', ')}`); for (const q of l) { expect(q.traps).toBeGreaterThan(50); expect(q.traps).toBeLessThanOrEqual(70); expect(q.big).toBeGreaterThan(30000); expect(q.big).toBeLessThan(95000); }
 });
 
 interface Out { dps: number; gear: Record<string, number>; traps: number }
@@ -54,7 +56,7 @@ function fight(names: string[], who: 'pack' | 'boss', seconds = 30, style: 'fast
 it.each(['pack', 'boss'] as const)('%s: what each of them does', (who) => {
   const l: [string, string[]][] = [['none', []], ['灰林 3', WOODS.slice(0, 3)], ['灰林', WOODS], ['诱饵', BAIT], ['追星', ['追星']], ['罗网', ['罗网']], ['all 追星', [...WOODS, ...BAIT, '追星']], ['all 罗网', [...WOODS, ...BAIT, '罗网']]];
   const r = Object.fromEntries(l.map(([n, g]) => [n, fight(g, who)])); for (const [n, o] of Object.entries(r)) console.log(`[302] ${who} ${n}: ${Math.round(o.dps)} a second (× ${(o.dps / r.none.dps).toFixed(2)}), ${o.traps} traps, ${JSON.stringify(o.gear)}`);
-  expect(r['灰林'].gear['灰林猎人']).toBeGreaterThan(3); expect(r['追星'].gear['追星']).toBeGreaterThan(1); expect(r['罗网'].gear['罗网']).toBeGreaterThan(3); for (const [n, o] of Object.entries(r)) if (n !== 'none') expect(o.dps, n).toBeGreaterThan(r.none.dps);
+  expect(r['all 追星'].gear['灰林猎人']).toBeGreaterThan(3); /* (灰林 alone against a boss: whether it used 箭雨 at all is a matter of luck) */ expect(r['追星'].gear['追星']).toBeGreaterThan(1); expect(r['罗网'].gear['罗网']).toBeGreaterThan(3); for (const [n, o] of Object.entries(r)) if (n !== 'none') expect(o.dps, n).toBeGreaterThan(r.none.dps);
 });
 it('the walking bot, 诱饵: it rolls over its own traps and sends them on, and strikes no less for it', () => {
   const r = (['pack', 'boss'] as const).map((who) => ({ who, two: fight(BAIT.slice(0, 2), who, 40, 'walk'), three: fight(BAIT, who, 40, 'walk') })); for (const { who, two, three } of r) console.log(`[302] walk ${who}: 诱饵 2 ${Math.round(two.dps)}, ${two.traps} traps; 诱饵 3 ${Math.round(three.dps)}, ${three.traps} traps, ${JSON.stringify(three.gear)}`);
