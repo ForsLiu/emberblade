@@ -4,13 +4,15 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { endDojo } from '../../src/logic/dojo';
-import { resetRun, tick } from '../../src/logic/flow';
+import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { fixSave } from '../../src/logic/gear';
 import { go, makeMon } from '../../src/logic/combat';
-import { inp } from '../../src/logic/input';
+import { inp, press, type Action } from '../../src/logic/input';
+import { STORY } from '../../src/logic/story';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { bot, setBot } from '../../src/logic/bot';
+import type { Mon } from '../../src/logic/types';
 
 const OWN = ['acid', 'numbDart', 'rend'] as const;
 beforeEach(() => { endDojo(); W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; });
@@ -34,4 +36,19 @@ describe('毒牙 with all his skills', () => {
     l.forEach((r, i) => { const m: Record<string, number> = {}; for (const { s } of r) for (const [k, v] of Object.entries(s.moves)) m[k] = (m[k] ?? 0) + (v.dmg ?? 0); console.log(`[295] ${i ? 'five' : 'at once'}: ${dps[i].toFixed(1)}/s; 引爆 ${sum(r, (s) => s.branch.detonates)}, ${(sum(r, (s) => s.branch.kinds) / sum(r, (s) => s.branch.snapped)).toFixed(2)} sorts, fulls ${sum(r, (s) => s.branch.fulls)}; ${Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${(v / dps[i] / 4.8).toFixed(0)}%`).join(' ')}`); });
     expect(dps[1] / dps[0]).toBeGreaterThanOrEqual(1.15);
   });
+});
+describe('the bosses of the story go on as ever', () => {
+  const who = (dungeon: number): Mon => {
+    for (const k of OWN) W.D.skills[k].from = { start: true }; // (known already on a first clear)
+    Object.assign(save, newSave('assassin'), { started: true, lv: 40, cleared: dungeon, branch: 'venom' }); save.flags.seen = Object.keys(STORY.lines); save.bar = [...OWN, ...Array(11).fill(null)] as typeof save.bar; fixSave(); fixSeed(295); resetRun(); game.dungeon = dungeon; game.god = true; game.freeSkills = true; skipToRoom(W.D.dungeons[dungeon].rooms.length - 1);
+    const h = W.hero!; for (let i = 0; i < 600 && !(game.boss && game.boss.state !== 'spawn'); i++) tick(STEP); const b = game.boss!; Object.assign(b, { x: 460, y: 230, z: 0, cd: 9 }); if (b.state === 'spawn') go(b, 'idle'); Object.assign(h, { x: 400, y: 230, state: 'idle', move: null, face: 1 }); return b;
+  };
+  const cast = (k: string): void => { const h = W.hero!, c = h.cast; h.cds[k as 'decoy'] = 0; h.mp = h.maxMp; press(k as Action); for (let i = 0; i < 60 && h.cast === c; i++) { if (i % 10 === 9) press(k as Action); tick(STEP); } if (h.mkey !== k) throw new Error(`${k}: ${h.state} ${h.mkey} cast ${c} to ${h.cast}, dead ${h.dead}, hp ${h.hp}, bar ${save.bar.slice(0, 4)}, mp ${h.mp}, choice ${game.choice?.phase}`); };
+  it.each([['reynard'], ['augustine']])('%s stopping to speak: each of the three meanwhile, he is done speaking in his time and fights on', (bid) => {
+    const n = W.D.dungeons.findIndex((d) => d.boss === bid); for (const k of OWN) {
+      const b = who(n); b.hp = b.maxHp * (W.D.bosses[bid].pauses![0].at - 0.01); go(b, 'idle'); for (let i = 0; i < 120 && b.state !== 'pause'; i++) tick(STEP); expect(b.state, k).toBe('pause'); Object.assign(W.hero!, { x: b.x - 60, y: b.y, face: 1, state: 'idle' }); for (let i = 0; i < 40; i++) tick(STEP);
+      const hp = b.hp; cast(k); for (let i = 0; i < 60 * 8 && b.state === 'pause'; i++) tick(STEP); expect(b.state, k).not.toBe('pause'); expect(!!b.dead, k).toBe(false); expect(b.hp, k).toBeLessThan(hp); let moves = 0; for (let i = 0; i < 60 * 12 && !moves; i++) { tick(STEP); if (b.state === 'wind') moves++; } expect(moves, `${k}: fights on`).toBe(1);
+    }
+  });
+  it('你的影子: each of the three in the fight, and the fight goes on', () => { const n = W.D.dungeons.findIndex((d) => d.boss === 'shadow'); for (const k of OWN) { const b = who(n), hp = b.hp; cast(k); for (let i = 0; i < 240; i++) tick(STEP); expect(!!b.dead, k).toBe(false); expect(b.hp, k).toBeLessThan(hp); } });
 });

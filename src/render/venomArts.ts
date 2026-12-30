@@ -11,7 +11,7 @@ import { SORT_COL } from './venomFx';
 
 const INK = '#141a2e', STAR = '#fff6d8';
 /** 灯火橙 gone greenish, dark to light. */
-const ACID = ['#4a3f16', '#a8791e', '#d9a02c', '#f6dc6a'] as const;
+const ACID = ['#3a3d16', '#8a7a1e', '#b98f28', '#e6de62'] as const;
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -45,10 +45,10 @@ export function drawVenomArts(cam: number): void {
   }
   const R = rendNow(h); if (!R) return;
   for (const c of R.cuts) {
-    const u = (game.atime - c.at) / CUT; if (u < 0 || u >= 1) continue; const way = (c.n % 2 ? -1 : 1) * h.face, n = 11 + Math.min(8, c.n) * 2, z = [26, 21, 30, 18][c.n % 4], a = 1 - u * u;
+    const u = (game.atime - c.at) / CUT; if (u < 0 || u >= 1) continue; const way = (c.n % 2 ? -1 : 1) * h.face, n = 11 + Math.min(8, c.n) * 2, z = [0.52, 0.42, 0.6, 0.36][c.n % 4], a = 1 - u * u;
     for (const [m, sorts] of c.on.length ? c.on.map((q) => [q.m, q.sorts] as const) : [[null, []] as const]) {
-      const x = (m ? m.x - h.face * m.w * 0.15 : h.x + h.face * 26) - cam, y = m ? m.y - m.z - Math.min(z + m.h * 0.15, m.h * 0.8) : h.y - z; g.globalAlpha = a;
-      for (let i = -n; i < n; i += 2) { const v = i / n, thick = Math.max(1, Math.round((m ? 5 : 3) * (1 - v * v) * (1 - u * 0.6))), X = Math.round(x + way * (i + 8 * u)), Y = Math.round(y - 5 * (1 - v * v) + v * 4 * (c.n % 2 ? 1 : -1)); rect(INK, X - 1, Y - (thick >> 1) - 1, 3, thick + 2); rect(m ? '#d8323e' : '#8a93a6', X, Y - (thick >> 1), 2, thick); if (thick > 2) rect(STAR, X, Y, 2, 1); } // a flat bow, thick in the middle
+      const x = (m ? m.x - h.face * m.w * 0.15 : h.x + h.face * 26) - cam, y = m ? m.y - m.z - Math.min(m.h * z, 48) : h.y - h.z - 44 * z; g.globalAlpha = a;
+      for (let i = -n; i < n; i += 2) { const v = i / n, thick = Math.max(1, Math.round((m ? 5 : 3) * (1 - v * v) * (1 - u * 0.6))), X = Math.round(x + way * (i + 8 * u)), up = c.n % 2 ? -1 : 1, Y = Math.round(y - (5 * (1 - v * v) + v * 4) * up); rect(INK, X - 1, Y - (thick >> 1) - 1, 3, thick + 2); rect(m ? '#d8323e' : '#8a93a6', X, Y - (thick >> 1), 2, thick); if (thick > 2) rect(STAR, X, Y, 2, 1); } // a flat bow, thick in the middle, by turns up and down
       for (let k = 0; k < sorts.length * 3; k++) { const q = hash(k, c.n + 3), X = Math.round(x + way * (n * (0.3 + q * 0.8) + 34 * u * (0.5 + q))), Y = Math.round(y + (hash(k, 7) - 0.6) * 18 + 24 * u * u - 6 * u); rect(INK, X - 1, Y - 1, 4, 4); rect(SORT_COL[sorts[k % sorts.length]], X, Y, 2, 2); }
       flush(g); g.globalAlpha = 1;
     }
