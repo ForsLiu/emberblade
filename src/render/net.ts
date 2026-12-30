@@ -13,6 +13,7 @@ import { clamp } from '../logic/util';
 import { rootOf } from './stag';
 import { cx } from './screen';
 import { g } from './gfx';
+import { drawLight } from './clearView';
 
 const LEAF = '#3fcf6e', LEAF_LT = '#a8f0b8', STAR = '#fff6d8', INK = '#141a33';
 type P = [number, number];
@@ -79,7 +80,7 @@ function drawFlare(cam: number, A: number): void {
   const fl = k / FLARE, tail = new Path2D(), bead = new Path2D(), leaf = new Path2D(), edge = new Path2D(), many = litNow().length > 6; // a crowd lit at once is not one white heap
   if (fl < 1) for (const [a, b] of L.ways) { const p = on(a, cam), r = on(b, cam), sag = sagOf(p, r, hash(a, b)), [x, y] = at(p, r, sag, fl), mine = a === h; if (mine) { for (let i = 0; i <= 3; i++) { const q = at(p, r, sag, Math.max(0, fl - 0.28 + i * 0.28 / 3)); if (i) tail.lineTo(...q); else tail.moveTo(...q); } bead.rect(Math.round(x) - 2, Math.round(y) - 1, 5, 3); bead.rect(Math.round(x) - 1, Math.round(y) - 2, 3, 5); } else bead.rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
   for (const q of litNow()) { const p = on(q.a, cam), r = on(q.b, cam), l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, d = Math.min(0.5, 20 / l); ear(leaf, edge, p, r, sagOf(p, r, hash(q.a, q.b)), Math.max(0, q.u - d), Math.min(1, q.u + d), (many ? 5 : 8) * (1 - (k / (FLARE + 0.06)) ** 2)); }
-  g.lineCap = 'round'; g.lineJoin = 'round'; ink(tail, LEAF_LT, 3, A * 0.75); fill(leaf, LEAF, A * (many ? 0.6 : 0.85)); ink(edge, LEAF_LT, 1, A * 0.85); fill(edge, STAR, A * (many ? 0.6 : 1)); fill(bead, STAR, A); g.globalAlpha = A;
+  drawLight(k, () => { g.lineCap = 'round'; g.lineJoin = 'round'; ink(tail, LEAF_LT, 3, A * 0.75); fill(leaf, LEAF, A * (many ? 0.6 : 0.85)); ink(edge, LEAF_LT, 1, A * 0.85); fill(edge, STAR, A * (many ? 0.6 : 1)); fill(bead, STAR, A); }); g.globalAlpha = A; // (seen through after a tenth of a second: BACKLOG 306)
 }
 /** The lines that draw in on whoever struck him, as they are now: bent through his chest and back. */
 function pulls(cam: number): { a: P; b0: P; b: Spirit; c: P }[] {
