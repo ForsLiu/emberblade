@@ -64,7 +64,7 @@ describe('the pieces', () => {
     hall([...DOC, ...FIVE, '药罐子']); expect(gearSkillLines('smoke').join()).toContain('毒沼'); expect(gearSkillLines('detonate').join()).toMatch(/五种从头再挂一遍.*毒珠/); const t = skillInfo('detonate')!; expect(t.parts.filter((p) => p.part === '毒沼' || p.part === '毒珠').map((p) => p.mult)).toEqual([BOG.hit.mult, JAR.hit.mult]); expect(JSON.stringify(t.lines)).toContain('130%');
     const secs = (): string => JSON.stringify(passiveInfo('venom', '淬毒')); const long = secs(); hall(DOC.slice(0, 2)); expect(secs()).not.toBe(long); const u = skillInfo('detonate')!; expect(u.parts.map((p) => p.part)).toEqual(['几种']); expect(JSON.stringify(u.lines)).toContain('120%');
   });
-  it('the numbers in the data are SPEC\'s', () => { const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['烟雾弹冷却 ×0.75 ／ 毒层 5 → 6 秒', '半径 80，留 8 秒，踩着每 0.5 秒 1 层', '引爆结清 ×1.2 → ×1.3', '同一个敌人 5 秒一次', '各飞向 150 以内']) expect(spec).toContain(t); expect([BOG.r, BOG.time, BOG.every, BOG.coat, BOG.hit.mult, AGAIN.coat, AGAIN.gap, JAR.reach, JAR.hit.mult]).toEqual([80, 8, 0.5, 1, 2.4, 5, 5, 150, 0.8]); });
+  it('the numbers in the data are SPEC\'s', () => { const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['烟雾弹冷却 ×0.75 ／ 毒层 5 → 6 秒', '半径 80，留 8 秒，踩着每秒 1 层', '引爆结清 ×1.2 → ×1.3', '同一个敌人 5 秒一次', '各飞向 150 以内']) expect(spec).toContain(t); expect([BOG.r, BOG.time, BOG.every, BOG.coat, BOG.hit.mult, AGAIN.coat, AGAIN.gap, JAR.reach, JAR.hit.mult]).toEqual([80, 8, 1, 1, 2.4, 5, 5, 150, 0.8]); });
 });
 
 describe('蛇医', () => {
@@ -73,9 +73,9 @@ describe('蛇医', () => {
     const of = (l: string[]): [number, number] => { hall(l); const m = foe(200); coat(m, 1, 'fang'); const n = coatTicks(CORE), per = m.coat!.on[0].per; expect(m.coat!.on[0].n).toBe(n); expect(n).toBe(Math.floor(faithTime(l.length > 2 ? 6 : 5, heroStats().fai) / 0.5 + 1e-6)); return [n, per / heroStats().patk]; };
     const [a, p] = of(DOC.slice(0, 2)), [b, q] = of(DOC.slice(0, 3)); expect(b).toBeGreaterThanOrEqual(a + 2); expect(q / p).toBeGreaterThan(0.9); expect(q / p).toBeLessThan(1.15);
   });
-  it('5 件: where the smoke goes off a bog, 80 px, 8 s; a layer each half second on whoever stands in it, a boss too; nobody outside, nobody in the air', () => {
+  it('5 件: where the smoke goes off a bog, 80 px, 8 s; a layer each second on whoever stands in it, a boss too; nobody outside, nobody in the air', () => {
     hall(DOC); use('smoke'); expect(bogsNow()).toHaveLength(1); expect(bogsNow()[0]).toMatchObject({ x: 400, y: 236 }); expect(bogsNow()[0].r).toBeCloseTo(80 * (1 + heroStats().range)); expect(gear('蛇医（5 件）')).toBe(1); run(3); /* (the fog is gone) */
-    const m = foe(60), b = foe(-60, 0, 'boss', HP, 'hawk'), out = foe(130), row = foe(0, -40), up = foe(20), aloft = (s: number): void => { for (let i = 0; i < Math.round(s / STEP); i++) { up.z = 50; up.vz = 0; tick(STEP); } }; let n = layersOn(m); expect(n).toBe(0); for (let i = 0; i < 40 && !layersOn(m); i++) aloft(STEP); expect([layersOn(m), layersOn(b)]).toEqual([1, 1]); aloft(0.5); expect([layersOn(m), layersOn(b)]).toEqual([2, 2]); expect([layersOn(out), layersOn(row), layersOn(up)]).toEqual([0, 0, 0]);
+    const m = foe(60), b = foe(-60, 0, 'boss', HP, 'hawk'), out = foe(130), row = foe(0, -40), up = foe(20), aloft = (s: number): void => { for (let i = 0; i < Math.round(s / STEP); i++) { up.z = 50; up.vz = 0; tick(STEP); } }; let n = layersOn(m); expect(n).toBe(0); for (let i = 0; i < 70 && !layersOn(m); i++) aloft(STEP); expect([layersOn(m), layersOn(b)]).toEqual([1, 1]); aloft(1); expect([layersOn(m), layersOn(b)]).toEqual([2, 2]); expect([layersOn(out), layersOn(row), layersOn(up)]).toEqual([0, 0, 0]);
     until(() => bogsNow().length === 0, 6); n = layersOn(m); run(0.6); expect(layersOn(m)).toBeLessThanOrEqual(n); expect(dmg('coat')).toBeGreaterThan(0); hall(DOC.slice(0, 4)); use('smoke'); expect(bogsNow()).toHaveLength(0);
   });
   it('5 件, 引爆: every bog goes, wherever; whoever stands in two of them is struck once; whoever it settles on, in one blow with it', () => {

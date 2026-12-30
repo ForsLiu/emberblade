@@ -36,9 +36,23 @@ function biggest(w: string, seed: number, then: readonly string[], kind: 'boss' 
   }
   expect(left, 'the tide, and all that was to follow it').toEqual([]); return { big, most };
 }
-it.each(['蝎尾', '药罐子'].flatMap((w) => (['boss', 'skeleton'] as const).map((k) => [w, k] as const)))('%s on a %s, however he goes about it: a number of five digits', (w, kind) => {
+it.each(['蝎尾', '药罐子'].flatMap((w) => (['boss', 'skeleton'] as const).map((k) => [w, k] as const)))('%s on a %s, 引爆 after the tide at once, after 撕裂, after 蛇吻 and 撕裂: a number of five digits', (w, kind) => {
   const l = [[], ['rend'], ['fang', 'rend']].flatMap((then) => [1, 2, 3].map((seed) => ({ then, ...biggest(w, seed, then, kind) }))); console.log(`[301] ${w}, ${kind}: ${l.map((q) => `${q.then.join('+') || 'at once'} ${q.big} (${q.most})`).join(', ')}`);
   for (const q of l) { expect(q.most).toBeGreaterThan(50); expect(q.big).toBeGreaterThan(30000); expect(q.big, q.then.join()).toBeLessThan(100000); }
+});
+
+/** The hardest the review of 301 found among some 3300 orders at random, 撕裂 kept till `rendAt`: `nestAt` the state, `tideAt` the tide, 引爆 at any moment about `at`, each a fight of its own. */
+const FOUND = { boss: { nestAt: 0.2, tideAt: 21.2, at: 31.5, seeds: [7, 8] }, skeleton: { nestAt: 8.2, tideAt: 21.8, at: 32, seeds: [2, 8] } } as const;
+function found(kind: 'boss' | 'skeleton', seed: number, at: number): number {
+  const F = FOUND[kind], order = ['fang', 'rend', 'jabs', 'smoke', 'sand', 'atk', 'sweep', 'knifeFan', 'numbDart', 'acid']; run(seed, [...DOC, ...FIVE, '蝎尾'], 50, 12); const m = makeMon(kind, 430, 230, 'reynard'), h = W.hero!; go(m, 'idle'); Object.assign(m, { inv: 0, hp: 1e9, maxHp: 1e9, km: 0, lm: 0, foe: { act: false } }); W.ents.push(m); if (kind === 'boss') game.boss = m; Object.assign(h, { x: 400, y: 230, face: 1 });
+  let big = 0, opened = 0; for (let i = 0; i < 60 * 35; i++) {
+    const t = i / 60; h.mp = h.maxMp; m.x = h.x + 30 * h.face; if (m.state !== 'idle') go(m, 'idle');
+    if (['idle', 'walk', 'run'].includes(h.state)) { const k = (opened === 0 && t >= F.nestAt) || (opened === 1 && t >= F.tideAt) ? 'nest' : t >= at ? 'detonate' : order.find((q) => q === 'atk' || ((h.cds[q] ?? 0) <= 0 && !(q === 'rend' && t < 15.2)))!; const c = h.cast; press(k as Action); tick(STEP); if (k === 'nest' && h.cast !== c && h.mkey === 'nest') opened++; } else tick(STEP);
+    for (const q of W.nums) big = Math.max(big, Number(q.v) || 0);
+  } return big;
+}
+it.each(['boss', 'skeleton'] as const)('on a %s, the hardest order found by trying thousands: five digits', (kind) => {
+  const l = FOUND[kind].seeds.flatMap((seed) => [-1, -0.5, 0, 0.5].map((d) => found(kind, seed, FOUND[kind].at + d))); console.log(`[301] found, ${kind}: ${l.join(', ')}`); expect(Math.max(...l)).toBeGreaterThan(50000); expect(Math.max(...l)).toBeLessThan(100000);
 });
 
 interface Out { dps: number; gear: Record<string, number>; kinds: number }
