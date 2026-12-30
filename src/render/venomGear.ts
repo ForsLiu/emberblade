@@ -37,10 +37,10 @@ function sheet(q: { x: number; y: number; r: number; ry: number }, cam: number, 
   g.globalAlpha = 0.62 * fade; g.fillStyle = MID; g.fill(body); g.globalAlpha = 0.95 * fade; g.fillStyle = RIM; g.fill(lit);
   for (let i = 0; i < 16; i++) { const a = -Math.PI * hash(i, 11), v = 30 + 70 * hash(i, 13), X = Math.round(x + Math.cos(a) * (q.r * 0.5 + v * u)), Y = Math.round(q.y + Math.sin(a) * v * u * 1.3 + 50 * u * u); rect(INK, X - 1, Y - 1, 5, 5); rect(i % 3 ? RIM : PALE, X, Y, 3, 3); } flush(g); g.globalAlpha = 1;
 }
-/** 五味 2 件: round what is dealt a ring of all five colours, `v` of the way through (render/venomFx.ts drawSnap). */
+/** 五味 2 件: round what is dealt a ring of all five colours, `v` of the way through (render/venomFx.ts drawSnap, which fills it). */
 export function fiveRing(x: number, y: number, v: number, r: number): void {
-  const R = r * (0.5 + 1.1 * (1 - (1 - v) ** 3)), n = 25; g.globalAlpha = clamp((1 - v) * 1.6, 0, 1);
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + v * 1.6, X = Math.round(x + Math.cos(a) * R), Y = Math.round(y + Math.sin(a) * R * 0.8); rect(INK, X - 2, Y - 2, 6, 5); rect(SORT_COL[SORTS[Math.floor((i / n) * SORTS.length)]], X - 1, Y - 1, 4, 3); } flush(g);
+  const R = r * (0.5 + 1.1 * (1 - (1 - v) ** 3)), n = 25;
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + v * 1.6, X = Math.round(x + Math.cos(a) * R), Y = Math.round(y + Math.sin(a) * R * 0.8); rect(INK, X - 2, Y - 2, 6, 5); rect(SORT_COL[SORTS[Math.floor((i / n) * SORTS.length)]], X - 1, Y - 1, 4, 3); }
 }
 /** Over everybody. */
 export function drawVenomGear(cam: number): void {

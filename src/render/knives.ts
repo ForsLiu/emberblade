@@ -55,7 +55,7 @@ export function drawSmoke(cam: number, under = false): void {
     if (under && c.fog === undefined) continue; const thin = (c.fog === undefined ? 1 : under ? 0.75 : 0.22) * (c.brass ? 0.5 : 1); /* (three of them over one another: whoever is in them can still be seen, BACKLOG 291) */
     const age = c.time - c.left, k = Math.min(1, age / 0.12) * Math.min(1, c.left / 0.5), r = c.r * (0.7 + 0.3 * Math.min(1, age / 0.18));
     const all = [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const; for (const [j, [n, grey, a, up, far, size]] of all.entries()) { const col = c.fog !== undefined ? FOG[j] : c.brass ? COPPER[j] : grey;
-      g.globalAlpha = a * k * thin; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1); ell(c.x - cam + Math.cos(w) * r * q, c.y - up + Math.sin(w) * r * q * 0.25, r * size, r * size * 0.62, col); }
+      g.globalAlpha = a * k * thin; g.fillStyle = col; const third = [new Path2D(), new Path2D(), new Path2D()]; /* (every third one a path: they hardly meet, and one fill does for them all: the canvas budget, BACKLOG 301) */ for (let i = 0; i < n; i++) { const p = third[i % 3], w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1), X = c.x - cam + Math.cos(w) * r * q, Y = c.y - up + Math.sin(w) * r * q * 0.25; p.moveTo(X + r * size, Y); p.ellipse(X, Y, r * size, r * size * 0.62, 0, 0, Math.PI * 2); } for (const p of third) g.fill(p);
     }
   }
   g.globalAlpha = 1; if (!under) drawFilings(cam); /* 291 */ const h = W.hero; if (under || !h || !hiddenIn()) return;
