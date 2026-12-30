@@ -63,6 +63,10 @@ export const KNIFE_CARDS: Record<string, Card> = {
   // 捕兽夹: on one knee, both palms press it in, prise it open; a handful of grass over it, and up backwards
   beartrap: lit([], card('0.06 握12,-12 竖1.5 空 倾7 沉9 腿6/-6 跪 左竖1.5 左握8,-12 左空', '0.14! 握17,-4 竖1.5 空 倾12 沉10 腿6/-6 跪 左竖1.5 左握12,-4 左空', '0.18 握21,-7 竖1.5 空 倾11 沉9 腿6/-6 跪 左竖1.5 左握9,-7 左空', '0.22 握17,-15 竖1.5 空 倾6 沉8 腿6/-6 跪 左竖1.5 左握-5,-10 左空', '0.27 握15,-13 竖1.5 空 倾-3 沉6 腿11/-5 跪0 左竖2.6 左握-7,-16 左空')),
   // 箭雨: three arrows between the fingers; right back, the bow at the sky, all let go; a hand at his brow
+  // 营火: down on his heels, the palms rubbed together twice; he blows, and it is up; one hand held over it, and he rises
+  campfire: lit([], card('0.08 握10,-14 竖1.5 空 倾6 沉10 腿8/-6 左竖1.5 左握6,-15 左空', '0.16 握7,-15 竖1.5 空 倾6 沉10 腿8/-6 左竖1.5 左握10,-14 左空', '0.24 握10,-14 竖1.5 空 倾4 沉10 腿8/-6 左竖1.5 左握6,-15 左空', '0.3! 握11,-19 竖1.5 空 倾14 沉11 腿8/-6 左竖1.5 左握8,-20 左空', '0.38 握17,-16 竖1.5 空 倾5 沉9 腿8/-6 左竖1.5 左握-3,-12 左空', '0.48 握12,-19 竖1.5 空 倾1 沉4 腿7/-6 左竖1.5 左握-6,-15 左空')),
+  // 蓄力射击 with a bow that is not his own (render/hunterArts.ts draws it): let go, a step back
+  fullDraw: lit([], card('0.02 握14,-24 竖1.5 空 倾-9 沉8 扭-1 腿13/-10 左竖1.5 左握-5,-24 左空', '0.04! 握16,-24 竖1.5 空 倾-10 沉5 扭0.4 腿12/-12 左竖1.5 左握-13,-26 左空', '0.12 握15,-22 竖1.5 空 倾-6 沉4 扭0.5 腿9/-12 左竖1.5 左握-11,-29 左空', '0.2 握12,-20 竖1.5 空 倾-2 沉3 扭0.2 腿7/-8 左竖1.5 左握-8,-20 左空')),
   arrowRain: lit([], card('0.06 握4,-25 竖-1.1 空 倾-3 沉4 扭-0.5 腿7/-7 左竖-1.1 左握8,-32 左空', '0.12 握-3,-26 竖-1.1 空 倾-8 沉4 扭-1 腿10/-7 左竖-1.1 左握8,-36 左空', '0.14! 握-6,-23 竖-1.1 空 倾-9 沉2 扭-0.8 腿10/-7 左竖-1.1 左握8,-37 左空', '0.27 握-6,-22 竖-1.1 空 倾-8 沉2 扭-0.6 腿10/-7 左竖-1.1 左握8,-36 左空', '0.36 握9,-34 竖-1.1 空 倾-3 沉1 扭0.3 腿6/-6 左竖2.6 左握-6,-19 左空')),
   // 甩刀 called back (巡夜者 5 件, BACKLOG 291): both hands flung open at them, then hauled in to the chest, and they are in them
   call: lit([], card('0.04 竖-0.3 伸14 空 倾7 沉4 扭0.6 腿12/-8 左竖0.3 左伸14 左高22 左空', '0.08! 竖-0.2 伸14 空 倾9 沉5 扭0.7 腿13/-9 左竖0.2 左伸14 左高22 左空', '0.14 握-4,-27 竖-1.8 空 倾-8 沉5 扭-0.6 腿14/-7 左竖-1.8 左握-7,-24 左空', '0.27 握-2,-26 竖-1.6 空 倾-7 沉4 扭-0.4 腿13/-7 左竖-1.6 左握-5,-23 左空', '0.32 握10,-20 竖0.5 倾2 沉4 扭0 腿8/-7 左竖2.6 左握-8,-18')),
@@ -98,7 +102,7 @@ export function rend(_d: MoveSpec, Ts: number[]): Run {
 /** The card of what he is doing now where that is not told by the move's name: a 飞刀 or the 匕首, over somebody in a 坠刺, how the hook has met. */
 export function knifeCard(h: Hero, k: string): string {
   const fx = setFxOf(h.move)?.kind; if (fx === 'call' || fx === 'finish') return fx; const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
-  if (k === 'air' && diveOver(h) !== null) return 'over'; if (k === 'imprint' && leaping(h)) return 'imprintJump'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k;
+  if (k === 'air' && diveOver(h) !== null) return 'over'; if (k === 'imprint' && leaping(h)) return 'imprintJump'; const H = k === 'hookChain' ? hookNow(h) : null; return H?.m ? (H.self ? 'hookSelf' : 'hookHaul') : k === 'blastTrap' ? 'beartrap' /* the same hands (BACKLOG 296) */ : k;
 }
 /** The hauling itself on its two cards, s, however long the data makes it. */
 const HAUL = 0.14;

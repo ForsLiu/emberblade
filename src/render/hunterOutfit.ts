@@ -26,6 +26,7 @@ export function longBow(pull = 0, /** 标记箭: the red string tied on, its end
 }
 /** How far the string is drawn now, from how far apart his hands are: only on the way to letting go. */
 export function drawn(h: Hero, near: readonly [number, number], far: readonly [number, number]): number {
+  if (h.state === 'charge') return Math.max(4, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1]))); // 蓄力射击 (BACKLOG 296)
   const d = h.state === 'move' ? h.move : null, t = d?.knives?.[0].t ?? d?.brand?.t ?? (d?.rainOf && h.mkey === 'arrowRain' ? d.rainOf.t : undefined); if (t === undefined || h.mt >= t || (d!.knives && !d!.knives[0].arrow) || (d!.brand && h.mt < t * 0.4)) return 0;
   return Math.max(0, Math.min(22, Math.hypot(near[0] - far[0], near[1] - far[1])));
 }

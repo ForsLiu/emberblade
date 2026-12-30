@@ -68,7 +68,7 @@ describe('撒沙, 致盲', () => {
 describe('捕兽夹', () => {
   it('in front of him, open a moment later; who comes that near its middle is struck and held, no farther off; one trap, one foot', () => {
     const p = laid(); expect(p.x).toBeCloseTo(h().x + TRAP.ahead, 0); const m = foe('skeleton', 0), o = foe('skeleton', 0); Object.assign(o, { x: p.x + 60, y: p.y }); Object.assign(m, { x: p.x + TRAP.reach + 1, y: p.y }); run(0.1); expect([lost(m), trapsNow()[0].bit]).toEqual([0, null]);
-    m.x = p.x + TRAP.reach - 1; run(STEP); expect(lost(m)).toBeGreaterThan(0); expect([has(m, 'bind'), has(o, 'bind'), trapsNow()[0].bit!.m === m]).toEqual([true, false, true]); const t = m.fx!.bind!.time; expect(t).toBeGreaterThanOrEqual(TRAP.hold); o.x = p.x; run(0.5); expect(lost(o)).toBe(0); run(t); expect([has(m, 'bind'), trapsNow().length]).toEqual([false, 0]);
+    m.x = p.x + TRAP.reach - 1; run(STEP); expect(lost(m)).toBeGreaterThan(0); expect([has(m, 'bind'), has(o, 'bind'), trapsNow()[0].bit!.m === m]).toEqual([true, false, true]); const t = m.fx!.bind!.time; expect(t).toBeGreaterThanOrEqual(TRAP.hold!); o.x = p.x; run(0.5); expect(lost(o)).toBe(0); run(t); expect([has(m, 'bind'), trapsNow().length]).toEqual([false, 0]);
   });
   it('before it is open nobody treads on it', () => { const m = foe('skeleton', TRAP.ahead); cast('beartrap'); until(() => trapsNow().length > 0); run(TRAP.set - 0.05); expect(lost(m)).toBe(0); run(0.1); expect(lost(m)).toBeGreaterThan(0); });
   it('in the air, or lying there, no; on their feet again they do; run over in one stride they do too', () => {
@@ -81,14 +81,14 @@ describe('捕兽夹', () => {
     const p = laid(); h().x = p.x - 10; const m = foe('skeleton', 0); Object.assign(m, { x: p.x + 40, y: p.y }); cast('smoke'); until(() => (m.lost?.left ?? 0) > 0); expect(smokeCrit()).toBe(true); const left = m.lost!.left, hp = m.hp; m.x = p.x; run(STEP); expect(m.hp).toBeLessThan(hp); expect(m.lost!.left).toBeGreaterThan(left - 0.1); expect(smokeCrit()).toBe(true);
   });
   it('an elite half as long; a boss not at all, but about to strike it is broken off; as wide as half their bodies', () => {
-    const p = laid(), g = foe('golem', 0); Object.assign(g, p); run(STEP); expect(g.fx!.bind!.time).toBeLessThan(TRAP.hold); expect(g.fx!.bind!.time).toBeGreaterThan(TRAP.hold * 0.4);
+    const p = laid(), g = foe('golem', 0); Object.assign(g, p); run(STEP); expect(g.fx!.bind!.time).toBeLessThan(TRAP.hold!); expect(g.fx!.bind!.time).toBeGreaterThan(TRAP.hold! * 0.4);
     hall(); const q = laid(), b = foe('boss', 0, 'hawk'), wide = Math.max(TRAP.reach, b.w / 2); Object.assign(b, { x: q.x + wide + 1, y: q.y, foe: undefined }); go(b, 'wind'); b.mv = 'sweep'; tick(STEP); expect(lost(b)).toBe(0); b.x = q.x + wide - 1; tick(STEP); expect([lost(b) > 0, b.state, has(b, 'bind')]).toEqual([true, 'interrupted', false]); run(0.6); expect(trapsNow()).toEqual([]);
   });
   it('by a wall, and by a shut door, it lies where it can be trodden on', () => { for (const [x, f] of [[20, -1], [DOOR_STOP, 1]] as const) { hall(); Object.assign(h(), { x, face: f }); const p = laid(); expect(p.x).toBeGreaterThanOrEqual(14); expect(p.x).toBeLessThanOrEqual(DOOR_STOP); const m = foe('skeleton', 0); Object.assign(m, p); run(0.1); expect(lost(m)).toBeGreaterThan(0); } expect(ROOM.w).toBeGreaterThan(DOOR_STOP); });
   it('he treads on his own unharmed, nothing of his sets it off; nobody comes: it goes by itself', () => { const p = laid(), hp = h().hp; h().x = p.x; run(0.2); inp.held.atk = true; run(1); inp.held.atk = false; expect([h().hp, trapsNow().length, trapsNow()[0].bit]).toEqual([hp, 1, null]); run(TRAP.time - trapsNow()[0].t - 0.1); expect(trapsNow()).toHaveLength(1); run(0.2); expect(trapsNow()).toEqual([]); });
   it('thirty at once, each its own; one that falls in one is let go of', () => {
     const p = laid(); for (let i = 0; i < 29; i++) { Object.assign(h(), { x: 100 + (i % 10) * 80, y: 200 + Math.floor(i / 10) * 25, face: 1 }); laid(); } expect(trapsNow()).toHaveLength(30); expect(p.y).toBeGreaterThan(0);
-    const all = [...trapsNow()], ms = all.map((q) => Object.assign(foe('skeleton', 0), { x: q.x, y: q.y })); run(STEP); expect(ms.every((m) => lost(m) > 0 && has(m, 'bind'))).toBe(true); expect(all.every(holds)).toBe(true); ms[0].hp = 0; ms[0].dead = true; run(TRAP.hold + 1.5); expect(trapsNow()).toEqual([]);
+    const all = [...trapsNow()], ms = all.map((q) => Object.assign(foe('skeleton', 0), { x: q.x, y: q.y })); run(STEP); expect(ms.every((m) => lost(m) > 0 && has(m, 'bind'))).toBe(true); expect(all.every(holds)).toBe(true); ms[0].hp = 0; ms[0].dead = true; run(TRAP.hold! + 1.5); expect(trapsNow()).toEqual([]);
   });
 it('left behind with the room, and gone with another class', () => { laid(); setClass('swordsman'); expect(trapsNow()).toEqual([]); hall(); laid(); game.dojo = null; enterRoom(0); expect(trapsNow()).toEqual([]); });
 });

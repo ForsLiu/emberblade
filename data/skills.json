@@ -730,7 +730,7 @@
   "beartrap": {
     "name": "捕兽夹", "abbr": "夹子", "desc": "在身前放一只夹子，留 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 25, "cd": 5, "dur": 0.4, "cancel": 0.26,
-    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "hold": 1.5, "mult": 2.6, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "leap": 58, "hold": 1.5, "mult": 2.6, "knock": 10, "stun": 0.3, "stop": 0.05, "heavy": true}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
   },
   "sand": {
     "name": "撒沙", "desc": "一把沙子扬进眼睛里。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
@@ -742,5 +742,22 @@
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.56, "cancel": 0.4,
     "rainOf": {"t": 0.14, "near": 40, "far": 260, "plain": 140, "wide": 160, "deep": 7, "n": 10, "time": 1.36, "fall": 0.16,
       "hit": {"r": 26, "yScale": 0.5, "top": 60, "mult": 0.8, "knock": 10, "stun": 0.3, "stop": 0.02}}, "bot": {"crowd": 2, "from": 70, "near": 80, "reach": 180}
+  },
+  "blastTrap": {
+    "name": "爆炸陷阱", "abbr": "陷阱", "desc": "在身前埋一只，踩中就炸。", "school": "hunter", "cls": "assassin", "cat": "trap", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.42, "cancel": 0.28,
+    "trap": {"t": 0.14, "ahead": 36, "set": 0.2, "time": 25, "reach": 22, "fuse": 0.12, "chain": 0.08, "blast": {"r": 58, "yScale": 0.4, "top": 90, "mult": 2.6, "knock": 40, "lift": 220, "stun": 0.5, "stop": 0.06, "heavy": true}}, "bot": {"from": 40, "to": 150, "line": 12, "apart": 40}
+  },
+  "campfire": {
+    "name": "营火", "desc": "脚下点一堆火，烧 {秒} 秒。", "school": "hunter", "cls": "assassin", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["dot"],
+    "armor": false, "inv": null, "mp": 50, "cd": 18, "dur": 0.56, "cancel": 0.42,
+    "fire": {"t": 0.3, "ahead": 20, "time": 8, "r": 70, "yScale": 0.35, "heal": 0.01, "burn": 26, "every": 0.5, "traps": 110, "again": 3.5}, "bot": {"hurt": 0.5}
+  },
+  "fullDraw": {
+    "name": "蓄力射击", "abbr": "蓄力", "desc": "按住拉弓，松手一箭穿到头。", "school": "hunter", "cls": "assassin", "cat": "bow", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 60, "cd": 12, "dur": 0.4, "cancel": 0.28,
+    "charge": {"full": 1, "over": 0.6, "mult": [2.2, 6], "heavyAt": 1, "armed": [0, 0.12]},
+    "release": {"armor": false, "inv": null, "beam": {"t": 0.04, "box": [0, 440, 12, 0, 66], "knock": 90, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true, "arrow": true, "drive": true}},
+    "bot": {"from": 20, "to": 420, "line": 9, "crowd": 2, "stuck": 2, "clear": 50}
   }
 }

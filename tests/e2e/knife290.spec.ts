@@ -42,7 +42,7 @@ for (const [tag, pick] of [['d', 'raven'], ['d2', 'venom'], ['d3', 'hunter']] as
     await pickMaster(page, pick, false, `290_${tag}`);
     const s = await seen(page); expect(s).toContain(`m10.pick.${WHO.find((w) => w[1] === pick)![0]}`); expect(s.filter((k) => /^m(3|36|8|9)\./.test(k))).toEqual(['m3.reply']);
     expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick); await expect(page.locator('#bTrain')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); // 王道关 is shut till BACKLOG 296
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.ch2'); // 王道关 next (BACKLOG 296)
     // 鲍尔, on a first clear, struck by a real press
     await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 4, finished: false }); G.goto('play', 4); G.game.god = true; G.room(2); });
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state)).toBe('seated'); await page.evaluate(() => { const G = window.__game, b = G.game.boss; Object.assign(G.hero, { x: b.x - 60, y: b.y, face: 1 }); });

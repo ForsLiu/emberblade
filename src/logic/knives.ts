@@ -19,6 +19,7 @@ import { resetKnifeSets } from './knifeSets';
 import { isPillar } from './setForms';
 import { resetShade } from './shade';
 import { resetTraps } from './traps';
+import { resetHunterArts } from './hunterArts';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
 import { COAT, coat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
@@ -45,7 +46,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetKnifeSets(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetHunterArts(); resetKnifeSets(); }
 /** What he throws from: the belt; a 猎人 the quiver (BACKLOG 289). */
 export const pouch = (): { n: number; back: number } => { const A = W.D.moves.assassin; return huntCore() ? A.quiver : A.belt; };
 const left = (): number => { const A = knife(); return A ? pouch().n - S.out.filter((o) => o.own).length : 0; };
@@ -173,6 +174,7 @@ export function knifeFx(e: Hero, key: string | null, h: MeleeHit): void {
   } else if (key === 'jabs') { // the last of 乱刺: both hands out, all of it bursts
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * 6, y: e.y, z: z + Math.sin(a) * 6, vx: Math.cos(a) * 170, vz: Math.sin(a) * 150, life: 0.18, max: 0.18, size: i % 3 ? 2 : 3, col: i % 2 ? GOLD : STAR, g: 0 }); } sfx('twist');
   } else if (key === 'numbDart') sfx('puff'); else if (key === 'sand') sfx('sand'); // (the fan of it, 蛇吻's light: render/traps.ts)
+  else if (key === 'fullDraw') { sfx('bowBig'); shake(3); } // (the line of it: render/hunterArts.ts)
   else if (key === 'slipBehind') { for (let i = 0; i < 6; i++) line(6 + i * 5, 24, 200, 0, i % 2 ? GOLD : STAR); sfx('stab');
   } else if (key === 'dash') { for (let i = 0; i < 7; i++) line(-14 + i * 6, 20, 260, 0, i % 2 ? GOLD : STAR); dust(e.x, e.y, 4); sfx('stab'); }
   else if (key !== 'air') { for (let i = 0; i < 4; i++) line(18 + i * 4, 25, 220, 0, i < 3 ? STAR : GOLD); sfx('stab'); } // (坠刺's: diveStep)

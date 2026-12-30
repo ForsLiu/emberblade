@@ -47,5 +47,5 @@ export function litEarly(e: Mon): boolean {
   if (e.kind !== 'boss' || !isPrey(e) || e.dead || e.ghost || e.brkCd > 0 || (e.state !== 'idle' && e.state !== 'walk') || (e.foe && !e.foe.act)) return false;
   return e.cd > 0 && e.cd <= huntCore()!.early;
 }
-/** HP a blow took off `t` (logic/combat.ts; `trap`: a trap's own). */
-export function huntCount(t: Mon, took: number, trap: boolean): void { if (save.cls !== 'assassin') return; if (trap) { branchTally.traps++; branchTally.trapDmg += took; } if (isPrey(t)) branchTally.preyDmg += took; }
+/** HP a blow took off `t` (logic/combat.ts; `trap`: a trap's own; how many have gone off is counted there: logic/traps.ts). */
+export function huntCount(t: Mon, took: number, trap: boolean): void { if (save.cls !== 'assassin') return; if (trap) branchTally.trapDmg += took; if (isPrey(t)) branchTally.preyDmg += took; }

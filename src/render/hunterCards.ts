@@ -16,10 +16,14 @@ export const HUNT_CARDS: Record<string, Card> = {
   bowTwist: lit([[0, 1, 'stab'], [2, 3, 'swing']], card('0.09 握-3,-18 竖0.05 倾-4 沉9 扭-0.8 腿4/-7 左竖0 左握-10,-17 左空', '0.16! 刺0 伸14 倾12 沉5 扭0.6 腿15/-11 左竖0 左握6,-20 左空', '0.22 刺0.12 伸12 倾11 沉7 扭0.9 腿15/-11 左竖0 左握4,-18 左空', '0.27 竖-0.9 伸12 倾-3 沉3 扭0.3 腿11/-8 左竖0 左握2,-22 左空', '0.33 竖-1.45 伸12 倾-7 沉2 扭0 腿8/-4 提3/0 左竖0 左握0,-22 左空')),
   // 标记箭: the string tied on with his teeth, a step, straight out; two fingers to his lips, and he waves it over
   brand: lit([], card('0.05 握11,-19 竖-1.57 倾1 沉3 扭-0.4 腿5/-6 左竖0 左握7,-32 左空', '0.11 握15,-29 竖-1.57 倾-4 沉4 扭-0.7 腿11/-8 左竖0 左握0,-29 左空', '0.14! 握18,-29 竖-1.45 倾7 沉3 扭0.6 腿16/-10 左竖0 左握-8,-29 左空', '0.20 握12,-20 竖-1.4 倾0 沉2 扭0 腿10/-7 左竖0 左握8,-31 左空', '0.27 握11,-20 竖-1.45 倾-1 沉2 扭-0.3 腿8/-7 左竖0 左握13,-36 左空')),
+  // 蓄力射击: the bow's foot on the floor and his own against it; let go he is thrown back a step, the wood still humming
+  bowFull: lit([], card('0.02 握15,-20 竖-1.57 倾-10 沉9 扭-1 腿15/-10 左竖0 左握-7,-21 左空', '0.04! 握17,-21 竖-1.42 倾-11 沉6 扭0.4 腿14/-13 左竖0 左握-14,-24 左空', '0.08 握16,-22 竖-1.66 倾-9 沉5 扭0.5 腿11/-14 左竖0 左握-13,-28 左空', '0.12 握16,-22 竖-1.46 倾-7 沉4 扭0.5 腿10/-13 左竖0 左握-11,-30 左空', '0.2 握13,-20 竖-1.57 倾-2 沉3 扭0.2 腿7/-8 左竖0 左握-8,-20 左空')),
   // 箭雨: right back, the bow at the sky, a handful let go; a hand at his brow to see them come down
   bowRain: lit([], card('0.06 握8,-33 竖-2.3 倾-3 沉4 扭-0.5 腿7/-7 左竖0 左握3,-25 左空', '0.12 握8,-38 竖-2.65 倾-8 沉4 扭-1 腿10/-7 左竖0 左握-1,-25 左空', '0.14! 握9,-39 竖-2.6 倾-9 沉2 扭-0.8 腿10/-7 左竖0 左握-6,-21 左空', '0.27 握9,-37 竖-2.5 倾-8 沉2 扭-0.6 腿10/-7 左竖0 左握-7,-20 左空', '0.36 握12,-20 竖-1.6 倾-3 沉1 扭0.3 腿6/-6 左竖0 左握8,-34 左空')),
 };
-const NEAR: Record<string, string> = { atk1: 'bowJab', atk2: 'bowRip', atk3: 'bowTwist', arrowRain: 'bowRain' };
+const NEAR: Record<string, string> = { atk1: 'bowJab', atk2: 'bowRip', atk3: 'bowTwist', arrowRain: 'bowRain', fullDraw: 'bowFull' };
+/** 蓄力射击 held (BACKLOG 296): just begun, drawn full; without the wood in their hands for anybody else. */
+export const BOW_HELD = [pose('握14,-19 竖-1.57 倾-1 沉5 扭-0.4 腿13/-8 左竖0 左握5,-20 左空'), pose('握15,-20 竖-1.57 倾-10 沉9 扭-1 腿15/-10 左竖0 左握-7,-21 左空')] as const;
 /** The card of a 猎人's move `d` of key `k` where he has his own. */
 export const huntCard = (k: string, d: MoveSpec | null): string | null => (d?.knives ? { atk1: 'bow1', atk2: 'bow2', atk3: 'bow3' }[k] ?? null : NEAR[k] ?? (k === 'brand' ? k : null));
 

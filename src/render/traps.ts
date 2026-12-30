@@ -2,12 +2,13 @@
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { flyLift } from '../logic/fx';
-import { arrowAt, armed, holds, SHUT, STANDS, trapsNow, type Trap } from '../logic/traps';
+import { arrowAt, holds, SHUT, STANDS, trapsBack, trapsNow, type Trap } from '../logic/traps';
 import { lookBranch } from '../logic/branch';
 import type { ArrowsProj, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { flush, rect } from './batch';
 import { AIL_COL } from './numLook';
+import { pot } from './hunterArts';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', STAR = '#fff6d8', GOLD = '#ffd36b', MOSS = '#86a35c', MOSS_DK = '#4a6b3a', WOOD_LT = '#c79a64', FLETCH = '#e0423a', FLETCH_DK = '#96222a';
 /** Stable 0–1 noise. */
@@ -35,10 +36,10 @@ const MANY = 12, FAR = 200;
 const HAND = 20;
 /** On the floor, under every warning: each open or opening, going pale in turns in its last two seconds. */
 export function drawTraps(cam: number): void {
-  const all = trapsNow(); if (!all.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
-  const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else jaws(x, y, armed(q) ? 1 : u); };
+  const all = trapsNow(), back = trapsBack(); if (!all.length && !back.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
+  const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else if (q.S.blast) pot(q, x, y, u); else jaws(x, y, q.t >= q.S.set ? 1 : u); };
   for (const q of all) if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
-  flush(g); if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
+  flush(g); if (back.length) { g.globalAlpha = 0.55; for (const { q, left } of back) { const x = Math.round(q.x - cam), y = Math.round(q.y); if (q.S.blast) pot({ ...q, lit: undefined }, x, y, 0); else if (!q.bit || !holds(q)) jaws(x, y, 0.8 * clamp(1 - left / 2, 0, 1)); } flush(g); g.globalAlpha = 1; } /* (by a 营火: about to be there again, BACKLOG 296) */ if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
 }
 /** Over everybody: those that have shut, on the foot till they let go. */
 export function drawBites(cam: number): void {
@@ -104,7 +105,7 @@ function drawSand(h: Hero, cam: number): void {
 /** Over everybody: what is on its way, and what comes out of his hands. */
 export function drawTrapSkills(cam: number): void {
   drawBites(cam); drawArrows(cam); const h = W.hero; if (!h || h.state !== 'move' || !h.move) return;
-  if (h.mkey === 'fang') { drawFang(h, cam); drawDrops(h, cam); } else if (h.mkey === 'beartrap') drawGrass(h, cam); else if (h.mkey === 'sand') drawSand(h, cam); else if (h.move.rainOf) drawBow(h, cam);
+  if (h.mkey === 'fang') { drawFang(h, cam); drawDrops(h, cam); } else if (h.move.trap) drawGrass(h, cam); else if (h.mkey === 'sand') drawSand(h, cam); else if (h.move.rainOf) drawBow(h, cam);
 }
 /** Sand in its eyes: it rocks from side to side, px. */
 export const reels = (e: { anim: number }): number => Math.round(Math.sin(game.atime * 8 + e.anim * 0.01) * 1.6);

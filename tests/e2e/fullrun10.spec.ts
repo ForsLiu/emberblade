@@ -4,7 +4,7 @@ import { collectErrors, departTo, fastFights, keepInvitation, leaveTrain, newMob
 // BACKLOG 293 — the first gate of M10 (SPEC “M10 验收·自动 · 第一段”, e2e 刺客第一章): one 刺客 (影舞者) from 新游戏 to the end of chapter 1
 // and once down 巡井, with no ?dev, everything between the fights by the real buttons and keys, as fullrun9.spec.ts does for the 魔法师:
 // 新建角色 → 起名 → the class card → the opening lines → 「独眼凯的活儿」 (飞刀 thrown, out by the door) → 黑泥洼 → 旧矿坑 → 灰烬林 → the
-// 训练场 for trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 still 后续版本 till BACKLOG 296) → 巡井, a 残光 taken by a
+// 训练场 for trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 open, BACKLOG 296) → 巡井, a 残光 taken by a
 // real blow, home by the lamp. Fights: the auto-fighter with the shipped numbers. Checked: 0 console errors, maxLock ≤ 3 s, the eight lit,
 // the 刺客's skills learned and used, 飞刀 drawn out, blows from behind, 影印 jumped to, never a line of another class's masters or a skill of another class's.
 type E = any;
@@ -79,8 +79,8 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     if (!first) { await clear(4, '黄铜大厅'); await home(); lvPick = (await st(page)).lv; await go('#bTrain'); await pickMaster(page, branch, tap, `${tag}_full10`, 'town', () => leg('训练场')); }
     expect(lvPick).toBeGreaterThanOrEqual(20); expect(lvPick, `after ${back} trips back to 发条矿场, each worth up to a level`).toBeLessThanOrEqual(21 + back); await wearBest(page, tap);
 
-    // the second chapter is not made for him yet (BACKLOG 296), nor the 镜湖 (304)
-    await go('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本');
+    // 王道关 is open to him (BACKLOG 296), the 镜湖 not yet (304)
+    await go('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeEnabled();
     await go('#ovSelect button[data-act="town"]'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await expect(page.locator('#bLake')).toBeHidden();
 
     // 巡井: the real buttons; floor 1's 残光 by a real blow, the rest by the auto-fighter; home by the lamp

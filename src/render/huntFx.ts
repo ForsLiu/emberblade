@@ -64,11 +64,13 @@ export function drawQuiverHud(x: number, y: number): { left: number; n: number; 
 }
 /** A 捕兽夹 lying open, from above: two toothed bows, the plate between. */
 const JAWS = ['..#####..', '.#t.t.t#.', '#.......#', '#..ggg..#', '#.......#', '.#t.t.t#.', '..#####..'];
-/** The antlers (lit while there is a 猎物) and a small 捕兽夹 for each on the floor, six at the most; one about to go blinks. (`x`, `y`): the left upper corner. `end`: where they stop. */
+/** A 爆炸陷阱, from the side (BACKLOG 296). */
+const POT = ['...###...', '..#####..', '.rrrrrrr.', '.ccccccc.', 'ccccccccc', 'ccccccccc', '.ccccccc.'], GLYPH: Record<string, string> = { '#': STEEL, g: GOLD, t: STAR, r: RED, c: '#b5663a' };
+/** The antlers (lit while there is a 猎物) and a small one of its kind for each trap on the floor, six at the most; one about to go blinks. (`x`, `y`): the left upper corner. `end`: where they stop. */
 export function drawPreyHud(x: number, y: number): { prey: boolean; traps: number; shown: number; end: number } | null {
   if (!huntCore()) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect(u * S, v * S, w * S, h * S); }, prey = !!preyNow(), k = 0.75;
   for (const o of [0.6, 0]) HORN.forEach((row, v) => { for (let u = 0; u < 13; u++) if (row[u] === '#') r(x + u * k - o, y + 1 + v * k - o, k + 2 * o, k + 2 * o, o ? INK : prey ? LEAF : '#7a86b0'); });
   const all = trapsNow().filter((q) => !q.bit), n = Math.min(6, all.length); let u = x + 12;
-  for (let i = 0; i < n; i++) { const q = all[i]; if (!(q.S.time - q.t < 4 && Math.floor(game.atime * 5) % 2)) { for (const o of [0.5, 0]) JAWS.forEach((row, v) => { for (let c = 0; c < 9; c++) if (row[c] !== '.') r(u + c * 0.85 - o, y + 1.2 + v * 0.85 - o, 0.85 + 2 * o, 0.85 + 2 * o, o ? INK : row[c] === 'g' ? GOLD : row[c] === 't' ? STAR : STEEL); }); } u += 8.6; }
+  for (let i = 0; i < n; i++) { const q = all[i]; if (!(q.S.time - q.t < 4 && Math.floor(game.atime * 5) % 2)) { for (const o of [0.5, 0]) (q.S.blast ? POT : JAWS).forEach((row, v) => { for (let c = 0; c < 9; c++) if (row[c] !== '.') r(u + c * 0.85 - o, y + 1.2 + v * 0.85 - o, 0.85 + 2 * o, 0.85 + 2 * o, o ? INK : GLYPH[row[c]]); }); } u += 8.6; }
   return { prey, traps: all.length, shown: n, end: u };
 }

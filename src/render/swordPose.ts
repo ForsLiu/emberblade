@@ -22,7 +22,7 @@ import { STAFF_CARDS, STAFF_GUARD, STAFF_STILL, BOOK_STILL, CHRONO_STILL, SUMMON
 import { hookClock, jabs, rend, knifeCard, KNIFE_CARDS, KNIFE_GUARD, KNIFE_STILL, overClock } from './knifeCards';
 import { RAVEN_IDLE } from './ravenOutfit';
 import { VENOM_IDLE } from './venomOutfit';
-import { HUNT_CARDS, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
+import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
@@ -75,7 +75,7 @@ const RUNS: Record<string, (d: MoveSpec, beats: number[]) => Run> = { flurry, wh
 /** The moments of a move that strikes with no `hits` of its own: the wave, the circle, the grab and the throw, 拔刀术's cut … */
 function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (d.bolts) return d.bolts.map((q) => q.t);
-  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
+  if (knives()) { const t = d.knives?.[0].t ?? d.smoke?.t ?? d.hook?.t ?? d.trap?.t ?? d.rainOf?.t ?? d.snap?.t ?? d.brand?.t ?? d.decoy?.t ?? d.kill?.t ?? d.acid?.t ?? d.fire?.t ?? (k === 'imprintJump' ? d.imprint?.jump.t : d.imprint?.t); return t === undefined ? [] : [t]; }
   const s = d as Partial<SkillSpec> & { cut?: { t: number }; beam?: object }; if (k === 'stomp' || k === 'stompDeep') { const t = stompOf(mkey)?.at; return t === undefined ? [] : [t]; }
   if (s.beam) return [skillSpec(mkey)?.release?.lunge?.[0] ?? 0.02]; // 光剑's 拔刀术: the beam is out at once
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
@@ -216,6 +216,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
     return h.st < 0.1 ? to(from ?? lying, a, smooth(h.st / 0.1)) : h.st < 0.2 ? to(a, b, (h.st - 0.1) / 0.1) : to(b, breath(), smooth(clamp((h.st - 0.2) / 0.1, 0, 1)));
   }
   if (s === 'charge') { // 拔刀术: lower as it fills; a 剑气斩 pressed in, the thumb goes to the guard
+    if (knives()) { const q = chargeNow()?.p ?? 0, b = to(BOW_HELD[0], BOW_HELD[1], q), shake = q > 0.5 && Math.floor(h.st * 30) % 2 ? 1 : 0; return into({ ...b, far: [b.far[0], b.far[1] + shake], ...(hunts() ? {} : { bare: true }) }); } // 蓄力射击 (BACKLOG 296)
     const c = chargeNow(), H = w ? HOLDS[w] : HELD, k = to(H[0], H[1], c?.p ?? 0), n = c?.stored ?? 0; if (n > (m.stored ?? 0)) m.storedAt = game.atime; m.stored = n;
     return into(game.atime - (m.storedAt ?? -1) < 0.1 ? { ...k, far: [0, k.far[1] + 2] } : k);
   }
