@@ -50,14 +50,14 @@ describe('淬毒', () => {
     const all = 5 * n * coatPer(C, m) * (1 + C.five.up); expect(Math.abs(lost(m) - all)).toBeLessThanOrEqual(2 * n); expect(runStats().branch.dotDmg).toBe(lost(m)); expect(runStats().moves.coat).toMatchObject({ name: '淬毒', dmg: lost(m) });
   });
   it('no limit to how many', () => { const m = foe(200); for (let i = 0; i < 300; i++) coat(m, 1, 'atk3'); expect(layersOn(m)).toBe(300); });
-  it('a 飞刀 left in seeps one layer a second, one drawn out no more; an arrow of 箭雨 never', () => {
-    const m = foe(200), o = foe(260); stickIn(m, 2); stickIn(o, 2, true); run(1.05); expect([layersOn(m), layersOn(o)]).toEqual([2, 0]); run(1); expect(layersOn(m)).toBe(4);
-    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(1.1); expect(layersOn(m)).toBe(4);
+  it('a 飞刀 left in seeps one layer every second and a half (BACKLOG 293: one a second paid whoever only threw), one drawn out no more; an arrow of 箭雨 never', () => {
+    const m = foe(200), o = foe(260); stickIn(m, 2); stickIn(o, 2, true); run(1.4); expect(layersOn(m)).toBe(0); run(0.15); expect([layersOn(m), layersOn(o)]).toEqual([2, 0]); run(1.5); expect(layersOn(m)).toBe(4);
+    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(1.6); expect(layersOn(m)).toBe(4);
   });
   it('his smoke is a fog: a layer every half second on whoever is in it, a boss too; nobody outside', () => { const m = foe(30), b = foe(-50, 'boss', 'hawk'), off = foe(170); for (const e of [m, b, off]) e.stun = 0; cast('smoke'); until(() => runStats().moves.smoke?.dmg > 0); const hold = (): void => { m.x = h().x + 30; b.x = h().x - 50; off.x = h().x + 170; tick(STEP); }; for (let i = 0; i < 130; i++) hold(); expect(layersOn(m)).toBe(4); expect(layersOn(b)).toBe(4); expect(layersOn(off)).toBe(0); });
   it('none for a 刺客 of no branch, an 影舞者, another branch\'s move, a trap; their 蛇吻 poisons as it did', () => {
     const m = foe(30); hitTarget(h(), m, { mult: 1, coat: 1 }, h().x, 'beartrap', h().cast); hitTarget(h(), m, { mult: 1, coat: 1, trap: true }, h().x, 'atk3', h().cast); expect(layersOn(m)).toBe(0);
-    for (const b of [null, 'raven'] as const) { hall(b); const q = foe(40); cast('fang'); until(() => lost(q) > 0); tick(STEP); expect([layersOn(q), has(q, 'poison')]).toEqual([0, true]); stickIn(q, 3); run(1.2); expect(layersOn(q)).toBe(0); expect(fiveDot(q, 'fang')).toBe(1); expect(venomHud()).toBeNull(); }
+    for (const b of [null, 'raven'] as const) { hall(b); const q = foe(40); cast('fang'); until(() => lost(q) > 0); tick(STEP); expect([layersOn(q), has(q, 'poison')]).toEqual([0, true]); stickIn(q, 3); run(1.7); expect(layersOn(q)).toBe(0); expect(fiveDot(q, 'fang')).toBe(1); expect(venomHud()).toBeNull(); }
   });
   it('it falls: nothing of it is left on; a post stood up again neither', () => { const m = foe(40); m.hp = 5; coat(m, 20, 'atk1'); run(0.6); expect(m.dead).toBe(true); expect(m.coat).toBeUndefined(); const p = plainPost(makeMon('post', 500, 222), 9, 500, 222); coat(p, 4, 'atk1'); expect(layersOn(p)).toBe(4); standUp(p); expect(layersOn(p)).toBe(0); });
 });

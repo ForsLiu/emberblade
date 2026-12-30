@@ -32,6 +32,6 @@ test('d: 刺客, 甩刀, 乱刺, 影步, 锁链钩 by their keys', async ({ brow
   await page.evaluate(() => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); p.post.size = 'boss'; }); await page.waitForTimeout(100); await stand(page, 150); const x0 = (await at(page)).x; await page.keyboard.press(KEYS.hookChain); await shot(page, `h.mkey === 'hookChain' && h.x > ${x0} + 40`, 'hook4'); await idle(page); const b = await at(page); expect(b.x - x0).toBeGreaterThan(100); expect(b.x).toBeLessThan(b.px); expect(b.face).toBe(1);
   // the words
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); await expect(page.locator('#skList')).toContainText('影舞者');
-  for (const [k, t] of [['knifeFan', '每个敌人身上插 2 把，不占腰上的。'], ['jabs', '拔出插着的飞刀，每把再加 60%。'], ['slipBehind', '前面没有敌人，就往前闪一段。'], ['hookChain', '精英和首领拽不动，就把自己拽过去。']] as const) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); }
+  for (const [k, t] of [['knifeFan', '每个敌人身上插 2 把，不占腰上的。'], ['jabs', '拔出插着的飞刀，每把再加 100%。'], ['slipBehind', '前面没有敌人，就往前闪一段。'], ['hookChain', '精英和首领拽不动，就把自己拽过去。']] as const) { await page.hover(`#skList [data-row="${k}"] .tipName`); await expect(page.locator('#skillTip')).toContainText(t); }
   await page.screenshot({ path: `${SHOTS}/284_d_skills.png` }); expect(errors).toEqual([]); await ctx.close();
 });

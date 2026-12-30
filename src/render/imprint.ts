@@ -7,7 +7,7 @@ import { imprintHud, imprintNow, leapt } from '../logic/shade';
 import { bigOf } from '../logic/pace';
 import { SCARF } from './heroBody';
 import { ell, g, px } from './gfx';
-import { FLAT_HERO, RAVEN, RIM, SHADE } from './ravenOutfit';
+import { FLAT_HERO, FLAT_RUNS, RAVEN, RIM, SHADE } from './ravenOutfit';
 import { cx, S } from './screen';
 
 /** An arc on the floor, 2 px thick, from `a0` to `a1` (0: right), in whole pixels. */
@@ -23,7 +23,7 @@ export function drawImprint(cam: number): void {
   if (m) {
     const x = Math.round(m.x - cam), y = Math.round(m.y), age = game.atime - m.born, seen = clamp(age / 0.12, 0, 1) * (m.left < 1.5 && Math.sin(m.left * 18) < -0.2 ? 0.45 : 1), d = h.x - m.x, to = Math.sign(d) || 1, far = Math.round(clamp((Math.abs(d) - 30) / 220, 0, 1) * 14), f = m.face;
     for (let i = 0; i < far; i++) { g.globalAlpha = seen * 0.7 * (1 - i / far); px(x + to * (13 + i) - (to < 0 ? 1 : 0), y - 1, 1, i < far / 2 ? 3 : 2, SHADE); } // drawn out towards him
-    const glow = 0.8 + 0.2 * Math.sin(game.atime * 3.2), n = FLAT_HERO[0].length, mid = FLAT_HERO.length / 2; FLAT_HERO.forEach((r, v) => { for (let u = 0; u < n; u++) { const c = r[u], gold = c === 'R' || c === 'r'; if (c === '.') continue; g.globalAlpha = seen * (gold ? glow : 1); px(x + (f > 0 ? n / 2 - 1 - u : u - n / 2), y - mid + v, 1, 1, gold ? RIM : c === 'a' ? SCARF[0] : BODY); } });
+    const glow = 0.8 + 0.2 * Math.sin(game.atime * 3.2), n = FLAT_HERO[0].length, mid = FLAT_HERO.length / 2; for (const { c, v, u0, u1 } of FLAT_RUNS) { const gold = c === 'R' || c === 'r'; g.globalAlpha = seen * (gold ? glow : 1); px(x + (f > 0 ? n / 2 - 1 - u1 : u0 - n / 2), y - mid + v, u1 - u0 + 1, 1, gold ? RIM : c === 'a' ? SCARF[0] : BODY); }
     g.globalAlpha = 1;
   }
   const V = W.D.view.backArc; for (const e of W.ents) {

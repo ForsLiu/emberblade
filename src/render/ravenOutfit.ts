@@ -61,13 +61,14 @@ export const FLAT_HERO: readonly string[] = [
   '................rrrSSR...........rr.',
   '...................rrr..............',
 ];
+/** Pixels of one kind side by side in a row of it: one stroke each, not one a pixel (BACKLOG 293): `u0` to `u1` in row `v`. */
+export const FLAT_RUNS: readonly { c: string; v: number; u0: number; u1: number }[] = FLAT_HERO.flatMap((r, v) => [...r.matchAll(/([^.])\1*/g)].map((m) => ({ c: m[1], v, u0: m.index, u1: m.index + m[0].length - 1 })));
 const LONG = FLAT_HERO[0].length, MID = Math.floor(FLAT_HERO.length / 2);
 /** Under his feet: his outline, long, falling away behind him, the gold on its upper edge alone; at rest it stirs half a beat before he does. */
 export function ravenShadow(h: Hero, x: number, y: number): void {
   const k = 1 - Math.min(0.6, h.z / 160), stir = h.state === 'idle' ? Math.sin(game.atime * 3 + 1.1) * 1.6 : 0, back = -h.face;
-  FLAT_HERO.forEach((r, v) => { for (let u = 0; u < LONG; u++) {
-    const c = r[LONG - 1 - u]; if (c === '.') continue; const q = u / LONG; g.globalAlpha = c === 'R' ? 0.6 : 0.85; px(x + back * u * k + (back < 0 ? -1 : 0) + stir * q, y + (v - MID) * 0.62, 1, 1, c === 'R' && v < MID ? RIM : SHADE);
-  } });
+  const at = (u: number): number => Math.round(x + back * u * k + (back < 0 ? -1 : 0) + (stir * u) / LONG);
+  for (const { c, v, u0, u1 } of FLAT_RUNS) { const a = at(LONG - 1 - u0), b = at(LONG - 1 - u1); g.globalAlpha = c === 'R' ? 0.6 : 0.85; px(Math.min(a, b), y + (v - MID) * 0.62, Math.abs(a - b) + 1, 1, c === 'R' && v < MID ? RIM : SHADE); }
   g.globalAlpha = 1;
 }
 

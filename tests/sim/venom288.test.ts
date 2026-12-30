@@ -40,13 +40,13 @@ describe('毒牙 played by the bots', () => {
   it('his sequence: his skills on the bar by 整理, each step\'s row; thrown and then only round and round (`seqKite`): the first count of it', () => {
     const seq = DEFAULT_DATA.dojo.seq.venom.split(','), s = dojo(seq); expect(barNow()).toEqual(tidyLayout()); for (const k of ['sweep', 'smoke', 'knifeFan', 'jabs', 'fang', 'sand', 'detonate'] as const) expect(save.bar).toContain(k);
     for (const k of seq.filter((q) => isSkillKey(q))) expect(s.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(s.moves.coat.dmg).toBeGreaterThan(0); expect(s.branch.detonates).toBeGreaterThan(3); endDojo();
-    const kite = dojo(DEFAULT_DATA.dojo.seqKite.venom.split(',')); expect(kite.moves.atk1.dmg + kite.moves.atk2.dmg + kite.moves.atk3.dmg).toBeGreaterThan(0); expect(kite.branch.pulled).toBe(0); expect(kite.branch.thrown).toBeGreaterThan(30); console.log(`[288] seq ${(s.dmgDealt / 60).toFixed(1)}/s, thrown and round and round ${(kite.dmgDealt / 60).toFixed(1)}/s = ${(kite.dmgDealt / s.dmgDealt).toFixed(2)}`); expect(kite.dmgDealt / s.dmgDealt).toBeLessThanOrEqual(0.5); // (the line, 0.45, is BACKLOG 293's: three of his skills are still to come)
+    const kite = dojo(DEFAULT_DATA.dojo.seqKite.venom.split(',')); expect(kite.moves.atk1.dmg + kite.moves.atk2.dmg + kite.moves.atk3.dmg).toBeGreaterThan(0); expect(kite.branch.pulled).toBe(0); expect(kite.branch.thrown).toBeGreaterThan(30); console.log(`[288] seq ${(s.dmgDealt / 60).toFixed(1)}/s, thrown and round and round ${(kite.dmgDealt / 60).toFixed(1)}/s = ${(kite.dmgDealt / s.dmgDealt).toFixed(2)}`); expect(kite.dmgDealt / s.dmgDealt).toBeLessThanOrEqual(0.45);
   });
 });
 it('fifty enemies, fifty layers and six 飞刀 in each, all of them ticking: a step within 4 ms', () => {
   Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); setClass('assassin'); setHeroLv(30); setBranch('venom'); for (const e of posts()) e.remove = true; tick(STEP);
   for (let i = 0; i < 50; i++) { const m = makeMon('skeleton', 100 + (i % 25) * 34, 200 + (i % 5) * 12); go(m, 'idle'); Object.assign(m, { inv: 0, cd: 99, hp: 1e8, maxHp: 1e8 }); W.ents.push(m); }
   const all = W.ents.filter((e) => e.kind === 'skeleton'); all.forEach((m, i) => { stickIn(m, 6); for (let k = 0; k < 50; k++) coat(m, 1, 'atk1'); m.coat!.t = (i % 30) / 60; for (const s of ['bleed', 'burn', 'blind', 'numb'] as const) afflict(m, s, 'fang', 30); });
-  for (let i = 0; i < 60; i++) tick(STEP); expect(layersOn(all[0])).toBeGreaterThan(50); const took: number[] = []; for (let i = 0; i < 240; i++) { const t = performance.now(); tick(STEP); took.push(performance.now() - t); }
+  for (let i = 0; i < 100; i++) tick(STEP); expect(layersOn(all[0])).toBeGreaterThan(50); const took: number[] = []; for (let i = 0; i < 240; i++) { const t = performance.now(); tick(STEP); took.push(performance.now() - t); }
   took.sort((a, b) => a - b); console.log(`[288] fifty of them: a step ${took[120].toFixed(2)} ms, 95th ${took[228].toFixed(2)} ms`); expect(took[228]).toBeLessThanOrEqual(4);
 });

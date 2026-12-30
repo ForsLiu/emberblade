@@ -17,7 +17,7 @@ import type { Mon } from './types';
  * given up; `done`: it is taken. `t`: s in the phase; `pulled`: the count of those drawn out as it began; `late`: s the hero has been behind him; `turns`: how often he
  * has turned; `far`: s since the hero was last near; `fly`: s since the purse left the hook (-1: it hangs there).
  */
-export interface KnifeRun { phase: 'throw' | 'wait' | 'show' | 'purse' | 'sky' | 'done'; t: number; pulled: number; late: number; turns: number; far: number; fly: number; /** where the hero was a step ago */ x: number; y: number }
+export interface KnifeRun { phase: 'throw' | 'wait' | 'show' | 'purse' | 'sky' | 'done'; t: number; pulled: number; late: number; turns: number; far: number; fly: number; /** 草人 knocked apart with none thrown: he has said the first line again (BACKLOG 293) */ again: boolean; /** where the hero was a step ago */ x: number; y: number }
 
 export const knifeData = (): KnifeYard => STORY.knifeYard;
 const run = (): KnifeRun | null => game.yard?.knife ?? null;
@@ -30,7 +30,7 @@ export function setupKnifeYard(make: (kind: 'prop' | 'post', x: number, y: numbe
   Object.assign(k, { w: Y.body[0], h: Y.body[1], face: -1, state: 'idle', inv: 0 });
   k.prop = { kind: 'master', who: 'kai', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 }; W.ents.push(k);
   Y.dummies.forEach(([x, y], i) => W.ents.push(strawPost(make('post', x, y), i + 1, x, y, Y.dummy, Y.hp)));
-  game.yard = { post: null, knife: { phase: 'throw', t: 0, pulled: branchTally.pulled, late: 0, turns: 0, far: 0, fly: -1, x: Y.start[0], y: Y.start[1] } };
+  game.yard = { post: null, knife: { phase: 'throw', t: 0, pulled: branchTally.pulled, late: 0, turns: 0, far: 0, fly: -1, again: false, x: Y.start[0], y: Y.start[1] } };
   save.flags.seen = save.flags.seen.filter((q) => !q.startsWith('knife.')); // started over from the pause menu: from the first word
   banner(TXT.bannerTrain); sayOnce('knife.start', k);
 }
@@ -68,6 +68,7 @@ export function updateKnifeYard(dt: number): void {
   if (r.phase === 'throw') {
     if (branchTally.pulled > r.pulled) to('wait');
     else if (beltNow()?.left === 0 || strawMen().some((e) => stuckIn(e) >= Y.stuck)) sayOnce('knife.pull', m);
+    else if (!r.again && !game.talk.length && strawMen().some((e) => e.dead) && beltNow()?.left === beltNow()?.n) { r.again = true; save.flags.seen = save.flags.seen.filter((q) => q !== 'knife.start'); sayOnce('knife.start', m); }
   } else if (r.phase === 'wait') {
     // what he told the hero to do is done: whatever of it is still up gives way, so that the words come with the back that shows it
     if (r.t >= Y.wait) { game.talk = game.talk.filter((b) => b.key !== 'knife.start' && b.key !== 'knife.pull'); m.face = -(sideOf(m) || m.face); sayOnce('knife.purse', m); to('show'); }

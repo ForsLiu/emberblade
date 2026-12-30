@@ -29,7 +29,7 @@ import { armStrikes, mouthAt, suitAttack, suitNow } from './exosuit';
 import type { Hero, WaveProj } from './types';
 
 /** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹; `two`: the last 连射 that came to its end (its cast, when). */
-const S = { left: 0, dry: false, two: { cast: -1, t: 0 } };
+const S = { left: 0, dry: false, two: { cast: -1, t: 0, n: 'atk3' as 'atk2' | 'atk3' } };
 
 /** The 枪手's moves; null for any other class. */
 const gun = (): GameData['moves']['gunner'] | null => (save.cls === 'gunner' ? W.D.moves.gunner : null);
@@ -85,8 +85,10 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   return S.left > 0 ? ({ ...twinShots(G[key], key), walk: (twinCore()?.moveAtk ?? G.moveAtk) * W.D.hero.walk } as WeaponMove) : null;
 }
 
+/** … and a 刺客's second after a 快刺 or 飞刀 (BACKLOG 293: a press every 0.6 s never came to 拧刀). */
+export const nextKept = (h: Hero): 'atk2' | 'atk3' | null => (thirdKept(h) ? S.two.n : null);
 /** Q198 (BACKLOG 213): two shots, then wait for the boss's weak spot: for `keep` s after 连射, with nothing done since, the next press is the third. */
-export function twoShot(h: Hero): void { if (keepFor() && h.mkey === 'atk2') S.two = { cast: h.cast, t: game.atime }; }
+export function twoShot(h: Hero): void { if (keepFor() && (h.mkey === 'atk2' || (h.mkey === 'atk1' && knife()))) S.two = { cast: h.cast, t: game.atime, n: h.mkey === 'atk1' ? 'atk2' : 'atk3' }; }
 export const thirdKept = (h: Hero): boolean => S.two.cast === h.cast && game.atime - S.two.t < keepFor();
 /** How long the third is kept: the 枪手's, the 魔法师's (BACKLOG 247), the 刺客's (282); none for the 剑士. */
 const keepFor = (): number => gun()?.keep ?? mage()?.keep ?? knife()?.keep ?? 0;

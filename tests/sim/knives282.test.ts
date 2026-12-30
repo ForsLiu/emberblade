@@ -26,7 +26,7 @@ describe('the bots', () => {
     fresh(4); for (const x of [430, 470, 700]) { const m = makeMon('skeleton', x, 230); m.inv = 0; m.hp = m.maxHp = 2e5; go(m, 'idle'); W.ents.push(m); }
     setBot(true, style); let last = 0; for (let i = 0; i < 60 * 40; i++) { if (i - last > 240) { last = i; for (const e of W.ents) e.x = Math.min(1000, W.hero!.x + 150); } /* it is never far from anybody for long */ step(1); }
     const s = runStats(), uses = (k: string): number => s.moves[k]?.uses ?? 0; for (const k of ['atk1', 'atk2', 'atk3', 'sweep']) expect(uses(k), k).toBeGreaterThan(0);
-    expect(s.branch.thrown).toBeGreaterThan(10); expect(s.branch.pulled).toBeGreaterThan(5); expect(s.moves.pull.dmg).toBeGreaterThan(0); expect(s.dmgDealt).toBeGreaterThan(1000);
+    expect(s.branch.thrown).toBeGreaterThanOrEqual(10); /* (it rolls through their blows now: BACKLOG 293) */ expect(s.branch.pulled).toBeGreaterThan(5); expect(s.moves.pull.dmg).toBeGreaterThan(0); expect(s.dmgDealt).toBeGreaterThan(1000);
   });
   it('walking, before a boss: thrown from afar, rolled through his blows, struck from behind, broken off by a heavy one', () => {
     let stared = 0, thrown = 0, pulled = 0, broke = 0, back = 0, hits = 0;

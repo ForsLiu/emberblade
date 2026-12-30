@@ -137,6 +137,10 @@ describe('「独眼凯的活儿」', () => {
   it('started over from the pause menu, he begins from the first word', () => {
     startYard(); cast(); steps(1); expect(said()).toHaveLength(2); startYard(); expect(said()).toEqual(['knife.start']); expect(game.talk.map((b) => b.key)).toEqual(['knife.start']);
   });
+  it('a 草人 knocked apart with nothing ever thrown: he says the first line once more, and no oftener (BACKLOG 293)', () => {
+    const fell = (): void => { const m = strawMen()[0]; m.hp = 0; m.dead = true; m.st = 0; }, first = (): boolean => game.talk.some((b) => b.key === 'knife.start');
+    save.flags.seen = []; startYard(); until(() => !game.talk.length, 20); fell(); steps(3); expect(first()).toBe(true); until(() => !game.talk.length, 20); until(() => !strawMen()[0].dead, 20); fell(); steps(30); expect(first()).toBe(false);
+  });
   it('without a throw, straight out of the door: 落星镇, at once; the auto-fighter stays off', () => {
     let out = 0; hooks.yardDone = () => { out++; }; setBot(true); startYard(); expect(bot.on).toBe(false); inp.pad = { x: 1, y: 0, run: true };
     until(() => out === 1, 12); expect(game.yard).toBeNull(); steps(30); expect(out).toBe(1); expect(said()).toEqual(['knife.start']); expect(runStats().maxLock).toBe(0);
@@ -148,7 +152,7 @@ describe('「独眼凯的活儿」', () => {
 });
 
 it('doors not made for the 刺客 yet (SPEC M10 6.\'s table)', () => {
-  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect(CLASSES[3]).toMatchObject({ open: 'dev', branches: ['raven', 'venom', 'hunter'], shut: ['ch2', 'lake'] }); // the 训练场: BACKLOG 290; 百星井: 292
+  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect(CLASSES[3]).toMatchObject({ open: true, branches: ['raven', 'venom', 'hunter'], shut: ['ch2', 'lake'] }); // the 训练场: BACKLOG 290; 百星井: 292
   fresh('assassin', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([true, true, false, later, 'town.pick']);
   expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, TXT.select.needBranch]); save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
 });
