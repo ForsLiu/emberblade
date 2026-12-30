@@ -675,6 +675,25 @@
     "armor": false, "inv": null, "mp": 10, "cd": 2, "dur": 0.24, "cancel": 0.14,
     "imprint": {"t": 0.08, "time": 10, "jump": {"t": 0.08, "dur": 0.26, "cancel": 0.16, "inv": [0, 0.14], "blast": {"r": 44, "yScale": 0.35, "top": 60, "mult": 1.3, "knock": 20, "stun": 0.35, "stop": 0.05}}}
   },
+  "linkChain": {
+    "name": "缚链", "desc": "把前面的敌人全拴在一起，{秒} 秒。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.2], "inv": null, "mp": 50, "cd": 10, "dur": 0.52, "cancel": 0.38,
+    "hits": [{"t": 0.16, "box": [0, 150, 44, 0, 60], "mult": 1.6, "knock": 1, "stun": 0.5, "stop": 0.07, "tie": true}],
+    "chain": {"time": 6, "share": 0.35, "beat": 0.12, "stare": 2, "pull": {"px": 40, "time": 0.16}},
+    "bot": {"to": 140, "line": 36, "crowd": 2}
+  },
+  "decoy": {
+    "name": "影分身", "abbr": "分身", "desc": "影子站起来，替你待在那里，{秒} 秒。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 55, "cd": 16, "dur": 0.46, "cancel": 0.34,
+    "decoy": {"t": 0.16, "time": 6, "near": 320, "hold": {"mob": 6, "elite": 2.5, "boss": 1}, "k": 0.4, "reach": 64, "depth": 22},
+    "bot": {"to": 60, "line": 18, "crowd": 2}
+  },
+  "shadowKill": {
+    "name": "影杀", "desc": "身边每个背对你的敌人，挨一刀重的。", "school": "raven", "cls": "assassin", "cat": "shade", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.3], "inv": null, "mp": 60, "cd": 13, "dur": 0.72, "cancel": 0.5,
+    "kill": {"t": 0.24, "r": 200, "yScale": 0.35, "mult": 5, "one": 2.5, "knock": 30, "stun": 0.6, "stop": 0.1},
+    "bot": {"crowd": 2}
+  },
   "detonate": {
     "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,

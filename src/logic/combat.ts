@@ -56,6 +56,7 @@ import { crystalGuard, crystalHit, graze } from './crystal';
 import { pullFrom, stickIn } from './knives';
 import { found, fromSmoke } from './smoke';
 import { backstab } from './back';
+import { chainNote, tie } from './chain'; import { decoyStruck } from './decoy';
 import { coat } from './venom';
 import { arrowUp, huntCount, litEarly } from './hunt';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
@@ -116,7 +117,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** an arrow (BACKLOG 289) */ arrow?: true; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** a shadow of his strikes it (BACKLOG 294): nobody turns round for it */ shade?: true; /** ties them together (缚链) */ tie?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** an arrow (BACKLOG 289) */ arrow?: true; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -134,7 +135,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const mark = fromHero && !extra && t.kind !== 'hero' && !halted(t) ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark, ...('lift' in mark && save.cls === 'assassin' ? { lift: Math.max(mark.lift, h.lift ?? 0) } : {}) /* 扫腿 no lower for it (BACKLOG 293); the others' own rule stays */, light: undefined };
   if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
-  if (a === hero && !extra && !h.trap && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); } // 刺客 (BACKLOG 282)
+  if (a === hero && !extra && !h.trap && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); if (h.tie) tie(t); } // 刺客 (BACKLOG 282)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const back = fromHero && !extra && !h.trap && h.fix === undefined && t.kind !== 'hero' ? h.fromBack ?? backstab(t, key, a === hero && hero && srcX === hero.x ? hero : { x: srcX }) : 0; if (a === hero && !extra && !h.trap && h.pull && t.kind !== 'hero') pullFrom(t, back); // 背刺 (BACKLOG 287)
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back, h.arrow && !extra && t.kind !== 'hero' ? arrowUp(t, key) : 0) : monTerms(a, h.mult || 1, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
@@ -145,6 +146,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const book = fromHero && !extra && h.fix === undefined && !h.unbooked ? enter(t, dmg, 'direct', key, terms, unleashRow(key, cast ?? hero?.cast)) : false; // 时停 (BACKLOG 254): into the book, not off its HP (a 跟出来的伤害 is not booked: docs/CLASS.md, BACKLOG 257)
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
+  if (fromHero && !extra && !post && h.fix === undefined && t.kind !== 'hero') chainNote(t, dmg, cast ?? hero?.cast ?? 0); // 缚链 (BACKLOG 294)
   if (back) recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
@@ -209,7 +211,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || (mark && 'lift' in mark) || t.z > 0 || t.state === 'air') {
     const juggle = (t.juggle || 0) + 1, vz = Math.max(t.vz * 0.3, (h.lift || 110) * Math.pow(0.8, juggle - 1) * (lm || 1), 60);
-    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ turnTo(t, -dir, extra || h.trap ? 'other' : 'hit'); return true; }
+    if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ turnTo(t, -dir, extra || h.trap || h.shade ? 'other' : 'hit'); return true; }
     t.juggle = juggle;
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
     t.vz = vz;
@@ -218,7 +220,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
     const left = soft && t.state === 'hurt' ? t.stun : 0, vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; // (`stun` counts down)
     t.state = 'hurt'; t.st = 0; t.stun = Math.max(left, h.stun || 0.3); if (!(left > 0 && Math.abs(t.vx) > Math.abs(vx) && vx !== 0)) t.vx = vx; t.vy = 0;
   }
-  turnTo(t, -dir, extra || h.trap ? 'other' : 'hit');
+  turnTo(t, -dir, extra || h.trap || h.shade ? 'other' : 'hit');
   return true;
 }
 
@@ -262,6 +264,6 @@ export function meleeHits(e: Actor, h: MeleeSpec, multi: boolean, once?: Set<Act
   const R = e === hero && isShot(h, hero.mkey) ? takeRound(hero.mkey) : null, struck: Mon[] = []; // 双枪客's bullets (BACKLOG 209)
   if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && (R ? strikeWith(R.ammo, m, R.k === 1 ? inFace(e, hh, m) : timesK(inFace(e, hh, m), R.k), e.x, undefined, undefined) : hitTarget(e, m, inFace(e, hh, m), e.x))) { any = true; once?.add(m); if (R && strikable(m)) struck.push(m); } }
     if (R) { volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); if (sixthNow()) sixthOut(hero!); boonPair(hero!); } }
-  else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
+  else { decoyStruck(e, h.box); if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x); }
   return any;
 }

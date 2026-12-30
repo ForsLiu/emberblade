@@ -29,6 +29,7 @@ import { awakeNow, awakeOpen } from '../../src/logic/awake';
 import { awakenLines } from '../../src/logic/awakeInfo';
 import { boons } from '../../src/logic/boons';
 import { boonMv } from '../../src/logic/boonMoves';
+import { decoyStep } from '../../src/logic/decoy';
 import { gearCells } from '../../src/logic/gearHud';
 import { epicEffect, setEffect } from '../../src/logic/gearInfo';
 import { heroUp } from '../../src/logic/damage';
@@ -57,6 +58,7 @@ const ON: Record<StatusId, () => void> = {
   weapon: () => fresh('saint'),
   knives: () => { fresh('saint'); setClass('assassin'); }, smoke: () => { fresh('saint'); setClass('assassin'); smokeOut(W.hero!, DEFAULT_DATA.skills.smoke, 1); smokeTick(W.hero!, STEP); }, // BACKLOG 282
   imprint: () => { fresh('saint'); setClass('assassin'); save.branch = 'raven'; }, // BACKLOG 287
+  decoy: () => { fresh('saint'); setClass('assassin'); save.branch = 'raven'; const h = W.hero!; decoyStep(h, W.D.skills.decoy, 1); }, // BACKLOG 294
   venom: () => { fresh('saint'); setClass('assassin'); save.branch = 'venom'; }, // BACKLOG 288
   prey: () => { fresh('saint'); setClass('assassin'); save.branch = 'hunter'; Object.assign(W.hero!, { mkey: 'beartrap', hitDone: new Set() }); trapStep(W.hero!, DEFAULT_DATA.skills.beartrap, 1); }, // BACKLOG 289
   mag: () => fresh('cannon'), crystal: () => { fresh('saint'); setClass('mage'); }, dye: () => { fresh('saint'); setClass('mage'); save.branch = 'element'; }, spirits: () => { fresh('saint'); setClass('mage'); save.branch = 'summon'; W.hero!.mkey = 'salamander'; for (let i = 0; i < 2; i++) { W.hero!.cast++; spiritMove(W.hero!, DEFAULT_DATA.skills.salamander, 1); } },

@@ -8,6 +8,7 @@ import { inp } from './input';
 import { branchTally } from './stats';
 import { branchData, takesPassives } from './branch';
 import { leaping } from './shade';
+import { stareK } from './chain'; import { lured } from './decoy';
 import type { KnifeMove } from './knifeSets';
 import type { GameData } from './data';
 import type { Why } from './face';
@@ -48,7 +49,7 @@ export function backStep(h: Hero): void {
   }
 }
 /** He has gone past `e`: it stares, unless it has done so a moment ago. */
-function wentPast(T: Turn, h: Hero, e: Mon): void { began.past.add(e); if (e.stare) return; e.stare = { left: T[tierOf(e)], gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh'); }
+function wentPast(T: Turn, h: Hero, e: Mon): void { began.past.add(e); if (e.stare) return; e.stare = { left: T[tierOf(e)] * stareK(e) /* 缚链 (BACKLOG 294) */, gap: T.gap, cast: h.cast }; branchTally.stared++; sfx('huh'); }
 /** 影步 has just set him down at `e`'s back (BACKLOG 284), which a wall may leave no room for: it is its back all the same. */
 export function atItsBack(h: Hero, e: Mon): void {
   const T = turn(); if (!T) return; const s = -e.face, was = (began.h === h && began.cast === h.cast ? began.at.get(e) : undefined) ?? sides.get(e);
@@ -98,7 +99,8 @@ export function staysAs(e: Mon, dir: number, why: Why): boolean {
   if (why === 'move') { if (blinded(e) && tierOf(e) !== 'boss') return true; /* it strikes the way it faced */ if (!s && dir === (h.x >= e.x ? 1 : -1)) sides.set(e, dir); return false; } // whoever starts something turns, to the hero or as the move has it
   if (why === 'hit' && e.kind === 'post' && tierOf(e) === 'boss') return true; // a boss-size 木桩 is not turned by a blow, as no boss is (BACKLOG 287)
   if (why === 'other' || stares(e) || blinded(e) || (why === 'look' && loses(e)) || (!s && going(h))) return true; // (right on top of it, half-way round: it has not seen him come out yet)
-  if (!s) sides.set(e, dir); // it has turned to him: he is no longer behind it
+  if (lured(e) && tierOf(e) !== 'boss') return why !== 'look'; // its eyes are on the 影分身 (BACKLOG 294), whoever strikes it from behind; which side of it he is on stays as it was
+  if (!s && !lured(e)) sides.set(e, dir); // it has turned to him: he is no longer behind it
   return false;
 }
 

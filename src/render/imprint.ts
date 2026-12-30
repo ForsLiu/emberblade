@@ -11,7 +11,7 @@ import { FLAT_HERO, FLAT_RUNS, RAVEN, RIM, SHADE } from './ravenOutfit';
 import { cx, S } from './screen';
 
 /** An arc on the floor, 2 px thick, from `a0` to `a1` (0: right), in whole pixels. */
-function arc(x: number, y: number, rx: number, ry: number, a0: number, a1: number, c: string, h = 2): void {
+export function arc(x: number, y: number, rx: number, ry: number, a0: number, a1: number, c: string, h = 2): void {
   const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * rx / 1.5)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); px(x + Math.cos(a) * rx - 1, y + Math.sin(a) * ry - 1, 2, h, c); }
 }
 /** How long the last of the jump is seen, s. */
