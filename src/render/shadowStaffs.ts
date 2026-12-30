@@ -54,7 +54,7 @@ function ridge(x: number, y: number, w: number, h: number, s: number): void {
 }
 
 /** Its free hand held out ahead, at its feet facing right, open or shut; `low`: the arm from the side, under the hollow in its chest, which has to be seen to light up (BACKLOG 272). */
-export function palm(x1: number, y1: number, open: boolean, low = false): void {
+function palm(x1: number, y1: number, open: boolean, low = false): void {
   const x0 = low ? 21 : 10, y0 = low ? -46 : -66, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 8, line = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
   line(13, CYAN); line(10, BODY); const a = Math.atan2(y1 - my, x1 - mx);
   for (const [w, c] of [[6, CYAN], [3.5, BODY]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = -2; i <= 2; i++) { const q = a + i * (open ? 0.42 : 0.18), r = open ? 17 : 11; g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(q) * r, y1 + Math.sin(q) * r); } g.stroke(); }

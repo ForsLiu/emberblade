@@ -10,15 +10,15 @@ import { game, save } from '../logic/state';
 import type { CartProj, ChainProj, Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { ell, g, px, setShades, shadesNow, tinted } from './gfx';
+import { limb } from './figure';
 import type { Pose } from './heroSprite';
 import { BODY, DEEP, left, LIT } from './shadowGuns';
 import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
-import { palm } from './shadowStaffs';
 
-/** What is in its hand (HeroLook `rifle`; under 10 the guns and staffs): 10 a 匕首, 11 the 匕首 with the chain wound on the wrist, 12 the chain swung out straight (大横斩),
+/** What is in its hand (HeroLook `rifle`; under 9 the guns and staffs): 9 a 匕首, the other hand at work, 10 one in each, 11 the 匕首 with the chain wound on the wrist, 12 the chain swung out straight (大横斩),
  * 13 a 猎人's bow struck with its end, 14 the same at arm's length (大横斩), 15 and up the bow held to shoot, its string drawn `kind - 15` px. */
 export function knifeFor(mv: string, e: Mon): number {
-  if (save.branch !== 'hunter') return mv === 'mow' ? 12 : mv === 'hookChain' || mv === 'linkChain' ? 11 : 10;
+  if (save.branch !== 'hunter') return mv === 'mow' ? 12 : mv === 'hookChain' || mv === 'linkChain' ? 11 : HANDS.has(mv) ? 9 : 10;
   if (mv === 'mow') return 14; if (mv === 'jabs' || mv === 'rend' || mv === 'fang' || mv === 'knifeFan' || e.state === 'dead') return 13;
   const A = moveOf(e, mv), w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1;
   return 15 + (SHOTS.has(mv) && e.state === 'wind' ? Math.round((mv === 'fullDraw' ? 13 : 8) * clamp(e.st / (w * 0.75), 0, 1)) : 0);
@@ -32,6 +32,8 @@ const LIMB = 18;
 function inkBlade(x: number, l: number): void {
   const was = shadesNow(), iron = '#d9d4e4'; for (let i = 0; i < l; i++) { const h = i > l - 3 ? 1 : i > l - 6 ? 2 : 3; px(x + i, -1, 1, h, iron); if (!tinted()) setShades(null); px(x + i, h - 1, 1, 1, i === l - 1 ? CYAN_L : CYAN); setShades(was); }
 }
+/** The other hand's 匕首, held low behind it, its point back and down (heroSprite.ts turns it). */
+export function inkOff(): void { px(-3, -1, 4, 2, '#6a5f74'); px(1, -3, 1, 6, '#2a2834'); inkBlade(2, 10); }
 export function inkKnife(kind: number): void {
   const iron = '#d9d4e4', wood = '#6a5f74', dark = '#2a2834', was = shadesNow(), edge = (x: number, y: number, w: number, h: number, c = CYAN): void => { if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
   if (kind <= 12) {
@@ -62,15 +64,24 @@ export function knifeCopyPose(e: Mon, p: Pose, struck: boolean): void {
   else if (k === 'jabs') { const u = Math.abs(Math.sin(e.st * 26)); p.arm = 0.04 + 0.12 * Math.sin(e.st * 17); p.lean = 2 + 6 * u; }
   else if (k === 'fang') p.arm = 0.05;
 }
+/** Its other arm, in its own picture's big pixels and its body's colours: out of the shoulder (`y0`), down to the elbow, up to the hand at (x1, y1); the fingers spread or shut (playtest 304: a smooth pale tube was a hose, a third arm). */
+function arm(y0: number, x1: number, y1: number, open: boolean): void {
+  const B = 3, ax = 6, ay = y0 / B, hx = Math.round(x1 / B), hy = Math.round(y1 / B), ex = Math.round((ax + hx) / 2), ey = Math.round(Math.max(ay, hy) + 2), F = ['#46528a', '#35406e', '#232b4a'] as const, D = [INK, INK, INK] as const;
+  g.save(); g.scale(B, B); limb(ax, ay, ex, ey, 6, 6, D); limb(ex, ey, hx - 1, hy, 6, 5, D); px(hx - 3, hy - 3, 6, 6, INK);
+  limb(ax, ay, ex, ey, 4, 4, F); limb(ex, ey, hx - 1, hy, 4, 3, F); px(hx - 2, hy - 2, 4, 4, F[1]); px(hx - 2, hy - 2, 4, 1, F[0]);
+  if (open) for (const [x, y, w, h] of [[2, -5, 1, 3], [3, -3, 3, 1], [3, -1, 4, 1], [3, 1, 3, 1], [-1, 2, 1, 2]]) { px(hx + x - 0.5, hy + y - 0.5, w + 1, h + 1, INK); px(hx + x, hy + y, w, h, F[0]); }
+  else { for (let i = 0; i < 3; i++) px(hx + 2, hy - 2 + i * 2, 2, 1, F[0]); px(hx - 1, hy + 2, 3, 1, F[2]); }
+  px(hx - 2, hy + 2, 3, 1, CYAN); g.restore();
+}
 /** The hand's part of a move, over the body: raised through the wind-up, then thrown open. */
 export function knifeHand(e: Mon, A: BossAttack): void {
   if (!HANDS.has(e.mv) || (e.state !== 'wind' && e.state !== 'act' && !(e.state === 'recover' && e.st < 0.25)) || (e.state === 'act' && e.st > 0.5)) return;
   const wind = e.state === 'wind', u = wind ? clamp(e.st / ((e.phase === 2 ? A.rageWind ?? A.wind : A.wind) * 0.6), 0, 1) : 1, k = e.mv;
-  if (k === 'sand') { palm(wind ? 40 - 4 * u : 50, wind ? -40 + 8 * u : -58, !wind, wind); if (wind) for (let i = 0; i < 5; i++) { const v = (e.st * 2 + i / 5) % 1; px(34 + i * 3, -26 + v * 22, 2, 2, i % 2 ? CYAN : LIT); } } // it runs through its fingers
-  else if (k === 'acid') { palm(38, wind ? -56 - 34 * u : -52, !wind, wind); if (wind) for (let i = -1; i <= 1; i++) bottle(38 + i * 11, -74 - 34 * u - (i ? 0 : 5), i * 0.35, 0.8); }
-  else if (k === 'numbDart') { palm(wind ? 44 - 8 * u : 54, wind ? -44 + 6 * u : -40, false, wind); if (wind) needle(wind ? 58 - 8 * u : 60, -39, 26); }
-  else if (k === 'beartrap') { palm(wind ? 38 : 50, wind ? -50 - 14 * u : -30, !wind, wind); if (wind) { g.save(); g.translate(42, -58 - 14 * u); jaws(17, 0.35); g.restore(); } }
-  else palm(36, wind ? -48 + 26 * u : -14, !wind, wind); // 爆炸陷阱: pressed into the floor
+  if (k === 'sand') { arm(wind ? -52 : -60, wind ? 46 : 57, wind ? -38 : -56, !wind); if (wind) for (let i = 0; i < 5; i++) { const v = (e.st * 2 + i / 5) % 1; px(42 + i * 3, -30 + v * 24, 3, 3, i % 2 ? CYAN : LIT); } } // it runs through its fingers
+  else if (k === 'acid') { arm(-58, wind ? 45 : 54, wind ? -52 - 38 * u : -48, !wind); if (wind) for (let i = -1; i <= 1; i++) bottle(46 + i * 12, -72 - 38 * u - (i ? 0 : 5), i * 0.35, 0.8); }
+  else if (k === 'numbDart') { arm(wind ? -52 : -58, wind ? 48 - 6 * u : 57, wind ? -46 : -40, false); if (wind) needle(58 - 6 * u, -44, 30); }
+  else if (k === 'beartrap') { arm(wind ? -57 : -45, wind ? 45 : 54, wind ? -50 - 14 * u : -27, !wind); if (wind) { g.save(); g.translate(48, -60 - 14 * u); jaws(17, 0.35); g.restore(); } }
+  else arm(wind ? -42 : -36, wind ? 42 : 48, wind ? -45 + 24 * u : -9, !wind); // 爆炸陷阱: pressed into the floor
 }
 
 /** Swings out of its own hands, at its feet facing right, `k` 0 to 1 of the first moment; false: the common swing (shadowMoves.ts). */
@@ -91,7 +102,7 @@ export function knifeSwing(e: Mon, A: BossAttack, k: number): boolean {
     links(pts, 5); const [x, y] = pts[n]; ell(x, y, 6, 5, CYAN); ell(x, y, 4.5, 3.5, LIT); return true;
   }
   if (e.mv === 'sand') { // a fan of loose dots, thinner the farther out: no cloud, no edge
-    for (let i = 0; i < 46; i++) { const r = 0.25 + 0.75 * ((i * 29) % 46) / 46, a = (((i * 17) % 23) / 22 - 0.5) * 1.1, u = Math.min(1, k * (0.6 + 0.5 * ((i * 7) % 5) / 4)), x = 44 + (hi - 47) * r * u, y = -50 + a * (18 + 44 * r * u) + 14 * r * r * u, q = 4 - 2 * r; px(x - 1, y - 1, q + 2, q + 2, CYAN); px(x, y, q, q, i % 3 ? BODY : CYAN_L); }
+    for (let i = 0; i < 46; i++) { const r = 0.25 + 0.75 * ((i * 29) % 46) / 46, a = (((i * 17) % 23) / 22 - 0.5) * 1.1, u = Math.min(1, k * (0.6 + 0.5 * ((i * 7) % 5) / 4)), x = 44 + (hi - 47) * r * u, y = -50 + a * (18 + 44 * r * u) + 14 * r * r * u, q = 4 - 2 * r; px(x - 1, y - 1, q + 2, q + 2, i % 3 ? SMOKE : CYAN); px(x, y, q, q, LIT); }
     return true;
   }
   if (e.mv === 'rend') { // left, right: three claws' cuts one way, then three across them
