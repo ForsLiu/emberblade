@@ -30,6 +30,9 @@ test('d: a pack: flowers, 撕裂, 引爆; the 潮 and its numbers; 药罐子, �
 test('d: a boss winds up in the poison fog: the warning and the lit weak spot in sight', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), key = await yard(page, 0);
   await page.evaluate(() => { window.__game.dojo.spawn('hawk', { act: true }); }); await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: E) => e.kind === 'boss' && !['spawn', 'seated'].includes(e.state))), { timeout: 10_000 }).toBe(true);
-  await page.evaluate(() => { const G = window.__game, m = G.ents.find((e: E) => e.kind === 'boss'); Object.assign(m, { x: 460, y: 232, hp: 1e7, maxHp: 1e7 }); Object.assign(G.hero, { x: 400, y: 232, face: 1 }); }); await key('smoke'); await key('sand');
-  await shot(page, `G.ents.some((e) => e.kind === 'boss' && e.state === 'wind' && e.st > 0.25)`, 'boss'); expect(errors).toEqual([]); await ctx.close();
+  await page.evaluate(() => { const G = window.__game, m = G.ents.find((e: E) => e.kind === 'boss'); Object.assign(m, { x: 440, y: 232, face: -1, state: 'idle', cd: 99, hp: 1e7, maxHp: 1e7 }); Object.assign(G.hero, { x: 412, y: 232, face: 1 }); }); await key('smoke'); await idle(page); await key('sand'); await idle(page);
+  for (const [mv, name] of [['spin', 'boss'], ['fog', 'bossFog']] as const) {
+    await page.evaluate((q) => { const G = window.__game, m = G.ents.find((e: E) => e.kind === 'boss'); Object.assign(m, { x: 440, y: 232, state: 'wind', mv: q, st: 0, vx: 0, vy: 0, brkCd: 0, hitDone: false }); }, mv);
+    await shot(page, `(() => { const m = G.ents.find((e) => e.kind === 'boss'), c = G.clouds[0]; return m.state === 'wind' && m.mv === '${mv}' && m.st > 0.3 && c && Math.abs(m.x - c.x) < c.r; })()`, name);
+  } expect(errors).toEqual([]); await ctx.close();
 });

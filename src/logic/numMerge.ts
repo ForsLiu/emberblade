@@ -15,8 +15,8 @@ let run: Run | null = null;
 export const REACT_NUM = 'react';
 /** A 引爆 (BACKLOG 288): the blow and all that was still to come, one number, larger and held (render/numLook.ts). */
 export const SNAP_NUM = 'snap';
-/** While 瘟疫之潮 rolls (BACKLOG 305b): the small numbers of what goes on hurting add up, one a sort on each, for as long as it lasts. */
-export const TIDE = { on: false, gap: 1.6 };
+/** While 瘟疫之潮 rolls (BACKLOG 305b): the small numbers of what goes on hurting add up, one a sort on each, for as long as that number is up (each blow keeps it up). */
+export const TIDE = { on: false };
 const DOTS: readonly NumKind[] = ['poison', 'bleed', 'burn'];
 /** The source under which a number of `kind` adds up in the 潮; null: it stands alone, as ever. */
 export const tideSrc = (kind: NumKind): string | null => (TIDE.on && DOTS.includes(kind) ? `tide.${kind}` : null);

@@ -57,7 +57,7 @@ export function drawVenomArts(cam: number): void {
     }
   }
 }
-/** 麻痹: as it twitches three grains of 药紫 jump off it, a short crooked line over its head: plain in a pack too (BACKLOG 305b). */
+/** 麻痹: as it twitches three grains of 药紫 jump off it, a short crooked line across its chest: plain in a pack too (BACKLOG 305b). */
 export function drawTwitch(e: Mon, sx: number, sy: number): void {
   if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 0, 1]) { const x = Math.round(sx + s * (e.w * 0.4 + 12 * u)), y = Math.round(sy - e.h * (s ? 0.75 : 1) - (s ? 52 : 40) * u * (1 - u)); px(x - 3, y - 3, 6, 6, INK); px(x - 2, y - 2, 4, 4, AIL_COL.numb); px(x - 2, y - 2, 2, 1, STAR); }
   for (const [c, w] of [[INK, 3], [AIL_COL.numb, 1]] as const) for (let i = 0; i < 12; i++) px(Math.round(sx - 6 + i) - (w >> 1), Math.round(sy - e.h * 0.55 + (i % 4 < 2 ? i % 4 : 4 - (i % 4)) * 2 - 2) - (w >> 1), w, w, c);
