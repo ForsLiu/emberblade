@@ -84,21 +84,23 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
 });
 
 describe('auto-fight', () => {
-  it('clears every dungeon from room 1 to the result, and the boss drops two pieces of its item levels', () => {
+  // one test a dungeon, the hero going on from one to the next as he came out of it (BACKLOG 294: all eleven in one took 14 to 21 s on a GitHub runner, by the runner)
+  let carried: typeof save | null = null;
+  it.each(D.map((d, i) => [d.name, i] as const))('%s: cleared from room 1 to the result, and the boss drops two pieces of its item levels', (name, d) => {
     // BACKLOG 120: before each dungeon the hero puts on the best +0 piece per slot its level allows, as a player would (chapter 2's
     // monsters and bosses have 3–5 × the HP now; in the starting gear 王道关 alone took 1060 s and 星阶 1580 s)
-    save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 }));
-    bot.ending = 'cut'; // 天洞 ends by the last blow, not by a door (BACKLOG 166b)
-    for (let d = 0; d < D.length; d++) {
+    if (d === 0) save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })); else { expect(carried, 'the dungeon before it').not.toBeNull(); Object.assign(save, clone(carried)); }
+    carried = null; bot.ending = 'cut'; // 天洞 ends by the last blow, not by a door (BACKLOG 166b)
+    try {
       wearBest(); run(d); nextWave(); setBot(true);
       for (let i = 0; i < 60 * 900 && game.mode === 'play' && game.staff !== 'done'; i++) tick(STEP);
-      // 观星台 (BACKLOG 119): no result screen; the bot walks onto the 摘星杖 and the chapter ends (the UI then plays it)
-      if (W.D.dungeons[d].boss === 'augustine') { expect(save.beat, D[d].name).toBe(true); expect(game.staff).toBe('done'); } else expect(game.mode, D[d].name).toBe('result');
-      expect(game.loot.length, D[d].name).toBeGreaterThanOrEqual(2);
-      for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
-    }
-    expect(save.cleared).toBe(D.filter((d) => !d.soon).length); // 天洞 is not counted while it is being built (BACKLOG 162)
-    bot.ending = null;
+    } finally { bot.ending = null; }
+    // 观星台 (BACKLOG 119): no result screen; the bot walks onto the 摘星杖 and the chapter ends (the UI then plays it)
+    if (W.D.dungeons[d].boss === 'augustine') { expect(save.beat, name).toBe(true); expect(game.staff).toBe('done'); } else expect(game.mode, name).toBe('result');
+    expect(game.loot.length, name).toBeGreaterThanOrEqual(2);
+    for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
+    if (d === D.length - 1) expect(save.cleared).toBe(D.filter((q) => !q.soon).length); // 天洞 is not counted while it is being built (BACKLOG 162)
+    carried = clone(save);
   }, SIM_MS);
 });
 
