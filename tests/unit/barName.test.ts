@@ -16,7 +16,7 @@ describe('barName', () => {
   it('slash and bloodRush use their abbr, every other skill the first two characters', () => {
     expect(barName('slash')).toBe('气斩');
     expect(barName('bloodRush')).toBe('突进'); expect([barName('gravity'), barName('slit'), barName('salamander'), barName('stoneGolem'), barName('chord'), barName('cycle'), barName('resonate'), barName('corridor')]).toEqual(['引力', '切割', '蜥蜴', '石像', '绷断', '轮转', '核心', '回廊']); // BACKLOG 249, 250, 260, 262, 263
-    expect(barName('hookChain')).toBe('钩子'); /* BACKLOG 284 */ expect(barName('beartrap')).toBe('夹子'); /* 285 */ expect(barName('decoy')).toBe('分身'); /* 294 */ expect(barName('spinKick')).toBe('踢射'); // BACKLOG 204
+    expect(barName('hookChain')).toBe('钩子'); /* BACKLOG 284 */ expect(barName('beartrap')).toBe('夹子'); /* 285 */ expect(barName('decoy')).toBe('分身'); /* 294 */ expect(['acid', 'numbDart', 'rend'].map((k) => barName(k as never))).toEqual(['酸液', '麻痹', '撕裂']); /* 295 */ expect(barName('spinKick')).toBe('踢射'); // BACKLOG 204
     expect([barName('flamer'), barName('turret')]).toEqual(['喷火', '炮台']); // BACKLOG 205
     expect(barName('gatling')).toBe('机枪'); expect(barName('twinRun')).toBe('连射'); // BACKLOG 214, 216
     expect(barName('exosuit')).toBe('重装'); expect(barName('muster')).toBe('动员'); expect(barName('twinChamber')).toBe('弹舱'); // BACKLOG 217, 219, 220

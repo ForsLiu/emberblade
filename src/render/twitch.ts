@@ -3,6 +3,7 @@
 import { game, W } from '../logic/state';
 import { stares } from '../logic/back';
 import { landedOn } from '../logic/knives';
+import { twitches } from '../logic/venomArts';
 import type { Actor, Mon } from '../logic/types';
 
 const FRAME = 1 / 60;
@@ -10,7 +11,7 @@ const FRAME = 1 / 60;
 const S = new WeakMap<Mon, { n: number; at: number }>();
 /** px to the side in this frame, drawn once each. */
 export function jolt(e: Actor): number {
-  if (e.kind === 'hero') return 0; if (e.kind !== 'boss') return stares(e) ? Math.round(Math.sin(game.atime * 16)) : 0;
+  if (e.kind === 'hero') return 0; if (e.kind !== 'boss') return twitches(e) /* 麻痹 (BACKLOG 295) */ ? (Math.floor(game.atime * 40) % 2 ? 2 : -2) : stares(e) ? Math.round(Math.sin(game.atime * 16)) : 0;
   const V = W.D.view.jolt, n = landedOn(e), now = game.atime; let s = S.get(e); if (!s) S.set(e, (s = { n: 0, at: -Infinity }));
   if (n > s.n && (now - s.at >= V.gap || now < s.at)) s.at = now; s.n = n; // (those that land meanwhile add nothing)
   const px = V.px[Math.floor((now - s.at) / FRAME + 1e-6)] ?? 0; return px && W.hero ? px * (e.x >= W.hero.x ? 1 : -1) : 0;

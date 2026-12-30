@@ -15,7 +15,7 @@
     "summon": "thunderbird,stoneGolem,salamander,iceWolf,atk,atk,atk,chord,trade,gust,atk,atk,atk,trade,starcall,atk,atk,atk,trade,atk,atk,atk,ray,trade",
     "chrono": "drift,gravity,slit,halt,gust,atk,atk,atk,halt,gravity,slit,halt,gust,atk,atk,atk,halt,starcall,ray,turnBack",
     "raven": "decoy,knifeFan,atk,atk,atk,sweep,atk,atk,atk,slipBehind,shadowKill,atk,atk,atk,hookChain,linkChain,atk,atk,atk,jabs,imprint,shadowKill,atk,atk,atk,smoke,roll",
-    "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,fang,atk,atk,atk,sand,jabs,atk,atk,atk,smoke,atk,atk,atk,detonate",
+    "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,smoke,jabs,atk,atk,atk,acid,numbDart,sand,rend,detonate,atk,atk,atk",
     "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,sweep,atk,atk,atk,beartrap,atk,atk,atk"
   },
   "seqKite": { "venom": "kite", "hunter": "kite" },

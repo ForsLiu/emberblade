@@ -13,6 +13,7 @@ import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
 import { reactCore } from './reaction';
 import { coatTick, fiveDot } from './venom';
+import { numbTick } from './venomArts';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -26,7 +27,7 @@ export interface FxEntry {
   time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison's "deal more", break's defense cut; BACKLOG 69) */ pow: number;
   /** Slow only (BACKLOG 86): the age at which each layer drops, oldest first; the entry's `time` is the last of them. */
   layers?: number[];
-  /** 感电 (BACKLOG 252): when it last took its share, game time. */ last?: number;
+  /** 感电 (BACKLOG 252): when it last took its share, game time; 麻痹 (295): when it last twitched. */ last?: number; /** what `time` was as it went on, once 撕裂 has made it longer (BACKLOG 295) */ first?: number;
   /** 致命一枪's 燃烧弹 aimed full (BACKLOG 216): each tick × `k` up to that age, whatever puts it on again meanwhile. */ hot?: { k: number; to: number };
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
@@ -64,12 +65,17 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   // damage over time (BACKLOG 68, SPEC M3.5 4.): the elite and boss multiplier on its time; each tick is fixed now
   if (dot) time *= m;
   // damage over time put on again (a circle every tick, BACKLOG 86) runs on from where it is, so its ticks keep coming
-  const old = dot ? e.fx?.[k] : undefined;
-  if (old) { Object.assign(old, { time: old.age + time, src, per: tickDmg(e, k as DotKind, src), pow: faithPower(fai) }); return true; }
+  const old = dot || k === 'numb' /* (its twitches come in their own time, BACKLOG 295) */ ? e.fx?.[k] : undefined;
+  if (old) { Object.assign(old, { time: old.age + time, src, per: dot ? tickDmg(e, k as DotKind, src) : 0, pow: faithPower(fai) }); return true; }
   (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai), ...(k === 'shock' && e.fx?.shock ? { last: e.fx.shock.last } : {}) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   if (k === 'freeze') branchTally.freezes++; else if (k === 'break') branchTally.breaks++; // BACKLOG 91
   return !!e.fx[k];
+}
+
+/** Those of `sorts` on `e` last their full time from now again (撕裂, BACKLOG 295): the time alone, what each tick deals stays as it was fixed. */
+export function refill(e: Mon, sorts: readonly Ailment[]): void {
+  for (const k of sorts) { const f = e.fx?.[k], c = W.D.status[k]; if (!f || !('time' in c)) continue; f.first ??= f.time; f.time = Math.max(f.time, f.age + faithTime(c.time, heroStats().fai) * (isDot(k) || (k === 'blind' && tierOf(e) === 'elite') ? tierMult(e, k) : 1)); }
 }
 
 /**
@@ -162,6 +168,7 @@ export function tickAilments(e: Mon, dt: number): void {
       const tick = W.D.status[k as DotKind].tick, due = Math.min(Math.floor((f.age + EPS) / tick), Math.floor((f.time + EPS) / tick));
       while (f.n < due && !e.dead) { f.n++; dotHit(e, k as DotKind, f); }
     }
+    if (k === 'numb') numbTick(e, f); // 麻痹 (BACKLOG 295)
     if (e.dead) { e.fx = {}; return; }
     if (f.age >= f.time - EPS) delete e.fx[k];
   }

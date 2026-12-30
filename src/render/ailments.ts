@@ -4,6 +4,7 @@ import { leapDip } from '../logic/hudDodge';
 import { save, W, game } from '../logic/state';
 import { sortsOn } from '../logic/venom';
 import { flower } from './venomFx';
+import { drawTwitch } from './venomArts';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import { reactCore } from '../logic/reaction';
@@ -86,6 +87,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
   if (marked(e)) markArc(e, sx, sy, t);
   if (blinded(e)) sandy(e, sx, sy); // (a boss: gone once it can turn, its icon stays)
   if (fx.shock) bristle(e, sx, sy, t);
+  if (fx.numb) drawTwitch(e, sx, sy); // BACKLOG 295
   motes(e, sx, sy, t);
   icons(e, sx, sy);
 }

@@ -5,6 +5,7 @@
 // every blow that lands sets the count right again (at most one step off before it).
 import type { MoveSpec } from '../logic/data';
 import type { Hero } from '../logic/types';
+import { rendNow } from '../logic/venomArts';
 import { clockRate, heroSpeeds, topRate, type Speeds } from '../logic/pace';
 
 /** One step of the fight (s). */
@@ -24,7 +25,7 @@ function ahead(key: string, d: MoveSpec, sp: Speeds, t: number, left: number): n
 
 /** The moments (s of the move's clock) at which the many cuts of the hero's move land. */
 export function beatsOf(h: Hero): number[] {
-  const d = h.move!, key = h.mkey!, m = d.multi; if (!m) return [];
+  const d = h.move!, key = h.mkey!, m = d.multi; if (d.rend) return rendNow(h)?.beats ?? []; /* (as many as the wound is due: BACKLOG 295) */ if (!m) return [];
   const sp = heroSpeeds(key), speeds = `${sp.aspd} ${sp.cspd}`; let p = plans.get(h);
   if (!p || p.cast !== h.cast || p.move !== d || p.mkey !== key) plans.set(h, p = { cast: h.cast, mkey: key, move: d, speeds, beats: ahead(key, d, sp, 0, 0) });
   const on = h.mt >= m.from && h.mt <= m.to && h.multiT > 0, was = on ? h.mt - ((m.every || 0.1) - h.multiT) : -1; // when the last one landed

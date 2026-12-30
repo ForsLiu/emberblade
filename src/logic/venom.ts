@@ -13,6 +13,7 @@ import { mergedFrom, SNAP_NUM } from './numMerge';
 import { bigOf, rangeK } from './pace';
 import { branchTally } from './stats';
 import { fixedHit } from './ways';
+import { resetVenomArts } from './venomArts';
 import { inEllipse } from './zones';
 import type { BranchData, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -38,6 +39,10 @@ export function coat(e: Mon, n: number, key: string): boolean {
   const C = core(); if (!C || !takesPassives(key) || inert(e.kind)) return false; if (e.dead || e.remove) return true;
   const c = (e.coat ??= { t: 0, on: [] }), ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
   if (same) same.k += n; else c.on.push({ k: n, n: ticks, per }); return true;
+}
+/** Every layer on `e` lasts its full time again (撕裂, BACKLOG 295), what it deals as it was. */
+export function refillCoat(e: Mon): void {
+  const C = core(), c = e.coat; if (!C || !c) return; const n = coatTicks(C), by = new Map<number, number>(); for (const g of c.on) by.set(g.per, (by.get(g.per) ?? 0) + g.k); c.on = [...by].map(([per, k]) => ({ k, n, per }));
 }
 /** How many layers are on `e`. */
 export const layersOn = (e: Mon): number => e.coat?.on.reduce((s, g) => s + g.k, 0) ?? 0;
@@ -78,7 +83,7 @@ export interface Snapped { at: number; beat: number; x: number; y: number; on: H
 let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number } | null = null;
 /** None from the moment he falls before it went off, without waiting for venomTick to clear it. */
 export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W.hero?.dead ? null : last);
-export function resetVenom(): void { last = null; due = null; }
+export function resetVenom(): void { last = null; due = null; resetVenomArts(); }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
 export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {

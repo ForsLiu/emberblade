@@ -56,6 +56,10 @@ export const KNIFE_CARDS: Record<string, Card> = {
   sand: lit([], card('0.04 握9,-4 竖1.4 空 倾9 沉12 扭0.3 腿8/-8 左竖2.7 左握-6,-12 左空', '0.08! 竖-0.5 伸14 空 倾5 沉2 扭0.9 腿11/-7 左竖2.7 左握-9,-20 左空', '0.13 竖-1.1 伸13 空 倾1 沉0 扭1 腿9/-7 左竖2.7 左握-9,-21 左空', '0.20 握11,-30 竖-1 空 倾-4 沉2 扭0.3 腿5/-8 左竖2.7 左握-6,-18 左空')),
   // 引爆: his face turned away, a hand up, the fingers snapped; he walks on without a look at what comes of it
   detonate: lit([], card('0.05 握7,-19 竖-0.5 空 倾2 沉4 扭-0.6 腿6/-5 左竖2.6 左握-8,-16 回', '0.11 握12,-37 竖-1 空 倾-3 沉3 扭0.2 腿8/-6 左竖2.6 左握-8,-17 回', '0.14! 握15,-34 竖-0.8 空 倾-4 沉1 扭0.5 腿9/-6 左竖2.7 左握-9,-18 回', '0.21 握13,-25 竖-0.2 空 倾1 沉3 扭0.1 腿10/-7 左竖2.6 左握-8,-17', '0.28 握11,-22 竖0.3 倾4 沉4 扭0.2 腿4/-9 左竖2.4 左握-8,-16')),
+  // 酸液瓶: the cork out with his teeth; lobbed low from under the arm; a hop back, a hand waved before his nose
+  acid: lit([], card('0.05 握8,-33 竖-0.6 空 倾-1 沉3 扭-0.4 腿6/-6 左竖2.6 左握-7,-17', '0.09 握-10,-17 竖2.4 空 倾-5 沉6 扭-1 腿11/-7 左竖2.6 左握6,-20', '0.12! 平-0.2 高17 伸14 空 倾7 沉5 扭0.8 腿13/-9 左竖2.7 左握-8,-18', '0.18 握16,-28 竖-0.6 空 倾-3 沉1 扭0.6 腿6/-6 提6/5 左竖2.7 左握-8,-18', '0.24 握11,-36 竖-0.4 空 倾-6 沉5 扭0.2 腿9/-9 左竖2.7 左握-8,-17', '0.28 握14,-32 竖-0.9 空 倾-6 沉5 扭0.2 腿9/-9 左竖2.7 左握-8,-17', '0.33 握10,-36 竖-0.4 空 倾-5 沉4 扭0.1 腿8/-8 左竖2.7 左握-8,-17')),
+  // 麻痹针: the pipe out of his sleeve to his lips; the chest filled, one breath, only the shoulders move; round a finger and away
+  numbDart: lit([], card('0.05 握12,-28 竖0 空 倾-2 沉3 扭-0.2 腿8/-7 左竖2.6 左握-8,-17', '0.09 握13,-30 竖0 空 倾-6 沉3 扭-0.4 腿8/-7 左竖2.6 左握-9,-18', '0.12! 握14,-30 竖0 空 倾3 沉3 扭0.2 腿8/-7 左竖2.6 左握-8,-17', '0.18 握14,-29 竖0 空 倾2 沉3 扭0.2 腿8/-7 左竖2.6 左握-8,-17', '0.25 握13,-23 竖-0.8 空 倾1 沉3 扭0 腿7/-7 左竖2.6 左握-8,-17')),
   // 捕兽夹: on one knee, both palms press it in, prise it open; a handful of grass over it, and up backwards
   beartrap: lit([], card('0.06 握12,-12 竖1.5 空 倾7 沉9 腿6/-6 跪 左竖1.5 左握8,-12 左空', '0.14! 握17,-4 竖1.5 空 倾12 沉10 腿6/-6 跪 左竖1.5 左握12,-4 左空', '0.18 握21,-7 竖1.5 空 倾11 沉9 腿6/-6 跪 左竖1.5 左握9,-7 左空', '0.22 握17,-15 竖1.5 空 倾6 沉8 腿6/-6 跪 左竖1.5 左握-5,-10 左空', '0.27 握15,-13 竖1.5 空 倾-3 沉6 腿11/-5 跪0 左竖2.6 左握-7,-16 左空')),
   // 箭雨: three arrows between the fingers; right back, the bow at the sky, all let go; a hand at his brow
@@ -81,6 +85,16 @@ export function jabs(d: MoveSpec, Ts: number[]): Run {
   K.forEach((o) => keys.push({ t: last + o.t - 0.94, key: o.key })); return { keys, cuts: [{ at: last, t0: till, t1: last + 0.08, box: H.box, heavy: true, stab: true }] };
 }
 
+/** 撕裂 (BACKLOG 295): both blades held the other way round go in; then torn outward by turns, left and right, at each of its moments `Ts`, the whole trunk thrown after it, further each time; the last with both, crossed and flung apart. */
+export function rend(_d: MoveSpec, Ts: number[]): Run {
+  const keys: Run['keys'] = [{ t: Math.max(0.01, (Ts[0] ?? 0.1) * 0.6), key: pose('握15,-20 竖1.9 倾12 沉8 扭0.1 腿13/-9 左竖1.7 左握14,-25') }];
+  Ts.forEach((T, i) => {
+    if (i === Ts.length - 1) { const w = T - 0.045; if (w > keys.at(-1)!.t) keys.push({ t: w, key: pose('握8,-18 竖0.3 倾13 沉9 扭0 腿14/-10 左竖-0.3 左握15,-24') }); keys.push({ t: T, key: pose('竖-1.5 伸14 倾-7 沉3 扭0.5 腿14/-10 左竖2.4 左伸14') }, { t: T + 0.1, key: pose('竖-1.9 伸13 倾-6 沉3 扭0.4 腿13/-9 左竖2.7 左伸13') }); return; }
+    const far = Math.min(3, i), s = i % 2 ? 1 : -1; if (i) keys.push({ t: T - 0.05, key: pose(`握14,-20 竖1.7 倾12 沉8 扭${0.3 * s} 腿13/-9 左竖1.6 左握14,-24`) });
+    keys.push({ t: T, key: pose(s < 0 ? `握15,-19 竖1.7 倾${2 - far} 沉6 扭-${0.7 + far * 0.1} 腿13/-9 左竖2.6 左握-${8 + far},-${26 + far}` : `握-${7 + far},-${24 + far} 竖2.6 倾${3 - far} 沉6 扭-${0.7 + far * 0.1} 腿14/-9 左竖1.7 左握15,-23`) });
+  });
+  return { keys, cuts: [] };
+}
 /** The card of what he is doing now where that is not told by the move's name: a 飞刀 or the 匕首, over somebody in a 坠刺, how the hook has met. */
 export function knifeCard(h: Hero, k: string): string {
   const fx = setFxOf(h.move)?.kind; if (fx === 'call' || fx === 'finish') return fx; const n = h.move?.knives; if (n) return n.length > 1 ? 'far3' : k === 'atk2' ? 'far2' : 'far1';
