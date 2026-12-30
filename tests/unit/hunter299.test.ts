@@ -15,7 +15,7 @@ import { has } from '../../src/logic/afflict';
 import { chaseAll, chaseNext, chaseSpec, lastMult, lastShot, lastTraps } from '../../src/logic/chase';
 import { preyNow } from '../../src/logic/hunt';
 import { stickIn, stuckIn } from '../../src/logic/knives';
-import { armed, layTrap, trapsNow } from '../../src/logic/traps';
+import { armed, boomsNow, layTrap, trapsNow } from '../../src/logic/traps';
 import { runStats } from '../../src/logic/stats';
 import { setBranch } from '../../src/logic/branch';
 import { skillCd } from '../../src/logic/sets';
@@ -97,8 +97,8 @@ describe('on its way', () => {
   it('gone from the room, or not to be struck as it comes: it lies open', () => {
     for (const f of [(m: Mon) => { m.remove = true; }, (m: Mon) => { m.inv = 9; }]) { hall(); open(); const m = foe(200); mark(m); lay(40, 20); run(0.3); cast('sweep'); until(() => flying() > 0); f(m); run(0.4); expect(trapsNow()).toHaveLength(1); expect(armed(trapsNow()[0])).toBe(true); }
   });
-  it.each(['beartrap', 'blastTrap', 'sweep'])('no 猎物 yet: %s and at once a 标记箭 from afar: a trap for each of them; what the last state still owed is not in the next', (k) => {
-    open(); const m = foe(260); lay(-60); lay(-90); run(0.3); const n0 = trapsNow().length; cast(k); until(() => h().mt >= h().move!.cancel); h().cds.brand = 0; press('brand'); until(() => preyNow()?.m === m); run(1.2); expect(trapsNow().filter(armed).length).toBe(n0 + (k === 'sweep' ? 0 : 2) - 2);
+  it.each(['beartrap', 'blastTrap', 'sweep'])('no 猎物 yet: %s and at once a 标记箭 from afar: a trap for each of them that lays none; what the last state still owed is not in the next', (k) => {
+    open(); const m = foe(260); lay(-60); lay(-90); run(0.3); const n0 = trapsNow().length; cast(k); until(() => h().mt >= h().move!.cancel); h().cds.brand = 0; press('brand'); until(() => preyNow()?.m === m); run(1.2); expect(trapsNow().filter(armed).length).toBe(n0 + (k === 'sweep' ? -2 : 2 - 1));
     m.remove = true; run(0.1); cast('sweep'); run(0.3); awakeNow()!.left = 0.001; run(0.2); expect(chaseSpec()).toBeNull(); until(free); h().cds.hunt = 0; open(); mark(foe(200)); run(0.5); expect(flying()).toBe(0);
   });
   it('by a 营火, all of them up at once and the 猎物 falls meanwhile: no more lie there than before', () => {
@@ -111,7 +111,8 @@ describe('on its way', () => {
   it('from the far end of the room, up against either wall: it is there in its time, never outside', () => {
     for (const [a, b] of [[-1e4, 1e4], [1e4, -1e4]]) { hall(); open(); const m = foe(0); m.x = Math.max(20, Math.min(b, 940)); mark(m); lay(a); run(0.3); const q = trapsNow()[0]; cast('sweep'); until(() => flying() > 0); until(() => !!q.bit, C.fly + 0.1); expect(Math.abs(q.x - m.x)).toBeLessThan(12); }
   });
-  it('a 爆炸陷阱 goes off on it, and lights those it lands among', () => { open(); const m = foe(220); mark(m); cast('blastTrap'); until(free); run(0.3); layTrap(h(), m.x + 40, m.y); run(0.3); const was = lost(m); cast('sweep'); run(0.1); cast('sweep'); until(() => trapsNow().some((q) => !!q.S.blast) === false || lost(m) > was + 500, 2); expect(lost(m)).toBeGreaterThan(was); });
+  it('a trap laid sends none, whichever it is', () => { for (const k of ['beartrap', 'blastTrap']) { hall(); open(); mark(foe(260)); lay(-60); run(0.3); cast(k); run(1); expect(flying()).toBe(0); expect(trapsNow().filter(armed)).toHaveLength(3); } });
+  it('a 爆炸陷阱 goes off on it, and lights those it lands among', () => { open(); const m = foe(220); mark(m); cast('blastTrap'); until(free); run(0.3); cast('sweep'); until(() => flying() > 0); layTrap(h(), m.x + 40, m.y); const by = trapsNow().at(-1)!, was = lost(m); until(() => boomsNow().length > 0, 1); expect(lost(m)).toBeGreaterThan(was); until(() => !!by.bit, 0.5); expect(by.bit!.m).toBe(m); });
   it('thirty called at once: all there, quick to reckon', () => {
     open(); const m = foe(200); mark(m); for (let i = 0; i < 30; i++) lay(-80 + i * 5, 30 - (i % 4) * 4); run(0.3); (h() as { cds: Record<string, number> }).cds.fullDraw = 0; const t0 = performance.now(); press('fullDraw'); (inp.held as Record<string, boolean>).fullDraw = true; until(() => h().state === 'charge'); run(0.3); (inp.held as Record<string, boolean>).fullDraw = false; until(() => flying() >= 29); run(0.4); expect(trapsNow().filter(armed)).toHaveLength(0); expect(performance.now() - t0).toBeLessThan(1500);
   });
