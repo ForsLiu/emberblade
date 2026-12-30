@@ -40,7 +40,7 @@ export function drawBlooms(cam: number): void {
 function sips(cam: number): void {
   for (const { m, at } of sipsNow().slice(-SHOWN * 2)) {
     if (m.dead || m.remove) continue; const u = (game.atime - at) / SIP_SEEN, x = Math.round(m.x - cam), y = Math.round(m.y - m.z), w = Math.max(9, Math.round(m.w * 0.42)); // one after another, and up
-    for (let i = 0; i < 3; i++) { const v = clamp((u - i * 0.16) / 0.5, 0, 1); if (v <= 0 || (u > 0.85 && Math.floor(u * 40) % 2)) continue; const Y = Math.round(y - 3 - i * 8 * v), half = w - i * 2; for (const s of [-1, 1]) { rect(INK, x + s * half - 3, Y - 4, 6, 6); rect(MOSS, x + s * half - 2, Y - 3, 4, 4); rect(LEAF, x + s * half - 2, Y - 3, 4, 1); } }
+    for (let i = 0; i < 3; i++) { const v = clamp((u - i * 0.16) / 0.5, 0, 1); if (v <= 0 || (u > 0.85 && Math.floor(u * 40) % 2)) continue; const Y = Math.round(y - 3 - i * 8 * v), half = w - i * 2; for (const s of [-1, 1]) { const X = x + s * half; rect(INK, X - 2, Y - 6, 3, 8); rect(INK, X - 3, Y - 4, 5, 5); rect(MOSS, X - 1, Y - 5, 1, 2); rect(MOSS, X - 2, Y - 3, 3, 3); rect(LEAF, X - 2, Y - 2, 1, 1); } /* a drop going up: square, they were six bricks (BACKLOG 305d) */ }
   } flush(g);
 }
 function tricks(cam: number): void {

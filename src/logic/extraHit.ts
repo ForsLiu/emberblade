@@ -4,7 +4,7 @@
 // with 技能范围; its numbers merge (合并的数字) and its damage is counted under the set's or the 史诗's name.
 import { W } from './state';
 import { heroStats } from './heroStats';
-import { hitTarget } from './combat';
+import { hitTarget, lastHit } from './combat';
 import { mergedFrom } from './numMerge';
 import { recordGear } from './stats';
 export { isExtra } from './sets';
@@ -20,7 +20,7 @@ export const extraBig = (): number => 1 + Math.max(0, heroStats().range);
 export function extraHit(t: Mon, h: HitSpec & { /** it follows on a blow: that one's stagger or launch is not cut short (影之牙, BACKLOG 300) */ trails?: true }, srcX: number, name: string, cast?: number): boolean {
   const hero = W.hero; if (!hero || hero.dead || t.dead) return false;
   const hp0 = t.hp, ok = mergedFrom(name, () => hitTarget(hero, t, { stop: 0, ...h }, srcX, name, cast));
-  if (ok) recordGear(name, Math.max(0, hp0 - Math.max(0, t.hp)));
+  if (ok) recordGear(name, t.kind === 'post' && t.post?.hp === null ? lastHit.dmg /* it loses none: the number, as the hero's own (BACKLOG 41, 305d) */ : Math.max(0, hp0 - Math.max(0, t.hp)));
   return ok;
 }
 

@@ -105,7 +105,7 @@ describe('what the HUD and the info say', () => {
   it('蛇吻, 烟雾弹, 撒沙, 引爆 as a 毒牙 has them; 五毒 last of what hurts', () => {
     const say = (k: string, b: 'venom' | 'raven' | null = 'venom'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = '身上每多一种异常，伤害 +12%，凑到五种。';
     expect(say('fang')).toContain('一下叠 5 层毒。'); expect(say('fang')).toContain(`毒层：每跳`); expect(say('fang')).not.toContain('中毒：每跳'); expect(say('fang', 'raven')).toContain('中毒：每跳'); expect(say('fang', 'raven')).not.toContain('层毒');
-    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场掉 120%', '满 3 种算重击', '多萝西', '每种异常：80%', '五种凑齐，没掉完的血再 ×1.5', '6 秒']) expect(say('detonate'), t).toContain(t);
+    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场结清 120%', '满 3 种算重击', '多萝西', '每种异常：80%', '五种凑齐，没跳完的伤害再 ×1.5', '6 秒']) expect(say('detonate'), t).toContain(t);
     for (const k of ['fang', 'sand', 'detonate', 'sweep', 'jabs', 'knifeFan']) expect(say(k), k).toContain(line); for (const k of ['arrowRain', 'hookChain', 'guard']) expect(say(k), k).not.toContain(line);
     const told = (n: string): string => passiveInfo('venom', n)!.lines.map((l) => l.text).join(''); expect(told('淬毒')).toMatch(/每层 [\d.]+ 秒/); expect(told('五毒')).toContain('伤害 +12%'); expect(told('五毒')).toContain('每一跳 ×1.5');
   });

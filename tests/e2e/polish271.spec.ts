@@ -34,7 +34,7 @@ test('the mouse resting on a status: the row moves on under it, the box stays; t
   await page.keyboard.press('Escape'); await expect(page.locator('#ovPause')).toHaveClass(/show/); await expect.poll(() => now(page)).toBeUndefined(); await page.mouse.move(640, 500); await page.mouse.move(aw.x, aw.y); await expect(tip(page)).toBeHidden(); expect(errors).toEqual([]);
 });
 
-for (const [cls, branch] of [['mage', 'element'], ['mage', 'summon'], ['mage', 'chrono'], ['swordsman', 'blood'], ['swordsman', 'saint'], ['swordsman', 'rune'], ['gunner', 'cannon'], ['gunner', 'clock'], ['gunner', 'pistol']] as const) {
+for (const [cls, branch] of [['mage', 'element'], ['mage', 'summon'], ['mage', 'chrono'], ['swordsman', 'blood'], ['swordsman', 'saint'], ['swordsman', 'rune'], ['gunner', 'cannon'], ['gunner', 'clock'], ['gunner', 'pistol'], ['assassin', 'raven'], ['assassin', 'venom'], ['assassin', 'hunter'] /* 305d */] as const) {
   test(`${branch}: against a boss, the 觉醒 box lies under its HP bar, whole, no wider than half the picture`, async ({ page }) => {
     const errors = collectErrors(page); await dojo(page, cls, branch);
     await page.evaluate(() => { const G = window.__game; G.dojo.spawn('victor', { act: false }); });

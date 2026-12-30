@@ -125,7 +125,7 @@ export function knifeSwing(e: Mon, A: BossAttack, k: number): boolean {
     links(pts, 5); const [x, y] = pts[n]; ell(x, y, 6, 5, CYAN); ell(x, y, 4.5, 3.5, LIT); return true;
   }
   if (e.mv === 'sand') { // a fan of loose dots, thinner the farther out: no cloud, no edge
-    for (let i = 0; i < 46; i++) { const r = 0.25 + 0.75 * ((i * 29) % 46) / 46, a = (((i * 17) % 23) / 22 - 0.5) * 1.1, u = Math.min(1, k * (0.6 + 0.5 * ((i * 7) % 5) / 4)), x = 44 + (hi - 47) * r * u, y = -50 + a * (18 + 44 * r * u) + 14 * r * r * u, q = 4 - 2 * r; px(x - 1, y - 1, q + 2, q + 2, i % 3 ? SMOKE : CYAN); px(x, y, q, q, LIT); }
+    for (let i = 0; i < 46; i++) { const r = 0.25 + 0.75 * ((i * 29) % 46) / 46, a = (((i * 17) % 23) / 22 - 0.5) * 1.1, u = Math.min(1, k * (0.6 + 0.5 * ((i * 7) % 5) / 4)), x = 44 + (hi - 47) * r * u, y = -50 + a * (18 + 44 * r * u) + 14 * r * r * u, q = 4 - 2 * r; px(x - 1, y - 1, q + 2, q + 2, i % 9 ? SMOKE : CYAN); px(x, y, q, q, i % 3 ? BODY : LIT); /* (grains, not splinters of ice: BACKLOG 305d) */ }
     return true;
   }
   if (e.mv === 'rend') { // left, right: three claws' cuts one way, then three across them

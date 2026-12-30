@@ -49,7 +49,7 @@ export function leathers(x: number, by: number, sway: number, left: number): voi
 }
 /** A hand that is empty has put its 匕首 away: the grip out of the sheath at that side of the belt, not gone and back in a frame (BACKLOG 305). */
 export function sheathed(x: number, by: number, near: boolean, far: boolean): void {
-  x = Math.round(x); for (const [on, u] of [[far, -8], [near, 5]] as const) if (on) { px(u + x, -21 + by, 4, 12, INK_LINE); px(u + x + 1, -20 + by, 2, 4, LEATHER[0]); px(u + x + 1, -20 + by, 2, 1, LAMP_EDGE); px(u + x, -16 + by, 4, 1, LAMP_EDGE); px(u + x + 1, -15 + by, 2, 5, LEATHER[1]); }
+  x = Math.round(x); for (const [on, u] of [[far, -8], [near, 5]] as const) if (on) { px(u + x, -23 + by, 4, 14, INK_LINE); px(u + x - 1, -18 + by, 6, 3, INK_LINE); px(u + x + 1, -22 + by, 2, 2, STEEL); px(u + x + 1, -20 + by, 2, 2, LEATHER[1]); px(u + x, -17 + by, 4, 1, STEEL); px(u + x + 1, -15 + by, 2, 4, LEATHER[1]); } /* a pommel and a guard of steel: all leather, they were two straps (BACKLOG 305d) */
 }
 export const beltLeft = (own: boolean): number => (own ? beltNow()?.left ?? 6 : 6);
 /** A leather cap on the near shoulder. */

@@ -78,7 +78,7 @@ export function drawChase(cam: number): void {
 function links(cam: number): void {
   for (const q of linksNow()) {
     const t = (game.atime - q.at) / LINK_SEEN, dx = q.x1 - q.x0, dy = q.y1 - q.y0, n = Math.max(2, Math.min(14, Math.round(Math.hypot(dx, dy) / 9))), far = clamp(t * 4, 0, 1); g.globalAlpha = 1 - t * t;
-    for (const o of [1, 0]) for (let i = 0; i <= n * far; i++) { const x = Math.round(q.x0 + (dx * i) / n - cam), y = Math.round(q.y0 + (dy * i) / n - 5 - 8 * Math.sin((i / n) * Math.PI)); if (i % 2) rect(o ? INK : STAR, x - 3 - o, y - o, 7 + 2 * o, 1 + 2 * o); else if (o) rect(INK, x - 4, y - 3, 8, 7); else { rect(MOSS, x - 3, y - 2, 6, 1); rect(MOSS, x - 3, y + 2, 6, 1); rect(MOSS, x - 3, y - 2, 1, 5); rect(MOSS, x + 2, y - 2, 1, 5); } }
+    for (const o of [1, 0]) for (let i = 0; i <= n * far; i++) { const x = Math.round(q.x0 + (dx * i) / n - cam), y = Math.round(q.y0 + (dy * i) / n - 5 - 8 * Math.sin((i / n) * Math.PI)); if (i % 2) rect(o ? INK : STAR, x - 3 - o, y - o, 7 + 2 * o, 1 + 2 * o); else if (o) { rect(INK, x - 4, y - 2, 8, 5); rect(INK, x - 3, y - 3, 6, 7); } else { rect(MOSS, x - 2, y - 2, 4, 1); rect(MOSS, x - 2, y + 2, 4, 1); rect(MOSS, x - 3, y - 1, 1, 3); rect(MOSS, x + 2, y - 1, 1, 3); } } // (round: with corners they were boxes, BACKLOG 305d)
     flush(g); g.globalAlpha = 1;
   }
 }

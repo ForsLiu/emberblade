@@ -7,6 +7,7 @@ import { phaseTurn } from '../logic/elementGear';
 import { MARKS } from '../logic/reaction';
 import { clamp } from '../logic/util';
 import { MARK_COL } from './elementOutfit';
+import { puzzled } from './rows';
 import { cx, S, view } from './screen';
 import { hudInfo, R, T } from './hud';
 
@@ -71,13 +72,16 @@ function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
   return w;
 }
 
+/** How much higher they go, px, while somebody beside him has a mark over the head: clear of it (playtest 305). */
+export const tagLift = (h: { x: number; y: number }): number => (W.ents.some((e) => puzzled(e) && Math.abs(e.x - (h.x - 34)) < 48 && Math.abs(e.y - h.y) < 30) ? 16 : 0);
 /** The name tags over the hero's head, a little to the left, fading over view.fxTag.life s; drawn under the numbers. */
 export function drawGearTags(): void {
   const h = W.hero; if (!h) return;
   const tags = gearTags(), life = W.D.view.fxTag.life;
+  const lift = tagLift(h);
   tags.forEach((g, i) => {
     const t = game.atime - g.at, a = 1 - clamp((t - life * 0.5) / (life * 0.5), 0, 1); if (a <= 0) return;
-    const x = h.x - game.camX - view.x0 - 12, y = view.top + h.y - h.z - 50 - t * 10 - (tags.length - 1 - i) * 8;
+    const x = h.x - game.camX - view.x0 - 12, y = view.top + h.y - h.z - 50 - lift - t * 10 - (tags.length - 1 - i) * 8;
     cx.globalAlpha = a;
     T(g.text, x, y, view.w < W.D.view.narrow ? 6 : 5, IVORY, 'right', 800);
     const w = cx.measureText(g.text).width / S;

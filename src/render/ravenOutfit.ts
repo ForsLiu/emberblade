@@ -44,12 +44,12 @@ export const whole = { on: false };
 export function armChain(ax: number, ay: number, hand: readonly [number, number], sway: number): void {
   const dx = hand[0] - ax, dy = hand[1] - ay, X = Math.round(ax + dx * 0.72 - sway * 0.3), Y = Math.round(ay + dy * 0.72) + 2;
   for (const u of [0.42, 0.62, 0.82]) { const x = Math.round(ax + dx * u), y = Math.round(ay + dy * u); px(x - 2, y - 2, 4, 3, INK_LINE); px(x - 1, y - 1, 2, 1, IRON[2]); px(x - 1, y - 2, 1, 1, IRON[0]); }
-  px(X - 1, Y, 3, 8, INK_LINE); px(X - 4, Y + 6, 6, 6, INK_LINE); for (let i = 0; i < 3; i++) px(X + (i % 2), Y + i * 2, 1, 2, i % 2 ? IRON[2] : IRON[1]); // link by link; then the hook, its point back at him
-  px(X, Y + 6, 1, 4, IRON[0]); px(X - 2, Y + 10, 2, 1, IRON[0]); px(X - 3, Y + 8, 1, 2, IRON[1]); px(X - 3, Y + 7, 1, 1, IRON[0]);
+  px(X - 1, Y, 3, 8, INK_LINE); px(X - 6, Y + 5, 8, 8, INK_LINE); for (let i = 0; i < 3; i++) px(X + (i % 2), Y + i * 2, 1, 2, i % 2 ? IRON[2] : IRON[1]); // link by link; then the hook, its point back at him
+  px(X - 1, Y + 6, 2, 4, IRON[0]); px(X - 4, Y + 10, 4, 2, IRON[0]); px(X - 5, Y + 7, 2, 4, IRON[1]); px(X - 5, Y + 6, 1, 2, IRON[0]); // two px thick, or at 1x it is no hook (BACKLOG 305d)
 }
 /** Tucked up: the 刺客's ball, a wisp of indigo smoke round it. */
 export function ravenBall(blade?: () => void): void {
-  knifeBall(blade); for (let i = 0; i < 9; i++) { const a = 1.9 + i * 0.36, r = 11 + i * 0.7, w = 5 - Math.floor(i / 2); if (i % 4 === 3) continue; /* in puffs */ px(Math.cos(a) * r - w / 2, Math.sin(a) * r - w / 2, w, Math.max(1, w - 1), i < 2 ? SCARF[2] : i % 2 ? NIGHT[0] : MIST); }
+  knifeBall(blade); for (let i = 0; i < 9; i++) { const a = 1.9 + i * 0.36, r = 10 + i * 0.35, w = 6 - Math.floor(i / 2); /* one trail, close about him: loose puffs each had a white line round them in his 无敌 (BACKLOG 305d) */ px(Math.cos(a) * r - w / 2, Math.sin(a) * r - w / 2, w, Math.max(1, w - 1), i < 2 ? SCARF[2] : i % 2 ? NIGHT[0] : MIST); }
   px(-4, -9, 7, 3, RAVEN); px(-3, -9, 5, 1, '#d79ac8'); for (let i = 0; i < 4; i++) px(4 + (i % 2), -4 + i * 2, 2, 2, i % 2 ? IRON[2] : IRON[0]); // the lining out, the chain round the arm that holds his knees
 }
 

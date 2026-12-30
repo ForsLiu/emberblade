@@ -129,7 +129,7 @@ describe('瘟疫之潮', () => {
   });
   it('he falls in the middle of it: no more of it', () => { const m = foe(60); open(); cast('nest'); until(() => tideNow()?.i === 2); game.god = false; h().dead = true; run(0.05); m.fx = {}; m.coat = undefined; const was = lost(m); run(1.5); expect(tideNow()).toBeNull(); expect(lost(m)).toBe(was); expect(nextSnap()).toBeNull(); });
   it('the state over, the next 引爆 is still harder, in the next room too; 一键复位, another branch: gone', () => {
-    const tide = (): void => { foe(60); open(); cast('nest'); until(() => !!nextSnap()); until(free); }; tide(); expect(tideNow()?.done ?? true).toBe(true); awakeNow()!.left = 0.01; run(1); expect(nestSpec()).toBeNull(); expect(nextSnap()).toBe(R.more); enterRoom(0); expect(nextSnap()).toBe(R.more);
+    const tide = (): void => { foe(60); open(); cast('nest'); until(() => !!nextSnap()); until(free); }; tide(); expect(tideNow()?.done ?? true).toBe(true); awakeNow()!.left = 0.01; run(1); expect(nestSpec()).toBeNull(); expect(nextSnap()).toBe(R.more); expect(statusInfo({ id: 'venom' })!.lines.map((q) => q.text)).toContain('下一次引爆，每种异常加的伤害 ×2。'); /* the 淬毒 says it from then on (BACKLOG 305d) */ enterRoom(0); expect(nextSnap()).toBe(R.more);
     hall(); expect(nextSnap()).toBeNull(); tide(); resetDojo(); expect(nextSnap()).toBeNull(); hall(); tide(); setBranch('raven'); expect(nextSnap()).toBeNull();
   });
   it('another room: drops and fog are gone, what the tide left for the next 引爆 is kept with the state', () => { open(); foe(40); cast('nest'); until(() => !!nextSnap()); until(free); press('back'); until(() => nestPuffs().length > 0); game.dojo = null; game.dungeon = 0; enterRoom(0); expect(nestPuffs()).toHaveLength(0); expect(nextSnap()).toBe(R.more); expect(nestSpec()).not.toBeNull(); });
@@ -137,7 +137,7 @@ describe('瘟疫之潮', () => {
 
 describe('the words', () => {
   it('the skill page: its lines and part; the HUD: how hard the next 引爆 is, after the tide only', () => {
-    const t = skillInfo('nest')!, l = t.lines.map((q) => q.text); for (const s of ['你每打中一下，补一种它还没有的异常。', '引爆不清掉异常，冷却只剩 35%。', '撒沙、酸液瓶、麻痹针，范围大 30%。', '完美格挡时，它当场挂满五种。', '瘟疫之潮：所有敌人挂满五种，引爆转好。', '潮水过后，下一次引爆，“每种异常”那一份 ×2。']) expect(l, s).toContain(s); expect(t.parts.map((p) => [p.part, p.n])).toEqual([['瘟疫之潮', 3]]);
-    foe(60); open(); const line = '下一次引爆，“每种异常”那一份 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); expect(skillInfo('fang')!.lines.map((q) => q.text).join()).toContain('10'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
+    const t = skillInfo('nest')!, l = t.lines.map((q) => q.text); for (const s of ['你每打中一下，补一种它还没有的异常。', '引爆不清掉异常，冷却只剩 35%。', '撒沙、酸液瓶、麻痹针，范围大 30%。', '完美格挡时，它当场挂满五种。', '瘟疫之潮：所有敌人挂满五种，引爆转好。', '潮水过后，下一次引爆，每种异常加的伤害 ×2。']) expect(l, s).toContain(s); expect(t.parts.map((p) => [p.part, p.n])).toEqual([['瘟疫之潮', 3]]);
+    foe(60); open(); const line = '下一次引爆，每种异常加的伤害 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); expect(skillInfo('fang')!.lines.map((q) => q.text).join()).toContain('10'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
   });
 });

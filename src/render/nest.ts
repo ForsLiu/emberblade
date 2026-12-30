@@ -21,11 +21,11 @@ const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + 
 const OUT = 0.3, THIN = 1.5;
 /** How much of the mist there is about him, 0 to 1. */
 function mist(): number { const a = awakeNow(), h = W.hero; return a && h && !h.dead && nestSpec() ? clamp((a.time - a.left - 0.3) / OUT, 0, 1) * clamp(a.left / THIN, 0.25, 1) : 0; }
-/** Seven clots going round his knees: those behind him, or before. */
+/** Five clots going round his knees: those behind him, or before. */
 function clots(h: Hero, cam: number, k: number, fore: boolean): void {
-  const t = game.atime * 1.6, x = h.x - cam, y = h.y - h.z * 0.6; for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + t, s = Math.sin(a); if (s > 0 !== fore) continue; const r = 6 + 3 * hash(i, 3), up = 9 + 3 * Math.sin(t * 1.3 + i * 2);
-    g.globalAlpha = (fore ? 0.42 : 0.66) * k; ell(x + Math.cos(a) * 19, y - up + s * 4, r, r * 0.6, FOG[2 + (i % 2)]);
+  const t = game.atime * 1.6, x = h.x - cam, y = h.y - h.z * 0.6; for (let i = 0; i < 5; i++) { // (five, one light and one dark by turns: seven alike were a still haze, playtest 298)
+    const a = (i / 5) * Math.PI * 2 + t, s = Math.sin(a); if (s > 0 !== fore) continue; const r = 6 + 3 * hash(i, 3), up = 9 + 3 * Math.sin(t * 1.3 + i * 2);
+    g.globalAlpha = (fore ? 0.5 : 0.7) * k; ell(x + Math.cos(a) * 20, y - up + s * 4, r, r * 0.6, FOG[i % 2 ? 1 : 3]);
   } g.globalAlpha = 1;
 }
 
@@ -58,7 +58,7 @@ function drawTide(cam: number): void {
         strip(body, face, back, z); strip(skin, face, face - w.dir * (9 + 8 * v), z); strip(foam, face, face - w.dir * (v > 0.75 ? 7 : 2 + 2 * hash(z, step + 3)), z);
       }
       for (let q = 0; q < 4; q++) { const a = 24 + 7 * Math.sin((q / 3) * Math.PI * 0.9), d = q / 3; foam.rect(Math.round(X + w.dir * a) - 2, Math.round(y - tk + 1 + d * 17), 5 - q, 4); } // the lip, falling over
-      g.globalAlpha = (0.46 + 0.06 * r) * k; g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
+      g.globalAlpha = (0.6 + 0.05 * r) * k; /* its long back a body, not a haze (playtest 298) */ g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
     } g.globalAlpha = k;
     // what turns over in it: vials, feathers, sand
     for (let i = 0; i < 16; i++) { const a = game.atime * 7 + i * 2.4, X = Math.round(x - w.dir * (4 + hash(i, 5) * 60) + Math.cos(a) * 7), Y = Math.round(ROOM.top + hash(i, 7) * (base - ROOM.top) - tall * (0.35 + 0.5 * hash(i, 9)) + Math.sin(a) * 7);

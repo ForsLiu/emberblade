@@ -9,7 +9,7 @@ import { ell, g, px, setTint } from './gfx';
 import { drawHero } from './heroSprite';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', INK = '#0b0d18', GRIP = '#8a6340', CLOTH = '#efe3c8', STAR = '#fff6d8', GOLD = '#ffd36b';
-const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'], SHADE = '#4a5590';
+const BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'];
 
 /** One standing in the floor at (`x`, `y`), leaning a little back the way it came; nearly gone it blinks. */
 function planted(x: number, y: number, i: number, left: number, age: number): void {
@@ -36,11 +36,13 @@ function round(h: Hero, cam: number): void {
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (a > turn) break; const j = (i * 0.618) % 1, k = 0.92 + 0.22 * j; g.globalAlpha = 0.95 - 0.5 * (turn - a) / (Math.PI * 2); px(x + from * Math.cos(a) * R.rx * k - 1, R.y + Math.sin(a) * (R.ry + 3) * k - 1 - (i * 7) % 4, i % 3 ? 3 : 2, 2, ASH[i % 3]); }
   g.globalAlpha = 1;
 }
+/** A step up from his shadow's indigo: on the dark floor that was one or two smudges (playtest 291). */
+const GHOST = '#6474b4';
 /** His own shape where he was a moment ago, of one deep indigo. */
 function ghosts(h: Hero, cam: number): void {
   const a = g.globalAlpha; for (const o of roundGhosts()) {
     const k = 1 - (game.atime - o.at) / 0.45; if (k <= 0 || Math.abs(o.x - h.x) + Math.abs(o.y - h.y) < 6) continue;
-    g.globalAlpha = a * 0.75 * k; setTint(SHADE); drawHero({ ...h, face: o.face } as Hero, Math.round(o.x - cam), Math.round(o.y), undefined, undefined, true); setTint(null);
+    g.globalAlpha = a * Math.min(0.85, 1.7 * k); setTint(GHOST); drawHero({ ...h, face: o.face } as Hero, Math.round(o.x - cam), Math.round(o.y), undefined, undefined, true); setTint(null);
   }
   g.globalAlpha = a;
 }

@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { SORTS, type Sort } from '../logic/venom';
 import { bogsNow, HEAVE, heaves, pearlsNow, STING_SEEN, stingsNow } from '../logic/venomGear';
 import { flush, rect } from './batch';
+import { hush } from './venomArts';
 import { ell, g } from './gfx';
 import { SORT_COL } from './venomFx';
 
@@ -17,7 +18,7 @@ const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + 
 /** On the floor: each bog as wide as it poisons; it spreads at once, and at the last it pales but keeps its size: it poisons as wide to the end. */
 export function drawBogs(cam: number): void {
   for (const q of bogsNow()) {
-    const x = q.x - cam; if (x < -q.r || x > VW + q.r) continue; const left = q.K.time - q.t, k = 1 - (1 - clamp(q.t / 0.3, 0, 1)) ** 2, rx = q.r * k, ry = q.ry * k, a = 0.4 + 0.6 * clamp(left / 0.8, 0, 1);
+    const x = q.x - cam; if (x < -q.r || x > VW + q.r) continue; const left = q.K.time - q.t, k = 1 - (1 - clamp(q.t / 0.3, 0, 1)) ** 2, rx = q.r * k, ry = q.ry * k, a = (0.4 + 0.6 * clamp(left / 0.8, 0, 1)) * hush();
     g.globalAlpha = 0.75 * a; ell(x, q.y, rx, ry, RIM_DK); g.globalAlpha = 0.9 * a; ell(x, q.y, rx - 2.5, ry - 1.5, DEEP); ell(x - rx * 0.1, q.y - ry * 0.08, rx * 0.7, ry * 0.62, MID);
     for (let i = 0; i < 26; i++) { const w = (i / 26) * Math.PI * 2 + 0.05 * Math.sin(game.atime * 1.5 + i), d = 0.97 + 0.03 * Math.sin(game.atime * 2 + i * 1.9); rect(i % 3 ? RIM : PALE, Math.round(x + Math.cos(w) * rx * d) - 3, Math.round(q.y + Math.sin(w) * ry * d), 3 + Math.round(3 * hash(i, 3)), 1); }
     for (let i = 0; i < 11; i++) { // bubbles: they swell, and burst
