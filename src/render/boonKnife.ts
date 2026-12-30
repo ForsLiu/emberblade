@@ -47,7 +47,7 @@ function tricks(cam: number): void {
   for (const q of tricksNow().filter((o) => o.hit).slice(-SHOWN * 3)) {
     const u = clamp((game.atime - q.at) / TRICK_SEEN, 0, 1), out = 1 - (1 - u) ** 3, k = clamp((1 - u) * 1.8, 0, 1), x = q.m.x - cam, y = q.m.y - q.m.z - q.m.h - 12, far = (14 + (q.n - 2) * 8) * (0.4 + 0.6 * out), col = SORT_COL[SORTS[(q.n - 1) % SORTS.length]], all = q.n >= SORTS.length;
     g.globalAlpha = k; const r = W.D.well.boons.dirtyTrick as unknown as { r: number }; g.strokeStyle = LEAF; g.lineWidth = q.n - 1; g.beginPath(); g.ellipse(q.m.x - cam, q.m.y, r.r * big * out, r.r * big * out * 0.35, 0, 0, Math.PI * 2); g.stroke(); // how far it reaches
-    const n = all ? 15 : 7 + q.n, a0 = all ? 0 : -Math.PI / 2 + ((q.n - 1) / 5) * Math.PI * 2 - 0.8, span = all ? Math.PI * 2 : 1.6, s = q.n + (u < 0.4 ? 1 : 0); // the petal's own side of the flower; the fifth: all round
+    const n = all ? 15 : 7 + q.n, a0 = all ? 0 : -Math.PI / 2 + ((q.n - 1) / 5) * Math.PI * 2 - 0.8, span = all ? Math.PI * 2 : 1.6, s = q.n - 1 + (u < 0.4 ? 1 : 0); // the petal's own side of the flower; the fifth: all round
     for (const o of [1, 0]) for (let i = 0; i < n; i++) { const a = a0 + (span * i) / (all ? n : n - 1), d = far * (0.7 + 0.3 * ((i * 7) % 5) / 4), X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.85); rect(o ? INK : all ? SORT_COL[SORTS[i % 5]] : i % 3 ? col : LEAF, X - (s >> 1) - o, Y - (s >> 1) - o, s + 2 * o, s + 2 * o); }
     if (u < 0.25) { rect(STAR, Math.round(x) - q.n, Math.round(y) - 1, q.n * 2, 3); rect(STAR, Math.round(x) - 1, Math.round(y) - q.n, 3, q.n * 2); } flush(g); g.globalAlpha = 1;
   }

@@ -234,6 +234,7 @@
     "hunter299.spec.ts",
     "raven300.spec.ts",
     "hunter302.spec.ts",
+    "knife303.spec.ts",
     "venom301.spec.ts",
     "knife292.spec.ts",
     "fullrun10.spec.ts"
