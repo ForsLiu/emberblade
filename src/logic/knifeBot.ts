@@ -1,6 +1,6 @@
 // How the bots play the 刺客 (BACKLOG 282, SPEC M10 自动战斗; logic/bot.ts, logic/walkBot.ts and logic/branchBot.ts ask): from afar 飞刀 till the belt is empty, then in, to 拧刀; a boss's blow
 // rolled through as it lands, and the 匕首 in his back until he is done. Any other class: every function here says no, and draws no random number. Numbers: `moves.assassin.bot`.
-import { W } from './state';
+import { game, W } from './state';
 import { inp, type Action } from './input';
 import { random } from './rng';
 import { inert, ROOM } from './consts';
@@ -113,13 +113,20 @@ function underIt(h: Hero, e: Mon, k: string): boolean {
 /** Somebody comes this way and there is no trap of that kind where one would go. */
 function trapGoes(h: Hero, k: string): boolean {
   const K = W.D.skills[k], x = h.x + h.face * K.trap!.ahead, apart = (K.bot as Record<string, number>).apart;
-  return foes().some((e) => e.z <= 0 && (fits(h, k, e) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
+  return foes().some((e) => e.z <= 0 && ((!overNow() /* on his way over: only right under them */ && fits(h, k, e)) || underIt(h, e, k))) && !trapsNow().some((q) => !q.bit && q.src === k && Math.abs(q.x - x) < apart && Math.abs(q.y - h.y) < 14);
+}
+/** He goes over to them now, traps or no traps. */
+const overNow = (): boolean => game.atime < mem.lure.until;
+/** `t` comes no nearer while he waits for it behind his trap (星塔傀儡 shoot from where they stand): he has waited `wait` s, and for `idle` s goes over himself (BACKLOG 307). */
+function shies(t: Mon, B: { wait: number; idle: number }): boolean {
+  const h = W.hero!, d = Math.abs(t.x - h.x), now = game.atime, m = mem.lure; if (overNow()) return true;
+  if (now - m.seen > 0.5 || d < m.d - 12) Object.assign(m, { d, at: now }); m.seen = now; if (now - m.at < B.wait && !(t.kind !== 'boss' && t.state === 'aim')) return false; m.until = now + B.idle; return true;
 }
 /** With a trap of his lying ready he stands behind it and lets them come over it; with none between them and too near, a 后跳. True: he is on his way. */
 function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = branchData()?.bot?.hunt; if (!B || !FREE.includes(h.state)) return false;
   const dir = Math.sign(t.x - h.x) || h.face, q = trapsNow().filter((o) => armed(o) && Math.abs(o.y - h.y) <= B.row && (t.x - o.x) * dir > 0).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
-  if (q) { const want = q.x - dir * B.behind; if (want < 24 || want > ROOM.w - 24 || (Math.abs(want - h.x) <= B.off && Math.abs(q.y - h.y) <= 3)) return false; steer(want - h.x, q.y - h.y); return true; }
+  if (q ? shies(t, B) : overNow()) return false; if (q) { const want = q.x - dir * B.behind; if (want < 24 || want > ROOM.w - 24 || (Math.abs(want - h.x) <= B.off && Math.abs(q.y - h.y) <= 3)) return false; steer(want - h.x, q.y - h.y); return true; }
   const back = h.x - dir * 130; if (Math.abs(t.x - h.x) - t.w / 2 >= B.hop || back < 24 || back > ROOM.w - 24 || h.backCd > 0 || h.face !== dir || stuckIn(t) > 2 || ['wind', 'act', 'lunge'].includes(t.state) || t.fx?.bind) return false;
   act('back', 0); return true;
 }
@@ -176,7 +183,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
   const k = FREE.includes(h.state) && h.face === dir ? knifePick(h) : null; if (k === 'knifeFan' || k === 'arrowRain' || k === 'beartrap' || k === 'detonate' || k === 'brand' || throwsIt(k) || ravens(k) || (k === 'hookChain' && tierOf(t) === 'mob') /* it comes to him: no need of empty hands (BACKLOG 285) */ || ((k === 'slipBehind' || k === 'hookChain') && (!b.left || stuckIn(t) > 2))) { act(k!, dir); return true; }
-  if (b.left && !(open && stuckIn(t) > 2) && !(branchData()?.bot?.imprint && t.kind !== 'boss' && d < branchData()!.bot!.imprint!.far)) { // (an 影舞者 runs in on a small one: 突袭 takes him past it, BACKLOG 293)
+  if (b.left && !overNow() && !(open && stuckIn(t) > 2) && !(branchData()?.bot?.imprint && t.kind !== 'boss' && d < branchData()!.bot!.imprint!.far)) { // (an 影舞者 runs in on a small one: 突袭 takes him past it, BACKLOG 293)
     if (d > B.far || Math.abs(dy) > B.line) steer(d > B.far ? dx : 0, dy, d > B.far * 1.3); else { inp.ax = d > B.stand + 50 && (h.face !== dir || !huntCore()) ? dir : h.face === dir ? 0 : dir; if (huntCore()) sway(h, t); else if (Math.abs(dy) > 2) inp.ay = Math.sign(dy); inp.held.atk = true; } // on towards it as he throws (BACKLOG 293)
     return true;
   }
@@ -201,8 +208,8 @@ export function knifeHeavy(h: Hero, dir: number, act: Act): boolean {
 }
 
 /** The boss's wind-up decided on: how far in it was (less: another one), and whether it goes through it. */
-const mem = { of: null as Mon | null, st: 0, through: false, side: 1, foe: null as Mon | null, foeSt: 0, dodge: false };
-export function resetKnifeBot(): void { Object.assign(mem, { of: null, st: 0, through: false, side: 1, foe: null, foeSt: 0, dodge: false }); }
+const mem = { of: null as Mon | null, st: 0, through: false, side: 1, foe: null as Mon | null, foeSt: 0, dodge: false, lure: { d: 0, at: 0, seen: 0, until: 0 } };
+export function resetKnifeBot(): void { Object.assign(mem, { of: null, st: 0, through: false, side: 1, foe: null, foeSt: 0, dodge: false, lure: { d: 0, at: 0, seen: 0, until: 0 } }); }
 /** It lets boss `b`'s wind-up under way come: logic/walkBot.ts does not back off from it. */
 export const rollsBy = (b: Mon): boolean => !!cfg() && mem.of === b && mem.through && b.state === 'wind';
 /** At his back while he is busy with a blow: it strikes. */

@@ -23,8 +23,8 @@ export function checkBossFreq(): void {
     for (const m of shares) {
       console.log(`| ${DEFAULT_DATA.bosses[bid].name} | ${m.move} | ${pct(m.share)} | ${pct(m.freq)} |`);
       const at = A[m.move]; if (CLS !== 'swordsman' && (at.rage || at.reach !== undefined)) { const n = 1; console.log(`（${m.move}：20 场里 ${seen(m.move)} 场出现）`); expect.soft(seen(m.move), `${bid}.${m.move}: seen in ≥ ${n} of 20 fights`).toBeGreaterThanOrEqual(n); continue; }
-      // (the 魔法师 half of it: a move that asks for a certain distance comes up less against whoever goes up and down the row at 110 px, BACKLOG 274)
-      if (CLS === 'mage') { expect.soft(m.share, `${bid}.${m.move} ≥ half its freq ${m.freq} (20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq / 2); continue; }
+      // (the 魔法师 half of it: a move that asks for a certain distance comes up less against whoever goes up and down the row at 110 px, BACKLOG 274; the 刺客, who throws from afar and rolls through what comes, too, BACKLOG 307)
+      if (CLS === 'mage' || CLS === 'assassin') { expect.soft(m.share, `${bid}.${m.move} ≥ half its freq ${m.freq} (20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq / 2); continue; }
       expect.soft(m.share, `${bid}.${m.move} ≥ freq ${m.freq} (walking bot, 20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq);
     }
   }
