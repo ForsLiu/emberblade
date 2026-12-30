@@ -38,6 +38,12 @@ describe('连锁\'s count', () => {
     const a = foe(200), b = foe(280); react(a, 9); count(a, 2); react(b, 9); count(b, 3); M.ch.tieChains(M.st.W.nums); const [na, ca, nb, cb] = M.st.W.nums; expect([ca, cb].map(M.ch.isTied)).toEqual([true, true]); expect([na, nb].map(M.ch.chainTail)).toEqual(['×2', '×3']); expect(M.ch.isTied(na)).toBe(false);
     M.st.game.atime += 0.05; for (const n of M.st.W.nums) n.t += 0.05; react(a, 9); count(a, 4); M.ch.tieChains(M.st.W.nums); expect(M.ch.chainTail(na)).toBe('×4');
   });
+  it('in a crowd each goes to its own: five 20 px apart, all struck at the one moment, however the numbers are strewn; one with none of its own to no neighbour', () => {
+    for (let k = 0; k < 40; k++) {
+      M.st.game.atime += 1; Object.assign(M.st.W, { ents: [], nums: [] }); const l = [0, 1, 2, 3, 4].map((i) => foe(200 + i * 20)); for (const m of l) if (m !== l[2]) react(m, 9); l.forEach((m, i) => count(m, i + 2)); M.ch.tieChains(M.st.W.nums);
+      l.forEach((m, i) => { const own = M.st.W.nums.find((n) => n.ref === m); if (own) expect(M.ch.chainTail(own), `${k}: ${i}`).toBe(`×${i + 2}`); else expect(M.ch.isTied(M.st.W.nums.find((n) => n.v === `×${i + 2}`)!)).toBe(false); });
+    }
+  });
   it('with no number there, or an older one only, it is drawn as it was', () => { const a = foe(200); count(a, 2); react(foe(330), 9); M.ch.tieChains(M.st.W.nums); expect(M.st.W.nums.some(M.ch.isTied)).toBe(false); M.st.W.nums.length = 0; react(a, 9); M.st.game.atime += 1; count(a, 2); M.ch.tieChains(M.st.W.nums); expect(M.st.W.nums.some(M.ch.isTied)).toBe(false); });
 });
 

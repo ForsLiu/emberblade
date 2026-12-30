@@ -21,7 +21,7 @@ function look(cam: number): (Look & { back: number }) | null {
   const l = stand(); if (!l) return null; const x = l.x - cam + l.face * l.back, room = l.face > 0 ? VW - x : x; l.tuck = l.gone ? 0 : clamp(REACH - room, 0, TUCK) * (1 - clamp(l.nod * 1.5, 0, 1)); /* (its head right down it would lie on him) */ return l;
 }
 /** px of its neck and head beyond its feet; the most of it that it draws in. */
-const REACH = 58, TUCK = 46;
+const REACH = 74, TUCK = 60;
 /** How far it has stepped back from under him as he slides down its neck, px. */
 const BACK = 20, backAt = (t: number, K: StagSpec): number => -BACK * smooth(clamp((t - K.mount - K.time) / 0.2, 0, 1));
 function stand(): (Look & { back: number }) | null {
@@ -66,8 +66,8 @@ function body(c: CanvasRenderingContext2D, l: Look): void {
 /** A little four-pointed star. */
 function star(c: CanvasRenderingContext2D, x: number, y: number, r: number): void { c.fillRect(x - r, y, r * 2 + 1, 1); c.fillRect(x, y - r, 1, r * 2 + 1); c.fillRect(x - 1, y - 1, 3, 3); }
 /** One antler in the head's own frame: a small tree. */
-const TREE: readonly (readonly [number, number][])[] = [[[0, 0], [-5, -9], [-3, -19], [0, -35]], [[-4, -7], [8, -12], [18, -14]], [[-4, -14], [-12, -20], [-15, -25]], [[-3, -19], [6, -24], [13, -29]]];
-export const TIPS: readonly (readonly [number, number])[] = [[0, -37], [20, -15], [-16, -26], [15, -30]];
+const TREE: readonly (readonly [number, number][])[] = [[[0, 0], [-5, -9], [-3, -19], [0, -35]], [[-4, -7], [7, -12], [14, -13]], [[-4, -14], [-12, -20], [-15, -25]], [[-3, -19], [5, -23], [11, -28]]];
+export const TIPS: readonly (readonly [number, number])[] = [[0, -37], [16, -14], [-16, -26], [13, -29]];
 function antler(c: CanvasRenderingContext2D, dx: number, col: string, wide: number): void {
   c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); for (const w of TREE) w.forEach(([x, y], i) => (i ? c.lineTo(x + dx, y) : c.moveTo(x + dx, y))); c.lineWidth = wide; c.stroke();
 }

@@ -147,7 +147,6 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
 }
-
 const basic = (f: SkillSpec['from']): boolean => 'level' in f || ('core' in f && W.D.dungeons.find((d) => d.boss === f.core)?.chapter === 1); // one of the six of chapter one
 /** Where skill `k` comes from: 开局, a level (BACKLOG 85), a boss's star core, or the master on picking the branch. */
 export function fromLine(s: SkillSpec): string | null {
