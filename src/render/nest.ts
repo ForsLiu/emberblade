@@ -6,6 +6,7 @@ import { ROOM, VW } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { awakeNow } from '../logic/awake';
 import { front, nestDrops, nestPuffs, nestSpec, nextSnap, tideNow } from '../logic/nest';
+import { SORTS } from '../logic/venom';
 import type { Hero } from '../logic/types';
 import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
@@ -23,7 +24,7 @@ function mist(): number { const a = awakeNow(), h = W.hero; return a && h && !h.
 function clots(h: Hero, cam: number, k: number, fore: boolean): void {
   const t = game.atime * 1.6, x = h.x - cam, y = h.y - h.z * 0.6; for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + t, s = Math.sin(a); if (s > 0 !== fore) continue; const r = 6 + 3 * hash(i, 3), up = 9 + 3 * Math.sin(t * 1.3 + i * 2);
-    g.globalAlpha = (fore ? 0.34 : 0.5) * k; ell(x + Math.cos(a) * 17, y - up + s * 4, r, r * 0.6, FOG[1 + (i % 3)]);
+    g.globalAlpha = (fore ? 0.42 : 0.66) * k; ell(x + Math.cos(a) * 19, y - up + s * 4, r, r * 0.6, FOG[2 + (i % 2)]);
   } g.globalAlpha = 1;
 }
 
@@ -52,11 +53,11 @@ function drawTide(cam: number): void {
       const y = Math.round(ROOM.top + ((base - ROOM.top) * (r + 0.6)) / 2.6), X = x - w.dir * (2 - r) * 9, body = new Path2D(), skin = new Path2D(), foam = new Path2D(), tk = tall * (0.9 + 0.05 * r), step = Math.floor(game.atime * 14);
       const strip = (p: Path2D, a: number, b: number, z: number, h = 3): void => { const l = Math.round(Math.min(a, b)); p.rect(l, y - z - h, Math.max(1, Math.round(Math.abs(a - b))), h); };
       for (let z = 0; z < tk; z += 3) {
-        const v = z / tk, jag = Math.round((hash(z + r * 50, step) - 0.5) * 5), face = X + w.dir * (24 * v ** 2.2 - 13 * Math.sin(v * Math.PI) + jag), back = X - w.dir * (150 * (1 - v) ** 1.7 + 8 + 9 * hash(z, 21 + r) + 6 * Math.sin(game.atime * 6 + z * 0.2 + r));
+        const v = z / tk, jag = Math.round((hash(z + r * 50, step) - 0.5) * 5), face = X + w.dir * (24 * v ** 2.2 - 13 * Math.sin(v * Math.PI) + jag), back = X - w.dir * (150 * (1 - v) ** 1.7 + 8 + 4 * hash(z, 21 + r) + 6 * Math.sin(game.atime * 6 + z * 0.2 + r));
         strip(body, face, back, z); strip(skin, face, face - w.dir * (9 + 8 * v), z); strip(foam, face, face - w.dir * (v > 0.75 ? 7 : 2 + 2 * hash(z, step + 3)), z);
       }
       for (let q = 0; q < 4; q++) { const a = 24 + 7 * Math.sin((q / 3) * Math.PI * 0.9), d = q / 3; foam.rect(Math.round(X + w.dir * a) - 2, Math.round(y - tk + 1 + d * 17), 5 - q, 4); } // the lip, falling over
-      g.globalAlpha = (0.34 + 0.05 * r) * k; g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
+      g.globalAlpha = (0.46 + 0.06 * r) * k; g.fillStyle = FOG[r === 0 ? 0 : 1]; g.fill(body); g.globalAlpha = 0.5 * k; g.fillStyle = FOG[2]; g.fill(skin); g.globalAlpha = (0.55 + 0.15 * r) * k; g.fillStyle = r === 2 ? PALE : FOG[3]; g.fill(foam);
     } g.globalAlpha = k;
     // what turns over in it: vials, feathers, sand
     for (let i = 0; i < 16; i++) { const a = game.atime * 7 + i * 2.4, X = Math.round(x - w.dir * (4 + hash(i, 5) * 60) + Math.cos(a) * 7), Y = Math.round(ROOM.top + hash(i, 7) * (base - ROOM.top) - tall * (0.35 + 0.5 * hash(i, 9)) + Math.sin(a) * 7);
@@ -71,7 +72,7 @@ export function drawNest(cam: number): void {
   if (h && h.state === 'move' && h.mkey === 'nest' && h.move?.name !== W.D.skills.nest.unleash!.name) {
     const t = h.mt - 0.3, x = h.x - cam; if (t >= 0 && t < 0.3) { const u = t / 0.3, l = Object.values(SORT_COL); for (let i = 0; i < 20; i++) { const a = -Math.PI * hash(i, 3), v = 20 + 42 * hash(i, 5), X = Math.round(x + Math.cos(a) * v * u), Y = Math.round(h.y + Math.sin(a) * v * u + 34 * u * u); rect(INK, X - 1, Y - 1, 4, 4); rect(i % 2 ? GLASS : l[i % 5], X, Y, 2, 2); } flush(g); g.globalAlpha = 0.6 * (1 - u); ell(x, h.y - 4, 12 + 34 * u, 5 + 9 * u, FOG[2]); g.globalAlpha = 1; }
   }
-  for (const d of nestDrops()) { const u = clamp(d.t / d.fly, 0, 1), at = (v: number): [number, number] => [d.x + (d.m.x - d.x) * v - cam, d.y - d.z + (d.m.y - d.m.z - d.m.h * 0.7 - d.y + d.z) * v - 88 * v * (1 - v)]; for (const [b, s] of [[0.2, 1], [0.1, 2], [0, 4]] as const) if (u >= b) { const [x, y] = at(u - b), c = SORT_COL[d.s]; if (s === 4) rect(INK, Math.round(x) - 3, Math.round(y) - 3, 6, 6); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); if (s === 4) rect(STAR, Math.round(x) - 1, Math.round(y) - 2, 1, 1); } } flush(g);
+  for (const d of nestDrops()) { const i = SORTS.indexOf(d.s), u = clamp(d.t / d.fly, 0, 1), at = (v: number): [number, number] => [d.x + (d.m.x - d.x) * v - cam, d.y - d.z + (d.m.y - d.m.z - d.m.h * 0.7 - d.y + d.z) * v - (50 + 34 * i) * v * (1 - v)]; /* each sort on a bow of its own */ for (const [b, s] of [[0.2, 1], [0.1, 2], [0, 4]] as const) if (u >= b) { const [x, y] = at(u - b), c = SORT_COL[d.s]; if (s === 4) rect(INK, Math.round(x) - 3, Math.round(y) - 3, 6, 6); rect(c, Math.round(x - s / 2), Math.round(y - s / 2), s, s); if (s === 4) rect(STAR, Math.round(x) - 1, Math.round(y) - 2, 1, 1); } } flush(g);
   if (h && !h.dead && nextSnap()) { const x = Math.round(h.x - cam + h.face * 13), y = Math.round(h.y - h.z - 33), r = 3 + Math.round(1.5 + 1.5 * Math.sin(game.atime * 9)); px(x - r - 1, y - 1, 2 * r + 3, 3, INK); px(x - 1, y - r - 1, 3, 2 * r + 3, INK); px(x - r, y, 2 * r + 1, 1, PALE); px(x, y - r, 1, 2 * r + 1, PALE); px(x - 1, y - 1, 3, 3, STAR); }
 }
 

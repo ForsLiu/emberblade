@@ -85,7 +85,7 @@ export function cure(e: Mon): void { e.coat = undefined; for (const s of SORTS) 
 /** One a 引爆 is for, as it stood, and what with. */
 interface Hit { m: Mon; x: number; y: number; z: number; w: number; h: number; sorts: Sort[] }
 /** The last 引爆 (the drawing): when he snapped his fingers (game time) and where that hand was; whom it is for; `done`: when it went off, half a beat later, in `hits`. */
-export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null }
+export interface Snapped { at: number; beat: number; x: number; y: number; on: Hit[]; hits: Hit[]; done: number | null; /** 瘟疫之潮's: so much harder; 1: a plain one (BACKLOG 298) */ more: number }
 let last: Snapped | null = null, due: { left: number; K: NonNullable<MoveSpec['snap']>; key: string; cast: number; /** 瘟疫之潮's (BACKLOG 298) */ more: number } | null = null;
 /** None from the moment he falls before it went off, without waiting for venomTick to clear it. */
 export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W.hero?.dead ? null : last);
@@ -100,7 +100,7 @@ export const snapReach = (h: Hero): Mon[] => snapFoes(h, W.D.skills.detonate.sna
 /** The moment of a move with `snap`: the fingers, and whom it is for: whoever has any of the five on. */
 export function snapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); sfx('fingers');
-  last = { at: game.atime, beat: K.beat, x: e.x + e.face * 14, y: e.y - e.z - 30, on: snapFoes(e, K, bigOf(e)).map(asIs), hits: [], done: null }; due = { left: K.beat, K, key: e.mkey ?? 'other', cast: e.cast, more: last.on.length ? takeSnap() : 1 };
+  last = { at: game.atime, beat: K.beat, x: e.x + e.face * 14, y: e.y - e.z - 30, on: snapFoes(e, K, bigOf(e)).map(asIs), hits: [], done: null, more: 1 }; last.more = last.on.length ? takeSnap() : 1; due = { left: K.beat, K, key: e.mkey ?? 'other', cast: e.cast, more: last.more };
 }
 /** Each step (game time): half a beat after the fingers, whatever he does by then, each of them takes the rest of it at once and so much for each sort; from `heavyAt` of them on it is a 重击. */
 export function venomTick(e: Hero, dt: number): void {
@@ -110,7 +110,7 @@ export function venomTick(e: Hero, dt: number): void {
     if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * K.more * more }, e.x, key, cast))) continue;
     L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
   }
-  if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
+  if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); if (more > 1) { shake(9); sfx('tideWave', { step: 2 }); } /* the tide's own (BACKLOG 298) */ SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
 }
 
 /** Seconds till the first of the sorts on `e` is gone (the bots). */

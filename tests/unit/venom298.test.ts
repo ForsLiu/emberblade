@@ -13,7 +13,7 @@ import { overrideRandom } from '../../src/logic/rng';
 import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
 import { afflict, has } from '../../src/logic/afflict';
 import { handOn, nestDrops, nestPuffs, nestSpec, nextSnap, tideNow } from '../../src/logic/nest';
-import { coat, layersOn, ownSorts, restOf, snapReach, sortsOn, SORTS } from '../../src/logic/venom';
+import { coat, layersOn, ownSorts, restOf, snapped, snapReach, sortsOn, SORTS } from '../../src/logic/venom';
 import { acidPools, rendNow } from '../../src/logic/venomArts';
 import { clouds } from '../../src/logic/smoke';
 import { runStats } from '../../src/logic/stats';
@@ -118,7 +118,7 @@ describe('瘟疫之潮', () => {
     expect(broke).toBe(true); expect(layers).toBe(12); for (const m of l) expect(sortsOn(m)).toEqual([...SORTS]); expect(lost(out)).toBe(0); expect(runStats().moves['nest.unleash']).toMatchObject({ uses: 1 }); expect(hits[1][0]).toBeLessThan(hits[2][0]); // (from behind him on)
   });
   it('then 引爆 is ready, and the next of them, once, is twice as hard; one that reaches nobody does not use it up', () => {
-    const snap = (tide: boolean): number[] => { hall(); const m = foe(60); open(); h().cds.detonate = 5; if (tide) { cast('nest'); until(() => !!nextSnap()); expect(h().cds.detonate).toBe(0); until(free); const x = m.x; m.x = 1000; h().cds.detonate = 0; cast('detonate'); until(free); expect(nextSnap()).toBe(R.more); m.x = x; } return [0, 1].map(() => { clean(m); all(m); for (const s of ['bleed', 'burn'] as const) m.fx![s]!.time = 1e-3 + m.fx![s]!.age; m.coat = undefined; coat(m, 1, 'fang'); m.fx!.poison = undefined; const a = dmg('detonate'); cast('detonate'); until(() => dmg('detonate') > a); until(free); return dmg('detonate') - a; }); };
+    const snap = (tide: boolean): number[] => { hall(); const m = foe(60); open(); h().cds.detonate = 5; if (tide) { cast('nest'); until(() => !!nextSnap()); expect(h().cds.detonate).toBe(0); until(free); const x = m.x; m.x = 1000; h().cds.detonate = 0; cast('detonate'); until(free); expect(nextSnap()).toBe(R.more); m.x = x; } let again = 0; return [0, 1].map(() => { clean(m); all(m); for (const s of ['bleed', 'burn'] as const) m.fx![s]!.time = 1e-3 + m.fx![s]!.age; m.coat = undefined; coat(m, 1, 'fang'); m.fx!.poison = undefined; const a = dmg('detonate'); cast('detonate'); until(() => dmg('detonate') > a); expect(snapped()!.more).toBe(tide && !again++ ? R.more : 1); until(free); return dmg('detonate') - a; }); };
     const a = snap(false), b = snap(true); expect(b[0] / a[0]).toBeGreaterThan(1.85); expect(b[0] / a[0]).toBeLessThan(2.15); expect(b[1] / a[1]).toBeGreaterThan(0.93); expect(b[1] / a[1]).toBeLessThan(1.07); expect(nextSnap()).toBeNull();
   });
   it('霸体 the whole move, the first 0.2 s 无敌, as statusOf has it; the state goes on to its time; one 解放 a state', () => {
