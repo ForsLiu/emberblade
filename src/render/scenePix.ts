@@ -159,9 +159,14 @@ export function gear(x: number, y: number, r: number, teeth: number, turn: numbe
 
 /** Soft light, one picture a colour and size, laid on by adding. */
 const glows = new Map<string, HTMLCanvasElement>();
-export function glow(x: number, y: number, r: number, rgb: string, a: number): void {
+/** Its picture, made if there is none yet (asked for ahead of a fight: render/table.ts). */
+export function glowPic(r: number, rgb: string): HTMLCanvasElement {
   const key = rgb + r; let c = glows.get(key);
   if (!c) { c = document.createElement('canvas'); c.width = c.height = r * 2; const q = c.getContext('2d')!, gr = q.createRadialGradient(r, r, 1, r, r, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.4, `rgba(${rgb},.38)`); gr.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = gr; q.fillRect(0, 0, r * 2, r * 2); glows.set(key, c); }
+  return c;
+}
+export function glow(x: number, y: number, r: number, rgb: string, a: number): void {
+  const c = glowPic(r, rgb);
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(c, Math.round(x - r), Math.round(y - r)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 /** How a flame stands now, 0 to 1 (still while the game is frozen: `atime` stops). */

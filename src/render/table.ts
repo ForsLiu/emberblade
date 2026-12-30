@@ -6,7 +6,7 @@ import { game, W } from '../logic/state';
 import { tableData } from '../logic/seat';
 import { limb, tone, type Ramp } from './figure';
 import { ell, g, px, tinted } from './gfx';
-import { dither, glow, paintPix, toCanvas } from './scenePix';
+import { dither, glow, glowPic, paintPix, toCanvas } from './scenePix';
 
 const CLOTH: Ramp = ['#7c2434', '#521522', '#320c16'], WOOD: Ramp = ['#5e3a26', '#3e2418', '#26150f'], BRASS: Ramp = ['#d8b45c', '#a07c38', '#5e4620'];
 /** The candelabra, how far along the table; its candles: x from the middle, y over the table's top. */
@@ -43,7 +43,7 @@ export function drawTable(cam: number): void {
   if (!s) return;
   const [a, b] = W.D.props.table, w = Math.round(b - a), x0 = Math.round(s.x + a - cam), y = Math.round((s.y ?? W.D.props.y) - 30);
   // its picture and its light are made as the room comes up, not when the fight first gets that far (BACKLOG 294)
-  let c = kept.get(w); if (!c) { c = toCanvas(paintPix(w, OVER + 30, () => paintTable(w))); kept.set(w, c); glow(-99, 0, 30, '236,160,80', 0); }
+  let c = kept.get(w); if (!c) { c = toCanvas(paintPix(w, OVER + 30, () => paintTable(w))); kept.set(w, c); glowPic(30, '236,160,80'); }
   if (x0 + w < -10 || x0 > 500) return;
   g.globalAlpha = 0.4; ell(x0 + w / 2, y + 28, w / 2 + 6, 5, '#000'); g.globalAlpha = 1;
   g.drawImage(c, x0, y - OVER);
