@@ -2,7 +2,7 @@
 // not got yet (`order`; the same one once in `gap` s, 撕裂 with every cut); whoever falls with some on, or is gone off by 引爆, hands them on to those near by, a drop each: what was handed on is never handed on again.
 // 引爆 takes all that is still to come and leaves it on, and is back in `cd` × its time. 蛇吻 leaves `coat` × the layers; 撒沙, 酸液瓶, 麻痹针 reach `wide` × as far; his fog goes with him (logic/smoke.ts); a 后跳 or
 // a 前滚翻 leaves a little of it; a 完美格挡 puts all five on whoever struck. Pressed again: 瘟疫之潮, wave after wave from behind him over the whole picture, all five on everybody it goes over; behind the last one 引爆 is
-// ready, and the next of them, once, `more` × as hard. What it puts on is its own row (`nest`), and 五毒 counts for it as for his own. Numbers: data/skills.json `nest`.
+// ready, and the next of them, once, deals `more` × as much for each sort. What it puts on is its own row (`nest`), and 五毒 counts for it as for his own. Numbers: data/skills.json `nest`.
 import { game, sfx, W } from './state';
 import { inert, VW } from './consts';
 import { dust, shake } from './fx';

@@ -25,15 +25,20 @@ function run(seed: number, names: string[], lv: number, plus = 0): void {
   for (const k of ['detonate', 'fang', 'sand', 'acid', 'numbDart', 'rend', 'nest']) placeNew(k); if (!save.bar.includes('smoke')) save.bar[save.bar.indexOf(null)] = 'smoke'; bot.guard = true; W.ents = []; game.god = true;
 }
 
-it.each(['蝎尾', '药罐子'])('%s, Lv50 +12, both sets: everything he has into one that stands in the bog, then 瘟疫之潮, then 引爆: five digits', (w) => {
-  run(1, [...DOC, ...FIVE, w], 50, 12); const m = makeMon('boss', 430, 230, 'reynard'), h = W.hero!; go(m, 'idle'); Object.assign(m, { inv: 0, hp: 1e9, maxHp: 1e9, foe: { act: false } }); W.ents.push(m); game.boss = m; Object.assign(h, { x: 400, y: 230, face: 1 });
-  let big = 0, most = 0, tided = false, opened = false; const order = ['smoke', 'fang', 'rend', 'jabs', 'knifeFan', 'sweep', 'acid', 'sand', 'numbDart'];
+/** The biggest number of 25 s at Lv50, +12, both sets, everything he has into one that stands in the bog; at 18 s 瘟疫之潮, then `then`, then 引爆 (`then` with 撕裂 in it: kept back for that, it puts every layer back to its full time, review 301). */
+function biggest(w: string, seed: number, then: readonly string[], kind: 'boss' | 'skeleton'): { big: number; most: number } {
+  run(seed, [...DOC, ...FIVE, w], 50, 12); const m = makeMon(kind, 430, 230, 'reynard'), h = W.hero!; go(m, 'idle'); Object.assign(m, { inv: 0, hp: 1e9, maxHp: 1e9, km: 0, lm: 0, foe: { act: false } }); W.ents.push(m); if (kind === 'boss') game.boss = m; Object.assign(h, { x: 400, y: 230, face: 1 });
+  let big = 0, most = 0, opened = false, left: string[] | null = null, was = -1; const order = ['smoke', 'fang', 'rend', 'jabs', 'knifeFan', 'sweep', 'acid', 'sand', 'numbDart'];
   for (let i = 0; i < 60 * 25; i++) {
-    const t = i / 60; h.mp = h.maxMp; m.x = h.x + 30 * h.face; if (m.state !== 'idle') go(m, 'idle');
-    if (['idle', 'walk', 'run'].includes(h.state)) { const k = t < 1 && (h.cds.nest ?? 0) <= 0 ? 'nest' : t > 20 && !opened ? 'nest' : nextSnap() ? 'detonate' : order.find((q) => (h.cds[q] ?? 0) <= 0); if (k === 'nest' && t > 20) opened = true; if (nextSnap()) tided = true; press((k ?? 'atk') as Action); }
+    const t = i / 60; h.mp = h.maxMp; m.x = h.x + 30 * h.face; if (m.state !== 'idle') go(m, 'idle'); if (nextSnap() && !left) left = [...then]; if (left?.length && h.cast !== was && h.mkey === left[0] && h.state === 'move') { was = h.cast; left.shift(); }
+    if (['idle', 'walk', 'run'].includes(h.state)) { const k = t < 1 && (h.cds.nest ?? 0) <= 0 ? 'nest' : t > 18 && !opened ? 'nest' : nextSnap() ? left?.[0] ?? 'detonate' : order.find((q) => (h.cds[q] ?? 0) <= 0 && !(t > 6 && !left && then.includes(q))); if (k === 'nest' && t > 18) opened = true; press((k ?? 'atk') as Action); }
     tick(STEP); most = Math.max(most, layersOn(m)); for (const q of W.nums) big = Math.max(big, Number(q.v) || 0);
   }
-  console.log(`[301] ${w}: the biggest number ${big}, ${most} layers at most`); expect(tided).toBe(true); expect(most).toBeGreaterThan(60); expect(big).toBeGreaterThan(40000); expect(big).toBeLessThan(100000);
+  expect(left, 'the tide, and all that was to follow it').toEqual([]); return { big, most };
+}
+it.each(['蝎尾', '药罐子'].flatMap((w) => (['boss', 'skeleton'] as const).map((k) => [w, k] as const)))('%s on a %s, however he goes about it: a number of five digits', (w, kind) => {
+  const l = [[], ['rend'], ['fang', 'rend']].flatMap((then) => [1, 2, 3].map((seed) => ({ then, ...biggest(w, seed, then, kind) }))); console.log(`[301] ${w}, ${kind}: ${l.map((q) => `${q.then.join('+') || 'at once'} ${q.big} (${q.most})`).join(', ')}`);
+  for (const q of l) { expect(q.most).toBeGreaterThan(50); expect(q.big).toBeGreaterThan(30000); expect(q.big, q.then.join()).toBeLessThan(100000); }
 });
 
 interface Out { dps: number; gear: Record<string, number>; kinds: number }

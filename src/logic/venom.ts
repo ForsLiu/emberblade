@@ -109,11 +109,11 @@ export function venomTick(e: Hero, dt: number): void {
   const bogs = bogsOff(), met = new Set<Mon>(); // 蛇医 5 件 (BACKLOG 301): every bog goes with it; on whom it settles, in the same blow
   for (const { m } of L.on) {
     if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length, own = ownSorts(m); if (!n) continue;
-    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: (K.mult * n + (bogs?.under(m) ?? 0)) * more, knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * settleMore(K.more) * more }, e.x, key, cast))) continue;
+    if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more + (bogs?.under(m) ?? 0), knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * settleMore(K.more) /* (瘟疫之潮's `more` is not for this: a number of six digits, BACKLOG 301) */ }, e.x, key, cast))) continue;
     met.add(m); L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
     spills(m, own, cast); if (n >= SORTS.length) relapses(m, key); // 药罐子, 五味 3 件 (BACKLOG 301)
   }
-  bogsStrike(bogs, met, key, cast, more);
+  bogsStrike(bogs, met, key, cast);
   if (!L.hits.length) return; branchTally.detonates++; shake(Math.min(6, 2 + Math.max(...L.hits.map((q) => q.sorts.length)))); sfx('settleAll'); if (more > 1) { shake(9); sfx('tideWave', { step: 2 }); } /* the tide's own (BACKLOG 298) */ SORTS.forEach((s, i) => { if (L.hits.some((q) => q.sorts.includes(s))) sfx('settleOne', { step: i }); }); // (a sound for each sort, all at once)
 }
 

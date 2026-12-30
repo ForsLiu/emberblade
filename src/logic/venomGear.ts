@@ -63,9 +63,9 @@ export function bogsOff(): Off | null {
   const on = (m: Mon): Mire | undefined => l.find((q) => m.z < q.top && over(q, m)), hit = l[0].K.hit; return { hit, under: (m) => (on(m) ? hit.mult : 0), at: (m) => on(m)?.x ?? m.x };
 }
 /** … on everybody in one of them whom the 引爆 itself has not struck (`met`). */
-export function bogsStrike(o: Off | null, met: ReadonlySet<Mon>, key: string, cast: number, more: number): void {
+export function bogsStrike(o: Off | null, met: ReadonlySet<Mon>, key: string, cast: number): void {
   const h = W.hero; if (!o || !h) return; shake(4); sfx('acid');
-  for (const m of [...W.ents]) if (there(m) && !met.has(m) && o.under(m)) hitTarget(h, m, { ...o.hit, mult: o.hit.mult * more }, o.at(m), key, cast);
+  for (const m of [...W.ents]) if (there(m) && !met.has(m) && o.under(m)) hitTarget(h, m, o.hit, o.at(m), key, cast);
 }
 /** Worth a 烟雾弹 to a bot: somebody near him and no bog there that lasts a while yet. */
 export function bogBid(h: Hero, foes: readonly Mon[]): boolean {
