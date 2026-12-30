@@ -176,7 +176,7 @@ function blade(x: number, y: number, a: number, l = 30): void {
 export function knifeFalls(b: Mon, cam: number): void {
   const A = moveOf(b, b.mv); if (!A || !KNIFE_BURST[b.mv]) return; const f = Math.sign(b.face) || 1, hx = b.x - cam + f * 38, hy = b.y - 80;
   if (b.mv === 'slipBehind') { const k = sunk(b); if (k > 0) pool(b.x - cam, b.y, 34 * k); }
-  for (const [i, m] of b.mk.entries()) if (!m.done) {
+  for (const m of b.mk) if (!m.done) {
     const s = left(b, A, m.at), x = m.x - cam, y = m.y, u = 1 - s / 0.55; // (thrown: `u` 0 out of its hand, 1 down)
     if (b.mv === 'knifeFan') { if (s < 0.4) for (const o of [-20, 0, 20]) blade(x + o - f * s * 260, y - s * 520 + (o ? -3 : 3), -f * 0.46, 26); }
     else if (b.mv === 'acid') { if (u > 0) bottle(hx + (x - hx) * u, hy + (y - 10 - hy) * u - Math.sin(Math.PI * u) * 46, f * u * 9); }
@@ -184,7 +184,7 @@ export function knifeFalls(b: Mon, cam: number): void {
     else if (b.mv === 'arrowRain') { if (s < 0.4) for (const o of [-13, 11]) { g.save(); g.translate(x + o - f * s * 90, y - s * 620 + (o > 0 ? 4 : -4)); g.rotate(Math.PI / 2 - f * 0.14); arrow(40, 4); g.restore(); } }
     else if (b.mv === 'shadowKill') { if (s < 0.4) { pool(x, y, A.radius! * 0.7 * (1 - s / 0.4)); if (s < 0.14) spike(x, y, 12, 26 * (1 - s / 0.14), 0); } }
     else if (b.mv === 'blastTrap') { if (b.state === 'act' || b.ghost) { keg(x, y, s); } }
-    else if (b.mv === 'slipBehind' && s < 0.45) pool(x, y, A.radius! * (1 - s / 0.45)); void i;
+    else if (b.mv === 'slipBehind' && s < 0.45) pool(x, y, A.radius! * (1 - s / 0.45));
   }
 }
 /** A pool of ink on the floor, a ripple running out over it. */
