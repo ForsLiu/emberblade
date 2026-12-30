@@ -22,6 +22,7 @@ import { resetTraps } from './traps';
 import { twinBlow, twinSticks, twinThrow } from './twinShade';
 import { resetHunterArts } from './hunterArts';
 import { resetChase } from './chase';
+import { resetHunterGear } from './hunterGear';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
 import { COAT, coat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
@@ -48,7 +49,7 @@ export const knife = (): GameData['moves']['assassin'] | null => (save.cls === '
 /** A new run, a new room, 一键复位, another class: all on the belt, nothing sticks in anybody. */
 export function resetKnives(): void { S.out = []; S.pull = []; S.ring = { left: 0, n: 0, t: 0 }; S.landed = new WeakMap(); D.cast = -1; }
 /** Another room: the belt full, the smoke left behind. */
-export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetHunterArts(); resetKnifeSets(); resetChase(); }
+export function knivesLeave(): void { resetKnives(); resetSmoke(); resetShade(); resetTraps(); resetVenom(); resetHunt(); resetHunterArts(); resetKnifeSets(); resetChase(); resetHunterGear(); }
 /** What he throws from: the belt; a 猎人 the quiver (BACKLOG 289). */
 export const pouch = (): { n: number; back: number } => { const A = W.D.moves.assassin; return huntCore() ? A.quiver : A.belt; };
 const left = (): number => { const A = knife(); return A ? pouch().n - S.out.filter((o) => o.own).length : 0; };

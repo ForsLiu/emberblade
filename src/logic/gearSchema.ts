@@ -152,7 +152,15 @@ const RavenBonus = { stab: pos.optional(), row: HookRow.optional(), pass: pos.ma
 export const Bog = z.object({ r: pos, yScale: pos.max(1), top: pos, time: pos, every: pos, coat: z.number().int().min(1), bot: z.object({ near: pos, left: num.min(0) }).strict(), hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
 export const Relapse = z.object({ coat: z.number().int().min(1), gap: num.min(0) }).strict();
 const VenomBonus = { layer: pos.optional(), bog: Bog.optional(), settle: pos.optional(), relapse: Relapse.optional() };
-const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus };
+/**
+ * 猎人's (BACKLOG 302, logic/hunterGear.ts): `prey` (灰林猎人 3 件: how many times as hard a trap bites the 猎物 instead of the branch's `trap`), `small` (5 件: where each arrow of a 箭雨 comes down a small trap, open `set` s later,
+ * there `time` s in all; whoever comes within `reach` px: `hit`, held `hold` s); `arrow` (诱饵 2 件: the branch's own `arrow` instead), `kick` (3 件: a 前滚翻 within `near` px of a trap sends it `dist` px on in `fly` s; a bot does so with
+ * one at most `bot.at` px ahead of him and whom he fights no less than `bot.from` px beyond it).
+ */
+export const SmallTrap = z.object({ set: num.min(0), time: pos, reach: pos, hold: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() }).strict();
+export const Kick = z.object({ near: pos, dist: pos, fly: pos, bot: z.object({ at: pos, from: num.min(0) }).strict() }).strict();
+const HunterBonus = { prey: pos.optional(), small: SmallTrap.optional(), arrow: pos.optional(), kick: Kick.optional() };
+const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus, ...HunterBonus };
 const Bonus = z.looseObject({ ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
@@ -228,6 +236,11 @@ export const DarkAlley = EpicData.extend({ skills: z.array(z.string()).min(1) })
 export const Scorpion = EpicData.extend({ every: z.number().int().min(2) });
 /** 药罐子 (BACKLOG 301): off everybody a 引爆 (`skills`) strikes a pearl for each 异常 of its own, each to somebody else within `reach` px (`yScale` of it up and down the room), `fly` s on its way: `hit`, and that one is on. */
 export const MedicineJar = EpicData.extend({ skills: z.array(z.string()).min(1), reach: pos, yScale: pos.max(1), fly: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+/** 追星 (BACKLOG 302): one of `skills` let go is `n` arrows, each × `mult`, at `speed` px/s for `range` px, `depth` px either side of their way and under `top` px, turning `turn` degrees a second after the 猎物; `fan` degrees between them as they set off, `plain` with no 猎物. */
+export const StarChaser = EpicData.extend({ skills: z.array(z.string()).min(1), n: z.number().int().min(2), mult: pos, speed: pos, range: pos, turn: pos, fan: num.min(0), plain: num.min(0), depth: pos, top: pos });
+/** 罗网 (BACKLOG 302): one of `skills` shut on somebody: `hit` on the small ones and the elites within `r` px (`yScale` of it up and down the room), held `hold` s (an elite less, data/status.json `bind`). */
+export const CastNet = EpicData.extend({ skills: z.array(z.string()).min(1), r: pos, yScale: pos.max(1), hold: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() });
+export type SmallTrap = z.infer<typeof SmallTrap>; export type Kick = z.infer<typeof Kick>; export type StarChaser = z.infer<typeof StarChaser>; export type CastNet = z.infer<typeof CastNet>;
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */

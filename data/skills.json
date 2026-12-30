@@ -783,7 +783,7 @@
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "hunt": {"fly": 0.25, "gap": 0.4, "keep": 0.9, "arrows": 3, "apart": 40, "cd": {"beartrap": 0.4, "blastTrap": 0.4}, "roll": 1}},
     "unleash": {"name": "终猎", "abbr": "终猎", "dur": 2.2, "armor": [0, 2.2], "inv": [0, 0.2], "last": {
-      "t": 1.2, "per": 0.8, "pin": 1.6, "stop": 0.12, "run": 800, "hit": {"mult": 18, "knock": 120, "stun": 0.6, "flash": 0.08}}},
+      "t": 1.2, "per": 0.35, "pin": 1.6, "stop": 0.12, "run": 800, "hit": {"mult": 20, "knock": 120, "stun": 0.6, "flash": 0.08}}},
     "bot": {"near": 220, "crowd": 3, "traps": 6, "left": 5}
   }
 }

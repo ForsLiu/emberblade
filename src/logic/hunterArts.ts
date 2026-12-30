@@ -50,4 +50,6 @@ export function fireTick(h: Hero, dt: number): void {
 /** A blow that drives the rest in has landed on `m` (combat.hitTarget). */
 export function deepOn(m: Mon): void { if (isPrey(m)) S.deep = m; }
 /** What it struck is all counted: into the 猎物 among them goes whatever sticks in it. */
-export function deepOut(e: Hero): void { const m = S.deep; S.deep = null; if (m) { pinDeep(e, m, e.cast); chaseAll(m); /* 围猎 (BACKLOG 299) */ } }
+export function deepOut(e: Hero): void { const m = S.deep; S.deep = null; if (m) driveIn(e, m, e.cast); }
+/** … and at once, by one of 追星's arrows (BACKLOG 302). True: it was the 猎物. */
+export function driveIn(e: Hero, m: Mon, cast: number): boolean { if (!isPrey(m)) return false; pinDeep(e, m, cast); chaseAll(m); /* 围猎 (BACKLOG 299) */ return true; }

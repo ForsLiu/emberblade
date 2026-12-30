@@ -516,5 +516,15 @@
   {"name": "五味的苦药坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "fiveFlavors", "branch": "venom", "affix": {"fai": 10}, "desc": "多萝西说，毒也分酸甜苦辣咸。"},
   {"name": "五味的辣椒戒", "slot": "ring", "lv": 40, "tier": 3, "set": "fiveFlavors", "branch": "venom", "ring": "dotUp", "affix": {"fai": 10}, "desc": "多萝西说，毒也分酸甜苦辣咸。"},
   {"name": "蝎尾", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "scorpion", "branch": "venom", "affix": {"str": 20, "aspd": 0.05}, "desc": "前四下是客气。"},
-  {"name": "药罐子", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "medicineJar", "branch": "venom", "affix": {"str": 16, "fai": 10}, "desc": "什么都往里扔。扔进去的都没爬出来。"}
+  {"name": "药罐子", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "medicineJar", "branch": "venom", "affix": {"str": 16, "fai": 10}, "desc": "什么都往里扔。扔进去的都没爬出来。"},
+  {"name": "灰林猎人的皮斗篷", "slot": "top", "lv": 40, "tier": 3, "set": "greyWoods", "branch": "hunter", "affix": {"agi": 14}, "desc": "林子里的人穿它，树会当没看见你。"},
+  {"name": "灰林猎人的鹿皮裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "greyWoods", "branch": "hunter", "affix": {"agi": 14}, "desc": "林子里的人穿它，树会当没看见你。"},
+  {"name": "灰林猎人的毡帽", "slot": "head", "lv": 40, "tier": 3, "set": "greyWoods", "branch": "hunter", "affix": {"agi": 14}, "desc": "林子里的人穿它，树会当没看见你。"},
+  {"name": "灰林猎人的软皮靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "greyWoods", "branch": "hunter", "affix": {"agi": 14}, "desc": "林子里的人穿它，树会当没看见你。"},
+  {"name": "灰林猎人的护指", "slot": "gloves", "lv": 40, "tier": 3, "set": "greyWoods", "branch": "hunter", "affix": {"agi": 14}, "desc": "林子里的人穿它，树会当没看见你。"},
+  {"name": "诱饵的铃铛镯", "slot": "bracelet", "lv": 40, "tier": 3, "set": "bait", "branch": "hunter", "affix": {"aspd": 0.01}, "desc": "先让它看见你。"},
+  {"name": "诱饵的肉干坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "bait", "branch": "hunter", "affix": {"aspd": 0.01}, "desc": "先让它看见你。"},
+  {"name": "诱饵的骨哨戒", "slot": "ring", "lv": 40, "tier": 3, "set": "bait", "branch": "hunter", "ring": "range", "affix": {"aspd": 0.01}, "desc": "先让它看见你。"},
+  {"name": "追星", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "starChaser", "branch": "hunter", "affix": {"agi": 20, "crit": 0.04}, "desc": "瞄的是一颗，亮的是三颗。"},
+  {"name": "罗网", "slot": "weapon", "cls": "assassin", "lv": 40, "tier": 4, "fx": "castNet", "branch": "hunter", "affix": {"agi": 24}, "desc": "网眼织得密，兔子都钻不出去。"}
 ]

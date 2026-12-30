@@ -25,12 +25,17 @@ export function drawKnife(p: KnifeProj, cam: number): void {
 }
 /** Where the ones in a body stand out of it: share of its half width and of its height, the slant. */
 const SEAT: readonly (readonly [number, number, number])[] = [[-0.5, 0.62, -0.5], [0.35, 0.72, 0.4], [-0.15, 0.45, -0.2], [0.6, 0.5, 0.6], [-0.7, 0.4, -0.8], [0.1, 0.84, 0.1]];
+/** An arrow as it sticks out of somebody, its point at (13, 2): painted once, one call each from then on (six in each of a pack: the canvas budget, BACKLOG 302). */
+let stuckPic: HTMLCanvasElement | null = null;
+function stuckArrow(): HTMLCanvasElement {
+  if (stuckPic) return stuckPic; const c = document.createElement('canvas'); c.width = 15; c.height = 5; const k = c.getContext('2d')!; arrow(11, (x, y, w, h, col) => { k.fillStyle = col; k.fillRect(x + 13, y + 2, w, h); }); return (stuckPic = c);
+}
 /** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
   const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e), toxic = save.branch === 'venom'; // (a 毒牙's: green cloth round the grip, a drop running out)
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
-    if (shot[i]) { g.rotate(Math.PI / 2 - 0.5 * e.face); arrow(11); g.restore(); continue; } // 箭雨's (BACKLOG 285)
+    if (shot[i]) { g.rotate(Math.PI / 2 - 0.5 * e.face); g.drawImage(stuckArrow(), -13, -2); g.restore(); continue; } // 箭雨's (BACKLOG 285)
     px(-2, -7, 4, 8, INK); px(-1, -2, 2, 3, STEEL); px(-1, -6, 2, 4, GRIP); px(-1, -6, 1, 4, BAND); px(1, -7 + Math.round(sway), 3, 1, toxic ? '#b6e04a' : CLOTH); if (toxic) { px(-1, -4, 2, 2, '#6f9430'); g.rotate(-a); seepDrop(i); } g.restore();
   }
   if (all > n) { // a small knife and how many

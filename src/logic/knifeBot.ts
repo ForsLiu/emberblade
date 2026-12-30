@@ -27,6 +27,7 @@ import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
 import { rollsOf } from './knifeSets';
 import { armed, trapsNow } from './traps';
+import { kickOf } from './hunterGear';
 import { huntCore, preyNow } from './hunt';
 import { crowdSpot } from './arcane';
 import { aimCharge } from './draw';
@@ -122,6 +123,12 @@ function lures(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const back = h.x - dir * 130; if (Math.abs(t.x - h.x) - t.w / 2 >= B.hop || back < 24 || back > ROOM.w - 24 || h.backCd > 0 || h.face !== dir || stuckIn(t) > 2 || ['wind', 'act', 'lunge'].includes(t.state) || t.fx?.bind) return false;
   act('back', 0); return true;
 }
+/** 诱饵 3 件 (BACKLOG 302): a trap of his lies right ahead and `t` a good way beyond it, not so far that it would stop short: a 前滚翻 over it. True: he goes. */
+function kicksIt(h: Hero, t: Mon, act: Act): boolean {
+  const K = kickOf(); if (!K || !FREE.includes(h.state) || h.backCd > 0 || t.z > 0) return false; const dir = Math.sign(t.x - h.x) || h.face, row = K.near - 4;
+  if (!trapsNow().some((q) => { const d = (q.x - h.x) * dir, b = (t.x - q.x) * dir; return armed(q) && d > 4 && d <= K.bot.at && Math.abs(q.y - h.y) <= row && b >= K.bot.from && b <= K.dist && Math.abs(t.y - q.y) <= row; })) return false;
+  act('roll', dir); return true;
+}
 /** The skill to use now, for both bots; null: none. */
 export function knifePick(h: Hero): SkillKey | null {
   const B = cfg(); if (!B || h.dead || h.z > 0) return null;
@@ -164,7 +171,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
   const B = cfg(); if (!B || t.kind === 'prop') return false;
   const dx = t.x - h.x, dy = t.y - h.y, d = Math.abs(dx), dir = Math.sign(dx) || h.face, b = beltNow()!, open = t.kind === 'boss' && ['recover', 'flinch', 'interrupted', 'bent'].includes(t.state);
   if (FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; } // wherever he stands (BACKLOG 288)
-  if (!open && lures(h, t, steer, act)) return true; // (BACKLOG 289)
+  if (kicksIt(h, t, act)) return true; if (!open && lures(h, t, steer, act)) return true; // (BACKLOG 302, 289)
   if (roundIt(h, t, act)) return true;
   if (d <= B.stand) { if (FREE.includes(h.state) && d - t.w / 2 > W.D.moves.assassin.near[1] - B.in) { steer(dx, dy); return true; } return false; } // (a press from there is one more 飞刀, and he never got in: BACKLOG 288)
   // from here: 甩刀; and with the hands empty, or enough in it to draw, 影步 or 锁链钩 over to it (BACKLOG 284)
@@ -178,6 +185,7 @@ export function knifeAttacks(h: Hero, t: Mon, steer: Steer, act: Act): boolean {
 /** Off a boss that is not open it throws from where it is. True: it did. */
 export function knifePoke(h: Hero, b: Mon, dir: number, act: Act): boolean {
   if (cfg() && FREE.includes(h.state) && snapsNow(h)) { act('detonate', dir); return true; }
+  if (cfg() && kicksIt(h, b, act)) return true;
   if (cfg() && b.state !== 'wind' && b.state !== 'act' && lures(h, b, (dx, dy) => { inp.ax = Math.abs(dx) > 3 ? Math.sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? Math.sign(dy) : 0; }, act)) return true; // (BACKLOG 289)
   const B = cfg(), d = Math.abs(b.x - h.x); if (!B || !beltNow()!.left || d <= B.stand || d > B.far) return false;
   if (Math.abs(b.y - h.y) > B.line) { inp.ay = Math.sign(b.y - h.y); return true; }

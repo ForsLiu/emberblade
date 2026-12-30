@@ -10,6 +10,7 @@ import { flush, rect } from './batch';
 import { AIL_COL } from './numLook';
 import { pot } from './hunterArts';
 import { drawChase, stirs } from './chase';
+import { toothed } from '../logic/hunterGear';
 
 const STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', STEEL_DK = '#6e7686', INK = '#0b0d18', STAR = '#fff6d8', GOLD = '#ffd36b', MOSS = '#86a35c', MOSS_DK = '#4a6b3a', WOOD_LT = '#c79a64', FLETCH = '#e0423a', FLETCH_DK = '#96222a';
 /** Stable 0–1 noise. */
@@ -23,6 +24,7 @@ export function jaws(x: number, y: number, k: number): void {
   for (let i = -r; i < r; i += 3) { rect(STEEL_LT, x + i, y - 3, 1, 2); rect(STEEL_LT, x + i + 1, y + 1, 1, 1); }
   rect(MOSS, x - r - 1, y - 2, 2, 2); rect(MOSS, x + r - 1, y - 2, 2, 2); rect(MOSS_DK, x - r + 2, y + 1, 2, 1); rect(MOSS, x + r - 4, y + 1, 2, 1);
   rect(INK, x - 2, y - 2, 4, 3); rect('#4a4f5c', x - 2, y - 1, 4, 1); rect(GOLD, x - 1, y - 2, 2, 1);
+  if (toothed()) { for (const s of [-1, 1]) for (let i = -r; i <= r; i += 3) { const v = s < 0 ? y - 6 : y + 4; rect(INK, x + i - 1, v - (s < 0 ? 1 : 0), 3, 3); rect(STEEL_LT, x + i, v, 1, 2); } for (const s of [-1, 1]) { rect(INK, x + s * (r + 3) - 2, y - 2, 4, 3); rect(STEEL_LT, x + s * (r + 3) - 1, y - 1, 2, 1); } } // 灰林猎人 3 件 (BACKLOG 302): one more ring of teeth, outward
 }
 /** Shut round a leg: two jaws bowed in from the hinges, `r` px either side of it, their teeth points together; the leg shows between them. */
 function shut(x: number, y: number, r: number): void {
@@ -39,7 +41,7 @@ const HAND = 20;
 export function drawTraps(cam: number): void {
   const all = trapsNow(), back = trapsBack(); if (!all.length && !back.length) return; const h = W.hero, many = all.length > MANY, going: Trap[] = [];
   const one = (q: Trap): void => { const u = clamp(q.t / q.S.set, 0, 1), x = Math.round(q.x - cam - q.dir * Math.max(0, q.S.ahead - HAND) * (1 - u) ** 2), y = Math.round(q.y) - stirs(q); if (many && h && Math.abs(q.x - h.x) > FAR) { rect(INK, x - 9, y - 3, 18, 5); rect(STEEL_DK, x - 8, y - 1, 16, 1); } else if (q.S.blast) pot(q, x, y, u); else jaws(x, y, q.t >= q.S.set ? 1 : u); };
-  for (const q of all) if (q.leap) { if (!many) rect(INK, Math.round(q.x - cam) - 6, Math.round(q.y) - 1, 12, 3); } else if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
+  for (const q of all) if (q.leap) { if (!many) rect(INK, Math.round(q.x - cam) - 6, Math.round(q.y) - 1, 12, 3); } else if (q.slide) { if (!many) rect(INK, Math.round(q.x - cam) - 7, Math.round(q.y) + 1, 14, 2); } else if (!q.bit) { if (q.S.time - q.t < 2 && Math.floor(q.t * 6) % 2) going.push(q); else one(q); }
   flush(g); if (back.length) { g.globalAlpha = 0.55; for (const { q, left } of back) { const x = Math.round(q.x - cam), y = Math.round(q.y); if (q.S.blast) pot({ ...q, lit: undefined }, x, y, 0); else if (!q.bit || !holds(q)) jaws(x, y, 0.8 * clamp(1 - left / 2, 0, 1)); } flush(g); g.globalAlpha = 1; } /* (by a 营火: about to be there again, BACKLOG 296) */ if (going.length) { g.globalAlpha = 0.35; going.forEach(one); flush(g); g.globalAlpha = 1; }
 }
 /** Over everybody: those that have shut, on the foot till they let go. */
@@ -49,7 +51,7 @@ export function drawBites(cam: number): void {
 
 // ---- 箭雨
 /** One arrow, its point at the origin, coming along +x. */
-export function arrow(len = 14): void { px(-len, 1, len - 1, 1, INK); px(-len + 1, 0, len - 3, 1, WOOD_LT); px(-3, -1, 2, 3, STEEL); px(-1, 0, 2, 1, STEEL_LT); px(-len - 1, -1, 4, 1, FLETCH); px(-len, 1, 4, 1, FLETCH_DK); px(-len - 1, 0, 1, 1, FLETCH); }
+export function arrow(len = 14, /** where to, if not on the picture */ to: (x: number, y: number, w: number, h: number, c: string) => void = px): void { const px = to; px(-len, 1, len - 1, 1, INK); px(-len + 1, 0, len - 3, 1, WOOD_LT); px(-3, -1, 2, 3, STEEL); px(-1, 0, 2, 1, STEEL_LT); px(-len - 1, -1, 4, 1, FLETCH); px(-len, 1, 4, 1, FLETCH_DK); px(-len - 1, 0, 1, 1, FLETCH); }
 /** How long one is seen on its way down, s: several at a time. */
 const SKY = 0.4;
 /** How long before one comes down its spot shows, s. */

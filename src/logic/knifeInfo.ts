@@ -10,13 +10,15 @@ import { knows } from './absorb';
 import { plantOf, rollsOf } from './knifeSets';
 import { skillBonus } from './sets';
 import { passShare, stabUp } from './ravenGear';
+import { netOf, preyArrow, preyBite, smallOf } from './hunterGear';
 import { snapBlows, settleMore } from './venomGear';
 import type { BranchId, MoveSpec, SkillKey } from './data';
 
 const num = (v: number): string => String(Math.round(v * 10) / 10);
 /** The blows of skill `k` (`own`) as the 通用防具套 make them (BACKLOG 291): 甩刀's knives on their way back too; 乱刺 without its last stab, the finisher stands for it; 烟雾弹 three times. */
-export function setBlows<P extends [string, number, number]>(k: string, own: P[]): (P | ['knife' | 'smoke' | 'bog' | 'pearl', number, number])[] {
+export function setBlows<P extends [string, number, number]>(k: string, own: P[]): (P | ['knife' | 'smoke' | 'bog' | 'pearl' | 'net' | 'snare', number, number])[] {
   if (k === 'detonate') return [...own, ...snapBlows()]; // 毒沼, 毒珠 (BACKLOG 301)
+  const N = k === 'beartrap' ? netOf() : null, Q = k === 'arrowRain' ? smallOf() : null; if (N) return [...own, ['net', N.hit.mult, 1]]; if (Q) return [...own, ['snare', Q.hit.mult, 1]]; // 罗网, 灰林猎人 5 件 (BACKLOG 302)
   const P = plantOf(k), O = rollsOf(k), R = skillBonus(k).round; if (O) return [['smoke', O.mult, O.n]]; return [...own.filter(([p]) => !(R && p === 'lastJab')), ...(P ? [['knife', P.hit.mult, 1] as ['knife', number, number]] : [])];
 }
 /** 烟雾弹, 甩刀, 影步, 锁链钩, 撒沙, 捕兽夹, 箭雨: what else they do. */
@@ -34,9 +36,9 @@ function venomArtLines(s: MoveSpec): string[] {
     ...(s.hits?.some((h) => h.status === 'numb') ? [fill(T.ailTime, { 异常名: T.ails.numb, 秒: num(faithTime(S.numb.time, fai)) }), fill(T.numb, { 秒: num(S.numb.mob) }), fill(T.numbElite, { 秒: num(S.numb.elite) }), T.numbBoss] : [])];
 }
 /** 标记箭 (BACKLOG 289). */
-function brandLines(): string[] { const T = TXT.tip, C = W.D.branches.hunter.core!.hunt!; return [fill(T.brandUp, { 百分比: num(C.arrow * 100), 倍数: num(C.trap) }), T.brandWalk, T.brandBack]; }
+function brandLines(): string[] { const T = TXT.tip, C = W.D.branches.hunter.core!.hunt!; return [fill(T.brandUp, { 百分比: num(preyArrow(C.arrow) * 100), 倍数: num(preyBite(C.trap)) }), T.brandWalk, T.brandBack]; }
 /** The last line of a trap a 猎人 lays (BACKLOG 289). */
-export function preyLine(s: MoveSpec, k: string, b: BranchId | null): string | null { const C = b && s.trap && takesPassives(k, b) ? W.D.branches[b]?.core?.hunt : undefined; return C ? fill(TXT.tip.trapPrey, { 倍数: num(C.trap) }) : null; }
+export function preyLine(s: MoveSpec, k: string, b: BranchId | null): string | null { const C = b && s.trap && takesPassives(k, b) ? W.D.branches[b]?.core?.hunt : undefined; return C ? fill(TXT.tip.trapPrey, { 倍数: num(preyBite(C.trap)) }) : null; }
 /** The 毒牙's numbers for a skill `k` of branch `b`'s (BACKLOG 288); null: another branch's, or none of theirs. */
 const venomOf = (k: string, b: BranchId | null) => (b && takesPassives(k, b) ? W.D.branches[b]?.core?.venom ?? null : null);
 /** How many of the five a 毒牙 can put on with what he has learned (BACKLOG 293): the blades' own poison, and one for each of these. */

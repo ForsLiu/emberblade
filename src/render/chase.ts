@@ -78,5 +78,5 @@ function band(cam: number): void {
 /** The icon of the 觉醒 on the HUD (docs/ART.md 围猎的觉醒图标), 9 × 9 about (`x`, `y`): antlers growing out of an open 捕兽夹. */
 const ICON = ['h.h...h.h', 'h.h...h.h', '.hh...hh.', '..hh.hh..', '...hhh...', 's.s.s.s.s', 'sssssssss', '.s.rrr.s.', '..sssss..'];
 export function chaseIcon(x: number, y: number, u: number): void {
-  for (const o of [0.7, 0]) ICON.forEach((row, v) => { for (let i = 0; i < 9; i++) if (row[i] !== '.') { cx.fillStyle = o ? INK : row[i] === 'h' ? MOSS : row[i] === 'r' ? RED : EDGE; cx.fillRect(x + (i - 4.5 - o) * u, y + (v - 4.5 - o) * u, (1 + 2 * o) * u, (1 + 2 * o) * u); } });
+  for (const o of [0.7, 0]) ICON.forEach((row, v) => { for (let i = 0; i < 9; i++) if (row[i] !== '.') rect(o ? INK : row[i] === 'h' ? MOSS : row[i] === 'r' ? RED : EDGE, x + (i - 4.5 - o) * u, y + (v - 4.5 - o) * u, (1 + 2 * o) * u, (1 + 2 * o) * u); }); flush(cx);
 }
