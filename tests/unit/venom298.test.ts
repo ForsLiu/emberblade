@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
-import { endDojo, posts, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, posts, resetDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
@@ -72,6 +72,8 @@ describe('毒巢', () => {
   it('撕裂 on somebody with nothing on: one more with every cut, all five by the third, nine cuts in all, within its move', () => {
     open(); const m = foe(26); clean(m); cast('rend'); const n: number[] = []; let cuts = 0; until(() => { const r = rendNow(h()); if (r && r.cuts.length > cuts) { cuts = r.cuts.length; n.push(sortsOn(m).length); } return free(); }); expect(n.slice(0, 3)).toEqual([3, 4, 5]); /* (the first: a layer, its own 流血, one more) */ expect(n).toHaveLength(S.rend.rend!.n + 5);
   });
+  it('撕裂 on one that has two of them already: the first cut one more, not two', () => { open(); const m = foe(26); clean(m); coat(m, 1, 'fang'); afflict(m, 'bleed', 'rend'); cast('rend'); until(() => (rendNow(h())?.cuts.length ?? 0) === 1); expect(sortsOn(m)).toHaveLength(3); });
+  it('麻痹针 as far as 1.3 ×', () => { const hit = (): boolean => { const m = foe(300); cast('numbDart'); until(free); m.remove = true; return has(m, 'numb'); }; expect(hit()).toBe(false); open(); expect(hit()).toBe(true); });
   it('烟雾弹: the fog goes with him; out of the state it stays', () => {
     cast('smoke'); until(free); const x = clouds()[0].x; h().x += 60; run(0.1); expect(clouds()[0].x).toBe(x); hall(); open(); cast('smoke'); until(free); h().x += 60; run(0.1); expect(clouds()[0].x).toBeCloseTo(h().x, 0); const m = foe(20); run(0.6); expect(layersOn(m)).toBeGreaterThan(0);
   });
@@ -96,7 +98,7 @@ describe('handed on', () => {
   it('out of the state nobody hands anything on', () => { const a = foe(40), b = foe(100); all(a); a.hp = 1; hitTarget(h(), a, { mult: 1 }, h().x, 'sweep', 950); run(0.5); expect(sortsOn(b)).toEqual([]); });
   it('fifty in a heap, all with some on, all gone off at once, again and again: at most five drops each, it comes to rest', () => {
     open(); const l = Array.from({ length: 50 }, (_, i) => foe(20 + (i % 10) * 9, (i % 5) * 4 - 8)); l.forEach((m, i) => { afflict(m, SORTS[1 + (i % 4)], 'rend'); if (i % 5 === 0) m.hp = 30; }); const t0 = performance.now(); let most = 0; for (let k = 0; k < 4; k++) { cast('detonate'); for (let i = 0; i < 40; i++) { tick(STEP); most = Math.max(most, nestDrops().length); } } expect(most).toBeGreaterThan(20); expect(most).toBeLessThanOrEqual(250); expect(performance.now() - t0).toBeLessThan(3000);
-    expect(l.some((m) => m.dead)).toBe(true); until(() => nestDrops().length === 0, 1); const alive = l.filter((m) => !m.dead); expect(alive.length).toBeGreaterThan(0); expect(alive.every((m) => ownSorts(m).length < 5 || sortsOn(m).length === 5)).toBe(true);
+    expect(l.some((m) => m.dead)).toBe(true); until(() => nestDrops().length === 0, 1); const alive = l.filter((m) => !m.dead); expect(alive.length).toBeGreaterThan(0); expect(alive.some((m) => ownSorts(m).length < sortsOn(m).length)).toBe(true);
   });
 });
 
@@ -116,13 +118,17 @@ describe('瘟疫之潮', () => {
     expect(broke).toBe(true); expect(layers).toBe(12); for (const m of l) expect(sortsOn(m)).toEqual([...SORTS]); expect(lost(out)).toBe(0); expect(runStats().moves['nest.unleash']).toMatchObject({ uses: 1 }); expect(hits[1][0]).toBeLessThan(hits[2][0]); // (from behind him on)
   });
   it('then 引爆 is ready, and the next of them, once, is twice as hard; one that reaches nobody does not use it up', () => {
-    const snap = (tide: boolean): number[] => { hall(); const m = foe(60); open(); h().cds.detonate = 5; if (tide) { cast('nest'); until(() => !tideNow() && !!nextSnap()); expect(h().cds.detonate).toBe(0); until(free); const x = m.x; m.x = 1000; h().cds.detonate = 0; cast('detonate'); until(free); expect(nextSnap()).toBe(R.more); m.x = x; } return [0, 1].map(() => { clean(m); all(m); for (const s of ['bleed', 'burn'] as const) m.fx![s]!.time = 1e-3 + m.fx![s]!.age; m.coat = undefined; coat(m, 1, 'fang'); m.fx!.poison = undefined; const a = dmg('detonate'); cast('detonate'); until(() => dmg('detonate') > a); until(free); return dmg('detonate') - a; }); };
+    const snap = (tide: boolean): number[] => { hall(); const m = foe(60); open(); h().cds.detonate = 5; if (tide) { cast('nest'); until(() => !!nextSnap()); expect(h().cds.detonate).toBe(0); until(free); const x = m.x; m.x = 1000; h().cds.detonate = 0; cast('detonate'); until(free); expect(nextSnap()).toBe(R.more); m.x = x; } return [0, 1].map(() => { clean(m); all(m); for (const s of ['bleed', 'burn'] as const) m.fx![s]!.time = 1e-3 + m.fx![s]!.age; m.coat = undefined; coat(m, 1, 'fang'); m.fx!.poison = undefined; const a = dmg('detonate'); cast('detonate'); until(() => dmg('detonate') > a); until(free); return dmg('detonate') - a; }); };
     const a = snap(false), b = snap(true); expect(b[0] / a[0]).toBeGreaterThan(1.85); expect(b[0] / a[0]).toBeLessThan(2.15); expect(b[1] / a[1]).toBeGreaterThan(0.93); expect(b[1] / a[1]).toBeLessThan(1.07); expect(nextSnap()).toBeNull();
   });
   it('霸体 the whole move, the first 0.2 s 无敌, as statusOf has it; the state goes on to its time; one 解放 a state', () => {
     foe(60); open(); const left = awakeNow()!.left; cast('nest'); const seen = new Set<string | null>(); for (let i = 0; i < 130; i++) { tick(STEP); if (h().mkey === 'nest') seen.add(`${h().mt < 0.19 ? 'early' : h().mt > 0.27 ? 'late' : 'edge'} ${statusOf(h())}`); } expect([...seen].filter((x) => !x!.startsWith('edge'))).toEqual(['early inv', 'late armor']); expect(awakeNow()!.left).toBeGreaterThan(left - 3.5); until(free); const c = h().cast; press('nest'); run(0.4); expect(h().cast).toBe(c); expect(awakeStats().releases).toBe(1);
   });
   it('he falls in the middle of it: no more of it', () => { const m = foe(60); open(); cast('nest'); until(() => tideNow()?.i === 2); game.god = false; h().dead = true; run(0.05); m.fx = {}; m.coat = undefined; const was = lost(m); run(1.5); expect(tideNow()).toBeNull(); expect(lost(m)).toBe(was); expect(nextSnap()).toBeNull(); });
+  it('the state over, the next 引爆 is still harder, in the next room too; 一键复位, another branch: gone', () => {
+    const tide = (): void => { foe(60); open(); cast('nest'); until(() => !!nextSnap()); until(free); }; tide(); expect(tideNow()?.done ?? true).toBe(true); awakeNow()!.left = 0.01; run(1); expect(nestSpec()).toBeNull(); expect(nextSnap()).toBe(R.more); enterRoom(0); expect(nextSnap()).toBe(R.more);
+    hall(); expect(nextSnap()).toBeNull(); tide(); resetDojo(); expect(nextSnap()).toBeNull(); hall(); tide(); setBranch('raven'); expect(nextSnap()).toBeNull();
+  });
   it('another room: drops and fog are gone, what the tide left for the next 引爆 is kept with the state', () => { open(); foe(40); cast('nest'); until(() => !!nextSnap()); until(free); press('back'); until(() => nestPuffs().length > 0); game.dojo = null; game.dungeon = 0; enterRoom(0); expect(nestPuffs()).toHaveLength(0); expect(nextSnap()).toBe(R.more); expect(nestSpec()).not.toBeNull(); });
 });
 

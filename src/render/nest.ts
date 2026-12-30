@@ -40,15 +40,13 @@ export function drawNestFloor(cam: number): void {
   }
   drawTide(cam);
 }
-/** How long a wave is seen falling in on itself once it is across, s. */
-const FALL = 0.25;
 function drawTide(cam: number): void {
   const q = tideNow(); if (!q) return; const h = W.hero;
   if (q.t < 0) { // it gathers behind him
     if (!h) return; const u = clamp(h.mt / q.R.t, 0, 1) ** 2, x = h.x - q.dir * 30 - cam; for (let i = 0; i < 9; i++) { g.globalAlpha = 0.5 * u; ell(x - q.dir * i * 9, h.y - (18 + hash(i, 3) * 60) * u, 15 + 8 * u, 11 + 5 * u, FOG[i % 3]); } g.globalAlpha = 1; return;
   }
   for (const w of q.waves) {
-    const u = w.t / q.R.cross, k = u < 1 ? 1 : 1 - (w.t - q.R.cross) / FALL; if (k <= 0) continue; const x = front(q.R, w) - cam, base = ROOM.bot + 6, tall = (84 - 8 * w.i) * (0.6 + 0.4 * Math.min(1, u * 4)) * k;
+    const u = w.t / q.R.cross, k = u < 1 ? 1 : 1 - (w.t - q.R.cross) / q.R.fall; if (k <= 0) continue; const x = front(q.R, w) - cam, base = ROOM.bot + 6, tall = (84 - 8 * w.i) * (0.6 + 0.4 * Math.min(1, u * 4)) * k;
     // the body, laid in strips 3 px high from the floor up: hollow in front, its head hanging over, a long back; the far side of the room darker and first; a lighter skin along the front, foam on its edge
     for (let r = 0; r < 3; r++) {
       const y = Math.round(ROOM.top + ((base - ROOM.top) * (r + 0.6)) / 2.6), X = x - w.dir * (2 - r) * 9, body = new Path2D(), skin = new Path2D(), foam = new Path2D(), tk = tall * (0.9 + 0.05 * r), step = Math.floor(game.atime * 14);

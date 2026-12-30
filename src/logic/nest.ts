@@ -7,7 +7,7 @@ import { game, sfx, W } from './state';
 import { inert, VW } from './consts';
 import { dust, shake } from './fx';
 import { afflict } from './afflict';
-import { awakeNow, awakeOn, recordReact } from './awake';
+import { awakeNow, recordReact } from './awake';
 import { skillSpec } from './branch';
 import { hitTarget } from './combat';
 import { strikeSpots } from './choice';
@@ -24,14 +24,16 @@ export const NEST = 'nest';
 /** A drop on its way from one that had it to `m`, `t` s since it set off. */
 export interface Drop { m: Mon; s: Sort; x: number; y: number; z: number; t: number; fly: number }
 /** A little fog where he got out of the way, `t` s old; `n` layers it has left on whoever is in it. */
-export interface Puff { x: number; y: number; r: number; ry: number; t: number; n: number; time: number }
+export interface Puff { x: number; y: number; r: number; ry: number; top: number; t: number; n: number; time: number }
 /** One wave: since when it rolls, from where, which way; whom it has gone over. */
 export interface Wave { t: number; x0: number; dir: number; i: number; on: Set<Mon> }
 /** 瘟疫之潮 under way: `t` s since the first wave set off (below 0: not yet), `i` of them have. */
-export interface TideRun { R: Tide; k: SkillKey; cast: number; i: number; t: number; dir: number; waves: Wave[] }
+export interface TideRun { R: Tide; k: SkillKey; cast: number; i: number; t: number; dir: number; waves: Wave[]; /** the last is across: 引爆 is ready, it only falls in on itself */ done?: true }
 const S = { drops: [] as Drop[], puffs: [] as Puff[], run: null as TideRun | null, /** the next 引爆 is so much harder */ more: null as number | null };
-/** A new run, another room, another class. What the 潮 left for the next 引爆 goes with him as long as the state is on. */
-export function resetNest(): void { S.drops = []; S.puffs = []; S.run = null; if (!awakeOn(NEST)) S.more = null; }
+/** A new run, another room, another class. What the 潮 left for the next 引爆 goes with him from room to room till he snaps his fingers, the state on or not; */
+export function resetNest(): void { S.drops = []; S.puffs = []; S.run = null; }
+/** … a new run, 一键复位, another branch, his fall: gone (logic/awake.ts). */
+export function dropSnap(): void { S.more = null; }
 
 /** The state's data while it is on, else null. */
 export const nestSpec = (): NestSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.nest ?? null : null; };
@@ -56,7 +58,7 @@ function fill(m: Mon, n: number): void { for (const s of SORTS) if (s !== 'poiso
 
 /** A blow of his, move `key`, has landed on `m` and left its own on it (combat.hitTarget, 撕裂: venomArts.ts): one more it has not got. */
 export function nestHit(m: Mon, key: string, each = false): void {
-  const C = nestSpec(); if (!C || key === NEST || C.not.includes(key) || !there(m)) return; if (!each && game.atime - (m.nested ?? -Infinity) < C.gap - 1e-9) return;
+  const C = nestSpec(); if (!C || key === NEST || C.not.includes(key) || (!each && !!W.D.skills[key]?.rend) /* (with each cut, by itself) */ || !there(m)) return; if (!each && game.atime - (m.nested ?? -Infinity) < C.gap - 1e-9) return;
   const s = lacks(m)[0]; if (!s) return; if (!each) m.nested = game.atime; put(m, s); sfx('drip');
 }
 /** `m` has fallen, or been gone off by a 引爆: what it had of its own (`sorts`) to those near by that have not got it, a drop each. */
@@ -70,7 +72,7 @@ export function handOn(m: Mon, sorts: readonly Sort[] = ownSorts(m)): void {
 /** A 完美格挡 stopped a blow from `by` (combat.hitTarget). Nobody known (a bullet's): nothing. */
 export function nestGuard(by: Attacker): void { const m = by as Mon; if (!nestSpec() || !W.ents.includes(m) || !there(m)) return; fill(m, 1); sfx('drip'); recordReact('guard'); }
 /** 后跳, 前滚翻: a little fog where he was. */
-export function nestLeft(h: Hero): void { const P = nestSpec()?.puff; if (!P || h.z > 0) return; S.puffs.push({ x: h.x, y: h.y, r: P.r, ry: P.r * P.yScale, t: 0, n: 0, time: P.time }); recordReact('puff'); }
+export function nestLeft(h: Hero): void { const P = nestSpec()?.puff; if (!P || h.z > 0) return; S.puffs.push({ x: h.x, y: h.y, r: P.r, ry: P.r * P.yScale, top: P.top, t: 0, n: 0, time: P.time }); recordReact('puff'); }
 /** The hero used skill `k` (logic/hero.ts): it takes part. */
 export function nestReact(k: string): void { if (nestSpec() && !skillSpec(k)?.awaken) recordReact(k); }
 
@@ -94,13 +96,13 @@ function tideTick(h: Hero, dt: number): void {
   const q = S.run; if (!q) return; const { R } = q; if (q.t < 0) { if (h.cast !== q.cast || h.state !== 'move') { S.run = null; return; } if (h.mt < R.t) return; q.t = 0; rolls(h, q); } else q.t += dt;
   while (q.i < R.waves && q.t >= q.i * R.every - 1e-9) rolls(h, q); // (by themselves, whatever becomes of him)
   for (const w of q.waves) { const was = w.t; w.t += dt; if (was < R.cross) washes(h, q, w); }
-  if (q.i >= R.waves && q.waves.at(-1)!.t >= R.cross) { S.run = null; S.more = R.more; h.cds.detonate = 0; sfx('snapReady'); }
+  const last = q.waves.at(-1)!.t; if (q.i < R.waves || last < R.cross) return; if (last >= R.cross + R.fall) S.run = null; if (!q.done) { q.done = true; S.more = R.more; h.cds.detonate = 0; sfx('snapReady'); }
 }
 /** Each step (game time), whatever he is at (logic/hero.ts). */
 export function nestTick(h: Hero, dt: number): void {
   if (h.dead) { S.drops = []; S.run = null; S.more = null; return; }
   const l = S.drops; S.drops = l.filter((d) => (d.t += dt) < d.fly && there(d.m)); for (const d of l) if (d.t >= d.fly && there(d.m) && !sortsOn(d.m).includes(d.s)) { put(d.m, d.s, 1, true); sfx('drip'); }
-  const every = fogEvery(); for (const p of S.puffs) { p.t += dt; if (!every || p.t < (p.n + 1) * every - 1e-9) continue; p.n++; for (const m of W.ents) if (there(m) && m.z < 40 && inEllipse({ x: p.x, y: p.y, rx: p.r + m.w / 2, ry: p.ry }, m.x, m.y)) layer(m, 1); }
+  const every = fogEvery(); for (const p of S.puffs) { p.t += dt; if (!every || p.t < (p.n + 1) * every - 1e-9) continue; p.n++; for (const m of W.ents) if (there(m) && m.z < p.top && inEllipse({ x: p.x, y: p.y, rx: p.r + m.w / 2, ry: p.ry }, m.x, m.y)) layer(m, 1); }
   S.puffs = S.puffs.filter((p) => p.t < p.time - 1e-9); tideTick(h, dt);
 }
 /** The state has just been opened: the vials broken at his feet. */
