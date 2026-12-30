@@ -1,4 +1,4 @@
-// 围猎 (BACKLOG 299, SPEC M10 三个觉醒, docs/CLASS.md 猎人的觉醒技): 猎人's 觉醒技 on the shared frame (logic/awake.ts). While it is on, every skill he uses and every `arrows` arrows into the 猎物 send the trap nearest to it
+// 围猎 (BACKLOG 299, SPEC M10 三个觉醒, docs/CLASS.md 猎人的觉醒技): 猎人's 觉醒技 on the shared frame (logic/awake.ts). While it is on, every skill he uses but a trap laid (it lies there till another calls it: playtest 299) and every `arrows` arrows into the 猎物 send the trap nearest to it
 // flying at it, there and then (logic/traps.ts leapAt), one in `gap` s, the others waiting their turn. 捕兽夹 and 爆炸陷阱 are laid two at a time and are back in `cd` × their time; a 前滚翻 leaves a 捕兽夹; 箭雨 over, one lies
 // under everybody with an arrow in them; a 蓄力射击 into the 猎物 brings all of them at once; one that leaves a 营火's side leaves another in its place; a 标记箭 into somebody else drives in what sticks in the last one;
 // a 完美格挡: one shuts on whoever struck. With no 猎物 the first an arrow strikes is it. Pressed again: 终猎, one arrow through the whole picture, so much heavier for every trap on the floor; all that sticks in anybody goes in
@@ -38,7 +38,7 @@ const nearest = (m: Mon): Trap | null => trapsNow().filter(armed).reduce<Trap | 
 export function chaseNext(): { m: Mon; q: Trap } | null { const p = chaseSpec() && preyNow(), q = p && nearest(p.m); return p && q ? { m: p.m, q } : null; }
 
 /** The hero used skill `k` (logic/hero.ts; one that is held: as it is let go). */
-export function chaseReact(k: string): void { if (!chaseSpec() || skillSpec(k)?.awaken) return; recordReact(k); S.owed.push(0); }
+export function chaseReact(k: string): void { if (!chaseSpec() || skillSpec(k)?.awaken) return; recordReact(k); if (!skillSpec(k)?.trap) S.owed.push(0); }
 /** An arrow of his has struck `m` (combat.hitTarget). */
 export function chaseArrow(m: Mon): void {
   const C = chaseSpec(); if (!C || !there(m)) return; if (!preyNow()) mark(m); if (!isPrey(m)) return;

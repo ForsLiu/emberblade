@@ -142,7 +142,7 @@ describe('终猎', () => {
 
 describe('the words', () => {
   it('the skill page: its lines and part; the HUD: how many traps 终猎 would take along', () => {
-    const t = skillInfo('hunt')!, l = t.lines.map((q) => q.text); for (const s of ['你每放一个技能，一个陷阱扑向猎物。', '每射中猎物 3 箭，也扑一个。', '陷阱一次放两个，冷却只剩 40%。', '翻滚留下一只捕兽夹。', '完美格挡时，它脚下弹出一只夹子。', '终猎：场上每个陷阱，让这一箭多 80%。']) expect(l, s).toContain(s); expect(t.parts.map((p) => p.part)).toEqual(['终猎']);
+    const t = skillInfo('hunt')!, l = t.lines.map((q) => q.text); for (const s of ['陷阱以外的技能，每放一个，一个陷阱扑向猎物。', '每射中猎物 3 箭，也扑一个。', '陷阱一次放两个，冷却只剩 40%。', '翻滚留下一只捕兽夹。', '完美格挡时，它脚下弹出一只夹子。', '终猎：场上每个陷阱，让这一箭多 80%。']) expect(l, s).toContain(s); expect(t.parts.map((p) => p.part)).toEqual(['终猎']);
     open(); lay(60, 40); lay(80, 40); expect(statusInfo({ id: 'awake' })!.lines.map((q) => q.text)).toContain('终猎现在能带 2 个陷阱。'); expect(lastMult(R)).toBeCloseTo(19.6);
   });
 });

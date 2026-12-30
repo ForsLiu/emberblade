@@ -6,7 +6,7 @@ import { clamp } from '../logic/util';
 import { awakeNow } from '../logic/awake';
 import { skillSpec } from '../logic/branch';
 import { chaseNext, chaseSpec, lastShot } from '../logic/chase';
-import { trapsNow, type Trap } from '../logic/traps';
+import { POP, popsNow, trapsNow, type Trap } from '../logic/traps';
 import type { Hero } from '../logic/types';
 import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
@@ -50,6 +50,10 @@ export function drawChase(cam: number): void {
     for (let i = 1; i < 6; i++) { const v = Math.max(0, u - i * 0.07), X = Math.round(x - d * i * 5), Y = Math.round(y + 4 + (30 * Math.sin(u * Math.PI) - 30 * Math.sin(v * Math.PI)) * 0.6 + (i % 2) * 2); rect(INK, X - 2, Y - 1, 6 - (i >> 1), 4); rect(i % 2 ? MOSS : MOSS_DK, X - 1, Y, 4 - (i >> 1), 2); }
     if (q.S.blast) pot(q, x, y + 2, 1); else jaws(x, y, 1); flush(g);
   }
+  const pops = popsNow(), many = pops.length > 12; for (const p of pops) { // up off the floor, shut on nothing, a glint, gone
+    const u = clamp((game.atime - p.at) / POP, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - 22 * Math.sin(Math.min(1, u * 1.15) * Math.PI)); if (u > 0.75 && Math.floor(u * 24) % 2) continue; jaws(x, y, clamp(1 - u * 4, 0, 1));
+    if (u > 0.2 && u < 0.6) for (const [a, b] of [[-9, -5], [8, -7], [-6, 6], [9, 4], [0, -11]]) { rect(INK, x + a - 1, y + b - 1, 4, 4); rect(a > 0 ? STAR : GOLD, x + a, y + b, 2, 2); } if (!many) flush(g);
+  } flush(g); // (a floor full of them: a fill a colour)
   if (!h) return; const to = chaseNext(), a = awakeNow();
   if (to) { // taut, a stub of it towards the next
     const m = to.m, x0 = m.x - cam, y0 = m.y - m.z - m.h * (m.h > 55 ? 0.78 : 0.68) + 2, dx = to.q.x - cam - x0, dy = to.q.y - y0, l = Math.hypot(dx, dy) || 1, n = Math.min(30, l * 0.7), w = Math.min(6, m.w * 0.17), hum = Math.sin(game.atime * 60) > 0 ? 1 : 0;

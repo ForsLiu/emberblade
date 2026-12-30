@@ -29,16 +29,19 @@ export interface Trap { S: TrapSpec; x: number; y: number; t: number; /** which 
   /** 围猎 (BACKLOG 299): on its way through the air at `m` from where it lay, `t` s of `fly`; it is no fire's to lay again */ leap?: { m: Mon; x0: number; y0: number; t: number; fly: number; /** a 营火 has laid another in its place: it does not come down to lie as well */ laid: boolean }; /** 终猎's: gone afterwards, whether it caught anybody or not */ last?: true }
 /** One gone up, for the drawing: where, how wide, when (game time). */
 export interface Boom { x: number; y: number; r: number; ry: number; at: number }
-const S = { all: [] as Trap[], /** to be laid again by a fire: in so many s */ again: [] as { q: Trap; left: number }[], booms: [] as Boom[], was: new Map<Mon, { x: number; y: number }>() };
+const S = { all: [] as Trap[], /** to be laid again by a fire: in so many s */ again: [] as { q: Trap; left: number }[], booms: [] as Boom[], /** 捕兽夹 终猎 set off with nobody near (BACKLOG 299) */ pops: [] as { x: number; y: number; at: number }[], was: new Map<Mon, { x: number; y: number }>() };
 /** Shut on nobody it can hold (a boss, somebody it killed) it is still seen this long, s. */
 export const SHUT = 0.45;
 /** Farther than this in one step nobody has walked: it was somewhere else (时之残影, 夜魇), px. */
 const LEAP = 40;
 /** A new run, another room, 一键复位, another class: none. */
-export function resetTraps(): void { S.all = []; S.again = []; S.booms = []; S.was = new Map(); }
+export function resetTraps(): void { S.all = []; S.again = []; S.booms = []; S.pops = []; S.was = new Map(); }
 export const trapsNow = (): readonly Trap[] => S.all;
 /** How long one gone up is drawn, s; those of now. */
 export const BOOM = 0.45;
+/** … and those of 终猎 that shut on nothing, how long they are drawn, s. */
+export const POP = 0.45;
+export const popsNow = (): readonly { x: number; y: number; at: number }[] => S.pops;
 export const boomsNow = (): readonly Boom[] => S.booms;
 /** Those by a fire on their way back, and in how many s (the drawing, the tests). */
 export const trapsBack = (): readonly { q: Trap; left: number }[] => S.again;
@@ -84,7 +87,7 @@ function passes(a: { x: number; y: number }, b: { x: number; y: number }, x: num
 }
 /** One step, everybody having gone where they go: who has trodden on one, or run over it. */
 export function trapTick(dt: number): void {
-  backAgain(dt); if (S.booms.length) S.booms = S.booms.filter((b) => game.atime - b.at < BOOM); if (!S.all.length) { if (S.was.size) S.was.clear(); return; }
+  backAgain(dt); if (S.pops.length) S.pops = S.pops.filter((b) => game.atime - b.at < POP); if (S.booms.length) S.booms = S.booms.filter((b) => game.atime - b.at < BOOM); if (!S.all.length) { if (S.was.size) S.was.clear(); return; }
   for (const q of [...S.all]) {
     q.t += dt; if (q.leap) { flies(q, dt); continue; } if (q.lit !== undefined) { if ((q.lit -= dt) <= 1e-9) goesOff(q); continue; } if (!armed(q)) continue; let on: Mon | null = null, d0 = Infinity;
     for (const m of W.ents) {
@@ -119,7 +122,7 @@ const reachOf = (q: Trap): number => (q.S.leap ?? q.S.reach) * q.big;
 /** Its time is up. A 爆炸陷阱: everybody round it, up in the air, and every open trap it reaches is lit in its turn (so twenty in a row go up over as many steps, none inside another). A 捕兽夹 one of those has caught: it shuts on
  * the nearest within its leap, on their feet or not; nobody there: it lies open as it was. */
 function goesOff(q: Trap): void {
-  q.lit = undefined; const B = q.S.blast; if (!B) { const on = W.ents.filter((m) => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && statusOf(m) !== 'inv' && Math.hypot(m.x - q.x, m.y - q.y) - m.w / 2 <= reachOf(q)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (on) shuts(q, on); if (q.last && !q.bit) { q.gone = true; branchTally.traps++; dust(q.x, q.y, 3); sfx('trapSnap'); } return; }
+  q.lit = undefined; const B = q.S.blast; if (!B) { const on = W.ents.filter((m) => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && statusOf(m) !== 'inv' && Math.hypot(m.x - q.x, m.y - q.y) - m.w / 2 <= reachOf(q)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (on) shuts(q, on); if (q.last && !q.bit) { q.gone = true; branchTally.traps++; S.pops.push({ x: q.x, y: q.y, at: game.atime }); dust(q.x, q.y, 3); sfx('trapSnap'); } return; }
   q.gone = true; const r = B.r * q.big, ry = r * B.yScale; blast(q, B, { big: q.big, src: q.src, cast: q.cast, own: false, by: (m, s) => strikes(q, m, s) }); spent(q); S.booms.push({ x: q.x, y: q.y, r, ry, at: game.atime });
   for (const o of S.all) if (o !== q && armed(o) && inEllipse({ x: q.x, y: q.y, rx: r, ry }, o.x, o.y)) light(o, q.S.chain!);
   for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: q.x + rnd(-6, 6), y: q.y, z: rnd(2, 12), vx: rnd(-190, 190), vz: rnd(90, 290), life: 0.55, max: 0.55, size: i % 3 ? 3 : 4, col: i % 3 === 0 ? '#b5663a' : i % 3 === 1 ? '#7a3f26' : '#ff9a3a', g: 520 });

@@ -32,7 +32,7 @@ test('d: 围猎 opened, two traps at a time, one after the 猎物; 终猎', asyn
 
 test('d: 终猎 past one that winds up: its warning in sight', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), key = await yard(page, 1);
-  await key('hunt'); await idle(page); await page.evaluate(() => { const G = window.__game; G.ents.find((e: E) => e.kind === 'skeleton').remove = true; G.dojo.spawn('golem', { act: true }); const m = G.ents.at(-1); Object.assign(m, { x: G.hero.x + 90, y: G.hero.y, inv: 0, state: 'idle', hp: 1e6, maxHp: 1e6, cd: 0, brkCd: 99 }); });
+  await key('beartrap'); await key('hunt'); await idle(page); await page.evaluate(() => { const G = window.__game; G.ents.find((e: E) => e.kind === 'skeleton').remove = true; G.dojo.spawn('golem', { act: true }); const m = G.ents.at(-1); Object.assign(m, { x: G.hero.x + 90, y: G.hero.y, inv: 0, state: 'idle', hp: 1e6, maxHp: 1e6, cd: 0, brkCd: 99 }); });
   await page.evaluate(() => { const G = window.__game, id = setInterval(() => { const m = G.ents.find((e: E) => e.kind === 'golem'); if (G.hero.mkey === 'hunt' && G.hero.mt > 1.05 && m) { clearInterval(id); Object.assign(m, { state: 'wind', st: 0, vx: 0 }); } }, 5); });
   await key('hunt'); await shot(page, `s.lastShot && s.lastShot.t > 0.02 && G.ents.some((e) => e.kind === 'golem' && e.state === 'wind')`, 'warning'); expect(errors).toEqual([]); await ctx.close();
 });

@@ -17,7 +17,7 @@ import { setBranch } from '../../src/logic/branch';
 import { moveName, runStats } from '../../src/logic/stats';
 import { bot, setBot } from '../../src/logic/bot';
 import { STORY } from '../../src/logic/story';
-import { lastShot } from '../../src/logic/chase';
+import { chaseSpec, lastShot } from '../../src/logic/chase';
 import type { Mon } from '../../src/logic/types';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
@@ -57,4 +57,24 @@ describe('the bosses of the story go on as ever', () => {
     for (let i = 0; i < 40; i++) tick(STEP); const hp = b.hp; cast(); for (let i = 0; i < 60 * 8 && b.state === 'pause'; i++) tick(STEP); expect(b.state).not.toBe('pause'); expect(!!b.dead).toBe(false); expect(b.hp).toBeLessThan(hp); let winds = 0; for (let i = 0; i < 60 * 12 && !winds; i++) { tick(STEP); if (b.state === 'wind') winds++; } expect(winds).toBe(1);
   });
   it('你的影子: 围猎 and 终猎 in the fight; nobody falls out of the story', () => { const b = who(W.D.dungeons.findIndex((d) => d.boss === 'shadow')), hp = b.hp; cast(); for (let i = 0; i < 90; i++) tick(STEP); cast(); for (let i = 0; i < 300; i++) tick(STEP); expect(b.hp).toBeLessThan(hp); expect(!!b.dead).toBe(false); });
+});
+
+describe('nobody wins by standing still (playtest 299, SPEC M10 占便宜的打法)', () => {
+  /** A Lv 40 in plain 高级 gear, mortal, in `bid`'s own room till one of them falls (two minutes at most): how much of its HP a second. `still`: he never takes a step, turns to it, 普攻 held, every one of his in its time. */
+  function fight(bid: string, seed: number, still: boolean): number {
+    setBot(false); hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); W.D.skills.hunt.from = { start: true }; const n = W.D.dungeons.findIndex((d) => d.boss === bid), all = ['hunt', 'brand', 'campfire', 'blastTrap', 'beartrap'];
+    Object.assign(save, newSave('assassin'), { started: true, lv: 40, cleared: n, branch: 'hunter' }); save.flags.seen = Object.keys(STORY.lines); save.bar = [...all, 'arrowRain', 'fullDraw', ...Array(7).fill(null)] as typeof save.bar;
+    const worn = save.worn as unknown as Record<string, number>, had = new Set<string>(); W.D.equipment.forEach((q, id) => { if (q.lv !== 40 || q.tier !== 1 || (q.cls && q.cls !== 'assassin') || q.branch || had.has(q.slot)) return; had.add(q.slot); save.bag.push({ ...save.bag[0], id }); worn[q.slot] = save.bag.length - 1; });
+    fixSave(); fixSeed(seed); resetRun(); game.dungeon = n; game.freeSkills = true; skipToRoom(W.D.dungeons[n].rooms.length - 1); bot.guard = true; if (!still) setBot(true, 'walk'); const h = W.hero!; let t = 0;
+    for (; t < 60 * 120 && !h.dead && !game.boss?.dead; t++) {
+      if (still && game.boss) { const d = Math.sign(game.boss.x - h.x) || 1; inp.ax = 0; inp.held.atk = true; if (['idle', 'walk'].includes(h.state)) { if (h.face !== d) inp.ax = d; else { const k = all.find((q) => (h.cds[q] ?? 0) <= 0 && h.mp >= W.D.skills[q].mp && (q !== 'hunt' || !chaseSpec() || (!awakeNow()!.released && awakeNow()!.left < 5))); if (k) press(k as Action); } } }
+      tick(STEP);
+    }
+    inp.held.atk = false; inp.ax = 0; return (1 - Math.max(0, game.boss!.hp) / game.boss!.maxHp) / (t / 60);
+  }
+  const got: number[] = [];
+  it.each([['augustine'], ['selene']])('%s: rooted to the spot in 围猎, all his traps and a 营火 about him: at most 75% of what one who moves does', (bid) => {
+    const at = (still: boolean): number => [1, 2, 3, 4].reduce((a, s) => a + fight(bid, s, still), 0) / 4, b = at(false), k = at(true) / b; got.push(k); console.log(`[299] standing still ÷ walking, ${bid}: ${k.toFixed(2)}`); expect(b).toBeGreaterThan(0.01); expect(k).toBeLessThanOrEqual(0.75);
+  });
+  it('… of the two together at most 65%', () => { expect(got).toHaveLength(2); expect((got[0] + got[1]) / 2).toBeLessThanOrEqual(0.65); });
 });
