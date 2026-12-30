@@ -27,9 +27,9 @@ function fight(style: 'walk' | 'fast', boss: boolean, seed: number, secs: number
 }
 const sum = (l: { s: ReturnType<typeof runStats> }[], f: (s: ReturnType<typeof runStats>) => number): number => l.reduce((a, r) => a + f(r.s), 0);
 describe('毒牙 with all his skills', () => {
-  it.each([['walk', false], ['walk', true], ['fast', false], ['fast', true]] as const)('%s, a boss: %s: each of the three, all five put on now and then', (style, boss) => {
+  it.each([['walk', false], ['walk', true], ['fast', false], ['fast', true]] as const)('%s, a boss: %s: each of the three; before a pack all five put on now and then', (style, boss) => {
     const l = [5, 6].map((q) => fight(style, boss, q, 40)), n = (k: string): number => l.reduce((a, r) => a + (r.casts[k] ?? 0), 0); console.log(`[295] ${style} ${boss ? '老霍克' : '骷髅兵'}: ${OWN.map((k) => `${k} ${n(k)}`).join(', ')}; 引爆 ${sum(l, (s) => s.branch.detonates)}, ${(sum(l, (s) => s.branch.kinds) / sum(l, (s) => s.branch.snapped)).toFixed(2)} sorts; all five ${sum(l, (s) => s.branch.fulls)}; 持续 + 引爆 ${(sum(l, (s) => s.branch.dotDmg + s.branch.settleDmg) / sum(l, (s) => s.dmgDealt)).toFixed(2)}; ${Math.round(sum(l, (s) => s.dmgDealt) / 80)} a second`);
-    for (const k of OWN) expect(n(k), `${style} ${k}`).toBeGreaterThan(1);
+    for (const k of OWN) expect(n(k), `${style} ${k}`).toBeGreaterThan(1); if (!boss) expect(sum(l, (s) => s.branch.fulls), style).toBeGreaterThan(0);
   });
   it('before a boss, 60 s, eight seeds: 引爆 kept for all five', () => {
     const l = [1, 5].map((kinds) => Array.from({ length: 8 }, (_, i) => fight('walk', true, 40 + i, 60, kinds))), dps = l.map((r) => sum(r, (s) => s.dmgDealt) / 480);

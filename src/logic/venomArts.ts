@@ -58,7 +58,7 @@ export function numbTick(e: Mon, f: FxEntry): void {
   const left = e.state === 'hurt' ? e.stun : 0; Object.assign(e, { state: 'hurt', st: 0, stun: Math.max(left, C.stun), move: null, mkey: null, vx: left > 0 ? e.vx : 0, vy: 0 }); f.last = game.atime; sfx('twitch');
 }
 /** How long the twitch shows, s; whether `e` is in one. */
-const JERK = 0.22;
+export const JERK = 0.22;
 export const twitches = (e: Mon): boolean => { const l = e.fx?.numb?.last; return l !== undefined && game.atime >= l && game.atime - l < JERK; };
 
 /** 撕裂 under way: how many cuts have been made, how many each is due and has had, when the last landed and on whom. */

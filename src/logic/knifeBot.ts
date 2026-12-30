@@ -16,7 +16,7 @@ import { tied } from './chain'; import { decoyNow, killFoes } from './decoy';
 import { rangeK } from './pace';
 import { branchData } from './branch';
 import { breakable } from './combat';
-import { firstOff, layersOn, snapReach, SORTS, sortsOn } from './venom';
+import { firstOff, layersOn, snapReach, sortsOn } from './venom';
 import { beltNow, knife, stuckIn } from './knives';
 import { hiddenIn } from './smoke';
 import { rollsOf } from './knifeSets';
@@ -63,16 +63,17 @@ const PUTS: Record<string, string> = { sand: 'blind', acid: 'burn', numbDart: 'n
 /** 毒牙 (BACKLOG 288): 引爆 once there are enough on somebody, or no more to be had and one of them is about to go. */
 function snapsNow(h: Hero): boolean {
   const B = branchData()?.bot?.venom; if (!B || !ready(h, 'detonate')) return false; const most = 1 + Object.keys(PUTS).filter((k) => W.D.skills[k] && knows(k) && inBar(k)).length;
-  return snapReach(h).some((e) => { const l = sortsOn(e), n = l.length; if (B.kinds > 3 && ready(h, 'rend') && n >= B.kinds && n < SORTS.length && !l.includes('bleed') && firstOff(e) > 0.6 && !breakable(e)) return false; /* 撕裂 first (BACKLOG 295) */ return n >= B.kinds || (n >= Math.min(most, B.kinds) && (firstOff(e) <= B.late || layersOn(e) >= B.layers)) || (n > 3 && n >= B.kinds - 1 && firstOff(e) <= B.late) /* all but one, and one of them about to go (BACKLOG 295) */ || (n >= B.brk && breakable(e)); });
+  return snapReach(h).some((e) => { const l = sortsOn(e), n = l.length; if (B.kinds > 3 && !l.includes('bleed') && rends(h, e) && !breakable(e)) return false; /* 撕裂 first (BACKLOG 295) */ return n >= B.kinds || (n >= Math.min(most, B.kinds) && (firstOff(e) <= B.late || layersOn(e) >= B.layers)) || (n > 3 && n >= B.kinds - 1 && firstOff(e) <= B.late) /* all but one, and one of them about to go (BACKLOG 295) */ || (n >= B.brk && breakable(e)); });
 }
 /** So many of the other four on `e` make 撕裂 worth it: all, or all but one with nothing at hand to put that on with (BACKLOG 295). */
 const ripe = (h: Hero, e: Mon): boolean => { const n = sortsOn(e).filter((s) => s !== 'bleed').length, all = (W.D.skills.rend.bot as Record<string, number>).sorts; return n >= all || (n === all - 1 && !Object.keys(PUTS).some((k) => k !== 'rend' && ready(h, k))); };
+/** 撕裂 is ready, and `e` in front of him within its reach and worth it. */
+const rends = (h: Hero, e: Mon): boolean => { const at = W.D.skills.rend.bot as Record<string, number>, d = (e.x - h.x) * h.face; return ready(h, 'rend') && d > 0 && d - e.w / 2 <= at.near && Math.abs(e.y - h.y) <= at.line && ripe(h, e); };
 /** What `k` puts on would be gone before 撕裂 is back, and `k` not back by then: kept for it. */
 const keeps = (h: Hero, k: string): boolean => { const left = h.cds.rend ?? 0; return !!branchData()?.bot?.venom && knows('rend') && inBar('rend') && left > branchData()!.bot!.venom!.soon && left < W.D.skills[k].cd!; };
 /** 酸液瓶, 麻痹针 and 撕裂 (BACKLOG 295): the first two on whoever has not got it, 撕裂 once there are enough on somebody in front of him. */
 function venomArts(h: Hero): SkillKey | null {
-  if (!branchData()?.bot?.venom) return null; const all = foes(), at = W.D.skills.rend.bot as Record<string, number>;
-  if (ready(h, 'rend') && all.some((e) => { const d = (e.x - h.x) * h.face; return d > 0 && d - e.w / 2 <= at.near && Math.abs(e.y - h.y) <= at.line && ripe(h, e); })) return 'rend';
+  if (!branchData()?.bot?.venom) return null; const all = foes(); if (all.some((e) => rends(h, e))) return 'rend';
   for (const [k, s] of [['acid', 'burn'], ['numbDart', 'numb']] as const) if (ready(h, k) && !keeps(h, k) && all.some((e) => fits(h, k, e) && !e.fx?.[s])) return k; return null;
 }
 /** What a 毒牙 throws from afar. */

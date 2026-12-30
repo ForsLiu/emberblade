@@ -2,7 +2,7 @@
 // the wound torn left and right by turns, each cut longer than the last, the drops off it in the colours of all it has on. The rules: logic/venomArts.ts.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { acidPools, flasks, rendNow, twitches } from '../logic/venomArts';
+import { acidPools, flasks, JERK, rendNow, twitches } from '../logic/venomArts';
 import type { Mon } from '../logic/types';
 import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
@@ -56,5 +56,5 @@ export function drawVenomArts(cam: number): void {
 }
 /** 麻痹: as it twitches two grains of 药紫 jump off it. */
 export function drawTwitch(e: Mon, sx: number, sy: number): void {
-  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / 0.22; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.35 + 9 * u)), y = Math.round(sy - e.h * 0.75 - 26 * u * (1 - u) * 2); px(x - 2, y - 2, 5, 5, INK); px(x - 1, y - 1, 3, 3, AIL_COL.numb); }
+  if (!twitches(e)) return; const u = (game.atime - e.fx!.numb!.last!) / JERK; for (const s of [-1, 1]) { const x = Math.round(sx + s * (e.w * 0.35 + 9 * u)), y = Math.round(sy - e.h * 0.75 - 26 * u * (1 - u) * 2); px(x - 2, y - 2, 5, 5, INK); px(x - 1, y - 1, 3, 3, AIL_COL.numb); }
 }
