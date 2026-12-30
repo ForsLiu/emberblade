@@ -5,7 +5,7 @@ import { MEET, SLAM, SPIT, spiritsOut, type Spirit } from '../logic/spirits';
 import { oneBig } from '../logic/summonGear';
 import { riding } from '../logic/stag';
 import { collar, grown } from './summonGear';
-import { ROOM, VW } from '../logic/consts';
+import { inert, ROOM, VW } from '../logic/consts';
 import { homesNow } from '../logic/boonMage';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -145,7 +145,7 @@ function plain(q: Spirit, of: object = q): void { if (q.M.kind === 'golem') pose
 const CROWD = 12;
 function thinned(q: Spirit): number {
   const many = spiritsOut().length > CROWD; if (!(many || q.n > 1 /* one big one hides a small enemy whole (立约人 5 件, playtest 306) */) || q.act) return 1; const [w, t] = spiritSize(q);
-  return W.ents.some((m) => m.foe && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : many ? 0.75 : 1;
+  return W.ents.some((m) => m.kind !== 'boss' && !inert(m.kind) && !m.dead && q.y >= m.y && q.y - q.z - t < m.y && q.y - q.z > m.y - m.z - m.h - 6 /* (not one high over its head) */ && /* `foe` is only of those put down at the 修炼场: down in the dungeons nobody ever stepped back (BACKLOG 306); a boss: render/clearView.ts */ Math.abs(q.x - m.x) < (m.w + w) / 2) ? FAINT : many ? 0.75 : 1;
 }
 /** Where a wall leaves them no room they are drawn a little apart, those behind farther in: `i`th of those on one spot (looks only, a few px: their lines still end in them; BACKLOG 272). */
 const fans = new WeakMap<Spirit, { x: number; y: number; at: number }>();

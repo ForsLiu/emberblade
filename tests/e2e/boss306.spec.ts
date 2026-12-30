@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, SHOTS } from './helpers';
+import fs from 'node:fs';
+import { collectErrors, openGame, SHOTS } from './helpers';
 
 // BACKLOG 306, by real keys at the 修炼场 before 赛琳娜: what a 飞弹, a 精灵 and a 旧我 deal is seen on her; she shows under the 精灵, under the three of himself; the hero in his own 旧我 is one.
 type E = any;
@@ -24,4 +25,17 @@ test('d: 召唤师: 飞弹 and 精灵 on her, a heap of them before her, awake',
 test('d: 奇术师: a 旧我 strikes her, the hero in his own is one, a step aside there are two; 时空回廊 before her', async ({ page }) => {
   const errors = collectErrors(page), key = await yard(page, 'mage', 'chrono'); await key('gust'); await page.waitForTimeout(700); await still(page, 'past_in'); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(350); await page.keyboard.up('ArrowLeft'); await still(page, 'past_out'); await put(page); await struck(page, 'past', true);
   await key('corridor'); await page.waitForTimeout(700); await page.evaluate(() => { window.__game.hero.x = 485; window.__game.hero.face = 1; }); await page.waitForTimeout(250); await still(page, 'corridor'); expect(errors).toEqual([]);
+});
+
+test('d: 立约人 5 件 in a room of 黑泥洼: the small enemies show through a big one', async ({ page }) => {
+  // the save of BACKLOG 188 as a 召唤师's: every skill learned
+  const errors = collectErrors(page), base = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8')), wand = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'mage').weapon as number;
+  await page.goto('./'); await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...base, cls: 'mage', branch: 'summon', bag: base.bag.map((b: object, i: number) => (i === base.worn.weapon ? { ...b, id: wand } : b)) });
+  await openGame(page, '?seed=306'); await page.evaluate(() => { const G = window.__game, S = G.save; S.lv = 45; (G.D.equipment as E[]).forEach((q, id) => { if (q.set === 'covenant') { S.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); S.worn[q.slot] = S.bag.length - 1; } }); G.goto('play', 0); G.game.god = true; });
+  await expect.poll(() => page.evaluate(() => window.__game.ents.filter((e: E) => e.state !== 'spawn' && !e.dead && e.kind !== 'prop').length), { timeout: 15_000 }).toBeGreaterThan(1);
+  const code = await page.evaluate(() => { const G = window.__game; if (!G.bar().includes('iceWolf')) G.save.bar[0] = 'iceWolf'; return G.D.skillbar.keys[G.bar().indexOf('iceWolf')][0] as string; });
+  for (let i = 0; i < 12 && !(await page.evaluate(() => window.__game.state().summonGear.big > 0)); i++) { await page.evaluate(() => { const G = window.__game, h = G.hero; h.mp = h.maxMp; h.cds.iceWolf = 0; for (const e of G.ents) if (e.kind !== 'prop') { e.maxHp = 1e7; e.hp = 1e7; } }); await page.keyboard.press(code); await page.waitForTimeout(450); }
+  expect(await page.evaluate(() => window.__game.state().summonGear.big)).toBeGreaterThan(0); await page.waitForTimeout(700); await page.waitForFunction(() => window.__game.state().spirits.every((q: E) => q.act === null), undefined, { polling: 'raf' });
+  await page.evaluate(() => { const G = window.__game; G.game.frozen = true; const q = G.state().spirits[0]; G.ents.filter((e: E) => !e.dead && e.kind !== 'prop').forEach((e: E, i: number) => { e.x = q.x + i * 14 - 8; e.y = q.y - 3; e.z = 0; }); }); await page.waitForTimeout(80);
+  await page.screenshot({ path: `${SHOTS}/306_d_covenant.png` }); expect(errors).toEqual([]);
 });
