@@ -2,7 +2,8 @@
 // one that comes up less than a digit beside another, on the same line, stands a step higher. Only where it is drawn.
 import { dbg, save, W } from '../logic/state';
 import { timesOf } from '../logic/numMerge';
-import type { Num, NumKind } from '../logic/types';
+import { isPrey } from '../logic/hunt';
+import type { Mon, Num, NumKind } from '../logic/types';
 import { numLookOf, numRise } from './numLook';
 
 /** A digit's width as a share of its size (as render/hud.ts draws it, weight 900). */
@@ -15,11 +16,11 @@ const OLD = 0.5;
 const COUNTS: readonly NumKind[] = ['dmg', 'crit', 'hurt', 'bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'link', 'settle'];
 
 /** The row of status icons over a head, with what it keeps free (px, render/ailments.ts). */
-const ICONS = 13, lifted = new WeakMap<Num, number>();
+const ICONS = 13, /** … and the antlers of a 猎物 (BACKLOG 305c) */ HORNS = 14, lifted = new WeakMap<Num, number>();
 /** So much higher a loss of HP comes up over one who has icons over the head (BACKLOG 273: it lay on them); settled as it comes up. */
 export function overIcons(n: Num): number {
   if (!COUNTS.includes(n.kind) || dbg.noClear) return 0; let up = lifted.get(n);
-  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = (fx && Object.values(fx).some(Boolean)) || (n.ref as { coat?: object } | null)?.coat ? (save.branch === 'venom' ? ICONS + 4 /* the flower */ : ICONS) : 0; lifted.set(n, up); }
+  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = (fx && Object.values(fx).some(Boolean)) || (n.ref as { coat?: object } | null)?.coat ? (save.branch === 'venom' ? ICONS + 4 /* the flower */ : ICONS) : 0; if (n.ref && isPrey(n.ref as Mon)) up += HORNS; lifted.set(n, up); }
   return up;
 }
 

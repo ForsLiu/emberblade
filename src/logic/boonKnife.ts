@@ -36,7 +36,7 @@ export const PASS_SEEN = 0.34, BLOOM_SEEN = 0.45, SIP_SEEN = 0.6, TRICK_SEEN = 0
 /** Between the bursts of several that went on at once; between two arrows out of the same one, and the last of them at most so late; an arrow's shortest way, s. */
 const BEAT = 0.07, ROW = 0.025, ROW_MOST = 0.3, SHORT = 0.12;
 /** A new run, another room: nothing of it. */
-export function resetBoonKnife(): void { S.passes = []; S.blooms = []; S.sips = []; S.tricks = []; S.loose = []; S.passed = new WeakMap(); S.tricked = new WeakMap(); }
+export function resetBoonKnife(): void { S.passes = []; S.blooms = []; S.sips = []; S.tricks = []; S.loose = []; links = []; S.passed = new WeakMap(); S.tricked = new WeakMap(); }
 export const passesNow = (): readonly Pass[] => S.passes;
 export const bloomsNow = (): readonly Bloom[] => S.blooms;
 export const sipsNow = (): readonly { m: Mon; at: number }[] => S.sips;
@@ -80,10 +80,14 @@ function trick(): void {
 }
 
 // ---- 猎人
+/** 连环, for the drawing (BACKLOG 305c): from the one trodden on to the one it sent, when (game time); how long it is seen, s. */
+let links: { x0: number; y0: number; x1: number; y1: number; at: number }[] = [];
+export const LINK_SEEN = 0.45;
+export const linksNow = (): typeof links => (links = links.filter((q) => game.atime - q.at >= 0 && game.atime - q.at < LINK_SEEN));
 /** 连环: `m` has trodden on `q` (logic/traps.ts). One another sent sends none on. */
 export function boonLink(q: Trap, m: Mon): void {
   if (!boonOn('linkedTraps') || !isPrey(m) || !there(m)) return; const d = (o: Trap): number => Math.hypot(o.x - q.x, o.y - q.y), o = trapsNow().filter((a) => a !== q && armed(a)).sort((a, c) => d(a) - d(c))[0]; if (!o) return;
-  boonTally('linkedTraps'); leapAt(o, m, B('linkedTraps').fly);
+  boonTally('linkedTraps'); links.push({ x0: q.x, y0: q.y, x1: o.x, y1: o.y, at: game.atime }); leapAt(o, m, B('linkedTraps').fly);
 }
 /** The nearest within 散箭's reach of (`x`, `y`), nearest first. */
 function round(x: number, y: number, not: Mon): Mon[] { const d = (m: Mon): number => Math.hypot(m.x - x, m.y - y); return W.ents.filter((m) => m !== not && there(m) && d(m) <= B('looseArrows').r * extraBig()).sort((a, c) => d(a) - d(c)); }

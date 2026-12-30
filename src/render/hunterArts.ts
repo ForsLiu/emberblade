@@ -4,6 +4,7 @@ import { chargeNow } from '../logic/draw';
 import { fireSide, firesNow } from '../logic/hunterArts';
 import { game, W } from '../logic/state';
 import { BOOM, boomsNow, type Trap } from '../logic/traps';
+import { ROOM } from '../logic/consts';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { lookBranch } from '../logic/branch';
@@ -34,6 +35,7 @@ export function drawFires(cam: number): void {
     const x = Math.round(f.x - cam), y = Math.round(f.y); if (x < -100 || x > 580) continue; const left = f.K.time - f.t, on = clamp(f.t / 0.2, 0, 1), k = on * (0.45 + 0.55 * clamp(left / f.K.time, 0, 1)), a = g.globalAlpha, rx = f.K.r * f.big, wave = 1 + 0.03 * Math.sin(game.atime * 9 + f.x);
     for (const [q, l] of [[1, 0.07], [0.72, 0.08], [0.45, 0.1]] as const) { g.globalAlpha = a * l * on * clamp(left / 0.6, 0, 1); ell(x, y, rx * q * wave, rx * q * f.K.yScale * wave, '#ffb347'); } g.globalAlpha = a;
     for (let i = 0; i < 12; i++) { const u = hash(i, 3) * Math.PI * 2, d = 0.35 + 0.6 * hash(i, 5); rect(i % 3 ? '#8a7a45' : '#c79a4a', Math.round(x + Math.cos(u) * rx * d), Math.round(y + Math.sin(u) * rx * f.K.yScale * d), 1, 2); } // blades of grass that catch it
+    for (let i = 0; i < 40; i++) { const u = (i / 40) * Math.PI * 2, X = f.x + Math.cos(u) * f.K.traps, Y = f.y + Math.sin(u) * f.K.traps; if (Y < ROOM.top || Y > ROOM.bot) continue; const b = Math.sin(game.atime * 3 + i * 2.4); if (b > -0.4) rect(b > 0.5 ? FIRE : '#8a4a22', Math.round(X - cam), Math.round(Y), 2, 1); } // as far as it lays a trap again: embers strewn at that distance (BACKLOG 305c)
     rect(INK, x - 10, y - 4, 20, 7); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { rect(i > 6 ? '#d8a878' : WOOD, x + s * (i - 4) * 2 - 1, y - 3 + (i >> 1), 2, 2); rect(WOOD_DK, x + s * (i - 4) * 2 - 1, y - 1 + (i >> 1), 2, 1); } rect(WOOD, x - 2, y - 3, 4, 5); rect('#ff6a2a', x - 4, y - 1, 8, 1);
     const h = Math.round(17 * k); for (const [w, c, o] of [[1, INK, 1], [1, FIRE_DK, 0], [0.78, FIRE, 0], [0.45, LIGHT, 0]] as const) for (let v = 0; v < h * w + o; v++) { const u = v / Math.max(1, h * w), wide = Math.max(1, Math.round((5.2 * (1 - u) ** 0.7 + 0.6) * (0.6 + 0.4 * w))) + o, sway = Math.round(Math.sin(game.atime * 13 + v * 0.55 + f.x) * 1.7 * u); rect(c, x - wide + sway, y - 3 - v - o, wide * 2, 1 + o); }
     for (let i = 0; i < 4; i++) { const u = (game.atime * 0.9 + hash(i, 7)) % 1; if (u < 0.8 * k + 0.1) rect(i % 2 ? FIRE : LIGHT, Math.round(x + (hash(i, 9) - 0.5) * 12 + Math.sin(u * 9 + i) * 3), Math.round(y - 12 - u * 24), 1, 2); }
@@ -42,13 +44,18 @@ export function drawFires(cam: number): void {
 }
 /** A round lump of fire or smoke, row by row, dark under it. */
 function lump(x: number, y: number, r: number, col: string, edge: string): void { r = Math.round(r); if (r < 1) return; for (const [o, c] of [[1, edge], [0, col]] as const) for (let v = -r - o; v < r + o; v++) { const w = Math.round(Math.sqrt(Math.max(0, (r + o) ** 2 - (v + 0.5) ** 2))); if (w) rect(c, x - w, y + v, w * 2, 1); } }
-/** Over everybody: a pot going up, lumps of fire thrown out and up, small and gone at once so that whom it strikes is seen, then smoke; the shot let go. */
+/** A lick of flame leaning outward, `l` long, ragged: a round one was a bubble (BACKLOG 305c). */
+function tongue(x: number, y: number, d: number, l: number, col: string): void { l = Math.round(l); for (let i = 0; i < l; i += 2) { const w = Math.max(1, Math.round(l * 0.42 * (1 - i / l) + (i % 4 ? 0 : 1))); rect(col, x + d * (i >> 1) - w, y - i, 2 * w, 2); } }
+/** A three-cornered bit of the pot, 6 px, turned a quarter at a time. */
+function sherd(x: number, y: number, q: number, col: string): void { for (const o of [1, 0]) for (let i = 0; i < 5; i++) { const w = q % 2 ? 5 - i : i + 1; rect(o ? INK : i === (q % 2 ? 0 : 4) ? '#d98f5e' : col, x - (q > 1 ? w : 0) - o, y + i - o, w + 2 * o, 1 + 2 * o); } }
+/** Over everybody: a pot going up, tongues of fire thrown out and up, small and gone at once so that whom it strikes is seen, then smoke; the shot let go. */
 export function drawHunterArts(cam: number): void {
   for (const b of boomsNow()) {
     const u = (game.atime - b.at) / BOOM; if (u < 0 || u >= 1) continue; const x = Math.round(b.x - cam), y = Math.round(b.y), out = 1 - (1 - Math.min(1, u * 1.9)) ** 2, a = g.globalAlpha;
     const at = (n: number, far: number, up: number): [number, number] => { const w = ((n + 0.5 * hash(n, b.x)) / 11) * Math.PI * 2, d = b.r * far * (0.55 + 0.45 * hash(n, 5)); return [Math.round(x + Math.cos(w) * d), Math.round(y - 7 + Math.sin(w) * d * 0.45 - up * (0.4 + hash(n, 9)))]; };
     if (u > 0.2) { g.globalAlpha = a * 0.55 * (1 - u); for (let n = 0; n < 8; n++) { const [p, q] = at(n, 0.75 * out, 14 + 26 * u); lump(p, q, 5 - 3 * u, '#5a5058', '#332d38'); } flush(g); g.globalAlpha = a; }
-    if (u < 0.55) { const v = u / 0.55; for (let n = 0; n < 11; n++) { const [p, q] = at(n, 0.95 * out, 16 * v); lump(p, q, (n % 3 ? 5 : 7) * (1 - v * v), n % 2 ? FIRE : FIRE_DK, '#8a2f14'); } for (let n = 0; n < 6; n++) { const [p, q] = at(n * 2, 0.5 * out, 10 * v); lump(p, q, 6 * (1 - v * 1.4), n % 2 ? LIGHT : GOLD, FIRE); } if (u < 0.14) { for (let n = 0; n < 8; n++) { const w = (n / 8) * Math.PI * 2, L = n % 2 ? 18 : 30; for (let d = 4; d < L; d += 2) rect(d < L * 0.6 ? STAR : LIGHT, Math.round(x + Math.cos(w) * d) - 1, Math.round(y - 9 + Math.sin(w) * d * 0.7) - 1, d < L * 0.5 ? 3 : 2, d < L * 0.5 ? 3 : 2); } } flush(g); }
+    if (u < 0.55) { const v = u / 0.55; for (let n = 0; n < 11; n++) { const [p, q] = at(n, 0.95 * out, 12 * v); tongue(p, q, Math.sign(p - x) || 1, (n % 3 ? 9 : 13) * (1 - v * v), n % 2 ? FIRE : FIRE_DK); } for (let n = 0; n < 6; n++) { const [p, q] = at(n * 2, 0.45 * out, 8 * v); tongue(p, q, Math.sign(p - x) || 1, 9 * (1 - v * 1.4), n % 2 ? LIGHT : GOLD); } flush(g); if (u < 0.14) { for (let n = 0; n < 8; n++) { const w = (n / 8) * Math.PI * 2, L = n % 2 ? 18 : 30; for (let d = 4; d < L; d += 2) rect(d < L * 0.6 ? STAR : LIGHT, Math.round(x + Math.cos(w) * d) - 1, Math.round(y - 9 + Math.sin(w) * d * 0.7) - 1, d < L * 0.5 ? 3 : 2, d < L * 0.5 ? 3 : 2); } } flush(g); }
+    for (let n = 0; n < 9; n++) sherd(Math.round(x + (n / 8 - 0.5) * 2 * b.r * out * (0.6 + 0.4 * hash(n, 13))), Math.round(y - 6 - (26 + 26 * hash(n, 15)) * 4 * u * (1 - u)), Math.floor(u * 14 + n) % 4, n % 3 ? CLAY : CLAY_DK); flush(g); // the pot, over the fire, till all of it is down (BACKLOG 305c)
   }
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'fullDraw' && h.move?.hits) shot(h, cam);
 }
@@ -60,6 +67,7 @@ function shot(h: Hero, cam: number): void {
   if (full) { g.globalAlpha = a * 0.3 * k; bar(tail, head, -4, 9, GOLD); g.globalAlpha = a * 0.55 * k; bar(tail, head, -2, 5, GOLD); } g.globalAlpha = a; bar(tail, head, -1, 3, full ? GOLD : '#b98f4a'); bar(tail, head, 0, 1, STAR);
   if (head > tail) { bar(head - 9, head, -2, 5, INK); bar(head - 8, head - 1, -1, 3, '#e6ebf2'); }
   for (let i = 0; i < 34; i++) { const d = from + (to - from) * ((i + hash(i, 3)) / 34); const u = clamp((t - (d / to) * OUT) / 0.2, 0, 1), s = i % 2 ? 1 : -1, bend = Math.round((full ? 5 : 3) * Math.sin(Math.PI * Math.min(1, u * 1.3))); g.globalAlpha = a * k; for (let v = 0; v < 4; v++) px(h.x + h.face * d - cam + h.face * Math.round((bend * v) / 4), h.y + s * (5 + hash(i, 5) * 5) - v + (s > 0 ? Math.round((bend * v) / 8) : 0), 1, 1, i % 3 ? '#86a35c' : '#4a6b3a'); } // the grass on either side leans away
+  const s = clamp(t / 0.12, 0, 1); g.globalAlpha = a * (1 - s); for (let i = 0; i < 6; i++) rect(i % 2 ? '#a89a9c' : '#6a5a62', Math.round(h.x - cam - h.face * (4 + i * 3 + 9 * s)), Math.round(h.y - 1 - (i % 3) * 2 * s), 4 - (i >> 1), 2); flush(g); // thrown back a step, his heels in the dust (BACKLOG 305c)
   g.globalAlpha = a;
 }
 /** 蓄力射击 being drawn, in the hero's own space: a light on the arrow's point, larger the farther it is bent, a flash as it is full; the ring at his feet closing as 拔刀术's does. Anybody but a 猎人 holds a plain bow for it. */

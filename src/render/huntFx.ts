@@ -2,6 +2,8 @@
 // in it driven in; on the HUD the quiver, a small pair of antlers and the traps that lie about.
 import { huntCore, isPrey, litEarly, preyNow } from '../logic/hunt';
 import { bossOf } from '../logic/rooms';
+import { chaseNext } from '../logic/chase';
+import { spotSeen } from './bossFigure';
 import { beltNow, pinnedAt } from '../logic/knives';
 import { game } from '../logic/state';
 import { trapsNow } from '../logic/traps';
@@ -31,12 +33,13 @@ export function drawPrey(e: Mon, sx: number, sy: number): void {
   const end = (n: number, i: number): [number, number] => [Math.round(sx - f * (w + i)), y + 1 + n * 3 + Math.round(i * (0.75 + 0.25 * n - 0.7 * wind) + Math.sin(game.atime * 7 - i * 0.6 + n * 2) * (0.6 + i * 0.12))];
   if (!low) {
     const X = Math.round(sx), dip = (i: number): number => Math.round(2 * (1 - (i / w) ** 2)); for (let i = -w; i <= w; i++) rect(INK, X + i - 1, y + dip(i) - 1, 3, 3); for (let i = -w; i <= w; i++) rect(i % 4 === 0 ? RED_DK : RED, X + i, y + dip(i), 1, 1); rect(RED, X - f * w - 1, y - 1, 2, 3); // slack about the neck, a knot at the back
-    for (const [n, len] of [[0, 13], [1, 9]] as const) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(INK, x - 1, v - 1, 3, 3); }
-    for (const [n, len] of [[0, 13], [1, 9]] as const) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(i % 4 === 3 ? RED_DK : RED, x, v, 1, 1); }
+    const ends = chaseNext()?.m === e ? [] : [[0, 13], [1, 9]] as const; // (pulled taut towards the next trap instead: chase.ts, BACKLOG 305c)
+    for (const [n, len] of ends) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(INK, x - 1, v - 1, 3, 3); }
+    for (const [n, len] of ends) for (let i = 0; i < len; i++) { const [x, v] = end(n, i); rect(i % 4 === 3 ? RED_DK : RED, x, v, 1, 1); }
     flush(g);
   }
   if (litEarly(e)) { // a small ring closing on the lit spot: now, before it begins (it does not flash, as one that has begun does)
-    const [u, v] = bossOf(e).weak, X = Math.round(sx + f * u), Y = Math.round(sy - v), r = 7 + 14 * Math.min(1, e.cd / huntCore()!.early); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, U = Math.round(X + Math.cos(a) * r) - 1, V = Math.round(Y + Math.sin(a) * r) - 1; rect(INK, U - 1, V - 1, 4, 4); rect(i % 3 ? GOLD : STAR, U, V, 2, 2); } flush(g);
+    const [u, v] = bossOf(e).weak, [p, q] = spotSeen(e) ?? [sx + f * u, sy - v], X = Math.round(p), Y = Math.round(q), r = 7 + 14 * Math.min(1, e.cd / huntCore()!.early); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, U = Math.round(X + Math.cos(a) * r) - 1, V = Math.round(Y + Math.sin(a) * r) - 1; rect(INK, U - 1, V - 1, 4, 4); rect(i % 3 ? GOLD : STAR, U, V, 2, 2); } flush(g);
   }
   const over = (e.fx && Object.keys(e.fx).length) || (e.stare?.left ?? 0) > 0 ? 34 : 20, drop = t < 0.14 ? (1 - t / 0.14) * 12 : 0; horns(Math.round(sx) - 6, Math.round(sy - (low ? 14 : e.h) - over - drop + Math.sin(game.atime * 3)), t < 0.2 && Math.floor(t * 30) % 2 ? STAR : LEAF);
 }

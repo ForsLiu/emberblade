@@ -9,7 +9,7 @@ import { moveOf } from '../logic/shadowCopy';
 import { game, save } from '../logic/state';
 import type { CartProj, ChainProj, Mon } from '../logic/types';
 import { clamp } from '../logic/util';
-import { ell, g, px, setShades, shadesNow, tinted } from './gfx';
+import { ell, g, px, setShades, shadesNow, tinted, hang } from './gfx';
 import { limb } from './figure';
 import type { Pose } from './heroSprite';
 import { BODY, DEEP, left, LIT } from './shadowGuns';
@@ -19,48 +19,67 @@ import { CYAN, CYAN_L, INK, inked, SMOKE } from './shadowInk';
  * 13 a 猎人's bow struck with its end, 14 the same at arm's length (大横斩), 15 and up the bow held to shoot, its string drawn `kind - 15` px. */
 export function knifeFor(mv: string, e: Mon): number {
   if (save.branch !== 'hunter') return mv === 'mow' ? 12 : mv === 'hookChain' || mv === 'linkChain' ? 11 : HANDS.has(mv) ? 9 : 10;
+  if (mv === '') return REST; if (HANDS.has(mv)) return REST + 1;
   if (mv === 'mow') return 14; if (mv === 'jabs' || mv === 'rend' || mv === 'fang' || mv === 'knifeFan' || e.state === 'dead') return 13;
   const A = moveOf(e, mv), w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1;
   return 15 + (SHOTS.has(mv) && e.state === 'wind' ? Math.round((mv === 'fullDraw' ? 13 : 8) * clamp(e.st / (w * 0.75), 0, 1)) : 0);
 }
+/** A 猎人's bow while he does nothing with it (BACKLOG 305c): upright in the hand, unstrung; across the body it was two stripes on it. */
+const REST = 40;
 const SHOTS = new Set(['arrowRain', 'brand', 'fullDraw']);
 /** From the shoulder to the point of the 匕首, sprite px: with the arm straight and the body leaning 8 px into it that is 84 px ahead (bosses.json 影匕); the bow's and the chain's of 大横斩 longer. */
 const POINT = 21, LONG = 38;
 /** Half of the bow (110 px from end to end). */
 const LIMB = 18;
-/** A blade `l` long along +x from `x`: straight along the back, the edge coming up to the point, one cold line down it. */
+/** A blade `l` long along +x from `x`: straight along the back, the edge coming up to the point, one cold line down it; a 毒牙's bent like a claw, a hump on its back (BACKLOG 305c). */
 function inkBlade(x: number, l: number): void {
-  const was = shadesNow(), iron = '#d9d4e4'; for (let i = 0; i < l; i++) { const h = i > l - 3 ? 1 : i > l - 6 ? 2 : 3; px(x + i, -1, 1, h, iron); if (!tinted()) setShades(null); px(x + i, h - 1, 1, 1, i === l - 1 ? CYAN_L : CYAN); setShades(was); }
+  const was = shadesNow(), iron = '#d9d4e4', claw = save.branch === 'venom'; for (let i = 0; i < l; i++) { const h = i > l - 3 ? 1 : i > l - 6 ? 2 : claw ? 4 : 3, y = claw ? Math.round(4 * (i / l) ** 2 - 3 * Math.sin((i / l) * Math.PI)) : 0; px(x + i, y - 1, 1, h + (claw ? 1 : 0), iron); if (!tinted()) setShades(null); px(x + i, y + h - (claw ? 0 : 1), 1, 1, i === l - 1 ? CYAN_L : CYAN); setShades(was); }
 }
 /** The other hand's 匕首, held low behind it, its point back and down (heroSprite.ts turns it). */
-export function inkOff(): void { px(-3, -1, 4, 2, '#6a5f74'); px(1, -3, 1, 6, '#2a2834'); inkBlade(2, 10); }
+/** A 影舞者's shadow, at each wrist: a length of chain hanging straight down (BACKLOG 305c: with its blades alone it was a 毒牙's). */
+function dangle(x: number, n: number): void {
+  if (save.branch === 'venom') return; const [fx, fy] = hang(), was = shadesNow();
+  for (let i = 0; i < n; i++) { const X = Math.round(x + fx * (3 + i * 3)), Y = Math.round(fy * (3 + i * 3)); if (i % 2) px(X, Y, 1, 2, '#d9d4e4'); else { px(X - 1, Y - 1, 3, 3, '#d9d4e4'); if (!tinted()) setShades(null); px(X, Y, 1, 1, INK); px(X - 1, Y + 1, 2, 1, CYAN); setShades(was); } }
+}
+export function inkOff(): void { dangle(-2, 3); px(-3, -1, 4, 2, '#6a5f74'); px(1, -3, 1, 6, '#2a2834'); inkBlade(2, 10); }
 export function inkKnife(kind: number): void {
   const iron = '#d9d4e4', wood = '#6a5f74', dark = '#2a2834', was = shadesNow(), edge = (x: number, y: number, w: number, h: number, c = CYAN): void => { if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
   if (kind <= 12) {
-    if (kind === 12) { for (let x = 10; x < LONG - 6; x += 6) { px(x + 1, -2, 3, 1, iron); px(x + 1, 2, 3, 1, iron); px(x, -1, 1, 3, iron); px(x + 4, -1, 1, 3, iron); edge(x + 1, -3, 3, 1); px(x + 4, 0, 3, 1, wood); } inkBlade(LONG - 7, 7); return; } // a weight at its end
+    if (kind === 12) { // a link seen flat, one on its edge through it, by turns, all of it sagging: straight and all alike it was an arm with windows (BACKLOG 305c)
+      const sag = (x: number): number => Math.round(4 * Math.sin(((x - 9) / (LONG - 14)) * Math.PI)); for (let x = 9; x < LONG - 7; x += 7) { const y = sag(x + 2); px(x + 1, y - 2, 3, 1, iron); px(x + 1, y + 1, 3, 1, iron); px(x, y - 1, 1, 2, iron); px(x + 4, y - 1, 1, 2, iron); edge(x + 1, y + 1, 3, 1); px(x + 3, sag(x + 5) - 1, 5, 1, wood); } inkBlade(LONG - 7, 7); return;
+    }
     if (kind === 11) for (let i = 0; i < 3; i++) { px(1 + i * 3, -3, 2, 6, iron); edge(1 + i * 3, 3, 2, 1); }
-    px(6, -1, 4, 2, wood); px(10, -3, 1, 6, dark); inkBlade(11, POINT - 11); return;
+    px(6, -1, 4, 2, wood); px(10, -3, 1, 6, dark); inkBlade(11, POINT - 11); if (kind === 10) dangle(5, 5); return;
   }
+  if (kind >= REST) { const [fx, fy] = hang(); g.save(); g.translate(kind > REST ? 20 : 12, 0); /* held out behind while the other hand is busy */ g.rotate(Math.atan2(fy, fx) - Math.PI / 2); inkBow(4, 0, 0, false, false); g.restore(); return; }
   const along = kind < 15, at = kind === 14 ? LONG - LIMB : along ? POINT - LIMB : 9, pull = along ? 0 : kind - 15, bend = 4 + pull * 0.35;
-  // `u` along the bow from its middle: with it stretched out along the arm, or across it to shoot
+  inkBow(bend, at, pull, along, true);
+}
+/** The bow, its middle `at` px along +x: stretched out along the arm, no string to be seen (with one it was a long hoop, BACKLOG 305c), or across it, the string drawn `pull`. */
+function inkBow(bend: number, at: number, pull: number, along: boolean, strung: boolean): void {
+  const iron = '#d9d4e4', wood = '#6a5f74', dark = '#2a2834', was = shadesNow(), edge = (x: number, y: number, w: number, h: number, c = CYAN): void => { if (!tinted()) setShades(null); px(x, y, w, h, c); setShades(was); };
+  // `u` along the bow from its middle
   const dot = (u: number, v: number, w: number, h: number, c: string, cold = false): void => { const [x, y, a, b] = along ? [at + u, v, w, h] : [at + v, u, h, w]; if (cold) edge(x, y, a, b, c); else px(x, y, a, b, c); };
   const wide = (u: number): number => Math.round(bend * (1 - (u / 14) ** 2));
   for (let u = -14; u <= 14; u++) { dot(u, wide(u), 1, 3, Math.abs(u) < 3 ? dark : wood); dot(u, wide(u) + 3, 1, 1, CYAN, true); }
   for (const s of [-1, 1]) { dot(s > 0 ? 14 : -LIMB, -1, 4, 3, iron); dot(s > 0 ? LIMB - 1 : -LIMB, -2, 1, 1, CYAN_L, true); } // a blade bound to each end
-  if (along) { dot(-14, -1, 28, 1, SMOKE, true); return; }
+  if (along || !strung) return;
   for (let i = 0; i <= 14; i++) { const v = -pull * (1 - i / 14); dot(i, v, 1, 1, CYAN, true); dot(-i, v, 1, 1, CYAN, true); }
   if (pull > 0) { px(at - pull, -1, pull + 13, 2, iron); edge(at + 13, -2, 2, 4); edge(at + 15, -1, 2, 2, CYAN_L); px(at - pull, -2, 4, 4, wood); }
 }
 
 /** Its other hand does these, not the 匕首 (bosses.json part 影手). */
 const HANDS = new Set(['sand', 'acid', 'numbDart', 'beartrap', 'blastTrap']);
+/** How far round 扫腿's leg is, 0 to 1; out ahead when it is done. */
+const swept = (e: Mon): number => (e.state === 'act' ? clamp(e.st / (moveOf(e, 'sweep')?.active ?? 0.2), 0, 1) : 1);
 /** What a copied 刺客 skill adds to the pose (shadowMoves.ts copyPose). */
 export function knifeCopyPose(e: Mon, p: Pose, struck: boolean): void {
   const k = e.mv;
   if (k === 'fang' && !struck) { p.legA = 9; p.legB = -9; }
   if (k === 'slipBehind') p.sink = sunk(e);
+  if (k === 'sweep' && !struck) { p.legA = -19; p.liftA = 5; p.legB = 5; } // coiled: the leg drawn far back, all its weight on the other (BACKLOG 305c)
   if (!struck) return;
-  if (k === 'sweep') { p.legA = Math.cos(e.st * 26) >= 0 ? 21 : -21; p.liftA = 2; p.legB = 0; } // the leg all the way round, low
+  if (k === 'sweep') { p.legA = Math.round(21 * Math.cos(Math.PI * 2 * swept(e))); p.liftA = 2; p.legB = 0; } // the leg all the way round, low; it stays out ahead till he gets up
   else if (k === 'jabs') { const u = Math.abs(Math.sin(e.st * 26)); p.arm = 0.04 + 0.12 * Math.sin(e.st * 17); p.lean = 2 + 6 * u; }
   else if (k === 'fang') p.arm = 0.05;
 }
@@ -88,12 +107,12 @@ export function knifeHand(e: Mon, A: BossAttack): void {
 export function knifeSwing(e: Mon, A: BossAttack, k: number): boolean {
   const [lo, hi, depth, , top] = A.box!, t = e.state === 'act' ? e.st : A.active ?? 0;
   if (e.mv === 'sweep') { // the leg's track low over the floor: thick by the foot, thinning to nothing behind it, streaks and not a ring
-    const a1 = -0.5 + Math.PI * 2 * k, rx = (hi - lo) / 2 - 3, ry = depth * 0.8, n = 22, span = Math.PI * 1.5 * k;
+    const a1 = Math.PI * 2 * swept(e), rx = (hi - lo) / 2 - 3, ry = depth * 0.8, n = 22, span = Math.min(a1, Math.PI * 0.95); // its head at the toes (BACKLOG 305c: a whole ring was a ripple on the floor)
     inked(() => { for (let i = 0; i <= n; i++) { const a = a1 - span * i / n; g.lineTo(Math.cos(a) * rx, Math.sin(a) * ry - top * 0.3); } for (let i = n; i >= 0; i--) { const a = a1 - span * i / n, q = 1 - 0.3 * (1 - i / n); g.lineTo(Math.cos(a) * rx * q, Math.sin(a) * ry * q - top * 0.3); } }, BODY);
-    g.strokeStyle = CYAN_L; g.lineWidth = 1; for (const q of [0.62, 0.86]) { g.beginPath(); g.ellipse(0, -top * 0.3, rx * q, ry * q, 0, a1 - span * 0.45, a1); g.stroke(); } return true;
+    for (let i = 0; i < 7; i++) { const a = a1 - 0.12 - i * 0.2, q = 0.72 + (i % 3) * 0.12, s = 5 - i * 0.5; ell(Math.cos(a) * rx * q, Math.sin(a) * ry * q - 2 - (i % 3) * 3, s, s * 0.6, i % 2 ? SMOKE : LIT); } return true; // dust off the floor behind the foot
   }
-  if (e.mv === 'jabs') { // a row of stabs one over another, each a sharp sliver as long as it reaches
-    for (let i = 0; i < 5; i++) { const u = (t * 7 + i * 0.37) % 1, x1 = 30 + (hi - 30) * Math.min(1, u * 2.4), y = -26 - ((i * 3) % 5) * 9, w = 4 * (1 - u) + 1; inked(() => { g.moveTo(Math.max(26, x1 - 46), y - w); g.lineTo(x1 - 12, y - w); g.lineTo(x1, y); g.lineTo(x1 - 12, y + w); g.lineTo(Math.max(26, x1 - 46), y + w * 0.4); }, i % 2 ? BODY : LIT); }
+  if (e.mv === 'jabs') { // three knives one over another, each with its guard and grip, thrust as far as it reaches and drawn back (BACKLOG 305c: slivers with no knife to them were speed lines)
+    for (let i = 0; i < 3; i++) { const u = (t * 5 + i / 3) % 1, x1 = hi - 1 - (u < 0.55 ? 0 : 26 * Math.sin((u - 0.55) / 0.45 * Math.PI)); g.save(); g.translate(x1, -24 - i * 17); g.rotate(-Math.PI / 2 + (i - 1) * 0.07); blade(0, 0, 0, 30); g.restore(); }
     return true;
   }
   if (e.mv === 'linkChain') { // one length of chain sweeping the floor from its far side round to the near one
@@ -121,12 +140,13 @@ function links(pts: readonly [number, number][], r: number): void {
   for (const [w, c] of [[5, CYAN], [2.5, BODY]] as const) { g.strokeStyle = c; g.lineWidth = w; path(false, r, r * 0.62); g.stroke(); }
   g.fillStyle = CYAN; path(true, r + 1, 2.6); g.fill(); g.fillStyle = LIT; path(true, r, 1.5); g.fill();
 }
-/** 锁链钩: a chain dead straight along the row, a hook of three claws at its end, shut once it has the hero. */
+/** 锁链钩: a chain dead straight along the row, a hook of two claws bent back at its end, shut once it has the hero. */
 export function inkChain(p: ChainProj, cam: number): void {
   const d = Math.sign(p.vx) || 1, x0 = p.owner.x + d * 46 - cam, x1 = p.x - cam, y1 = p.y - p.z, y0 = p.y - 66; if ((x1 - x0) * d > 4) links([[x0, y0], [x0 + (x1 - x0) * 0.25, y1 - (y1 - y0) * 0.2], [x1 - d * 8, y1]], 5);
-  g.save(); g.translate(x1, y1); g.scale(d, 1); const o = p.drag > 0 ? 5 : 11;
-  for (const s of [-1, 1]) inked(() => { g.moveTo(-10, s * 2); g.quadraticCurveTo(-2, s * (o + 5), 9, s * o); g.quadraticCurveTo(12, s * (o - 6), 4, s * (o - 7)); g.quadraticCurveTo(6, s * (o - 2), 0, s * (o - 3)); g.quadraticCurveTo(-4, s * 3, -6, 0); }, LIT);
-  inked(() => { g.moveTo(-12, -3); g.lineTo(2, -2.5); g.lineTo(9, 0); g.lineTo(2, 2.5); g.lineTo(-12, 3); }, BODY); g.restore();
+  g.save(); g.translate(x1, y1); g.scale(d, 1); const o = p.drag > 0 ? 7 : 15;
+  // a grapnel: the shank, and out of its head two flukes bent back towards the chain, barbed at the tip (two rings and a point were a pair of scissors, BACKLOG 305c)
+  for (const s of [-1, 1]) inked(() => { g.moveTo(8, 0); g.quadraticCurveTo(12, s * o * 0.9, -6, s * (o + 2)); g.lineTo(-13, s * (o + 1)); g.lineTo(-7, s * (o - 4)); g.quadraticCurveTo(3, s * o * 0.6, 0, 0); }, LIT);
+  inked(() => { g.moveTo(-16, -2.5); g.lineTo(6, -3.5); g.lineTo(12, 0); g.lineTo(6, 3.5); g.lineTo(-16, 2.5); }, BODY); g.restore();
 }
 
 /** An arrow along +x, its point at the origin, `l` long and `w` half thick: a head, a shaft, two feathers. */
@@ -150,7 +170,7 @@ export function knifeLine(b: Mon, cam: number): void {
   if (b.mv !== 'numbDart' && b.mv !== 'fullDraw') return; const past = b.state === 'recover' ? b.st / SHUT : 0; if (b.state !== 'act' && !(past > 0 && past < 1)) return;
   const A = moveOf(b, b.mv)!, d = b.cdir, x0 = b.x - cam + d * 60, wall = (d > 0 ? ROOM.w : 0) - cam, len = Math.max(0, (wall - x0) * d), u = past ? 1 : clamp(b.st / A.active! * 1.1, 0, 1), a = g.globalAlpha, h = A.half!;
   g.save(); g.translate(x0, b.y - 30); g.scale(d, 1); const tip = Math.max(30, len * u);
-  if (b.mv === 'numbDart') { g.globalAlpha = a * (1 - past); px(0, -1, tip, 3, CYAN); px(0, 0, tip, 1, CYAN_L); if (!past) needle(tip - 46, 0, 46); }
+  if (b.mv === 'numbDart') { g.globalAlpha = a * (1 - past); for (let x = tip - 74, i = 0; x > 0 && i < 40; x -= 26, i++) px(Math.max(0, x), -1 + (i % 2), Math.min(x + 18, 18), i % 2 ? 1 : 2, i % 2 ? CYAN : CYAN_L); g.globalAlpha = a; if (!past) { g.save(); g.translate(tip - 60, 0); g.scale(1.6, 1.6); needle(0, 0, 37); for (const s of [-1, 1]) inked(() => { g.moveTo(-4, 0); g.lineTo(-14, s * 7); g.lineTo(-8, 0); }, LIT); g.restore(); } } // a big needle with a tuft, broken streaks after it: one unbroken line was all there was to see (BACKLOG 305c)
   else { // the shaft as wide as its strip, torn at the tail, the head at its front
     g.globalAlpha = a * (1 - past); const w = h * (1 - past * 0.7);
     inked(() => { g.moveTo(0, 0); g.lineTo(-10, -w); for (let i = 0; i < 3; i++) { g.lineTo(18 + i * 16, -w * 0.9); g.lineTo(10 + i * 16, -w * 0.45); } g.lineTo(tip - 34, -w * 0.5); g.lineTo(tip - 40, -w); g.lineTo(tip, 0); g.lineTo(tip - 40, w); g.lineTo(tip - 34, w * 0.5); for (let i = 2; i >= 0; i--) { g.lineTo(10 + i * 16, w * 0.45); g.lineTo(18 + i * 16, w * 0.9); } g.lineTo(-10, w); }, BODY);
@@ -194,7 +214,7 @@ export function knifeFalls(b: Mon, cam: number): void {
     else if (b.mv === 'beartrap') { if (u > 0 && s > 0.2) { g.save(); g.translate(hx + (x - hx) * Math.min(1, u * 1.6), hy + (y - hy) * Math.min(1, u * 1.6) - Math.sin(Math.PI * Math.min(1, u * 1.6)) * 30); jaws(18, 0.15); g.restore(); } else if (u > 0) { g.save(); g.translate(x, y); jaws(22, 0); g.restore(); } }
     else if (b.mv === 'arrowRain') { if (s < 0.4) for (const o of [-13, 11]) { g.save(); g.translate(x + o - f * s * 90, y - s * 620 + (o > 0 ? 4 : -4)); g.rotate(Math.PI / 2 - f * 0.14); arrow(40, 4); g.restore(); } }
     else if (b.mv === 'shadowKill') { if (s < 0.4) { pool(x, y, A.radius! * 0.7 * (1 - s / 0.4)); if (s < 0.14) spike(x, y, 12, 26 * (1 - s / 0.14), 0); } }
-    else if (b.mv === 'blastTrap') { if (b.state === 'act' || b.ghost) { keg(x, y, s); } }
+    else if (b.mv === 'blastTrap') { if (b.state === 'act' || b.ghost) keg(x + (Math.sign(b.x - m.x) || 1) * 32 /* inside its circle, beside him who stands on the middle of it (BACKLOG 305c) */, y, s); }
     else if (b.mv === 'slipBehind' && s < 0.45) pool(x, y, A.radius! * (1 - s / 0.45));
   }
 }

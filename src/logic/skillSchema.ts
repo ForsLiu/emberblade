@@ -259,7 +259,7 @@ export const Skill = SkillSpec.extend({
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
   awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional(), nest: Nest.optional(), hunt: Chase.optional() }).strict().optional(),
-  unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
+  unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), /** from when on another move may cut it short, s (none: its end; BACKLOG 305c) */ cancel: num.positive().optional(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
     fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional(), tide: Tide.optional(), last: LastHunt.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),

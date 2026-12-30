@@ -47,5 +47,7 @@ export function faultNow(): void {
   throw new Error('fault');
 }
 
+/** Which way is down the screen, along x and y as they lie now inside a sprite's own picture (render/pix.ts `fall`): what hangs, hangs that way. */
+export function hang(): [number, number] { const f = (g as unknown as { fall?: () => unknown }).fall?.(); return Array.isArray(f) ? (f as [number, number]) : [0, 1]; }
 export function px(x: number, y: number, w: number, h: number, c: string): void { g.fillStyle = TINT || (SHADES ? SHADES(c) : c); g.fillRect(Math.round(x), Math.round(y), w, h); }
 export function ell(x: number, y: number, rx: number, ry: number, c: string): void { g.fillStyle = TINT || (SHADES ? SHADES(c) : c); g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.fill(); }

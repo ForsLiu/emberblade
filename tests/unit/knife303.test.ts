@@ -7,7 +7,7 @@ import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/log
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { afflict, has, type FxTable } from '../../src/logic/afflict';
 import { boonFits, boonLines, boonPool, boons, drawOffer } from '../../src/logic/boons';
-import { bloomsNow, boonFell, boonKnifeTick, boonLeft, boonPast, boonSip, boonSorts, looseNow, passesNow, sipsNow, tricksNow } from '../../src/logic/boonKnife';
+import { bloomsNow, boonFell, boonKnifeTick, boonLeft, boonPast, boonSip, boonSorts, looseNow, passesNow, sipsNow, tricksNow, linksNow } from '../../src/logic/boonKnife';
 import { setBranch } from '../../src/logic/branch';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { clearPosts, endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -120,7 +120,7 @@ describe('猎人', () => {
   const treadOn = (on: boolean, prey = true): Mon => { fresh('hunter', on ? ['linkedTraps'] : []); const m = foe(100); if (prey) mark(m); lendTrap(h(), h().x + 160, h().y); lendTrap(h(), h().x + 300, h().y); lendTrap(h(), h().x + 100, h().y); steps(1); return m; };
   it('连环: the 猎物 treads on one, the nearest other flies at it, no third; whoever is no 猎物, or without it: none', () => {
     const near = (): boolean => trapsNow().some((q) => !q.bit && Math.abs(q.x - (h().x + 160)) < 1), far = (): boolean => trapsNow().some((q) => !q.bit && Math.abs(q.x - (h().x + 300)) < 1), bites = (): number => runStats().branch.traps;
-    treadOn(true); expect(trapsNow().filter((q) => q.leap)).toHaveLength(1); steps(40); expect([near(), far(), bites(), t('linkedTraps').n]).toEqual([false, true, 2, 1]); expect(runStats().moves[NAME('linkedTraps')]).toBeUndefined(); expect(runStats().moves.beartrap.dmg).toBeGreaterThan(0);
+    treadOn(true); expect(trapsNow().filter((q) => q.leap)).toHaveLength(1); expect(linksNow().map((l) => Math.abs(l.x1 - l.x0))).toEqual([60]); /* the chain drawn between the two (BACKLOG 305c) */ steps(40); expect([near(), far(), bites(), t('linkedTraps').n]).toEqual([false, true, 2, 1]); expect(runStats().moves[NAME('linkedTraps')]).toBeUndefined(); expect(runStats().moves.beartrap.dmg).toBeGreaterThan(0);
     for (const [on, prey] of [[true, false], [false, true]] as const) { treadOn(on, prey); steps(40); expect([near(), far(), bites(), t('linkedTraps').n]).toEqual([true, true, 1, 0]); }
   });
   it('连环: a 爆炸陷阱 trodden on calls the next as well; the last one lying calls none', () => {

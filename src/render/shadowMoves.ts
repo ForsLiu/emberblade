@@ -29,7 +29,7 @@ const POSE: Record<string, Row> = {
   iceWall: [-1.6, 0.78, -2, 6, 0, 4], stormCloud: [-0.7, -1.6, 2, -3, 4, 0], fireRain: [-2.1, 0.5, -6, 6, 0, 3], salamander: [2.8, 2.95, 6, 9, 9, 13], iceWolf: [2.9, 2.9, 9, 11, 12, 6],
   thunderbird: [2.4, 2.3, -4, 3, 0, 3], stoneGolem: [2.4, 2.5, -5, 7, 1, 6], chord: [2.5, 2.7, 5, -5, 4, 1], gravity: [2.5, 2.6, 2, -4, 2, 3], slit: [-2.5, 0.35, -5, 7, 2, 4],
   // the 刺客's (BACKLOG 304): the 匕首's angle, the bow's
-  sweep: [2.4, 2.7, 5, -4, 7, 9], knifeFan: [-2.2, 0.6, -5, 6, 0, 3], jabs: [2.9, 0.04, -4, 8, 3, 4], slipBehind: [1.25, 1.2, 5, 4, 10, 6], hookChain: [2.7, 0.02, -5, 6, 2, 3], linkChain: [2.9, 0.4, -4, 7, 4, 8], shadowKill: [-1.6, 1.4, -3, 6, 0, 9],
+  sweep: [2.4, 2.7, 10, -4, 12, 9], knifeFan: [-2.2, 0.6, -5, 6, 0, 3], jabs: [2.9, 0.04, -4, 8, 3, 4], slipBehind: [1.25, 1.2, 5, 4, 10, 6], hookChain: [2.7, 0.02, -5, 6, 2, 3], linkChain: [2.9, 0.4, -4, 7, 4, 8], shadowKill: [-1.6, 1.4, -3, 6, 0, 9],
   fang: [2.8, 0.05, 9, 10, 11, 9], sand: [2.5, 2.7, -3, 6, 3, 2], acid: [2.4, 2.6, -4, 5, 0, 3], numbDart: [2.5, 2.6, -4, 6, 3, 2], rend: [-1.9, 0.3, -5, 8, 2, 3], beartrap: [2.4, 2.6, -4, 6, 1, 6], arrowRain: [-0.95, -1, -4, -5, 1, 2],
   brand: [-0.02, 0, -2, -4, 2, 1], blastTrap: [2.6, 2.7, 6, 7, 8, 11], fullDraw: [-0.02, 0, -4, -7, 5, 2],
 };
@@ -47,7 +47,7 @@ export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
   const up = (u: number): void => { p.arm = mix(0.68, R[0], u); p.lean = R[2] * u; p.crouch = R[4] * u; p.legA = 3; p.legB = -4; };
   const down = (): void => { p.arm = R[1]; p.lean = R[3]; p.crouch = R[5]; p.legA = 5; p.legB = -4; };
   if (s === 'wind') { if (flash) down(); else up(clamp(k * 1.8, 0, 1)); gunCopyPose(e, p, flash); staffCopyPose(e, p, flash); knifeCopyPose(e, p, flash); return; }
-  if (s === 'recover') { down(); const u = clamp(e.st / 0.7, 0, 1); p.arm = mix(R[1], 0.68, u); p.lean *= 1 - u; p.crouch *= 1 - u; return; }
+  if (s === 'recover') { down(); if (e.mv === 'sweep' && e.st < 0.3) { knifeCopyPose(e, p, true); return; } const u = clamp(e.st / 0.7, 0, 1); p.arm = mix(R[1], 0.68, u); p.lean *= 1 - u; p.crouch *= 1 - u; return; }
   if (s !== 'act') return;
   // the circles: the sword strikes the floor at once; the pale shadow's (慢半拍) stays up until they are about to go off
   if (e.ghost && A.do === 'marks' && !(A.land && e.z > 0) && e.st < (A.delay ?? 0) - 0.1) { up(1); knifeCopyPose(e, p, false); return; }
