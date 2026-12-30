@@ -30,8 +30,8 @@ const TAKEN = -99;
 /** How far off the ends of the room the hook stops, px; where it leaves his hand, px in front and up. */
 const WALL = 4, HAND = { x: 14, z: 24 };
 /** The hook out: its point now; whom it holds, since when (of the move's clock), from where they are hauled; `gone`: when it met nobody or something that is not hauled. */
-interface Hook { cast: number; x0: number; x: number; m: Mon | null; at: number; /** the move's own length, s */ dur: number; self: boolean; from: { x: number; y: number }; /** where a small one is hauled to, if not before him (影缚, BACKLOG 297) */ mid: number | null; gone: number | null; /** 鸦羽 5 件: whom it has gone through, those it has a hold of (from where they are hauled); they are turned round already */ row: { R: HookRow; met: Set<Mon>; on: { m: Mon; x: number; y: number }[]; turned: boolean } | null }
-const none = (): Hook => ({ cast: -1, x0: 0, x: 0, m: null, at: 0, dur: 0, self: false, from: { x: 0, y: 0 }, mid: null, gone: null, row: null });
+interface Hook { cast: number; x0: number; x: number; m: Mon | null; at: number; /** the move's own length, and from when another may follow, s */ dur: number; cancel: number; self: boolean; from: { x: number; y: number }; /** where a small one is hauled to, if not before him (影缚, BACKLOG 297) */ mid: number | null; gone: number | null; /** 鸦羽 5 件: whom it has gone through, those it has a hold of (from where they are hauled); they are turned round already */ row: { R: HookRow; met: Set<Mon>; on: { m: Mon; x: number; y: number }[]; turned: boolean } | null }
+const none = (): Hook => ({ cast: -1, x0: 0, x: 0, m: null, at: 0, dur: 0, cancel: 0, self: false, from: { x: 0, y: 0 }, mid: null, gone: null, row: null });
 let H = none();
 /** The last 影步, from where to where (the drawing). */
 let went: { x0: number; y0: number; x1: number; y1: number; cast: number } | null = null;
@@ -66,13 +66,13 @@ export function slipStep(e: Hero, d: MoveSpec, t: number): void {
 }
 
 /** It has met nobody to haul: the move is no longer than its own. */
-function back(e: Hero, d: MoveSpec, t: number): void { H.gone = t; if (d.dur > H.dur) e.move = { ...d, dur: Math.max(H.dur, t) }; }
+function back(e: Hero, d: MoveSpec, t: number): void { H.gone = t; if (d.dur > H.dur) e.move = { ...d, dur: Math.max(H.dur, t), cancel: H.cancel }; }
 /** A small one that can be moved comes to him; anybody else he goes to. */
 const hauled = (m: Mon): boolean => tierOf(m) === 'mob' && m.kind !== 'dummy' && m.km !== 0;
 /** 锁链钩: out along the row to the first it meets, then whoever is the lighter over to the other. */
 export function hookStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.hook; if (!K || t < K.t) return;
-  if (H.cast !== e.cast) { const x = e.x + e.face * HAND.x; H = { ...none(), cast: e.cast, x0: x, x, dur: d.dur, row: ((R) => R && { R, met: new Set<Mon>(), on: [], turned: false })(rowOf()) }; sfx('chain'); const over = t + (K.range * bigOf(e)) / K.speed + K.drag; if (over > d.dur) { e.move = { ...d, dur: over }; return; } } // (so far that it takes longer than the move)
+  if (H.cast !== e.cast) { const x = e.x + e.face * HAND.x; H = { ...none(), cast: e.cast, x0: x, x, dur: d.dur, cancel: d.cancel, row: ((R) => R && { R, met: new Set<Mon>(), on: [], turned: false })(rowOf()) }; sfx('chain'); const over = t + (K.range * bigOf(e)) / K.speed + K.drag; if (over > d.dur) { e.move = { ...d, dur: over }; return; } } // (so far that it takes longer than the move)
   if (H.row) { if (H.m) rowHaul(e, K, t, H.row); else if (H.gone === null) rowStep(e, d, K, t, H.row); return; }
   if (H.m) { haul(e, K, t); return; } if (H.gone !== null) return;
   const x0 = H.x, end = clamp(H.x0 + e.face * K.range * bigOf(e), WALL, ROOM.w - WALL), far = H.x0 + e.face * K.speed * (t - K.t); H.x = e.face > 0 ? Math.min(far, end) : Math.max(far, end);
@@ -100,11 +100,11 @@ function rowStep(e: Hero, d: MoveSpec, K: Hooks, t: number, Q: NonNullable<Hook[
   Q.on = Q.on.filter((q) => there(q.m)); if (!Q.on.length) { back(e, d, t); return; }
   const near = (l: typeof Q.on): typeof Q.on => l.sort((a, b) => Math.abs(a.m.x - e.x) - Math.abs(b.m.x - e.x)); near(Q.on); const big = Q.on.find((q) => !hauled(q.m)); for (const q of Q.on) { q.x = q.m.x; q.y = q.m.y; }
   Object.assign(H, { m: big?.m ?? Q.on.at(-1)!.m, at: t, self: !!big, from: { x: e.x, y: e.y } }); H.x = H.m!.x; if (big) dust(e.x, e.y, 6);
-  e.move = { ...d, dur: Math.max(H.dur, t + K.drag), cancel: Math.max(d.cancel, t + K.drag) };
+  e.move = { ...d, dur: Math.max(H.dur, t + K.drag), cancel: Math.max(H.cancel, t + K.drag) };
 }
 /** All of them over to him, one behind another, turned round on the way; he himself to the back of the first that will not be hauled, and they to where he comes down. */
 function rowHaul(e: Hero, K: Hooks, t: number, Q: NonNullable<Hook['row']>): void {
-  if (H.gone !== null) return; if (H.self && !there(H.m!)) { H.self = false; Q.turned = false; } /* and they come round to where he looks */ // (it fell on his way: he stays where he has got to)
+  if (H.gone !== null) return; if (H.self && !there(H.m!)) { H.self = false; H.mid = null; Q.turned = false; } /* and they come round to where he looks */ // (it fell on his way: he stays where he has got to)
   const m = H.m!, u = clamp((t - H.at) / K.drag, 0, 1), k = 1 - (1 - u) * (1 - u), l = Q.on.filter((q) => there(q.m) && hauled(q.m)); if (!H.self && !l.length) { H.gone = t; return; }
   let to = e.x, y = e.y, way = e.face;
   if (H.self) {

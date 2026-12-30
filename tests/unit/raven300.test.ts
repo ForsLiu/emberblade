@@ -97,6 +97,12 @@ describe('鸦羽', () => {
   it('5 件, his reach grown, another key pressed all the while: he does not let go before they are over with him (review 300)', () => {
     for (const k of ['slipBehind', 'jabs', 'roll']) { hall(COAT); const l = [foe(80), foe(270)]; W.D.skills.hookChain.hook!.range *= 1.36; cast('hookChain'); let was = 0; for (let i = 0; i < 60 && h().mkey === 'hookChain'; i++) { press(k as Action); tick(STEP); was = Math.max(was, ...l.map((m) => (behind(m, h()) ? 1 : 0))); } for (const m of l) { expect(lost(m), k).toBeGreaterThan(0); expect(m.face, k).toBe(1); } expect(was).toBe(1); }
   });
+  it('5 件: his hands are free as soon as two are over with him, as after one (review 300)', () => {
+    const after = (l: number[]): number => { hall(COAT); l.forEach((d) => foe(d)); cast('hookChain'); let t = 0; for (let i = 0; i < 90 && h().mkey === 'hookChain'; i++) { t = h().mt; press('slipBehind'); tick(STEP); } return t; }; expect(after([80, 110])).toBeLessThan(after([80]) + 0.035);
+  });
+  it('5 件 in 影缚, the big one falls on his way: the small ones before him all the same (review 300)', () => {
+    for (const t of [0.08, 0.12, 0.135]) { hall(COAT); h().x = 560; use('imprint'); h().x = 400; use('twinShade'); const g = foe(150, -1, 'golem'), l = [foe(80), foe(195)]; run(0.4); cast('hookChain'); until(() => !!hookNow(h())?.m); const t0 = hookNow(h())!.at; until(() => h().mt >= t0 + t || free()); g.hp = 0; g.dead = true; until(free); for (const q of l) expect(behind(q, h()), `${t}`).toBe(true); }
+  });
   it('5 件 in 影缚, his shadow off on the 影印: between the two of them, their backs to him', () => {
     hall(COAT); h().x = 560; use('imprint'); h().x = 400; use('twinShade'); const l = [foe(90), foe(120)]; run(0.4); expect(twinNow()!.on).toBe('mark'); use('hookChain'); for (const m of l) { expect(m.x).toBeGreaterThan(430); expect(m.x).toBeLessThan(530); expect(m.face).toBe(1); }
   });
