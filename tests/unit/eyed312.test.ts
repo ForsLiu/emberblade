@@ -46,6 +46,7 @@ describe('standing', () => {
     marked('mage'); const h = W.hero!; for (let i = 0; i < 40; i++) hitTarget(h, game.boss!, { mult: 0.01 }, h.x, 'atk1', 1000 + i);
     const a = { team: 1 as const, atk: 1000, lv: 40, hit: 1e9 }, hp = h.hp, full = directDmg(monTerms(a, 1)); hitTarget(a, h, { mult: 1 }, 500); expect((hp - h.hp) / full).toBeCloseTo(0.5, 1);
   });
+  it('speaks of 完美格挡 only once he has learned it', () => { marked(); const said = (): boolean => statusInfo({ id: 'eyed' })!.lines.some((l) => l.text === '完美格挡也算。'); expect(said()).toBe(true); save.flags.awakened = false; expect(said()).toBe(false); });
   it('格挡 held still takes its share of it, and is no way out of it', () => {
     const b = marked(); if (!save.bar.includes('guard')) placeNew('guard'); inp.held.guard = true; press('guard'); run(1, b); const h = W.hero!; expect(h.state).toBe('guard'); const up = eyedUp(); expect(up).toBeGreaterThan(0);
     const a = { team: 1 as const, atk: 1000, lv: 40, hit: 1e9 }, hp = h.hp, full = directDmg(monTerms(a, 1)); hitTarget(a, h, { mult: 1 }, 500); expect(hp - h.hp).toBe(Math.round(full * W.D.skills.guard.guard!.take)); expect(eyedUp()).toBe(up);
