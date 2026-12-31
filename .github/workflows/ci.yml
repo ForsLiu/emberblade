@@ -24,6 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        # the simulated fights in quarters, on four of the nine (BACKLOG 311)
+        include:
+          - { shard: 2, sim: 1/4 }
+          - { shard: 3, sim: 2/4 }
+          - { shard: 8, sim: 3/4 }
+          - { shard: 9, sim: 4/4 }
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
@@ -33,19 +39,16 @@ jobs:
       - name: Install dependencies
         if: hashFiles('package-lock.json') != ''
         run: npm ci
-      # the same on every shard, so once is enough (BACKLOG 187); the simulated fights in two halves, on the second and the eighth, the first has the other two (BACKLOG 243, 311)
+      # the same on every shard, so once is enough (BACKLOG 187); the simulated fights a quarter each where `sim` says so, the first has the other two (BACKLOG 243, 311)
       - name: Type check and unit tests
         if: hashFiles('package-lock.json') != '' && matrix.shard == 1
         run: npm run check
       - name: Pictures drawn and checked
         if: hashFiles('package-lock.json') != '' && matrix.shard == 1
         run: npm run check:draw
-      - name: Whole fights simulated, one half
-        if: hashFiles('package-lock.json') != '' && matrix.shard == 2
-        run: npm run check:sim -- --shard=1/2
-      - name: Whole fights simulated, the other half
-        if: hashFiles('package-lock.json') != '' && matrix.shard == 8
-        run: npm run check:sim -- --shard=2/2
+      - name: Whole fights simulated
+        if: hashFiles('package-lock.json') != '' && matrix.sim
+        run: npm run check:sim -- --shard=${{ matrix.sim }}
       - name: Install browser
         if: hashFiles('package-lock.json') != ''
         run: npx playwright install --with-deps chromium
