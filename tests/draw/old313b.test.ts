@@ -27,10 +27,10 @@ const atk1 = (cls: string, br: string | null): MoveSpec => { const m = M.st.W.D.
 
 describe('the mark on the chest', () => {
   it.each(WHO)('%s %s', (cls, br) => {
-    as(cls, br); const out: Record<string, number[]> = { idle: [], run: [], atk1: [] };
-    for (let i = 0; i < 8; i++) { pass(0.1); out.idle.push(star(paint(hero({ anim: i * 0.1 })))); out.run.push(star(paint(hero({ state: 'run', vx: 170, anim: i * 0.1 })))); }
+    as(cls, br); const out: Record<string, number[]> = { idle: [], walk: [], run: [], atk1: [] };
+    for (let i = 0; i < 8; i++) { pass(0.1); out.idle.push(star(paint(hero({ anim: i * 0.1 })))); out.walk.push(star(paint(hero({ state: 'walk', vx: 90, anim: i * 0.1 })))); out.run.push(star(paint(hero({ state: 'run', vx: 170, anim: i * 0.1 })))); }
     const d = atk1(cls, br); for (let t = 0; t < (d?.dur ?? 0); t += 0.04) out.atk1.push(star(paint(hero({ state: 'move', mkey: 'atk1', move: d, mt: t }))));
-    for (const n of [...out.idle, ...out.run]) expect(n, JSON.stringify(out)).toBeGreaterThanOrEqual(7); // (thirteen all told; a scarf's end may lie on it)
+    for (const n of [...out.idle, ...out.walk, ...out.run]) expect(n, JSON.stringify(out)).toBeGreaterThanOrEqual(br === 'cannon' ? 7 : 11); // (thirteen all told; a 重炮手's breastplate leaves a little less, as ever: gunnerSame238)
     expect(Math.max(...out.atk1)).toBeGreaterThanOrEqual(8); expect(out.atk1.filter((n) => n >= 5).length, JSON.stringify(out.atk1)).toBeGreaterThanOrEqual(out.atk1.length * 0.5);
   });
   it('the 猎人 at a 满弓, aiming, down on one knee at a trap: all of it', () => {
@@ -60,6 +60,7 @@ describe('what he strikes', () => {
   });
   it('a small one: 4 px out from behind him while it is white, then back; its place the same; none for a 剑士, nor for one far off', () => {
     as('assassin', null); const m = mon('skeleton', 262), far = mon('skeleton', 330), h = hero(stab('atk1')); expect(M.T.jolt(m)).toBe(0); m.flash = far.flash = 0.1; expect([M.T.jolt(m), M.T.jolt(far), m.x]).toEqual([4, 0, 262]); h.x = 284; expect(M.T.jolt(m)).toBe(-4); m.flash = 0.03; expect(M.T.jolt(m)).toBe(0);
+    h.x = 240; Object.assign(h, { mkey: 'jabs', move: M.st.W.D.skills.jabs }); pass(1); m.flash = 0.1; const l = [0, 1, 2, 3, 4, 5].map((i) => { if (i === 2) m.flash = 0.03; const v = M.T.jolt(m); pass(); return v; }); expect(l, '乱刺: out all the while').toEqual([4, 4, 4, 4, 4, 4]); pass(0.1); expect(M.T.jolt(m)).toBe(0);
     as('swordsman', null); hero({ state: 'move', mkey: 'atk1', move: M.st.W.D.moves.atk1 as MoveSpec }); pass(1); m.flash = 0.1; expect(M.T.jolt(m)).toBe(0);
   });
   it('a 飞刀 on its way: 8 px of steel whichever way up, 10 px of light behind it, less and less', () => {

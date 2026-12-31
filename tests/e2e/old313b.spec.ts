@@ -33,10 +33,11 @@ test('d: sixteen of them in a row, standing, running, at the first 普攻; the �
   await page.setViewportSize(VIEWPORTS.desktop); const errors = await open(page);
   for (const [c, l] of CLS) for (const b of l) {
     await set(page, c, b); await step(page, 10); await cell(page, 'idle');
+    await page.keyboard.down('ArrowRight'); await step(page, 8); expect(await page.evaluate(() => window.__game.hero.state)).toBe('walk'); await cell(page, 'walk'); await page.keyboard.up('ArrowRight'); await set(page, c, b);
     await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await step(page, 14); expect(await page.evaluate(() => window.__game.hero.state)).toMatch(/run|walk/); await cell(page, 'run'); await page.keyboard.up('ArrowRight');
     await set(page, c, b); await page.keyboard.down('KeyX'); await step(page, 5); await page.keyboard.up('KeyX'); expect(await page.evaluate(() => window.__game.hero.mkey)).toBe('atk1'); await cell(page, 'atk1');
   }
-  for (const id of ['idle', 'run', 'atk1']) await lay(page, id, 4);
+  for (const id of ['idle', 'walk', 'run', 'atk1']) await lay(page, id, 4);
   await set(page, 'assassin', 'hunter'); await page.keyboard.down('KeyX'); for (let i = 0; i < 90; i++) { await step(page, 1); const at = await page.evaluate(() => [window.__game.hero.mkey, window.__game.hero.mt] as const); if (at[0] === 'atk3' && at[1] > 0.17) break; } await cell(page, 'hunter'); await page.keyboard.up('KeyX');
   await set(page, 'assassin', 'hunter'); const code = await cast(page, 'fullDraw', false); await step(page, 24); await cell(page, 'hunter'); await step(page, 40); await cell(page, 'hunter'); await page.keyboard.up(code);
   for (const n of [5, 10]) { await set(page, 'assassin', 'hunter'); await cast(page, 'beartrap'); await step(page, n); await cell(page, 'hunter'); }

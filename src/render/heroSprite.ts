@@ -35,7 +35,7 @@ import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
 import { inSuit, LIFT, suitBack, suitFront, suitGatling, suitGuns, suitJets } from './exosuit';
 import { musterNow } from '../logic/muster';
 import { beltRounds, cape, capeFront, pistolBall, PISTOL_DRESS, spurs } from './pistolOutfit';
-import { backHead, EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
+import { backHead, EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, markOver, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
@@ -199,8 +199,8 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       if (look === 'blood') armRunes(lit);
     });
     if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (knives) { if (hunt) furRing(hx, hy, flung(h)); else shoulderCap(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (hunt && !p.back && !as?.scar) hunterMark(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by)); if (venom) rag(hx, hy); if (left && p.toss) left(); } else if (!duo && !wand && look !== 'saint') pauldron(armX - 3, by + 2); // clear of the chin (BACKLOG 241)
-    // running, an arm swung across the chest hid it; 剑圣's at rest too (BACKLOG 313b: the three things that make him the hero are never covered)
-    if (!gun && !hunt && !p.back && !as && (h.state === 'run' || (look === 'saint' && h.state === 'idle'))) mark(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by));
+    // on his feet, whatever arm or pauldron is before the chest (BACKLOG 313b: the three things that make him the hero are never covered)
+    if (!gun && !hunt && !p.back && !as && (h.state === 'idle' || h.state === 'walk' || h.state === 'run')) markOver(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by), d.coat[2]);
   }, undefined, undefined, hero && !as && wand && crystalNow()?.full ? GLOW : undefined);
 
   g.save(); turn();
