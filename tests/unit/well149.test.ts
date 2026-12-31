@@ -249,7 +249,7 @@ describe('a talking boss in the well', () => {
     }
     expect(boss, 'a floor with this boss').toBeDefined();
     save.cleared = 0; // the switch for a first clear alone must not bring them back
-    game.talk = []; game.god = true;
+    game.talk = []; game.god = true; save.flags.seen.push('boss.eyed'); // (he stands there all the while: what he says himself of being marked is no line of the boss's, BACKLOG 312)
     const states = new Set<string>();
     for (const p of DEFAULT_DATA.bosses[id].pauses!) {
       boss!.hp = boss!.maxHp * p.at - 1;

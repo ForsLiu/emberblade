@@ -6,7 +6,7 @@ import { num } from './schemaBase';
 /** The four volumes (docs/STORY.md 设置): 总音量 over 音乐, 音效 and 环境声, each 0 to `VOL_MAX`. */
 export const CHANNELS = ['master', 'music', 'sfx', 'ambient'] as const;
 export const VOL_MAX = 10;
-export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'eyed', 'brk', 'hit', 'crit', 'hurt', 'jump', 'land', 'skill', 'boom', 'slam', 'coin', 'pick', 'equip', 'clear', 'fail', 'roar', 'ding', 'star', 'bell',
+export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt', 'jump', 'land', 'skill', 'boom', 'slam', 'coin', 'pick', 'equip', 'clear', 'fail', 'roar', 'ding', 'star', 'bell',
   // BACKLOG 172, docs/ART.md 声音: 夜雾's 30 s and last 10 s, 被吞没, 夜潮 drawn in and let out, 举灯, the 影子孩子, 吊笼, 旧矿灯的铁箱, a panel button
   'fogLow', 'fogTick', 'engulf', 'tideIn', 'tideOut', 'lamp', 'kid', 'cage', 'chest', 'click',
   // BACKLOG 202, docs/ART.md M8 加的音效: a pistol, the 重弹, the 枪托, the cylinder swung out and shut, the trigger on an empty one
@@ -72,7 +72,7 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'eyed', 'brk', 'hit', 'crit'
   // BACKLOG 289: the bow drawn full and let go, the whistle after a 标记箭, what sticks in somebody driven in
   'bowBig', 'callOver', 'pin',
   // BACKLOG 296: a 爆炸陷阱 trodden on, gone up; a 营火 lit
-  'fuse', 'trapBlast', 'fireLit'] as const;
+  'fuse', 'trapBlast', 'fireLit', 'eyed'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
