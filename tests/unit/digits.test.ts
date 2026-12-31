@@ -183,11 +183,11 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : at((e) => (e.set === 'ravenCoat' || e.set === 'brokenChain') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
       const s = heroStats({ lv: LV, cls: 'assassin', branch: 'raven', gear: g }), hit = (mult: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg + s.crit, up: D.sets.ravenCoat.bonus['3']!.stab!, def: 0, lv: LV }); worst = Math.max(worst, hit(top)); all = Math.max(all, hit(pull));
     }
-    // 毒牙 in 蛇医, 五味 and either pair (BACKLOG 301): the same fifty layers, longer, on somebody in a bog, and more of them dealt; what he really gets to, 瘟疫之潮's one with it: tests/sim/venom301.test.ts
+    // 毒牙 in 蛇医, 五味 and either pair (BACKLOG 301): the same fifty layers on somebody in a bog, and more of them dealt; what he really gets to, 瘟疫之潮's one with it: tests/sim/venom301.test.ts
     let own301 = 0; const VS = D.sets.snakeDoctor.bonus, FS = D.sets.fiveFlavors.bonus, N = D.skills.detonate.snap!;
     for (const [knife] of D.equipment.flatMap((e, i) => (e.cls === 'assassin' && e.branch === 'venom' ? [[i]] : []))) {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? knife : at((e) => (e.set === 'snakeDoctor' || e.set === 'fiveFlavors') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
-      const s = heroStats({ lv: LV, cls: 'assassin', branch: 'venom', gear: g }), up = (D.status.poison.vuln ?? 0) * faithPower(s.fai), hit = (mult: number, crit: number, u: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit, up: u, def: 0, lv: LV }), ticks = Math.floor(faithTime(VS['3']!.layer!, s.fai) / C.coat.tick);
+      const s = heroStats({ lv: LV, cls: 'assassin', branch: 'venom', gear: g }), up = (D.status.poison.vuln ?? 0) * faithPower(s.fai), hit = (mult: number, crit: number, u: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit, up: u, def: 0, lv: LV }), ticks = Math.floor(faithTime(C.coat.time, s.fai) / C.coat.tick);
       const rest = hit(50 * C.coat.mult * ticks * (1 + s.dotUp + D.growth.faith.power * s.fai) * C.five.full * (1 + C.five.up * 5) * FS['2']!.settle!, 1, up), blow = hit(N.mult * 5 + VS['5']!.bog!.hit.mult, s.critDmg, up + C.five.up * 5); own301 = Math.max(own301, rest + blow);
     }
     console.log(`毒牙 in his own: 引爆 ${own301}`); expect(own301).toBeGreaterThan(5000); expect(own301).toBeLessThan(CAP);

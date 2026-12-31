@@ -14,6 +14,9 @@
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { deserialize, serialize } from 'node:v8';
 import { DEFAULT_DATA, type BranchId, type DiffId } from '../../src/logic/data';
 import { save, hooks } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
@@ -54,6 +57,8 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   hooks.writeSave = () => {};
   const cells: Cell[] = [], worn: Record<string, string> = {};
   for (const b of BRANCHES) for (const o of OUTFITS) {
+    const name = `${o}-${b}`, { PART, PARTS } = process.env; if (PART && path.basename(PART) !== name) continue; // (BACKLOG 309)
+    if (PARTS) { const p = deserialize(fs.readFileSync(path.join(PARTS, name))) as { worn: string; cells: Cell[] }; worn[b + o] = p.worn; cells.push(...p.cells); continue; }
     worn[b + o] = dress(b, o);
     for (const k in inp.held) inp.held[k] = false;
     bot.guard = false;
@@ -74,6 +79,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
       cells.push(c);
     }
     bot.guard = true; fixSeed(null); setBranch(null);
+    if (PART) { fs.writeFileSync(PART, serialize({ worn: worn[b + o], cells })); return; }
   }
   const { chance, bossChance } = DEFAULT_DATA.dojo.farm.guard;
   console.log(`\n刷图（Lv40，走位机器人，不保血，格挡 ${chance} / 首领 ${bossChance}；满装 = 同档稀有 + 本派专属两套 + 专属史诗，稀有 = 同档稀有；每格 ${TRIPS} 趟，固定种子）`);

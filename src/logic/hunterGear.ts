@@ -3,7 +3,7 @@
 //   his 陷阱, so nothing calls it, lights it, lays it again or counts it, the 猎物 takes no more by it.
 // - 诱饵: 2 件 arrows hurt the 猎物 more (logic/hunt.ts arrowUp); 3 件 a 前滚翻 over a trap of his sends it sliding ahead (logic/traps.ts slides): it goes off on the first it meets, else lies open where it stops.
 // - 追星: a 蓄力射击 let go is `n` arrows, each a share as hard, that bend after the 猎物 so many degrees a second; one that cannot turn in time goes by. Each goes through everybody, whom it strikes once. No 猎物: straight on, spread a little.
-// - 罗网: a 捕兽夹 shut on somebody throws a net over the small ones (and, half as long, the elites) round it. A net is no bite: it throws no other.
+// - 罗网: a 捕兽夹 shut on somebody throws a net over the small ones (and, half as long, the elites) round it; an elite or a boss it has shut on takes the net's blow too, no more (BACKLOG 309). A net is no bite: it throws no other.
 // Numbers: data/sets.json, data/epics.json.
 import { game, sfx, W } from './state';
 import { inert, ROOM } from './consts';
@@ -110,6 +110,7 @@ function fly(p: ChaseStar, h: Hero, dt: number): void {
 export function castNet(m: Mon, big: number, src: string, cast: number): void {
   const N = netOf(), h = W.hero; if (!N || !h) return; const { x, y } = m, r = N.r * big, z = { x, y, rx: r, ry: r * N.yScale }, on = W.ents.filter((o) => o !== m && there(o) && tierOf(o) !== 'boss' && o.z <= 0 && inEllipse(z, o.x, o.y));
   S.nets.push({ x, y, r, ry: z.ry, at: game.atime, on }); recordEpicFx(epicName('castNet')!); dbgPush(x - r, x + r, y, z.ry, 0, 30, 0, 0.25); sfx('netPull'); dust(x + rnd(-8, 8), y, 3);
+  if (tierOf(m) !== 'mob' && there(m)) hitTarget(h, m, { ...N.hit, trap: true }, x, src, cast); // too big for it: the net comes down on it alone, a blow and no more (BACKLOG 309)
   for (const o of on) if (hitTarget(h, o, { ...N.hit, trap: true }, x, src, cast) && !o.dead) hold(o, N.hold, src);
 }
 

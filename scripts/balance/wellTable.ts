@@ -112,7 +112,7 @@ export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rar
   inside(bad, '捞星稀有到第几层', mean(dig.filter((x) => x.label === rare).flatMap((c) => c.outs).map((x) => x.d)), 3, Infinity);
   // BACKLOG 245 (SPEC M9 3.): 发条师 in full gear does lose the bag now and then; none of the 枪手's branches goes far deeper than another
   const clock = dig.find((c) => c.label === full && c.branch === 'clock'); if (clock && lost(clock.outs) < (clock.outs.length * CLOCK_LOST)) bad.push(`捞星满装（发条师）：丢袋子 ${lost(clock.outs)} / ${clock.outs.length} 趟，不到 ${pct(CLOCK_LOST)}`);
-  if (CLS === 'gunner') { const deep = abyss.filter((c) => c.label === full).map((c) => mean(c.outs.map((x) => x.d))); inside(bad, '探底满装最深一派 ÷ 最浅一派', Math.max(...deep) / Math.min(...deep), 1, DEEP_MAX); }
+  for (const l of CLS === 'gunner' ? [full] : CLS === 'assassin' ? [full, rare] /* BACKLOG 309 */ : []) { const deep = abyss.filter((c) => c.label === l).map((c) => mean(c.outs.map((x) => x.d))); inside(bad, `探底${l}最深一派 ÷ 最浅一派`, Math.max(...deep) / Math.min(...deep), 1, DEEP_MAX); }
   const a = abyss.flatMap((c) => c.outs), secs = (lo: number, hi: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d >= lo && y.d <= hi && (y.end === 'down' || y.end === 'home')).map((y) => y.time)));
   // BACKLOG 170: floor 7 no cliff after floor 5; a 满装 run brings a 史诗 nearly every time
   const pain = (d: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d === d).map((y) => y.hurt / x.maxHp))), p5 = pain(5), p7 = pain(7);

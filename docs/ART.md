@@ -638,7 +638,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 捕兽夹（M10） | 张着 16×5，合上 10×9 | 两排铁牙往外张着，中间一块踏板，边上缠着苔草；苔草是猎绿的亮面，踏板上一点星光金（自己人的记号） | 张好以前两排牙慢慢撑开（0.2 秒）；踩中的一瞬间合上，铁屑飞起来，夹在敌人脚上直到松开 | `open iron bear trap with two rows of teeth, moss tied around the rim, a small golden dot on the plate` |
 | 爆炸陷阱（M10） | 14×6 | 一只埋了一半的陶罐，罐口一圈红绳，绳头连着一根绷着的细线 | 踩中先“嗤”地冒一下火星，再炸开灯火橙的一圈，碎陶片乱飞 | `half-buried clay pot tied with red cord, a taut tripwire` |
 | 营火（M10） | 18×20 | 三根柴搭成的小火堆，火苗随着剩下的时间变矮；火边的草地映出一圈暖色 | 火是灯火橙；半径 70 的那一圈只有很淡的暖光，和敌人的预警红分得开 | `small campfire of three crossed logs, warm glow on the grass` |
-| 毒雾、毒沼（M10） | 半径 70 ／ 80 | 雾：毒黄绿的薄烟贴地翻卷，三成不透明；沼：地上一滩冒泡的深绿，边上一圈亮的毒黄绿 | 压在人物和预警下面；雾里的敌人看得见轮廓 | `low rolling sickly green mist` ／ `bubbling dark green puddle with a bright toxic rim` |
+| 毒雾、毒沼（M10） | 半径 70（蛇医 3 件 95）／ 95 | 雾：毒黄绿的薄烟贴地翻卷，三成不透明；沼：地上一滩冒泡的深绿，边上一圈亮的毒黄绿 | 压在人物和预警下面；雾里的敌人看得见轮廓 | `low rolling sickly green mist` ／ `bubbling dark green puddle with a bright toxic rim` |
 | 刑台（M4） | 约 70 高、60 宽 | 一座黑铁高台，三级台阶；台上一根立柱，锁链把人绑在柱上；台边挂着两只小罪匣，缝里漏冷青光 | 审判庭地牢首领房的右边，玛格绑在上面（照“captive”：打断处刑斩就松开）；敌人打不到它，不挡路。刑台是房间的摆设，玛格在不在都画：她松了绑走掉以后、重打时已经救回，台上只剩立柱，柱上垂着一截断开的锁链（2026-12-14 补） | `black iron execution platform with three steps, a post with chains binding a person, two small reliquaries leaking cold cyan light` ／空的：`empty black iron execution platform, a broken chain hanging from the post` |
 | 王座上的国王（M4） | 约 48 高、28 宽 | 一把褪色的高背王座，王座上坐着熄灭的奥德里克国王（灰像的画法：灰像灰、冷青细纹，胸口一点暗金微光，还温着）；王冠歪在一边 | 审判庭地牢第 3 间（封死的礼拜堂）的正中；敲三下点亮，没有任何提示。点亮时灰从王冠往下剥落，袍子回到酒红（见“落星镇的人”的国王），他站起来往左走出房间。王座是礼拜堂的摆设：国王走了以后、重打时已经点亮，都留着一把空王座，椅面上落着一层灰（2026-12-14 补） | `faded high-backed throne with a greyed-out old king slumped on it, crown askew, faint warm glow in the chest` ／空的：`empty faded high-backed throne covered in dust, sealed gothic chapel` |
 | 摘星杖（M4） | 约 72 | 一根细长的白木长杖，杖头是一只空的笼形宝珠（暗金，笼门敞着）；平放在地上时一头微微翘起 | 观星台首领打输以后落在他脚前；主角走过去碰到就拿起来 | `tall pale wooden staff topped with an empty open cage-shaped orb, lying on the floor` |
@@ -1696,7 +1696,7 @@ M10 加（306，`reports/M9-魔法师.md` 第 6、8 节）：
 | 断链 2、3 件 | 链子粗一档，分过去的那一下更亮；两个影印一深一浅，要跳的那个外面一圈细的鸦羽紫 |
 | 影之牙 | 背刺以后慢半拍，一道深靛的同样的刺从同一个地方穿出来 |
 | 无灯巷 | 倒下的敌人脚底留一摊影印，匕首柄上的小灯亮一下 |
-| 蛇医 3、5 件 | 毒爬得更高一格；毒沼见“物件”，引爆时整滩往上掀，像掀开一张绿布 |
+| 蛇医 3、5 件 | 毒雾铺宽一圈，和毒沼一样大；毒沼见“物件”，引爆时整滩往上掀，像掀开一张绿布 |
 | 五味 2、3 件 | 碎片外面多一圈五色的环，五段各一色、连成一整圈（碎片也是这五色，断开的就混在一起，301）；五瓣花灭了又一瓣一瓣亮回来 |
 | 蝎尾 | 第五下的刺是一个钩形的弧，缺的那一瓣当场亮 |
 | 药罐子 | 几颗不同颜色的珠子从敌人身上弹出来，划弧，砸中谁，谁头上亮一瓣；一群人一起弹时，每种颜色只有一颗是带亮边的大珠子，其余是小粒（305b） |

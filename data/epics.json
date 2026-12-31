@@ -26,5 +26,5 @@
   "scorpion":     { "every": 5 },
   "medicineJar":  { "skills": ["detonate"], "reach": 150, "yScale": 0.5, "fly": 0.36, "hit": { "mult": 0.8, "knock": 6, "stun": 0.2, "stop": 0, "flash": 0.04 } },
   "starChaser":   { "skills": ["fullDraw"], "n": 3, "mult": 0.5, "speed": 560, "range": 560, "turn": 160, "fan": 22, "plain": 2.5, "depth": 12, "top": 66 },
-  "castNet":      { "skills": ["beartrap"], "r": 70, "yScale": 0.5, "hold": 1.2, "hit": { "mult": 0.8, "knock": 0, "stun": 0.3, "stop": 0 } }
+  "castNet":      { "skills": ["beartrap"], "r": 70, "yScale": 0.5, "hold": 1.2, "hit": { "mult": 1.2, "knock": 0, "stun": 0.3, "stop": 0 } }
 }

@@ -121,6 +121,12 @@ it.skipIf(!BRANCHES.includes('element'))('装备的平衡: 天气房 5 件 over 
   expect(Math.max(...over)).toBeGreaterThanOrEqual(1.1);
 });
 
+// BACKLOG 309: 蛇医's bog leaves 淬毒 and blows up with 引爆, never under 烟雾弹's name (`buffSets`): the whole sequence instead
+it.skipIf(!BRANCHES.includes('venom'))('装备的平衡: 蛇医 5 件 ≥ 1.08 × 3 件 on seqCrowd', () => {
+  const pieces = setPieces('snakeDoctor'), three = pieces.filter((i) => (SET_SLOTS.armor as readonly Slot[]).indexOf(EQ[i].slot) < 3), r3 = run('venom', 'seqCrowd', { pieces: three }).dps, r5 = run('venom', 'seqCrowd', { pieces }).dps;
+  console.log(`\n蛇医 seqCrowd 每秒：3 件 ${r3.toFixed(1)}，5 件 ${r5.toFixed(1)}，5 件 / 3 件 ${(r5 / r3).toFixed(3)}`); expect(r5 / r3).toBeGreaterThanOrEqual(1.08);
+});
+
 it.skipIf(!withSeq('seqAwake').some((b) => EQ.some((q) => q.tier === 4 && q.branch === b)))('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
   console.log(`\n修炼场·三派专属（seqAwake，首领体型木桩，防具套 5 件 + 首饰套 3 件 + 一把专属史诗，Lv${G.lv}）`);
   console.log('| 分支 | 套装 | 史诗 | 每秒伤害 |\n|---|---|---|---|');
