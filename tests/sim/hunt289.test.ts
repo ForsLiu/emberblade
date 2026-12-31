@@ -15,6 +15,7 @@ import { runStats } from '../../src/logic/stats';
 import { isSkillKey, setBranch } from '../../src/logic/branch';
 import { bot, setBot } from '../../src/logic/bot';
 import { trapsNow } from '../../src/logic/traps';
+import { tickFacing, turned } from './turning';
 
 beforeEach(() => { endDojo(); W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; });
 afterEach(() => { setBot(false); endDojo(); fixSeed(null); game.god = false; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null }); inp.held.atk = false; W.D = clone(DEFAULT_DATA); game.mode = 'title'; });
@@ -27,8 +28,8 @@ function fight(how: How, foe: 'pack' | 'hawk' | 'buck' | 'harold', seed: number,
   for (const x of foe === 'pack' ? how === 'camp' || CAMP ? [470, 530, 240] : [560, 620, 680] : [540]) { const m = foe === 'pack' ? makeMon('skeleton', x, 226) : makeMon('boss', x, 222, foe); Object.assign(m, { inv: 0, hp: 5e6, maxHp: 5e6 }); go(m, 'idle'); W.ents.push(m); if (foe !== 'pack') game.boss = m; } Object.assign(W.hero!, { x: 380, y: 224, face: 1 });
   if (how !== 'camp') setBot(true, how);
   for (let i = 0; i < 60 * secs; i++) {
-    const h = W.hero!; h.hp = h.maxHp; if (how === 'camp') { const t = [...W.ents].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = Math.sign(t.x - h.x) || 1; inp.ax = d === h.face ? 0 : d; inp.held.atk = true; if ((h.cds.beartrap ?? 0) <= 0 && h.mp > 25 && h.state !== 'hurt' && trapsNow().filter((q) => !q.bit).length < 2) press('beartrap'); }
-    tick(STEP);
+    const h = W.hero!; let d = 0; h.hp = h.maxHp; if (how === 'camp') { const t = [...W.ents].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; d = Math.sign(t.x - h.x) || 1; inp.held.atk = true; if ((h.cds.beartrap ?? 0) <= 0 && h.mp > 25 && h.state !== 'hurt' && trapsNow().filter((q) => !q.bit).length < 2) press('beartrap'); }
+    if (d) tickFacing(h, d); else tick(STEP);
   }
   setBot(false); inp.held.atk = false; const s = runStats(); return { s, hurt: s.dmgTaken / W.hero!.maxHp };
 }
@@ -43,7 +44,7 @@ describe('猎人 played by the bots', () => {
     const s = runStats(); expect(barNow()).toEqual(tidyLayout()); for (const k of ['sweep', 'knifeFan', 'jabs', 'beartrap', 'arrowRain', 'brand'] as const) expect(save.bar).toContain(k); for (const k of seq.filter((q) => isSkillKey(q))) expect(s.moves[k]?.dmg ?? 0, k).toBeGreaterThan(0); expect(s.moves.pin.dmg).toBeGreaterThan(0); expect(s.branch.traps).toBeGreaterThan(5); console.log(`[289] seq ${(s.dmgDealt / 60).toFixed(1)}/s, 陷阱 ${(s.branch.trapDmg / s.dmgDealt).toFixed(2)}, 扎深 ${(s.moves.pin.dmg / s.dmgDealt).toFixed(2)}`);
   });
   it('two traps ahead and only shooting, not a step: struck again and again, and it deals no more than playing does', () => {
-    CAMP = true; for (const foe of ['pack', 'buck', 'harold'] as const) { const of = (how: How) => { const l = [1, 2, 3].map((q) => fight(how, foe, q)); return { dmg: l.reduce((a, x) => a + x.s.dmgDealt, 0) / l.length, hurt: l.reduce((a, x) => a + x.hurt, 0) / l.length, traps: l.reduce((a, x) => a + x.s.branch.traps, 0) / l.length }; }, a = of('camp'), b = of('walk');
+    turned(); CAMP = true; for (const foe of ['pack', 'buck', 'harold'] as const) { const of = (how: How) => { const l = [1, 2, 3].map((q) => fight(how, foe, q)); return { dmg: l.reduce((a, x) => a + x.s.dmgDealt, 0) / l.length, hurt: l.reduce((a, x) => a + x.hurt, 0) / l.length, traps: l.reduce((a, x) => a + x.s.branch.traps, 0) / l.length }; }, a = of('camp'), b = of('walk'); expect(turned(), foe).toBeGreaterThan(0);
       console.log(`[289] camp ${foe}: ${(a.dmg / b.dmg).toFixed(2)} of the damage (traps ${a.traps.toFixed(1)} / ${b.traps.toFixed(1)}), struck ${a.hurt.toFixed(2)} against ${b.hurt.toFixed(2)}`); expect(a.dmg / b.dmg, foe).toBeLessThan(1.1); expect(a.hurt, foe).toBeGreaterThan(b.hurt); } CAMP = false;
   });
 });

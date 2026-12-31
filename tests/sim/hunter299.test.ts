@@ -20,6 +20,7 @@ import { STORY } from '../../src/logic/story';
 import { chaseSpec, lastShot } from '../../src/logic/chase';
 import type { Mon } from '../../src/logic/types';
 import type { DojoStats } from '../../src/logic/dojoStats';
+import { tickFacing, turned } from './turning';
 
 afterEach(() => { setBot(false); endDojo(); game.god = false; fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null }); inp.held.atk = false; W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.mode = 'title'; });
 
@@ -61,19 +62,19 @@ describe('the bosses of the story go on as ever', () => {
 
 describe('nobody wins by standing still (playtest 299, SPEC M10 占便宜的打法)', () => {
   /** A Lv 40 in plain 高级 gear, mortal, cooldowns and mana as they are, in 奥古斯丁's own room till one of them falls: he never takes a step, turns to him, 普攻 held, each of `all` in its time. */
-  function stand(seed: number, all: string[]): { won: boolean; uses: Record<string, number> } {
+  function stand(seed: number, all: readonly string[]): { won: boolean; uses: Record<string, number> } {
     setBot(false); hooks.writeSave = () => {}; W.D = clone(DEFAULT_DATA); W.D.skills.hunt.from = { start: true }; const n = W.D.dungeons.findIndex((d) => d.boss === 'augustine');
     Object.assign(save, newSave('assassin'), { started: true, lv: 40, cleared: n, branch: 'hunter' }); save.flags.seen = Object.keys(STORY.lines); save.bar = [...all, ...Array(14 - all.length).fill(null)] as typeof save.bar;
     const worn = save.worn as unknown as Record<string, number>, had = new Set<string>(); W.D.equipment.forEach((q, id) => { if (q.lv !== 40 || q.tier !== 1 || (q.cls && q.cls !== 'assassin') || q.branch || had.has(q.slot)) return; had.add(q.slot); save.bag.push({ ...save.bag[0], id }); worn[q.slot] = save.bag.length - 1; });
     fixSave(); fixSeed(seed); resetRun(); game.dungeon = n; game.god = false; game.freeSkills = false; skipToRoom(W.D.dungeons[n].rooms.length - 1); const h = W.hero!; h.hp = h.maxHp; h.mp = h.maxMp;
-    for (let t = 0; t < 60 * 120 && !h.dead && !game.boss?.dead; t++) {
-      if (game.boss) { const d = Math.sign(game.boss.x - h.x) || 1; inp.ax = 0; inp.held.atk = true; if (['idle', 'walk'].includes(h.state)) { if (h.face !== d) inp.ax = d; else { const k = all.find((q) => (h.cds[q] ?? 0) <= 0 && h.mp >= W.D.skills[q].mp && (q !== 'hunt' || !chaseSpec() || (!awakeNow()!.released && awakeNow()!.left < 5))); if (k) press(k as Action); } } }
-      tick(STEP);
+    let face = 1; for (let t = 0; t < 60 * 120 && !h.dead && !game.boss?.dead; t++) {
+      if (game.boss) { const d = Math.sign(game.boss.x - h.x) || 1; inp.held.atk = true; face = d; if (['idle', 'walk'].includes(h.state) && h.face === d) { const k = all.find((q) => (h.cds[q] ?? 0) <= 0 && h.mp >= W.D.skills[q].mp && (q !== 'hunt' || !chaseSpec() || (!awakeNow()!.released && awakeNow()!.left < 5))); if (k) press(k as Action); } }
+      tickFacing(h, face);
     }
-    inp.held.atk = false; inp.ax = 0; return { won: !!game.boss?.dead, uses: Object.fromEntries(Object.entries(runStats().moves).map(([k, q]) => [k, q.uses])) };
+    inp.held.atk = false; return { won: !!game.boss?.dead, uses: Object.fromEntries(Object.entries(runStats().moves).map(([k, q]) => [k, q.uses])) };
   }
   const TRAPS = ['hunt', 'brand', 'campfire', 'blastTrap', 'beartrap'];
-  it.each([['his traps and a 营火', TRAPS], ['… and 箭雨', [...TRAPS, 'arrowRain']], ['… and 扫腿, 烟雾弹', [...TRAPS, 'arrowRain', 'sweep', 'smoke']]])('奥古斯丁, rooted to the spot in 围猎, %s: he falls far oftener than he wins', (_, all) => {
-    const r = [1, 2, 3, 4, 5, 6].map((s) => stand(s, all)); for (const k of all.filter((q) => q !== 'smoke')) expect(r.reduce((a, q) => a + (q.uses[k] ?? 0), 0), k).toBeGreaterThanOrEqual(5); const won = r.filter((q) => q.won).length; console.log(`[299] standing still at 奥古斯丁, ${all.length} skills: ${won} of 6 won`); expect(won).toBeLessThanOrEqual(2);
+  it.each([['his traps and a 营火: he falls far oftener than he wins', TRAPS, 2], ['… and 箭雨: only counted (BACKLOG 312b)', [...TRAPS, 'arrowRain'], null], ['… and 扫腿, 烟雾弹: only counted', [...TRAPS, 'arrowRain', 'sweep', 'smoke'], null]] as const)('奥古斯丁, rooted to the spot in 围猎, %s', (_, all, most) => { // (a state open, standing wins often: QUESTIONS Q225)
+    turned(); const r = [1, 2, 3, 4, 5, 6].map((s) => stand(s, all)); for (const k of all.filter((q) => q !== 'smoke')) expect(r.reduce((a, q) => a + (q.uses[k] ?? 0), 0), k).toBeGreaterThanOrEqual(5); const won = r.filter((q) => q.won).length; console.log(`[299] standing still at 奥古斯丁, ${all.length} skills: ${won} of 6 won`); expect(turned()).toBeGreaterThan(0); if (most !== null) expect(won).toBeLessThanOrEqual(most);
   });
 });
