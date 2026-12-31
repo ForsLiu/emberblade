@@ -11,6 +11,8 @@ const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lam
 const SKILLS = JSON.parse(fs.readFileSync('data/skills.json', 'utf8')) as Record<string, { cls?: string; school: string }>;
 /** The skill bar as 拜师 leaves it: what everybody has, then this branch's own three (the fixture's is 影舞者's). */
 const COMMON = ['sweep', 'smoke', 'knifeFan', 'jabs'], OWN = { raven: ['slipBehind', 'hookChain', 'imprint'], venom: ['detonate', 'fang', 'sand'], hunter: ['brand', 'beartrap', 'arrowRain'] } as const;
+/** 营火 the auto-fighter lights only below half its HP (data/skills.json `bot.hurt`), and the HP is kept above that here: so it goes by its own key, in the well. */
+const BY_HAND = ['campfire'];
 const st = (page: Page): Promise<E> => page.evaluate(() => window.__game.state());
 
 for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'venom', 'star'], [...SECOND, 'hunter', 'moon'], [...THIRD, 'raven', 'cut']] as const) {
@@ -27,7 +29,7 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'veno
     expect([save.cls, save.branch, save.beat, save.over, save.endings, save.flags.awakened, save.well.open]).toEqual(['assassin', branch, true, true, [end], true, true]);
     for (const who of ['amy', 'mag', 'selene']) expect(save.flags.rescued[who], who).toBe(true);
     const own = Object.keys(SKILLS).filter((k) => SKILLS[k].school === branch); // this branch's, all learned by now and cast on the way
-    for (const k of own) { expect(save.bar, `${k} learned`).toContain(k); expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0); }
+    for (const k of own) { expect(save.bar, `${k} learned`).toContain(k); if (!BY_HAND.includes(k)) expect(save.uses[k] ?? 0, `${k} used`).toBeGreaterThan(0); }
     expect(Object.keys(save.uses).filter((k) => ['swordsman', 'gunner', 'mage'].includes(SKILLS[k]?.cls ?? ''))).toEqual([]);
 
     // the well from that save, as after a reload (which forgets the seed: without one each run draws its own floors, now and then elites that take
@@ -40,6 +42,12 @@ for (const [tag, vp, tap, branch, end] of [['d', VIEWPORTS.desktop, false, 'veno
       await page.evaluate((n) => window.__game.seed(n), seed); // each trip its own floors, whatever the fights before it drew: a floor of the hardest elites took over 4 minutes (CI, PR 285)
       await go('#bWell'); await go(`.wlRow[data-mode="${mode}"] button[data-well]`); await expect.poll(async () => (await st(page)).well?.d ?? null).toBe(1);
       const floors = mode === 'rogue' ? 5 : 2;
+      if (mode === 'rogue') for (const k of BY_HAND.filter((q) => own.includes(q))) { // before the auto-fighter takes over
+        const code = await page.evaluate((q) => { const G = window.__game; return G.D.skillbar.keys[(G.bar() as (string | null)[]).indexOf(q)][0] as string; }, k), was = await page.evaluate((q) => window.__game.save.uses[q] ?? 0, k);
+        await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await page.keyboard.press(code);
+        await expect.poll(() => page.evaluate((q) => window.__game.save.uses[q] ?? 0, k), { message: `${k} by its key` }).toBe(was + 1);
+        await expect.poll(() => page.evaluate(() => (window.__game as E).campfires.length)).toBeGreaterThan(0); await pic(k);
+      }
       for (let d = 1; d <= floors; d++) {
         await fight(); await cleared(d, d === floors); await expect.poll(() => page.evaluate((end) => { const h = window.__game.hero; if (end && window.__game.state().mode === 'result') return 'free'; /* home already: checked below */ return h.z <= 0 && ['idle', 'walk', 'run'].includes(h.state) ? 'free' : `${h.state} ${h.mkey} ${h.mt} z ${h.z}, ${window.__game.state().mode}`; /* what he is at, should it fail (CI, PR 317) */ }, d === floors), { timeout: 10_000 }).toBe('free');
         if (d === floors) break;
