@@ -79,7 +79,7 @@ export function drawSmoke(cam: number, under = false): void {
     }
   }
   g.globalAlpha = 1; if (!under) drawFilings(cam); /* 291 */ const h = W.hero; if (under || !h || !hiddenIn()) return;
-  const on = hiddenIn()!, wisp = on.fog !== undefined ? 0.42 : 0.42 * Math.min(1, (1 - solidOf(on) / baseOf(on)) / (1 - W.D.view.smoke.foe)), shades = on.fog !== undefined ? FOG : GREYS;
+  const on = hiddenIn()!, wisp = on.fog !== undefined ? 0.42 : 0.42 * Math.min(1, (1 - solidOf(on) / baseOf(on)) / (1 - W.D.view.smoke.foe)), shades = on.fog !== undefined ? FOG : on.brass ? COPPER : GREYS;
   if (wisp > 0) { for (const [dx, dy, r, q] of [[0, 14, 17, 1], [-6, 26, 14, 2], [7, 28, 14, 2], [0, 36, 13, 3]] as const) { g.globalAlpha = wisp; ell(h.x - cam + dx, h.y - h.z - dy, r, r * 0.72, shades[q]); } g.globalAlpha = 1; } // he himself is hidden all the same
   if (!hiddenIn()!.brass) { g.globalAlpha = 0.45; g.strokeStyle = '#d8ab4a'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(h.x - cam), Math.round(h.y), 13, 4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } /* where his feet are (BACKLOG 305) */
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;
