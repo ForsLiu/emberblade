@@ -11,10 +11,10 @@ import { fixSeed } from '../../src/logic/rng';
 import type { Mon } from '../../src/logic/types';
 
 afterEach(() => { fixSeed(null); game.god = false; Object.assign(save, newSave()); W.D = clone(DEFAULT_DATA); game.mode = 'title'; });
-function hall(): void { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave(), { started: true, lv: 30, cleared: 8 }); fixSave(); fixSeed(1); resetRun(); game.god = true; W.ents = []; }
+function hall(seed = 1): void { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave(), { started: true, lv: 30, cleared: 8 }); fixSave(); fixSeed(seed); resetRun(); game.god = true; W.ents = []; }
 /** `n` of a kind on top of each other for 30 s, the hero stepping from one side of the hall to the other every 4 s: the longest one run took, how many each of them did, how far apart they end. */
 function heap(kind: 'gargoyle' | 'inkshade' | 'beetle', mv: string, n: number, seed: number, loose = true): { most: number; runs: number[]; apart: number } {
-  hall(); fixSeed(seed); if (!loose) (W.D.monsters[kind].attacks as Record<string, { loose?: number }>)[mv].loose = undefined; const h = W.hero!; Object.assign(h, { x: 240, y: 222 });
+  hall(seed); if (!loose) (W.D.monsters[kind].attacks as Record<string, { loose?: number }>)[mv].loose = undefined; const h = W.hero!; Object.assign(h, { x: 240, y: 222 });
   W.ents = Array.from({ length: n }, (_, i) => { const m = makeMon(kind, 380 + i * 2, 222 + i * 0.5); Object.assign(m, { inv: 0, hp: 1e7, maxHp: 1e7 }); go(m, 'idle'); return m; });
   const runs = W.ents.map(() => 0), was = W.ents.map(() => ''); let most = 0;
   for (let i = 0; i < 30 * 60; i++) {
@@ -25,7 +25,7 @@ function heap(kind: 'gargoyle' | 'inkshade' | 'beetle', mv: string, n: number, s
 }
 describe('a heap that runs', () => {
   it.each([['gargoyle', 'horn', 4], ['inkshade', 'leap', 3], ['beetle', 'ram', 3]] as const)('%s, %s, %i on top of each other: no run longer than 1.5 s, each of them runs', (kind, mv, n) => {
-    const l = [1, 2, 3].map((s) => heap(kind, mv, n, s)), old = [1, 2, 3].map((s) => heap(kind, mv, n, s, false)), most = Math.max(...l.map((r) => r.most));
+    const Q = [1, 2, 3, 4, 5, 6], l = Q.map((s) => heap(kind, mv, n, s)), old = Q.map((s) => heap(kind, mv, n, s, false)), most = Math.max(...l.map((r) => r.most));
     console.log(`[313] ${kind}: longest ${most.toFixed(2)} s (before ${Math.max(...old.map((r) => r.most)).toFixed(2)}), runs ${l.map((r) => r.runs.join('/')).join(', ')} (before ${old.map((r) => r.runs.join('/')).join(', ')}); apart ${l.map((r) => r.apart.toFixed(0))} (before ${old.map((r) => r.apart.toFixed(0))})`);
     expect(most).toBeLessThanOrEqual(1.5); for (const r of l) for (const k of r.runs) expect(k).toBeGreaterThan(0);
   });
