@@ -24,7 +24,7 @@ export const LEAF_HEM = [LEAF, LEAF_DK] as const, SHORT = 6;
 /** The ring of the tuning fork round the crystal, in the staff's own frame; `at`: the middle of the crystal, px out. */
 export function forkRing(at: number): void {
   px(at - 6, -2, 3, 4, LEAF_DK); px(at - 5, -5, 3, 3, LEAF); px(at - 5, 3, 3, 3, LEAF_DK);
-  px(at - 3, -7, 9, 2, LEAF); px(at - 3, -7, 9, 1, LEAF_LT); px(at - 3, 5, 9, 2, LEAF_DK); px(at - 3, 5, 9, 1, LEAF); // the two tines
+  px(at - 4, -6, 4, 2, LEAF); px(at - 4, -6, 4, 1, LEAF_LT); /* the one by his face a stump, or it hid half of that (BACKLOG 308) */ px(at - 3, 5, 9, 2, LEAF_DK); px(at - 3, 5, 9, 1, LEAF); // the two tines
 }
 /** The cord round the wrist: lit with a 精灵 by his side. */
 export const cordCol = (): string => (bonded().length ? (Math.sin(game.atime * 5) > 0.3 ? LEAF_LT : LEAF) : DARK);

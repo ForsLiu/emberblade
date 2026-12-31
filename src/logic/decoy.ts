@@ -87,7 +87,7 @@ const K = { last: null as { at: number; cast: number; on: Stab[] } | null };
 /** Whom 影杀 would strike now from where `h` stands: all with their backs to him, else the nearest. */
 export function killFoes(h: Hero, S0: NonNullable<MoveSpec['kill']>, big: number): Stab[] {
   const z = { x: h.x, y: h.y, rx: S0.r * big, ry: S0.r * big * S0.yScale }, all = W.ents.filter((m) => there(m) && strikable(m) && inEllipse(z, m.x, m.y)), as = (m: Mon, back: boolean): Stab => ({ m, x: m.x, y: m.y, face: m.face, back });
-  const on = all.filter((m) => !!twinSpec() /* 影缚 (BACKLOG 297): whichever way they face */ || behind(m, h)); if (on.length) return on.map((m) => as(m, true));
+  const on = all.filter((m) => !!twinSpec() /* 影缚 (BACKLOG 297): whichever way they face */ || (lured(m) && tierOf(m) !== 'boss') /* its eyes are on the 影分身 (BACKLOG 308) */ || behind(m, h)); if (on.length) return on.map((m) => as(m, true));
   const near = all.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return near ? [as(near, false)] : [];
 }
 /** The feet lit while his fist is still closing (the drawing): who it will be, as they stand now. */

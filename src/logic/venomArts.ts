@@ -79,6 +79,8 @@ export function rendStep(e: Hero, d: MoveSpec, t: number): void {
     R.cuts.push(c); sfx(c.on.length ? 'rip' : 'swing'); for (const { m } of c.on) for (let k = 0; k < 4; k++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * 0.5, vx: (i % 2 ? -1 : 1) * rnd(60, 190), vz: rnd(20, 130), life: 0.35, max: 0.35, size: 2, col: '#d8323e', g: 480 });
   }
 }
+/** The first `n` cuts are made, those to come are more than its due: 后跳 and 前滚翻 may break them off (BACKLOG 308). */
+export const rendLoose = (h: Hero, d: MoveSpec): boolean => !!d.rend && R.cast === h.cast && R.i >= d.rend.n;
 /** The 撕裂 of the hero's move now, for the drawing: every moment it cuts at, as far as is known; the cuts made. Null: none. */
 export function rendNow(h: Hero): { beats: number[]; cuts: Run['cuts'] } | null {
   const K = h.state === 'move' ? h.move?.rend : undefined; if (!K) return null; const mine = R.cast === h.cast; return { beats: Array.from({ length: mine ? cutsOf(K) : K.n }, (_, i) => K.from + i * K.every), cuts: mine ? R.cuts : [] };

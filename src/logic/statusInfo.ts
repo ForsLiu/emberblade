@@ -106,7 +106,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   imprint: () => { const q = imprintHud(), T = TXT.status.imprint; return q && said(T.name, [q.mark ? fill(T.now, { 秒: left(q.mark.left) }) : T.none], [T.how]); }, // 影舞者 (BACKLOG 287)
   decoy: () => { const q = decoyHud(), T = TXT.status.decoy; return q && said(T.name, [fill(T.now, { 秒: left(q.left) })], [fill(TXT.tip.decoyHits, { 百分比: String(Math.round(W.D.skills.decoy.decoy!.k * 100)) })]); }, // 影分身 (BACKLOG 294)
   venom: () => { const q = venomHud(), T = TXT.status.venom; return q && said(T.name, [q.sorts.length ? fill(T.now, { 层数: q.layers, 个数: q.sorts.length }) : T.none, nextSnap() && !awakeNow() /* else the 觉醒's says it */ ? fill(TXT.status.awake.tide, { 倍数: num(nextSnap()!) }) : null], [T.how]); }, // 毒牙 (BACKLOG 288)
-  prey: () => { const q = preyNow(), n = trapsNow().filter((t) => !t.bit).length, T = TXT.status.prey; return huntCore() && said(T.name, [q ? fill(T.now, { 个数: stuckIn(q.m) }) : T.none, n ? fill(T.traps, { 个数: n }) : null]); }, // 猎人 (BACKLOG 289)
+  prey: () => { const q = preyNow(), n = trapsNow().filter((t) => !t.bit).length, T = TXT.status.prey; return huntCore() && said(T.name, [q ? (stuckIn(q.m) ? fill(T.now, { 个数: stuckIn(q.m) }) : T.bare) : T.none, n ? fill(T.traps, { 个数: n }) : null]); }, // 猎人 (BACKLOG 289)
   campfire: () => { const f = fireSide(W.hero), T = TXT.status.campfire; return f && said(T.name, [fill(T.now, { 秒: left(f.K.time - f.t), 百分比: num(f.K.heal * 100) })]); }, // 营火 (BACKLOG 296)
   smoke: () => { const T = TXT.status.smoke; return hiddenIn() && said(T.name, [T.now, smokeCrit() ? T.crit : null]); },
   crystal: () => { const c = crystalNow(), T = TXT.status.crystal; return c && said(T.name, c.full ? [T.full, T.block] : [fill(T.now, { 个数: c.lit })], T.how); }, // 水晶 (BACKLOG 247)
@@ -136,7 +136,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   awake: () => {
     const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
-    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? fill(T.last, { 个数: lastTraps() }) : null]);
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null]);
   },
   frenzy: () => {
     const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;

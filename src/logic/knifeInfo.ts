@@ -28,13 +28,13 @@ export function knifeLines(s: MoveSpec, k: string, b: BranchId | null): string[]
   const T = TXT.tip, stick = s.hits?.find((h) => h.stick)?.stick;
   return [...(s.smoke ? [T.smokeLost, T.smokeBoss, T.smokeCrit] : []), ...venomLines(s, k, b), ...(stick ? [fill(T.fanStick, { 个数: stick }), fill(T.fanDrop, { 秒: num(W.D.moves.assassin.belt.back) })] : []),
     ...(s.slip ? [T.slipSafe, T.slipPlain] : []), ...(s.imprint ? [fill(T.imprintTime, { 秒: num(s.imprint.time) }), T.imprintJump, T.imprintNew] : []),
-    ...(s.chain ? [fill(T.chainShare, { 百分比: num(passShare(s.chain.share) * 100) }), T.chainPull, T.chainStare] : []), ...(s.decoy ? [T.decoyLure, fill(T.decoyHits, { 百分比: num(s.decoy.k * 100) })] : []), ...(s.kill ? [T.killHeavy, T.killNone] : []), /* BACKLOG 294 */ ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
+    ...(s.chain ? [fill(T.chainShare, { 百分比: num(passShare(s.chain.share) * 100) }), fill(T.chainAlone, { 百分比: num(passShare(s.chain.share) * 100) }), T.chainPull, T.chainStare] : []), ...(s.decoy ? [T.decoyLure, fill(T.decoyHits, { 百分比: num(s.decoy.k * 100) })] : []), ...(s.kill ? [T.killHeavy, T.killLured, T.killNone] : []), /* BACKLOG 294 */ ...(s.hook ? [T.hookSelf] : []), ...(s.hits?.some((h) => h.status === 'blind') ? [...(venomOf(k, b) ? [fill(T.ailTime, { 异常名: T.ails.blind, 秒: num(faithTime(W.D.status.blind.time, heroStats().fai)) })] : []), T.blind, fill(T.blindBoss, { 秒: num(faithTime(W.D.status.blind.boss, heroStats().fai)) })] : []),
     ...venomArtLines(s), ...(s.trap?.hold ? [fill(T.trapHold, { 秒: held(s.trap.hold) }), T.trapBoss, ...(k === 'beartrap' && netOf() ? [fill(T.netHold, { 秒: held(netOf()!.hold) })] : [])] : []), ...(s.trap?.blast ? [T.blastHeavy, T.blastChain, fill(T.blastTime, { 秒: num(s.trap.time) })] : []), ...(s.fire ? [fill(T.fireHeal, { 百分比: num(s.fire.heal * 100) }), T.fireBurn, fill(T.fireTraps, { 秒: num(s.fire.again) })] : []), ...(s.rainOf ? [T.arrowStick, T.arrowNear, ...(k === 'arrowRain' && smallOf() ? [fill(T.smallHold, { 秒: [num(smallOf()!.time), ...held(smallOf()!.hold)] })] : [])] : []), ...(s.brand ? brandLines() : [])];
 }
 /** 酸液瓶, 麻痹针, 撕裂 (BACKLOG 295). */
 function venomArtLines(s: MoveSpec): string[] {
   const T = TXT.tip, S = W.D.status, fai = heroStats().fai;
-  return [...(s.acid ? [fill(T.acidBreak, { 百分比: num(Math.min(1, S.break.def * faithPower(fai)) * 100) }), fill(T.acidPool, { 秒: num(s.acid.time) })] : []), ...(s.rend ? [T.rendMore, T.rendFill] : []),
+  return [...(s.acid ? [fill(T.acidBreak, { 百分比: num(Math.min(1, S.break.def * faithPower(fai)) * 100) }), fill(T.acidPool, { 秒: num(s.acid.time) })] : []), ...(s.rend ? [T.rendMore, T.rendFill, fill(T.rendOut, { 次数: s.rend.n })] : []),
     ...(s.hits?.some((h) => h.status === 'numb') ? [fill(T.ailTime, { 异常名: T.ails.numb, 秒: num(faithTime(S.numb.time, fai)) }), fill(T.numb, { 秒: num(S.numb.mob) }), fill(T.numbElite, { 秒: num(S.numb.elite) }), T.numbBoss] : [])];
 }
 /** 标记箭 (BACKLOG 289). */
@@ -48,8 +48,8 @@ const sorts = (): number => 1 + ['sand', 'acid', 'numbDart', 'rend'].filter((k) 
 /** 蛇吻's layers, the fog, 引爆. */
 function venomLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
   const T = TXT.tip, C = venomOf(k, b), coat = Math.max(0, s.rend?.coat ?? 0, ...(s.hits ?? []).map((h) => (h.coat ?? 0) * nestCoat(k))), P = s.snap;
-  return [...(C && coat > 1 ? [fill(T.fangCoat, { 层数: coat })] : []), ...(C && coat ? [fill(T.dot, { 名称: T.parts.coat, 数字: num(coatPer(C, null)), 次数: coatTicks(C) })] : []), ...(C && s.smoke ? [T.smokeFog] : []),
-    ...(P ? [fill(T.snapRest, { 百分比: num(settleMore(P.more) * 100) }), T.snapKinds, ...(C ? [fill(T.snapFive, { 倍数: num(C.five.full) })] : []), fill(T.snapHeavy, { 个数: P.heavyAt }), nestSpec() ? T.nestKeeps : T.snapUsed, ...(nextSnap() ? [fill(TXT.status.awake.tide, { 倍数: num(nextSnap()!) })] : []), ...(sorts() < SORTS.length ? [fill(T.snapFew, { 个数: sorts() })] : [])] : [])];
+  return [...(C && coat > 1 ? [fill(s.multi && s.hits ? T.lastCoat : T.fangCoat, { 层数: coat })] : []), ...(C && coat ? [fill(T.dot, { 名称: T.parts.coat, 数字: num(coatPer(C, null)), 次数: coatTicks(C) })] : []), ...(C && s.smoke ? [T.smokeFog] : []),
+    ...(P ? [fill(T.snapRest, { 百分比: num(settleMore(P.more) * 100) }), T.snapKinds, ...(C ? [fill(T.snapFive, { 倍数: num(C.five.full) })] : []), fill(T.snapHeavy, { 个数: P.heavyAt }), nestSpec() ? T.nestKeeps : T.snapUsed, ...(C?.five.after && !nestSpec() ? [fill(T.snapTaint, { 秒: num(C.five.after) })] : []), ...(nextSnap() ? [fill(TXT.status.awake.tide, { 倍数: num(nextSnap()!) })] : []), ...(sorts() < SORTS.length ? [fill(T.snapFew, { 个数: sorts() })] : [])] : [])];
 }
 /** … of one of a 毒牙's that hurts: 五毒. */
 export function fiveLine(k: string, b: BranchId | null): string | null { const C = venomOf(k, b); return C ? fill(TXT.tip.fiveUp, { 百分比: num(C.five.up * 100) }) : null; }

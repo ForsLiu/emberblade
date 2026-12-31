@@ -15,7 +15,7 @@ import { flavored, lingers } from '../logic/venomGear';
 import { fiveRing } from './venomGear';
 import { cx, S } from './screen';
 
-const INK = '#141a2e', DARK = '#6f9430', PALE = '#e2f7a4';
+const INK = '#141a2e', DARK = '#6f9430', LEAF = '#8fbf4a', PALE = '#e2f7a4';
 /** Stable 0–1 noise. */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** 流血's own red is lost on the dark: a step brighter, as its numbers are. */
@@ -40,7 +40,8 @@ const petal = (c: string, x: number, y: number, d: number): void => { rect(c, x 
 /** The flower at (`x`, `y`): a petal for each sort in its own colour, a speck where there is none; with all five it turns, a petal at a time. Its outline goes round the petals that are there: a dark box about all of it was a dark box (BACKLOG 305b). */
 export function flower(on: readonly Sort[], x: number, y: number): void {
   const all = on.length >= SORTS.length, turn = all ? Math.floor(game.atime * 7) % 5 : 0, at = SORTS.map((s, i) => ({ s, p: PETALS[(i + turn) % 5], lit: on.includes(s) }));
-  rect(INK, x + 5, y + 7, 2, 7); rect(DARK, x + 5, y + 8, 1, 6); // its stalk, down to whose it is
+  rect(INK, x + 5, y + 7, 2, 7); rect(DARK, x + 5, y + 8, 1, 6);
+  rect(INK, x + 1, y + 10, 4, 4); rect(INK, x + 6, y + 9, 5, 4); rect(LEAF, x + 2, y + 11, 3, 1); rect(DARK, x + 3, y + 12, 2, 1); rect(LEAF, x + 7, y + 10, 3, 1); rect(DARK, x + 6, y + 11, 3, 1); // its stalk, down to whose it is, a leaf either side: without them it was a few coloured squares (BACKLOG 308)
   for (const { p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(INK, x + u, y + v, 1); rect(INK, x + a - 1, y + b - 1, w + 2, h + 2); } rect(INK, x + 3, y + 3, 5, 4); /* (nothing dark for what is not there: with one or two of them on it was a lamp post) */
   for (const { s, p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(SORT_COL[s], x + u, y + v, 0); rect(SORT_COL[s], x + u, y + v, 3, 3); rect(SORT_COL[s], x + a, y + b, w, h); } else rect('#5a6488', x + u + 1, y + v + 1, 1, 1);
   rect(all ? '#fff6d8' : on.length ? '#efe3c8' : '#5a6488', x + 4, y + 4, 3, 2);
@@ -65,12 +66,12 @@ export function drawSnap(cam: number): void {
   if (t < 0.18) { const u = t / 0.18, x = L.x - cam, big = L.more > 1 ? 2.4 : 1; g.globalAlpha = 1 - u; g.strokeStyle = PALE; g.lineWidth = 1.5; for (const r of [(3 + 9 * u) * big, (1 + 4 * u) * big]) { g.beginPath(); g.arc(x, L.y, r, 0, Math.PI * 2); g.stroke(); } px(x - 1, L.y - 1, 3, 3, '#fff6d8'); g.globalAlpha = 1; }
   const v = L.done === null ? -1 : (game.atime - L.done) / BURST; if (v > 1) return;
   const hx = L.x /* where he snapped: nothing changes places while it is seen */, all = [...(L.done === null ? L.on : L.hits)].sort((p, q) => Math.abs(p.x - hx) - Math.abs(q.x - hx)), few = Math.min(1, PILES / Math.max(1, all.length)); for (const [i, q] of all.entries()) {
-    const there = !q.m.dead && !q.m.remove, x = (there ? q.m.x : q.x) - cam, foot = there ? q.m.y - q.m.z - flyLift(q.m) : q.y - q.z, y = foot - q.h * 0.55, sorts = q.sorts, col = (k: number): string => SORT_COL[sorts[k % sorts.length]], tide = L.more > 1, n = Math.max(6, Math.round((8 + sorts.length * (tide ? 7 : 6)) * few)), far = (20 + q.w * 0.5 + sorts.length * 7) * (tide ? 1.45 : 1);
+    const there = !q.m.dead && !q.m.remove, x = (there ? q.m.x : q.x) - cam, foot = there ? q.m.y - q.m.z - flyLift(q.m) : q.y - q.z, y = foot - q.h * 0.55, sorts = q.sorts, col = (k: number): string => SORT_COL[sorts[k % sorts.length]], tide = L.more > 1, n = Math.max(4, Math.min(Math.round((8 + sorts.length * (tide ? 7 : 6)) * few), Math.round((tide ? 90 : 48) / all.length))) /* (all of them together no more than one and a half would throw: four piles were confetti over everybody, BACKLOG 308) */, far = (20 + q.w * 0.5 + sorts.length * 7) * (tide ? 1.45 : 1);
     if (v < 0) { const u = clamp(t / L.beat, 0, 1); for (let k = 0; k < n; k++) { const a = hash(k, i + 3) * Math.PI * 2, r = far * (1 - u * u) * (0.6 + 0.4 * hash(k, 7)); rect(INK, Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.9) - 1, 5, 5); rect(col(k), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.9), 3, 3); } flush(g); continue; }
     const out = 1 - (1 - v) ** 3; if (v < 0.25) { const k = 1 - v / 0.25, r = (6 + sorts.length * 3 + q.w * 0.35) * k * (0.5 + 0.5 * few); g.globalAlpha = k; for (const [d, c] of [[2, col(0)], [0, '#fff6d8']] as const) { px(x - r - d, y - 2 - d / 2, 2 * r + 2 * d, 4 + d, c); px(x - 2 - d / 2, y - r - d, 4 + d, 2 * r + 2 * d, c); } }
     if (tide && i < PILES && v < 0.7) { const u = v / 0.7, r = far * (0.3 + 1.1 * (1 - (1 - u) ** 2)); for (const [w, c, d] of [[5, INK, 0], [3, PALE, 0], [1.5, '#b6e04a', -5]] as const) { g.globalAlpha = (1 - u) * 0.95; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(1, r + d), Math.max(1, (r + d) * 0.8), 0, 0, Math.PI * 2); g.stroke(); } } // 瘟疫之潮's: the green of its crest goes out round them (BACKLOG 298)
     g.globalAlpha = clamp((1 - v) * 1.8, 0, 1); if (flavored() && i < PILES) fiveRing(x, y, v, far * 0.8); // 五味 2 件 (BACKLOG 301): filled with the splinters below
-    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + hash(k, i + 11) * 0.5, r = far * (0.35 + out * (0.9 + 0.9 * hash(k, 13))), X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.8 + 26 * v * v), s = (v < 0.4 ? 4 : 3) + (tide ? 1 : 0); rect(INK, X - 1, Y - 1, s + 2, s + 2); rect(col(k), X, Y, s, s); if (k % 2 === 0) rect(col(k), Math.round(x + Math.cos(a) * (r - 6)), Math.round(y + Math.sin(a) * (r - 6) * 0.8 + 26 * v * v), 3, 2); }
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + hash(k, i + 11) * 0.5, r = far * (0.35 + out * (0.9 + 0.9 * hash(k, 13))), X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.8 + 26 * v * v), s = (v < 0.4 && all.length < 3 ? 4 : 3) + (tide ? 1 : 0); rect(INK, X - 1, Y - 1, s + 2, s + 2); rect(col(k), X, Y, s, s); if (k % 2 === 0) rect(col(k), Math.round(x + Math.cos(a) * (r - 6)), Math.round(y + Math.sin(a) * (r - 6) * 0.8 + 26 * v * v), 3, 2); }
     flush(g); g.globalAlpha = 1;
   }
 }

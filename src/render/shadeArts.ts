@@ -26,7 +26,7 @@ const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
 interface Sheet { x: CanvasRenderingContext2D; img: ImageData; key: string; of: object }
 const page = (): Sheet => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d')!; return { x, img: x.createImageData(FW, FH), key: '', of: {} }; };
 /** Both made before the first fight: none in the middle of one (BACKLOG 188). */
-const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page(), /** 错身's (BACKLOG 303) */ past: page() };
+const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page(), /** 错身's (BACKLOG 303) */ past: page(), /** what stands over the 影印 (BACKLOG 308) */ print: page() };
 /** Torn out of it: the far shoulder with the arm under it, its edge ragged; an empty star at the mark. Px from the feet. */
 const torn = (u: number, v: number): boolean => (u >= -13 && u <= -4 - ((v * 7) & 1) && v >= -28 && v <= -18 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 2);
 /** Red enough to be the scarf's. */
@@ -43,6 +43,13 @@ export function sheet(id: keyof typeof sheets, h: Hero, as: Partial<Hero>): HTML
   const b: Hero = { ...h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, flash: 0, inv: 0, anim: 0, st: 0, move: null, mkey: null, mt: 0, ...as }; s.x.clearRect(0, 0, FW, FH); whole.on = true; drawTo(s.x, () => drawHero(b, OX, OY, undefined, undefined, true)); whole.on = false;
   const p = pictureOf(b); s.x.clearRect(0, 0, FW, FH); if (p) { shadowOf(p.data, new Uint32Array(s.img.data.buffer), id === 'past' ? RAVEN : RIM); s.x.putImageData(s.img, 0, 0); } return s.x.canvas;
 }
+/** Himself as he stood when he left his 影印 (BACKLOG 308, docs/ART.md 影印): one can see through it, its scarf the most of it; from the knees down it goes into the floor. */
+export function ghost(h: Hero): HTMLCanvasElement {
+  const s = sheets.print, was = s.key, c = sheet('print', h, { state: 'idle' }); if (s.key === was) return c;
+  const l = new Uint32Array(s.img.data.buffer), red = pixel(SCARF[0]), rim = pixel(RIM), low = OY - KNEE; for (let i = 0; i < l.length; i++) if (l[i]) { const y = Math.floor(i / FW), k = l[i] === red ? 0.6 : l[i] === rim ? 0.4 : 0.35; l[i] = ((l[i] & 0xffffff) | (Math.round(255 * k * (y < low ? 1 : Math.max(0, 1 - (y - low) / KNEE))) << 24)) >>> 0; }
+  s.x.putImageData(s.img, 0, 0); return c;
+}
+const KNEE = 12;
 /** Up at (`x`, `y`) on the screen, `wide` of its breadth, `tall` of its height, bent `lean` px at the head. */
 export function up(c: HTMLCanvasElement, x: number, y: number, face: number, wide: number, tall: number, lean = 0, z0 = 0, z1 = FH): void {
   if (wide <= 0.02 || tall <= 0.02) return; const sm = g.imageSmoothingEnabled; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, -lean / 40, 1, 0, 0); g.scale(face * wide, tall); g.drawImage(c, 0, z0, FW, z1 - z0, -OX, z0 - OY, FW, z1 - z0); g.restore(); g.imageSmoothingEnabled = sm;

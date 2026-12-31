@@ -1,5 +1,5 @@
 // 缚链 (BACKLOG 294, SPEC M10 总表, docs/CLASS.md 影舞者): a chain swept out ahead ties everybody it strikes together. Whatever he does next to one of them, those of the others that very move has not
-// struck take a share of its heaviest blow, once a move, down the chain a moment later. What comes down the chain goes no farther, and turns nobody round. Tied, they stare longer (logic/back.ts).
+// struck take a share of its heaviest blow, once a move, down the chain a moment later. Alone on it, that share is its own again (BACKLOG 308). What comes down the chain goes no farther, and turns nobody round. Tied, they stare longer (logic/back.ts).
 // logic/combat.ts says who is struck and by how much; the numbers are the skill's `chain`.
 import { game, sfx, W } from './state';
 import { inert } from './consts';
@@ -52,7 +52,7 @@ export function chainTick(h: Hero, dt: number): void {
   if (S.hauls.length) { const u = Math.min(1, S.t / K.pull.time), k = 1 - (1 - u) * (1 - u); for (const { m, x0, x1 } of S.hauls) if (!m.dead && !m.remove) { m.x = x0 + (x1 - x0) * k; m.vx = 0; } if (u >= 1) S.hauls = []; }
   for (const [cast, b] of S.books) {
     b.still += dt; if (b.still < K.beat - 1e-9 || (h.cast === cast && h.state === 'move')) continue; // (its heaviest may be still to come)
-    S.books.delete(cast); S.paid.add(cast); const to = [...S.on.keys()].filter((m) => !b.struck.has(m) && !m.dead && !m.remove); if (!to.length) continue;
+    S.books.delete(cast); S.paid.add(cast); const alone = S.on.size === 1 /* nobody to share it with: it comes back on itself (BACKLOG 308) */, to = [...S.on.keys()].filter((m) => (alone || !b.struck.has(m)) && !m.dead && !m.remove); if (!to.length) continue;
     S.pulse = { from: b.from, to, at: game.atime }; sfx('chainPass'); for (const m of to) fixedHit(m, fixedDmg(b.best * passShare(K.share) /* 断链 2 件 (BACKLOG 300) */), 'transfer', KEY, 'link');
   }
   const was = [...S.on.keys()]; for (const m of was) { const left = S.on.get(m)! - dt; if (left <= 0 || m.dead || m.remove) S.on.delete(m); else S.on.set(m, left); }

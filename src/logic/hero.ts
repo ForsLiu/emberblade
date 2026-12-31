@@ -83,7 +83,7 @@ import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
 import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
 import { smokeOut, smokeTick } from './smoke';
-import { acidStep, acidTick, rendStep } from './venomArts';
+import { acidStep, acidTick, rendLoose, rendStep } from './venomArts';
 import { deepOut, fireStep, fireTick } from './hunterArts';
 import { plantStep, roundStep } from './knifeSets';
 import { arrowsStep, trapStep } from './traps';
@@ -231,6 +231,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) { e.inv = Math.max(e.inv, 0.03); slipTick(e); }
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
+  if (rendLoose(e, d) && (inp.buf === 'back' || inp.buf === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) { evade(e, inp.buf); return; } // 撕裂 (BACKLOG 308)
   if (stagMove(e, t, mdt)) { if (e.backCd <= 0) evade(e, 'back'); else { inp.buf = null; endMove(e); } return; } // 星灵 (BACKLOG 264): 后跳, off it
   boltsOut(e, d, t); plungeStep(e, d); blinkStep(e, d, t); arcaneMove(e, d, t); elementMove(e, d, t); weatherMove(e, d, t); spiritMove(e, d, t); tradeMove(e, d, t); chordMove(e, d, t); haltMove(e, d, t); portalMove(e, d, t); turnMove(e, d, t); driftMove(e, d, t); // 魔法师 (BACKLOG 247, 249, 250, 261)
   knivesOut(e, d, t); diveStep(e, d, t); smokeOut(e, d, t); slipStep(e, d, t); hookStep(e, d, t); imprintStep(e, d, t); decoyStep(e, d, t); decoyFollows(e, d, t); killStep(e, d, t); /* 294 */ snapStep(e, d, t); acidStep(e, d, t); rendStep(e, d, t); /* 295 */ fireStep(e, d, t); /* 296 */ trapStep(e, d, t); arrowsStep(e, d, t); starsStep(e, d, t); /* 302 */ roundStep(e, d, t); if (knife() && e.move !== d) return; // 刺客 (BACKLOG 282, 284, 285)

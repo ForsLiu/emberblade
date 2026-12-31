@@ -76,7 +76,7 @@ describe('五毒', () => {
 });
 
 describe('引爆', () => {
-  it('takes at once what each tick would still have taken, × 1.2, at the 五毒 of that moment (counted tick by tick); 0.8 for each sort with it', () => {
+  it('takes at once what each tick would still have taken, × 1.15, at the 五毒 of that moment (counted tick by tick); 0.8 for each sort with it', () => {
     const set = (m: Mon): void => { coat(m, 7, 'atk1'); afflict(m, 'bleed', 'fang'); afflict(m, 'blind', 'sand'); }, a = foe(60), b = foe(600); set(a); set(b); run(1.2); coat(a, 5, 'atk3'); coat(b, 5, 'atk3'); expect(a.hp).toBe(b.hp);
     // the other one: what each tick takes from here on, every one at the sorts of now
     const k = fiveDot(b, 'atk1'), left = restOf(a); let ticks = 0; for (const g of b.coat!.on) ticks += g.k * g.n * g.per; const S = W.D.status.bleed, f = b.fx!.bleed!; ticks += (Math.floor(f.time / S.tick + 1e-6) - f.n) * f.per; expect(left).toBeCloseTo(ticks * k, 6);
@@ -105,7 +105,7 @@ describe('what the HUD and the info say', () => {
   it('蛇吻, 烟雾弹, 撒沙, 引爆 as a 毒牙 has them; 五毒 last of what hurts', () => {
     const say = (k: string, b: 'venom' | 'raven' | null = 'venom'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = '身上每多一种异常，伤害 +5%，凑到五种。';
     expect(say('fang')).toContain('一下叠 7 层毒。'); expect(say('fang')).toContain(`毒层：每跳`); expect(say('fang')).not.toContain('中毒：每跳'); expect(say('fang', 'raven')).toContain('中毒：每跳'); expect(say('fang', 'raven')).not.toContain('层毒');
-    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场结清 110%', '满 3 种算重击', '多萝西', '每种异常：60%', '五种凑齐，没跳完的伤害再 ×1.4', '6 秒']) expect(say('detonate'), t).toContain(t);
+    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场结清 115%', '满 3 种算重击', '多萝西', '每种异常：60%', '五种凑齐，没跳完的伤害再 ×1.4', '6 秒']) expect(say('detonate'), t).toContain(t);
     for (const k of ['fang', 'sand', 'detonate', 'sweep', 'jabs', 'knifeFan']) expect(say(k), k).toContain(line); for (const k of ['arrowRain', 'hookChain', 'guard']) expect(say(k), k).not.toContain(line);
     const told = (n: string): string => passiveInfo('venom', n)!.lines.map((l) => l.text).join(''); expect(told('淬毒')).toMatch(/每层 [\d.]+ 秒/); expect(told('五毒')).toContain('伤害 +5%'); expect(told('五毒')).toContain('每一跳 ×1.4');
   });
