@@ -35,8 +35,8 @@ it('v1.1.0\'s file beside the 魔法师 of version 23: the three classes, each i
   expect(importText(all, storeRoster)).toEqual({ is: 'ok', n: 4 }); expect(plain(roster.data.slots.filter(Boolean))).toEqual(were);
 });
 
-it('at Lv40, and every other level: as many pieces of every slot and grade to find for the three classes, with no branch and with any of theirs', () => {
-  const E = DEFAULT_DATA.equipment, C = CLASSES.filter((c) => c.open === true && c.id !== 'assassin'); /* the 刺客's: knives283.test.ts */ expect(C.map((c) => c.id)).toEqual(['swordsman', 'gunner', 'mage']);
+it('at Lv40, and every other level: as many pieces of every slot and grade to find for the four classes (those of the 刺客 since BACKLOG 310), with no branch and with any of theirs', () => {
+  const E = DEFAULT_DATA.equipment, C = CLASSES.filter((c) => c.open === true); expect(C.map((c) => c.id)).toEqual(['swordsman', 'gunner', 'mage', 'assassin']);
   const n = (cls: string, b: string | null, lv: number, t: number, slot: string): number => E.filter((q) => q.lv === lv && q.tier === t && q.slot === slot && (!q.cls || q.cls === cls) && (!q.branch || q.branch === b)).length;
   let own = 0;
   for (const lv of new Set(E.map((q) => q.lv))) for (const slot of SLOTS) for (const t of [0, 1, 2, 3, 4]) {
