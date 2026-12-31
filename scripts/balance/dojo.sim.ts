@@ -51,6 +51,7 @@ function usedAll(r: Out): void {
     else if (k === 'halt') expect.soft(r.settles, `${r.b}: 时停 settled`).toBeGreaterThan(0); // what is in the book counts under the skill that dealt it (BACKLOG 254)
     else if (k === 'drift') expect.soft(r.drifts, `${r.b}: 时差 laid`).toBeGreaterThan(0); // it strikes nobody (BACKLOG 274)
     else if (k === 'corridor') expect.soft(r.echoes, `${r.b}: 时空回廊, the 旧我 went off`).toBeGreaterThan(0); // its blows count under 旧我
+    else if (k === 'hunt') expect.soft(r.moves['hunt.unleash']?.dmg ?? 0, `${r.b}: 终猎 dealt damage`).toBeGreaterThan(0); // the state itself strikes nobody: its traps count under theirs (BACKLOG 307)
     else expect.soft(r.moves[k]?.dmg ?? 0, `${r.b}: ${skillSpec(k)?.name} (${k}) dealt damage`).toBeGreaterThan(0);
     if (skillSpec(k)?.awaken) {
       expect.soft(r.opens, `${r.b}: ${skillSpec(k)?.name} opened`).toBeGreaterThan(0);

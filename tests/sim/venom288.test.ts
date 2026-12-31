@@ -44,6 +44,7 @@ describe('毒牙 played by the bots', () => {
   });
 });
 it('fifty enemies, fifty layers and six 飞刀 in each, all of them ticking: a step within 4 ms', () => {
+  W.D = clone(DEFAULT_DATA); Object.assign(W.D.branches.venom.core!.venom!.coat, { time: 5, seep: 1.5 }); // (as they were till BACKLOG 307, more of them than now: they last through the whole of it)
   Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); setClass('assassin'); setHeroLv(30); setBranch('venom'); for (const e of posts()) e.remove = true; tick(STEP);
   for (let i = 0; i < 50; i++) { const m = makeMon('skeleton', 100 + (i % 25) * 34, 200 + (i % 5) * 12); go(m, 'idle'); Object.assign(m, { inv: 0, cd: 99, hp: 1e8, maxHp: 1e8 }); W.ents.push(m); }
   const all = W.ents.filter((e) => e.kind === 'skeleton'); all.forEach((m, i) => { stickIn(m, 6); for (let k = 0; k < 50; k++) coat(m, 1, 'atk1'); m.coat!.t = (i % 30) / 60; for (const s of ['bleed', 'burn', 'blind', 'numb'] as const) afflict(m, s, 'fang', 30); });

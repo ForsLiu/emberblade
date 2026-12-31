@@ -27,6 +27,7 @@ import { checkM5, m5Table } from './playthroughM5';
 import { estimate3, m6Checks, m6Table } from './playthroughM6';
 import { besideOthers, m8Checks } from './playthroughM8';
 import { m9Core } from './playthroughM9';
+import { m10Core } from './playthroughM10';
 import { classOf } from '../../src/logic/classes';
 import { BRANCHES, CLS } from '../cls';
 
@@ -183,7 +184,8 @@ function checkBase(res: Result): void {
 /** What skill `k` dealt, a 觉醒技 with its 解放 (a row of its own since BACKLOG 244). */
 const dmgOf = (r: Row, k: string): number => (r.moves[k]?.dmg ?? 0) + (r.moves[`${k}.unleash`]?.dmg ?? 0);
 /** This branch's skills (two base skills and the signature skill: the 第二章 ones are not learned in play) as a share of all hero damage (SPEC M3.6 验收·平衡). */
-const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b).reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
+/* (淬毒 is 毒牙's own as well, a passive: BACKLOG 307) */
+const ownShare = (b: BranchId) => (r: Row): number => (r.dmgDealt ? [...Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b), ...(b === 'venom' ? ['coat'] : [])].reduce((a, k) => a + dmgOf(r, k), 0) / r.dmgDealt : 0);
 const possessN = (r: Row): number => r.branch.possess.ice + r.branch.possess.fire + r.branch.possess.plague;
 const heldKinds = (r: Row): number => Object.values(r.branch.weapons).filter((t) => t > 0).length;
 
@@ -368,7 +370,7 @@ function checkAwake(res: Result): void {
   const h0 = hitsPerSec(pre), h1 = hitsPerSec(post);
   expect.soft(Math.max(chainMoved(res), Math.abs(h1 - h0) / h0), `${tag}mean chain length or direct hits a second differ ≥ 15% (${comboAvg(pre).toFixed(2)} → ${comboAvg(post).toFixed(2)}, ${h0.toFixed(2)} → ${h1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
   // (the 魔法师's: only printed. What 共鸣核心 and 时空回廊 do goes to the 精灵, the lines and the 旧我, under their names; SPEC M9 has no such line, BACKLOG 274)
-  if (CLS !== 'mage') expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
+  if (CLS !== 'mage' && CLS !== 'assassin' /* the traps that leap, the 引爆 sooner back count under their own names, BACKLOG 307 */) expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
   if (b === 'blood') { // SPEC M5 1b: 血刃's 残血 still shows in 血星 (血怒 seconds in the state, 血怒's share of the damage)
     const { inState, rageDmg } = residue(post);
     console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}：血星状态里处在血怒 ${pct(inState)}（${mean(post.map((r) => r.awake.starRageT)).toFixed(1)} / ${mean(post.map((r) => r.awake.time)).toFixed(1)} 秒），血怒里打出的伤害 ${pct(rageDmg)}`);
@@ -422,11 +424,12 @@ it('first playthrough table', () => {
   checkM5(results, seeds, CLS === 'swordsman'); // BACKLOG 139 (完美格挡: not the 枪手 and the 魔法师, who stand off, BACKLOG 228)
   // BACKLOG 170: 天洞 and the whole main line (SPEC M6 验收·平衡)
   if (mains.length) { m6Table(mains, seeds, results.map((r) => estimates(r).map((x, i) => x + estimate2(r)[i]))); if (rogue.length) m6Table(rogue, seeds, null); const bad = [...m6Checks(mains, seeds, '重打路线'), ...m6Checks(rogue, seeds, '巡井路线')]; if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]); }
-  // BACKLOG 228, 274: the 枪手's and the 魔法师's own lines, and next to the classes before them on the same seeds (balance.mjs has played them)
+  // BACKLOG 228, 274, 307: the 枪手's, the 魔法师's and the 刺客's own lines, and next to the classes before them on the same seeds (balance.mjs has played them)
   if (CLS !== 'swordsman' && mains.length === BRANCHES.length) {
     const played = (c: string) => classOf(c).branches.filter((b) => E.PARTS && fs.existsSync(path.join(E.PARTS, `${b}-${seeds[0]}`))).map((b) => ({ branch: b, runs: seeds.map((s) => part(b, s).run) }));
-    const bad = CLS === 'gunner' ? m8Checks(mains, played('swordsman'), mainMinutes) : [...m9Core(mains), ...besideOthers('魔法师', mains, played('swordsman'), played('gunner'), mainMinutes)];
+    const bad = CLS === 'gunner' ? m8Checks(mains, played('swordsman'), mainMinutes) : CLS === 'mage' ? [...m9Core(mains), ...besideOthers('魔法师', mains, played('swordsman'), played('gunner'), mainMinutes)]
+      : [...m10Core(mains), ...besideOthers('刺客', mains, played('swordsman'), [...played('gunner'), ...played('mage')], mainMinutes)];
     if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]);
   }
-  if (results.some((r) => r.branch)) checkBossFreq();
+  if (results.some((r) => r.branch)) checkBossFreq(results.flatMap((r) => r.rows2));
 });

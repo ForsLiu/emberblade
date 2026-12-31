@@ -38,21 +38,21 @@ beforeEach(() => { hall(); overrideRandom(() => 0.999); }); // no crit of its ow
 afterEach(() => { endDojo(); overrideRandom(null); game.freeSkills = false; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false }); inp.held.atk = false; game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 describe('淬毒', () => {
-  it.each([['far1', 1], ['atk3', 1], ['knifeFan', 1], ['jabs', 1], ['fang', 5]] as const)('%s leaves %d as it lands; 蛇吻 no plain 中毒 with it; 快刺, 反撩, 扫腿 none', (k, n) => {
+  it.each([['far1', 1], ['atk3', 2], ['knifeFan', 3], ['jabs', 4], ['fang', 7]] as const)('%s leaves %d as it lands; 蛇吻 no plain 中毒 with it; 快刺, 反撩, 扫腿 none', (k, n) => {
     const M = (W.D.skills[k] ?? (W.D.moves.assassin as unknown as Record<string, object>)[k]) as { hits?: { coat?: number }[]; knives?: { coat?: number }[] }, hit = (M.hits ?? M.knives)!.at(-1)!, m = foe(30);
     hitTarget(h(), m, hit, h().x, k, h().cast); expect(layersOn(m)).toBe(n); expect(has(m, 'poison')).toBe(false); expect(sortsOn(m)).toEqual(['poison']);
     for (const [key, H] of [['atk1', W.D.moves.assassin.atk1.hits![0]], ['atk2', W.D.moves.assassin.atk2.hits![0]], ['sweep', W.D.skills.sweep.hits![0]]] as const) hitTarget(h(), m, H, h().x, key, h().cast); expect(layersOn(m)).toBe(n);
   });
-  it('by real keys: a 飞刀 thrown leaves one, 蛇吻 five', () => { const m = foe(120); press('atk'); until(() => stuckIn(m) === 1); expect(layersOn(m)).toBe(1); until(free); cure(m); knivesLeave(); Object.assign(m, { x: h().x + 40 }); cast('fang'); until(() => layersOn(m) > 0); expect(layersOn(m)).toBe(5); });
+  it('by real keys: a 飞刀 thrown leaves one, 蛇吻 seven', () => { const m = foe(120); press('atk'); until(() => stuckIn(m) === 1); expect(layersOn(m)).toBe(1); until(free); cure(m); knivesLeave(); Object.assign(m, { x: h().x + 40 }); cast('fang'); until(() => layersOn(m) > 0); expect(layersOn(m)).toBe(7); });
   it('each layer has its own time: put on 2 s apart they go 2 s apart, every one with all its ticks; one number for all', () => {
     const m = foe(200), n = coatTicks(C); expect(n).toBeGreaterThanOrEqual(C.coat.time / C.coat.tick); coat(m, 3, 'atk1'); run(2); coat(m, 2, 'atk1'); expect(layersOn(m)).toBe(5); W.nums = []; run(0.6); expect(W.nums.filter((q) => q.ref === m && q.kind === 'poison').length).toBeLessThanOrEqual(2);
     run(n * C.coat.tick - 2.6 + 0.02); expect(layersOn(m)).toBe(2); run(2); expect(layersOn(m)).toBe(0); expect(m.coat).toBeUndefined();
     const all = 5 * n * coatPer(C, m) * (1 + C.five.up); expect(Math.abs(lost(m) - all)).toBeLessThanOrEqual(2 * n); expect(runStats().branch.dotDmg).toBe(lost(m)); expect(runStats().moves.coat).toMatchObject({ name: '淬毒', dmg: lost(m) });
   });
   it('no limit to how many', () => { const m = foe(200); for (let i = 0; i < 300; i++) coat(m, 1, 'atk3'); expect(layersOn(m)).toBe(300); });
-  it('a 飞刀 left in seeps one layer every second and a half (BACKLOG 293: one a second paid whoever only threw), one drawn out no more; an arrow of 箭雨 never', () => {
-    const m = foe(200), o = foe(260); stickIn(m, 2); stickIn(o, 2, true); run(1.4); expect(layersOn(m)).toBe(0); run(0.15); expect([layersOn(m), layersOn(o)]).toEqual([2, 0]); run(1.5); expect(layersOn(m)).toBe(4);
-    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(1.6); expect(layersOn(m)).toBe(4);
+  it('a 飞刀 left in seeps one layer every two seconds and a half (BACKLOG 293, 307: one a second paid whoever only threw), one drawn out no more; an arrow of 箭雨 never', () => {
+    const m = foe(200), o = foe(260); stickIn(m, 2); stickIn(o, 2, true); run(2.4); expect(layersOn(m)).toBe(0); run(0.15); expect([layersOn(m), layersOn(o)]).toEqual([2, 0]); run(2.5); expect(layersOn(m)).toBe(4);
+    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(2.6); expect(layersOn(m)).toBe(2); // (the first two have run out: 3 s each)
   });
   it('his smoke is a fog: a layer every half second on whoever is in it, a boss too; nobody outside', () => { const m = foe(30), b = foe(-50, 'boss', 'hawk'), off = foe(170); for (const e of [m, b, off]) e.stun = 0; cast('smoke'); until(() => runStats().moves.smoke?.dmg > 0); const hold = (): void => { m.x = h().x + 30; b.x = h().x - 50; off.x = h().x + 170; tick(STEP); }; for (let i = 0; i < 130; i++) hold(); expect(layersOn(m)).toBe(4); expect(layersOn(b)).toBe(4); expect(layersOn(off)).toBe(0); });
   it('none for a 刺客 of no branch, an 影舞者, another branch\'s move, a trap; their 蛇吻 poisons as it did', () => {
@@ -103,10 +103,10 @@ describe('what the HUD and the info say', () => {
   it('the nearest one within reach of a 引爆 with something on', () => { const a = foe(90), b = foe(40); expect(venomHud()).toEqual({ layers: 0, sorts: [] }); coat(a, 4, 'atk1'); expect(venomHud()).toEqual({ layers: 4, sorts: ['poison'] }); put(b, 'blind'); expect(venomHud()).toEqual({ layers: 0, sorts: ['blind'] }); });
   it('with 技能范围 it sees as far as the 引爆 goes', () => { setAttrs({ range: 0.5 }); const m = foe(300), o = foe(400); coat(m, 10, 'atk1'); coat(o, 3, 'atk1'); expect(venomHud()!.layers).toBe(10); expect(snapReach(h())).toEqual([m]); cast('detonate'); until(wentOff); expect(snapped()!.hits.map((q) => q.m)).toEqual([m]); });
   it('蛇吻, 烟雾弹, 撒沙, 引爆 as a 毒牙 has them; 五毒 last of what hurts', () => {
-    const say = (k: string, b: 'venom' | 'raven' | null = 'venom'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = '身上每多一种异常，伤害 +12%，凑到五种。';
-    expect(say('fang')).toContain('一下叠 5 层毒。'); expect(say('fang')).toContain(`毒层：每跳`); expect(say('fang')).not.toContain('中毒：每跳'); expect(say('fang', 'raven')).toContain('中毒：每跳'); expect(say('fang', 'raven')).not.toContain('层毒');
-    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场结清 120%', '满 3 种算重击', '多萝西', '每种异常：80%', '五种凑齐，没跳完的伤害再 ×1.5', '6 秒']) expect(say('detonate'), t).toContain(t);
+    const say = (k: string, b: 'venom' | 'raven' | null = 'venom'): string => skillInfo(k as never, b)!.lines.map((l) => l.text).join('\n'), line = '身上每多一种异常，伤害 +5%，凑到五种。';
+    expect(say('fang')).toContain('一下叠 7 层毒。'); expect(say('fang')).toContain(`毒层：每跳`); expect(say('fang')).not.toContain('中毒：每跳'); expect(say('fang', 'raven')).toContain('中毒：每跳'); expect(say('fang', 'raven')).not.toContain('层毒');
+    expect(say('smoke')).toContain('毒雾'); expect(say('smoke', null)).not.toContain('毒雾'); expect(say('sand')).toMatch(/挂上致盲，[\d.]+ 秒。/); for (const t of ['当场结清 110%', '满 3 种算重击', '多萝西', '每种异常：60%', '五种凑齐，没跳完的伤害再 ×1.4', '6 秒']) expect(say('detonate'), t).toContain(t);
     for (const k of ['fang', 'sand', 'detonate', 'sweep', 'jabs', 'knifeFan']) expect(say(k), k).toContain(line); for (const k of ['arrowRain', 'hookChain', 'guard']) expect(say(k), k).not.toContain(line);
-    const told = (n: string): string => passiveInfo('venom', n)!.lines.map((l) => l.text).join(''); expect(told('淬毒')).toMatch(/每层 [\d.]+ 秒/); expect(told('五毒')).toContain('伤害 +12%'); expect(told('五毒')).toContain('每一跳 ×1.5');
+    const told = (n: string): string => passiveInfo('venom', n)!.lines.map((l) => l.text).join(''); expect(told('淬毒')).toMatch(/每层 [\d.]+ 秒/); expect(told('五毒')).toContain('伤害 +5%'); expect(told('五毒')).toContain('每一跳 ×1.4');
   });
 });

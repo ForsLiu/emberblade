@@ -50,7 +50,7 @@ describe('the pieces', () => {
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 影舞者')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（刺客）')[1], word: Record<string, (v: number) => string> = { agi: (v) => `敏捷 +${v}`, crit: (v) => `暴击率 +${v * 100}%` };
     for (const q of mine) { const row = doc.split('\n').filter((l) => l.startsWith(`| ${q.set ? DEFAULT_DATA.sets[q.set].name : q.name} |`)).at(-1)!; expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${Object.entries(q.affix!).map(([k, v]) => word[k](v)).join('，')} |`); expect(row).toContain(`| ${q.desc} |`); }
     expect(E.find((q) => q.name === '断链的铁环戒')!.ring).toBe('cdr'); hall();
-    expect([2, 3, 5].map((n) => setEffect('ravenCoat', n))).toEqual(['锁链钩冷却 -25%。', '背刺的伤害从 +40% 提到 +55%。', '锁链钩一次勾一整排。拽过来的敌人，背对着你。拽不动的，你落在它背后。']);
+    expect([2, 3, 5].map((n) => setEffect('ravenCoat', n))).toEqual(['锁链钩冷却 -25%。', '背刺的伤害从 +55% 提到 +70%。', '锁链钩一次勾一整排。拽过来的敌人，背对着你。拽不动的，你落在它背后。']);
     expect([2, 3].map((n) => setEffect('brokenChain', n))).toEqual(['缚链分到的从 35% 提到 50%。', '影印能留两个，每次跳到远的那个。']); expect([epicEffect('shadowFang'), epicEffect('darkAlley')]).toEqual(['每次背刺，影子跟着再补一刀。', '影杀打倒一个，冷却立刻转好。它倒下的地方，留一个影印。']);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.ravenCoat).flat(), ...Object.values(T.sets.brokenChain).flat(), ...T.epics.shadowFang, ...T.epics.darkAlley]) expect(story).toContain(t);
   });
@@ -63,10 +63,10 @@ describe('鸦羽', () => {
   it('2 件: 锁链钩 comes back sooner; one piece, or another branch: not', () => {
     hall(COAT.slice(0, 1)); const cd = skillCd('hookChain', 8); hall(COAT.slice(0, 2)); expect(skillCd('hookChain', 8)).toBeCloseTo(cd * 0.75); hall(COAT, 'venom'); expect(skillCd('hookChain', 8)).toBeCloseTo(cd);
   });
-  it('3 件: a 背刺 deals 55 % more, not 40; from the front no more; wherever it is told; two pieces: 40', () => {
+  it('3 件: a 背刺 deals 70 % more, not 55 (BACKLOG 307); from the front no more; wherever it is told; two pieces: 55', () => {
     const k = (names: string[]): number => { hall(names); const a = foe(30, 1), b = foe(30, 1); hitTarget(h(), a, { mult: 10, crit: true }, h().x, 'atk3'); const up = lost(a); b.face = -1; hitTarget(h(), b, { mult: 10, crit: true, fromBack: 0 }, h().x, 'atk3'); return up / lost(b); };
-    const two = k(COAT.slice(0, 2)), three = k(COAT.slice(0, 3)); expect(three / two).toBeCloseTo(1.55 / 1.4, 2);
-    expect(JSON.stringify(passiveInfo('raven', '背刺'))).toContain('55%'); expect(JSON.stringify(skillInfo('slipBehind'))).toContain('55%'); hall(COAT.slice(0, 2)); expect(JSON.stringify(skillInfo('slipBehind'))).toContain('40%');
+    const two = k(COAT.slice(0, 2)), three = k(COAT.slice(0, 3)); expect(three / two).toBeCloseTo(1.7 / 1.55, 2);
+    expect(JSON.stringify(passiveInfo('raven', '背刺'))).toContain('70%'); expect(JSON.stringify(skillInfo('slipBehind'))).toContain('70%'); hall(COAT.slice(0, 2)); expect(JSON.stringify(skillInfo('slipBehind'))).toContain('55%');
   });
   it('5 件: a whole row over to him, all with their backs to him, staring 0.8 s; nobody struck twice, nobody off the row', () => {
     hall(COAT); const l = [70, 110, 150, 195].map((d) => foe(d)), off = foe(120); off.y += 40; cast('hookChain'); until(free);
@@ -167,6 +167,6 @@ describe('无灯巷', () => {
 });
 
 it('no weaker for what is the skill itself: the numbers in the data are SPEC\'s', () => {
-  const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['锁链钩冷却 ×0.75 ／ 背刺增伤 +40% → +55%', '缚链分到 35% → 50%', '影子跟着一刀 0.7']) expect(spec).toContain(t);
+  const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['锁链钩冷却 ×0.75 ／ 背刺增伤 +55% → +70%', '缚链分到 35% → 50%', '影子跟着一刀 0.7']) expect(spec).toContain(t);
   expect([S.linkChain.chain!.share, FANG.hit.mult, FANG.gap]).toEqual([0.35, 0.7, 0.3]);
 });

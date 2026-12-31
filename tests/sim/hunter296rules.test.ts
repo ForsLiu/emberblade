@@ -106,6 +106,6 @@ describe('蓄力射击', () => {
 
 it('what the skill page says, every number from the data', () => {
   const say = (k: string): string => skillInfo(k as never, 'hunter')!.lines.map((l) => l.text).join('\n');
-  for (const t of ['在身前埋一只，踩中就炸。', '炸开：260%', '炸到别的陷阱，一起响。', '炸开算重击', `没人踩，${T.time} 秒后`, '猎物踩中，伤害 ×2', '王道关']) expect(say('blastTrap'), t).toContain(t); expect(say('blastTrap')).not.toContain('夹'); for (const t of [`烧 ${F.time} 秒`, '每秒回 1% 生命', '敌人碰到火会灼烧', '灼烧：每跳', `响过，${F.again} 秒后又张开`, '星塔']) expect(say('campfire'), t).toContain(t);
+  for (const t of ['在身前埋一只，踩中就炸。', '炸开：330%', '炸到别的陷阱，一起响。', '炸开算重击', `没人踩，${T.time} 秒后`, '猎物踩中，伤害 ×2', '王道关']) expect(say('blastTrap'), t).toContain(t); expect(say('blastTrap')).not.toContain('夹'); for (const t of [`烧 ${F.time} 秒`, '每秒回 1% 生命', '敌人碰到火会灼烧', '灼烧：每跳', `响过，${F.again} 秒后又张开`, '星塔']) expect(say('campfire'), t).toContain(t);
   for (const t of ['箭：220%–600%', '拉满算重击，能打断首领。', '插着的箭全扎深', '霸体到箭离手', '后跳、翻滚能断掉蓄力', '松手放箭', '审判庭地牢']) expect(say('fullDraw'), t).toContain(t); resetTraps();
 });
