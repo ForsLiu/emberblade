@@ -37,7 +37,7 @@ afterEach(() => { fixSeed(null); game.dojo = null; W.D = clone(DEFAULT_DATA); })
 
 /** The shadow at x 520 facing left, about to do `mv` and nothing after it; the hero `at` px ahead of it with 1e6 HP. */
 function duel(mv: string, o: { rage?: boolean; at?: number; dy?: number } = {}): Mon {
-  resetRun(); game.dungeon = HOLE; game.wave = 99; game.talk = []; W.projs = [];
+  resetRun(); game.dungeon = HOLE; game.wave = 99; game.talk = []; W.projs = []; W.D.hero.eyed.after = 1e9; // (the hero is held in place all the while: 被看准 would add to the second blow, BACKLOG 312)
   const b = makeMon('boss', 520, 222, 'shadow'), h = W.hero!; Object.assign(b, { state: 'idle', st: 1, inv: 0, cd: 0, face: -1, phase: o.rage ? 2 : 1, copies: [mv] });
   if (o.rage) b.hp = b.maxHp * 0.4;
   h.hp = h.maxHp = 1e6; Object.assign(h, { x: 520 - (o.at ?? 100), y: 222 + (o.dy ?? 0) }); W.ents.push(b); game.boss = b;

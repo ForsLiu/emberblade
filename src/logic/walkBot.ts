@@ -61,7 +61,7 @@ export const walkCfg = {
   /** A boss whose interrupt stun is at least this long (赛琳娜's 2.0 s, BACKLOG 118: the fight is won in those gaps): every wind-up in reach is tried. */
   breakStun: 1.5,
   /** 被看准 (BACKLOG 312): both bots walk out of the ring once there is this long to go, s. */
-  eyedLeft: 1,
+  eyedLeft: 0.3,
 };
 
 const FREE = ['idle', 'walk', 'run'];
