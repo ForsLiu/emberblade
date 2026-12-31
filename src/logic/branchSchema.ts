@@ -88,10 +88,10 @@ export const PastCore = z.object({ after: num.positive(), mult: num.positive() }
 /** 背刺 (BACKLOG 287, logic/back.ts): a blow from behind deals `up` more and always crits, the hero's crit rate added to that crit's damage. */
 export const BackCore = z.object({ up: num.positive() }).strict();
 /**
- * 毒牙 (BACKLOG 288, logic/venom.ts). 淬毒 `coat`: a layer lasts `time` s and deals `mult` × attack every `tick` s; one more every `fog` s in his smoke, every `seep` s for each 飞刀 left in somebody. 五毒 `five`: `up` more for each
+ * 毒牙 (BACKLOG 288, logic/venom.ts). 淬毒 `coat`: a layer lasts `time` s and deals `mult` × attack every `tick` s; one more every `fog` s in his smoke, every `seep` s for each 飞刀 left in somebody. `pull`: one drawn out deals `mult` in place of `moves.assassin.pull` and leaves `coat` layers, what poison was still on it (BACKLOG 313). 五毒 `five`: `up` more for each
  * sort of 异常 on them, what goes on hurting × `full` on top with all five; both go on `after` s at the count a 引爆 has taken off (BACKLOG 308).
  */
-export const VenomCore = z.object({ coat: z.object({ time: num.positive(), tick: num.positive(), mult: num.positive(), fog: num.positive(), seep: num.positive() }).strict(), five: z.object({ up: num.positive(), full: num.min(1), after: num.min(0) }).strict() }).strict();
+export const VenomCore = z.object({ coat: z.object({ time: num.positive(), tick: num.positive(), mult: num.positive(), fog: num.positive(), seep: num.positive() }).strict(), pull: z.object({ mult: num.positive(), coat: num.int().min(1) }).strict(), five: z.object({ up: num.positive(), full: num.min(1), after: num.min(0) }).strict() }).strict();
 /** 狩猎标记 (BACKLOG 289, logic/hunt.ts): an arrow deals the 猎物 `arrow` more, a trap `trap` times as much; it walks `walk` faster, a boss `bossWalk`; a boss's weak spot is lit for the last `early` s before it starts something. */
 export const HuntCore = z.object({ arrow: num.positive(), trap: num.min(1), walk: num.min(0), bossWalk: num.min(0), early: num.positive() }).strict();
 export const BranchCore = z.object({ hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),

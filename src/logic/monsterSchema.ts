@@ -35,6 +35,8 @@ export const AttackData = z.object({
   pull: opt,
   /** 墨影's 影跃 (BACKLOG 162): the run goes past the hero, so it only starts when `reach` px carries it clear behind a hero who stands still. */
   through: z.literal(true).optional(),
+  /** A run to a set end (石像鬼's horn, 晶甲虫's ram, 墨影's leap): so many s into it the crowd no longer pushes it back, or two on top of each other run on the spot (BACKLOG 313). */
+  loose: opt,
   /** The body part it comes from, as on its docs/ART.md 小怪的招式 row (M4 monsters, BACKLOG 121; bosses require it). */
   part: z.string().optional(),
 });

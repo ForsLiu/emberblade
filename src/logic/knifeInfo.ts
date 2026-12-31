@@ -4,7 +4,7 @@ import { fill, TXT } from './text';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { takesPassives } from './branch';
-import { coatPer, coatTicks, SORTS } from './venom';
+import { coatPer, coatTicks, pullCoat, SORTS } from './venom';
 import { nestSpec, nextSnap } from './nest';
 import { knows } from './absorb';
 import { plantOf, rollsOf } from './knifeSets';
@@ -55,7 +55,10 @@ function venomLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
 export function fiveLine(k: string, b: BranchId | null): string | null { const C = venomOf(k, b); return C ? fill(TXT.tip.fiveUp, { 百分比: num(C.five.up * 100) }) : null; }
 /** 蛇吻 as a 毒牙 has it puts on layers instead (BACKLOG 288). */
 export const coatsOver = (s: MoveSpec, k: string, b: BranchId | null): boolean => !!venomOf(k, b) && !!s.hits?.some((h) => h.coat && h.status);
-/** The last line of a move that draws the 飞刀 out. */
-export const pullLine = (s: MoveSpec, b: BranchId | null): string | null => (s.hits?.some((h) => h.pull) ? fill(b && W.D.branches[b]?.core?.hunt ? TXT.tip.pullArrow : TXT.tip.pullEach, { 百分比: num(W.D.moves.assassin.pull.mult * 100) }) : null);
+/** The last lines of a move that draws the 飞刀 out; a 毒牙's leaves poison too (BACKLOG 313). */
+export function pullLines(s: MoveSpec, b: BranchId | null): string[] {
+  if (!s.hits?.some((h) => h.pull)) return []; const B = b ? W.D.branches[b] : null, C = pullCoat(B ?? null), T = TXT.tip;
+  return [fill(B?.core?.hunt ? T.pullArrow : T.pullEach, { 百分比: num((C ?? W.D.moves.assassin.pull).mult * 100) }), ...(C ? [fill(T.pullCoat, { 层数: C.coat })] : [])];
+}
 /** … of a skill of branch `b`'s that hurts, where that branch has 背刺 (BACKLOG 287). */
 export function backLine(k: string, b: BranchId | null): string | null { const C = b ? W.D.branches[b]?.core?.back : undefined; return C && takesPassives(k, b) ? fill(TXT.tip.backUp, { 百分比: num(stabUp(C.up) * 100) }) : null; }

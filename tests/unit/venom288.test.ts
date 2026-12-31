@@ -52,7 +52,7 @@ describe('淬毒', () => {
   it('no limit to how many', () => { const m = foe(200); for (let i = 0; i < 300; i++) coat(m, 1, 'atk3'); expect(layersOn(m)).toBe(300); });
   it('a 飞刀 left in seeps one layer every two seconds and a half (BACKLOG 293, 307: one a second paid whoever only threw), one drawn out no more; an arrow of 箭雨 never', () => {
     const m = foe(200), o = foe(260); stickIn(m, 2); stickIn(o, 2, true); run(2.4); expect(layersOn(m)).toBe(0); run(0.15); expect([layersOn(m), layersOn(o)]).toEqual([2, 0]); run(2.5); expect(layersOn(m)).toBe(4);
-    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(2.6); expect(layersOn(m)).toBe(2); // (the first two have run out: 3 s each)
+    hitTarget(h(), m, { mult: 1, pull: true }, h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); run(2.6); expect(layersOn(m)).toBe(2 + 2 * C.pull.coat); // (the first two have run out: 3 s each; those of the two drawn out are on yet, BACKLOG 313)
   });
   it('his smoke is a fog: a layer every half second on whoever is in it, a boss too; nobody outside', () => { const m = foe(30), b = foe(-50, 'boss', 'hawk'), off = foe(170); for (const e of [m, b, off]) e.stun = 0; cast('smoke'); until(() => runStats().moves.smoke?.dmg > 0); const hold = (): void => { m.x = h().x + 30; b.x = h().x - 50; off.x = h().x + 170; tick(STEP); }; for (let i = 0; i < 130; i++) hold(); expect(layersOn(m)).toBe(4); expect(layersOn(b)).toBe(4); expect(layersOn(off)).toBe(0); });
   it('none for a 刺客 of no branch, an 影舞者, another branch\'s move, a trap; their 蛇吻 poisons as it did', () => {

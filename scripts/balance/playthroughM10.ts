@@ -36,7 +36,7 @@ export function m10Core(rs: M8Runs): string[] {
       const slow = S((r) => r.branch.dotDmg + sign.dmg(r)) / all, kinds = (rs: Row[]): number => sum(rs.map((r) => r.branch.kinds)) / sum(rs.map((r) => r.branch.snapped)), first = (d: number): Row[] => runs.flatMap((p) => p.rows2.filter((r) => r.d === d));
       const fulls = sum(T.after.map((r) => r.branch.fulls)) / T.after.length, few: [string, Row[], number][] = [...REPLAY.map((d): [string, Row[], number] => [`重打${DEFAULT_DATA.dungeons[d].name}`, runs.flatMap((p) => p.replays.filter((r) => r.d === d)), 1.6]), [`首通${DEFAULT_DATA.dungeons[CH2[0]].name}`, first(CH2[0]), 1.6], [`首通${DEFAULT_DATA.dungeons[CH2[1]].name}`, first(CH2[1]), 2.4]];
       out.push(`| ${n} | 持续掉血加引爆占伤害 ${pct(slow)}（引爆 ${pct(S(sign.dmg) / all)}），引爆 ${m((r) => r.branch.detonates).toFixed(1)} 次、平均 ${kinds(l).toFixed(2)} 种（打赢星塔以后 ${kinds(T.grown).toFixed(2)}，${few.map(([w, rs]) => `${w} ${kinds(rs).toFixed(2)}`).join('，')}），觉醒后每座凑满五种 ${fulls.toFixed(1)} |`);
-      need(`${n} 持续掉血加引爆占伤害`, slow, 0.45); need(`${n} 打赢星塔以后引爆时平均几种`, kinds(T.grown), 3); for (const [w, rs, lo] of few) need(`${n} ${w}引爆时平均几种`, kinds(rs), lo); need(`${n} 觉醒后每座凑满五种`, fulls, 4);
+      need(`${n} 持续掉血加引爆占伤害`, slow, 0.46); need(`${n} 打赢星塔以后引爆时平均几种`, kinds(T.grown), 3); for (const [w, rs, lo] of few) need(`${n} ${w}引爆时平均几种`, kinds(rs), lo); need(`${n} 觉醒后每座凑满五种`, fulls, 4);
     }
     if (b === 'hunter') {
       const traps = S((r) => r.branch.trapDmg + (r.moves.pin?.dmg ?? 0)) / all, trod = m((r) => r.branch.traps), prey = S((r) => r.branch.preyDmg) / all;

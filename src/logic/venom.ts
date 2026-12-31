@@ -46,6 +46,8 @@ export function layer(e: Mon, n: number, handed = false): void {
   const C = core(); if (!C || inert(e.kind)) return; const n0 = count(e), c = (e.coat ??= { t: 0, on: [], handed }); if (!handed) c.handed = false; const ticks = coatTicks(C), per = coatPer(C, e), same = c.on.find((g) => g.n === ticks && g.per === per);
   if (same) same.k += n; else c.on.push({ k: n, n: ticks, per }); boonSorts(e, n0, count(e)); // 脏招 (BACKLOG 303)
 }
+/** One 飞刀 a 毒牙 draws out: what it deals in place of `moves.assassin.pull`, and the layers it leaves (BACKLOG 313); null: any other. */
+export const pullCoat = (b: BranchData | null = branchData()): Core['pull'] | null => b?.core?.venom?.pull ?? null;
 /** Every layer on `e` lasts its full time again (撕裂, BACKLOG 295), what it deals as it was. */
 export function refillCoat(e: Mon): void {
   const C = core(), c = e.coat; if (!C || !c) return; const n = coatTicks(C), by = new Map<number, number>(); for (const g of c.on) by.set(g.per, (by.get(g.per) ?? 0) + g.k); c.on = [...by].map(([per, k]) => ({ k, n, per }));
