@@ -16,7 +16,7 @@ function wear(names: string[]): Hero {
   const { save, game, W } = M.st; W.D = M.D.clone(M.D.DEFAULT_DATA); Object.assign(save, M.st.newSave('assassin'), { lv: 40, branch: 'hunter' }); for (const n of names) { const id = W.D.equipment.findIndex((q) => q.name === n); save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); save.worn[W.D.equipment[id].slot] = save.bag.length - 1; }
   game.atime += 5; W.ents = []; M.N.knivesLeave(); return (W.hero = Object.assign(M.C.makeHero(), { x: 400, y: 230 }) as Hero);
 }
-const foe = (x: number): Mon => { const m = M.C.makeMon('skeleton', x, 230); Object.assign(m, { state: 'idle', inv: 0, hp: 1e6, maxHp: 1e6, face: 1 }); M.st.W.ents.push(m); return m; };
+const foe = (x: number, kind: 'skeleton' | 'golem' = 'skeleton'): Mon => { const m = M.C.makeMon(kind, x, 230); Object.assign(m, { state: 'idle', inv: 0, hp: 1e6, maxHp: 1e6, face: 1 }); M.st.W.ents.push(m); return m; };
 beforeEach(() => { wear([]); });
 
 describe('the bows', () => {
@@ -31,8 +31,10 @@ describe('at work', () => {
     wear(WOODS); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); M.L.leaveSmall(300, 230, 1); M.L.hunterGearTick(M.st.W.hero!, 0.3); const r = drawn(() => M.R.drawSmall(0)); expect(Math.max(...r.map(([, x, , w]) => x + w)) - Math.min(...r.map(([, x]) => x))).toBe(10); for (let i = 0; i < 40; i++) M.L.hunterGearTick(M.st.W.hero!, 0.1); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0);
     const jaw = (l: string[]): number => { wear(l); return drawn(() => { M.T.jaws(100, 100, 1); M.B.flush(M.G.g); }).length; }; expect(jaw(WOODS.slice(0, 3))).toBeGreaterThan(jaw(WOODS.slice(0, 2)) + 10); const s = fs.readFileSync('src/render/scene.ts', 'utf8'); expect(s.indexOf('drawSmall(cam)')).toBeLessThan(s.indexOf('drawWarnings(cam)'));
   });
-  it('灰林猎人 5 件: a small one shut on somebody is drawn at its foot, not where it lay, till it lets go (BACKLOG 309)', () => {
-    wear(WOODS); const m = foe(430); M.L.leaveSmall(m.x - 20, m.y, 1); M.L.hunterGearTick(M.st.W.hero!, 0.25); expect(M.L.smallNow()[0].bit!.m).toBe(m); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); const r = drawn(() => M.R.drawHunterGear(0)).filter(([, x, y]) => Math.abs(y - m.y) < 10 && x > 380); expect(r.length).toBeGreaterThan(3); expect(Math.max(...r.map(([, x, , w]) => Math.abs(x + w / 2 - m.x)))).toBeLessThan(9);
+  it.each(['skeleton', 'golem'] as const)('灰林猎人 5 件: a small one shut on a %s (the golem an elite) is drawn at its foot, not where it lay, till it lets go, then nowhere (BACKLOG 309)', (kind) => {
+    wear(WOODS); const m = foe(430, kind), at = (): number[] => drawn(() => M.R.drawHunterGear(0)).filter(([, x, y]) => Math.abs(y - m.y) < 10 && x > 380).map(([, x, , w]) => Math.abs(x + w / 2 - m.x)); M.L.leaveSmall(m.x - 20, m.y, 1); M.L.hunterGearTick(M.st.W.hero!, 0.25); expect(M.L.smallNow()[0].bit!.m).toBe(m);
+    let n = 0; while (M.A.has(m, 'bind') && n++ < 120) { expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); const r = at(); expect(r.length).toBeGreaterThan(3); expect(Math.max(...r)).toBeLessThan(9); M.A.tickAilments(m, 1 / 60); M.L.hunterGearTick(M.st.W.hero!, 1 / 60); }
+    expect(n).toBeGreaterThan(8); expect(n).toBeLessThan(60); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); expect(at()).toHaveLength(0); expect(M.L.smallNow()).toHaveLength(0);
   });
   it('诱饵: the bell as he walks, not as he stands; a trap on its way, a pot too', () => {
     const h = wear(BAIT); expect(drawn(() => M.R.drawHunterGear(0))).toHaveLength(0); h.state = 'walk'; expect(has(drawn(() => M.R.drawHunterGear(0)), '#ffd36b')).toBe(true); h.state = 'idle';

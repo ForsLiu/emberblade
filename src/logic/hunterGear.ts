@@ -45,7 +45,7 @@ export const starsOf = (k: string): StarChaser | null => { const E = epicName('s
 export const netOf = (): CastNet | null => (epicName('castNet') ? (W.D.epics.castNet as CastNet) : null);
 
 /** A small trap on the floor, `t` s old; `bit`: on whom it has shut, and when (of `t`). */
-export interface Small { K: SmallTrap; x: number; y: number; t: number; cast: number; bit: { m: Mon; at: number } | null }
+export interface Small { K: SmallTrap; x: number; y: number; t: number; cast: number; bit: { m: Mon; at: number; /** it held it: it goes with its foot, and is gone when that is free (BACKLOG 309) */ held?: boolean } | null }
 /** One of 追星's arrows: where, which way it goes (radians on the floor), px left; `was`: where it has been, the last first (its tail). */
 export interface ChaseStar { E: StarChaser; H: MeleeHit; x: number; y: number; z: number; dir: number; left: number; t: number; x0: number; src: string; cast: number; hit: Set<Mon>; was: { x: number; y: number }[] }
 /** A net thrown: over what, whom it has caught, when (game time). */
@@ -75,9 +75,9 @@ function smallTick(dt: number): void {
   for (const q of S.small) {
     q.t += dt; if (!smallArmed(q)) continue; let on: Mon | null = null, d0 = Infinity;
     for (const m of W.ents) if (there(m) && m.z <= 0 && !HELD_NOT.includes(m.state)) { const d = Math.hypot(m.x - q.x, m.y - q.y), r = q.K.reach * big + (tierOf(m) === 'mob' ? 0 : Math.max(0, m.w / 2 - q.K.reach)); if (d <= r && d < d0) { d0 = d; on = m; } }
-    if (!on || !extraHit(on, { ...q.K.hit, quick: true, trails: true }, q.x, name, q.cast)) continue; q.bit = { m: on, at: q.t }; if (!on.dead) hold(on, q.K.hold, name); sfx('trapSnap');
+    if (!on || !extraHit(on, { ...q.K.hit, quick: true, trails: true }, q.x, name, q.cast)) continue; q.bit = { m: on, at: q.t }; if (!on.dead) hold(on, q.K.hold, name); q.bit.held = has(on, 'bind'); sfx('trapSnap');
   }
-  S.small = S.small.filter((q) => (q.bit ? q.t - q.bit.at < SMALL_SHUT || (!q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind') && q.t - q.bit.at < q.K.hold) : q.t < q.K.time));
+  S.small = S.small.filter((q) => (q.bit ? (q.bit.held ? !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind') : q.t - q.bit.at < SMALL_SHUT) : q.t < q.K.time));
 }
 
 // ---- 追星

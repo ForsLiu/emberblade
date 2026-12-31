@@ -129,6 +129,9 @@ describe('罗网', () => {
   it('an elite half as long, a boss neither struck nor held; a boss bitten: the net strikes it too, no more, and goes over the rest all the same (BACKLOG 309)', () => {
     hall(['罗网']); const g = foe(140, 0, 'golem'), b = foe(60, 0, 'boss', 'hawk'); foe(100); lay(100); run(0.05); expect(g.fx!.bind!.time).toBeCloseTo(faithTime(NET.hold, heroStats().fai) / 2, 5); expect(lost(b)).toBe(0); expect(has(b, 'bind')).toBe(false); hall(['罗网']); const c = foe(100, 0, 'boss', 'hawk'), s = foe(150); lay(100); run(0.05); expect(lost(c)).toBe(blow(c, T.mult!, 'beartrap') + blow(c, NET.hit.mult, 'beartrap')); expect(has(c, 'bind')).toBe(false); expect(has(s, 'bind')).toBe(true);
   });
+  it('an elite bitten: the net strikes it too, and holds it no longer than the bite (BACKLOG 309)', () => {
+    const held = (bow: string): [number, number, Mon] => { hall([bow]); const g = foe(100, 0, 'golem'); lay(100); run(0.05); return [lost(g), g.fx!.bind!.time, g]; }; const [, plain] = held('追星'), [got, time, g] = held('罗网'); expect(got).toBe(blow(g, T.mult!, 'beartrap') + blow(g, NET.hit.mult, 'beartrap')); expect(time).toBeCloseTo(plain, 2);
+  });
   it('an elite in a trap already is not let go sooner, by a net nor by a small one', () => {
     hall([...WOODS, '罗网']); const left = (m: Mon): number => m.fx!.bind!.time - m.fx!.bind!.age; for (const net of [true, false]) { const g = foe(140, 0, 'golem'); lay(140); until(() => has(g, 'bind'), 0.5); run(0.05); const was = left(g); expect(was).toBeGreaterThan(0.5); if (net) { foe(100); lay(100); } else leaveSmall(g.x, g.y, 1); const n = gear(net ? '罗网' : '灰林猎人'); if (!net) run(0.2); run(0.05); expect(gear(net ? '罗网' : '灰林猎人')).toBeGreaterThan(n); expect(left(g)).toBeGreaterThan(was - (net ? 0.07 : 0.27)); for (const e of W.ents) if (e.kind !== 'post') e.remove = true; run(STEP); }
   });
