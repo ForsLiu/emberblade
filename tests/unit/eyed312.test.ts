@@ -46,6 +46,10 @@ describe('standing', () => {
     marked('mage'); const h = W.hero!; for (let i = 0; i < 40; i++) hitTarget(h, game.boss!, { mult: 0.01 }, h.x, 'atk1', 1000 + i);
     const a = { team: 1 as const, atk: 1000, lv: 40, hit: 1e9 }, hp = h.hp, full = directDmg(monTerms(a, 1)); hitTarget(a, h, { mult: 1 }, 500); expect((hp - h.hp) / full).toBeCloseTo(0.5, 1);
   });
+  it('格挡 held still takes its share of it, and is no way out of it', () => {
+    const b = marked(); if (!save.bar.includes('guard')) placeNew('guard'); inp.held.guard = true; press('guard'); run(1, b); const h = W.hero!; expect(h.state).toBe('guard'); const up = eyedUp(); expect(up).toBeGreaterThan(0);
+    const a = { team: 1 as const, atk: 1000, lv: 40, hit: 1e9 }, hp = h.hp, full = directDmg(monTerms(a, 1)); hitTarget(a, h, { mult: 1 }, 500); expect(hp - h.hp).toBe(Math.round(full * W.D.skills.guard.guard!.take)); expect(eyedUp()).toBe(up);
+  });
   it('says it once, over the hero', () => { marked(); expect(save.flags.seen.filter((k) => k === 'boss.eyed')).toHaveLength(1); });
   it('only before a boss: not in a room of small ones, not in the 修炼场; a new boss counts from nothing', () => {
     const m = room('swordsman', 40, 'skeleton'); run(WAIT + 3, m); expect(eyedUp()).toBe(0);
@@ -86,6 +90,6 @@ describe('what carries him takes the ring along', () => {
   it('half way out, then thrown: it keeps its place beside him', () => { marked(); const h = W.hero!; walked(h, 0, 0); inp.pad = { x: 1, y: 0, run: false }; run(0.2, game.boss!); inp.pad = null; const d = h.x - eyedNow()!.x; expect(d).toBeGreaterThan(10); h.x += 100; expect(h.x - eyedNow()!.x).toBeCloseTo(d); shakeOff(h); expect(eyedUp()).toBe(0); });
 });
 
-it('the bots walk out of it before he looks: nobody marked in a minute, both ways', () => {
-  for (const style of ['walk', 'fast'] as const) { const b = room(); b.cd = 0; game.god = true; setBot(true, style); let most = 0; for (let i = 0; i < 3600; i++) { tick(STEP); most = Math.max(most, eyedUp()); } expect(most, style).toBeLessThan(0.6); setBot(false); }
+it('the bots walk out of it before he looks: hardly ever marked in a minute, both ways', () => {
+  for (const style of ['walk', 'fast'] as const) { const b = room(); b.cd = 0; game.god = true; setBot(true, style); let most = 0; for (let i = 0; i < 3600; i++) { tick(STEP); most = Math.max(most, eyedUp()); } expect(most, style).toBeLessThan(0.2); setBot(false); }
 });
