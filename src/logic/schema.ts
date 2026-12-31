@@ -27,6 +27,8 @@ const HeroData = z.object({ name: z.string(), walk: num, depthWalk: num, run: nu
   nameMax: z.number().int().min(1),
   /** Character slots on 选择角色 (BACKLOG 60). */
   slots: z.number().int().min(1),
+  /** 被看准 (BACKLOG 312, logic/eyed.ts): before a boss, `after` s without a step of his own every blow does `per` more for each second on; the ring to walk out of is `ring` px wide each way, × `deep` up and down. */
+  eyed: z.object({ after: num.positive(), per: num.positive(), ring: num.positive(), deep: num.positive().max(1) }).strict(),
   /** Damage taken per mug of ale in the result recap's joke line (at least one mug, docs/STORY.md 结算模板). */
   aleHurt: z.number().positive(),
   /** Test stage (BACKLOG 79): the 修炼场 is open to everyone and 落星镇's 转职 changes branch any time. */

@@ -6,7 +6,8 @@ import { shardRules } from './boons';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
-import { breakAll, heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
+import { wayOut } from './eyed';
+import { breakAll, heavy, mustBreak, resetWalkBot, standsLong, walkStep } from './walkBot';
 import { rideBot } from './mageBot';
 import { throwsFirst } from './knifeBot';
 import { breakable } from './combat';
@@ -81,6 +82,8 @@ export function botStep(): void {
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
   }
+  if (standsLong() && alive.some((e) => e.kind === 'boss')) { inp.held.atk = false; inp.ax = 0; inp.run = false; inp.ay = wayOut(h, ROOM.top, ROOM.bot); return; } // out of the ring first (BACKLOG 312)
+  inp.ay = 0;
   let t = alive[0];
   for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;
   if (free) {

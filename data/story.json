@@ -58,6 +58,7 @@
     "d9.reply": ["hero", "还没定。"],
     "d9.hint": ["hero", "她从不收招。那就趁她抬手。"],
     "shop.set": ["tilly", "这一身是一套吧？叮叮当当的，真好看。"],
+    "boss.eyed": ["hero", "被盯上了。得动起来。"],
     "hole.in": ["hero", "底下那点亮，是落星镇。"],
     "hole.no": ["shadow", "不。"],
     "hole.reply": ["hero", "原来我把你落在上面了。"],

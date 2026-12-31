@@ -101,6 +101,7 @@ import { comesBack, resonateReact } from './resonate';
 import { stagMove } from './stag';
 import { corridorLeft, corridorReact } from './corridor';
 import { glassFrees } from './chronoGear';
+import { shakeOff, walked } from './eyed';
 import { stillMove, stillNow, stillTick } from './still';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
@@ -121,9 +122,9 @@ export function endMove(e: Hero): void { if (e === W.hero) { twoShot(e); lookBac
 function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow() && !strikesBack(h)) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const k = nextKept(h), m = k && knifeKey(h, k) === k ? attackMove(h, k) : null; if (m) startMove(h, m, k!); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
 const swish = (n: 'swing' | 'heavy'): void => { if (traits().swish) sfx(n); };
-function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
+function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); shakeOff(h); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
-function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); corridorLeft(h); nestLeft(h); chaseRoll(h, k); } // 星尾 (BACKLOG 152): a star where it set off
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; shakeOff(h); h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); chamberRing(h); corridorLeft(h); nestLeft(h); chaseRoll(h, k); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131), 剑术院 5 件's cut back (BACKLOG 137) or 炮匠 2 件's second shell (BACKLOG 221), 逆转 undone (怀表 3 件, BACKLOG 268), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k) ?? shellAgain(h, k) ?? turnAgain(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
@@ -218,10 +219,10 @@ function runMove(e: Hero, dt: number): void {
 }
 /** A move that walks (旋刃, 流光连斩: data `move`, logic/wheel.ts walkVx) goes and turns the way held (unless `lockFace`); any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
-  if (d.runs) { if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; e.vx = e.face * d.move!; e.vy = inp.ay * d.move! * 0.7; } // 双枪连射 (BACKLOG 216)
-  else if (d.move) { e.vx = walkVx(e, d, d.backSpeed === 0 && (!inp.ax || inp.ax === heldPast()) ? e.face : inp.ax); /* 乱刺 (BACKLOG 284) presses on by itself, held back it stands */ e.vy = d.hover ? 0 : inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
-  else if (d.moveY) e.vy = inSpan([d.multi!.from, d.multi!.to], e.mt) ? inp.ay * d.moveY : 0; // 扫光 (BACKLOG 249)
-  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; if (inp.ax && (e.mkey === 'reload' || mage())) e.face = inp.ax > 0 ? 1 : -1; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
+  if (d.runs) { if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; e.vx = e.face * d.move!; e.vy = inp.ay * d.move! * 0.7; walked(e, inp.ax ? e.vx : 0, e.vy); } // 双枪连射 (BACKLOG 216)
+  else if (d.move) { const self = d.backSpeed === 0 && (!inp.ax || inp.ax === heldPast()); e.vx = walkVx(e, d, self ? e.face : inp.ax); /* 乱刺 (BACKLOG 284) presses on by itself, held back it stands */ e.vy = d.hover ? 0 : inp.ay * d.move * 0.7; walked(e, self ? 0 : e.vx, e.vy); if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
+  else if (d.moveY) e.vy = inSpan([d.multi!.from, d.multi!.to], e.mt) ? inp.ay * d.moveY : 0, walked(e, 0, e.vy); // 扫光 (BACKLOG 249)
+  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; walked(e, e.vx, e.vy); if (inp.ax && (e.mkey === 'reload' || mage())) e.face = inp.ax > 0 ? 1 : -1; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;
 }
 /** 双刀's attack chain (data `moveAtk`) with a direction held: the hero walks instead of gliding on the lunge. */
@@ -279,7 +280,7 @@ export function updateHero(h: Hero, dt: number): void {
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
       const k = walkK(heroSpeeds()), sp = (inp.run ? H.run : H.walk) * k;
-      h.vx = inp.ax * sp; h.vy = inp.ay * H.depthWalk * k;
+      h.vx = inp.ax * sp; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy);
       if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
       h.state = (inp.ax || inp.ay) ? (inp.run && inp.ax ? 'run' : 'walk') : 'idle';
       if (h.state === 'run' && random() < 0.15) dust(h.x - h.face * 6, h.y, 1);

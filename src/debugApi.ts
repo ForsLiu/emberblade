@@ -108,7 +108,7 @@ import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/doj
 import { startRun, type RunOpts } from './logic/dojoRun';
 import { refreshStats } from './ui/dojoStats';
 import { tipInfo } from './ui/skillTip';
-import { statusesOn } from './logic/statusInfo';
+import { statusesOn } from './logic/statusInfo'; import { eyedBroke, eyedNow } from './logic/eyed';
 import { chapterNow } from './logic/chapter';
 import { skillInfo } from './logic/skillInfo';
 import type { FoeCfg, PostCfg } from './logic/types';
@@ -216,7 +216,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 174: the key names as drawn (the hint line, the 14 slots, the 换剑 panel), and the settings kept for the whole machine. */
     get keyWords() { return { hint: hudInfo.hint ? hudInfo.hintText : '', slots: [...hudInfo.slotKeys], pick: { ...hudInfo.pickKeys } }; }, get settings() { return JSON.parse(JSON.stringify(roster.data.settings)); },
     /** BACKLOG 77: the skill info shown now (key, branch, box in CSS px; k null when hidden), each desktop skill key's box, and skillInfo(). */
-    get tip() { return { st: tipInfo.st, k: tipInfo.k, b: tipInfo.b, pas: tipInfo.pas, box: tipInfo.box && { ...tipInfo.box } }; }, /** BACKLOG 236: where each status is drawn, the ones on now. */ get hudStates() { return JSON.parse(JSON.stringify(hudInfo.states)); }, statusesOn, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
+    /** BACKLOG 312: the ring he is 被看准 in, and one just broken. */ get eyed() { return { now: eyedNow(), broke: eyedBroke() }; }, get tip() { return { st: tipInfo.st, k: tipInfo.k, b: tipInfo.b, pas: tipInfo.pas, box: tipInfo.box && { ...tipInfo.box } }; }, /** BACKLOG 236: where each status is drawn, the ones on now. */ get hudStates() { return JSON.parse(JSON.stringify(hudInfo.states)); }, statusesOn, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
     get view() { return { ...view }; }, get hero() { return W.hero; }, /** 捕兽夹 (BACKLOG 285) */ get traps() { return trapsNow(); }, /** 营火 (BACKLOG 296) */ get campfires() { return campfires(); }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get nums() { return W.nums; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,

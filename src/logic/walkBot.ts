@@ -12,6 +12,7 @@ import { random } from './rng';
 import { breakable } from './combat';
 import { bossMove, bossWarning, windLeft } from './boss';
 import { stillNow } from './still';
+import { stoodFor, wayOut } from './eyed';
 import { beatLeft, echoWarning } from './echo';
 import { notices, noticesShot, reactLook, resetReactBot } from './reactBot';
 import { bossOf, lastRoom } from './rooms';
@@ -59,6 +60,8 @@ export const walkCfg = {
   spare: 0.3,
   /** A boss whose interrupt stun is at least this long (赛琳娜's 2.0 s, BACKLOG 118: the fight is won in those gaps): every wind-up in reach is tried. */
   breakStun: 1.5,
+  /** 被看准 (BACKLOG 312): both bots walk out of the ring once there is this long to go, s. */
+  eyedLeft: 0.3,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -68,6 +71,8 @@ const REACH = 46, DEPTH = 12;
 const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false };
 export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); resetReactBot(); resetGunBot(); resetMageBot(); resetKnifeBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
 
+/** He has stood so long that the boss is about to mark him (BACKLOG 312). */
+export const standsLong = (): boolean => stoodFor() >= W.D.hero.eyed.after - walkCfg.eyedLeft;
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 function steer(dx: number, dy: number, run = false): void {
   inp.ax = Math.abs(dx) > 3 ? sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? sign(dy) : 0; inp.run = run && inp.ax !== 0;
@@ -295,6 +300,7 @@ export function walkStep(h: Hero, story = true, react = false): void {
   if (boss && bossMove(boss)?.do === 'pull' && notices() && windLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; }
   if (boss?.echo?.A.do === 'pull' && notices(boss.echo) && beatLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; } // 暴走's 慢半拍 (BACKLOG 170)
   if (!slip) for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
+  if (boss && standsLong()) { inp.ay = wayOut(h, ROOM.top, ROOM.bot); return; }
   if (boss) { fightBoss(h, boss, story); return; }
   let t = alive[0];
   for (const e of alive) if (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) < Math.abs(t.x - h.x) + Math.abs(t.y - h.y)) t = e;

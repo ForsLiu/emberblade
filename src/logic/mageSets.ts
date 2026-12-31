@@ -2,6 +2,7 @@
 // radius; 5 件 held, the star hangs overhead and grows, the spot goes the way held, let go it comes down), 灰烬 扫光 (3 件 its reach; 5 件 the
 // light goes once round the hero like a beacon's, then the finisher of logic/setMoves.ts), 黄铜 闪现 (3 件 how far; 5 件 three balls of fire
 // along the way in place of its burst), 晨曦 气浪 (logic/setForms.ts: the reach, the pillar). These are the skill itself (改技能本身的). Numbers: data/sets.json.
+import { walked } from './eyed';
 import { game, sfx, W } from './state';
 import { inp } from './input';
 import { ROOM } from './consts';
@@ -61,7 +62,7 @@ export function hoardHolds(e: Hero, d: MageMove, t: number, mdt: number): boolea
   if (!G.own && game.atime - G.seen >= LOOK) look(e, S, H, big);
   G.x = clamp(e.x + e.face * clamp((G.x - e.x) * e.face, S.near, S.far), WALL, ROOM.w - WALL); G.y = clamp(G.y, ROOM.top, ROOM.bot);
   if (G.p >= (G.goal ?? 1) - 1e-9 || (G.goal === null && !inp.held[k])) { G.out = true; return false; }
-  const v = W.D.hero.walk * H.walk * (1 + heroSpeeds().ms); e.vx = inp.ax * v; e.vy = inp.ay * v * 0.7; // slower only while it is held: a tap walks as the plain one
+  const v = W.D.hero.walk * H.walk * (1 + heroSpeeds().ms); e.vx = inp.ax * v; e.vy = inp.ay * v * 0.7; walked(e, e.vx, e.vy); // slower only while it is held: a tap walks as the plain one
   e.mt = H.at; return true;
 }
 function look(e: Hero, S: StarSpec, H: Hoard, big: number): void { const r = starAs(S, H, G.p).r * big, c = crowdSpot(e, S, r, r * S.yScale); G.x = c.x; G.y = c.y; G.seen = game.atime; }

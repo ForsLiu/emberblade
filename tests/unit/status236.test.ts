@@ -8,8 +8,9 @@ import { pastHit } from '../../src/logic/past';
 import { haltMove } from '../../src/logic/ledger';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
-import { hooks, newSave, save, W } from '../../src/logic/state';
-import { startDojo, tick } from '../../src/logic/flow';
+import { game, hooks, newSave, save, W } from '../../src/logic/state';
+import { resetRun, startDojo, tick } from '../../src/logic/flow';
+import { go, makeMon } from '../../src/logic/combat';
 import { endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { STEP } from '../../src/logic/consts';
@@ -81,6 +82,7 @@ const ON: Record<StatusId, () => void> = {
   acc: () => { fresh('saint'); wear((q) => q.set === 'whiteCrown'); },
   epic: () => { fresh('saint'); wear((q) => q.fx === 'swordCase'); },
   boon: () => { fresh('saint'); boons.dojo = ['shatter']; },
+  eyed: () => { fresh('saint'); endDojo(); resetRun(); game.wave = 0; const b = makeMon('boss', 900, 222, 'hawk'); go(b, 'idle'); b.cd = 1e9; W.ents = [b]; run(5); Object.assign(W.hero!, { state: 'idle' }); }, // BACKLOG 312
 };
 afterEach(() => { endDojo(); boons.dojo = []; boonMv.shatter = 0; Object.assign(save, newSave()); W.D = clone(DEFAULT_DATA); });
 

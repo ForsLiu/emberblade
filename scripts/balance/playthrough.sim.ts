@@ -431,5 +431,9 @@ it('first playthrough table', () => {
       : [...m10Core(mains), ...besideOthers('刺客', mains, played('swordsman'), [...played('gunner'), ...played('mage')], mainMinutes)];
     if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]);
   }
+  // BACKLOG 312 (SPEC M11 2.): who walks and dodges is seldom 被看准: of the blows taken on the whole line. No row of a table: balance:same reads those
+  { const rows = results.flatMap((r) => [...r.all, ...r.rows2, ...r.rows3]).filter((x) => x.branch), n = (f: (x: Row) => number): number => rows.reduce((p, x) => p + f(x), 0), hit = n((x) => x.branch.struck), eyed = n((x) => x.branch.eyedHits);
+    console.log(`挨打 ${hit} 下，带着“被看准”的 ${eyed} 下（${((eyed / Math.max(1, hit)) * 100).toFixed(1)}%，最多一下多疼 ${(Math.max(0, ...rows.map((x) => x.branch.eyedMax)) * 100).toFixed(0)}%）；陨落 ${n((x) => x.falls)} 次，打斗一共 ${(n((x) => x.time) / 60 / seeds.length / Math.max(1, mains.length)).toFixed(1)} 分钟一趟`);
+    expect.soft(eyed / Math.max(1, hit)).toBeLessThanOrEqual(0.15); }
   if (results.some((r) => r.branch)) checkBossFreq(results.flatMap((r) => r.rows2));
 });

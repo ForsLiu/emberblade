@@ -28,7 +28,7 @@ import { drawEmbers } from './boonGun';
 import { drawFlame, drawKeyLight, drawMachine, drawBeats, drawMachineKeys, drawMites, drawRallyMark, machineRows, sizeOf } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
-import { drawWarnings } from './warnings';
+import { drawWarnings } from './warnings'; import { drawEyed } from './eyed';
 import { drawFog } from './hawk';
 import { drawKeg, drawMalletLeft } from './buck';
 import { drawBars, drawCage } from './harold';
@@ -203,7 +203,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawEpicFloor(cam); /* 流星雨's ground flashes (BACKLOG 133), under every warning (305) */ drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
+  drawEpicFloor(cam); /* 流星雨's ground flashes (BACKLOG 133), under every warning (305) */ drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawEyed(cam); /* 312 */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = hangs(p) ? '#9b86d0' : p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
