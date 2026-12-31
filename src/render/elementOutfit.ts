@@ -34,7 +34,7 @@ export function palmFire(x: number, y: number): void {
 }
 /** The high collar standing up round the back of his head (BACKLOG 306b): blue with a silver edge, open in front; drawn before the head. */
 export function highCollar(hx: number, hy: number, [lt, mid, dk]: Ramp, edge: string): void {
-  bitmap(hx - 11, hy + 1, ['SSSSSS..............SS', 'SaaabccS..........ScaS', '.SaabccS..........cbaS', '.SaaabcS..........cbaS', '..SaabccS........ccbS.', '..SaaabccS......ccbaS.', '...SaabbccccccccccbS..', '....SaabbbbbbbbbbbaS..', '.....SaabbbbbbbbbaS...', '......SabbbbbbbbaS....'], { a: lt, b: mid, c: dk, S: edge }); // two broad wings, dark inside, the head between them
+  bitmap(hx - 11, hy, ['SSSSS...............SS', 'SaaabcS............SaS', 'SaaabccS..........ScaS', '.SaabccS..........cbaS', '.SaaabcS..........cbaS', '..SaabccS........ccbS.', '..SaaabccS......ccbaS.', '...SaabbccccccccccbS..', '....SaabbbbbbbbbbbaS..', '.....SaabbbbbbbbbaS...', '......SabbbbbbbbaS....'], { a: lt, b: mid, c: dk, S: edge }); // two broad wings, dark inside, the head between them
 }
 /** The hem on a rolled up hero: a strip of the three round the ball (its own space). */
 export function ballHem(): void { MARKS.forEach((k, i) => { for (let j = 0; j < 4; j++) { const q = 0.35 + (i * 4 + j) * 0.13; px(Math.cos(q) * 8.5 - 1, Math.sin(q) * 8.5 - 1, 2, 3, MARK_COL[k]); } });
