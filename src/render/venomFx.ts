@@ -28,7 +28,7 @@ export function drawCoat(e: Mon, sx: number, sy: number, paint: () => void): voi
   const n = layersOn(e); if (!n || e.dead) return; const h = e.state === 'down' ? 12 : e.h, top = h * Math.min(0.92, climb(n)), t = game.atime, wide = e.w + 60, spot = e.kind === 'boss' ? bossOf(e).weak : null, line = (i: number): number => top + Math.sin(i * 1.7 + t * 2.2) * 2 + (hash(i, 5) - 0.5) * Math.min(7, top * 0.3);
   g.save(); const edge = new Path2D(); for (let i = 0; i * 3 < wide; i++) edge.rect(sx - wide / 2 + i * 3, sy - line(i), 3, line(i) + 8); g.clip(edge); // (one path: a room full of them in 毒巢, the canvas budget, BACKLOG 298)
   if (spot) { const x = sx + e.face * spot[0], y = sy - spot[1]; g.beginPath(); g.rect(sx - wide, sy - 200, 2 * wide, 240); g.rect(x - 9, y - 10, 18, 20); g.clip('evenodd'); }
-  washed(0.5, () => { setTint(AIL_COL.poison); try { paint(); } finally { setTint(null); } }); g.restore();
+  washed(W.D.view.coat[e.kind === 'boss' ? 'boss' : 'mob'], () => { setTint(AIL_COL.poison); try { paint(); } finally { setTint(null); } }); g.restore();
   const beads = Math.max(2, Math.round(e.w / 9)); for (let k = 0; k < beads; k++) { const u = (k + 0.5) / beads - 0.5, x = Math.round(sx + u * e.w * 0.7), y = Math.round(sy - top + Math.sin(k * 2.1 + t * 2) * 1.5), p = (t * 0.6 + hash(k, 9)) % 1; rect(PALE, x, y, 2, 1); if (k % 2 === 0) { rect(DARK, x, Math.round(y + 2 + top * p * 0.7), 1, 3); rect(PALE, x, Math.round(y + 4 + top * p * 0.7), 1, 1); } }
   flush(g);
 }

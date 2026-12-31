@@ -4,7 +4,7 @@ import { beltNow, knife } from '../logic/knives';
 import { W } from '../logic/state';
 import type { Hero } from '../logic/types';
 import { bitmap, INK_LINE, limb, tone, type Ramp } from './figure';
-import { HAIR, IRON, LAMP_EDGE, LEATHER, SCARF, type Dress } from './heroBody';
+import { HAIR, IRON, LAMP_EDGE, LEATHER, mark, SCARF, type Dress } from './heroBody';
 import { bust } from './faceKit';
 import { g, px } from './gfx';
 import { ball } from './heroOutfit';
@@ -37,12 +37,16 @@ export function drawn(h: Hero, near: readonly [number, number], far: readonly [n
 
 /** How many of his arrows show in the quiver: all he has, two to a feather. */
 export const feathers = (own: boolean): number => { const b = own && knife() ? beltNow() : null; return b ? Math.ceil(b.left / 2) : 5; };
+/** The 捕兽夹 at his belt: its jaws open to the back, teeth in them, out from under the cloak's hem (BACKLOG 313b). */
+const TRAP: readonly string[] = ['...kkkkkk.', '.kkIIIIIik', 'kIIkIkIkik', 'kIk.k.kkbk', '.k....kbbk', 'kIk.k.kkbk', 'kIIkIkIkik', '.kkIIIIIik', '...kkkkkk.'];
+/** The cloak and the fur part there, over all of it the hero's mark (docs/ART.md 主角三点, BACKLOG 313b): its middle at (`x`, `y`). */
+export function hunterMark(x: number, y: number): void { px(x - 2, y - 3, 5, 7, LEATHER[1]); mark(x, y); }
 /** Behind the body: the quiver with its feathers over the far shoulder, the cloak's back, the 捕兽夹 under it. */
 export function hunterBack(x: number, by: number, sway: number, own: boolean): void {
   x = Math.round(x); const n = feathers(own);
   g.save(); g.translate(x - 6, -24 + by); g.rotate(-0.45); px(-3, -6, 6, 16, INK_LINE); px(-2, -5, 4, 14, LEATHER[0]); px(-2, -5, 1, 14, LAMP_EDGE); px(-2, -2, 4, 1, LEATHER[1]); for (let i = 0; i < n; i++) { const u = -3 + (i % 3) * 2 + (i > 2 ? 1 : 0), v = -11 - (i > 2 ? 3 : 0); px(u, v, 1, 6, WOOD); px(u - 1, v, 2, 3, i % 2 ? SCARF[1] : SCARF[0]); } g.restore();
   for (let i = 0; i < 13; i++) { const s = Math.round(sway * i * 0.13 + i * 0.3); px(x - 7 - s, -27 + by + i, 7 + Math.round(i * 0.2), 1, i > 11 ? CLOAK[0] : CLOAK[2]); px(x - 7 - s, -27 + by + i, 2, 1, CLOAK[1]); }
-  const s = Math.round(sway * 0.4); px(x - 11 - s, -14 + by, 6, 7, INK_LINE); for (let i = 0; i < 3; i++) { px(x - 11 - s, -13 + by + i * 2, 2, 1, IRON[0]); px(x - 7 - s, -13 + by + i * 2, 2, 1, IRON[0]); } px(x - 9 - s, -11 + by, 2, 2, LAMP_EDGE);
+  bitmap(x - 16 - Math.round(sway * 0.4), -15 + by, TRAP, { k: INK_LINE, I: IRON[0], i: IRON[1], b: LAMP_EDGE });
 }
 /** Over the chest: the cloak open down the front, the strap of the quiver, the belt and the lantern wound in cloth. */
 export function hunterFront(x: number, by: number, sway: number): void {

@@ -35,7 +35,7 @@ test('d: 刺客, six thrown and drawn out again, rolled to its back, smoke, the 
   await stand(page, 40); await page.keyboard.press('KeyS'); await shot(page, `E.clouds.length > 0 && E.clouds[0].left < 2.6 && h.state === 'idle'`, 'smoke');
   // the words: the statuses first, as long as the smoke is there
   await page.evaluate(() => { window.__game.game.frozen = true; }); await page.waitForTimeout(80);
-  for (const [id, text] of [['smoke', '下一下必定暴击。'], ['knives', '拧刀、乱刺，把插着的全拔出来。']] as const) {
+  for (const [id, text] of [['smoke', '下一下必定暴击。'], ['knives', '乱刺、普攻第三下拧刀，把插着的全拔出来。']] as const) {
     const box = await page.evaluate((i) => window.__game.hudStates.find((s: any) => s.id === i), id); expect(box, id).toBeTruthy(); await page.mouse.move(box.x + box.w / 2, box.y + box.h / 2); await expect(page.locator('#skillTip')).toContainText(text); await page.screenshot({ path: `${SHOTS}/282_d_status_${id}.png` });
   }
   await page.evaluate(() => { window.__game.game.frozen = false; });

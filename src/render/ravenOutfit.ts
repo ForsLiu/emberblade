@@ -33,8 +33,8 @@ export function smokeScarf(x: number, y: number, vx: number, vz: number, t: numb
       const k = i / len, gone = Math.max(0, i - cloth) / (len - cloth), a = lying ? -1.45 + Math.sin(i * 0.9 + n) * 0.25 : 0.95 * (1 - pull) - up * 0.8 + Math.sin(t * (4 + pull * 7) - i * 0.75 + n) * (0.22 + 0.25 * k) - (1 - pull) * k * 0.45;
       const b = gone > 0 ? a + (-1.25 + pull * 1.05 + Math.sin(t * 3 - i * 0.7 + n * 2) * 0.45 - a) * Math.min(1, gone * 3) : a, step = (1.55 + pull * 0.55) * (gone > 0 ? 1.25 : 1); /* smoke goes up */ sx -= Math.cos(b) * step * dir; sy += Math.sin(b) * step;
       if (i <= cloth) { px(sx, sy, 2, 1, SCARF[0]); px(sx, sy + 1, 2, wide - 1, n ? SCARF[2] : SCARF[1]); continue; }
-      const puff = Math.sin(t * 5 - i * 1.3 + n * 2), w = Math.max(1, Math.round((1 - gone) * 3 + puff * 0.8)); if (i % 3 === 0 || (gone > 0.6 && (i + Math.floor(t * 8)) % 2)) continue; // in puffs, gaps between
-      px(sx - w / 2, sy - w / 2, w + 1, w, gone < 0.25 ? SCARF[2] : gone < 0.8 ? NIGHT[0] : MIST);
+      const puff = Math.sin(t * 5 - i * 1.3 + n * 2), w = Math.max(1, Math.round((1 - gone) * 4 + puff * 0.8)); if (gone > 0.7 && (i + Math.floor(t * 8)) % 3 === 0) continue; // in puffs, gaps between
+      px(sx - w / 2, sy - w / 2, w + 1, w, gone < 0.25 ? SCARF[2] : gone < 0.9 ? NIGHT[0] : MIST);
     }
   }
 }

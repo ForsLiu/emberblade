@@ -22,7 +22,7 @@ import { hiddenIn, smokeCrit } from './smoke';
 import { imprintHud } from './shade';
 import { decoyHud } from './decoy';
 import { fireSide } from './hunterArts';
-import { venomHud } from './venom';
+import { pullCoat, venomHud } from './venom';
 import { huntCore, preyNow } from './hunt';
 import { trapsNow } from './traps';
 import { dyeNow } from './reaction';
@@ -104,7 +104,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     const m = magNow(), T = TXT.status.mag; if (!m) return null;
     return said(T.name, [m.load === null ? fill(T.now, { 剩余: m.left, 总数: m.n }) : T.load, aceIn() && m.load === null ? T.ace : null], T.how);
   },
-  knives: () => { const b = beltNow(), T = huntCore() ? TXT.status.quiver : TXT.status.knives; return b && said(T.name, [fill(T.now, { 个数: b.left }), b.stuck ? fill(T.out, { 个数: b.stuck }) : null], T.how.map((l) => fill(l, { 秒: num(pouch().back) }))); }, // 飞刀 (BACKLOG 282)
+  knives: () => { const b = beltNow(), T = huntCore() ? TXT.status.quiver : TXT.status.knives; return b && said(T.name, [fill(T.now, { 个数: b.left }), b.stuck ? fill(T.out, { 个数: b.stuck }) : null], T.how.flatMap((l, i) => [fill(l, { 秒: num(pouch().back) }), ...(i === 0 && pullCoat() ? [fill(TXT.tip.pullCoat, { 层数: pullCoat()!.coat })] : [])])); }, // 飞刀 (BACKLOG 282)
   imprint: () => { const q = imprintHud(), T = TXT.status.imprint; return q && said(T.name, [q.mark ? fill(T.now, { 秒: left(q.mark.left) }) : T.none], [T.how]); }, // 影舞者 (BACKLOG 287)
   decoy: () => { const q = decoyHud(), T = TXT.status.decoy; return q && said(T.name, [fill(T.now, { 秒: left(q.left) })], [fill(TXT.tip.decoyHits, { 百分比: String(Math.round(W.D.skills.decoy.decoy!.k * 100)) })]); }, // 影分身 (BACKLOG 294)
   venom: () => { const q = venomHud(true), T = TXT.status.venom; return q && said(T.name, [q.sorts.length ? fill(T.now, { 层数: q.layers, 个数: q.sorts.length }) : q.taint ? null : T.none, q.taint ? fill(T.taint, { 秒: left(q.taint.left), 个数: q.taint.n }) : null, nextSnap() && !awakeNow() /* else the 觉醒's says it */ ? fill(TXT.status.awake.tide, { 倍数: num(nextSnap()!) }) : null], [T.how]); }, // 毒牙 (BACKLOG 288)
