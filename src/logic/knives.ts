@@ -24,7 +24,7 @@ import { resetHunterArts } from './hunterArts';
 import { resetChase } from './chase';
 import { resetHunterGear } from './hunterGear';
 import { brandStep, huntCore, mark, resetHunt } from './hunt';
-import { COAT, coat, resetVenom, seepEvery } from './venom';
+import { COAT, coat, pullCoat, resetVenom, seepEvery } from './venom';
 import { branchTally } from './stats';
 import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -124,10 +124,11 @@ export function stickIn(m: Mon, n: number, arrow = false): void { if (!knife() |
 export function pullFrom(m: Mon, /** how much more, as a 背刺 */ back: number): void { if (knife()) S.pull.push({ m, back }); }
 /** What it struck is all counted: out of each of them, every 飞刀 once more, one number for all of them; and they are back on the belt. */
 export function pullOut(e: Hero): void {
-  const A = knife(), on = S.pull; S.pull = []; if (!A || !on.length) return; let n = 0;
+  const A = knife(), on = S.pull, C = pullCoat(); S.pull = []; if (!A || !on.length) return; let n = 0;
   for (const { m, back } of on) {
     const k = stuckIn(m), shot = arrowsIn(m); if (!k) continue; S.out = S.out.filter((o) => o.on !== m); if (m.dead) continue; n += k;
-    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: A.pull.mult, light: true, still: true, stop: 0, fromBack: back, ...(shot[i] ? { arrow: true as const } : {}) }, e.x, PULL, e.cast); });
+    mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: (C ?? A.pull).mult, light: true, still: true, stop: 0, fromBack: back, ...(shot[i] ? { arrow: true as const } : {}) }, e.x, PULL, e.cast); });
+    if (C) coat(m, k * C.coat, COAT); // (whoever fell of it: none)
     for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
   }
   if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }

@@ -20,7 +20,7 @@ import { skillBonus, skillCd } from './sets';
 import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
-import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLine, setBlows } from './knifeInfo'; import { starsOf } from './hunterGear';
+import { gearSkillLines } from './gearInfo'; import { backLine, coatsOver, fiveLine, knifeLines, preyLine, pullLines, setBlows } from './knifeInfo'; import { starsOf } from './hunterGear';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -319,7 +319,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   else if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (rel?.shot) { push(T.aimCrit); push(T.aimMore); push(T.aimBreak); } // 致命一枪
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
-  if (s.aspd) push(T.aspd); push(pullLine(s, b)); /* 乱刺 (BACKLOG 284) */ push(preyLine(s, k, b)); /* 289 */ if (parts.length) { push(backLine(k, b)); push(fiveLine(k, b)); } // 背刺 (287), 五毒 (288)
+  if (s.aspd) push(T.aspd); for (const l of pullLines(s, b)) push(l); /* 乱刺 (BACKLOG 284) */ push(preyLine(s, k, b)); /* 289 */ if (parts.length) { push(backLine(k, b)); push(fiveLine(k, b)); } // 背刺 (287), 五毒 (288)
   if (ch && (rel?.beam || rel?.shot)) push(fill(rel.beam?.arrow ? T.arrowFire : T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);

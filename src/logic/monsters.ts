@@ -21,7 +21,7 @@ import { updatePost } from './dojo';
 import { roused } from './hunt';
 import { blinded, stareTick, stunned } from './back';
 import { aimOf, turnTo } from './face';
-import type { Mon } from './types';
+import type { Mon } from './types'; import type { AttackData } from './data';
 import { aiK, tickAilments } from './afflict';
 import { halted } from './ledger';
 import { stands } from './still';
@@ -125,6 +125,8 @@ export function updateMon(e: Mon, dt: number): void {
 
 /** Not pushed by the crowd: whoever 时停 holds (BACKLOG 254), the boss, the training post and the 修炼场 posts. */
 const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post' || halted(e);
+/** A run to a set end, `loose` s into it (BACKLOG 313): the crowd does not push it back the way `p` goes any more, or it would run on the spot. */
+const runsFree = (e: Mon, p: number): boolean => { if (e.state !== 'lunge' || p * e.cdir >= 0) return false; const t = (W.D.monsters as Record<string, { attacks: Record<string, AttackData> }>)[e.kind]?.attacks[e.mv]?.loose; return t !== undefined && e.st >= t; };
 /** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
 export function separate(): void {
   const ents = W.ents;
@@ -133,7 +135,7 @@ export function separate(): void {
     for (let j = i + 1; j < ents.length; j++) {
       const b = ents[j]; if (b.dead || b.remove || b.z > 0 || b.kind === 'prop') continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
-      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (!fixed(a)) a.x -= p * 0.5; if (!fixed(b)) b.x += p * 0.5; }
+      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (!fixed(a) && !runsFree(a, -p)) a.x -= p * 0.5; if (!fixed(b) && !runsFree(b, p)) b.x += p * 0.5; }
     }
   }
 }

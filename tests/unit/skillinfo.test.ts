@@ -142,7 +142,7 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
       const ends = ['\n### ', '\n## '].map((m) => story.indexOf(m, at + 5)).filter((i) => i > 0); // up to the next heading of either level
       return story.slice(at, Math.min(...ends));
     };
-    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）') + part('### 格挡\n') + part('### 觉醒技\n') + part('### 技能信息（M5 新增）') + part('### M5 留下没写进来的两格（补记）') + part('### 技能信息（枪手）') + part('### 被动的信息（枪手）') + part('### 技能信息（魔法师）') + part('### 技能信息（刺客）') + part('### 旧职业改的几句（M10）'); // (the last: 五种子弹's mark, BACKLOG 209)
+    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）') + part('### 格挡\n') + part('### 觉醒技\n') + part('### 技能信息（M5 新增）') + part('### M5 留下没写进来的两格（补记）') + part('### 技能信息（枪手）') + part('### 被动的信息（枪手）') + part('### 技能信息（魔法师）') + part('### 技能信息（刺客）') + part('### 旧职业改的几句（M10）') + part('### 旧职业改的几句（M11）'); // (the last: 五种子弹's mark, BACKLOG 209)
     // 格挡 (BACKLOG 112), 觉醒技 (BACKLOG 113): M4 用的文案; M5 (BACKLOG 123); M5.5 补记 (BACKLOG 143)
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
