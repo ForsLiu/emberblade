@@ -15,6 +15,7 @@ import { overrideRandom } from '../../src/logic/rng';
 import { afflict, has } from '../../src/logic/afflict';
 import { handOn, nestDrops, nestSpec } from '../../src/logic/nest';
 import { coat, coatTicks, layer, layersOn, ownSorts, restOf, sortsOn, SORTS } from '../../src/logic/venom';
+import { clouds } from '../../src/logic/smoke';
 import { bogBid, bogsNow, pearlsNow, petals, tailReady } from '../../src/logic/venomGear';
 import { heroStats } from '../../src/logic/heroStats';
 import { faithTime } from '../../src/logic/damage';
@@ -55,8 +56,7 @@ describe('the pieces', () => {
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 毒牙')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（刺客）')[1], word: Record<string, (v: number) => string> = { str: (v) => `力量 +${v}`, fai: (v) => `信仰 +${v}`, aspd: (v) => `攻击速度 +${v * 100}%` };
     for (const q of mine) { const row = doc.split('\n').filter((l) => l.startsWith(`| ${q.set ? DEFAULT_DATA.sets[q.set].name : q.name} |`)).at(-1)!; expect(row).toContain(q.name); const fix = Object.entries(q.affix!).map(([k, v]) => word[k](v)).join('，'); expect(row, q.name).toContain(`| ${fix} |`); expect(row).toContain(`| ${q.desc} |`); }
     expect(E.find((q) => q.name === '五味的辣椒戒')!.ring).toBe('dotUp'); hall();
-    const secs = Math.round(10 * (faithTime(3.5, heroStats().fai) - faithTime(3, heroStats().fai))) / 10; expect(secs).toBeGreaterThanOrEqual(0.5);
-    expect([2, 3, 5].map((n) => setEffect('snakeDoctor', n))).toEqual(['烟雾弹冷却 -25%。', `每层毒多留 ${secs} 秒。`, '毒雾落地，变成一片毒沼，留 8 秒。踩着就一层层中毒。引爆时，毒沼一起炸。']);
+    expect([2, 3, 5].map((n) => setEffect('snakeDoctor', n))).toEqual(['烟雾弹冷却 -25%。', '毒雾盖住的范围 +35%。', '毒雾落地，变成一片毒沼，留 8 秒。踩着就一层层中毒。引爆时，毒沼一起炸。']);
     expect([2, 3].map((n) => setEffect('fiveFlavors', n))).toEqual(['引爆多结清 10%。', '引爆凑满五种的敌人，五种从头再挂一遍。同一个敌人，5 秒一次。']); expect([epicEffect('scorpion'), epicEffect('medicineJar')]).toEqual(['普攻每第 5 下，挂一种它还没有的异常。', '引爆时，它有几种异常，就溅出几颗毒珠。溅到谁，谁就染上那一种。']);
     const T = TXT.gear; for (const t of [...Object.values(T.sets.snakeDoctor).flat(), ...Object.values(T.sets.fiveFlavors).flat(), ...T.epics.scorpion, ...T.epics.medicineJar]) expect(story).toContain(t);
   });
@@ -64,18 +64,18 @@ describe('the pieces', () => {
     hall([...DOC, ...FIVE, '药罐子']); expect(gearSkillLines('smoke').join()).toContain('毒沼'); expect(gearSkillLines('detonate').join()).toMatch(/五种从头再挂一遍.*毒珠/); const t = skillInfo('detonate')!; expect(t.parts.filter((p) => p.part === '毒沼' || p.part === '毒珠').map((p) => p.mult)).toEqual([BOG.hit.mult, JAR.hit.mult]); expect(JSON.stringify(t.lines)).toContain('125%');
     const secs = (): string => JSON.stringify(passiveInfo('venom', '淬毒')); const long = secs(); hall(DOC.slice(0, 2)); expect(secs()).not.toBe(long); const u = skillInfo('detonate')!; expect(u.parts.map((p) => p.part)).toEqual(['每种异常']); expect(JSON.stringify(u.lines)).toContain('115%');
   });
-  it('the numbers in the data are SPEC\'s', () => { const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['烟雾弹冷却 ×0.75 ／ 毒层 3 → 3.5 秒', '半径 80，留 8 秒，踩着每秒 1 层', '引爆结清 ×1.15 → ×1.25', '同一个敌人 5 秒一次', '各飞向 150 以内']) expect(spec).toContain(t); expect([BOG.r, BOG.time, BOG.every, BOG.coat, BOG.hit.mult, AGAIN.coat, AGAIN.gap, JAR.reach, JAR.hit.mult]).toEqual([80, 8, 1, 1, 2.4, 5, 5, 150, 0.8]); });
+  it('the numbers in the data are SPEC\'s', () => { const spec = fs.readFileSync('SPEC.md', 'utf8'); for (const t of ['烟雾弹冷却 ×0.75 ／ 毒雾半径 ×1.35', '半径 95（309，原 80，不能比毒雾小），留 8 秒，踩着每秒 1 层', '引爆结清 ×1.15 → ×1.25', '同一个敌人 5 秒一次', '各飞向 150 以内']) expect(spec).toContain(t); expect([BOG.r, BOG.time, BOG.every, BOG.coat, BOG.hit.mult, AGAIN.coat, AGAIN.gap, JAR.reach, JAR.hit.mult]).toEqual([95, 8, 1, 1, 3.6, 3, 5, 150, 0.8]); });
 });
 
 describe('蛇医', () => {
   it('2 件: 烟雾弹 comes back sooner; one piece, or another branch: not', () => { hall(DOC.slice(0, 1)); const cd = skillCd('smoke', 9); hall(DOC.slice(0, 2)); expect(skillCd('smoke', 9)).toBeCloseTo(cd * 0.75); hall(DOC, 'raven'); expect(skillCd('smoke', 9)).toBeCloseTo(cd); });
-  it('3 件: a layer ticks 3.5 s in place of 3, each tick as hard; two pieces: 3', () => {
-    const of = (l: string[]): [number, number] => { hall(l); const m = foe(200); coat(m, 1, 'fang'); const n = coatTicks(CORE), per = m.coat!.on[0].per; expect(m.coat!.on[0].n).toBe(n); expect(n).toBe(Math.floor(faithTime(l.length > 2 ? 3.5 : 3, heroStats().fai) / 0.5 + 1e-6)); return [n, per / heroStats().patk]; };
-    const [a, p] = of(DOC.slice(0, 2)), [b, q] = of(DOC.slice(0, 3)); expect(b).toBeGreaterThan(a); expect(q / p).toBeGreaterThan(0.9); expect(q / p).toBeLessThan(1.15);
+  it('3 件: the fog 1.35 × as wide (BACKLOG 309), a layer lasts as ever; two pieces: as wide as anybody\'s', () => {
+    const of = (l: string[]): [number, number] => { hall(l); use('smoke'); return [clouds()[0].r / (1 + heroStats().range), coatTicks(CORE) - Math.floor(faithTime(CORE.coat.time, heroStats().fai) / CORE.coat.tick + 1e-6)]; };
+    const r = DEFAULT_DATA.skills.smoke.smoke!.blast.r; expect(of(DOC.slice(0, 2))).toEqual([expect.closeTo(r), 0]); expect(of(DOC.slice(0, 3))).toEqual([expect.closeTo(r * 1.35), 0]);
   });
-  it('5 件: where the smoke goes off a bog, 80 px, 8 s; a layer each second on whoever stands in it, a boss too; nobody outside, nobody in the air', () => {
-    hall(DOC); use('smoke'); expect(bogsNow()).toHaveLength(1); expect(bogsNow()[0]).toMatchObject({ x: 400, y: 236 }); expect(bogsNow()[0].r).toBeCloseTo(80 * (1 + heroStats().range)); expect(gear('蛇医（5 件）')).toBe(1); run(3); /* (the fog is gone) */
-    const m = foe(60), b = foe(-60, 0, 'boss', HP, 'hawk'), out = foe(130), row = foe(0, -40), up = foe(20), aloft = (s: number): void => { for (let i = 0; i < Math.round(s / STEP); i++) { up.z = 50; up.vz = 0; tick(STEP); } }; let n = layersOn(m); expect(n).toBe(0); for (let i = 0; i < 70 && !layersOn(m); i++) aloft(STEP); expect([layersOn(m), layersOn(b)]).toEqual([1, 1]); aloft(1); expect([layersOn(m), layersOn(b)]).toEqual([2, 2]); expect([layersOn(out), layersOn(row), layersOn(up)]).toEqual([0, 0, 0]);
+  it('5 件: where the smoke goes off a bog, 95 px, 8 s; a layer each second on whoever stands in it, a boss too; nobody outside, nobody in the air', () => {
+    hall(DOC); use('smoke'); expect(bogsNow()).toHaveLength(1); expect(bogsNow()[0]).toMatchObject({ x: 400, y: 236 }); expect(bogsNow()[0].r).toBeCloseTo(95 * (1 + heroStats().range)); expect(gear('蛇医（5 件）')).toBe(1); run(3); /* (the fog is gone) */
+    const m = foe(60), b = foe(-60, 0, 'boss', HP, 'hawk'), out = foe(160), row = foe(0, -46), up = foe(20), aloft = (s: number): void => { for (let i = 0; i < Math.round(s / STEP); i++) { up.z = 50; up.vz = 0; tick(STEP); } }; let n = layersOn(m); expect(n).toBe(0); for (let i = 0; i < 70 && !layersOn(m); i++) aloft(STEP); expect([layersOn(m), layersOn(b)]).toEqual([1, 1]); aloft(1); expect([layersOn(m), layersOn(b)]).toEqual([2, 2]); expect([layersOn(out), layersOn(row), layersOn(up)]).toEqual([0, 0, 0]);
     until(() => bogsNow().length === 0, 6); n = layersOn(m); run(0.6); expect(layersOn(m)).toBeLessThanOrEqual(n); expect(dmg('coat')).toBeGreaterThan(0); hall(DOC.slice(0, 4)); use('smoke'); expect(bogsNow()).toHaveLength(0);
   });
   it('5 件, 引爆: every bog goes, wherever; whoever stands in two of them is struck once; whoever it settles on, in one blow with it', () => {
@@ -96,7 +96,7 @@ describe('五味', () => {
   it('2 件: 1.25 of what was to come in place of 1.15; one piece: 1.15', () => {
     const k = (l: string[]): number => { hall(l); const m = foe(60); coat(m, 200, 'fang'); cast('detonate'); let was = 0, r = 0; until(() => { const now = lost(m); if (m.coat === undefined) return true; r = restOf(m); was = now; return false; }); return (lost(m) - was) / r; }; const one = k(FIVE.slice(0, 1)), two = k(FIVE.slice(0, 2)); expect(two / one).toBeCloseTo(1.25 / 1.15, 1); expect(two).toBeGreaterThan(1.18);
   });
-  it('3 件: whoever had all five has them all anew, five layers, his own; the same one not again for 5 s; four of them: nothing', () => {
+  it('3 件: whoever had all five has them all anew, three layers, his own; the same one not again for 5 s; four of them: nothing', () => {
     hall(FIVE); const m = foe(60), four = foe(90); all(m, 9); all(four); delete four.fx!.numb; snap(); expect(sortsOn(m)).toHaveLength(5); expect(layersOn(m)).toBe(AGAIN.coat); expect(ownSorts(m)).toHaveLength(5); expect(m.fx!.burn!.src).toBe('detonate'); expect(sortsOn(four)).toEqual([]); expect(gear('五味（3 件）')).toBe(1);
     until(free); snap(); expect(sortsOn(m)).toEqual([]); run(5); all(m); snap(); expect(sortsOn(m)).toHaveLength(5); hall(FIVE.slice(0, 2)); const q = foe(60); all(q); snap(); expect(sortsOn(q)).toEqual([]);
   });

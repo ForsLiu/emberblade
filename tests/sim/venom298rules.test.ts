@@ -49,7 +49,7 @@ afterEach(() => { endDojo(); overrideRandom(null); game.god = false; Object.assi
 
 describe('毒巢', () => {
   it('the numbers of the table; opened: invincible for 0.6 s, 25 s and more by 信仰', () => {
-    expect([S.nest.mp, S.nest.cd, S.nest.lv, S.nest.awaken!.time, S.nest.dur, S.nest.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.order, C.gap, C.near, C.cd, C.wide, C.puff.r, C.puff.time]).toEqual([['poison', 'bleed', 'burn', 'blind', 'numb'], 0.5, 110, { detonate: 0.5 }, { sand: 1.3, acid: 1.3, numbDart: 1.3 }, 44, 2.5]); expect([U.dur, U.armor, U.inv, R.waves, R.every, R.hit.mult, R.coat, R.more]).toEqual([2.4, [0, 2.4], [0, 0.2], 3, 0.6, 12, 1, 2]);
+    expect([S.nest.mp, S.nest.cd, S.nest.lv, S.nest.awaken!.time, S.nest.dur, S.nest.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.order, C.gap, C.near, C.cd, C.wide, C.puff.r, C.puff.time]).toEqual([['poison', 'bleed', 'burn', 'blind', 'numb'], 0.5, 110, { detonate: 0.5 }, { sand: 1.3, acid: 1.3, numbDart: 1.3 }, 44, 2.5]); expect([U.dur, U.armor, U.inv, R.waves, R.every, R.hit.mult, R.coat, R.more]).toEqual([2.4, [0, 2.4], [0, 0.2], 3, 0.6, 18, 1, 2]);
     cast('nest'); tick(STEP); expect(statusOf(h())).toBe('inv'); expect(awakeInfo()).toMatchObject({ id: 'nest', released: false }); expect(awakeNow()!.time).toBeGreaterThanOrEqual(25); expect(h().cds.nest).toBeGreaterThan(50); awakeNow()!.left = 0.01; run(0.1); expect(nestSpec()).toBeNull();
   });
   it('普攻: what is missing, in its order, one in half a second on the same one; out of the state none of it', () => {
@@ -64,8 +64,8 @@ describe('毒巢', () => {
     open(); const m = foe(60); coat(m, 1, 'fang'); h().state = 'run'; inp.pad = { x: 1, y: 0, run: true }; run(0.05); press('atk'); until(() => h().mkey === 'dash'); inp.pad = null; until(free); expect(has(m, 'bleed')).toBe(true);
     clean(m); coat(m, 1, 'fang'); Object.assign(h(), { x: m.x - 30, face: 1 }); press('jump'); until(() => h().z > 20); press('atk'); until(() => h().mkey === 'air'); until(free); expect(has(m, 'bleed')).toBe(true);
   });
-  it('蛇吻: twice the layers; 撒沙, 酸液瓶, 麻痹针: their own and one it lacks, over 1.3 × the reach', () => {
-    const m = foe(30); cast('fang'); until(free); const n = layersOn(m); clean(m); open(); cast('fang'); until(free); expect([n, layersOn(m)]).toEqual([7, 14]);
+  it('蛇吻: its own layers, no more of them (BACKLOG 309); 撒沙, 酸液瓶, 麻痹针: their own and one it lacks, over 1.3 × the reach', () => {
+    const m = foe(30); cast('fang'); until(free); const n = layersOn(m); clean(m); open(); cast('fang'); until(free); expect([n, layersOn(m)]).toEqual([7, 7]);
     for (const [k, own] of [['sand', 'blind'], ['acid', 'burn'], ['numbDart', 'numb']] as const) { clean(m); m.x = h().x + 60; cast(k); until(() => has(m, own)); expect(sortsOn(m).sort(), k).toEqual([own, 'poison'].sort()); until(free); }
     expect(acidPools()[0].r).toBeCloseTo(S.acid.acid!.r * 1.3); const far = foe(90 * 1.2); cast('sand'); until(free); expect(has(far, 'blind')).toBe(true); awakeNow()!.left = 0.001; run(0.1); clean(far); h().x = far.x - 90 * 1.2 - 2; h().face = 1; cast('sand'); until(free); expect(has(far, 'blind')).toBe(false);
   });
@@ -138,6 +138,6 @@ describe('瘟疫之潮', () => {
 describe('the words', () => {
   it('the skill page: its lines and part; the HUD: how hard the next 引爆 is, after the tide only', () => {
     const t = skillInfo('nest')!, l = t.lines.map((q) => q.text); for (const s of ['你每打中一下，补一种它还没有的异常。', '引爆不清掉异常，冷却只剩 50%。', '撒沙、酸液瓶、麻痹针，范围大 30%。', '完美格挡时，它当场挂满五种。', '瘟疫之潮：所有敌人挂满五种，引爆转好。', '潮水过后，下一次引爆，每种异常加的伤害 ×2。']) expect(l, s).toContain(s); expect(t.parts.map((p) => [p.part, p.n])).toEqual([['瘟疫之潮', 3]]);
-    foe(60); open(); const line = '下一次引爆，每种异常加的伤害 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); expect(skillInfo('fang')!.lines.map((q) => q.text).join()).toContain('14'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
+    foe(60); open(); const line = '下一次引爆，每种异常加的伤害 ×2。', hud = (): string[] => statusInfo({ id: 'awake' })!.lines.map((q) => q.text); expect(hud()).not.toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain('毒巢里，引爆不清掉异常。'); cast('nest'); until(() => !!nextSnap()); expect(hud()).toContain(line); expect(skillInfo('detonate')!.lines.map((q) => q.text)).toContain(line);
   });
 });

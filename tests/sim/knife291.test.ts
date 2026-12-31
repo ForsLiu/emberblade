@@ -171,7 +171,7 @@ describe('别的职业和说明', () => {
   it('the skill info: the parts as the set makes them, and its lines', () => {
     const parts = (k: SkillKey): [string, number, number][] => skillInfo(k)!.parts.map((p) => [p.part, p.mult, p.n]);
     fresh('nightwatch', 5); expect(parts('knifeFan')).toEqual([['一扇', 2.3, 1], ['飞刀', 1.6, 1]]); expect(gearSkillLines('knifeFan').join()).toContain('「巡夜者」5 件');
-    fresh('ash', 5); expect(parts('jabs')).toEqual([['连刺', 0.38, 10], ['收尾', 2, 1]]); fresh('ash', 4); expect(parts('jabs')).toEqual([['连刺', 0.38, 10], ['最后一刺', 1.3, 1]]);
+    fresh('ash', 5); expect(parts('jabs')).toEqual([['连刺', 0.38, 10], ['收尾', 5, 1]]); fresh('ash', 4); expect(parts('jabs')).toEqual([['连刺', 0.38, 10], ['最后一刺', 1.3, 1]]);
     fresh('brass', 5); expect(parts('smoke')).toEqual([['烟', 1.5, 3]]); fresh('dawn', 5); expect(parts('sweep')).toEqual([['光柱', 2.1, 1]]);
   });
 });

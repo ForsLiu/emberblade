@@ -38,7 +38,7 @@ function biggest(w: string, seed: number, then: readonly string[], kind: 'boss' 
 }
 it.each(['蝎尾', '药罐子'].flatMap((w) => (['boss', 'skeleton'] as const).map((k) => [w, k] as const)))('%s on a %s, 引爆 after the tide at once, after 撕裂, after 蛇吻 and 撕裂: a number of five digits', (w, kind) => {
   const l = [[], ['rend'], ['fang', 'rend']].flatMap((then) => [1, 2, 3].map((seed) => ({ then, ...biggest(w, seed, then, kind) }))); console.log(`[301] ${w}, ${kind}: ${l.map((q) => `${q.then.join('+') || 'at once'} ${q.big} (${q.most})`).join(', ')}`);
-  for (const q of l) { expect(q.most).toBeGreaterThan(40); expect(q.big).toBeGreaterThan(25000); expect(q.big, q.then.join()).toBeLessThan(100000); }
+  for (const q of l) { expect(q.most).toBeGreaterThan(30); expect(q.big).toBeGreaterThan(18000); expect(q.big, q.then.join()).toBeLessThan(100000); }
 });
 
 /** The hardest found by trying orders at random, some thousands of them (review 301): in what order he does what is ready, 撕裂 not before `rendAt`; `nestAt` the state, `tideAt` the tide, `at` 引爆; `mp`: his MP is really spent, 15 kept for 引爆. The numbers they came to before it was turned down: 107624, 104273, 102629. */
@@ -57,7 +57,7 @@ function found(F: Found, at: number): number {
   } expect(opened).toBe(2); return big;
 }
 it.each(FOUND)('the hardest orders found, on a $kind, 引爆 at $at s: well under six digits', (F) => {
-  const l = [-0.4, 0, 0.4].map((d) => found(F, F.at + d)); console.log(`[301] found, ${F.kind}: ${l.join(', ')}`); expect(Math.max(...l)).toBeGreaterThan(50000); expect(Math.max(...l)).toBeLessThan(95000);
+  const l = [-0.4, 0, 0.4].map((d) => found(F, F.at + d)); console.log(`[301] found, ${F.kind}: ${l.join(', ')}`); expect(Math.max(...l)).toBeGreaterThan(40000); expect(Math.max(...l)).toBeLessThan(95000);
 });
 
 interface Out { dps: number; gear: Record<string, number>; kinds: number }
