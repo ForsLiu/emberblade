@@ -28,13 +28,14 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
   for (const { m, name, seed } of MODES) {
     const cells: WellCell[] = [];
     for (const o of OUTFITS) for (const b of BRANCHES) {
-      const name = `${m}-${o}-${b}`; if (PART && path.basename(PART) !== name) continue; if (PARTS) { cells.push(deserialize(fs.readFileSync(path.join(PARTS, name)))); continue; } // (BACKLOG 309)
+      const name = `${m}-${o}-${b}`; if (PART && path.basename(PART) !== name) continue; const rows = (c: WellCell): void => { if (process.env.ROWS) for (const x of c.outs) console.log(`ROW ${m} ${o} ${b} ${x.end} ${x.d} ${(x.secs / x.went).toFixed(1)} ${(x.hurt / x.maxHp / x.went).toFixed(3)} ${x.epics}`); }; // `--rows`: every run, while tuning
+      if (PARTS) { cells.push(deserialize(fs.readFileSync(path.join(PARTS, name)))); rows(cells[cells.length - 1]); continue; } // (BACKLOG 309)
       dress(b, o);
       const kept = JSON.stringify(save), c: WellCell = { label: OUT_NAME[o], branch: b, outs: [] };
       let pity = save.pity.well;
       for (let k = 0; k < RUNS * (m === 'dig' && (o === 'full' || CLS === 'mage' || CLS === 'assassin') ? 2 : 1); k++) // (满装 捞星 twice as many, BACKLOG 170: its shares are checked closely; a 魔法师's 稀有 too, BACKLOG 276: “one lost at the least” out of 20 is luck)
         { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
-      cells.push(c); if (process.env.ROWS) for (const x of c.outs) console.log(`ROW ${m} ${o} ${b} ${x.end} ${x.d} ${(x.secs / x.went).toFixed(1)} ${(x.hurt / x.maxHp / x.went).toFixed(3)} ${x.epics}`); // `--rows`: every run, while tuning
+      cells.push(c); rows(c);
     }
     if (PART) { if (cells.length) fs.writeFileSync(PART, serialize(cells[0])); continue; }
     by[m] = cells;

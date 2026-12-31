@@ -121,7 +121,7 @@ describe('the eight 通用 残光', () => {
       fresh(null, 'assassin', b); boons.dojo = ['dashChain']; const m = mon(70), got: number[] = []; let cast = -1; h().state = 'run'; inp.pad = { x: 1, y: 0, run: true }; steps(0.1); press('atk');
       steps(1.8, () => { m.x = h().x + 20 * h().face; if (h().mkey !== 'dash') return; if (h().cast !== cast) { cast = h().cast; got.push(0); m.coat = undefined; } got[got.length - 1] = Math.max(got[got.length - 1], layersOn(m)); if (h().mt > 0.26 && boonMv.chain < 2) press('atk'); }); inp.pad = null; return got;
     };
-    expect(play('venom')).toEqual([0, 3, 3]); expect(play('raven')).toEqual([0, 0, 0]);
+    expect(play('venom')).toEqual([0, 3, 3]); expect(boonLines('dashChain').join()).toContain('多冲的每段叠 3 层毒'); expect(STORY).toContain(TXT.well.boonFxByCls.venom.dashChain.join(' / ')); expect(play('raven')).toEqual([0, 0, 0]); expect(boonLines('dashChain').join()).not.toContain('毒');
   });
   it('all eight go off and hurt on a 刺客\'s own actions; not taken, none does', () => {
     const DO: Record<string, () => void> = {

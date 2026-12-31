@@ -28,7 +28,7 @@ if (only === 'playthrough' && BRANCH) {
 }
 if (only === 'shadow') for (const b of branches) for (const k of ['usual', 'far', 'near']) todo.push({ name: `${b}-${k}`, env: {} });
 // BACKLOG 309: 刷图 and 捞星, 探底 a branch and an outfit at a time (each cell starts from the same save and its own seeds)
-if (only === 'farmFight' || only === 'wellDeep') for (const o of ['full', 'rare']) for (const b of branches) for (const m of only === 'wellDeep' ? ['dig-', 'abyss-'] : ['']) todo.push({ name: `${m}${o}-${b}`, env: {} });
+if (only === 'farmFight' || only === 'wellDeep') for (const o of ['full', 'rare']) for (const b of mine /* (the two play every branch, whatever --branch says) */) for (const m of only === 'wellDeep' ? ['dig-', 'abyss-'] : ['']) todo.push({ name: `${m}${o}-${b}`, env: {} });
 if (todo.length > 1) {
   const dir = KEEP ? path.resolve(KEEP) : fs.mkdtempSync(path.join(os.tmpdir(), 'play-')); let failed = false; fs.mkdirSync(dir, { recursive: true });
   await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism()) }, async () => {
