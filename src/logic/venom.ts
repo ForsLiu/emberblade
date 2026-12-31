@@ -99,11 +99,11 @@ export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W
 export function resetVenom(): void { last = null; due = null; resetVenomArts(); resetNest(); resetVenomGear(); }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
-export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {
-  const z = { x: h.x, y: h.y, rx: K.r * big, ry: K.r * big * K.yScale }; return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && count(m) > 0 && inEllipse(z, m.x, m.y));
+export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1, /** those with 余毒 alone too (BACKLOG 308) */ after = false): Mon[] {
+  const z = { x: h.x, y: h.y, rx: K.r * big, ry: K.r * big * K.yScale }; return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && (count(m) > 0 || (after && !!m.taint)) && inEllipse(z, m.x, m.y));
 }
 /** Whom a 引爆 pressed now would reach (the HUD, the bots): the 技能范围 of that move, which logic/pace.ts bigOf knows only once it is under way. */
-export const snapReach = (h: Hero): Mon[] => snapFoes(h, W.D.skills.detonate.snap!, rangeK('detonate'));
+export const snapReach = (h: Hero, after = false): Mon[] => snapFoes(h, W.D.skills.detonate.snap!, rangeK('detonate'), after);
 /** The moment of a move with `snap`: the fingers, and whom it is for: whoever has any of the five on. */
 export function snapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); sfx('fingers');
@@ -129,9 +129,9 @@ export function firstOff(e: Mon): number {
   return Math.min(...l, ...(c ? [Math.max(...c.on.map((g) => g.n)) * T.tick - c.t] : []));
 }
 /** What the HUD shows (docs/ART.md 药瓶): null for whoever is no 毒牙; of the nearest one a 引爆 would reach, its layers and which of the five; none about: 0 and none. */
-export function venomHud(): { layers: number; sorts: Sort[] } | null {
+export function venomHud(/** its status: those with 余毒 alone too */ after = false): { layers: number; sorts: Sort[]; taint?: { n: number; left: number } } | null {
   const C = save.cls === 'assassin' ? core() : null, h = W.hero; if (!C || !h) return null;
-  const m = snapReach(h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m) } : { layers: 0, sorts: [] };
+  const m = snapReach(h, after).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m), ...(after && m.taint && m.taint.n > count(m) ? { taint: m.taint } : {}) } : { layers: 0, sorts: [] };
 }
 /** The seconds between two layers in his fog, of one 飞刀 left in somebody; null: neither poisons. */
 export const fogEvery = (): number | null => core()?.coat.fog ?? null;

@@ -78,7 +78,7 @@ const LONG = FLAT_HERO[0].length, MID = Math.floor(FLAT_HERO.length / 2);
 export function ravenShadow(h: Hero, x: number, y: number): void {
   const k = 1 - Math.min(0.6, h.z / 160), stir = h.state === 'idle' ? Math.sin(game.atime * 3 + 1.1) * 1.6 : 0, back = -h.face;
   const at = (u: number): number => Math.round(x + back * (u * k + 3) + (back < 0 ? -1 : 0) + (stir * u) / LONG);
-  for (const { c, v, u0, u1 } of FLAT_RUNS) { const a = at(LONG - 1 - u0), b = at(LONG - 1 - u1); const gold = c === 'R' || c === 'r'; g.globalAlpha = c === 'r' ? 0.45 : gold ? 0.8 : 1; px(Math.min(a, b), y + (v - MID) * FLAT, Math.abs(a - b) + 1, 1, gold ? RIM : c === 'a' ? SCARF[2] : '#2c3660'); }
+  for (const { c, v, u0, u1 } of FLAT_RUNS) { const a = at(LONG - 1 - u0), b = at(LONG - 1 - u1); const gold = c === 'R'; /* (one line, as the 影印's: BACKLOG 308) */ g.globalAlpha = gold ? 0.8 : 1; px(Math.min(a, b), y + (v - MID) * FLAT, Math.abs(a - b) + 1, 1, gold ? RIM : c === 'a' ? SCARF[2] : '#2c3660'); }
   g.globalAlpha = 1;
 }
 

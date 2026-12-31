@@ -37,11 +37,15 @@ export function drawCoat(e: Mon, sx: number, sy: number, paint: () => void): voi
 const PETALS: readonly (readonly [number, number, number, number, number, number])[] = [[4, 0, 5, 3, 1, 1], [8, 3, 7, 4, 1, 1], [7, 8, 6, 6, 1, 2], [1, 8, 4, 6, 1, 2], [0, 3, 3, 4, 1, 1]];
 /** A round petal at (`x`, `y`), `d` px larger all round. */
 const petal = (c: string, x: number, y: number, d: number): void => { rect(c, x - d, y - d + 1, 3 + 2 * d, 1 + 2 * d); rect(c, x - d + 1, y - d, 1 + 2 * d, 3 + 2 * d); };
+/** Its stalk and two leaves: all there is of it while 余毒 lasts (BACKLOG 308). */
+export function stem(x: number, y: number): void {
+  rect(INK, x + 5, y + 7, 2, 7); rect(DARK, x + 5, y + 8, 1, 6);
+  rect(INK, x + 1, y + 10, 4, 4); rect(INK, x + 6, y + 9, 5, 4); rect(LEAF, x + 2, y + 11, 3, 1); rect(DARK, x + 3, y + 12, 2, 1); rect(LEAF, x + 7, y + 10, 3, 1); rect(DARK, x + 6, y + 11, 3, 1); // its stalk, down to whose it is, a leaf either side: without them it was a few coloured squares (BACKLOG 308)
+}
 /** The flower at (`x`, `y`): a petal for each sort in its own colour, a speck where there is none; with all five it turns, a petal at a time. Its outline goes round the petals that are there: a dark box about all of it was a dark box (BACKLOG 305b). */
 export function flower(on: readonly Sort[], x: number, y: number): void {
   const all = on.length >= SORTS.length, turn = all ? Math.floor(game.atime * 7) % 5 : 0, at = SORTS.map((s, i) => ({ s, p: PETALS[(i + turn) % 5], lit: on.includes(s) }));
-  rect(INK, x + 5, y + 7, 2, 7); rect(DARK, x + 5, y + 8, 1, 6);
-  rect(INK, x + 1, y + 10, 4, 4); rect(INK, x + 6, y + 9, 5, 4); rect(LEAF, x + 2, y + 11, 3, 1); rect(DARK, x + 3, y + 12, 2, 1); rect(LEAF, x + 7, y + 10, 3, 1); rect(DARK, x + 6, y + 11, 3, 1); // its stalk, down to whose it is, a leaf either side: without them it was a few coloured squares (BACKLOG 308)
+  stem(x, y);
   for (const { p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(INK, x + u, y + v, 1); rect(INK, x + a - 1, y + b - 1, w + 2, h + 2); } rect(INK, x + 3, y + 3, 5, 4); /* (nothing dark for what is not there: with one or two of them on it was a lamp post) */
   for (const { s, p: [u, v, a, b, w, h], lit } of at) if (lit) { petal(SORT_COL[s], x + u, y + v, 0); rect(SORT_COL[s], x + u, y + v, 3, 3); rect(SORT_COL[s], x + a, y + b, w, h); } else rect('#5a6488', x + u + 1, y + v + 1, 1, 1);
   rect(all ? '#fff6d8' : on.length ? '#efe3c8' : '#5a6488', x + 4, y + 4, 3, 2);
@@ -50,7 +54,7 @@ export function flower(on: readonly Sort[], x: number, y: number): void {
 const FLOWERS = 5, near = { n: -1, on: new Set<Mon>() };
 export function blooms(e: Mon): boolean {
   const h = W.hero; if (!h || e.kind === 'boss') return true;
-  if (near.n !== frame.n) { near.n = frame.n; const ill = W.ents.filter((m) => !m.dead && m.kind !== 'boss' && sortsOn(m).length); near.on = new Set(ill.length <= FLOWERS ? ill : (snapReach(h).filter((m) => ill.includes(m)).length ? snapReach(h) : ill).filter((m) => m.kind !== 'boss').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)).slice(0, FLOWERS)); }
+  if (near.n !== frame.n) { near.n = frame.n; const ill = W.ents.filter((m) => !m.dead && m.kind !== 'boss' && (sortsOn(m).length || m.taint)); near.on = new Set(ill.length <= FLOWERS ? ill : (snapReach(h, true).some((m) => ill.includes(m)) ? snapReach(h, true) : ill).filter((m) => m.kind !== 'boss').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)).slice(0, FLOWERS)); }
   return near.on.has(e);
 }
 /** That row, 11 px wide, at (`x`, `y`). */

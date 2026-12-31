@@ -77,7 +77,7 @@ const GRAZE = 0.36;
 export function drawBolt(p: BoltProj, cam: number): void {
   const out = Math.max(0, 1 - p.t / 0.09), x = Math.round(p.x - cam + Math.cos(p.dir) * 16 * out), y = Math.round(p.y - p.z + (p.big ? 9 : 5) * out), a = g.globalAlpha, col = p.mark ? MARK_COL[p.mark] : null; boltEcho(p, cam); halfMark(p, x, y); /* BACKLOG 268 */ // off the crystal, which is further out than the shot begins; `col`: 元素师's colour round a heart of star gold (BACKLOG 252)
   p.was.forEach(([wx, wy, wz], i) => { if (p.big && i % 2 === 0) return; const r = p.big ? 7.5 - i * 0.9 : 2.4 - i * 0.35, X = Math.round(wx - cam), Y = Math.round(wy - wz), q = Math.max(1, Math.round(r)); g.globalAlpha = a * (0.8 - i * 0.12); px(X - (q >> 1), Y - (q >> 1), q, q, col ?? (i < 2 ? GOLD : GOLD_DK)); });
-  const z1 = p.was[5], z0 = p.was[4]; if (p.big && z1) for (const k of [2, 4]) { g.globalAlpha = a * (0.32 - k * 0.05); px(Math.round(z1[0] + (z1[0] - z0[0]) * k - cam) - 1, Math.round(z1[1] - z1[2] - (z1[2] - z0[2]) * k) - 1, 3 - k / 2, 3 - k / 2, col ?? GOLD_DK); } // two more links of its tail, farther out than it is remembered (BACKLOG 308)
+  const z1 = p.was[5], z0 = p.was[4]; if (p.big && z1) for (const k of [2, 4]) { g.globalAlpha = a * (0.45 - k * 0.05); px(Math.round(z1[0] + (z1[0] - z0[0]) * k - cam) - 1, Math.round(z1[1] - z1[2] - (z1[2] - z0[2]) * k) - 1, 4 - k / 2, 4 - k / 2, col ?? GOLD); } // two more links of its tail, farther out than it is remembered (BACKLOG 308)
   g.globalAlpha = a;
   if (col && !p.big) { px(x - 3, y - 2, 6, 4, col); px(x - 2, y - 3, 4, 6, col); }
   if (!p.big) { px(x - 2, y - 1, 4, 2, GOLD); px(x - 1, y - 2, 2, 4, GOLD); px(x - 1, y - 1, 2, 2, STAR); return; }

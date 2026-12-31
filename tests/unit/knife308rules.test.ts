@@ -47,12 +47,15 @@ describe('余毒', () => {
   it('the next 引爆 goes by what is truly on them: its own blow, and the rest it settles; shorter than its cooldown', () => {
     const m = foe(60), o = foe(80); five(m); cast('detonate'); until(() => snapped()?.done != null); coat(m, 2, 'atk1'); coat(o, 2, 'atk1'); expect(count(m)).toBe(1); expect(fiveUp(m, 'detonate')).toBeCloseTo(fiveUp(o, 'detonate')); m.coat!.on = o.coat!.on.map((g) => ({ ...g })); expect(restOf(m)).toBeCloseTo(restOf(o)); expect(F.after).toBeLessThan(S.detonate.cd!);
   });
+  it('the status of 淬毒 says how long yet and by how many, of the nearest; no more once as many are on again', () => {
+    const said = (): string => JSON.stringify(statusInfo({ id: 'venom' })), m = foe(60); five(m); expect(said()).not.toContain('余毒还剩'); cast('detonate'); until(() => snapped()?.done != null); expect(said()).toMatch(/余毒还剩 [\d.]+ 秒，照 5 种加伤害。/); expect(said()).not.toContain('都没中毒'); coat(m, 2, 'atk1'); expect(said()).toContain('2 层毒'); expect(said()).toContain('余毒还剩'); five(m); expect(said()).not.toContain('余毒还剩');
+  });
   it('fewer taken off, less goes on; nobody it did not strike has any; in 毒巢 nothing is taken off and nothing left', () => {
     const m = foe(60), o = foe(90); coat(m, 3, 'atk1'); cast('detonate'); until(() => snapped()?.done != null); expect(fiveUp(m, 'atk1')).toBeCloseTo(F.up); expect(fiveDot(m, 'coat')).toBeCloseTo(1 + F.up); expect(o.taint).toBeUndefined(); until(free); m.taint = undefined;
     five(m); cast('nest'); until(free, 5); h().cds.detonate = 0; const at = game.atime; cast('detonate'); until(() => (snapped()?.done ?? -1) > at); expect(m.taint).toBeUndefined();
   });
   it('the words: 引爆 says how long, not in 毒巢; 乱刺 that only its last stab leaves poison', () => {
-    const l = (k: 'detonate' | 'jabs'): string[] => skillInfo(k)!.lines.map((q) => q.text); expect(l('detonate')).toContain(`余毒：引爆以后，五毒加的伤害还留 ${F.after} 秒。`); expect(l('jabs')).toContain('最后一刺叠 4 层毒。'); expect(l('jabs').join()).not.toContain('一下叠');
+    const l = (k: 'detonate' | 'jabs'): string[] => skillInfo(k)!.lines.map((q) => q.text); expect(l('detonate')).toContain(`余毒：引爆后 ${F.after} 秒内，伤害还照刚才那几种异常加。`); expect(l('jabs')).toContain('最后一刺叠 4 层毒。'); expect(l('jabs').join()).not.toContain('一下叠');
     cast('nest'); until(free, 5); expect(l('detonate').join()).not.toContain('余毒');
   });
 });
@@ -75,7 +78,7 @@ describe('影舞者', () => {
   it('影分身, then 影杀 on the spot: whoever stares at it is struck as from behind; a boss, who only glances, is not', () => {
     const l = [-70, -45, 45, 70].map((d) => foe(d, d < 0 ? 1 : -1)), b = foe(110, -1, 'boss', 'hawk'); cast('decoy'); until(free); expect(l.every(lured)).toBe(true); expect(behind(b, h())).toBe(false); for (const m of l) m.hp = 1e7; cast('shadowKill'); until(() => !!killed()); run(0.2); const on = killed()!.on; expect(on.map((q) => q.m).filter((m) => l.includes(m))).toHaveLength(4); expect(on.every((q) => q.back)).toBe(true); expect(on.map((q) => q.m)).not.toContain(b); const [a] = l.map(lost); for (const m of l) expect(lost(m)).toBe(a);
   });
-  it('the words of both', () => { const l = (k: 'linkChain' | 'shadowKill'): string[] => skillInfo(k)!.lines.map((q) => q.text); expect(l('linkChain')).toContain('只拴住一个，它自己多挨 35%。'); expect(l('shadowKill')).toContain('被影分身引开的，也算背对你。'); });
+  it('the words of both', () => { const l = (k: 'linkChain' | 'shadowKill'): string[] => skillInfo(k)!.lines.map((q) => q.text); expect(l('linkChain')).toContain('只拴住一个，它自己多挨 35%。'); expect(l('shadowKill')).toContain('被影分身引开的小怪和精英，也算背对你。'); });
 });
 
 it('猎人: with no arrow in the 猎物, and no trap on the floor for 终猎, how to come by them', () => {
