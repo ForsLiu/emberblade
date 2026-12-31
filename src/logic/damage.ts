@@ -25,6 +25,7 @@ import { possessTaken } from './possess';
 import { moveOf } from './shadowCopy';
 import { tombMult } from './runeSets';
 import { monHit } from './level';
+import { eyedUp } from './eyed';
 import type { Attacker, Mon } from './types';
 
 /** Every term of one direct hit (SPEC M3.5 3.). */
@@ -107,11 +108,11 @@ export const keyDmg = (mult: number, key: string): number => plainDmg(mult * fla
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!moveOf(a as Mon, (a as Mon).mv)?.mag : false);
 
 /**
- * A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level;
+ * A monster hit on the hero: monster attack, main 1, no crit, no "deal more" but 被看准's (BACKLOG 312), the hero's defense against the monster's level;
  * 降灵's 冰 (BACKLOG 91) takes its share off the multiplier.
  */
 export function monTerms(a: Attacker, mult: number, t: { kind?: string; pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
-  return { mult: t?.kind === 'hero' ? mult * (1 - possessTaken()) : mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
+  return { mult: t?.kind === 'hero' ? mult * (1 - possessTaken()) : mult, atk: a.atk ?? 0, main: 1, crit: 1, up: t?.kind === 'hero' ? eyedUp() : 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
 const F = () => W.D.growth.faith;

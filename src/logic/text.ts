@@ -102,6 +102,7 @@ export const TextSchema = z.object({
   }),
   /** 状态的提示 (BACKLOG 236, docs/STORY.md): each status on the HUD, what it is now, how it comes and goes (logic/statusInfo.ts). */
   status: z.object({
+    /** BACKLOG 312 */ eyed: z.object({ name: s, now: s, how: z.array(s).min(1), guard: s }),
     rage: z.object({ name: s, now: s, off: s, tier: s, how: z.array(s).min(1) }),
     circles: z.object({ name: s, now: s, in: s, out: s, how: z.array(s).min(1) }),
     chain: z.object({ name: s, now: s, each: z.array(s).min(1), life: s, gap: s }),

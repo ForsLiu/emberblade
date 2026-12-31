@@ -4,6 +4,7 @@
 // - 普攻, held or pressed: down with the antlers, a 重击, `horn.every` s apart; 后跳: off, early;
 // - the 精灵 are drawn along behind (logic/spirits.ts) and strike nobody of themselves meanwhile; a 石魔像 stays where it is. The lines are lit, and while he goes whoever they touch is swept, × `net` (logic/bond.ts).
 // It never ends 共鸣核心 sooner; that running out does not throw him off. Numbers: data/skills.json `unleash.stag`.
+import { walked } from './eyed';
 import { game, sfx, W } from './state';
 import { ROOM } from './consts';
 import { clamp } from './util';
@@ -53,7 +54,7 @@ export function stagMove(h: Hero, t: number, dt: number): boolean {
   const fresh = !!inp.buf && game.atime - inp.bufT < BUF_T; if (fresh && inp.buf === 'back' && t < K.mount + K.time) return true;
   if (t < K.mount) { h.vx = h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1; return false; }
   const key = h.mkey!, on = t < K.mount + K.time, k = 1 + heroSpeeds(key).ms, s = Math.min(1, K.turn * dt), hold = inp.held.atk;
-  S.vx += ((on ? inp.ax * K.speed * k : 0) - S.vx) * s; S.vy += ((on ? inp.ay * K.depth * k : 0) - S.vy) * s; h.vx = S.vx; h.vy = S.vy; S.ran += Math.hypot(S.vx, S.vy) * dt;
+  S.vx += ((on ? inp.ax * K.speed * k : 0) - S.vx) * s; S.vy += ((on ? inp.ay * K.depth * k : 0) - S.vy) * s; h.vx = S.vx; h.vy = S.vy; if (on) walked(h, inp.ax * S.vx > 0 ? S.vx : 0, inp.ay * S.vy > 0 ? S.vy : 0); S.ran += Math.hypot(S.vx, S.vy) * dt;
   if (!on) return false; if (inp.ax && (!S.horn || S.horn.done)) h.face = inp.ax > 0 ? 1 : -1;
   S.tread -= dt; S.next -= dt;
   if (S.tread <= 1e-9) { S.tread += K.tread.every; const { every: _e, sum, ...L } = K.tread; mergedFrom(key, () => blast(h, L, { big: bigOf(h), src: key, cast: h.cast, own: false, by: (m, hit, x) => m.kind !== 'prop' && hitTarget(h, m, hit, x, key, h.cast) }), { gap: K.tread.every + W.D.view.mergeGap, most: sum }) /* it treads by itself: nothing the player has to choose with a blow of his own (an ending, a 残光, a chest) is chosen by it */; dust(h.x, h.y, 2); sfx('hoof'); const r = L.r * bigOf(h); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * 0.5, vr: (r * 0.5) / 0.2, life: 0.2, max: 0.2, col: '#ffe9b0' }); burst(h.x, h.y, 2, 4, STAR, 80, 0.25, 1); }

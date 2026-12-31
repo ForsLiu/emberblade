@@ -32,7 +32,7 @@ import { drawBuffHud, drawFrenzyHud } from './blood';
 import { frenzyStacks } from '../logic/frenzy';
 import { circles } from '../logic/rune';
 import { possessBuffs } from '../logic/possess';
-import { drawTombHud } from './runeGear';
+import { drawTombHud } from './runeGear'; import { drawEyedHud } from './eyed';
 import { nextSnap } from '../logic/nest'; import { awakeCell, drawAwakeHud } from './awake'; import { cutArrow } from './cutArrow';
 import { heldSlots } from '../logic/pad';
 import { cdText } from '../logic/skillKey';
@@ -141,7 +141,9 @@ export function drawHUD(): void {
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3; mark(id, x0, 29.5, bx - 2 - x0, 9);
   }
   // 剑冢 3 件 (BACKLOG 136, docs/ART.md): a soul flame with its stacks in small ghost-blue "×N" (no seconds: they wait for a sword skill)
-  const tn = drawTombHud(bx, 34); if (tn !== null) { const t = fmt(TXT.hudCount, { count: tn }); T(t, bx + 5, 34.5, 5, '#bcd7ff', 'left', 800); mark('tomb', bx - 4.5, 29.5, 10.5 + cx.measureText(t).width / S, 9); }
+  const tn = drawTombHud(bx, 34); if (tn !== null) { const t = fmt(TXT.hudCount, { count: tn }); T(t, bx + 5, 34.5, 5, '#bcd7ff', 'left', 800); const w = cx.measureText(t).width / S; mark('tomb', bx - 4.5, 29.5, 10.5 + w, 9); bx += 12 + w; }
+  // 被看准 (BACKLOG 312, docs/ART.md): the last of them
+  const ey = drawEyedHud(bx + 1, 34); if (ey !== null) { T(ey, bx + 7, 34.5, 5, '#5fd0e0', 'left', 800); mark('eyed', bx - 4.5, 29, 13.5 + cx.measureText(ey).width / S, 10); }
   const eq = curEquip();
   // 天洞's light coming down on these rows: they step back (BACKLOG 183b); a portrait view has them on the strip over the picture
   const off = game.camX + view.x0, beam = view.top ? null : choiceRects()[0], roomT = roomLine(), named = '+' + weaponLv() + ' ' + eq.name;

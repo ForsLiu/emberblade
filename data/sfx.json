@@ -18,6 +18,10 @@
     "heavy": { "parts": [
       { "noise": [0.22, 1600, 300, 0.506], "filter": "bandpass", "q": 1.2, "at": 0 }
     ] },
+    "eyed": { "gap": 0.2, "parts": [
+      { "noise": [0.025, 2600, 1800, 0.12], "filter": "bandpass", "q": 2, "at": 0 },
+      { "tone": [1180, 900, 0.03, 0.05], "wave": "triangle", "at": 0 }
+    ] },
     "brk": { "parts": [
       { "noise": [0.12, 3600, 900, 0.34], "filter": "bandpass", "q": 1.2, "at": 0 },
       { "tone": [880, 1320, 0.22, 0.2], "wave": "triangle", "at": 0 },
