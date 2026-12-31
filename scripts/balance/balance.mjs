@@ -28,6 +28,9 @@ if (only === 'playthrough' && BRANCH) {
 }
 if (only === 'shadow') for (const b of branches) for (const k of ['usual', 'far', 'near']) todo.push({ name: `${b}-${k}`, env: {} });
 // BACKLOG 309: 刷图 and 捞星, 探底 a branch and an outfit at a time (each cell starts from the same save and its own seeds)
+// BACKLOG 314: 巡井 a branch and a save at a time (the saves: wellRogue.sim.ts), 首领 a boss at a time
+if (only === 'wellRogue') for (const b of mine) for (const s of (env.SNAP_SEEDS || (CLS && CLS !== 'swordsman' ? '1' : '1,2,3,4,5')).split(',')) todo.push({ name: `${b}-${s}`, env: {} });
+if (only === 'bosses' && !env.BOSS) for (const b of Object.keys(JSON.parse(fs.readFileSync('data/bosses.json', 'utf8')))) todo.push({ name: b, env: { BOSS: b } });
 if (only === 'farmFight' || only === 'wellDeep') for (const o of ['full', 'rare']) for (const b of mine /* (the two play every branch, whatever --branch says) */) for (const m of only === 'wellDeep' ? ['dig-', 'abyss-'] : ['']) todo.push({ name: `${m}${o}-${b}`, env: {} });
 // BACKLOG 312: every class that is made (or `--cls`), a branch at a time, and one part for its fights of chapter 1
 if (only === 'rooted') { const made = Object.keys(JSON.parse(fs.readFileSync('data/growth.json', 'utf8')).cls); for (const c of classes) if (made.includes(c.id) && (!CLS || c.id === CLS)) for (const b of [...c.branches, 'early']) todo.push({ name: `${c.id}-${b}`, env: { CLS: c.id } }); }

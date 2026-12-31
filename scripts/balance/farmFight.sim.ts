@@ -27,7 +27,8 @@ import { play, type Row } from './playthrough';
 import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
 import { BRANCHES, CLS } from '../cls';
 
-const TRIPS = Number(process.env.FARM_TRIPS || 20);
+/** The 剑士 60 (BACKLOG 314): 血刃 in 稀有 goes along the line, and the mean of 20 trips swings across it. */
+const TRIPS = Number(process.env.FARM_TRIPS || (CLS === 'swordsman' ? 60 : 20));
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
 const DIFFS: DiffId[] = ['adventure', 'king'];
 /** SPEC M5 验收·平衡: the mean seconds per trip, falls included. */
