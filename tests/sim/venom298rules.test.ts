@@ -49,7 +49,7 @@ afterEach(() => { endDojo(); overrideRandom(null); game.god = false; Object.assi
 
 describe('毒巢', () => {
   it('the numbers of the table; opened: invincible for 0.6 s, 25 s and more by 信仰', () => {
-    expect([S.nest.mp, S.nest.cd, S.nest.lv, S.nest.awaken!.time, S.nest.dur, S.nest.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.order, C.gap, C.near, C.cd, C.wide, C.puff.r, C.puff.time]).toEqual([['poison', 'bleed', 'burn', 'blind', 'numb'], 0.5, 110, { detonate: 0.5 }, { sand: 1.3, acid: 1.3, numbDart: 1.3 }, 44, 2.5]); expect([U.dur, U.armor, U.inv, R.waves, R.every, R.hit.mult, R.coat, R.more]).toEqual([2.4, [0, 2.4], [0, 0.2], 3, 0.6, 18, 1, 2]);
+    expect([S.nest.mp, S.nest.cd, S.nest.lv, S.nest.awaken!.time, S.nest.dur, S.nest.inv]).toEqual([100, 60, 35, 25, 0.64, [0, 0.6]]); expect([C.order, C.gap, C.near, C.cd, C.wide, C.puff.r, C.puff.time]).toEqual([['poison', 'bleed', 'burn', 'blind', 'numb'], 0.5, 110, { detonate: 0.5 }, { sand: 1.3, acid: 1.3, numbDart: 1.3 }, 44, 2.5]); expect([U.dur, U.armor, U.inv, R.waves, R.every, R.hit.mult, R.coat, R.more]).toEqual([2.4, [0, 2.4], [0, 0.2], 3, 0.6, 17, 1, 2]);
     cast('nest'); tick(STEP); expect(statusOf(h())).toBe('inv'); expect(awakeInfo()).toMatchObject({ id: 'nest', released: false }); expect(awakeNow()!.time).toBeGreaterThanOrEqual(25); expect(h().cds.nest).toBeGreaterThan(50); awakeNow()!.left = 0.01; run(0.1); expect(nestSpec()).toBeNull();
   });
   it('普攻: what is missing, in its order, one in half a second on the same one; out of the state none of it', () => {

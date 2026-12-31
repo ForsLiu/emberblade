@@ -10,7 +10,10 @@ import { directDmg, heroTerms } from '../../src/logic/damage';
 import { fixSave } from '../../src/logic/gear';
 import { overrideRandom } from '../../src/logic/rng';
 import { pullOut, stickIn, stuckIn } from '../../src/logic/knives';
-import { coatPer, coatTicks, layersOn } from '../../src/logic/venom';
+import { afflict } from '../../src/logic/afflict';
+import { inp, press, type Action } from '../../src/logic/input';
+import { nestSpec } from '../../src/logic/nest';
+import { coat, coatPer, coatTicks, layersOn, SORTS } from '../../src/logic/venom';
 import { runStats } from '../../src/logic/stats';
 import { setBranch } from '../../src/logic/branch';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -30,7 +33,7 @@ const twist = (m: Mon): void => { hitTarget(h(), m, { mult: 0.01, pull: true, st
 const blow = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult, 'pull'), crit: 1 });
 const drawn = (): number => runStats().moves.pull?.dmg ?? 0;
 beforeEach(() => { hall(); overrideRandom(() => 0.999); });
-afterEach(() => { endDojo(); overrideRandom(null); game.freeSkills = false; game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
+afterEach(() => { endDojo(); overrideRandom(null); game.freeSkills = false; inp.buf = null; game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 describe('拔刀 as a 毒牙', () => {
   it('six drawn out: each its own blow at `pull.mult`, and a layer each that ticks on for as long as any', () => {
@@ -44,6 +47,10 @@ describe('拔刀 as a 毒牙', () => {
   it('only whom they stuck in, once; whoever falls of it gets none', () => {
     const a = foe(30), b = foe(34); stickIn(a, 3); hitTarget(h(), b, { mult: 0.01, pull: true, stop: 0 }, h().x, 'atk3', h().cast); twist(a); expect([layersOn(a), layersOn(b)]).toEqual([3, 0]); twist(a); expect(layersOn(a)).toBe(3);
     const c = foe(38); stickIn(c, 4); c.hp = 2; hitTarget(h(), c, { mult: 0.0001, pull: true, stop: 0 }, h().x, 'atk3', h().cast); c.hp = 1; pullOut(h()); expect(c.dead).toBe(true); expect(layersOn(c)).toBe(0);
+  });
+  it('in 毒巢 no more than that either, and whoever stands by gets none of it', () => {
+    if (!save.bar.includes('nest')) save.bar[0] = 'nest'; h().cds.nest = 0; h().mp = h().maxMp; press('nest' as Action); for (let i = 0; i < 180 && !nestSpec(); i++) tick(STEP); expect(nestSpec()).not.toBeNull(); run(1);
+    const m = foe(30), by = foe(60); coat(m, 1, 'atk1'); for (const s of SORTS) if (s !== 'poison') afflict(m, s, 'fang', 60); stickIn(m, 6); const was = layersOn(m); twist(m); expect(layersOn(m) - was).toBe(6); expect(layersOn(by)).toBe(0);
   });
   it('left in, they seep as ever: no blow, a layer each every `seep` s', () => { const m = foe(200); stickIn(m, 2); run(C.coat.seep + 0.05); expect(layersOn(m)).toBe(2); expect(stuckIn(m)).toBe(2); expect(drawn()).toBe(0); });
   it('the words: 乱刺 of a 毒牙 says both, the others\' the one; 淬毒\'s first and third line', () => {

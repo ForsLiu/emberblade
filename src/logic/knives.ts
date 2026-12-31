@@ -30,7 +30,7 @@ import type { GameData, KnifeSpec, MeleeHit, MoveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { Hero, KnifeProj, Mon } from './types';
 
-const STAR = '#fff6d8', GOLD = '#ffd36b', IRON = '#b9c0cc';
+const STAR = '#fff6d8', GOLD = '#ffd36b', IRON = '#b9c0cc', VENOM = '#b6e04a';
 /** The number the 飞刀 of one pull make together (logic/numMerge.ts), and their row in the counts. */
 export const PULL = 'pull';
 /** … and what is driven in (扎深, BACKLOG 289). */
@@ -130,6 +130,7 @@ export function pullOut(e: Hero): void {
     mergedFrom(PULL, () => { for (let i = 0; i < k && !m.dead; i++) hitTarget(e, m, { mult: (C ?? A.pull).mult, light: true, still: true, stop: 0, fromBack: back, ...(shot[i] ? { arrow: true as const } : {}) }, e.x, PULL, e.cast); });
     if (C) coat(m, k * C.coat, COAT); // (whoever fell of it: none)
     for (let i = 0; i < k; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: m.z + m.h * (0.3 + 0.5 * (i % 4) / 4), vx: -e.face * rnd(160, 300), vz: rnd(60, 200), life: 0.22, max: 0.22, size: 2, col: i % 2 ? STAR : IRON, g: 300 });
+    if (C) for (let i = 0, q = Math.min(k * 2, 16); i < q; i++) { const u = q > 1 ? (i / (q - 1)) * 2 - 1 : 0; W.parts.push({ t: 'spark', x: m.x + u * m.w * 0.3, y: m.y, z: m.z + m.h * 0.6, vx: u * 110, vz: 230 - 70 * Math.abs(u) + (i % 3) * 25, life: 0.55, max: 0.55, size: 3 + (i % 2), col: VENOM, g: 620 }); } // (the poison wells up out of them, BACKLOG 313)
   }
   if (n) { branchTally.pulled += n; S.ring = { left: Math.min(n, RINGS), n: 0, t: RING }; shake(2); }
 }
