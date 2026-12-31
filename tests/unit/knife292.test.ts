@@ -116,6 +116,13 @@ describe('the eight 通用 残光', () => {
     steps(1.8, () => { if (h().mkey === 'dash') { if (!mults.has(h().cast)) { mults.set(h().cast, h().move!.hits![0].mult!); faces.push(h().face); } if (h().mt > 0.26 && boonMv.chain < 2) { inp.pad = { x: -1, y: 0, run: false }; press('atk'); } } }); inp.pad = null;
     const d = DEFAULT_DATA.moves.assassin.dash.hits![0].mult!, k = (DEFAULT_DATA.well.boons.dashChain as unknown as { byCls: Record<string, { mult: number }> }).byCls.assassin.mult; /* (its own since BACKLOG 303) */ expect([...mults.values()].map((v) => Math.round(v * 100) / 100)).toEqual([d, d * k, d * k].map((v) => Math.round(v * 100) / 100)); expect(faces).toEqual([1, -1, -1]);
   });
+  it('连冲 (BACKLOG 309): each dash more leaves a 毒牙\'s layers, the first one and another branch\'s none', () => {
+    const play = (b: BranchId): number[] => {
+      fresh(null, 'assassin', b); boons.dojo = ['dashChain']; const m = mon(70), got: number[] = []; let cast = -1; h().state = 'run'; inp.pad = { x: 1, y: 0, run: true }; steps(0.1); press('atk');
+      steps(1.8, () => { m.x = h().x + 20 * h().face; if (h().mkey !== 'dash') return; if (h().cast !== cast) { cast = h().cast; got.push(0); m.coat = undefined; } got[got.length - 1] = Math.max(got[got.length - 1], layersOn(m)); if (h().mt > 0.26 && boonMv.chain < 2) press('atk'); }); inp.pad = null; return got;
+    };
+    expect(play('venom')).toEqual([0, 3, 3]); expect(boonLines('dashChain').join()).toContain('多冲的每段叠 3 层毒'); expect(STORY).toContain(TXT.well.boonFxByCls.venom.dashChain.join(' / ')); expect(play('raven')).toEqual([0, 0, 0]); expect(boonLines('dashChain').join()).not.toContain('毒');
+  });
   it('all eight go off and hurt on a 刺客\'s own actions; not taken, none does', () => {
     const DO: Record<string, () => void> = {
       starTail: () => { mon(10); press('back'); steps(1); }, chaseLight: () => { const pin = hold(mon(30)); inp.held.atk = true; steps(1.2, pin); inp.held.atk = false; steps(0.4); },

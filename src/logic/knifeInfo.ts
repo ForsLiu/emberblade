@@ -5,7 +5,7 @@ import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { takesPassives } from './branch';
 import { coatPer, coatTicks, SORTS } from './venom';
-import { nestCoat, nestSpec, nextSnap } from './nest';
+import { nestSpec, nextSnap } from './nest';
 import { knows } from './absorb';
 import { plantOf, rollsOf } from './knifeSets';
 import { skillBonus } from './sets';
@@ -47,7 +47,7 @@ const venomOf = (k: string, b: BranchId | null) => (b && takesPassives(k, b) ? W
 const sorts = (): number => 1 + ['sand', 'acid', 'numbDart', 'rend'].filter((k) => W.D.skills[k] && knows(k as SkillKey)).length;
 /** 蛇吻's layers, the fog, 引爆. */
 function venomLines(s: MoveSpec, k: string, b: BranchId | null): string[] {
-  const T = TXT.tip, C = venomOf(k, b), coat = Math.max(0, s.rend?.coat ?? 0, ...(s.hits ?? []).map((h) => (h.coat ?? 0) * nestCoat(k))), P = s.snap;
+  const T = TXT.tip, C = venomOf(k, b), coat = Math.max(0, s.rend?.coat ?? 0, ...(s.hits ?? []).map((h) => (h.coat ?? 0))), P = s.snap;
   return [...(C && coat > 1 ? [fill(s.multi && s.hits ? T.lastCoat : T.fangCoat, { 层数: coat })] : []), ...(C && coat ? [fill(T.dot, { 名称: T.parts.coat, 数字: num(coatPer(C, null)), 次数: coatTicks(C) })] : []), ...(C && s.smoke ? [T.smokeFog] : []),
     ...(P ? [fill(T.snapRest, { 百分比: num(settleMore(P.more) * 100) }), T.snapKinds, ...(C ? [fill(T.snapFive, { 倍数: num(C.five.full) })] : []), fill(T.snapHeavy, { 个数: P.heavyAt }), nestSpec() ? T.nestKeeps : T.snapUsed, ...(C?.five.after && !nestSpec() ? [fill(T.snapTaint, { 秒: num(C.five.after) })] : []), ...(nextSnap() ? [fill(TXT.status.awake.tide, { 倍数: num(nextSnap()!) })] : []), ...(sorts() < SORTS.length ? [fill(T.snapFew, { 个数: sorts() })] : [])] : [])];
 }

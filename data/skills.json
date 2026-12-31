@@ -711,7 +711,7 @@
   "acid": {
     "name": "酸液瓶", "abbr": "酸液", "desc": "扔一只瓶子，碎成一滩酸水。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.44, "cancel": 0.3,
-    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 0.6, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
+    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 0.5, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
     "bot": {"from": 24, "to": 230, "line": 40}
   },
   "numbDart": {
@@ -730,9 +730,9 @@
     "name": "毒巢", "desc": "药瓶一起碎了，绿雾绕着你爬。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "nest": {
-      "order": ["poison", "bleed", "burn", "blind", "numb"], "gap": 0.5, "not": ["detonate"], "near": 110, "yScale": 0.5, "fly": 0.36, "cd": {"detonate": 0.5}, "coat": {"fang": 2}, "wide": {"sand": 1.3, "acid": 1.3, "numbDart": 1.3}, "puff": {"r": 44, "yScale": 0.35, "top": 40, "time": 2.5}}},
+      "order": ["poison", "bleed", "burn", "blind", "numb"], "gap": 0.5, "not": ["detonate"], "near": 110, "yScale": 0.5, "fly": 0.36, "cd": {"detonate": 0.5}, "wide": {"sand": 1.3, "acid": 1.3, "numbDart": 1.3}, "puff": {"r": 44, "yScale": 0.35, "top": 40, "time": 2.5}}},
     "unleash": {"name": "瘟疫之潮", "abbr": "瘟疫", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "tide": {
-      "t": 0.4, "every": 0.6, "waves": 3, "cross": 0.4, "fall": 0.25, "edge": 40, "stop": 0.08, "coat": 1, "more": 2, "hit": {"mult": 12, "knock": 20, "stun": 0.4, "flash": 0.04}}},
+      "t": 0.4, "every": 0.6, "waves": 3, "cross": 0.4, "fall": 0.25, "edge": 40, "stop": 0.08, "coat": 1, "more": 2, "hit": {"mult": 18, "knock": 20, "stun": 0.4, "flash": 0.04}}},
     "bot": {"near": 200, "crowd": 3, "wait": 1, "left": 5}
   },
   "brand": {
@@ -783,7 +783,7 @@
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "hunt": {"fly": 0.25, "gap": 0.4, "keep": 0.9, "arrows": 3, "apart": 40, "cd": {"beartrap": 0.4, "blastTrap": 0.4}, "roll": 1}},
     "unleash": {"name": "终猎", "abbr": "终猎", "dur": 2.2, "cancel": 1.9, "armor": [0, 2.2], "inv": [0, 0.2], "last": {
-      "t": 1.2, "per": 0.35, "pin": 1.6, "stop": 0.12, "run": 800, "hit": {"mult": 20, "knock": 120, "stun": 0.6, "flash": 0.08}}},
+      "t": 1.2, "per": 0.18, "pin": 1.2, "stop": 0.12, "run": 800, "hit": {"mult": 22, "knock": 120, "stun": 0.6, "flash": 0.08}}},
     "bot": {"near": 220, "crowd": 2, "traps": 4, "left": 5}
   }
 }

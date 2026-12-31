@@ -103,7 +103,7 @@ export function afterMove(h: Hero): SetMove | null {
   const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
   const gun = h.move?.fan ? { gun: true as const } : {}; // 快枪's last shot (BACKLOG 211): a blow of the gun
   const last = (h.move as KnifeMove | null)?.round ? skillSpec(k!)?.hits?.at(-1) : undefined, own = last ? { pull: last.pull, coat: last.coat, stop: last.stop, shake: last.shake } : {}; // 乱刺's own last stab, which it stands for: it draws the 飞刀 out (BACKLOG 291)
-  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, ...own, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' }, ...(h.move?.fan || last ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
+  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, ...own, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun, ...(f.stop ? { stop: f.stop } : {}), ...(f.shake ? { shake: f.shake } : {}) }], setFx: { kind: 'finish' }, ...(h.move?.fan || last ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
 }
 
 /** Enemies a set move can strike or pull: living, fighting, not invincible (props are struck by the ring as by a slam). */

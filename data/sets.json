@@ -12,7 +12,7 @@
                                              "dur": 0.3, "armor": [0, 0.3], "inv": null, "box": [-40, 44, 20, 0, 48], "mult": 2.7, "knock": 140, "stun": 0.5 } } },
     "byCls": { "gunner": {"skill": "fanfire", "bonus": {"2": {"cd": 0.8}, "3": {"range": 1.4}, "5": {"walk": 1, "finish": {"pull": {"range": 90, "depth": 40, "to": 30, "time": 0.15, "elite": 0.5, "boss": 0}, "dur": 0.3, "armor": [0, 0.3], "inv": null, "box": [-40, 44, 20, 0, 48], "mult": 2.7, "knock": 140, "stun": 0.5}}}},
                "mage": {"skill": "ray", "bonus": {"2": {"cd": 0.8}, "3": {"range": 1.3}, "5": {"sweep": {"time": 1.2, "every": 0.04, "hits": 4, "r": 200, "yScale": 0.35, "mult": 1.15, "stop": 0, "first": 0.025, "bot": {"within": 0.8}}, "finish": {"pull": {"range": 90, "depth": 40, "to": 30, "time": 0.15, "elite": 0.5, "boss": 0}, "dur": 0.3, "armor": [0, 0.3], "inv": null, "box": [-40, 44, 20, 0, 48], "mult": 2.4, "knock": 140, "stun": 0.5}}}},
-               "assassin": {"skill": "jabs", "bonus": {"2": {"cd": 0.8}, "3": {"reach": 1.35}, "5": {"round": {"off": 18, "yScale": 0.35, "see": 6, "after": 0.02}, "finish": {"pull": {"range": 90, "depth": 40, "to": 30, "time": 0.15, "elite": 0.5, "boss": 0}, "dur": 0.3, "armor": [0, 0.3], "inv": null, "box": [-40, 44, 20, 0, 48], "mult": 2, "knock": 140, "stun": 0.5}}}} } },
+               "assassin": {"skill": "jabs", "bonus": {"2": {"cd": 0.8}, "3": {"reach": 1.35}, "5": {"round": {"off": 18, "yScale": 0.35, "see": 6, "after": 0.02}, "finish": {"pull": {"range": 90, "depth": 40, "to": 30, "time": 0.15, "elite": 0.5, "boss": 0}, "dur": 0.3, "armor": [0, 0.3], "inv": null, "box": [-40, 44, 20, 0, 48], "mult": 5, "knock": 140, "stun": 0.5, "stop": 0.12, "shake": 6}}}} } },
   "brass":       { "name": "黄铜", "kind": "armor", "lv": 20, "skill": "arc", "mark": "#c9a24a",
     "bonus": { "2": { "cd": 0.8 }, "3": { "range": 1.5, "depth": 1.3 },
                "5": { "fan": { "n": 3, "drift": 0.3, "mult": 0.8, "burst": { "r": 40, "top": 40, "mult": 1.6, "knock": 100, "stun": 0.4 } } } },
@@ -68,12 +68,12 @@
   "brokenChain": { "name": "断链", "kind": "acc", "lv": 40, "branch": "raven", "skill": "linkChain", "mark": "#b0679f",
     "bonus": { "2": { "pass": 0.5 }, "3": { "marks": 2 } } },
   "snakeDoctor": { "name": "蛇医", "kind": "armor", "lv": 40, "branch": "venom", "skill": "smoke", "mark": "#b6e04a",
-    "bonus": { "2": { "cd": 0.75 }, "3": { "layer": 3.5 }, "5": { "bog": { "r": 80, "yScale": 0.35, "top": 60, "time": 8, "every": 1, "coat": 1, "bot": { "near": 60, "left": 1 },
-      "hit": { "mult": 2.4, "knock": 30, "stun": 0.4, "stop": 0.05 } } } } },
+    "bonus": { "2": { "cd": 0.75 }, "3": { "blast": 1.35 }, "5": { "bog": { "r": 95, "yScale": 0.35, "top": 60, "time": 8, "every": 1, "coat": 1, "bot": { "near": 60, "left": 1 },
+      "hit": { "mult": 3.6, "knock": 30, "stun": 0.4, "stop": 0.05 } } } } },
   "fiveFlavors": { "name": "五味", "kind": "acc", "lv": 40, "branch": "venom", "skill": "detonate", "mark": "#b6e04a",
-    "bonus": { "2": { "settle": 1.25 }, "3": { "relapse": { "coat": 5, "gap": 5 } } } },
+    "bonus": { "2": { "settle": 1.25 }, "3": { "relapse": { "coat": 3, "gap": 5 } } } },
   "greyWoods": { "name": "灰林猎人", "kind": "armor", "lv": 40, "branch": "hunter", "skill": "beartrap", "mark": "#86a35c",
-    "bonus": { "2": { "cd": 0.75 }, "3": { "prey": 2.5 }, "5": { "small": { "set": 0.2, "time": 4, "reach": 12, "hold": 0.4, "hit": { "mult": 0.6, "knock": 0, "stun": 0.2, "stop": 0, "flash": 0.04 } } } } },
+    "bonus": { "2": { "cd": 0.75 }, "3": { "prey": 3.2 }, "5": { "small": { "set": 0.2, "time": 4, "reach": 22, "hold": 0.4, "hit": { "mult": 0.7, "knock": 0, "stun": 0.2, "stop": 0, "flash": 0.04 } } } } },
   "bait": { "name": "诱饵", "kind": "acc", "lv": 40, "branch": "hunter", "skill": "brand", "mark": "#86a35c",
-    "bonus": { "2": { "arrow": 0.45 }, "3": { "kick": { "near": 18, "dist": 130, "fly": 0.34, "bot": { "at": 50, "from": 30 } } } } }
+    "bonus": { "2": { "arrow": 1 }, "3": { "kick": { "near": 18, "dist": 130, "fly": 0.34, "bot": { "at": 50, "from": 30 } } } } }
 }

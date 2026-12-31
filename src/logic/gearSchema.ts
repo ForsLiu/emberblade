@@ -42,7 +42,7 @@ export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur
   .refine((s) => s.rings.length >= s.times, { message: '每一下要有一圈（rings 至少 times 个）' }).refine((s) => s.at + s.grow <= s.dur + 1e-9 && s.cancel <= s.dur, { message: 'at + grow、cancel 不超过 dur' });
 /** 灰烬 5 件 (BACKLOG 131): when 旋刃 ends, a pull (`pull.time` s) and then one cut (`box`, at `pull.time`). */
 export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
-  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
+  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0), /** how long it holds the game, how hard it shakes it, instead of the last blow's (BACKLOG 309) */ stop: pos.optional(), shake: pos.optional() }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
 /** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
 export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
 export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst, /** px/s of the balls 散弹 sends (BACKLOG 211) and how far off its row each strikes; a wave has its own */ speed: pos.optional(), depth: pos.optional() });
@@ -145,13 +145,13 @@ export const Rolls = z.object({ n: z.number().int().min(2), step: pos, every: po
 export const HookRow = z.object({ stare: pos, gap: num.min(0), most: z.number().int().min(1) }).strict();
 const RavenBonus = { stab: pos.optional(), row: HookRow.optional(), pass: pos.max(1).optional(), marks: z.number().int().min(1).optional() };
 /**
- * 毒牙's (BACKLOG 301, logic/venomGear.ts): `layer` (蛇医 3 件: how long a layer of poison stays, s, instead of the branch's own `coat.time`), `bog` (5 件: where a 烟雾弹 goes off a bog of `r` px lies `time` s,
+ * 毒牙's (BACKLOG 301, logic/venomGear.ts): `bog` (5 件: where a 烟雾弹 goes off a bog of `r` px lies `time` s,
  * `coat` layers each `every` s on whoever stands in it; a 引爆 blows it up, `hit` once however many of them one stands in; a bot lays one with somebody within `bot.near` px of him and none there for `bot.left` s more);
  * `settle` (五味 2 件: 引爆's own `more` instead), `relapse` (3 件: all five anew on whoever had them all, `coat` layers, the same one every `gap` s at most).
  */
 export const Bog = z.object({ r: pos, yScale: pos.max(1), top: pos, time: pos, every: pos, coat: z.number().int().min(1), bot: z.object({ near: pos, left: num.min(0) }).strict(), hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
 export const Relapse = z.object({ coat: z.number().int().min(1), gap: num.min(0) }).strict();
-const VenomBonus = { layer: pos.optional(), bog: Bog.optional(), settle: pos.optional(), relapse: Relapse.optional() };
+const VenomBonus = { bog: Bog.optional(), settle: pos.optional(), relapse: Relapse.optional() };
 /**
  * 猎人's (BACKLOG 302, logic/hunterGear.ts): `prey` (灰林猎人 3 件: how many times as hard a trap bites the 猎物 instead of the branch's `trap`), `small` (5 件: where each arrow of a 箭雨 comes down a small trap, open `set` s later,
  * there `time` s in all; whoever comes within `reach` px: `hit`, held `hold` s); `arrow` (诱饵 2 件: the branch's own `arrow` instead), `kick` (3 件: a 前滚翻 within `near` px of a trap sends it `dist` px on in `fly` s; a bot does so with

@@ -49,7 +49,6 @@ export function takeSnap(): number { const k = S.more ?? 1; S.more = null; retur
 /** Skill `k`'s cooldown (sets.ts skillCd), its reach (pace.ts rangeK), the layers it leaves are multiplied by this now. */
 export const nestCd = (k: string): number => nestSpec()?.cd[k] ?? 1;
 export const nestWide = (k: string): number => nestSpec()?.wide[k] ?? 1;
-export const nestCoat = (k: string): number => nestSpec()?.coat[k] ?? 1;
 
 const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind);
 const lacks = (m: Mon): Sort[] => { const l = sortsOn(m); return nestSpec()!.order.filter((s) => !l.includes(s)); };

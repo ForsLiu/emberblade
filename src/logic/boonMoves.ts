@@ -35,7 +35,7 @@ export function boonBreak(): void { if (boonOn('shatter')) { boonMv.shatter = B(
 /** How fast the skill cooldowns run now (logic/hero.ts): `rate` in 碎星's seconds, else 1. */
 export const cdRate = (): number => (boonMv.shatter > 0 && boonOn('shatter') ? B('shatter').rate : 1);
 
-interface DashChain { within: number; times: number; mult: number; turn: boolean; back: number; armor: [number, number] | null; inv: [number, number] | null }
+interface DashChain { within: number; times: number; mult: number; turn: boolean; back: number; armor: [number, number] | null; inv: [number, number] | null; /** layers a 毒牙's leaves (BACKLOG 309): two more dashes were two stabs of his own, and theirs, the less */ coat?: number }
 const chainData = (): DashChain => boonNums('dashChain') as unknown as DashChain;
 
 /** A 冲刺斩 of the hero's own began (logic/hero.ts startAtk): 连冲 counts again. */
@@ -50,7 +50,7 @@ export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
   if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9) return null;
   const d = heroMoves().dash;
   boonMv.chain++; boonTally('dashChain');
-  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), ...(d.shots ? { shots: d.shots.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })) } : {}), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
+  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult, ...(b.coat ? { coat: b.coat } : {}) })), ...(d.shots ? { shots: d.shots.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })) } : {}), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
 }
 /**
  * The bots' 连冲 (BACKLOG 161b): the way (1 / -1) to press attack again now, 0 for none — in a 冲刺斩 whose window opens

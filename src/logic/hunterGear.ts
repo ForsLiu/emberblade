@@ -3,7 +3,7 @@
 //   his 陷阱, so nothing calls it, lights it, lays it again or counts it, the 猎物 takes no more by it.
 // - 诱饵: 2 件 arrows hurt the 猎物 more (logic/hunt.ts arrowUp); 3 件 a 前滚翻 over a trap of his sends it sliding ahead (logic/traps.ts slides): it goes off on the first it meets, else lies open where it stops.
 // - 追星: a 蓄力射击 let go is `n` arrows, each a share as hard, that bend after the 猎物 so many degrees a second; one that cannot turn in time goes by. Each goes through everybody, whom it strikes once. No 猎物: straight on, spread a little.
-// - 罗网: a 捕兽夹 shut on somebody throws a net over the small ones (and, half as long, the elites) round it. A net is no bite: it throws no other.
+// - 罗网: a 捕兽夹 shut on somebody throws a net over the small ones (and, half as long, the elites) round it; an elite or a boss it has shut on takes the net's blow too, no more (BACKLOG 309). A net is no bite: it throws no other.
 // Numbers: data/sets.json, data/epics.json.
 import { game, sfx, W } from './state';
 import { inert, ROOM } from './consts';
@@ -45,7 +45,7 @@ export const starsOf = (k: string): StarChaser | null => { const E = epicName('s
 export const netOf = (): CastNet | null => (epicName('castNet') ? (W.D.epics.castNet as CastNet) : null);
 
 /** A small trap on the floor, `t` s old; `bit`: on whom it has shut, and when (of `t`). */
-export interface Small { K: SmallTrap; x: number; y: number; t: number; cast: number; bit: { m: Mon; at: number } | null }
+export interface Small { K: SmallTrap; x: number; y: number; t: number; cast: number; bit: { m: Mon; at: number; /** it held it: it goes with its foot, and is gone when that is free (BACKLOG 309) */ held?: boolean } | null }
 /** One of 追星's arrows: where, which way it goes (radians on the floor), px left; `was`: where it has been, the last first (its tail). */
 export interface ChaseStar { E: StarChaser; H: MeleeHit; x: number; y: number; z: number; dir: number; left: number; t: number; x0: number; src: string; cast: number; hit: Set<Mon>; was: { x: number; y: number }[] }
 /** A net thrown: over what, whom it has caught, when (game time). */
@@ -75,9 +75,9 @@ function smallTick(dt: number): void {
   for (const q of S.small) {
     q.t += dt; if (!smallArmed(q)) continue; let on: Mon | null = null, d0 = Infinity;
     for (const m of W.ents) if (there(m) && m.z <= 0 && !HELD_NOT.includes(m.state)) { const d = Math.hypot(m.x - q.x, m.y - q.y), r = q.K.reach * big + (tierOf(m) === 'mob' ? 0 : Math.max(0, m.w / 2 - q.K.reach)); if (d <= r && d < d0) { d0 = d; on = m; } }
-    if (!on || !extraHit(on, { ...q.K.hit, quick: true, trails: true }, q.x, name, q.cast)) continue; q.bit = { m: on, at: q.t }; if (!on.dead) hold(on, q.K.hold, name); sfx('trapSnap');
+    if (!on || !extraHit(on, { ...q.K.hit, quick: true, trails: true }, q.x, name, q.cast)) continue; q.bit = { m: on, at: q.t }; if (!on.dead) hold(on, q.K.hold, name); q.bit.held = has(on, 'bind'); sfx('trapSnap');
   }
-  S.small = S.small.filter((q) => (q.bit ? q.t - q.bit.at < SMALL_SHUT || (!q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind') && q.t - q.bit.at < q.K.hold) : q.t < q.K.time));
+  S.small = S.small.filter((q) => (q.bit ? (q.bit.held ? !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind') : q.t - q.bit.at < SMALL_SHUT) : q.t < q.K.time));
 }
 
 // ---- 追星
@@ -110,6 +110,7 @@ function fly(p: ChaseStar, h: Hero, dt: number): void {
 export function castNet(m: Mon, big: number, src: string, cast: number): void {
   const N = netOf(), h = W.hero; if (!N || !h) return; const { x, y } = m, r = N.r * big, z = { x, y, rx: r, ry: r * N.yScale }, on = W.ents.filter((o) => o !== m && there(o) && tierOf(o) !== 'boss' && o.z <= 0 && inEllipse(z, o.x, o.y));
   S.nets.push({ x, y, r, ry: z.ry, at: game.atime, on }); recordEpicFx(epicName('castNet')!); dbgPush(x - r, x + r, y, z.ry, 0, 30, 0, 0.25); sfx('netPull'); dust(x + rnd(-8, 8), y, 3);
+  if (tierOf(m) !== 'mob' && there(m)) hitTarget(h, m, { ...N.hit, trap: true }, x, src, cast); // too big for it: the net comes down on it alone, a blow and no more (BACKLOG 309)
   for (const o of on) if (hitTarget(h, o, { ...N.hit, trap: true }, x, src, cast) && !o.dead) hold(o, N.hold, src);
 }
 

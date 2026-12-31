@@ -1,5 +1,5 @@
 // 毒牙's own gear (BACKLOG 301, SPEC M10 刺客的套装和史诗, docs/CLASS.md 毒牙 专属装备):
-// - 蛇医 (烟雾弹): 2 件 its cooldown (logic/sets.ts skillCd); 3 件 every layer of poison stays longer (logic/venom.ts coatTicks); 5 件 where it goes off a bog lies: layer after layer on whoever stands in it, and a
+// - 蛇医 (烟雾弹): 2 件 its cooldown (logic/sets.ts skillCd); 3 件 how wide its fog (logic/knifeSets.ts knifeForm, as 黄铜's; BACKLOG 309); 5 件 where it goes off a bog lies: layer after layer on whoever stands in it, and a
 //   引爆 blows up every one there is, once for each enemy however many of them it stands in.
 // - 五味 (引爆): 2 件 more of what was still to come is dealt; 3 件 whoever had all five gets all five anew, the same one every `gap` s at most.
 // - 蝎尾: every `every`th blow of the 普攻 that lands, whoever it lands on, puts on one of the five that one has not got, in 毒巢's order.
@@ -20,11 +20,7 @@ import { inEllipse } from './zones';
 import type { Bog, MedicineJar, Relapse, Scorpion } from './data';
 import type { Hero, Mon } from './types';
 
-const doctor = (): { layer?: number; bog?: Bog } => setBonus('snakeDoctor'), flavors = (): { settle?: number; relapse?: Relapse } => setBonus('fiveFlavors');
-/** How long a layer of poison stays, `time` s without the set. */
-export const layerTime = (time: number): number => doctor().layer ?? time;
-/** 蛇医 3 件 (the drawing). */
-export const lingers = (): boolean => doctor().layer !== undefined;
+const doctor = (): { bog?: Bog } => setBonus('snakeDoctor'), flavors = (): { settle?: number; relapse?: Relapse } => setBonus('fiveFlavors');
 /** How much of what was still to come a 引爆 deals, `more` without the set. */
 export const settleMore = (more: number): number => flavors().settle ?? more;
 /** 五味 2 件 (the drawing). */

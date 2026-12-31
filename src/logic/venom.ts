@@ -16,7 +16,7 @@ import { fixedHit } from './ways';
 import { boonSip, boonSorts } from './boonKnife';
 import { resetVenomArts } from './venomArts';
 import { handOn, nestSpec, resetNest, takeSnap } from './nest';
-import { bogsOff, bogsStrike, layerTime, relapses, resetVenomGear, settleMore, spills } from './venomGear';
+import { bogsOff, bogsStrike, relapses, resetVenomGear, settleMore, spills } from './venomGear';
 import { inEllipse } from './zones';
 import type { BranchData, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -34,7 +34,7 @@ const core = (): Core | null => branchData()?.core?.venom ?? null;
 const EPS = 1e-6;
 
 /** So many ticks one layer put on now gets. */
-export const coatTicks = (C: Core): number => Math.max(1, Math.floor((faithTime(layerTime(C.coat.time), heroStats().fai) + EPS) / C.coat.tick));
+export const coatTicks = (C: Core): number => Math.max(1, Math.floor((faithTime(C.coat.time, heroStats().fai) + EPS) / C.coat.tick));
 /** What one layer put on `e` now deals each tick, before 五毒 (null: nobody, the skill info). */
 export const coatPer = (C: Core, e: Mon | null): number => heroDotRaw(e, C.coat.mult, COAT);
 /** `n` more layers on `e`, from move `key`: false for whoever is no 毒牙, or another branch's move. */
