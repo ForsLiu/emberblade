@@ -1,6 +1,6 @@
 // 缚链, 影分身 and 影杀 (BACKLOG 294, docs/ART.md 主角的影子, 刺客的技能特效): the iron chain slung from one to the next, a blow running along it link by link; the hero's shadow got up off the floor, thin as
 // paper, a line of dimmed gold just inside its edge, the scarf its one colour, a shoulder torn out; the feet lit of whoever 影杀 is for, a shadow up behind each. The rules: logic/chain.ts, logic/decoy.ts.
-import { game, W } from '../logic/state';
+import { game, save, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { chainGone, chainNow } from '../logic/chain';
 import { decoyGone, decoyHud, decoyNow, killed, killMarks, type Decoy, type Stab } from '../logic/decoy';
@@ -26,7 +26,7 @@ const { w: FW, h: FH, ox: OX, oy: OY } = HERO_FRAME;
 interface Sheet { x: CanvasRenderingContext2D; img: ImageData; key: string; of: object }
 const page = (): Sheet => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d')!; return { x, img: x.createImageData(FW, FH), key: '', of: {} }; };
 /** Both made before the first fight: none in the middle of one (BACKLOG 188). */
-const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page(), /** 错身's (BACKLOG 303) */ past: page() };
+const sheets = { decoy: page(), kill: page(), /** 影缚's, and himself in the dark of 影葬 (BACKLOG 297, render/twinShade.ts) */ twin: page(), dark: page(), /** 错身's (BACKLOG 303) */ past: page(), /** what stands over the 影印 (BACKLOG 308) */ print: page() };
 /** Torn out of it: the far shoulder with the arm under it, its edge ragged; an empty star at the mark. Px from the feet. */
 const torn = (u: number, v: number): boolean => (u >= -13 && u <= -4 - ((v * 7) & 1) && v >= -28 && v <= -18 + ((u * 5) & 1)) || (Math.abs(u - 1) + Math.abs(v + 22) <= 2);
 /** Red enough to be the scarf's. */
@@ -43,6 +43,13 @@ export function sheet(id: keyof typeof sheets, h: Hero, as: Partial<Hero>): HTML
   const b: Hero = { ...h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, flash: 0, inv: 0, anim: 0, st: 0, move: null, mkey: null, mt: 0, ...as }; s.x.clearRect(0, 0, FW, FH); whole.on = true; drawTo(s.x, () => drawHero(b, OX, OY, undefined, undefined, true)); whole.on = false;
   const p = pictureOf(b); s.x.clearRect(0, 0, FW, FH); if (p) { shadowOf(p.data, new Uint32Array(s.img.data.buffer), id === 'past' ? RAVEN : RIM); s.x.putImageData(s.img, 0, 0); } return s.x.canvas;
 }
+/** Himself as he stood when he left his 影印 (BACKLOG 308, docs/ART.md 影印): one can see through it, its scarf the most of it; from the knees down it goes into the floor. */
+export function ghost(h: Hero): HTMLCanvasElement {
+  const s = sheets.print, arms = `${save.worn.weapon} ${save.bag[save.worn.weapon]?.id ?? ''}`; if (arms !== held) { held = arms; s.key = ''; } /* another dagger in his hand */ const was = s.key, c = sheet('print', h, { state: 'idle' }); if (s.key === was) return c;
+  const l = new Uint32Array(s.img.data.buffer), red = pixel(SCARF[0]), rim = pixel(RIM), low = OY - KNEE; for (let i = 0; i < l.length; i++) if (l[i]) { const y = Math.floor(i / FW), k = l[i] === red ? 0.6 : l[i] === rim ? 0.4 : 0.35; l[i] = ((l[i] & 0xffffff) | (Math.round(255 * k * (y < low ? 1 : Math.max(0, 1 - (y - low) / KNEE))) << 24)) >>> 0; }
+  s.x.putImageData(s.img, 0, 0); return c;
+}
+const KNEE = 12; let held = '';
 /** Up at (`x`, `y`) on the screen, `wide` of its breadth, `tall` of its height, bent `lean` px at the head. */
 export function up(c: HTMLCanvasElement, x: number, y: number, face: number, wide: number, tall: number, lean = 0, z0 = 0, z1 = FH): void {
   if (wide <= 0.02 || tall <= 0.02) return; const sm = g.imageSmoothingEnabled; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, -lean / 40, 1, 0, 0); g.scale(face * wide, tall); g.drawImage(c, 0, z0, FW, z1 - z0, -OX, z0 - OY, FW, z1 - z0); g.restore(); g.imageSmoothingEnabled = sm;
@@ -119,7 +126,8 @@ export function drawLinks(cam: number): void {
   if (C) {
     const P = C.pulse && t - C.pulse.at < PASS + 0.1 ? C.pulse : null, front = P ? (t - P.at) / PASS : 0, fx = P?.from.x ?? 0, span = P ? Math.max(1, ...P.to.map((m) => Math.abs(m.x - fx))) : 1, seen = t - C.born, dim = C.left < 1 && Math.sin(C.left * 22) < -0.3 ? 0.4 : 1, taut = clamp(1 - seen / 0.3, 0, 1);
     const heap = C.on.length >= HEAP; g.globalAlpha = dim; C.on.forEach((m, i) => {
-      const a = mid(m), next = C.on[i + 1], w = heap ? 0 : Math.min(m.w, 40); for (let x = -w / 2; x < w / 2; x += 4) { px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 3, '#0b0d18'); px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 2, IRON[Math.abs(x / 4) % 2 ? 0 : 1]); }
+      const own = P && C.on.length === 1 && front < 1; // back on itself (BACKLOG 308): the links about it light one after another
+      const a = mid(m), next = C.on[i + 1], w = heap ? 0 : Math.min(m.w, 40); for (let x = -w / 2; x < w / 2; x += 4) { px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 3, '#0b0d18'); px(a.x + x - cam, a.y + 2 * Math.sin((x / w) * Math.PI + Math.PI / 2), 3, 2, own && Math.abs((x + w / 2) / Math.max(1, w) - front) < 0.3 ? STAR : IRON[Math.abs(x / 4) % 2 ? 0 : 1]); }
       px(a.x - 3 - cam, a.y + 3, 6, 6, '#0b0d18'); px(a.x - 2 - cam, a.y + 4, 4, 4, P && Math.abs(Math.abs(m.x - fx) / span - front) < 0.3 ? STAR : RIM); px(a.x - 1 - cam, a.y + 5, 1, 2, '#0b0d18'); // the lock
       if (next && !(heap && next.x - m.x < 16)) { const b = mid(next); links(a, b, (1 - taut) * Math.min(16, Math.abs(b.x - a.x) * 0.16 + 3), cam, P ? (u) => Math.abs(Math.abs(a.x + (b.x - a.x) * u - fx) / span - front) < (chainThick() ? 0.34 : 0.22) : undefined, chainThick()); }
     }); g.globalAlpha = 1; return;

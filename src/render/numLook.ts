@@ -1,6 +1,7 @@
 // How a number over a head looks (BACKLOG 68, docs/ART.md 伤害数字的四种样子): the one function that picks its colour,
 // size and mark from what kind of number it is, so the four ways of taking HP off read apart at a glance. None of these
 // is a status-outline colour (docs/PILLARS.md 状态提示).
+import { chainNow } from '../logic/chain';
 import { W } from '../logic/state';
 import { PULL } from '../logic/knives';
 import { SNAP_NUM } from '../logic/numMerge';
@@ -24,8 +25,8 @@ const LOOK: Record<NumKind, NumLook> = {
   // direct damage: the hero's yellow, a crit orange and larger, a monster's hit on the hero red
   dmg: { col: '#ffd23f', size: DIRECT }, crit: { col: '#ff7a2a', size: 12 }, hurt: { col: '#ff4d4d', size: 10 },
   // damage over time: the ailment's own colour, one size smaller (流血 a step brighter over a deep-indigo shadow like
-  // 代价, BACKLOG 183d: its #b3202a was lost on the dark rooms; the icon and the drops keep it)
-  bleed: { col: '#e04a52', size: SMALL, shade: '#232a4a' }, burn: { col: AIL_COL.burn, size: SMALL }, poison: { col: AIL_COL.poison, size: SMALL },
+  // 代价, BACKLOG 183d, another in 308: its #b3202a was lost on the dark rooms; the icon and the drops keep it)
+  bleed: { col: '#f2686c', size: SMALL, shade: '#232a4a' }, burn: { col: AIL_COL.burn, size: SMALL }, poison: { col: AIL_COL.poison, size: SMALL },
   // 百分比掉血: ivory, as large as direct damage, a starlight-gold diamond on its left
   pct: { col: '#efe3c8', size: DIRECT, mark: 'diamond' },
   // 代价 (the hero's own HP, small "-N" over the hero) and 转嫁 (on the enemy, as large as direct damage): the brighter
@@ -60,10 +61,12 @@ const RISE = 30;
  * Number `n`'s look: its kind's, and for 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创; data/epics.json `flaw.num`)
  * that look (a crit's orange stays) × `scale`, the gash `mark` px long, alive `hold` s longer.
  */
+const lone = new WeakMap<Num, boolean>();
 export function numLookOf(n: Num): NumLook {
   const L = LOOK[n.kind]; if (n.src === PULL) return { ...L, size: L.size * Math.min(1.5, 1 + 0.1 * ((n.n ?? 1) - 1)) }; // the more 飞刀 drawn out at once, the larger (BACKLOG 282)
   if (n.src === SNAP_NUM) { const V = W.D.view.settle; return { ...L, size: LOOK.dmg.size * V.scale, life: (L.life ?? 0.95) + V.hold }; } // 引爆 (BACKLOG 288): as large and as long as 结账's
   if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
+  if (n.kind === 'link') { let on = lone.get(n); if (on === undefined) lone.set(n, on = chainNow()?.on.length === 1); /* (settled as it comes up: it does not jump as the chain goes) */ if (on) return { ...L, dx: 24 }; } // alone on the chain (BACKLOG 308): beside its own blow, or it lies on the 暴击 over that
   if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
 }

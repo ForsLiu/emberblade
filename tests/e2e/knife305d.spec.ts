@@ -45,7 +45,7 @@ for (const br of Object.keys(OWN) as Br[]) test(`d: ${br}: a picture of every sk
 const STATUS: Record<Br, { casts: string[]; want: Record<string, string[]> }> = {
   raven: { casts: ['imprint', 'decoy', 'smoke', 'twinShade'], want: { knives: ['腰上还有'], imprint: ['还剩', '跳回去'], decoy: ['影子还站', '40%'], smoke: ['小怪找不着你'], awake: ['影缚', '解放「影葬」'] } },
   venom: { casts: ['fang', 'sand', 'smoke', 'nest'], want: { knives: ['腰上还有'], venom: ['层毒', '2 种异常'], smoke: ['小怪找不着你'], awake: ['毒巢', '解放「瘟疫之潮」'] } },
-  hunter: { casts: ['brand', 'beartrap', 'campfire', 'smoke', 'hunt'], want: { knives: ['箭袋里还有'], prey: ['猎物身上插着'], campfire: ['还烧', '每秒回'], smoke: ['小怪找不着你'], awake: ['围猎', '解放「终猎」'] } },
+  hunter: { casts: ['brand', 'beartrap', 'campfire', 'smoke', 'hunt'], want: { knives: ['箭袋里还有'], prey: ['猎物身上还没有箭'], campfire: ['还烧', '每秒回'], smoke: ['小怪找不着你'], awake: ['围猎', '解放「终猎」'] } },
 };
 for (const br of Object.keys(OWN) as Br[]) test(`d: ${br}: the mouse over each status of his says what it is`, async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd '), key = await yard(page, br), { casts, want } = STATUS[br]; await page.mouse.move(5, 700);

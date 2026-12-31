@@ -123,7 +123,7 @@ export function drawEpicStaff(): boolean { const f = worn(); if (!f) return fals
 export const STAFF_LOOK: Record<string, { col: Record<string, string>; head: readonly string[] }> = {
   meteorRain: { col: { W: IVORY, D: IVORY_DK, C: '#d8ccb0', G: GOLD_DK, a: IVORY, b: GOLD, c: STAR }, head: ['.......c..b.', '.....a.bb.c.', '.....abbbb..', '......abbba.', '......aaaa..', '......GGa...'] },
   thunder: { col: { W: STONE_LT, D: STONE, C: COPPER, G: STONE_DK, a: STONE_LT, b: IVORY, c: '#ffffff' }, head: ['......a.....', '.....aa.b...', '.....a.cb...', '.....aabc.a.', '......aaaaa.', '......GGa...'] },
-  orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD, d: '#ffffff', e: GOLD_DK }, head: ['.....aaa.ee.', '....adaaa..c', '..e.aaaab.cc', '.c..aabbccc.', '.c..bbccc...', '.ccccccbb...'] },
+  orbit: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: STONE_LT, b: STONE, c: GOLD, d: '#ffffff', e: GOLD_DK }, head: ['....aaaa..cc', '...adaaab.ec', '...aaaabbcc.', '..eaaabcc...', 'cc.bcccb....', '.ccc.bb.....'] },
   flaw: { col: { W: DULL, D: NIGHT, C: WINE, G: WINE_LT, a: '#aab4d6', b: '#5a6496', c: INK }, head: ['......WDDG..', '......W.ab..', '.....W.aabb.', '.....W.aacb.', '....W..abcb.', '....WDaaabbb'] },
   threePhase: { col: { W: WOOD_LT, D: WOOD, C: CLOTH, G: WOOD_DK, a: '#ff8a2a', b: '#bcd7ff', c: '#e6d98a' }, head: ['...aa.......', '...aa..bb...', '....W..bb...', '....WW.W..cc', '.....WWDDDcc', '......WD....'] },
   rod: { col: { W: STONE_LT, D: STONE, C: STONE_DK, G: '#2a1c18', a: '#e6d98a', b: STAR, c: STONE_DK }, head: ['............', '........b...', '........a...', '.......aa...', '.......WD...', '......WG....'] },

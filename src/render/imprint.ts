@@ -12,6 +12,7 @@ import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
 import { FLAT_HERO, FLAT_RUNS, RAVEN, RIM, SHADE } from './ravenOutfit';
 import { cx, S } from './screen';
+import { ghost, up } from './shadeArts';
 
 /** An arc on the floor, 2 px thick, from `a0` to `a1` (0: right), in whole pixels; one fill, a dozen feet are lit at once (the canvas budget, BACKLOG 300). */
 export function arc(x: number, y: number, rx: number, ry: number, a0: number, a1: number, c: string, h = 2): void {
@@ -26,7 +27,8 @@ export function drawImprint(cam: number): void {
   for (const m of imprintsNow()) { // of two (断链 3 件, BACKLOG 300) the one he would jump to is dark, its edge lit; the other pale
     const x = Math.round(m.x - cam), y = Math.round(m.y), age = game.atime - m.born, seen = clamp(age / 0.12, 0, 1) * (m.left < 1.5 && Math.sin(m.left * 18) < -0.2 ? 0.45 : 1) * (two && m !== aim ? 0.45 : 1), d = h.x - m.x, to = Math.sign(d) || 1, far = Math.round(clamp((Math.abs(d) - 30) / 220, 0, 1) * 14), f = m.face;
     for (let i = 0; i < far; i++) { g.globalAlpha = seen * 0.7 * (1 - i / far); px(x + to * (13 + i) - (to < 0 ? 1 : 0), y - 1, 1, i < far / 2 ? 3 : 2, SHADE); } // drawn out towards him
-    const glow = 0.8 + 0.2 * Math.sin(game.atime * 3.2), n = FLAT_HERO[0].length, mid = FLAT_HERO.length / 2; for (const { c, v, u0, u1 } of FLAT_RUNS) { const gold = c === 'R' || c === 'r'; g.globalAlpha = seen * (gold ? glow : 1); px(x + (f > 0 ? n / 2 - 1 - u1 : u0 - n / 2), y - mid + v, u1 - u0 + 1, 1, gold ? RIM : c === 'a' ? SCARF[0] : BODY); }
+    const glow = 0.8 + 0.2 * Math.sin(game.atime * 3.2), n = FLAT_HERO[0].length, mid = FLAT_HERO.length / 2; for (const { c, v, u0, u1 } of FLAT_RUNS) { const gold = c === 'R'; /* (one line along him: the lower edge in gold too, each limb was a link of a chain, BACKLOG 308) */ g.globalAlpha = seen * (gold ? glow : 1); px(x + (f > 0 ? n / 2 - 1 - u1 : u0 - n / 2), y - mid + v, u1 - u0 + 1, 1, gold ? RIM : c === 'a' ? SCARF[0] : BODY); }
+    if (!twinNow()) { g.globalAlpha = seen; up(ghost(h), x, y, f, 1, 1); } // he stood here (BACKLOG 308)
     if (two && m === aim) { g.globalAlpha = seen * glow; arc(x, y, n / 2 + 5, mid + 4, 0, Math.PI * 2, RAVEN, 1); }
     g.globalAlpha = 1;
   }

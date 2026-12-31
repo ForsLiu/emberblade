@@ -4,7 +4,7 @@ import { petals } from '../logic/venomGear';
 import { leapDip } from '../logic/hudDodge';
 import { save, W, game } from '../logic/state';
 import { sortsOn } from '../logic/venom';
-import { blooms, flower, specks } from './venomFx';
+import { blooms, flower, specks, stem } from './venomFx';
 import { drawTwitch } from './venomArts';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
@@ -161,6 +161,8 @@ function icons(e: Mon, sx: number, sy: number): void {
   if (cut) on.push('break');
   if (tied) on.push('link');
   if (mk) on.push('mark'); // 雷印 (BACKLOG 134) always shows while it lasts: it takes a place at the end of the row
+  const left = five.length || save.branch !== 'venom' ? 0 : e.taint?.left ?? 0, bare = left > 0 && blooms(e); // 余毒 (BACKLOG 308): pale, blinking for its last second
+  if (bare) { flush(g); g.globalAlpha = left < 1 && Math.sin(left * 22) < 0 ? 0.25 : 0.7; stem(Math.round(sx) - (on.length ? 14 + on.length * 4 : 5), Math.round(sy - e.h - (isElite(e) && statusOf(e) === 'armor' ? 23 : 12) - 7) - (on.length ? 4 : -1)); flush(g); g.globalAlpha = 1; }
   if (!on.length && !five.length) return;
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);

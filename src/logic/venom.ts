@@ -60,26 +60,30 @@ export const ownSorts = (e: Mon): Sort[] => sortsOn(e).filter((s) => (s === 'poi
 /** … how many. */
 export const count = (e: Mon): number => { let n = 0; if (e.fx || e.coat) for (const s of SORTS) if (sick(e, s)) n++; return n; };
 
+/** … as 五毒 reckons them: for a while after a 引爆 has taken them off, as many as it took (BACKLOG 308); nothing else counts those, the next 引爆 least of all. */
+const tainted = (e: Mon): number => Math.max(count(e), e.taint?.n ?? 0);
+
 /** 五毒 on a direct hit of move `key`: so much more for each of the five on `t`. */
-export function fiveUp(t: Mon | null, key: string | null | undefined): number { const C = t && core(); return C && takesPassives(key) ? C.five.up * count(t) : 0; }
+export function fiveUp(t: Mon | null, key: string | null | undefined): number { const C = t && core(); return C && takesPassives(key) ? C.five.up * (W.D.skills[key as string]?.snap ? count(t) : tainted(t)) : 0; }
 /** 五毒 on what goes on hurting `t` by move `key`, as it is now: never part of what was fixed when it went on (docs/GROWTH.md 持续掉血). */
-export function fiveDot(t: Mon, key: string | null | undefined): number {
-  const C = core(); if (!C || !takesPassives(key)) return 1; const n = count(t); return (1 + C.five.up * n) * (n >= SORTS.length ? C.five.full : 1);
+export function fiveDot(t: Mon, key: string | null | undefined, n = tainted(t)): number {
+  const C = core(); if (!C || !takesPassives(key)) return 1; return (1 + C.five.up * n) * (n >= SORTS.length ? C.five.full : 1);
 }
 
 /** One step of `e`'s layers, in real time as every 异常: all of them tick together, one number. */
 export function coatTick(e: Mon, dt: number): void {
   const C = core(); if (C && !e.dead) { const all = count(e) >= SORTS.length; if (all && !e.five) branchTally.fulls++; e.five = all; }
+  if (e.taint && (e.taint.left -= dt) <= EPS) e.taint = undefined;
   const c = e.coat, tick = W.D.branches.venom.core!.venom!.coat.tick; if (!c) return; if (e.dead) { e.coat = undefined; return; }
   c.t += dt; if (c.t < tick - EPS) return; c.t -= tick;
   const v = c.on.reduce((s, g) => s + g.k * g.per, 0) * fiveDot(e, COAT); for (const g of c.on) g.n--;
   branchTally.dotDmg += fixedHit(e, fixedDmg(v), 'dot', COAT, 'poison'); /* (still there as it kills: handed on, BACKLOG 298) */ c.on = c.on.filter((g) => g.n > 0); if (!c.on.length && e.coat === c) e.coat = undefined; sfx('ooze');
 }
 
-/** Everything still to come of what goes on hurting `e`, at the 五毒 of this moment. */
+/** Everything still to come of what goes on hurting `e`, at the 五毒 of what is truly on it. */
 export function restOf(e: Mon): number {
-  let v = (e.coat?.on.reduce((s, g) => s + g.k * g.n * g.per, 0) ?? 0) * fiveDot(e, COAT);
-  for (const s of SORTS) if (isDot(s)) { const f = e.fx?.[s]; if (f) v += Math.max(0, Math.floor((f.time + EPS) / W.D.status[s as DotKind].tick) - f.n) * f.per * fiveDot(e, f.src); }
+  let v = (e.coat?.on.reduce((s, g) => s + g.k * g.n * g.per, 0) ?? 0) * fiveDot(e, COAT, count(e));
+  for (const s of SORTS) if (isDot(s)) { const f = e.fx?.[s]; if (f) v += Math.max(0, Math.floor((f.time + EPS) / W.D.status[s as DotKind].tick) - f.n) * f.per * fiveDot(e, f.src, count(e)); }
   return v;
 }
 /** All five off `e`; the 飞刀 in it stay. */
@@ -95,11 +99,11 @@ export const snapped = (): Readonly<Snapped> | null => (last?.done === null && W
 export function resetVenom(): void { last = null; due = null; resetVenomArts(); resetNest(); resetVenomGear(); }
 const asIs = (m: Mon): Hit => ({ m, x: m.x, y: m.y, z: m.z, w: m.w, h: m.h, sorts: sortsOn(m) });
 /** Whom a 引爆 from where `h` stands would reach. */
-export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1): Mon[] {
-  const z = { x: h.x, y: h.y, rx: K.r * big, ry: K.r * big * K.yScale }; return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && count(m) > 0 && inEllipse(z, m.x, m.y));
+export function snapFoes(h: { x: number; y: number }, K: NonNullable<MoveSpec['snap']>, big = 1, /** those with 余毒 alone too (BACKLOG 308) */ after = false): Mon[] {
+  const z = { x: h.x, y: h.y, rx: K.r * big, ry: K.r * big * K.yScale }; return W.ents.filter((m) => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && (count(m) > 0 || (after && !!m.taint)) && inEllipse(z, m.x, m.y));
 }
 /** Whom a 引爆 pressed now would reach (the HUD, the bots): the 技能范围 of that move, which logic/pace.ts bigOf knows only once it is under way. */
-export const snapReach = (h: Hero): Mon[] => snapFoes(h, W.D.skills.detonate.snap!, rangeK('detonate'));
+export const snapReach = (h: Hero, after = false): Mon[] => snapFoes(h, W.D.skills.detonate.snap!, rangeK('detonate'), after);
 /** The moment of a move with `snap`: the fingers, and whom it is for: whoever has any of the five on. */
 export function snapStep(e: Hero, d: MoveSpec, t: number): void {
   const K = d.snap; if (!K || t < K.t || e.hitDone.has(-1)) return; e.hitDone.add(-1); sfx('fingers');
@@ -112,7 +116,7 @@ export function venomTick(e: Hero, dt: number): void {
   for (const { m } of L.on) {
     if (m.dead || m.remove) continue; const was = asIs(m), n = was.sorts.length, own = ownSorts(m); if (!n) continue;
     if (!mergedFrom(SNAP_NUM, () => hitTarget(e, m, { mult: K.mult * n * more + (bogs?.under(m) ?? 0), knock: K.knock, stun: K.stun, stop: K.stop, heavy: n >= K.heavyAt, rest: restOf(m) * settleMore(K.more) /* (瘟疫之潮's `more` is not for this: a number of six digits, BACKLOG 301) */ }, e.x, key, cast))) continue;
-    met.add(m); L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else cure(m); // 毒巢 (BACKLOG 298)
+    met.add(m); L.hits.push(was); branchTally.snapped++; branchTally.kinds += n; if (nestSpec()) handOn(m, own); else { cure(m); const C = core(); if (C?.five.after) m.taint = { n, left: C.five.after }; } // 毒巢 (BACKLOG 298)
     spills(m, own, cast); if (n >= SORTS.length) relapses(m, key); boonSip(m, key); // 药罐子, 五味 3 件 (BACKLOG 301), 回味 (303)
   }
   bogsStrike(bogs, met, key, cast);
@@ -125,9 +129,9 @@ export function firstOff(e: Mon): number {
   return Math.min(...l, ...(c ? [Math.max(...c.on.map((g) => g.n)) * T.tick - c.t] : []));
 }
 /** What the HUD shows (docs/ART.md 药瓶): null for whoever is no 毒牙; of the nearest one a 引爆 would reach, its layers and which of the five; none about: 0 and none. */
-export function venomHud(): { layers: number; sorts: Sort[] } | null {
+export function venomHud(/** its status: those with 余毒 alone too */ after = false): { layers: number; sorts: Sort[]; taint?: { n: number; left: number } } | null {
   const C = save.cls === 'assassin' ? core() : null, h = W.hero; if (!C || !h) return null;
-  const m = snapReach(h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m) } : { layers: 0, sorts: [] };
+  const m = snapReach(h, after).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; return m ? { layers: layersOn(m), sorts: sortsOn(m), ...(after && m.taint && m.taint.n > count(m) ? { taint: m.taint } : {}) } : { layers: 0, sorts: [] };
 }
 /** The seconds between two layers in his fog, of one 飞刀 left in somebody; null: neither poisons. */
 export const fogEvery = (): number | null => core()?.coat.fog ?? null;

@@ -706,7 +706,7 @@
   "detonate": {
     "name": "引爆", "desc": "打个响指，身边敌人的异常一口气结清。", "school": "venom", "cls": "assassin", "cat": "other", "from": {"master": "dorothy"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 15, "cd": 6, "dur": 0.36, "cancel": 0.24,
-    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.1, "mult": 0.6, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
+    "snap": {"t": 0.14, "beat": 0.15, "r": 240, "yScale": 0.35, "more": 1.15, "mult": 0.6, "heavyAt": 3, "knock": 30, "stun": 0.4, "stop": 0.08}
   },
   "acid": {
     "name": "酸液瓶", "abbr": "酸液", "desc": "扔一只瓶子，碎成一滩酸水。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
@@ -723,7 +723,7 @@
   "rend": {
     "name": "撕裂", "desc": "顺着伤口撕 {次数} 刀。", "school": "venom", "cls": "assassin", "cat": "dagger", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
     "armor": true, "inv": null, "mp": 55, "cd": 12, "dur": 1.1, "cancel": 0.96,
-    "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [0, 50, 16, 0, 66], "mult": 0.25, "knock": 4, "stun": 0.35, "coat": 1},
+    "rend": {"from": 0.1, "every": 0.12, "n": 4, "box": [-14, 50, 16, 0, 66], "mult": 0.25, "knock": 4, "stun": 0.35, "coat": 1},
     "bot": {"near": 38, "line": 12, "sorts": 4}
   },
   "nest": {
