@@ -124,9 +124,9 @@ describe('绕到背后, by real presses', () => {
 });
 
 describe('打首领看得出打中 (docs/ART.md 首领受击的反馈)', () => {
-  it('a 飞刀 moves his picture two px back, one px, home; at most once per `gap` s; where he stands is as it was', () => {
-    const J = DEFAULT_DATA.view.jolt, b = foe('boss', 140, 'hawk'); b.foe = { act: false } as Mon['foe']; expect(jolt(b)).toBe(0); press('atk'); until(() => stuckIn(b) > 0); const seen = [jolt(b)]; for (let i = 0; i < 3; i++) { game.atime += STEP; seen.push(jolt(b)); } expect(seen).toEqual([2, 1, 0, 0]); expect(J).toEqual({ px: [2, 1], gap: 0.12 });
-    hall(); const c = foe('boss', 140, 'hawk'); c.foe = { act: false } as Mon['foe']; jolt(c); let n = 0, was = 0; const t0 = game.atime; inp.held.atk = true; for (let i = 0; i < 120; i++) { tick(STEP); const j = jolt(c); if (j === 2 && was !== 2) n++; was = j; } inp.held.atk = false; expect(n).toBeGreaterThan(2); expect(n).toBeLessThanOrEqual((game.atime - t0) / J.gap);
+  it('a 飞刀 moves his picture three px back, two, one, home (BACKLOG 313b); at most once per `gap` s; where he stands is as it was', () => {
+    const J = DEFAULT_DATA.view.jolt, b = foe('boss', 140, 'hawk'); b.foe = { act: false } as Mon['foe']; expect(jolt(b)).toBe(0); press('atk'); until(() => stuckIn(b) > 0); const seen = [jolt(b)]; for (let i = 0; i < 3; i++) { game.atime += STEP; seen.push(jolt(b)); } expect(seen).toEqual([3, 2, 1, 0]); expect(J).toEqual({ px: [2, 1], knife: [3, 2, 1], gap: 0.12, mob: 4 });
+    hall(); const c = foe('boss', 140, 'hawk'); c.foe = { act: false } as Mon['foe']; jolt(c); let n = 0, was = 0; const t0 = game.atime; inp.held.atk = true; for (let i = 0; i < 120; i++) { tick(STEP); const j = jolt(c); if (j === 3 && was !== 3) n++; was = j; } inp.held.atk = false; expect(n).toBeGreaterThan(2); expect(n).toBeLessThanOrEqual((game.atime - t0) / J.gap);
   });
   it('one that stares sways; the other classes\' enemies never move', () => { const m = foe('skeleton'); steps(2); press('roll'); steps(1); until(free); const l = new Set<number>(); for (let i = 0; i < 20; i++) { tick(STEP); l.add(jolt(m) + 0); } expect([...l].sort()).toEqual([-1, 0, 1]); hall('mage'); expect(jolt(foe('boss', 60, 'hawk'))).toBe(0); });
 });
