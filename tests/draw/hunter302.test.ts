@@ -31,6 +31,9 @@ describe('at work', () => {
     wear(WOODS); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); M.L.leaveSmall(300, 230, 1); M.L.hunterGearTick(M.st.W.hero!, 0.3); const r = drawn(() => M.R.drawSmall(0)); expect(Math.max(...r.map(([, x, , w]) => x + w)) - Math.min(...r.map(([, x]) => x))).toBe(10); for (let i = 0; i < 40; i++) M.L.hunterGearTick(M.st.W.hero!, 0.1); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0);
     const jaw = (l: string[]): number => { wear(l); return drawn(() => { M.T.jaws(100, 100, 1); M.B.flush(M.G.g); }).length; }; expect(jaw(WOODS.slice(0, 3))).toBeGreaterThan(jaw(WOODS.slice(0, 2)) + 10); const s = fs.readFileSync('src/render/scene.ts', 'utf8'); expect(s.indexOf('drawSmall(cam)')).toBeLessThan(s.indexOf('drawWarnings(cam)'));
   });
+  it('灰林猎人 5 件: a small one shut on somebody is drawn at its foot, not where it lay, till it lets go (BACKLOG 309)', () => {
+    wear(WOODS); const m = foe(430); M.L.leaveSmall(m.x - 20, m.y, 1); M.L.hunterGearTick(M.st.W.hero!, 0.25); expect(M.L.smallNow()[0].bit!.m).toBe(m); expect(drawn(() => M.R.drawSmall(0))).toHaveLength(0); const r = drawn(() => M.R.drawHunterGear(0)).filter(([, x, y]) => Math.abs(y - m.y) < 10 && x > 380); expect(r.length).toBeGreaterThan(3); expect(Math.max(...r.map(([, x, , w]) => Math.abs(x + w / 2 - m.x)))).toBeLessThan(9);
+  });
   it('诱饵: the bell as he walks, not as he stands; a trap on its way, a pot too', () => {
     const h = wear(BAIT); expect(drawn(() => M.R.drawHunterGear(0))).toHaveLength(0); h.state = 'walk'; expect(has(drawn(() => M.R.drawHunterGear(0)), '#ffd36b')).toBe(true); h.state = 'idle';
     for (const k of ['beartrap', 'blastTrap'] as const) { M.Q.resetTraps(); M.Q.lendTrap(h, 420, 230); const q = M.Q.trapsNow()[0]; q.S = M.st.W.D.skills[k].trap!; q.slide = { x0: 420, x1: 550, t: 0.1, fly: 0.34 }; expect(drawn(() => M.R.drawHunterGear(0)).length).toBeGreaterThan(8); expect(() => M.T.drawTraps(0)).not.toThrow(); }

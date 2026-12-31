@@ -42,7 +42,7 @@ export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur
   .refine((s) => s.rings.length >= s.times, { message: '每一下要有一圈（rings 至少 times 个）' }).refine((s) => s.at + s.grow <= s.dur + 1e-9 && s.cancel <= s.dur, { message: 'at + grow、cancel 不超过 dur' });
 /** 灰烬 5 件 (BACKLOG 131): when 旋刃 ends, a pull (`pull.time` s) and then one cut (`box`, at `pull.time`). */
 export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
-  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
+  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0), /** how long it holds the game, how hard it shakes it, instead of the last blow's (BACKLOG 309) */ stop: pos.optional(), shake: pos.optional() }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
 /** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
 export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
 export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst, /** px/s of the balls 散弹 sends (BACKLOG 211) and how far off its row each strikes; a wave has its own */ speed: pos.optional(), depth: pos.optional() });

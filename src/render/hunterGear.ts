@@ -5,7 +5,7 @@ import { VW } from '../logic/consts';
 import { has } from '../logic/afflict';
 import { flyLift } from '../logic/fx';
 import { clamp } from '../logic/util';
-import { belled, netsNow, NET_SEEN, smallArmed, SMALL_SHUT, smallNow, starsNow } from '../logic/hunterGear';
+import { belled, netsNow, NET_SEEN, smallArmed, SMALL_SHUT, smallNow, starsNow, type Small } from '../logic/hunterGear';
 import { trapsNow } from '../logic/traps';
 import { flush, rect } from './batch';
 import { g } from './gfx';
@@ -14,13 +14,18 @@ import { arrow, jaws } from './traps';
 
 const INK = '#0b0d18', STEEL = '#b9c0cc', STEEL_LT = '#e6ebf2', MOSS = '#86a35c', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b98f4a', ROPE = '#cfd3d6', ROPE_DK = '#777d86', ROPE_LIT = '#a6abb0', LEAD = '#8a90a0';
 
+/** A small one shut at (`x`, `y`); `u` of its time gone, 1: no more of it. */
+function small(x: number, y: number, u: number): void { if (u >= 1) return; rect(INK, x - 3, y - 6, 6, 8); for (const s of [-1, 1]) { rect(STEEL, x + (s > 0 ? 1 : -2), y - 5, 1, 5); rect(STEEL_LT, x + (s > 0 ? 0 : -1), y - 4, 1, 1); } rect(MOSS, x - 2, y, 4, 1); }
+/** … and on somebody's foot still: it goes with it, as a 捕兽夹 does (BACKLOG 309: trodden on from as far off as one, it lay beside whom it held). */
+const bitten = (q: Small): boolean => !!q.bit && !q.bit.m.dead && !q.bit.m.remove && has(q.bit.m, 'bind');
+function held(cam: number): void { for (const q of smallNow()) if (bitten(q)) small(Math.round(q.bit!.m.x - cam) + (q.x < q.bit!.m.x ? -3 : 3), Math.round(q.bit!.m.y), 0); flush(g); }
 /** On the floor, under everybody: a net that has come down; the small traps, lying open (going pale in turns in the last half second) or shut and gone. */
 export function drawSmall(cam: number): void {
   nets(cam, true);
   const pale: (() => void)[] = [];
   for (const q of smallNow()) {
     const x = Math.round(q.x - cam), y = Math.round(q.y); if (x < -8 || x > VW + 8) continue;
-    if (q.bit) { const u = (q.t - q.bit.at) / SMALL_SHUT; if (u >= 1 && !has(q.bit.m, 'bind')) continue; rect(INK, x - 3, y - 6, 6, 8); for (const s of [-1, 1]) { rect(STEEL, x + (s > 0 ? 1 : -2), y - 5, 1, 5); rect(STEEL_LT, x + (s > 0 ? 0 : -1), y - 4, 1, 1); } rect(MOSS, x - 2, y, 4, 1); continue; }
+    if (q.bit) { if (!bitten(q)) small(x, y, (q.t - q.bit.at) / SMALL_SHUT); continue; }
     const k = smallArmed(q) ? 1 : clamp(q.t / q.K.set, 0, 1), hop = Math.round(5 * Math.sin(k * Math.PI)), r = 1 + Math.round(3 * k), one = (): void => { rect(INK, x - r - 1, y - 3 - hop, 2 * r + 2, 5); rect(STEEL, x - r, y - 1 - hop, 2 * r, 1); for (let i = -r; i < r; i += 2) rect(STEEL_LT, x + i, y - 2 - hop, 1, 1); rect(MOSS, x - r, y - hop, 1, 1); rect(MOSS, x + r - 1, y - hop, 1, 1); rect(GOLD, x, y - 1 - hop, 1, 1); };
     if (q.K.time - q.t < 0.6 && Math.floor(q.t * 8) % 2) pale.push(one); else one();
   }
@@ -66,4 +71,4 @@ function nets(cam: number, floor: boolean): void {
   } flush(g); // (all the sacks at once: a fill a colour)
 }
 /** Over everybody. */
-export function drawHunterGear(cam: number): void { nets(cam, false); kicked(cam); bell(cam); stars(cam); }
+export function drawHunterGear(cam: number): void { nets(cam, false); held(cam); kicked(cam); bell(cam); stars(cam); }
