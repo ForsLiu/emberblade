@@ -711,7 +711,7 @@
   "acid": {
     "name": "酸液瓶", "abbr": "酸液", "desc": "扔一只瓶子，碎成一滩酸水。", "school": "venom", "cls": "assassin", "cat": "thrown", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 45, "cd": 9, "dur": 0.44, "cancel": 0.3,
-    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 0.6, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
+    "acid": {"t": 0.12, "near": 40, "far": 220, "see": 285, "plain": 120, "fly": 0.26, "time": 4, "every": 0.5, "r": 52, "yScale": 0.35, "top": 60, "mult": 0.5, "knock": 20, "stun": 0.35, "stop": 0.05, "status": "burn"},
     "bot": {"from": 24, "to": 230, "line": 40}
   },
   "numbDart": {
