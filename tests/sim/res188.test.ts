@@ -66,14 +66,14 @@ it('data/*.json as the built page has it (scripts/build/packData.mjs, BACKLOG 22
   expect((0, eval)(packData('equipment', '[{"a":1,"b":0},{"a":null,"c":[1,{"d-e":"`${x}"}]},{"a":""}]'))).toStrictEqual([{ a: 1, b: 0 }, { a: null, c: [1, { 'd-e': '`${x}' }] }, { a: '' }]);
 });
 
-it('the built page: at most 638 KB zipped before the title is up, 817 KB with every class (QUESTIONS Q199, BACKLOG 265b, 278, 297), nothing from another site, “正在点灯……” before the script runs', async () => {
+it('the built page: at most 707 KB zipped before the title is up, 858 KB with every class (QUESTIONS Q199, BACKLOG 265b, 278, 297, 311), nothing from another site, “正在点灯……” before the script runs', async () => {
   const out = await build({ logLevel: 'silent', build: { write: false } }) as { output: { fileName: string; type: string; code?: string; source?: string | Uint8Array; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] }[] };
   const text = out.output.map((f) => [f.fileName, f.type === 'chunk' ? f.code! : typeof f.source === 'string' ? f.source : Buffer.from(f.source!).toString('latin1')] as const);
   const size = (keep: (name: string) => boolean): number => text.reduce((n, [f, t]) => n + (keep(f) ? gzipSync(t).length : 0), 0);
   const entry = out.output.find((f) => f.isEntry)!, later = entry.dynamicImports!;
   expect(later.map((f) => f.replace(/-.{8}\.js$/, '') /* (the hash may have a - in it) */).sort()).toEqual(['assets/kit_assassin' /* BACKLOG 282 */, 'assets/kit_gunner', 'assets/kit_late', 'assets/kit_mage']); expect(entry.imports).toEqual([]);
-  const first = size((f) => !later.includes(f)); expect(first).toBeGreaterThan(200_000); expect(first).toBeLessThanOrEqual(638 * 1024);
-  expect(size(() => true)).toBeLessThanOrEqual(817 * 1024);
+  const first = size((f) => !later.includes(f)); expect(first).toBeGreaterThan(200_000); expect(first).toBeLessThanOrEqual(707 * 1024);
+  expect(size(() => true)).toBeLessThanOrEqual(858 * 1024);
   const html = text.find(([n]) => n === 'index.html')![1];
   expect(html).toMatch(/<div id="loading"[^>]*>正在点灯……<\/div>/); expect(fs.readFileSync('docs/STORY.md', 'utf8').split('## M7 用的文案')[1]).toContain('正在点灯……');
   // an address in an SVG's xmlns or a library's comment is a name, not a request

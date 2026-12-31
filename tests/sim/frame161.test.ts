@@ -94,13 +94,16 @@ describe('speed', () => {
 });
 
 describe('CI shards', () => {
-  it('every *.spec.ts is in exactly one of the seven, and ci.yml runs them all', () => {
+  it('every *.spec.ts is in exactly one of the nine, and ci.yml runs them all; the simulated fights in two halves', () => {
     const shards = JSON.parse(fs.readFileSync('tests/e2e/shards.json', 'utf8')) as Record<string, string[]>;
     const files = (fs.readdirSync('tests/e2e', { recursive: true }) as string[]).filter((f) => f.endsWith('.spec.ts'));
-    expect(Object.keys(shards)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(Object.keys(shards)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
     expect(Object.values(shards).flat().sort()).toEqual(files.sort());
     const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
-    expect(ci).toContain('shard: [1, 2, 3, 4, 5, 6, 7]');
+    expect(ci).toContain('shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]');
     expect(ci).toContain('npm run e2e:shard -- ${{ matrix.shard }}');
+    // BACKLOG 311: both halves, each on a shard of its own
+    const halves = [...ci.matchAll(/matrix\.shard == (\d)\n +run: npm run check:sim(.*)/g)].map((m) => [m[1], m[2]]);
+    expect(halves).toEqual([['2', ' -- --shard=1/2'], ['8', ' -- --shard=2/2']]);
   });
 });
