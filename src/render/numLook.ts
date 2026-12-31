@@ -61,11 +61,12 @@ const RISE = 30;
  * Number `n`'s look: its kind's, and for 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创; data/epics.json `flaw.num`)
  * that look (a crit's orange stays) × `scale`, the gash `mark` px long, alive `hold` s longer.
  */
+const lone = new WeakMap<Num, boolean>();
 export function numLookOf(n: Num): NumLook {
   const L = LOOK[n.kind]; if (n.src === PULL) return { ...L, size: L.size * Math.min(1.5, 1 + 0.1 * ((n.n ?? 1) - 1)) }; // the more 飞刀 drawn out at once, the larger (BACKLOG 282)
   if (n.src === SNAP_NUM) { const V = W.D.view.settle; return { ...L, size: LOOK.dmg.size * V.scale, life: (L.life ?? 0.95) + V.hold }; } // 引爆 (BACKLOG 288): as large and as long as 结账's
   if (n.kind === 'settle') { const V = W.D.view.settle; return { ...L, size: L.size * V.scale, life: 0.95 + V.hold }; }
-  if (n.kind === 'link' && chainNow()?.on.length === 1) return { ...L, dx: 24 }; // alone on the chain (BACKLOG 308): beside its own blow, or it lies on the 暴击 over that
+  if (n.kind === 'link') { let on = lone.get(n); if (on === undefined) lone.set(n, on = chainNow()?.on.length === 1); /* (settled as it comes up: it does not jump as the chain goes) */ if (on) return { ...L, dx: 24 }; } // alone on the chain (BACKLOG 308): beside its own blow, or it lies on the 暴击 over that
   if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
 }

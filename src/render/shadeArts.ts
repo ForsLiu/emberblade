@@ -1,6 +1,6 @@
 // 缚链, 影分身 and 影杀 (BACKLOG 294, docs/ART.md 主角的影子, 刺客的技能特效): the iron chain slung from one to the next, a blow running along it link by link; the hero's shadow got up off the floor, thin as
 // paper, a line of dimmed gold just inside its edge, the scarf its one colour, a shoulder torn out; the feet lit of whoever 影杀 is for, a shadow up behind each. The rules: logic/chain.ts, logic/decoy.ts.
-import { game, W } from '../logic/state';
+import { game, save, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { chainGone, chainNow } from '../logic/chain';
 import { decoyGone, decoyHud, decoyNow, killed, killMarks, type Decoy, type Stab } from '../logic/decoy';
@@ -45,11 +45,11 @@ export function sheet(id: keyof typeof sheets, h: Hero, as: Partial<Hero>): HTML
 }
 /** Himself as he stood when he left his 影印 (BACKLOG 308, docs/ART.md 影印): one can see through it, its scarf the most of it; from the knees down it goes into the floor. */
 export function ghost(h: Hero): HTMLCanvasElement {
-  const s = sheets.print, was = s.key, c = sheet('print', h, { state: 'idle' }); if (s.key === was) return c;
+  const s = sheets.print, arms = `${save.worn.weapon} ${save.bag[save.worn.weapon]?.id ?? ''}`; if (arms !== held) { held = arms; s.key = ''; } /* another dagger in his hand */ const was = s.key, c = sheet('print', h, { state: 'idle' }); if (s.key === was) return c;
   const l = new Uint32Array(s.img.data.buffer), red = pixel(SCARF[0]), rim = pixel(RIM), low = OY - KNEE; for (let i = 0; i < l.length; i++) if (l[i]) { const y = Math.floor(i / FW), k = l[i] === red ? 0.6 : l[i] === rim ? 0.4 : 0.35; l[i] = ((l[i] & 0xffffff) | (Math.round(255 * k * (y < low ? 1 : Math.max(0, 1 - (y - low) / KNEE))) << 24)) >>> 0; }
   s.x.putImageData(s.img, 0, 0); return c;
 }
-const KNEE = 12;
+const KNEE = 12; let held = '';
 /** Up at (`x`, `y`) on the screen, `wide` of its breadth, `tall` of its height, bent `lean` px at the head. */
 export function up(c: HTMLCanvasElement, x: number, y: number, face: number, wide: number, tall: number, lean = 0, z0 = 0, z1 = FH): void {
   if (wide <= 0.02 || tall <= 0.02) return; const sm = g.imageSmoothingEnabled; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, -lean / 40, 1, 0, 0); g.scale(face * wide, tall); g.drawImage(c, 0, z0, FW, z1 - z0, -OX, z0 - OY, FW, z1 - z0); g.restore(); g.imageSmoothingEnabled = sm;
