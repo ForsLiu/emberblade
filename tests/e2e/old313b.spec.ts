@@ -45,7 +45,7 @@ test('d: sixteen of them in a row, standing, running, at the first 普攻; the �
 
 test('d: a boss and small ones struck by a 刺客, frame by frame; a 飞刀 far off; in the smoke; the poison on a boss; felled as he is broken off', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop); const errors = await open(page), where = (): Promise<[number, number][]> => page.evaluate(() => (window.__game.ents as E[]).filter((e) => e.foe).map((e) => [e.x, e.y]));
-  // 快刺, 反撩 on a boss: his place is the same in every frame but for what the rules push him
+  // 快刺, 反撩 on a boss (that the rules know nothing of it: tests/draw/old313b.test.ts)
   await set(page, 'assassin', null, [['victor', 272]]); await page.keyboard.down('KeyX'); for (let i = 0; i < 24; i++) { await step(page, 1); await cell(page, 'stab', { x: 262, w: 96, h: 90 }); } await page.keyboard.up('KeyX'); await lay(page, 'stab', 12);
   await set(page, 'assassin', null, [['skeleton', 268], ['skeleton', 274]]); await page.keyboard.down('KeyX'); for (let i = 0; i < 18; i++) { await step(page, 1); await cell(page, 'near', { x: 262 }); } await page.keyboard.up('KeyX'); await lay(page, 'near', 9);
   await set(page, 'assassin', null, [], 200); await page.keyboard.down('KeyX'); await step(page, 5); await page.keyboard.up('KeyX'); for (let i = 0; i < 6; i++) { await step(page, 3); await cell(page, 'far', { x: 310, w: 260, h: 60 }); } await lay(page, 'far', 2);

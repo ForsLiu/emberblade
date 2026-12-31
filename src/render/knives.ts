@@ -58,24 +58,28 @@ export function drawPuzzled(e: Mon, sx: number, sy: number, staring: boolean): v
 /** The smoke of 黄铜 5 件 (docs/ART.md 铜烟): the greys of any, warmed by the brass. */
 const GREYS = ['#565668', '#77778a', '#8a8a9c', '#a6a6b8'];
 const COPPER = ['#5e5258', '#83726c', '#a08a76', '#bda584'];
-/** How solid each plain cloud is now: with an enemy in it thinner, so that whom he goes for is seen (BACKLOG 313b). */
+/** Three of 黄铜 5 件's over one another: each half as solid (BACKLOG 291). */
+const baseOf = (c: Cloud): number => (c.brass ? 0.5 : 1);
+const within = (c: Cloud, e: Mon): boolean => !e.dead && !e.remove && !inert(e.kind) && inEllipse({ x: c.x, y: c.y, rx: c.r + e.w / 2, ry: c.ry }, e.x, e.y);
+/** How solid each of the grey clouds is now: with an enemy in it thinner, so that whom he goes for is seen (BACKLOG 313b); a big one, or several over the same enemy, thinner still. */
 const solid = new WeakMap<Cloud, { k: number; at: number }>();
 function solidOf(c: Cloud): number {
-  const V = W.D.view.smoke, to = W.ents.some((e) => !e.dead && !e.remove && !inert(e.kind) && inEllipse({ x: c.x, y: c.y, rx: c.r + e.w / 2, ry: c.ry }, e.x, e.y)) ? V.foe : 1, now = game.atime, s = solid.get(c);
+  const V = W.D.view.smoke, all = clouds().filter((q) => q.fog === undefined), deep = Math.max(0, ...W.ents.filter((e) => within(c, e)).map((e) => all.filter((q) => within(q, e)).length)), now = game.atime, s = solid.get(c);
+  const to = deep ? Math.min(baseOf(c), V.foe * Math.min(1, W.D.skills.smoke.smoke!.blast.r / c.r) / deep) : baseOf(c);
   if (!s) { solid.set(c, { k: to, at: now }); return to; } const by = Math.max(0, now - s.at) * (1 - V.foe) / V.ease; s.k += Math.max(-by, Math.min(by, to - s.k)); s.at = now; return s.k;
 }
 /** The clouds over whoever is in them, some six tenths solid, turning; of him, hidden, only the light of his eyes and a corner of the scarf. */
 /** `under`: only a 毒牙's fog, on the floor under everybody and every warning; over them it is a thin veil (docs/ART.md 毒雾). */
 export function drawSmoke(cam: number, under = false): void {
   for (const c of clouds()) {
-    if (under && c.fog === undefined) continue; const thin = (c.fog === undefined ? (c.brass ? 1 : solidOf(c)) : under ? 0.75 : 0.22) * (c.brass ? 0.5 : 1); /* (three of them over one another: whoever is in them can still be seen, BACKLOG 291) */
+    if (under && c.fog === undefined) continue; const thin = c.fog === undefined ? solidOf(c) : (under ? 0.75 : 0.22) * baseOf(c); /* (three of them over one another: whoever is in them can still be seen, BACKLOG 291) */
     const age = c.time - c.left, k = Math.min(1, age / 0.12) * Math.min(1, c.left / 0.5), r = c.r * (0.7 + 0.3 * Math.min(1, age / 0.18));
     const all = [[11, '#565668', 0.5, 8, 0.72, 0.26], [12, '#77778a', 0.42, 20, 0.6, 0.27], [10, '#8a8a9c', 0.36, 32, 0.42, 0.24], [7, '#a6a6b8', 0.22, 40, 0.3, 0.16]] as const; for (const [j, [n, grey, a, up, far, size]] of all.entries()) { const col = c.fog !== undefined ? FOG[j] : c.brass ? COPPER[j] : grey;
       g.globalAlpha = a * k * thin; g.fillStyle = col; const third = [new Path2D(), new Path2D(), new Path2D()]; /* (every third one a path: they hardly meet, and one fill does for them all: the canvas budget, BACKLOG 301) */ for (let i = 0; i < n; i++) { const p = third[i % 3], w = (i / n) * Math.PI * 2 + game.atime * (up % 3 ? 0.5 : -0.4), q = far + 0.12 * Math.sin(game.atime * 1.7 + i * 2.1), X = c.x - cam + Math.cos(w) * r * q, Y = c.y - up + Math.sin(w) * r * q * 0.25; p.moveTo(X + r * size, Y); p.ellipse(X, Y, r * size, r * size * 0.62, 0, 0, Math.PI * 2); } for (const p of third) g.fill(p);
     }
   }
   g.globalAlpha = 1; if (!under) drawFilings(cam); /* 291 */ const h = W.hero; if (under || !h || !hiddenIn()) return;
-  const on = hiddenIn()!, wisp = on.fog !== undefined ? 0.42 : on.brass ? 0 : 0.42 * (1 - solidOf(on)) / (1 - W.D.view.smoke.foe), shades = on.fog !== undefined ? FOG : GREYS;
+  const on = hiddenIn()!, wisp = on.fog !== undefined ? 0.42 : 0.42 * Math.min(1, (1 - solidOf(on) / baseOf(on)) / (1 - W.D.view.smoke.foe)), shades = on.fog !== undefined ? FOG : GREYS;
   if (wisp > 0) { for (const [dx, dy, r, q] of [[0, 14, 17, 1], [-6, 26, 14, 2], [7, 28, 14, 2], [0, 36, 13, 3]] as const) { g.globalAlpha = wisp; ell(h.x - cam + dx, h.y - h.z - dy, r, r * 0.72, shades[q]); } g.globalAlpha = 1; } // he himself is hidden all the same
   if (!hiddenIn()!.brass) { g.globalAlpha = 0.45; g.strokeStyle = '#d8ab4a'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(h.x - cam), Math.round(h.y), 13, 4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } /* where his feet are (BACKLOG 305) */
   const x = Math.round(h.x - cam), y = Math.round(h.y - h.z) - (h.state === 'idle' || h.state === 'walk' ? 32 : 30), f = h.face;

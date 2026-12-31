@@ -5,13 +5,13 @@ import type { MoveSpec } from '../../src/logic/data';
 import { pixel, type Pix } from '../../src/render/pix';
 
 type R = [string, number, number, number, number, number];
-let rects: R[] = [], discs: [number, number, number, number, number, number][] = [], style = '', alpha = 1;
+let rects: R[] = [], discs: [number, number, number, number, number, number][] = [], style = '', alpha = 1, drawn: number[] = [], said: string[] = [];
 class Path { d: [number, number, number, number][] = []; rect(): void {} moveTo(): void {} lineTo(): void {} ellipse(x: number, y: number, a: number, b: number): void { this.d.push([x, y, a, b]); } }
 let g0: Path = new Path();
-const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? alpha : k === 'canvas' ? {} : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => { rects.push([style, x, y, w, h, alpha]); } : k === 'beginPath' ? () => { g0 = new Path(); } : k === 'ellipse' ? (x: number, y: number, a: number, b: number) => { g0.ellipse(x, y, a, b); }
+const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? alpha : k === 'canvas' ? {} : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => { rects.push([style, x, y, w, h, alpha]); } : k === 'drawImage' ? () => { drawn.push(alpha); } : k === 'fillText' ? (t: string) => { said.push(t); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'beginPath' ? () => { g0 = new Path(); } : k === 'ellipse' ? (x: number, y: number, a: number, b: number) => { g0.ellipse(x, y, a, b); }
   : k === 'fill' ? (p?: Path) => { const id = Math.random(); for (const q of (p ?? g0).d) discs.push([...q, alpha, id]); } : () => ({ addColorStop() {} })), set: (_t, k, v) => { if (k === 'globalAlpha') alpha = v as number; if (k === 'fillStyle') style = String(v); return true; } });
 const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
-const load = async () => ({ hs: await import('../../src/render/heroSprite'), fig: await import('../../src/render/figure'), gfx: await import('../../src/render/gfx'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), C: await import('../../src/logic/combat'), fx: await import('../../src/logic/fx'), T: await import('../../src/render/twitch'), K: await import('../../src/render/knives'), sm: await import('../../src/logic/smoke'), I: await import('../../src/logic/statusInfo'), mob: await import('../../src/render/monsterSprites') });
+const load = async () => ({ hs: await import('../../src/render/heroSprite'), fig: await import('../../src/render/figure'), gfx: await import('../../src/render/gfx'), st: await import('../../src/logic/state'), D: await import('../../src/logic/data'), C: await import('../../src/logic/combat'), fx: await import('../../src/logic/fx'), T: await import('../../src/render/twitch'), K: await import('../../src/render/knives'), sm: await import('../../src/logic/smoke'), I: await import('../../src/logic/statusInfo'), mob: await import('../../src/render/monsterSprites'), V: await import('../../src/logic/venom'), F: await import('../../src/render/venomFx'), H: await import('../../src/render/hud') });
 let M: Awaited<ReturnType<typeof load>>;
 beforeAll(async () => { vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false })); vi.stubGlobal('Path2D', Path); M = await load(); });
 beforeEach(() => { const { st, D } = M; st.W.D = D.clone(D.DEFAULT_DATA); st.game.atime += 5; Object.assign(st.W, { ents: [], projs: [], nums: [], hero: null }); M.sm.resetSmoke(); alpha = 1; });
@@ -74,9 +74,22 @@ describe('what he strikes', () => {
     const seenAt = (x: number, y: number): number => { let left = 1, was = -1; for (const [X, Y, a, b, k, id] of discs) if (((x - X) / a) ** 2 + ((y - Y) / b) ** 2 <= 1 && id !== was) { left *= 1 - k; was = id; } return left; };
     const smoke = (): void => { discs = []; M.gfx.frame.n++; M.K.drawSmoke(0); }; cloud(); smoke(); const alone = discs.map((d) => d[4]); expect(Math.max(...alone)).toBeCloseTo(0.5);
     const m = mon('skeleton', 282); M.st.game.atime += 0.075; smoke(); expect(Math.max(...discs.map((d) => d[4]))).toBeCloseTo(0.25 * (1 + M.st.W.D.view.smoke.foe)); M.st.game.atime += 0.2; smoke(); expect(Math.max(...discs.map((d) => d[4]))).toBeCloseTo(0.5 * M.st.W.D.view.smoke.foe);
-    M.gfx.frame.n++; M.mob.DRAW_MON.skeleton(m, 0, 0); const p = M.fig.pictureOf(m)!; let all = 0, clear = 0; for (let i = 0; i < p.data.length; i++) if (p.data[i]) { all++; if (seenAt(m.x + (i % p.w) - p.ox, m.y + Math.floor(i / p.w) - p.oy) >= 0.5) clear++; } expect(all).toBeGreaterThan(200); console.log('[313b] in the smoke, seen:', (clear / all).toFixed(2)); expect(clear / all).toBeGreaterThanOrEqual(0.6); expect(h.x).toBe(240);
+    /** The share of his body seen through at least half. */
+    const share = (): number => { M.gfx.frame.n++; M.mob.DRAW_MON.skeleton(m, 0, 0); const p = M.fig.pictureOf(m)!; let all = 0, clear = 0; for (let i = 0; i < p.data.length; i++) if (p.data[i]) { all++; if (seenAt(m.x + (i % p.w) - p.ox, m.y + Math.floor(i / p.w) - p.oy) >= 0.5) clear++; } expect(all).toBeGreaterThan(200); return clear / all; };
+    expect(share()).toBeGreaterThanOrEqual(0.6);
+    // 黄铜 3 件's is larger, 5 件's three lie over one another, 影缚's two: wherever in them he stands, whenever
+    for (const [name, l] of [['one', [[0, 70, 0]]], ['large', [[0, 94.5, 0]]], ['three', [[0, 70, 1], [70, 70, 1], [140, 70, 1]]], ['three, large', [[0, 94.5, 1], [70, 94.5, 1], [140, 94.5, 1]]], ['two', [[0, 70, 0], [20, 70, 0]]]] as const) {
+      const got: number[] = []; for (const dx of [0, 20, 42, 60, 80]) { M.sm.resetSmoke(); for (const [x, r, brass] of l) (M.sm.clouds() as unknown as object[]).push({ id: 1, x: 240 + x, y: 224, r, ry: r * 0.35, top: 60, left: 2, time: 3, used: false, after: 0.6, lose: { mob: 2, elite: 1 }, ...(brass ? { brass: true } : {}) }); m.x = 240 + dx; if (dx > l[0][1]) continue; smoke(); for (let t = 0; t < 4; t++) { M.st.game.atime += 0.4; smoke(); got.push(share()); } }
+      console.log(`[313b] in the smoke, ${name}: ${Math.min(...got).toFixed(2)}`); expect(Math.min(...got), name).toBeGreaterThanOrEqual(0.6);
+    }
+    expect(h.x).toBe(240);
   });
-  it('the numbers: poison half solid on a small one, three tenths on a boss', () => { expect(M.st.W.D.view.coat).toEqual({ mob: 0.5, boss: 0.3 }); });
+  it('the poison: half solid on a small one, three tenths on a boss', () => {
+    as('assassin', 'venom'); hero(); for (const [m, k] of [[mon('skeleton', 262), 0.5], [mon('boss', 300, 'victor'), 0.3]] as const) { M.V.coat(m, 6, 'atk1'); pass(); drawn = []; M.F.drawCoat(m, m.x, m.y, () => {}); expect(drawn).toEqual([k]); }
+  });
+  it('"打断！" over a boss is gone once he is felled, a number over him is not; over a living one it is there', () => {
+    as('assassin', null); hero(); const b = mon('boss', 280, 'hawk'), words = (): string[] => { said = []; M.H.drawNums(); return said; }; M.fx.addNum(b, '打断！', 'brk'); M.fx.addNum(b, 15, 'dmg'); expect(words()).toEqual(expect.arrayContaining(['打断！', '15'])); b.dead = true; expect(words()).toContain('15'); expect(words()).not.toContain('打断！');
+  });
   it('the status of the 飞刀: a 毒牙\'s says what each drawn out puts in; the others\' do not', () => {
     for (const [b, on] of [['venom', true], ['raven', false], ['hunter', false], [null, false]] as const) { as('assassin', b); hero(); const s = M.I.statusInfo({ id: 'knives' })!.lines.map((l) => l.text); expect(s).toContain('乱刺、普攻第三下拧刀，把插着的全拔出来。'); expect(s.includes('每把再灌进 1 层毒。'), `${b}`).toBe(on); }
   });
