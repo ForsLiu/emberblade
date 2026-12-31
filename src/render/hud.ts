@@ -18,7 +18,7 @@ import { learned, lvPass } from '../logic/absorb';
 import { barNow } from '../logic/skillbar';
 import { fillWords, onPad, slotWord } from '../logic/padKeys';
 import type { SkillKey } from '../logic/data';
-import type { Hero, Num } from '../logic/types';
+import type { Hero, Mon, Num } from '../logic/types';
 import { yieldAlpha } from '../logic/dropShow';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
@@ -270,7 +270,7 @@ export function drawNums(): void {
   const moved = numShifts(); // side by side they would read as one (BACKLOG 249b)
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
-    if (isTied(n)) continue; // drawn with the number it belongs to (BACKLOG 306b)
+    if (isTied(n) || (n.kind === 'brk' && (n.ref as Mon | undefined)?.kind === 'boss' && (n.ref as Mon).dead) /* felled meanwhile: "被击败" has that place (BACKLOG 313b) */) continue; // drawn with the number it belongs to (BACKLOG 306b)
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)

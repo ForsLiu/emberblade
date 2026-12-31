@@ -99,6 +99,9 @@ export const SCAR = '#8a5a50';
 /** The four-pointed star, white-gold. */
 export function mark(x: number, y: number): void { px(x, y - 2, 1, 5, MARK); px(x - 2, y, 5, 1, MARK); px(x - 1, y - 1, 3, 3, MARK); px(x, y - 1, 1, 3, TIP); px(x - 1, y, 3, 1, TIP); }
 
+/** The same over an arm or a pauldron that is before the chest (BACKLOG 313b): a dark edge of the coat's own round it, or beside steel and a hand it is no star. */
+export function markOver(x: number, y: number, edge: string): void { px(x - 1, y - 3, 3, 7, edge); px(x - 3, y - 1, 7, 3, edge); px(x - 2, y - 2, 5, 5, edge); mark(x, y); }
+
 /** The coat's short skirt: the front panel, or the tail behind that swings after the body. */
 export function skirt(x: number, by: number, d: Dress, sway: number, back: boolean): void {
   x = Math.round(x); const s = Math.round(sway);

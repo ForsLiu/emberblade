@@ -55,6 +55,6 @@ describe('拔刀 as a 毒牙', () => {
   it('left in, they seep as ever: no blow, a layer each every `seep` s', () => { const m = foe(200); stickIn(m, 2); run(C.coat.seep + 0.05); expect(layersOn(m)).toBe(2); expect(stuckIn(m)).toBe(2); expect(drawn()).toBe(0); });
   it('the words: 乱刺 of a 毒牙 says both, the others\' the one; 淬毒\'s first and third line', () => {
     const say = (): string => skillInfo('jabs')!.lines.map((l) => (typeof l === 'string' ? l : (l as { text: string }).text)).join('\n'); expect(say()).toContain('拔出插着的飞刀，每把再加 40%。'); expect(say()).toContain('每把再灌进 1 层毒。');
-    expect(passiveInfo('venom', '淬毒')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['飞刀打中叠毒，拔出来再灌一次。', '插着没拔的，一直往里渗毒。'])); hall('raven'); expect(say()).toContain('每把再加 100%。'); expect(say()).not.toContain('灌');
+    expect(passiveInfo('venom', '淬毒')!.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['飞刀打中叠毒，拧刀、甩刀、乱刺叠得更多。', '插着没拔的，往里渗毒；拔出来再灌一次。'])); hall('raven'); expect(say()).toContain('每把再加 100%。'); expect(say()).not.toContain('灌');
   });
 });

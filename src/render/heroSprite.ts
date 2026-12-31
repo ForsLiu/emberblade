@@ -35,7 +35,7 @@ import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
 import { inSuit, LIFT, suitBack, suitFront, suitGatling, suitGuns, suitJets } from './exosuit';
 import { musterNow } from '../logic/muster';
 import { beltRounds, cape, capeFront, pistolBall, PISTOL_DRESS, spurs } from './pistolOutfit';
-import { backHead, EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
+import { backHead, EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, markOver, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, backCoat, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
@@ -45,7 +45,7 @@ import { dropAt, epicBow, epicEnds, epicKnife, sleeveBlade } from './epicKnives'
 import { beltLeft, sheathed, dagger, KNIFE_DRESS, knifeBall, knifeHead, leathers, shoulderCap, tossed } from './knifeOutfit';
 import { drawBreath, fangBlade, rag, TOXIN, VENOM_DRESS, venomBall, venomFront } from './venomOutfit';
 import { greatBow, greatLen } from './chase';
-import { BOW, drawn, flung, furRing, HUNT_DRESS, hunterBack, hunterBall, hunterFront, longBow } from './hunterOutfit';
+import { BOW, drawn, flung, furRing, HUNT_DRESS, hunterBack, hunterBall, hunterFront, hunterMark, longBow } from './hunterOutfit';
 import { armChain, RAVEN_DRESS, ravenBall, ravenFront, ravenTails, smokeScarf } from './ravenOutfit';
 import { KNIFE } from './knifeCards';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
@@ -63,6 +63,8 @@ const LAID: ReadonlySet<Hero['state']> = new Set<Hero['state']>(['air', 'down', 
 /** The edge of a 魔法师 lit by the full crystal (BACKLOG 251). */
 const GLOW = '#b08d57';
 type Blade = 'jagged' | 'rune' | 'saint' | null;
+/** A 刺客 at rest: the air his scarf's tails feel, slowly more and less, or they hang behind his arm unseen (BACKLOG 313b). */
+const airy = (t: number): number => 62 + 12 * Math.sin(t * 1.3);
 /** How many notches show on each edge of the old greatsword: twelve in all (docs/ART.md 剑士). */
 const NOTCH = 6;
 /** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
@@ -165,7 +167,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
     if (!left && off?.behind) { pix.cloth = false; inHand(off, () => offSword(epic)); pix.cloth = true; }
     if (hunt) { hunterBack(x, by, sway, hero && !as); if (slung) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 6, -22 + by); g.rotate(-1.2); longBow(0, false, epicEnds(), epicBow()); g.restore(); pix.cloth = true; } }
-    if (raven) ravenTails(x, by, sway); if (!iron && !kit && !duo && (!as || as.scarf) && !(hunt && Math.abs(lag.x) < 60 && !lying) /* tucked into the cloak */) (raven ? smokeScarf : scarfTail)(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
+    if (raven) ravenTails(x, by, sway); if (!iron && !kit && !duo && (!as || as.scarf) && !(hunt && Math.abs(lag.x) < 60 && !lying) /* tucked into the cloak */) (raven ? smokeScarf : scarfTail)(hx - 1, hy + 9, knives && !p.over ? Math.max(lag.x, airy(t)) : lag.x, lag.y, t, lying, p.over);
     if (chrono && !lying && h.mkey !== 'turnBack' /* in front of him, render/staffMarks.ts */) { pix.cloth = false; hourglass(hx, hy, sway); pix.cloth = true; } // (BACKLOG 254)
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
@@ -196,7 +198,9 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);
       if (look === 'blood') armRunes(lit);
     });
-    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (knives) { if (hunt) furRing(hx, hy, flung(h)); else shoulderCap(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (venom) rag(hx, hy); if (left && p.toss) left(); } else if (!duo && !wand && look !== 'saint') pauldron(armX - 3, by + 2); // clear of the chin (BACKLOG 241)
+    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (knives) { if (hunt) furRing(hx, hy, flung(h)); else shoulderCap(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (hunt && !p.back && !as?.scar) hunterMark(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by)); if (venom) rag(hx, hy); if (left && p.toss) left(); } else if (!duo && !wand && look !== 'saint') pauldron(armX - 3, by + 2); // clear of the chin (BACKLOG 241)
+    // on his feet, whatever arm or pauldron is before the chest (BACKLOG 313b: the three things that make him the hero are never covered)
+    if (!gun && !hunt && !p.back && !as && (h.state === 'idle' || h.state === 'walk' || h.state === 'run')) markOver(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by), d.coat[2]);
   }, undefined, undefined, hero && !as && wand && crystalNow()?.full ? GLOW : undefined);
 
   g.save(); turn();
