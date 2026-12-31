@@ -13,7 +13,6 @@
     "forgeMat.spec.ts",
     "fullrun2.spec.ts",
     "gear128.spec.ts",
-    "migrate.spec.ts",
     "numMerge.spec.ts",
     "saint137.spec.ts",
     "skillbar.spec.ts",
@@ -23,10 +22,7 @@
     "warnings.spec.ts",
     "small183d.spec.ts",
     "draw188.spec.ts",
-    "stash226.spec.ts",
-    "fullrun.spec.ts",
-    "well161b.spec.ts",
-    "game.spec.ts"
+    "fullrun.spec.ts"
   ],
   "2": [
     "baul.spec.ts",
@@ -55,7 +51,9 @@
     "shop.spec.ts",
     "smash.spec.ts",
     "swordField.spec.ts",
-    "fullrun55.spec.ts"
+    "main231.spec.ts",
+    "kid163.spec.ts",
+    "talk168.spec.ts"
   ],
   "3": [
     "choice235.spec.ts",
@@ -89,13 +87,11 @@
     "places181.spec.ts",
     "buck.spec.ts",
     "cyrus.spec.ts",
-    "augustine.spec.ts",
-    "mage270.spec.ts"
+    "augustine.spec.ts"
   ],
   "4": [
     "kits265b.spec.ts",
     "mage266.spec.ts",
-    "mage269.spec.ts",
     "polish271.spec.ts",
     "polish272.spec.ts",
     "polish275.spec.ts",
@@ -122,7 +118,6 @@
     "gear169.spec.ts",
     "guard.spec.ts",
     "hero176.spec.ts",
-    "lake.spec.ts",
     "learn.spec.ts",
     "level.spec.ts",
     "places180.spec.ts",
@@ -131,9 +126,7 @@
     "skillpage.spec.ts",
     "status.spec.ts",
     "story.spec.ts",
-    "swapBuffer.spec.ts",
     "view143.spec.ts",
-    "music173.spec.ts",
     "fullrun10b.spec.ts"
   ],
   "5": [
@@ -158,8 +151,6 @@
     "gunner212.spec.ts",
     "fullrun8.spec.ts",
     "dojo.spec.ts",
-    "ending167.spec.ts",
-    "mage255.spec.ts",
     "knife290.spec.ts"
   ],
   "6": [
@@ -197,17 +188,14 @@
     "mage263.spec.ts",
     "mage264.spec.ts",
     "mage265.spec.ts",
-    "fullrun9.spec.ts",
-    "fullrun5.spec.ts"
+    "fullrun9.spec.ts"
   ],
   "7": [
-    "main231.spec.ts",
     "behind185.spec.ts",
     "tide166.spec.ts",
     "sfx172.spec.ts",
     "gate.spec.ts",
     "train.spec.ts",
-    "kid163.spec.ts",
     "props.spec.ts",
     "hole162.spec.ts",
     "victor.spec.ts",
@@ -215,8 +203,6 @@
     "polish273.spec.ts",
     "mage267.spec.ts",
     "mage268.spec.ts",
-    "talk168.spec.ts",
-    "sword240.spec.ts",
     "pad175.spec.ts",
     "mage251.spec.ts",
     "mage248.spec.ts",
@@ -246,5 +232,23 @@
     "venom301.spec.ts",
     "knife292.spec.ts",
     "fullrun10.spec.ts"
+  ],
+  "8": [
+    "mage270.spec.ts",
+    "fullrun5.spec.ts",
+    "mage255.spec.ts",
+    "ending167.spec.ts"
+  ],
+  "9": [
+    "fullrun55.spec.ts",
+    "well161b.spec.ts",
+    "game.spec.ts",
+    "migrate.spec.ts",
+    "stash226.spec.ts",
+    "music173.spec.ts",
+    "swapBuffer.spec.ts",
+    "mage269.spec.ts",
+    "lake.spec.ts",
+    "sword240.spec.ts"
   ]
 }
