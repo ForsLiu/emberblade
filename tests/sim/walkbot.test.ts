@@ -48,10 +48,13 @@ describe('walking bot', () => {
     expect(worst).toBeLessThanOrEqual(maxV * STEP + 1e-6);
   });
 
+  // (played three at a time, the same six seeds: all in one took over 20 s on a slow CI machine, BACKLOG 312)
+  const m1: ReturnType<typeof bossFights> = [];
+  it.each([[1], [1 + 3 * 7919]])('M1 shared moves: three fights from seed %i', (seed0) => { m1.push(...bossFights('m1', 3, { data: withM1(), seed0 })); expect(m1.length % 3).toBe(0); }, SIM_MS);
   it('M1 shared moves: charge and stomp each take at least 10% of the wind-ups', () => {
     // on the fixture boss that keeps them (every real boss has its own moves since BACKLOG 30; tests/unit/m1boss.ts);
     // six fights, not three: since BACKLOG 85 the Lv9 hero also casts 裂骨斩, 冰魂阵 and 拔刀术, and three fights were too few (stomp 9.3%, nine give 12.9%)
-    const D = withM1(), r = moveShares('m1', bossFights('m1', 6, { data: D }), D);
+    expect(m1.map((f) => f.seed)).toEqual(Array.from({ length: 6 }, (_, i) => 1 + i * 7919)); const r = moveShares('m1', m1, withM1());
     expect(r.find((m) => m.move === 'charge')!.share).toBeGreaterThanOrEqual(0.1);
     expect(r.find((m) => m.move === 'stomp')!.share).toBeGreaterThanOrEqual(0.1);
   }, SIM_MS);
