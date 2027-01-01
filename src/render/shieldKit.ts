@@ -4,6 +4,7 @@ import { px } from './gfx';
 import { game } from '../logic/state';
 import { card, CARDS, pose, STILL, type Card } from './swordCards';
 import { ramNow } from '../logic/shieldman';
+import { heldNow } from '../logic/held';
 import { lampFresh, lampOn } from '../logic/shieldYard';
 import { GUARD } from './swordSkills';
 import type { Hero } from '../logic/types';
@@ -45,6 +46,9 @@ export function shieldAt(h: Hero, u: number, v: number): { x: number; y: number;
   if (k === 'dash') return { x: u + 3, y: v, wide: ramNow()?.stop || t > h.move!.hits![0].t ? 0.9 : 0.55 };
   if (k === 'atk3') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.06 ? 0.8 : 0.5 };
   if (k === 'bash') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.05 ? 0.7 : 0.55 }; // (its rim strikes, not its face)
+  if (k === 'maul') return h.slammed ? { x: u + 3, y: t > 0.7 ? v : -6, wide: 0.45 } : { x: u, y: v - 2, wide: 0.85 }; // (its rim goes into the floor)
+  if (k === 'swath') return { x: -7, y: -23 + (h.move!.hits![0].t > t ? 2 : 0), wide: 0.5 }; // on his back: both hands on the sword
+  if (h.state === 'charge') return heldNow()?.k === 'revive' ? { x: u + 2, y: v + 2, wide: 0.7 } : { x: u, y: v + 2, wide: 0.8 };
   if (h.state === 'guard') return { x: u + 1, y: v, wide: 1 };
   return { x: u + 1, y: v + 1, wide: k === 'atk2' ? 0.7 : 0.9 };
 }
@@ -60,8 +64,14 @@ export const SHIELD_CARDS: Record<string, Card> = {
   atk3: dark(card('0.12 竖3.0 伸7 倾-5 沉7 扭0.6 腿5/-6 手4,-21', '0.20! 竖2.8 伸9 倾10 沉4 扭-1 腿15/-11 手21,-23', '0.28 竖2.8 伸9 倾9 沉5 扭-1 腿15/-10 手20,-22', '0.42 竖2.6 伸9 倾4 沉4 扭-0.5 腿10/-8 手12,-20')),
   dash: dark(card('0.04 竖2.9 伸8 倾9 沉7 扭-0.8 腿9/-10 手14,-22', '0.28! 竖2.9 伸8 倾11 沉6 扭-1 腿13/-12 手17,-22', '0.36 竖2.7 伸9 倾2 沉4 扭0 腿11/-9 手13,-27')),
   bash: dark(card('0.06 竖2.7 伸7 倾7 沉9 扭0.4 腿9/-8 手11,-9', '0.12! 竖2.9 伸9 倾-2 沉-2 扭-1 腿8/-6 提0/3 手15,-43', '0.20 竖2.9 伸9 倾-3 沉-1 扭-0.9 腿8/-6 提0/2 手13,-44', '0.30 竖2.5 伸8 倾4 沉4 扭-0.5 腿12/-8 手13,-23')),
+  maul: dark(card('0.07 握9,-12 竖1.57 空 倾6 沉9 腿9/-7 手14,-12', '0.16 握6,-44 空 倾-4 沉-1 腿7/-3 提8/3 手9,-48', '0.34 握0,-46 空 倾-8 沉-2 腿9/3 提11/8 手3,-51', '0.44 握10,-34 空 倾5 沉0 腿10/-2 提7/6 手14,-36', '0.47 握15,-9 空 倾14 沉13 腿14/-11 手19,-9', '0.66 握15,-9 空 倾12 沉13 腿14/-11 手19,-9', '0.80 握11,-20 空 倾4 沉5 腿10/-8 手13,-20')),
+  swath: { ...dark(card('0.14 平2.7 高18 伸10 倾-3 沉7 扭-1 腿9/-8 双', '0.24! 平0 高19 伸13 倾4 沉6 扭0 腿12/-9 双', '0.56! 平0 高25 伸14 倾3 沉4 扭0 腿11/-9 双', '0.92! 平0 高30 伸15 倾6 沉4 扭0 腿14/-11 双', '1.00 平-1.9 高28 伸14 倾6 沉5 扭1 腿14/-11 双', '1.14 插15 倾7 沉8 腿12/-9 双')), whirl: [0.24, 0.92, 2] },
+  lightHammer: dark(card('0.04 握15,-36 竖1.57 空 倾8 沉4 腿12/-9 手7,-18', '0.08 握19,-14 空 倾12 沉8 腿14/-10 手4,-17', '0.24 握17,-13 空 倾10 沉8 腿14/-10 手5,-17')),
+  revive: dark(card('0.16 握10,-20 竖1.57 空 倾3 沉5 腿8/-7 手11,-18')),
   air: { ...dark(card('0.05 竖-1.3 伸9 倾0 沉3 腿4/-3 提10/9 手-8,-32', '0.12! 竖-1.1 伸10 倾2 沉8 腿6/-6 手-9,-26', '0.30 竖0.5 伸9 倾3 沉4 腿7/-7 手8,-19')), air: true },
 };
+/** 审判之锤 held (the open hand over his head, lower and lower under it), 复苏 (on one knee, his forehead on the shield; the shoulders up with each beat) (BACKLOG 318; all of his body: 320). */
+export const SHIELD_HELD = { hammer: [pose('握7,-47 竖1.57 空 倾-2 沉0 腿6/-6 手9,-18'), pose('握6,-42 竖1.57 空 倾2 沉6 腿10/-9 手9,-15')], pray: [pose('握11,-19 竖1.57 空 跪 倾6 沉10 腿8/-8 手11,-17'), pose('握11,-22 竖1.57 空 跪 倾4 沉7 腿8/-8 手11,-19')] } as const;
 /** 举盾 (BACKLOG 316): set down before him, he small behind it, the sword back and ready; a blow taken on it; a 完美 one knocked away. */
 export const SHIELD_GUARD: typeof GUARD = { up: pose('竖2.5 伸7 倾2 沉3 腿6/-6 手9,-20'), hold: pose('竖2.35 伸6 倾4 沉6 扭-0.4 腿9/-8 手13,-20'), hit: pose('竖2.4 伸6 倾-2 沉7 扭-0.2 腿11/-10 手9,-21'), perfect: pose('竖2.9 伸9 倾7 沉3 扭-1 腿13/-9 手20,-27') };
 /** At rest: the shield before the left leg, the sword's point to the floor. */

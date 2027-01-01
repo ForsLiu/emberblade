@@ -21,7 +21,7 @@ import type { DojoSize, SkillKey } from './data';
 import type { Hero, Mon } from './types';
 import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
-import { backPick, chargeNow, isCharge } from './draw';
+import { backPick, chargeNow, isCharge } from './draw'; import { heldNow, isHeld } from './held';
 import { aimHoard, hoardOf } from './mageSets';
 import { endsInFinish, stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
@@ -59,7 +59,7 @@ export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
   const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
-  if (c && (isCharge(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star)) return `${c[1]}:${Number(c[2])}`;
+  if (c && (isCharge(c[1]) || isHeld(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star)) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
   if (s === 'atk' || s === 'kite' || s === 'shoot' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
@@ -122,7 +122,7 @@ export function runStep(dt: number): void {
       // charging (拔刀术): let go once it was held long enough; the release is the new move
       // (BACKLOG 145) it turns to the post while charging, as a player holding the arrow would: a charge begun in the cancel
       // window of a move that carried the hero past the post (血刃's 饮血突进, 灵阵师's 镇魂斩) faced away and cut the air
-      if (h.state === 'charge') { inp.ax = dir; const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
+      if (h.state === 'charge') { inp.ax = dir; const c = chargeNow() ?? heldNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
       // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
       if (h.move && topRate(h.mkey, h.move, heroSpeeds(h.mkey)) > 1) inp.ax = r.dir;
       // 换剑's pick is asked again every step, as the branch bots do: a pick not taken by the end of a frame goes stale

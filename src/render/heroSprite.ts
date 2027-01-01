@@ -49,6 +49,7 @@ import { BOW, drawn, flung, furRing, HUNT_DRESS, hunterBack, hunterBall, hunterF
 import { armChain, RAVEN_DRESS, ravenBall, ravenFront, ravenTails, smokeScarf } from './ravenOutfit';
 import { KNIFE } from './knifeCards';
 import { giftNow } from '../logic/gift';
+import { drawStuckSword } from './held';
 import { roundShield, shieldAt, shieldFlat, sideSword } from './shieldKit';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
 import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
@@ -225,7 +226,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (!cut?.behind && !free) glow();
     if (look === 'rune' && !as) wisps(t, by, false);
   }
-  if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else if (save.cls === 'assassin') drawBowCharge(by, cut ? [cut.hand[0], cut.hand[1]] : null); /* BACKLOG 296 */ else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
+  if (h.state === 'charge') { if (save.cls === 'knight') drawStuckSword(); /* BACKLOG 318 */ else if (duo) drawAim(by); else if (gun) drawStarCharge(by); else if (save.cls === 'assassin') drawBowCharge(by, cut ? [cut.hand[0], cut.hand[1]] : null); /* BACKLOG 296 */ else drawCharge(L, by, cut, p.home ? sheathedHeld : undefined); }
   if (hero && !as && !p.ball && !LAID.has(h.state)) drawShield(); // 水晶 full (BACKLOG 247)
   if (hero && !as) drawGuard(armX, armY, p.arm, perClass(ARMS), cut ? (f) => inHand(cut, f) : undefined); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);

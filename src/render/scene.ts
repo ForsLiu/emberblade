@@ -55,7 +55,7 @@ import { drawTrail } from './swordTrail';
 import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
-import { drawDizzy, drawFlung } from './gift';
+import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -216,6 +216,7 @@ function drawFloorFx(cam: number): void {
   drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   drawPickRing(cam); // picking a master (BACKLOG 49b)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
+  drawHeldFloor(cam); // 审判之锤's spot, the far half of 横扫 (BACKLOG 318)
   // 巡夜者 5 件's stomp rings (BACKLOG 131), 灰烬 5 件's ash (183)
   drawStomps(cam); drawAsh(cam, false);
   drawMageSetFloor(cam); if (knife()) drawKnifeSetFloor(cam); drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
@@ -333,7 +334,7 @@ export function render(): void {
   drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ if (knife()) { drawLinks(cam); drawKills(cam); drawTwinFx(cam); drawRavenGear(cam); /* 300 */ drawBurialHero(cam); /* over the shadows of the waves: he is to be found */ } /* 294, 297 */ if (knife()) { drawSnap(cam); /* 288 */ drawNest(cam); /* 298, its drops over the splinters (305b) */ } drawVenomArts(cam); /* 295 */ if (knife()) drawVenomGear(cam); /* 301 */ drawTrapSkills(cam); /* 285 */ drawHunterArts(cam); /* 296 */ if (knife()) drawHunterGear(cam); /* 302 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
-  drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
+  drawSuitBox(cam); drawHammers(cam); /* 318 */ // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && puzzled(e)) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke

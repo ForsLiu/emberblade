@@ -235,7 +235,7 @@ export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0:
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 /** A blood-red bone crack on the ground where 裂骨斩 lands (BACKLOG 46); drawn on the floor layer. */
 /** `seam` (断头台, BACKLOG 94): a straight seam across the floor's depth instead of the jagged crack. */
-export interface CrackFx extends PartBase { t: 'crack'; face: number; seam?: boolean }
+export interface CrackFx extends PartBase { t: 'crack'; face: number; seam?: boolean; /** 重锤's (BACKLOG 318), so long, from `x` on */ len?: number }
 /** A pillar of light shooting up from a circle 镇魂斩 blows up (BACKLOG 47); `w` its width at the start. */
 export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height × this (守墓人 2 件's is half, BACKLOG 136) */ tall?: number }
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */

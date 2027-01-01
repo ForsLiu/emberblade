@@ -31,6 +31,8 @@ const NEW_250: readonly New[] = [{ k: 'fireball', lv: 3 }, { k: 'salamander', lv
 /** The 刺客's (SPEC M10 6.). */
 const NEW_284: readonly New[] = [{ k: 'slipBehind', lv: 3 }, { k: 'knifeFan', cleared: 1 }, { k: 'jabs', cleared: 2 }, { k: 'hookChain', cleared: 3 }];
 const NEW_285: readonly New[] = [{ k: 'fang', lv: 6 }, { k: 'beartrap', lv: 9 }, { k: 'sand', cleared: 4 }, { k: 'arrowRain', cleared: 5 }];
+/** The 骑士's (SPEC M11 7.). */
+const NEW_318: readonly New[] = [{ k: 'maul', cleared: 1 }, { k: 'lightHammer', lv: 3 }, { k: 'swath', cleared: 2 }, { k: 'revive', cleared: 3 }];
 /** 补学 (SPEC M8 4.): what a hero of class `cls` would have learned already goes into the first empty slots (a full bar: only the skill page has it) and into `fresh`. */
 function taught(s: Stored, news: readonly New[], cls = 'gunner'): Stored {
   if (s.cls !== cls) return {};
@@ -99,10 +101,11 @@ export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 54 → 55: only the number: the 骑士 has numbers of his own (BACKLOG 315; none can be made yet)
   (r) => r, // 55 → 56: only the number: 盾击, and 格挡 a 骑士's from the start (BACKLOG 316; none can be made yet)
   (r) => r, // 56 → 57: only the number: the 骑士, 31 剑盾 (BACKLOG 317)
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_318, 'knight') } : s)) }), // 57 → 58: 重锤, 审判之锤, 横扫, 复苏 (BACKLOG 318)
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept; nor 19 → 20, which stores something new. */
-const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

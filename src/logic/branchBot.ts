@@ -28,17 +28,19 @@ import { WEAPONS } from './data';
 import { gunPick } from './gunBot';
 import { magePick } from './mageBot';
 import { knifePick } from './knifeBot';
+import { hammerPick, shieldPick } from './shieldBot';
+import { shieldman } from './shieldman';
 import { perClass } from './heroClass';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
 
 /** Skill `k` can be cast now: learned, on the bar (SPEC M3.6 1.), off cooldown, enough mana (an HP cost never stops a cast), 降灵 with a circle out. */
-function ready(h: Hero, k: SkillKey): boolean {
+export function ready(h: Hero, k: SkillKey): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);
 }
 /** Living, fighting enemies from `lo` to `hi` px in front of the hero, within `depth` px of its row. */
-function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
+export function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
   return W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && (e.x - h.x) * h.face >= lo && (e.x - h.x) * h.face <= hi);
 }
 /** 夺血 is ready and an enemy is in grab reach in front (the walking bot also grabs a boss to sit out a swing, BACKLOG 88). */
@@ -59,7 +61,7 @@ function drainLow(f: number): boolean {
   return wb !== undefined ? f <= wb : sb !== undefined ? f < sb : f < (bot('drain', 'below') ?? -1);
 }
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
-const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
+export const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
 
 /**
  * The branch skill the bot should cast now, or null (also null while the hero cannot act). The six basic skills a level
@@ -71,8 +73,6 @@ export function branchPick(h: Hero): SkillKey | null {
 }
 /** Whose rules pick: the 枪手's are in logic/gunBot.ts (BACKLOG 204); the 魔法师's in logic/mageBot.ts (BACKLOG 247), the 刺客's in logic/knifeBot.ts (282). */
 const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: knifePick, knight: shieldPick };
-/** 骑士 (BACKLOG 316): 盾击 whenever somebody is before the shield. */
-function shieldPick(h: Hero): SkillKey | null { return ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length ? 'bash' : null; }
 function swordPick(h: Hero): SkillKey | null {
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach
@@ -273,6 +273,7 @@ export function storePick(h: Hero): SkillKey | null {
  * 狼牙 3 件 on, and 血刃's and 灵阵师's 拔刀术 with 雷鸣 in hand, BACKLOG 145).
  */
 export function rangedPick(h: Hero): SkillKey | null {
+  if (shieldman()) return hammerPick(h); // 审判之锤 (BACKLOG 318)
   if (save.branch === 'saint') return branchPick(h);
   if (!save.branch) return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
   if (!FREE.includes(h.state)) return null;

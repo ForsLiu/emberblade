@@ -1,0 +1,112 @@
+// A key held down that is neither 拔刀术 nor a shot (BACKLOG 318, SPEC M11 9.: 审判之锤, 复苏; 祈祷 comes with 321): the hero stands in the `charge` state logic/draw.ts has too, he may turn,
+// the cooldown waits at its full until he is done. It ends when the key is let go, when there is no more to it, when a blow has taken him out of it, and by 后跳, 前滚翻 and 举盾.
+// - `hammer`: the light over whoever is nearest before him, larger the longer; let go, or struck, it comes down there as large as it is (`fall` s). With nobody there: `plain` px off.
+// - `beat`: one every so often, each gives back some of his life; so many, and it is over.
+// Numbers: data/skills.json `held`, `hammer`, `beat`. 施放速度 runs the clock. What falls and what shows is drawn in render/held.ts.
+import { game, sfx, W } from './state';
+import { inert, ROOM } from './consts';
+import { BUF_T, inp } from './input';
+import { burst, dust, shake } from './fx';
+import { blast } from './blast';
+import { healHero } from './blood';
+import { faithPower } from './damage';
+import { heroStats } from './heroStats';
+import { heroSpeeds, rangeK } from './pace';
+import { skillSpec } from './branch';
+import { knows, skillCast } from './absorb';
+import { inBar } from './skillbar';
+import { recordUse } from './stats';
+import { roomX } from './physics';
+import { clamp } from './util';
+import { lerp } from './blade';
+import type { MoveSpec, SkillKey, SkillSpec } from './data';
+import type { Hero, Mon } from './types';
+
+type Hammer = NonNullable<SkillSpec['hammer']>;
+const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b';
+/** `t`: s held, at his casting speed; `n`: beats so far; `x`, `y`, `high`: where the light hangs, and how high the one under it stands; `go`: the last move let go of, its hammer still to be sent down. */
+const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, go: null as { t: number } | null };
+/** One on its way down, `t` of `T` s. */
+export interface Falling { x: number; y: number; high: number; p: number; t: number; T: number; k: SkillKey; cast: number; big: number; heavy: boolean }
+let falls: Falling[] = [];
+/** A bot's wish: how long the next is held, s. */
+let wish: { s: number; at: number } | null = null;
+/** A new run, 一键复位, another branch: nothing held, nothing coming down. */
+export function resetHeld(): void { Object.assign(H, { on: false, k: '', t: 0, cd: 0, n: 0, goal: null, go: null, beatAt: -Infinity }); falls = []; wish = null; }
+/** Another room: what was coming down stays behind, and so does whoever the light hung over. */
+export function heldLeaves(h: Hero): void { falls = []; if (H.on && skillSpec(H.k)?.hammer) hang(h, skillSpec(H.k)!.hammer!, 1); }
+
+export const isHeld = (k: string): boolean => !!skillSpec(k)?.held;
+/** What is held now: for how long and what part of the most it can be, the beats, where the light hangs, whether it would be a 重击. Null: nothing. */
+export function heldNow(): { k: SkillKey; t: number; p: number; n: number; x: number; y: number; high: number; heavy: boolean; sinceBeat: number } | null {
+  const K = H.on ? skillSpec(H.k) : undefined; if (!K?.held) return null;
+  return { k: H.k, t: H.t, p: Math.min(1, H.t / K.held.full), n: H.n, x: H.x, y: H.y, high: H.high, heavy: !!K.hammer && H.t >= K.hammer.heavyAt - 1e-9, sinceBeat: game.atime - H.beatAt };
+}
+export const fallsNow = (): readonly Falling[] => falls;
+/** The hammer held for `p` of its time: its radius and how hard it is (the blow, the drawing, the skill info). */
+export const hammerAt = (K: Hammer, p: number): { r: number; mult: number } => ({ r: lerp(K.r, p), mult: lerp(K.mult, p) });
+/** Share of his life one beat gives back: 信仰 makes it more. */
+export const beatHeal = (B: NonNullable<SkillSpec['beat']>): number => B.heal * faithPower(heroStats().fai);
+/** s it takes to hold skill data `s` to its end, at his casting speed. */
+export const heldTime = (s: Pick<SkillSpec, 'held'>, key: string): number => (s.held?.full ?? 0) / (1 + heroSpeeds(key).cspd);
+
+/** A bot: the next is held for `s` s (at his casting speed). */
+export function aimHeld(s: number): void { wish = { s, at: game.atime }; }
+/** A bot lets go of it now. */
+export function dropHeld(): void { if (H.on) H.goal = 0; }
+
+/** Paid for (logic/hero.ts). */
+export function startHeld(h: Hero, k: SkillKey): void {
+  h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
+  const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
+  Object.assign(H, { on: true, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else sfx('kneel');
+}
+/** Whom it hangs over: the nearest before him in its reach. */
+function under(h: Hero, K: Hammer): Mon | null {
+  let m: Mon | null = null, d = Infinity;
+  for (const e of W.ents) { if (e.dead || e.remove || inert(e.kind) || e.state === 'spawn' || Math.abs(e.y - h.y) > K.deep) continue; const q = (e.x - h.x) * h.face; if (q >= K.from && q <= K.to && Math.abs(q) < d) { m = e; d = Math.abs(q); } }
+  return m;
+}
+/** It goes after them, `q` of the way. */
+function hang(h: Hero, K: Hammer, q: number): void {
+  const m = under(h, K), x = m ? m.x : roomX(h.x + h.face * K.plain), y = m ? m.y : h.y; H.x += (x - H.x) * q; H.y += (clamp(y, ROOM.top, ROOM.bot) - H.y) * q; H.high += ((m ? m.h + m.z : 44) - H.high) * q;
+}
+/** One frame of it. What to start once it is done, else null. */
+export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } | null {
+  const K = skillSpec(H.k); if (!H.on || !K?.held) { H.on = false; h.state = 'idle'; return null; }
+  h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
+  if (K.hammer) hang(h, K.hammer, 1 - Math.exp(-K.hammer.follow * dt));
+  if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || H.t >= K.held.full - 1e-9) { H.on = false; H.go = { t: H.t }; skillCast(H.k); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
+  const was = H.t; H.t = Math.min(K.held.full, H.t + dt * (1 + heroSpeeds(H.k).cspd));
+  if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
+  const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; healHero(h, h.maxHp * beatHeal(B), false); sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); }
+  return null;
+}
+/** 后跳, 前滚翻 or 举盾 pressed, and ready: he is out of it at once (a hammer comes down as it is, as when he is struck). */
+export function heldOut(h: Hero): boolean {
+  const b = inp.buf; if (!H.on || !b || game.atime - inp.bufT >= BUF_T) return false;
+  return b === 'back' || b === 'roll' ? h.backCd <= 0 : b === 'guard' && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0;
+}
+/** It is over without having been let go of. */
+export function breakHeld(h: Hero, struck: boolean): void {
+  if (!H.on) return; H.on = false; const K = skillSpec(H.k); if (h.dead) return;
+  skillCast(H.k); if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck) sfx('beatOff');
+}
+/** The hammer comes down where it hung. */
+function send(K: Hammer, k: SkillKey, t: number, cast: number, big: number): void {
+  const full = skillSpec(k)?.held?.full ?? 1; falls.push({ x: H.x, y: H.y, high: H.high, p: Math.min(1, t / full), t: 0, T: K.fall, k, cast, big, heavy: t >= K.heavyAt - 1e-9 });
+}
+/** The move he lets go of it with (logic/hero.ts, as it starts). */
+export function heldMove(h: Hero, d: MoveSpec): void { const K = (d as SkillSpec).hammer; if (!K || !H.go || !h.mkey) return; send(K, h.mkey, H.go.t, h.cast, (d as { big?: number }).big ?? 1); H.go = null; }
+
+/** Each step: struck while he held it, it is over; what is coming down comes down. */
+export function heldTick(h: Hero, dt: number): void {
+  if (H.on && h.state !== 'charge') breakHeld(h, true); if (h.dead) { falls = []; return; } if (!falls.length) return;
+  for (const q of falls) q.t += dt; const down = falls.filter((q) => q.t >= q.T - 1e-9); if (!down.length) return; falls = falls.filter((q) => q.t < q.T - 1e-9);
+  for (const q of down) {
+    const K = skillSpec(q.k)?.hammer; if (!K) continue; const { r, mult } = hammerAt(K, q.p);
+    blast(q, { ...K.hit, r, yScale: K.yScale, top: K.top, mult, heavy: q.heavy }, { big: q.big, src: q.k, cast: q.cast });
+    shake(2 + Math.round(3 * q.p)); sfx('hammerDown', { step: q.heavy ? 1 : 0 }); dust(q.x, q.y, 4 + Math.round(6 * q.p)); burst(q.x, q.y, 10, 8 + Math.round(14 * q.p), STAR, 150, 0.4, 3); burst(q.x, q.y, 6, 8, GOLD, 120, 0.35, 2);
+    W.parts.push({ t: 'ringfx', x: q.x, y: q.y, z: 0, r: 8, vr: (r * q.big) / 0.2, life: 0.24, max: 0.24, col: DAWN });
+  }
+}

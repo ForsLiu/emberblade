@@ -8,7 +8,7 @@ import type { Hero } from '../logic/types';
 import { stride, type Pose } from './heroPose';
 import { aim, BALL, CARDS, FLAT, handOf, leftOf, mix, near, RUNE_REST, STILL, swordAt, type Card, type Key, type LightKind, type Reach } from './swordCards';
 import { GUARD, HELD, SIP, SKILLS } from './swordSkills';
-import { chargeNow } from '../logic/draw';
+import { chargeNow } from '../logic/draw'; import { heldNow } from '../logic/held';
 import { guardNow } from '../logic/guard';
 import { setFxOf, stompOf } from '../logic/setMoves';
 import { isBack } from '../logic/draw';
@@ -25,7 +25,7 @@ import { VENOM_IDLE } from './venomOutfit';
 import { thrownBack, tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
-import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_STILL } from './shieldKit';
+import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldKit';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
@@ -219,6 +219,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
     return h.st < 0.1 ? to(from ?? lying, a, smooth(h.st / 0.1)) : h.st < 0.2 ? to(a, b, (h.st - 0.1) / 0.1) : to(b, breath(), smooth(clamp((h.st - 0.2) / 0.1, 0, 1)));
   }
   if (s === 'charge') { // 拔刀术: lower as it fills; a 剑气斩 pressed in, the thumb goes to the guard
+    const q = heldNow(); if (q) { const [a, b] = q.k === 'revive' ? SHIELD_HELD.pray : SHIELD_HELD.hammer; if (q.k === 'revive') return into(to(a, b, q.n && q.sinceBeat < 0.24 ? Math.sin(Math.PI * q.sinceBeat / 0.24) : 0)); const k = to(a, b, smooth(q.p)), shake = q.p > 0.4 && Math.floor(h.st * 30) % 2 ? 1 : 0; return into({ ...k, grip: [k.grip![0] + shake, k.grip![1]] }); } // BACKLOG 318
     if (knives()) { const q = chargeNow()?.p ?? 0, b = to(BOW_HELD[0], BOW_HELD[1], q), shake = q > 0.5 && Math.floor(h.st * 30) % 2 ? 1 : 0; return into({ ...b, far: [b.far[0], b.far[1] + shake], ...(hunts() ? {} : { bare: true }) }); } // 蓄力射击 (BACKLOG 296)
     const c = chargeNow(), H = w ? HOLDS[w] : HELD, k = to(H[0], H[1], c?.p ?? 0), n = c?.stored ?? 0; if (n > (m.stored ?? 0)) m.storedAt = game.atime; m.stored = n;
     return into(game.atime - (m.storedAt ?? -1) < 0.1 ? { ...k, far: [0, k.far[1] + 2] } : k);

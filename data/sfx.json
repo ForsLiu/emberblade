@@ -675,6 +675,30 @@
     ] },
     "bashUp": { "gap": 0.05, "parts": [
       {"noise": [0.09, 500, 2200, 0.34], "filter": "bandpass", "q": 1, "at": 0}, {"tone": [170, 300, 0.1, 0.26], "wave": "triangle", "at": 0}, {"tone": [740, 760, 0.22, 0.06], "wave": "triangle", "at": 0.02}
+    ] },
+    "maulDown": { "gap": 0.1, "parts": [
+      {"noise": [0.3, 360, 50, 0.6], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [88, 32, 0.34, 0.5], "wave": "sine", "at": 0}, {"tone": [420, 390, 0.3, 0.06], "wave": "triangle", "at": 0.01}
+    ] },
+    "crackRun": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2200, 700, 0.3], "filter": "bandpass", "q": 2, "at": 0}, {"noise": [0.04, 1900, 600, 0.26], "filter": "bandpass", "q": 2, "at": 0.05}, {"noise": [0.05, 1600, 500, 0.24], "filter": "bandpass", "q": 2, "at": 0.1}, {"noise": [0.08, 1200, 300, 0.2], "filter": "bandpass", "q": 1.6, "at": 0.15}
+    ] },
+    "swath": { "gap": 0.05, "scale": [1, 1.12, 0.84], "parts": [
+      {"noise": [0.18, 500, 1900, 0.34], "filter": "bandpass", "q": 1.1, "at": 0}, {"tone": [150, 84, 0.14, 0.16], "wave": "triangle", "at": 0.03}
+    ] },
+    "hammerUp": { "gap": 0.1, "parts": [
+      {"tone": [262, 524, 1, 0.1], "wave": "sine", "at": 0}, {"tone": [393, 786, 1, 0.05], "wave": "triangle", "at": 0.05}
+    ] },
+    "hammerDown": { "gap": 0.05, "scale": [1, 0.75], "parts": [
+      {"noise": [0.12, 900, 120, 0.34], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [392, 388, 0.8, 0.22], "wave": "sine", "at": 0}, {"tone": [940, 932, 0.5, 0.08], "wave": "sine", "at": 0}, {"tone": [98, 60, 0.2, 0.3], "wave": "triangle", "at": 0}
+    ] },
+    "kneel": { "gap": 0.1, "parts": [
+      {"noise": [0.08, 500, 120, 0.3], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [120, 80, 0.1, 0.18], "wave": "triangle", "at": 0.01}
+    ] },
+    "beat": { "gap": 0.05, "scale": [1, 1.25, 1.5, 1.667, 2], "parts": [
+      {"tone": [392, 392, 0.5, 0.14], "wave": "sine", "at": 0}, {"tone": [784, 784, 0.34, 0.04], "wave": "triangle", "at": 0.01}
+    ] },
+    "beatOff": { "gap": 0.1, "parts": [
+      {"tone": [392, 370, 0.07, 0.16], "wave": "triangle", "at": 0}, {"tone": [490, 460, 0.07, 0.14], "wave": "triangle", "at": 0.01}, {"tone": [588, 540, 0.08, 0.12], "wave": "triangle", "at": 0.02}, {"noise": [0.1, 2400, 600, 0.12], "filter": "bandpass", "q": 1, "at": 0.02}
     ] }
   }
 }

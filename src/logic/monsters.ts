@@ -1,5 +1,5 @@
 // Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6, 晶甲虫 in ./beetle, bosses in ./boss), shared monster states and crowd separation.
-import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
+import { DOWN_TIME, G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { updateProp } from './props';
 import { W, sfx } from './state';
 import { rnd } from './util';
@@ -103,7 +103,7 @@ export function updateMon(e: Mon, dt: number): void {
       return;
     case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; dizzy(e); } return;
     case 'air': return;
-    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
+    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= DOWN_TIME) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     // an interrupted elite (BACKLOG 32; a boss handles its own in logic/boss.ts): out of armor, it can be launched
     case 'interrupted': if (e.kind === 'boss') break; e.vx = 0; e.vy = 0; if (e.st > (W.D.monsters[e.kind as MobKind].brkStun ?? 0)) { go(e, 'idle'); e.cd = Math.max(e.cd, 0.3); } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; dizzy(e); } return;

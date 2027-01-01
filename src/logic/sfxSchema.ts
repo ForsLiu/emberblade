@@ -76,7 +76,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 315, docs/ART.md M11 加的音效: 直劈 and 反削; the shield's face; the boots of 冲锋, faster and faster; somebody driven into a wall
   'hew', 'shieldBlow', 'boots', 'ramWall',
   // BACKLOG 316: the strap drawn tight; a blow held off; 完美举盾, upward and long; 还礼, a breath in and a crash lower the more there was; the rim upward
-  'shieldUp', 'shieldHold', 'shieldRing', 'giftOut', 'bashUp'] as const;
+  'shieldUp', 'shieldHold', 'shieldRing', 'giftOut', 'bashUp',
+  // BACKLOG 318: a drum as 重锤 lands, the crack running on; a wind for each round of 横扫; the hammer's long note rising, a bell as it is down; a knee on the floor, a note for each beat, three strings cut short
+  'maulDown', 'crackRun', 'swath', 'hammerUp', 'hammerDown', 'kneel', 'beat', 'beatOff'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
