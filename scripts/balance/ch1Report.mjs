@@ -74,7 +74,7 @@ export function report({ sword, cls, runs: gun, wells }) {
   for (const b of of) for (const d of [3, 4]) {
     const rs = B(b).filter((r) => r.d === d), m = (g) => mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} ${DG[d].name}`;
     if (b === 'cannon') inside(`${n} 排热`, m((r) => r.branch.vents), 4, 999);
-    if (b === 'clock') { inside(`${n} 场上机械`, m((r) => r.branch.machines), 1.5, 99); inside(`${n} 上发条`, m((r) => r.branch.winds), 1, 999); }
+    if (b === 'clock') { inside(`${n} 场上机械`, m((r) => r.branch.machines), d === 3 ? 1.4 : 1.5, 99); /* (1.5 until BACKLOG 314, Q231: he walks out of the boss's mark and lays a little less) */ inside(`${n} 机械伤害占比`, S((r) => r.branch.machineDmg) / S((r) => r.dmgDealt), 0.4, 1); inside(`${n} 上发条`, m((r) => r.branch.winds), 1, 999); }
     if (b === 'pistol') { inside(`${n} 换弹`, m((r) => r.branch.ammoSwaps), 6, 999); inside(`${n} 用过几种子弹`, m(kinds), 3, 5); }
     if (b === 'element') { inside(`${n} 反应`, m(reacts), 15, 9999); for (const k of KINDS) if (!S((r) => r.branch.reacts[k])) bad.push(`${n} 没有${k}`); }
     if (b === 'summon') { inside(`${n} 精灵`, m((r) => r.branch.spirits), 2, 99); inside(`${n} 扫过去占线伤`, sweepShare(rs), 0.3, 1); }
