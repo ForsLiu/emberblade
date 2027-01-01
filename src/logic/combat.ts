@@ -191,7 +191,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && h.heavy && t.kind === 'beetle') crackCrystal(t as Mon); // 晶甲虫 (BACKLOG 118): the first heavy hit breaks its crystal
   if (fromHero && !extra && t.kind !== 'hero') lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, false); // before its own ailment (BACKLOG 262)
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat, key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
-  if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
+  if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key, h.secs); // 裂骨斩's bleed (BACKLOG 86)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailHangs(t as Mon, key); // 蝎尾 (BACKLOG 301): what is still lacking
   if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)

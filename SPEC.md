@@ -4209,7 +4209,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 | 编号 / 名字 | 罪状 | 来源 | 魔力 / 冷却 | 时长 / 可取消 | 判定和倍率 | 霸体 / 无敌 |
 |---|---|---|---|---|---|---|
 | `sunder` 破甲斩 | 破甲 | Lv6 | 30 / 6 | 0.56 / 0.40 | 0.2 秒：身前 0–62、纵深 18，2.4，击退 60，硬直 0.5，**重击**；破甲 6 秒（现成的 `break`） | 无 |
-| `chains` 审讯锁链 | 禁锢 | 发条矿场 Lv13 | 40 / 9 | 0.60 / 0.44 | 0.18 秒：身前 0–190、纵深 44 三条一齐，每人 1.4；小怪拽到身前 40，锁 1.5 秒，精英 0.75，首领拽不动、锁不住（记 3 秒） | 霸体 0.1–0.3 |
+| `chains` 审讯锁链 | 禁锢 | 发条矿场 Lv13 | 40 / 9 | 0.60 / 0.44 | 0.18 秒：身前 0–190、纵深 44 三条一齐，每人 1.4；0.16 秒里小怪拽到身前 40，后面的一个接一个隔 5 像素，已经更近的不动，上下也收到离主角这一行 10 以内（接得上别的招）；锁 1.5 秒（吃信仰），精英拽一半路、锁 0.75（霸体里拽不动、锁不住），首领拽不动、锁不住（记 3 秒，322 做）；关着的门外面打不到（319） | 霸体 0.1–0.3 |
 | `avatar` 化身 | — | 维克多 Lv20 | 0 / 1，罪匣满 100 | 0.50 / 0.40 | 炸一圈半径 80：2.0，加存着的还礼；变成夜罚者 | 无敌 0–0.4 |
 | `burnSin` 焚罪 | 灼罪 | 王道关 Lv20 | 50 / 10 | 0.56 / 0.40 | 0.22 秒：半径 170（纵深 60）里每个有罪状的：1.0，每多一条 +0.25；灼烧 5 秒（现成的 `burn`，每跳按条数 +15%） | 霸体 0–0.22 |
 | `dread` 威压 | 恐惧 | 星塔 Lv25 | 45 / 14 | 0.50 / 0.36 | 0.16 秒：半径 130（0.35），1.2；小怪 2.5 秒起不了手、站着抖，精英 1.0，首领不受影响（记 3 秒）；已经出手的打完 | 无 |
@@ -4232,8 +4232,8 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 | 编号 / 名字 | 来源 | 魔力 / 冷却 | 时长 / 可取消 | 判定和倍率 | 霸体 / 无敌 |
 |---|---|---|---|---|---|
-| `dragonBreath` 龙息 | Lv9 | 35 / 7 | 0.70 / 0.54 | 没拜师、别派：0.18–0.54 秒五跳，身前 16–116、纵深 22，每跳 0.45，灼烧 2 秒；龙骑士照下面 | 无 |
-| `dragonRush` 龙突 | 黄铜大厅 Lv17 | 45 / 9 | 0.64 / 0.48 | 没拜师、别派：0.06–0.42 秒往前 170，一路四跳 0.55，停下 1.4，**重击**；龙骑士照下面 | 霸体 0.06–0.42 |
+| `dragonBreath` 龙息 | Lv9 | 35 / 7 | 0.70 / 0.54 | 没拜师、别派：0.18–0.54 秒五跳，身前 0–116（原来从 16 起，贴身的打不着）、纵深 22，每跳 0.45，灼烧 2 秒；龙骑士照下面 | 无 |
+| `dragonRush` 龙突 | 黄铜大厅 Lv17 | 45 / 9 | 0.64 / 0.48 | 没拜师、别派：0.06–0.42 秒往前 170，一路四跳 0.55（−40–56、纵深 18），0.44 秒停下 1.4，**重击**，一路上穿过去的都吃这一下（往回够到起步的地方，往前 56）；穿过首领，停在墙边、关着的门前（319）；龙骑士照下面 | 霸体 0.06–0.42 |
 | `shape` 换形 | 罗兰 Lv20 | 8 / 3 | 0.18 / 0.18，没有收招 | 面板五格；按着方向直接换；不打人 | 无 |
 | `wingForm` 翼形、`mountForm` 骑乘 | 王道关 Lv20、星塔 Lv25 | — | — | 只给换形多一格，不进技能栏；技能页里排在换形下面 | — |
 | `dragonMight` 龙威 | 审判庭地牢 Lv30 | 55 / 12 | 照下面 | 五种样子照下面 | 照下面 |
@@ -4361,7 +4361,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 - `data/hero.json`：`eyed: { "after": 4, "per": 0.25, "ring": 40, "deep": 0.35 }`（312）。`data/branches.json`：`venom.core` 加 `pull: { "mult": 0.4, "coat": 1 }`，`data/skills.json` 的 `nest.unleash.tide.hit.mult` 18 → 17（313）。`data/monsters.json`：两种会冲的怪，招上加 `unpushed: 0.6`（313，新字段；313b 只在 `data/view.json` 加键：刺客自己那一档的抖）：石像鬼 `gargoyle.attacks.horn`、墨影 `inkshade.attacks.leap`。
 - `data/classes.json`：`knight` 的 `line`（换成 `STORY.md`“新游戏选职业（M11）”那一句）、`open`、`branches: ["paladin","judge","dragon"]`、`weapon`、`masters`（`reynard` [240, 222]、`victor` [510, 222]、`roland` [790, 222]，`keys: "m11"`，`wait`、`ready`）、`shut`。
 - `data/growth.json`：`cls.knight`（内容 5）。`data/moves.json`：加 `knight`（`atk1`–`atk3`、`dash`、`air`、`keep`、`front`、`night1`–`night3`、`nightDash`、`nightAir`、`nightOpen`，五种样子自己的普攻 `drill1`–`drill3`、`wing3`、`wingAir1`–`wingAir3`、`mount1`–`mount3`、`mountLand`，`bot`）。
-- `data/skills.json`：`guard.byCls.knight`；骑士 24 个（通用 3：`bash`、`maul`、`swath`；圣骑士 7：`lightHammer`、`revive`、`pray`、`aegis`、`sanctum`、`lightRush`、`altar`；惩戒骑士 7：`sunder`、`chains`、`avatar`、`burnSin`、`dread`、`verdict`、`sentence`；龙骑士 7：`dragonBreath`、`dragonRush`、`shape`、`wingForm`、`mountForm`、`dragonMight`、`oneBody`），`cls: "knight"`、`type: "phys"`；`cat` 加 `shield`、`holy`、`punish`、`dragon`；新字段：`gift`、`throwBack`、`hang`（凝锤）、`beat`（一拍一拍）、`ward`（护盾）、`ground`（圣域，照灵阵师法阵 `rune.ts` 的底子）、`trail`、`sin`、`night`、`forms`（新字段：三个龙技在五种样子下各一份招，没拜师和别派用本身的 `hits`）、`awaken.altar / sentence / oneBody`，`unleash` 各一种。
+- `data/skills.json`：`guard.byCls.knight`；骑士 24 个（通用 3：`bash`、`maul`、`swath`；圣骑士 7：`lightHammer`、`revive`、`pray`、`aegis`、`sanctum`、`lightRush`、`altar`；惩戒骑士 7：`sunder`、`chains`、`avatar`、`burnSin`、`dread`、`verdict`、`sentence`；龙骑士 7：`dragonBreath`、`dragonRush`、`shape`、`wingForm`、`mountForm`、`dragonMight`、`oneBody`），`cls: "knight"`、`type: "phys"`；`cat` 加 `shield`、`holy`、`punish`、`drake`；新字段：`gift`、`throwBack`、`hang`（凝锤）、`beat`（一拍一拍）、`ward`（护盾）、`ground`（圣域，照灵阵师法阵 `rune.ts` 的底子）、`trail`、`sin`、`night`、`forms`（新字段：三个龙技在五种样子下各一份招，没拜师和别派用本身的 `hits`）、`awaken.altar / sentence / oneBody`，`unleash` 各一种。
 - `data/branches.json`：`paladin`（`#f2b48a`，师父 `reynard`，招牌 `pray`）、`judge`（`#7d92c4`，`victor`，`avatar`）、`dragon`（`#e06a50`，`roland`，`shape`）和各自的 `core`（`holy`；`sins`、`reliquary`、`night`；`pet`、`shapes`）、`bot`。
 - `data/status.json`：加 `feeble` 虚弱（`time` 6、`atk` 0.8、`boss` 0.9；不叫 `weak`，那是首领弱点的字段名）、`fear` 恐惧（`time` 2.5、`elite` 0.4、`boss` 0、`count` 3；不叫 `dread`，那是技能的编号）；`bind` 加 `count` 3（锁不住的首领照记几秒，只给数罪状用）；图标照 `ART.md`（颜色表的测试从 8 种改成 10 种）。
 - `data/skillbar.json` 的 `order`、`data/bosses.json`（第一章五个的 `skill` 加 `knight`：老霍克 `maul`、巴克 `swath`、哈罗德 `revive`、大工头 `chains`、鲍尔 `dragonRush`；第二章三个加三派：雷纳德 `aegis` / `burnSin` / `wingForm`，赛勒斯 `sanctum` / `dread` / `mountForm`，维克多 `lightRush` / `verdict` / `dragonMight`；`selene.kin`；`shadow` 的 `copies` 14 招、`parts` 影盾 96、影龙 150、`copyDefault`、`copyOwn.knight`）。

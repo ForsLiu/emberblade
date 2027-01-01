@@ -28,7 +28,7 @@ import { WEAPONS } from './data';
 import { gunPick } from './gunBot';
 import { magePick } from './mageBot';
 import { knifePick } from './knifeBot';
-import { hammerPick, shieldPick } from './shieldBot';
+import { farPick, shieldPick } from './shieldBot';
 import { shieldman } from './shieldman';
 import { perClass } from './heroClass';
 import type { Hero, Mon } from './types';
@@ -273,7 +273,7 @@ export function storePick(h: Hero): SkillKey | null {
  * 狼牙 3 件 on, and 血刃's and 灵阵师's 拔刀术 with 雷鸣 in hand, BACKLOG 145).
  */
 export function rangedPick(h: Hero): SkillKey | null {
-  if (shieldman()) return hammerPick(h); // 审判之锤 (BACKLOG 318)
+  if (shieldman()) return farPick(h); // 审判之锤 (BACKLOG 318), 审讯锁链, 龙突 (319)
   if (save.branch === 'saint') return branchPick(h);
   if (!save.branch) return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
   if (!FREE.includes(h.state)) return null;

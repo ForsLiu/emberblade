@@ -76,7 +76,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     g.globalAlpha = 0.55; px(sx - w / 2 + 4, sy - h + 5, 2, Math.max(4, h * 0.4), AIL_COL.freeze);
     g.globalAlpha = 1;
   }
-  if (fx.bind && fx.bind.src !== 'beartrap' /* (it has the trap on its foot, render/traps.ts) */) {
+  if (fx.bind && fx.bind.src !== 'beartrap' /* (it has the trap on its foot, render/traps.ts) */ && fx.bind.src !== 'chains' /* (round its body, render/drill.ts) */) {
     // chains from the floor on both sides, wound round the legs
     const gy = sy + e.z - leapDip(e), legY = sy - Math.min(12, e.h * 0.3);
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {

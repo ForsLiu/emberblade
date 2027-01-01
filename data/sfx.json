@@ -697,6 +697,24 @@
     "beat": { "gap": 0.05, "scale": [1, 1.25, 1.5, 1.667, 2], "parts": [
       {"tone": [392, 392, 0.5, 0.14], "wave": "sine", "at": 0}, {"tone": [784, 784, 0.34, 0.04], "wave": "triangle", "at": 0.01}
     ] },
+    "sunder": { "gap": 0.1, "parts": [
+      {"noise": [0.07, 3200, 900, 0.34], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [520, 210, 0.12, 0.16], "wave": "sawtooth", "at": 0.01}, {"noise": [0.16, 1500, 3800, 0.22], "filter": "bandpass", "q": 3, "at": 0.11}, {"tone": [96, 54, 0.2, 0.3], "wave": "triangle", "at": 0}
+    ] },
+    "chainsOut": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 2600, 3400, 0.2], "filter": "bandpass", "q": 5, "at": 0}, {"noise": [0.05, 3000, 3900, 0.2], "filter": "bandpass", "q": 5, "at": 0.04}, {"noise": [0.05, 2400, 3300, 0.2], "filter": "bandpass", "q": 5, "at": 0.08}, {"noise": [0.18, 700, 1800, 0.2], "filter": "bandpass", "q": 1, "at": 0}
+    ] },
+    "lockOn": { "gap": 0.1, "parts": [
+      {"noise": [0.03, 4200, 3000, 0.3], "filter": "bandpass", "q": 4, "at": 0}, {"tone": [680, 640, 0.12, 0.12], "wave": "square", "at": 0.01}, {"tone": [140, 70, 0.16, 0.3], "wave": "triangle", "at": 0.02}
+    ] },
+    "breath": { "gap": 0.05, "parts": [
+      {"noise": [0.14, 420, 900, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"noise": [0.1, 1600, 800, 0.1], "filter": "bandpass", "q": 1, "at": 0.02}
+    ] },
+    "rushTurn": { "gap": 0.05, "parts": [
+      {"noise": [0.09, 1200, 2600, 0.24], "filter": "bandpass", "q": 2.4, "at": 0}, {"tone": [240, 330, 0.08, 0.07], "wave": "sawtooth", "at": 0}
+    ] },
+    "rushEnd": { "gap": 0.1, "parts": [
+      {"noise": [0.14, 2200, 300, 0.36], "filter": "bandpass", "q": 1, "at": 0}, {"tone": [110, 50, 0.24, 0.36], "wave": "triangle", "at": 0}, {"tone": [880, 860, 0.4, 0.07], "wave": "sine", "at": 0.03}
+    ] },
     "beatOff": { "gap": 0.1, "parts": [
       {"tone": [392, 370, 0.07, 0.16], "wave": "triangle", "at": 0}, {"tone": [490, 460, 0.07, 0.14], "wave": "triangle", "at": 0.01}, {"tone": [588, 540, 0.08, 0.12], "wave": "triangle", "at": 0.02}, {"noise": [0.1, 2400, 600, 0.12], "filter": "bandpass", "q": 1, "at": 0.02}
     ] }

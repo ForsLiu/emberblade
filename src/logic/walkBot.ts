@@ -178,7 +178,7 @@ export const breakAll = (b: Mon): boolean => b.kind === 'boss' && bossOf(b).brkS
 export function heavy(h: Hero, dir: number): void {
   const sk = W.D.skills, ok = (k: string): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k);
   if (mageHeavy(h, dir, act) || knifeHeavy(h, dir, act)) return; // 魔法师 (BACKLOG 247)
-  if (ok('kick')) act('kick', dir); else if (ok('rise')) act('rise', dir); else if (ok('bash')) act('bash', dir); else if (ok('meteor')) act('meteor', dir); else if (ok('maul')) act('maul', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
+  if (ok('kick')) act('kick', dir); else if (ok('rise')) act('rise', dir); else if (ok('bash')) act('bash', dir); else if (ok('meteor')) act('meteor', dir); else if (ok('sunder')) act('sunder', dir); else if (ok('maul')) act('maul', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
 
 /** Just inside the shortest `minReach` of the boss's throws (it cannot throw at a hero that close); Infinity when it has none. */

@@ -1,27 +1,37 @@
-// What both bots do with a 骑士's skills (BACKLOG 316, 318; numbers: each skill's `bot` in data/skills.json); 举盾 is logic/guardBot.ts.
+// What both bots do with a 骑士's skills (BACKLOG 316, 318, 319; numbers: each skill's `bot` in data/skills.json); 举盾 is logic/guardBot.ts.
 import { inert } from './consts';
 import { W } from './state';
 import { bot, inFront, ready } from './branchBot';
 import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
+import { has } from './afflict';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
 const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
 const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
-/** 盾击 whenever somebody is before the shield; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
+/** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
   if (ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length) return 'bash';
+  if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
+  if (ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
   if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if (on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) return 'maul'; }
   if (ready(h, 'swath') && inFront(h, -30, bot('swath', 'reach') ?? 0, 18).length) return 'swath';
   return null;
 }
 /** 审判之锤, on the way in: at somebody in its reach, nobody nearer; held until it is a 重击. */
-export function hammerPick(h: Hero): SkillKey | null {
+function hammerPick(h: Hero): SkillKey | null {
   const K = W.D.skills.lightHammer?.hammer; if (!K || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'lightHammer')) return null;
   const near = bot('lightHammer', 'near') ?? 0, deep = bot('lightHammer', 'deep') ?? 0; if (inFront(h, -near, near, deep).length || !inFront(h, near, K.to, deep).length) return null;
   aimHeld(bot('lightHammer', 'hold') ?? 0); return 'lightHammer';
+}
+/** On the way in: 审讯锁链 on a few of them, 龙突 at somebody along the row, 审判之锤. */
+export function farPick(h: Hero): SkillKey | null {
+  if (!['idle', 'walk', 'run'].includes(h.state)) return null;
+  if (ready(h, 'chains')) { const on = inFront(h, 0, bot('chains', 'reach') ?? 0, 38); if (on.length >= (bot('chains', 'crowd') ?? Infinity) && on.some((e) => Math.abs(e.x - h.x) > (bot('chains', 'near') ?? 0))) return 'chains'; }
+  if (ready(h, 'dragonRush') && inFront(h, bot('dragonRush', 'near') ?? 0, bot('dragonRush', 'reach') ?? 0, 14).length) return 'dragonRush';
+  return hammerPick(h);
 }
 /** 复苏 with little life left and nobody near, no boss about to strike. */
 export function revivePick(h: Hero): SkillKey | null {
