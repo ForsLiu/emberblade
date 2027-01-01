@@ -1,15 +1,15 @@
 // What 火花 is now (BACKLOG 324, SPEC M11 9., docs/CLASS.md 龙骑士): 换形 makes her another; what he can do then is in the data of each: the 龙技's `forms` (data/skills.json), 举盾's numbers and what 盾砸 brings with it
 // (`dragon.core.shapes` in data/branches.json), both laid over the skills' own in logic/branch.ts skillSpec. The panel is logic/swap.ts; what she does by herself when told is logic/pet.ts.
-import { game, sfx, W } from './state';
+import { game, save, sfx, W } from './state';
 import { inp } from './input';
-import { knows } from './absorb';
+import { knows, skillCast } from './absorb';
 import { branchData, skillSpec } from './branch';
 import { boxHit, hitTarget } from './combat';
 import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
-import { resetBurrow } from './burrow';
+import { resetBurrow } from './burrow'; import { resetWings } from './wings';
 import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
@@ -32,7 +32,7 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
@@ -60,7 +60,11 @@ export function takeShape(h: Hero, id: ShapeId, f = h.face): void {
   const K = skillSpec('shape')!; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
   if (!trialFree('shape')) h.mp = Math.max(0, h.mp - mpCost('shape')); h.cds.shape = skillCd('shape', K.cd); recordUse('shape'); branchTally.swaps++; sfx('shape'); if (id === 'free') petBack(h);
   startMove(h, K, 'shape', true); h.face = f;
+  firstTime(id);
 }
+
+/** The first time she is what a star core has taught her (BACKLOG 332): slow, as any new skill's first. */
+function firstTime(id: ShapeId): void { const s = shapeSpec(id), k = 'needs' in s ? s.needs : null; if (!k || !save.fresh?.includes(k)) return; skillCast(k); if (game.trialSlow === k) game.trialSlow = 'shape'; }
 
 /** A 完美举盾 (logic/guard.ts): with her for a shield, fire a moment later. */
 export function shapePerfect(): void { if (heroShape() === 'ward') S.spout = shapeSpecWard().spout.after; }

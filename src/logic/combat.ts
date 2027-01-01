@@ -240,7 +240,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
     if (soft && t.state === 'air' && t.vz > vz) { /* knocked up, not leaping of its own accord */ turnTo(t, -dir, extra || h.trap || h.shade ? 'other' : 'hit'); return true; }
     t.juggle = juggle;
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
-    t.vz = vz;
+    t.vz = h.slap && t.z > 0 ? -h.slap : vz; // (空斩's third, BACKLOG 332)
     t.vx = dir * ((h.knock || 40) * 0.5 + 20) * km;
   } else if (t.state !== 'down') {
     const left = soft && t.state === 'hurt' ? t.stun : 0, vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; // (`stun` counts down)

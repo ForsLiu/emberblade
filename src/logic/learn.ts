@@ -22,7 +22,7 @@ export function newSkill(k: SkillKey, how: LearnHow): void {
   if (game.dojo) return;
   if (!Array.isArray(save.fresh)) save.fresh = [];
   if (!save.fresh.includes(k)) save.fresh.push(k);
-  const full = !placeNew(k); // a full bar keeps it in the skill page (SPEC M3.6 1.)
+  const full = !skillSpec(k)?.teaches && !placeNew(k); // a full bar keeps it in the skill page (SPEC M3.6 1.)
   const atResult = game.mode === 'result' || !!game.choice?.end; // 天洞's first clear is counted as the ending's show begins (BACKLOG 167)
   recordLearn(k, how, atResult);
   if (!atResult) game.card = { key: k, t: 0, full };
@@ -53,7 +53,7 @@ export function trialPost(make: (x: number, y: number) => Mon): void {
   const T = W.D.absorb.trial;
   // only a skill that can be tried counts: learned, its level reached and on the bar (another master's after a test-stage 转职, or one taken
   // off the bar, would otherwise stay in `fresh` and put a post up after every room)
-  if (!T.onClear || game.dojo || game.train || game.gate || !W.hero || !(save.fresh ?? []).some((k) => knows(k) && inBar(k))) return;
+  if (!T.onClear || game.dojo || game.train || game.gate || !W.hero || !(save.fresh ?? []).some((k) => knows(k) && (inBar(k) || (!!skillSpec(k)?.teaches && inBar('shape'))))) return;
   if (W.ents.some((e) => e.kind === 'dummy' && !e.dead)) return; // one post is enough (a star core's may stand already)
   const x = ROOM.w - DOOR_X - T.gap, y = (ROOM.top + ROOM.bot) / 2, e = make(x, y);
   e.face = -1; W.ents.push(e); dust(x, y, 12);
