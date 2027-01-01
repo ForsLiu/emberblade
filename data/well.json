@@ -36,7 +36,7 @@
     "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 }, "bigMats": { "grade": 4, "n": 1 } }
   },
   "bot": {
-    "dig": { "maxFloor": { "blood": 9, "rune": 9, "saint": 9, "cannon": 12, "clock": 12, "pistol": 12, "element": 12, "summon": 12, "chrono": 12, "raven": 12, "venom": 12, "hunter": 12, "paladin": 12, "judge": 12 }, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33, "clock": 0.33, "pistol": 0.33, "element": 0.33, "summon": 0.33, "chrono": 0.33, "raven": 0.33, "venom": 0.33, "hunter": 0.33, "paladin": 0.33, "judge": 0.33 }, "leaveFog": 0.6 },
+    "dig": { "maxFloor": { "blood": 9, "rune": 9, "saint": 9, "cannon": 12, "clock": 12, "pistol": 12, "element": 12, "summon": 12, "chrono": 12, "raven": 12, "venom": 12, "hunter": 12, "paladin": 12, "judge": 12, "dragon": 12 }, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33, "clock": 0.33, "pistol": 0.33, "element": 0.33, "summon": 0.33, "chrono": 0.33, "raven": 0.33, "venom": 0.33, "hunter": 0.33, "paladin": 0.33, "judge": 0.33, "dragon": 0.33 }, "leaveFog": 0.6 },
     "abyss": { "maxFloor": 40 }, "edge": 0.5,
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],

@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night';
+import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -159,6 +159,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
   if (fromHero && !extra && !post && h.fix === undefined && t.kind !== 'hero') chainNote(t, dmg, cast ?? hero?.cast ?? 0); // 缚链 (BACKLOG 294)
   if (fromHero && !post && nightOn()) branchTally.nightDmg += endless ? dmg : Math.min(dmg, Math.max(0, t.hp)); // 夜罚者 (BACKLOG 323)
+  if (fromHero && !post && petStrikes()) branchTally.petDmg += endless ? dmg : Math.min(dmg, Math.max(0, t.hp)); // 火花 (BACKLOG 324)
   if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); fangNotes(t as Mon, cast ?? hero?.cast ?? 0); /* 影之牙 (BACKLOG 300) */ }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
@@ -190,6 +191,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
   if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero' && (post || endless || t.hp > 0)) holyHit(t as Mon, key, cast ?? hero.cast); // 圣能 (BACKLOG 321)
   if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins); // 罪匣 (BACKLOG 322)
+  if (a === hero && !extra && key === 'atk3' && t.kind !== 'hero') petHit(t as Mon, key, cast ?? hero.cast); // 火花 (BACKLOG 324)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); boonFell(t as Mon, key); /* 散箭 (BACKLOG 303) */ handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)

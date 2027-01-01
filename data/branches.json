@@ -73,5 +73,13 @@
   "paladin": { "name": "圣骑士", "master": "reynard", "line": "停下来祈祷，每一下都带着光", "col": "#f2b48a", "sig": "pray", "passives": ["圣能"],
     "core": { "holy": { "n": 3, "up": 0.08, "taken": 0.06, "time": 10, "gap": 0.5, "ray": { "after": 0.05, "mult": 0.25 } } } },
   "judge": { "name": "惩戒骑士", "master": "victor", "line": "记下敌人的罪状，装满罪匣就变身", "col": "#7d92c4", "sig": "avatar", "passives": ["罪状", "罪匣"],
-    "core": { "sins": { "up": 0.07, "more": 0.1, "box": { "max": 100, "each": 3, "rest": 0.3 }, "night": { "leak": 9, "up": 0.35, "big": 1.3, "back": 0.3 } } } }
+    "core": { "sins": { "up": 0.07, "more": 0.1, "box": { "max": 100, "each": 3, "rest": 0.3 }, "night": { "leak": 9, "up": 0.35, "big": 1.3, "back": 0.3 } } } },
+  "dragon": { "name": "龙骑士", "master": "roland", "line": "和你的龙一起打，它换样子，你换打法", "col": "#e06a50", "sig": "shape", "passives": ["火花"],
+    "core": { "shapes": { "start": "free",
+      "free": { "name": "解放", "dir": "mid", "bite": { "after": 0.16, "mult": 0.6 } },
+      "ward": { "name": "盾形", "dir": "left", "key": "KeyA", "guard": { "take": 0.12, "move": 0.65 }, "bite": { "after": 0.04, "mult": 0.6, "status": "burn" },
+        "spout": { "after": 0.06, "box": [0, 96, 20, 0, 50], "mult": 1.8, "knock": 90, "stun": 0.45, "stop": 0.07, "shake": 2, "status": "burn" } },
+      "drill": { "name": "剑形", "dir": "right", "key": "KeyD", "later": true },
+      "wing": { "name": "翼形", "dir": "up", "key": "KeyW", "needs": "wingForm" },
+      "mount": { "name": "骑乘", "dir": "down", "key": "KeyS", "needs": "mountForm" } } } }
 }

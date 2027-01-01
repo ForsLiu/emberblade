@@ -9,7 +9,7 @@ import { skillInfo, type SkillInfo } from '../logic/skillInfo';
 import { passiveInfo } from '../logic/passiveInfo';
 import { panelInfo } from '../logic/optionInfo';
 import { statusInfo, type StatusRef } from '../logic/statusInfo';
-import { pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
+import { panelSkill, pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
 import { game, W } from '../logic/state';
 import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
@@ -57,7 +57,7 @@ function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null; pas?:
 /** The 换剑 or 换弹 panel is open: the cell pointed at, else what is in hand; where a skill of the bar would show. */
 function optionTarget(): Target | null {
   const opt = !ui.touchMode && game.mode === 'play' && swapOpen() ? pointed() ?? pickNow() : null;
-  return opt ? { k: opt in W.D.branches.saint.core!.weapons! ? 'swap' : 'ammo', opt, r: viewBox(), at: 'fight' } : null;
+  return opt ? { k: panelSkill(), opt, r: viewBox(), at: 'fight' } : null;
 }
 
 /** The status under (x, y), the one being read first; once that one has run out there is nothing there until the mouse moves. */

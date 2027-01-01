@@ -725,6 +725,21 @@
     "nightGone": { "gap": 0.3, "parts": [
       {"noise": [0.06, 2400, 1500, 0.26], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [310, 290, 0.1, 0.12], "wave": "square", "at": 0.02}, {"noise": [0.06, 1900, 1200, 0.24], "filter": "bandpass", "q": 3, "at": 0.09}, {"tone": [240, 225, 0.12, 0.12], "wave": "square", "at": 0.11}, {"noise": [0.4, 700, 200, 0.16], "filter": "lowpass", "q": 0.8, "at": 0.16}
     ] },
+    "shape": { "gap": 0.1, "parts": [
+      {"noise": [0.14, 500, 2600, 0.34], "filter": "bandpass", "q": 1.1, "at": 0}, {"noise": [0.12, 2400, 700, 0.2], "filter": "bandpass", "q": 0.9, "at": 0.11}, {"tone": [190, 330, 0.14, 0.12], "wave": "triangle", "at": 0.03}
+    ] },
+    "petIn": { "gap": 0.1, "parts": [
+      {"noise": [0.24, 700, 3000, 0.2], "filter": "bandpass", "q": 1.6, "at": 0}, {"tone": [210, 300, 0.1, 0.1], "wave": "sawtooth", "at": 0}, {"tone": [290, 240, 0.08, 0.08], "wave": "sawtooth", "at": 0.09}
+    ] },
+    "petFire": { "gap": 0.05, "parts": [
+      {"noise": [0.16, 1100, 420, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"noise": [0.03, 3200, 1800, 0.12], "filter": "bandpass", "q": 3, "at": 0.04}, {"noise": [0.02, 4200, 2600, 0.1], "filter": "bandpass", "q": 4, "at": 0.09}
+    ] },
+    "petBite": { "gap": 0.06, "parts": [
+      {"noise": [0.03, 2800, 1300, 0.34], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [150, 80, 0.07, 0.26], "wave": "square", "at": 0}, {"noise": [0.02, 3600, 2000, 0.2], "filter": "bandpass", "q": 4, "at": 0.03}
+    ] },
+    "petLeap": { "gap": 0.1, "parts": [
+      {"tone": [330, 520, 0.1, 0.14], "wave": "sawtooth", "at": 0}, {"noise": [0.2, 600, 1800, 0.22], "filter": "bandpass", "q": 1, "at": 0.04}
+    ] },
     "breath": { "gap": 0.05, "parts": [
       {"noise": [0.14, 420, 900, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"noise": [0.1, 1600, 800, 0.1], "filter": "bandpass", "q": 1, "at": 0.02}
     ] },

@@ -29,7 +29,7 @@ import { skillCd } from './sets';
 import { runeMove } from './rune';
 import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
-import { closeSwap, openSwap, panelAgain, swapOpen } from './swap';
+import { closeSwap, openSwap, panelAgain, swapOpen, swapWish } from './swap';
 import { trainCast, trialFree } from './train';
 import { backStep, heldPast, lookBack, strikesBack, strikeWay } from './back';
 import { heroStats } from './heroStats';
@@ -83,7 +83,7 @@ import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
 import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { giftGone, gifted } from './gift';
 import { breakHeld, heldMove, heldNow, heldOut, heldStep, heldTick, isHeld, shieldWaits, startHeld } from './held';
-import { maulStep } from './maul'; import { holyTick } from './holy'; import { sinsTick } from './sins'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms';
+import { maulStep } from './maul'; import { holyTick } from './holy'; import { sinsTick } from './sins'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms'; import type { ShapeId } from './data'; import { shapesTick, takeShape, wayShape } from './shapes'; import { petStep } from './pet';
 import { dragonTick, haulOut, haulTick, reachOf, rushStep } from './haul';
 import { ramFx, ramStays, ramStep, shieldFx, shieldman } from './shieldman';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
@@ -150,7 +150,8 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
-  const paid = free ? 0 : payHp(h, k), back = comesBack(k, sk.mp); if (!free) h.mp -= mp;
+  const to = sk.panel?.way ? swapWish() ?? wayShape() : null; if (to) { if (h.state === 'move') endMove(h); countUse(k); takeShape(h, to as ShapeId); trainCast(k); skillCast(k); return true; } // 换形 with a way held (BACKLOG 324): at once
+  const paid = free ? 0 : payHp(h, k), back = comesBack(k, sk.mp); if (!free && !sk.panel) h.mp -= mp; // (a panel's, when something is picked)
   countUse(k); // 你的影子 takes the ones used most (BACKLOG 165)
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (!danceSwaps(h)) { if (h.state === 'move') endMove(h); h.state = 'idle'; } /* 荒野 5 件: he dances on (BACKLOG 223) */ openSwap(h); trainCast(k); skillCast(k); return true; }
@@ -256,7 +257,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (d.multi && !(d as MageMove).sweep && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = knife() ? e.multiT + d.multi.every : d.multi.every || 0.1; /* (乱刺: ten at any attack speed, BACKLOG 284) */ if (mage()) rayDoors(e, d); if (d.hover) hoverStep(e, d, t, true); else if (shieldman()) dragonTick(e, d); /* BACKLOG 319 */ else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (knife()) jabFx(e); /* 乱刺 (BACKLOG 284) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); if (knife()) twinBlow(e, d.multi); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage() && !knife()) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); stormMove(e); stillMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
-  maulStep(e, d, t); burstStep(e, d, t); // 骑士 (BACKLOG 318, 323)
+  maulStep(e, d, t); burstStep(e, d, t); petStep(e, d, t); // 骑士 (BACKLOG 318, 323, 324)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
   if (e === W.hero) tombStep(e, d, t); // 剑冢 2 件's ghost slash after the last hit (BACKLOG 136)
   if (t >= d.cancel) heroCancel(e);
@@ -270,7 +271,7 @@ export function updateHero(h: Hero, dt: number): void {
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   backStep(h); // 绕到背后 (BACKLOG 281b); again after the step (logic/flow.ts)
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); sinsTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); sinsTick(h, dt); shapesTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -311,7 +312,7 @@ export function updateHero(h: Hero, dt: number): void {
       if (fresh && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
       guardStep(h, dt); break;
     }
-    case 'charge': { if (heldNow()) { if (shieldWaits() && guardAgain(h)) { breakHeld(h, false); break; } /* pressed while it was cooling and kept down (BACKLOG 321) */ if (heldOut(h)) { breakHeld(h, false); h.state = 'idle'; heroAct(h); break; } const q = heldStep(h, dt); if (q) { startMove(h, q.move, q.k); if (h.move) heldMove(h, h.move); /* there and then: a blow in this very frame takes nothing from it */ } break; } /* BACKLOG 318 */ if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) { startMove(h, r.move, r.k); chaseReact(r.k); /* 围猎 (BACKLOG 299) */ } break; } // 拔刀术 held (BACKLOG 87)
+    case 'charge': { if (heldNow()) { if (shieldWaits() && guardAgain(h)) { breakHeld(h, false); break; } /* pressed while it was cooling and kept down (BACKLOG 321) */ if (heldOut(h)) { breakHeld(h, false); h.state = 'idle'; heroAct(h); break; } const q = heldStep(h, dt); if (q) { const f = h.face; startMove(h, q.move, q.k); if (skillSpec(q.k)?.spout) h.face = f; /* (letting go of 盾焰喷射 does not turn him, BACKLOG 324) */ if (h.move) heldMove(h, h.move); /* there and then: a blow in this very frame takes nothing from it */ } break; } /* BACKLOG 318 */ if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) { startMove(h, r.move, r.k); chaseReact(r.k); /* 围猎 (BACKLOG 299) */ } break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;
     case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = H.getupInv; } break;

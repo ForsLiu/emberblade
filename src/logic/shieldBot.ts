@@ -6,7 +6,7 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
-import { holyNow } from './holy'; import { boxNow, sinCore, sinOn } from './sins'; import { nightOn } from './night';
+import { holyNow } from './holy'; import { boxNow, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { heroShape } from './shapes'; import { petFoe } from './pet'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
@@ -22,12 +22,23 @@ function sinPick(h: Hero): SkillKey | null {
   if (ready(h, 'chains') && inFront(h, 0, bot('chains', 'reach') ?? 0, 38).some((e) => !sinOn(e, 'bind'))) return 'chains';
   return null;
 }
+/** A 龙骑士 (BACKLOG 324): 火花 is his shield while a boss raises its hand near him, or with a few before him and her fire ready; else she flies. Not oftener than `every` s, but for a boss's blow. */
+function shapePick(h: Hero): SkillKey | null {
+  const s = heroShape(); if (!s || !ready(h, 'shape')) return null; const due = foes().some((e) => e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < (bot('shape', 'near') ?? 0)), crowd = inFront(h, 0, bot('shape', 'reach') ?? 0, 18).length >= (bot('shape', 'crowd') ?? Infinity) && ready(h, 'dragonBreath'), want = due || crowd ? 'ward' : 'free';
+  if (want === s || (!due && sinceSwap() < (bot('shape', 'every') ?? 0))) return null; aimSwap(want); return 'shape';
+}
+/** … and the 龙技 as she is now: whoever she can reach; as the shield, the row before it. */
+function dragonPick(h: Hero): SkillKey | null {
+  const s = heroShape(); if (!s) return null; const far = (k: SkillKey): number => bot(k, 'far') ?? 0;
+  for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' ? far(k) : bot(k, 'reach') ?? 0, 16).length) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
+  return null;
+}
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
-  const due = sinPick(h); if (due) return due;
+  const due = sinPick(h) ?? shapePick(h) ?? dragonPick(h); if (due) return due;
   if (ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length) return 'bash';
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
-  if (ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
+  if (!heroShape() && ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
   if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if (on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) return 'maul'; }
   if (ready(h, 'swath') && inFront(h, -30, bot('swath', 'reach') ?? 0, 18).length) return 'swath';
   return null;
@@ -42,7 +53,8 @@ function hammerPick(h: Hero): SkillKey | null {
 export function farPick(h: Hero): SkillKey | null {
   if (!['idle', 'walk', 'run'].includes(h.state)) return null;
   if (ready(h, 'chains')) { const on = inFront(h, 0, bot('chains', 'reach') ?? 0, 38); if (on.length >= (bot('chains', 'crowd') ?? Infinity) && on.some((e) => Math.abs(e.x - h.x) > (bot('chains', 'near') ?? 0))) return 'chains'; }
-  if (ready(h, 'dragonRush') && inFront(h, bot('dragonRush', 'near') ?? 0, bot('dragonRush', 'reach') ?? 0, 14).length) return 'dragonRush';
+  const own = dragonPick(h); if (own) return own;
+  if (!heroShape() && ready(h, 'dragonRush') && inFront(h, bot('dragonRush', 'near') ?? 0, bot('dragonRush', 'reach') ?? 0, 14).length) return 'dragonRush';
   return hammerPick(h);
 }
 /** 复苏 with little life left and nobody near, no boss about to strike. */
@@ -63,6 +75,6 @@ export function prayPick(h: Hero): SkillKey | null {
 }
 /** While one is held: a boss's blow on its way, or (复苏) somebody come near, and he lets go. */
 export function heldBot(h: Hero): void {
-  const q = heldNow(); if (!q) return; const wary = bot(q.k, 'wary') ?? 0, up = bot(q.k, 'up') ?? 0, s = q.k === 'pray' ? holyNow() : null; if (s && s.n >= s.max && s.left > 2 * (bot('pray', 'fresh') ?? 0)) { dropHeld(); return; }
+  const q = heldNow(); if (!q) return; if (q.k === 'dragonBreath') { if (!inFront(h, 0, (bot('dragonBreath', 'reach') ?? 0) + 10, 20).length) dropHeld(); return; } /* (the shield is up: on till nobody is left in it) */ const wary = bot(q.k, 'wary') ?? 0, up = bot(q.k, 'up') ?? 0, s = q.k === 'pray' ? holyNow() : null; if (s && s.n >= s.max && s.left > 2 * (bot('pray', 'fresh') ?? 0)) { dropHeld(); return; }
   if ((s && inComing(h)) || foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < wary) || (up > 0 && !(s && e.kind === 'boss' && open(e)) && Math.abs(e.x - h.x) < up))) dropHeld();
 }

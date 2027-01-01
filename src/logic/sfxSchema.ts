@@ -84,7 +84,8 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 322: a little lock shut; 长夜 drawn in, a breath the wrong way; the three locks of a full box springing one after another
   'sinShut', 'drawNight', 'boxFull',
   // BACKLOG 323: 化身, 开匣, the iron falling off him again
-  'avatar', 'openBox', 'nightGone'] as const;
+  'avatar', 'openBox', 'nightGone',
+  /** 龙骑士 (BACKLOG 324): she turns into another; a breath before her fire, the fire, her teeth, a leap */ 'shape', 'petIn', 'petFire', 'petBite', 'petLeap'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 
