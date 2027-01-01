@@ -7,6 +7,7 @@ import { hitTarget, meleeHits } from './combat';
 import { blast } from './blast';
 import { giftGone, gifted } from './gift';
 import { bigBox } from './pace';
+import { slamLanded } from './setMoves'; import { crackOpens } from './shieldSets'; // 巡夜者 5 件 (BACKLOG 327)
 import type { Box, MoveSpec, SkillSpec } from './data';
 import type { Hero } from './types';
 
@@ -24,7 +25,7 @@ export function maulStep(h: Hero, d: MoveSpec, t: number): void {
   if (!h.slammed) {
     if (t <= 0.12 || h.z > 0) return; h.slammed = true; Object.assign(M, { cast: h.cast, at: t, split: false }); const B = gifted(K.blast as never) as typeof K.blast & { gave?: number };
     blast(h, B, { big, src: h.mkey, cast: h.cast, by: (m, s, x) => hitTarget(h, m, { ...s, ...(B.gave ? { gave: B.gave } : {}), ...(B.punish ? { punish: true } : {}) }, x, h.mkey!, h.cast) }); giftGone(h);
-    shake(5); sfx('maulDown'); dust(h.x, h.y, 12); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 8, vr: (K.blast.r * big) / 0.2, life: 0.26, max: 0.26, col: ASH }, { t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: (K.blast.r * big) / 0.24, life: 0.3, max: 0.3, col: GOLD }); return;
+    crackOpens(h); slamLanded(h.mkey); shake(5); sfx('maulDown'); dust(h.x, h.y, 12); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 8, vr: (K.blast.r * big) / 0.2, life: 0.26, max: 0.26, col: ASH }, { t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: (K.blast.r * big) / 0.24, life: 0.3, max: 0.3, col: GOLD }); return;
   }
   if (M.cast !== h.cast || M.split || t < M.at + K.crack.after - 1e-9) return; M.split = true;
   const { after: _a, from, to, deep, top, show, ...hit } = K.crack, b = bigBox([from, to, deep, 0, top], big), end = crackEnd(h, b[1]); if (end <= b[0]) return;

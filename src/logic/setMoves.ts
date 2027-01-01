@@ -31,11 +31,13 @@ import { knife } from './knives';
 import { callPick, callPress, knifeForm, knifeSetsTick, resetKnifeSets, type KnifeMove } from './knifeSets';
 import { skillSpec } from './branch';
 import { smokeRolls } from './smoke';
+import { shieldman } from './shieldman';
+import { crackHere, nextKeg, resetShieldSets, seamOut, shieldForm, shieldSetsTick } from './shieldSets';
 import type { Bomblets, Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
 
 /** A move a set added: which one (a stomp and its ring number, or the finisher). */
-export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' } | /** 甩刀's knives called back (logic/knifeSets.ts) */ { kind: 'call' };
+export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' } | /** 甩刀's knives called back (logic/knifeSets.ts) */ { kind: 'call' } | /** one of 冲锋's kegs (logic/shieldSets.ts) */ { kind: 'keg'; i: number };
 export type SetMove = MoveSpec & { setFx?: SetFx };
 
 /** 灰烬's ash: ivory and 石墙灰 (docs/ART.md 套装和史诗的特效); mostly ivory, bigger and longer-lived flecks so it reads on the floor (playtest 131). */
@@ -63,7 +65,7 @@ const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx
 const SPREAD = 6;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
-export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); resetMageSets(); resetKnifeSets(); }
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); resetMageSets(); resetKnifeSets(); resetShieldSets(); }
 
 /**
  * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
@@ -77,7 +79,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   const bl = b.blast as number | undefined; if (bl && d.lob) d = { ...d, lob: { ...d.lob, r: d.lob.r * bl } }; // 巡夜者 3 件 on a 枪手 (BACKLOG 211)
   if (wk && (d.move || d.fan)) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms), ...(d.fan ? { lockFace: true } : {}) }; // 快枪 backs off shooting ahead (BACKLOG 229)
   if (b.turn && d.hold) d = { ...d, lockFace: false, move: (d.move ?? 0) * ((b.pace as number | undefined) ?? 1) }; // 攻城营 2 件 (BACKLOG 221)
-  if (mage()) d = mageForm(b, d); else if (knife()) d = knifeForm(b, d); // BACKLOG 256, 291
+  if (mage()) d = mageForm(b, d); else if (knife()) d = knifeForm(b, d); else if (shieldman()) d = shieldForm(key, b, d); // BACKLOG 256, 291, 327
   return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
 
@@ -87,7 +89,10 @@ export function slamLanded(k: string | null): void {
   Object.assign(N, { k, left: st.within, n: 0 });
 }
 /** Presses of skill `k` that would stomp now: the window is open for it and presses are left. */
-export const stompsLeft = (k: string): number => { const st = stompOf(k); return st && N.k === k && N.left > 0 ? Math.max(0, st.times - N.n) : 0; };
+export const stompsLeft = (k: string): number => { const st = stompOf(k); return st && N.k === k && N.left > 0 && (!st.seam || crackHere()) ? Math.max(0, st.times - N.n) : 0; };
+
+/** The time left to press 重锤 again, 0 to 1 (its key lights up, BACKLOG 327). */
+export const seamShare = (k: string): number => { const st = stompOf(k); return st?.seam && stompsLeft(k) ? N.left / st.within : 0; };
 
 /** Skill `k` pressed: a stomp when its window is open (on the ground); the move to start, else null. No mana, no cooldown. */
 export function followPress(h: Hero, k: string): SetMove | null {
@@ -100,10 +105,10 @@ export function followPress(h: Hero, k: string): SetMove | null {
 export const endsInFinish = (h: Hero): boolean => !!h.move && !!finishOf(h.mkey) && !setFxOf(h.move);
 /** The move that follows skill `k`'s own when it ends by itself (灰烬 5 件's finisher), else null. */
 export function afterMove(h: Hero): SetMove | null {
-  const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
+  const keg = nextKeg(h); if (keg) return keg; const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
   const gun = h.move?.fan ? { gun: true as const } : {}; // 快枪's last shot (BACKLOG 211): a blow of the gun
   const last = (h.move as KnifeMove | null)?.round ? skillSpec(k!)?.hits?.at(-1) : undefined, own = last ? { pull: last.pull, coat: last.coat, stop: last.stop, shake: last.shake } : {}; // 乱刺's own last stab, which it stands for: it draws the 飞刀 out (BACKLOG 291)
-  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, ...own, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun, ...(f.stop ? { stop: f.stop } : {}), ...(f.shake ? { shake: f.shake } : {}) }], setFx: { kind: 'finish' }, ...(h.move?.fan || last ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
+  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, ...gun, ...own, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun, ...(f.stop ? { stop: f.stop } : {}), ...(f.shake ? { shake: f.shake } : {}), ...(f.heavy ? { heavy: true as const } : {}) }], setFx: { kind: 'finish' }, ...(h.move?.fan || last ? { faceTo: h.face } : {}) } as SetMove; // (快枪's does not turn either, BACKLOG 229)
 }
 
 /** Enemies a set move can strike or pull: living, fighting, not invincible (props are struck by the ring as by a slam). */
@@ -114,8 +119,8 @@ function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; co
 /** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
 export function setMoveStep(h: Hero, t: number): void {
   const fx = setFxOf(h.move), k = h.mkey;
-  if (!fx) { pillarStep(h, t); if (k && finishOf(k)) { if (h.move?.multi && !(h.move as MageMove).sweep) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); else if (h.move?.fan && Math.hypot(h.vx, h.vy) > 12) ashDot(h.x - Math.sign(h.vx || h.face) * rnd(9, 16), h.y + rnd(-4, 4), 0); } return; } // 快枪's trails behind, off the feet (playtest 211)
-  if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
+  if (!fx) { pillarStep(h, t); if (k && finishOf(k)) { if (h.move?.multi && !(h.move as MageMove).sweep) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); else if (h.move?.fan && Math.hypot(h.vx, h.vy) > 12) ashDot(h.x - Math.sign(h.vx || h.face) * rnd(9, 16), h.y + rnd(-4, 4), 0); else if (shieldman()) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-14, 14), h.y + rnd(-5, 5), 0); } return; } // 快枪's trails behind, off the feet (playtest 211)
+  if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; if (st.seam) seamOut(h, st, fx.i); else ring(h, st, fx.i); } return; }
   const f = finishOf(k); if (!f) return;
   const big = rangeK(k);
   if (P.cast !== h.cast) {
@@ -128,7 +133,7 @@ export function setMoveStep(h: Hero, t: number): void {
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
   P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
-  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big * ASH_OUT); } else if (mage() || knife()) ashRing(h, f.box[1] * big); /* the 剑士's is his sword's own light and the arc of ash round it (render/swordMarks.ts, BACKLOG 240, 273) */ shake(4); sfx('heavy'); }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big * ASH_OUT); } else if (mage() || knife() || shieldman()) ashRing(h, f.box[1] * big); /* the 剑士's is his sword's own light and the arc of ash round it (render/swordMarks.ts, BACKLOG 240, 273) */ shake(4); sfx('heavy'); }
 }
 
 /** The last cut's ash goes this much farther out than it strikes (BACKLOG 273): a size over 旋刃's ring. Looks only. */
@@ -159,7 +164,7 @@ export const inRing = (cx: number, cy: number, r: number, d: number, x: number, 
 
 /** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
 export function setTick(dt: number): void {
-  firesTick(); smokeRolls(); knifeSetsTick(dt); formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
+  firesTick(); smokeRolls(); knifeSetsTick(dt); shieldSetsTick(dt); formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
   if (N.left > 0) N.left = Math.max(0, N.left - dt);
   const h = W.hero; if (!h) { R.length = 0; return; }
   for (const q of R.slice()) {
@@ -183,9 +188,9 @@ export function stompPick(h: Hero): string | null {
 }
 
 /** The damage parts the sets add to skill `k`'s info now (docs/STORY.md M5 技能信息): each stomp's ring, the finisher's cut, the bursts, the pillar. */
-export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again' | 'small', number][] {
-  const st = stompOf(k), f = finishOf(k), fan = fanOf(k), pil = pillarOf(k), out: ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again' | 'small', number][] = [], bo = bombletsOf(k);
-  if (st) st.rings.slice(0, st.times).forEach((r, i) => out.push([i ? 'ring2' : 'ring1', r.mult]));
+export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again' | 'small' | 'seam1' | 'seam2', number][] {
+  const st = stompOf(k), f = finishOf(k), fan = fanOf(k), pil = pillarOf(k), out: ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar' | 'bomblet' | 'again' | 'small' | 'seam1' | 'seam2', number][] = [], bo = bombletsOf(k);
+  if (st) st.rings.slice(0, st.times).forEach((r, i) => out.push([st.seam ? (i ? 'seam2' : 'seam1') : i ? 'ring2' : 'ring1', r.mult]));
   if (f) out.push(['finish', f.mult]);
   if (bo) out.push(['bomblet', bo.mult ?? 1]);
   if (fan) out.push(['blast', fan.burst.mult]); // 黄铜 5 件 (BACKLOG 132): each wave's burst

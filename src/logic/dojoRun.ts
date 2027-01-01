@@ -24,7 +24,7 @@ import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
 import { backPick, chargeNow, isCharge } from './draw'; import { heldNow, isHeld } from './held';
 import { aimHoard, hoardOf } from './mageSets';
-import { endsInFinish, stompPick } from './setMoves';
+import { endsInFinish, stompPick } from './setMoves'; import { midCharge } from './shieldSets';
 import { chainWay } from './boonMoves';
 import { heroMoves } from './heroClass';
 import { castable } from './possess';
@@ -87,7 +87,7 @@ const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a
 // sped up (BACKLOG 67): a whole cancel window can pass inside one frame, so press when the next frame reaches it
 const ready = (h: Hero): boolean => {
   if (FREE.includes(h.state)) return true;
-  if (h.state !== 'move' || !h.move || botHolds(h) || h.z > 0 || endsInFinish(h)) return false;
+  if (h.state !== 'move' || !h.move || botHolds(h) || h.z > 0 || endsInFinish(h) || midCharge(h)) return false;
   const r = topRate(h.mkey, h.move, heroSpeeds(h.mkey));
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };

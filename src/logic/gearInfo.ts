@@ -5,7 +5,7 @@ import { W, save } from './state';
 import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
-import { epicNow, epicSpec, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
+import { changes, epicNow, epicSpec, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
 import { isSkillKey } from './branch';
 import { fillWords } from './padKeys';
 import { learned } from './absorb';
@@ -30,6 +30,7 @@ export function setVars(id: string, c: number): Vars {
     case 'nightwatch.5': return b.bomblets ? { 个数: n(obj(b.bomblets).n), 倍数: n(obj(b.bomblets).shot), 秒: n(obj(b.bomblets).cdCut) } : b.plant ? { 秒: n(obj(b.plant).time) } : {}; // (`plant`: a 刺客's, BACKLOG 291)
     case 'ash.3': return b.reach ? {} : { 百分比: pct(n(b.box ?? b.range) - 1) };
     case 'brass.3': return b.dist ? { 百分比: pct(n(b.dist) - 1) } : {}; // a 魔法师's (BACKLOG 256)
+    case 'brass.5': return b.kegs ? { 次数: n(obj(b.kegs).n) } : {}; // a 骑士's (BACKLOG 327)
     case 'bloodOath.2': return { 秒: n(b.cd) };
     case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((frenzyOf(W.D.skills.frenzy)?.time ?? 0) * n(st.life)) }; } // one layer at 信仰 now (frenzy.layerTime)
     case 'wolfFang.2': return { 数字: Math.round(heroStats().hp * n(obj(b.sip).pct)) };
@@ -125,7 +126,7 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
  * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
  * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
  */
-const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.bonus[String(c) as '2']?.marks ? 'imprint' : setSpec(id)!.bonus[String(c) as '2']?.small ? 'arrowRain' : setSpec(id)!.bonus[String(c) as '2']?.kick ? 'beartrap' : setSpec(id)!.skill); // 怀表 3 件 is 逆转's (BACKLOG 268), 断链 3 件 影印's (300), 灰林猎人 5 件 箭雨's, 诱饵 3 件 捕兽夹's (302)
+const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.bonus[String(c) as '2']?.marks ? 'imprint' : setSpec(id)!.bonus[String(c) as '2']?.small ? 'arrowRain' : setSpec(id)!.bonus[String(c) as '2']?.kick ? 'beartrap' : changes(id)); // 怀表 3 件 is 逆转's (BACKLOG 268), 断链 3 件 影印's (300), 灰林猎人 5 件 箭雨's, 诱饵 3 件 捕兽夹's (302)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {

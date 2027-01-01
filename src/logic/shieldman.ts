@@ -14,6 +14,10 @@ import { turnTo } from './face';
 import { isElite, statusOf } from './status';
 import { branchTally } from './stats';
 import { wallStop } from './shieldYard';
+import { kegBlows, kegDue, kegMove, kegNow, kegThrows, wallOnce } from './shieldSets';
+import { heroMoves } from './heroClass';
+import { boonMv } from './boonMoves';
+import { startMove } from './hero';
 import { judgeFx } from './haul'; import { nightOn } from './night';
 import type { GameData, MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -46,7 +50,8 @@ const atWall = (e: Hero): boolean => (e.face > 0 ? e.x >= ROOM.w - ROOM_EDGE - 1
 export function ramStep(e: Hero): void {
   const d = e.move, R = d?.ram, lu = d?.lunge; if (!d || !R || !lu || e.state !== 'move') return;
   if (!mine(e)) Object.assign(S, { h: e, cast: e.cast, x: e.x, on: new Set<Mon>(), stop: null, boots: 0 });
-  if (S.stop || e.mt > lu[1] || (e.x - S.x) * e.face < 0) { S.x = e.x; return; }
+  if (kegDue(e, false)) { firstKeg(e); return; } // 黄铜 5 件 (BACKLOG 327)
+  if (kegThrows(e, S.on, !!S.stop)) { S.stop ??= 'foe'; e.vx = 0; } /* his heels dug in: he does not slide on after them */ if (S.stop || e.mt > lu[1] || (e.x - S.x) * e.face < 0) { S.x = e.x; return; }
   const f = e.face, x0 = S.x, rank = (m: Mon): number => { let i = 0; for (const q of S.on) { if (q === m) return i; if (!isElite(q)) i++; } return i; }, off = (m: Mon): number => R.at + m.w / 2 + (isElite(m) || stands(m) ? 0 : Math.min(rank(m), R.gap[1]) * R.gap[0]), ahead = (m: Mon): number => (m.x - x0) * f;
   const met = W.ents.filter((m) => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && strikable(m) && statusOf(m) !== 'inv' && Math.abs(m.y - e.y) <= R.deep && m.z < R.top && (S.on.has(m) || ahead(m) >= 0));
   let go1 = (e.x - x0) * f; const meets = (m: Mon): boolean => ahead(m) - off(m) < go1;
@@ -61,8 +66,13 @@ export function ramStep(e: Hero): void {
     if (m.state !== 'air' && m.state !== 'down') { if (m.state !== 'hurt') go(m, 'hurt'); m.stun = Math.max(m.stun, R.hold); m.vx = 0; m.vy = 0; turnTo(m, -f, 'hit'); }
   }
   if (wall || (S.on.size && !S.stop && atWall(e))) S.stop = 'wall';
-  S.x = e.x; if (S.stop) { e.vx = 0; blow(e, d); }
+  S.x = e.x; if (kegDue(e, S.on.size > 0 || S.stop === 'foe')) { firstKeg(e); return; }
+  if (S.stop) { e.vx = 0; if (kegNow(e) === null) blow(e, d); else if (S.stop === 'wall' && wallOnce()) ramWall(e); }
 }
+/** The first of 黄铜 5 件's kegs goes off in place of the blow; the others: kegStarts. */
+function firstKeg(e: Hero): void { startMove(e, { ...kegMove(e, 0), keg: (e.move?.hits?.[0].mult ?? 1) / (heroMoves().dash.hits?.[0].mult ?? 1) } as MoveSpec, 'dash', true); }
+/** A 冲锋 with a keg has just set out (logic/hero.ts startMove): it goes off. */
+export function kegStarts(e: Hero): void { const i = kegNow(e); if (i === null) return; if (boonMv.chainCast === e.cast - 1) boonMv.chainCast = e.cast; /* 连冲's trail goes on */ kegBlows(e, i, (e.move as { keg?: number }).keg ?? 1); }
 /** 冲锋's blow, before its time where he was stopped: on all before the shield; into the wall, once more on each he pushed. */
 function blow(e: Hero, d: MoveSpec): void { const H = d.hits?.[0]; if (!H || e.hitDone.has(0)) return; e.hitDone.add(0); shieldFx(e, e.mkey, H); meleeHits(e, H, false); ramWall(e); }
 /** … the wall's part of it. */

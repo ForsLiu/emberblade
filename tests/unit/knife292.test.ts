@@ -155,7 +155,7 @@ describe('百星井 opens, and nothing in it is another class\'s', () => {
     for (const q of E) {
       if (q.branch || !ownPiece(q, null, 'assassin')) continue;
       const words = gearInfo(q).lines.map((l) => l.text).join() + (q.fx ? epicEffect(q.fx) : ''); for (const w of theirs) expect(words, `${q.name} ${w}`).not.toContain(w);
-      if (q.set) { sets++; expect(W.D.skills[W.D.sets[q.set].byCls!.assassin.skill].cls).toBe('assassin'); for (const c of [2, 3, 5]) expect(setEffect(q.set, c)).not.toBe(''); }
+      if (q.set) { sets++; expect(W.D.skills[W.D.sets[q.set].byCls!.assassin.skill!].cls).toBe('assassin'); for (const c of [2, 3, 5]) expect(setEffect(q.set, c)).not.toBe(''); }
       if (q.fx) { fx++; expect(epicSpec(q.fx)!.skills?.every((k) => W.D.skills[k].cls === 'assassin') ?? true).toBe(true); }
     }
     expect([sets, fx]).toEqual([20, 4]);
