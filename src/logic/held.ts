@@ -29,7 +29,7 @@ import type { Hero, Mon } from './types';
 type Hammer = NonNullable<SkillSpec['hammer']>;
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** `t`: s held, at his casting speed; `n`: beats so far; `x`, `y`, `high`: where the light hangs, and how high the one under it stands; `go`: the last move let go of, its hammer still to be sent down. */
-const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, go: null as { t: number } | null };
+const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, /** 举盾 pressed since he began, too early, and the key still down */ shield: false, go: null as { t: number } | null };
 /** One on its way down, `t` of `T` s. */
 export interface Falling { x: number; y: number; high: number; p: number; t: number; T: number; k: SkillKey; cast: number; big: number; heavy: boolean; /** one of a 圣骑士's small ones (BACKLOG 321) */ side?: true }
 let falls: Falling[] = [];
@@ -67,7 +67,7 @@ export function dropHeld(): void { if (H.on) H.goal = 0; }
 export function startHeld(h: Hero, k: SkillKey): void {
   h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
-  Object.assign(H, { on: true, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else sfx('kneel');
+  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else sfx('kneel');
 }
 /** Whom it hangs over: the nearest before him in its reach. */
 function under(h: Hero, K: Hammer): Mon | null {
@@ -97,6 +97,10 @@ function another(h: Hero, k: SkillKey): boolean { if (trialFree(k)) return true;
 export function heldOut(h: Hero): boolean {
   const b = inp.buf; if (!H.on || !b || game.atime - inp.bufT >= BUF_T) return false;
   return b === 'back' || b === 'roll' ? h.backCd <= 0 : b === 'guard' && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0;
+}
+/** 举盾 was pressed in the middle of it while it cooled, and is down still: it goes up as soon as it can (BACKLOG 321). A key down since before he began waits till his hands are free, as ever. */
+export function shieldWaits(): boolean {
+  if (inp.buf === 'guard') { H.shield = true; if (game.atime - inp.bufT >= BUF_T) inp.buf = null; } if (!inp.held.guard) H.shield = false; return H.shield;
 }
 /** It is over without having been let go of. */
 export function breakHeld(h: Hero, struck: boolean): void {

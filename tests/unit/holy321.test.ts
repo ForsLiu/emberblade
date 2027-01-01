@@ -90,6 +90,9 @@ describe('圣能', () => {
     setStages(2); secs(T - 1.5); start('pray'); until(() => heldNow()!.n === 1); expect(n()).toBe(3); expect(holyNow()!.left).toBeCloseTo(T - 2 * C.gap, 1);
   });
   it('举盾 pressed while it cools and kept down: up as soon as it can be, out of 祈祷', () => { h().cds.guard = 0.6; start('pray'); inp.held.guard = true; press('guard'); secs(0.4); expect(h().state).toBe('charge'); secs(0.3); expect([h().state, heldNow()]).toEqual(['guard', null]); });
+  it.each(['pray', 'lightHammer', 'revive'])('%s with the key of 举盾 down since before it: to its end', (k) => {
+    for (const cool of [0, 0.3]) { hall(); h().cds.guard = cool; inp.held.guard = true; h().cds[k] = 0; inp.held[k as 'atk'] = true; press(k as never); until(() => h().state === 'charge'); secs(1.1); expect([h().state, heldNow()?.k], String(cool)).toEqual(['charge', k]); inp.held.guard = false; drop(k); until(free); }
+  });
   it('more dealt and less taken for each; none of it for another branch\'s skill', () => {
     const m = foe(200), took = (k: number): number => { setStages(k); const hp = h().hp; blow(m, 10); const v = hp - h().hp; until(free); return v; }, t0 = took(0);
     for (const k of [0, 1, 2, 3]) { setStages(k); expect(heroUp(null, 'atk1')).toBeCloseTo(k * C.up, 6); expect(heroUp(null, 'lightHammer')).toBeCloseTo(k * C.up, 6); expect(heroUp(null, 'sunder')).toBe(0); expect(took(k) / t0).toBeCloseTo(1 - k * C.taken, 2); }
