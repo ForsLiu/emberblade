@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { spouting } from './held';
+import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -94,7 +94,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
-  G.keep = h.face; h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); /* 回锋 (BACKLOG 153) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
+  G.keep = h.face; h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });

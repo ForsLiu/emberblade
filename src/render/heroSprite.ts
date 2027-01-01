@@ -51,7 +51,7 @@ import { KNIFE } from './knifeCards';
 import { giftNow } from '../logic/gift';
 import { drawHeldHand, drawStuckSword } from './held';
 import { roundShield, shieldFlat, sideSword } from './shieldKit'; import { shieldKegs } from './shieldSets'; import { epicBack, epicFlat, epicShield, epicSword } from './epicShields';
-import { IVORY, PALADIN_DRESS, paladinBall, tabard, towerFlat, towerShield } from './holyOutfit'; import { drawCandles } from './holy';
+import { IVORY, PALADIN_DRESS, paladinBall, tabard, towerFlat, towerShield } from './holyOutfit'; import { drawCandles } from './holy'; import { heldNow } from '../logic/held';
 import { BLACK_IRON, brokenFlat, brokenShield, chainAcross, chainTail, judgeBall, JUDGE_DRESS, reliquary } from './judgeOutfit';
 import { nightOn } from '../logic/night'; import { heroShape, shapeAge } from '../logic/shapes'; import { under } from '../logic/burrow'; import { drillBack, drillBlade, drillLight, drillOn, drillStuck, mound } from './dragonDrill'; import { BRONZE, dragonBall, DRAGON_DRESS, kiteFlat, kiteShield, reins, scaledShield, scales, spearBack } from './dragonOutfit';
 import { NIGHT_BIG, NIGHT_DRESS, NIGHT_IRON, nightBall, nightBlade, nightBox, nightCrack, nightFlat, nightHelm, nightPanel, nightWings } from './nightOutfit';
@@ -165,7 +165,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.restore();
 
   // 骑士 (BACKLOG 320): the shield where his card has it, or beside the empty hand of a likeness; his sword stuck in the floor while his hands are at something else; the plates falling back
-  const shield = p.shield ?? { x: Math.round(x) + (p.kneel ? 12 : 10), y: (p.kneel ? -19 : -16) + by, wide: 0.9, tilt: 0 }, jolt = p.rattle ?? 0, stuck = h.state === 'charge' || (swing && (h.mkey === 'lightHammer' || h.mkey === 'revive' || h.mkey === 'pray'));
+  const shield = p.shield ?? { x: Math.round(x) + (p.kneel ? 12 : 10), y: (p.kneel ? -19 : -16) + by, wide: 0.9, tilt: 0 }, jolt = p.rattle ?? 0, stuck = !(hero && !as && heldNow()?.walks) /* 祈祷 on his feet (BACKLOG 330) */ && (h.state === 'charge' || (swing && (h.mkey === 'lightHammer' || h.mkey === 'revive' || h.mkey === 'pray')));
   figure(own, (pix: Pix) => {
     if (buried) { mound(h); return; } // 钻地 (BACKLOG 325)
     const shielded = (): void => { if (!plate) return; pix.cloth = false; if (night) { if (p.shield && !shield.back) (shield.flat ? nightFlat(shield.x, shield.y) : nightPanel(shield.x, shield.y + Math.round(p.bob), shield.wide, shield.tilt)); return; } const y = shield.y + Math.round(p.bob); const lamp = hero && !as ? giftNow() : null, own = hero && !as && !ward && !drill ? epicShield() : null; if (own) { if (shield.flat) epicFlat(shield.x, y); else own(shield.x, y, shield.wide, lamp, shield.tilt); } /* BACKLOG 328 */ else if (shield.flat) (holy ? towerFlat : ward ? kiteFlat : judge ? brokenFlat : shieldFlat)(shield.x, y); else if (holy) towerShield(shield.x, y, shield.wide, lamp, shield.tilt, hero && !as ? undefined : 0); else if (judge) brokenShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (ward) kiteShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (drake || drill) scaledShield(shield.x, y, shield.wide, lamp, shield.tilt, drill); else roundShield(shield.x, y, shield.wide, lamp, shield.tilt); if (hero && !as && !shield.back && !shield.flat) shieldKegs(h, shield.x, y, shield.wide, shield.tilt); /* 黄铜 5 件 (BACKLOG 327) */ };

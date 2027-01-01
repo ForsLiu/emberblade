@@ -162,6 +162,15 @@ const Held = z.object({ full: num.positive(), /** (祈祷) not over then: for as
 /** 祈祷 (BACKLOG 321, logic/holy.ts): on his knees in `wind` s, then a stage of 圣能 every `every` s, each at the skill's `mp`. */
 const Pray = z.object({ wind: num.min(0), every: num.positive() }).strict();
 const Hammer = z.object({ /** below 0: whoever stands right against him too */ from: num, to: num.positive(), deep: num.positive(), plain: num.positive(), /** how soon it is over another, 1/s */ follow: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict(), /** a 圣骑士's small ones (BACKLOG 321): for each stage of 圣能 one so far from it, the way he faces, `gap` s after the one before; no 重击 */ side: z.object({ at: z.array(num).min(1), gap: num.min(0), r: num.positive(), mult: num.positive() }).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
+/**
+ * 圣光护盾 (BACKLOG 330, logic/aegis.ts): up at `t` s, for `time` s it takes `hp` of his max HP in blows, `holy` more for each stage of 圣能; `shielded`: held down under it, 霸体. Broken or over: `blast`,
+ * its multiplier `more` for each stage.
+ */
+const Ward = z.object({ t: num.min(0), time: num.positive(), hp: prob, holy: prob, shielded: z.array(z.string().min(1)).min(1), more: num.min(0), blast: BlastSpec }).strict();
+/** 圣域 (BACKLOG 330, logic/sanctum.ts): laid at `t` s where he stands, `r` px, `time` s; lit by a beat or a 完美举盾 of his in it: `hit` on everybody in it, `heal` of max HP back. */
+const Ground = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), time: num.positive(), heal: prob, hit: z.object(hitFields).strict() }).strict();
+/** 光之冲锋's light: `half` px either side of the row he came along, `time` s; on it 祈祷 walks at `walk` of his walk. */
+const Trail = z.object({ half: num.positive(), time: num.positive(), walk: prob }).strict();
 const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob, /** more for each stage of 圣能 (BACKLOG 321) */ holy: prob }).strict();
 /**
  * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).
@@ -191,7 +200,7 @@ export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** 奇术师 (BACKLOG 254, logic/past.ts): it leaves a 旧我 behind. */ past: z.literal(true).optional(),
-  maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(),
+  maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(), ward: Ward.optional(), ground: Ground.optional(), trail: Trail.optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */
@@ -348,6 +357,7 @@ export function skillChecks(d: { skills: Record<string, { cls?: string; school: 
   for (const [k, sk] of Object.entries(d.skills)) { const r = sk.onKill?.reset; if (r && !Object.hasOwn(d.skills, r)) ctx.addIssue({ code: 'custom', path: ['skills', k, 'onKill', 'reset'], message: `的技能 ${JSON.stringify(r)} 不存在` }); }
   // 天降重装 (BACKLOG 217): its arms fire 重火器 there are
   for (const [k, sk] of Object.entries(d.skills)) for (const a of (sk as { awaken?: { suit?: { arms: string[] } } }).awaken?.suit?.arms ?? []) if ((d.skills[a] as { cat?: string } | undefined)?.cat !== 'heavy') ctx.addIssue({ code: 'custom', path: ['skills', k, 'awaken', 'suit', 'arms'], message: `的技能 ${JSON.stringify(a)} 不是重火器` });
+  for (const [k, sk] of Object.entries(d.skills)) for (const a of (sk as { ward?: { shielded: string[] } }).ward?.shielded ?? []) if (!(d.skills[a] as { held?: object } | undefined)?.held) ctx.addIssue({ code: 'custom', path: ['skills', k, 'ward', 'shielded'], message: `的技能 ${JSON.stringify(a)} 不是按住的` }); // 圣光护盾 (BACKLOG 330)
   const o = d.skillbar.order;
   o.forEach((id, i) => {
     if (!Object.hasOwn(d.skills, id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 不存在` });

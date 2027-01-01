@@ -38,6 +38,10 @@ export const SHIELD_CARDS: Record<string, Card> = {
   lightHammer: dark(card('0.03 握-4,-40 竖1.57 空 倾-5 沉-1 腿8/-4 提4/0 盾4,-18 面0.8', '0.08 握20,-15 竖1.57 空 倾13 沉10 腿15/-11 盾-2,-16', '0.20 握19,-13 竖1.57 空 倾12 沉11 腿15/-11 盾-2,-16')),
   // 祈祷 done: up, the shield lifted with him (BACKLOG 321)
   pray: dark(card('0.04 握15,-27 竖1.57 空 倾6 沉8 腿9/-8 盾19,-15 面1.1', '0.08 握14,-28 竖1.57 空 倾2 沉3 腿8/-6 盾16,-19 面1', '0.12 握11,-28 竖1.57 空 倾1 沉1 腿6/-5 盾13,-18')),
+  // 圣光护盾, 圣域, 光之冲锋 (BACKLOG 330): the blade upright before his face, pressed down; the shield's foot wedged into the floor; flat behind the shield, straight on
+  aegis: dark(card('0.05 握8,-26 竖-1.57 倾-2 沉1 扭-0.3 腿6/-5 盾-4,-19 面0.7', '0.10 握9,-31 竖-1.57 倾-3 沉-2 扭-0.4 腿6/-4 提3/0 盾-5,-20', '0.14 握12,-17 竖-1.5 倾5 沉9 扭0.2 腿10/-9 提0/0 盾3,-15 面0.9', '0.22 握12,-17 竖-1.5 倾5 沉8 扭0.2 腿10/-9 盾4,-15', '0.30 握9,-24 竖-1.2 倾1 沉2 扭-0.2 腿7/-6 盾9,-16 面1')),
+  sanctum: dark(card('0.08 握-8,-18 竖2.7 倾-5 沉-2 扭-0.5 腿9/-4 提7/0 盾12,-36 面1', '0.15 握-9,-20 竖2.8 倾-6 沉-3 扭-0.6 腿10/-3 提9/2 盾13,-41', '0.20 握-8,-14 竖2.7 倾10 沉12 扭-0.3 腿13/-10 提0/0 盾17,-10 面1.1', '0.30 握-8,-14 竖2.7 倾9 沉12 扭-0.3 腿13/-10 盾17,-10', '0.40 握-8,-18 竖2.6 倾2 沉4 扭-0.4 腿8/-7 盾13,-21 面1')),
+  lightRush: dark(card('0.05 握-10,-15 竖2.9 倾4 沉12 扭-0.6 腿8/-11 盾12,-15 面0.9', '0.10 握-12,-19 竖3.0 倾15 沉8 扭-1 腿14/-14 盾24,-21 面0.8', '0.40 握-12,-19 竖3.0 倾16 沉8 扭-1 腿13/-15 盾25,-21', '0.47 握-11,-20 竖2.8 倾-5 沉9 扭-0.7 腿17/-7 盾17,-15 面1', '0.56 握-9,-19 竖2.7 倾1 沉4 扭-0.5 腿9/-7 盾13,-17')),
   // 巡夜者 5 件 (BACKLOG 327): the rim lifted out of the crack and in again; then over his head, and all of him down on it
   stomp: dark(card('0.05 握20,-21 空 倾5 沉4 腿12/-8 提3/0 盾17,-15 面0.65 转0.95', '0.08! 握22,-8 空 倾14 沉10 腿15/-8 提5/0 盾18,-3 面0.5 转1.3', '0.14 握22,-8 空 倾13 沉9 腿15/-8 提5/0 盾18,-3 面0.5 转1.3', '0.22 握21,-10 空 倾11 沉8 腿14/-8 提5/0 盾17,-4 面0.5 转1.25')),
   stompDeep: dark(card('0.03 握10,-40 空 倾-3 沉-2 腿10/-5 提9/0 盾9,-44 面1.1 转0.2', '0.05 握3,-44 空 倾-8 沉-4 腿12/-2 提15/8 盾-3,-50 面1.15 转-0.5', '0.08! 握28,-9 空 倾17 沉9 腿20/-15 提6/3 盾25,-3 面0.6 转1.35', '0.16 握28,-9 空 倾16 沉11 腿20/-15 提6/0 盾25,-3 面0.6 转1.35', '0.24 握26,-11 空 倾13 沉9 腿18/-13 提5/0 盾23,-4 面0.55 转1.3')),
@@ -55,6 +59,7 @@ export const SHIELD_HELD = {
   pray: [pose('握13,-13 竖1.57 空 跪 倾11 沉14 腿8/-8 盾20,-9 面1.15'), pose('握13,-16 竖1.57 空 跪 倾7 沉8 腿8/-8 盾20,-10 面1.15')],
   // 祈祷 (BACKLOG 321): the shield up, and its foot rammed on the floor; on one knee behind it, both hands on its rim, the head down; nothing of him moves but his breath
   holy: [pose('握14,-31 竖1.57 空 倾-3 沉2 腿8/-5 盾16,-25 面1'), pose('握16,-25 竖1.57 空 跪 倾10 沉14 腿8/-8 盾20,-14 面1.1'), pose('握16,-26 竖1.57 空 跪 倾7 沉9 腿8/-8 盾20,-14 面1.1')],
+  /** … on the light of a 光之冲锋 (BACKLOG 330): on his feet, the shield held up before him in both hands, his sword home. */ afoot: pose('握15,-27 竖1.57 空 倾3 沉3 腿5/-5 盾16,-20 面1.05'),
 } as const;
 /** 举盾: rammed down before him, he small behind it, only his eyes and a lock of hair over the rim; a blow taken on it; a 完美 one knocked away. */
 export const SHIELD_GUARD: typeof GUARD = {

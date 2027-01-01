@@ -10,6 +10,7 @@ import { branchTally, fighting } from './stats';
 import { burst } from './fx';
 import { heldNow } from './held';
 import { isExtra } from './sets';
+import { resetWard } from './aegis'; import { resetSanctum, sanctumGlow } from './sanctum';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -17,13 +18,13 @@ const STAR = '#fff6d8', DAWN = '#f2b48a', RAY = 'holy';
 type Core = NonNullable<NonNullable<BranchData['core']>['holy']>;
 /** What a 圣骑士 has; null for anybody else. */
 export const holyCore = (): Core | null => branchData()?.core?.holy ?? null;
-/** `left`: s left of each stage, the oldest first; `litAt`, `outAt`, `out`: when one was last put on, when they were last blown out and how many (the drawing); `ward`: HP of blows something about him still takes in his place (圣光护盾, BACKLOG 330). */
-const S = { left: [] as number[], litAt: -Infinity, outAt: -Infinity, out: 0, ward: 0 };
+/** `left`: s left of each stage, the oldest first; `litAt`, `outAt`, `out`: when one was last put on, when they were last blown out and how many (the drawing). */
+const S = { left: [] as number[], litAt: -Infinity, outAt: -Infinity, out: 0 };
 /** Rays on their way, and those just come down (the drawing). */
 interface Ray { m: Mon; t: number; cast: number }
 let rays: Ray[] = [], seen: { x: number; y: number; h: number; at: number }[] = [];
 /** A new run, another branch, 一键复位: none. */
-export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0, ward: 0 }); rays = []; seen = []; }
+export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0 }); rays = []; seen = []; resetWard(); resetSanctum(); }
 
 /** How long a stage stays: 信仰 makes it longer. */
 export const stageTime = (C: Core): number => faithTime(C.time, heroStats().fai);
@@ -43,14 +44,10 @@ const fresh = (C: Core, n: number): number[] => Array.from({ length: n }, (_, i)
 /** One beat of 祈祷: a stage more, unless all of them are on, and those there were as good as new. */
 export function holyBeat(h: Hero): void {
   const C = holyCore(); if (!C) return; S.left = fresh(C, Math.min(C.n, S.left.length + 1)); S.litAt = game.atime; branchTally.beats++;
-  sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN });
+  sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN }); sanctumGlow(h);
 }
 /** The stages as they would be after `n` beats (tests, scripts/balance). */
 export function setStages(n: number): void { const C = holyCore(); S.left = C ? fresh(C, Math.min(n, C.n)) : []; }
-/** Something about him takes the next `v` HP of blows in his place. */
-export function setWard(v: number): void { S.ward = v; }
-/** … what is left of a blow for `v`. */
-export function wardOff(v: number): number { const q = Math.min(v, S.ward); S.ward -= q; return v - q; }
 /** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out. */
 export function holyStruck(lost: number): void {
   if (lost <= 0 || heldNow()?.k !== 'pray' || W.hero?.state !== 'charge' /* (a second blow in the same step: he is out of it already) */) return; sfx('beatOff'); if (!S.left.length) return;
@@ -60,7 +57,7 @@ export function holyStruck(lost: number): void {
 
 /** A blow of his own has landed on `m` (logic/combat.ts): with all the stages on, a ray to come. It brings no other, and another branch's skill none. */
 export function holyHit(m: Mon, key: string, cast: number): void {
-  const C = holyCore(); if (!C || S.left.length < C.n || m.dead || isRay(key) || isExtra(key) || !takesPassives(key)) return; rays.push({ m, t: C.ray.after, cast });
+  const C = holyCore(); if (!C || S.left.length < C.n || m.dead || isRay(key) || key === 'sanctum' /* (the floor's own light brings none, BACKLOG 330) */ || isExtra(key) || !takesPassives(key)) return; rays.push({ m, t: C.ray.after, cast });
 }
 /** A ray's own hit: part of the blow before it, no blow of its own. */
 export const isRay = (key: string): boolean => key === RAY;

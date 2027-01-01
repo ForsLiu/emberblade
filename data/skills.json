@@ -292,6 +292,26 @@
     "armor": false, "inv": null, "mp": 8, "cd": 1, "dur": 0.12, "cancel": 0.12, "held": {"full": 1.62, "stays": true}, "pray": {"wind": 0.12, "every": 0.5},
     "bot": {"clear": 150, "up": 100, "wary": 600, "fresh": 3}
   },
+  "aegis": {
+    "name": "圣光护盾", "abbr": "护盾", "desc": "罩上一层光，替你挡 {数字} 伤害。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 50, "cd": 14, "dur": 0.36, "cancel": 0.22,
+    "ward": {"t": 0.14, "time": 6, "hp": 0.12, "holy": 0.03, "shielded": ["pray", "lightHammer", "revive"], "more": 0.5,
+      "blast": {"r": 80, "yScale": 0.35, "top": 70, "mult": 2.2, "knock": 90, "lift": 160, "stun": 0.5, "stop": 0.1, "heavy": true}},
+    "bot": {"reach": 110, "left": 2}
+  },
+  "sanctum": {
+    "name": "圣域", "desc": "脚下祝圣一片地，留 {秒} 秒。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.2], "inv": null, "mp": 60, "cd": 16, "dur": 0.5, "cancel": 0.36,
+    "ground": {"t": 0.2, "r": 90, "yScale": 0.35, "time": 8, "heal": 0.01, "hit": {"mult": 1, "knock": 10, "stun": 0.3, "stop": 0.02, "light": true}},
+    "bot": {"reach": 80}
+  },
+  "lightRush": {
+    "name": "光之冲锋", "abbr": "光冲", "desc": "举盾直直撞过去，身后留一道光。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.4], "inv": null, "mp": 45, "cd": 10, "dur": 0.62, "cancel": 0.46, "lunge": [0.06, 0.4, 540],
+    "multi": {"from": 0.06, "to": 0.4, "every": 0.02, "once": true, "box": [-10, 36, 18, 0, 50], "mult": 2.8, "knock": 130, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true},
+    "trail": {"half": 13, "time": 4, "walk": 0.6},
+    "bot": {"near": 30, "far": 190}
+  },
   "sunder": {
     "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.56, "cancel": 0.4,

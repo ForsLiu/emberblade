@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, sinOn, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
+import { holyHit, holyStruck, isRay } from './holy'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -163,18 +163,19 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); fangNotes(t as Mon, cast ?? hero?.cast ?? 0); /* 影之牙 (BACKLOG 300) */ }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
-  const lost = !fromHero && t === hero ? wardOff(dmg - linkShare(dmg)) : dmg, ray = fromHero && isRay(key); // (a ray of 圣能 is part of the blow before it, BACKLOG 321)
+  const due = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg, lost = !fromHero && t === hero ? wardOff(due) : dmg, warded = due - lost /* 圣光护盾 (BACKLOG 330) */, ray = fromHero && isRay(key); // (a ray of 圣能 is part of the blow before it, BACKLOG 321)
   if (!fromHero && t === hero) holyStruck(h.fix === 0 ? 1 /* a blow all the same: 雷纳德's posts (BACKLOG 326) */ : lost);
   const hp0 = t.hp; lastHit.dmg = lost;
   if (!endless && !book) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
-  if (!book && h.fix !== 0 /* the 转靶's sack takes nothing (BACKLOG 317) */) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
+  if (warded > 0) addNum(t, warded, 'hurt', '#f2b48a');
+  if (!book && !(warded > 0 && lost <= 0) && h.fix !== 0 /* the 转靶's sack takes nothing (BACKLOG 317) */) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
   if (h.gave !== undefined && fromHero) giftLands(t as Mon, key, h.gave, post ? 0 : endless ? dmg : Math.min(dmg, Math.max(0, hp0))); // 还礼 (BACKLOG 316)
   if (fromHero) { if (!ray) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); } const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {
-    game.stats.dmgTaken += lost; sfx('hurt'); if (t === hero) eyedHit();
+    game.stats.dmgTaken += lost; if (lost > 0 || warded <= 0) sfx('hurt'); if (t === hero) eyedHit();
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
   }
   // `stop: 0` is no hit-stop at all (剑域's swords, BACKLOG 116: they land nearly every frame); no `stop`: the default
@@ -228,7 +229,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   }
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds
   if (h.heavy && !extra && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
-  if (status === 'armor') return true;
+  if (status === 'armor' && (t.kind !== 'hero' || statusOf(t) === 'armor' /* (圣光护盾 broken by this very blow holds him no longer, BACKLOG 330) */)) return true;
   if (fromHero && t.kind === 'post' && t.post?.size === 'boss' && ((h.arrow && !h.heavy) || h.quick)) return true; // what holds no boss off (289, 293) holds no boss-size post off either: its wind-up is there to be broken (BACKLOG 305)
   if (fromHero && h.daze && t.kind !== 'hero' && t.kind !== 'post') t.dazeUp = h.daze[isElite(t) ? 'elite' : 'mob']; // 盾击 (BACKLOG 316)
   const soft = fromHero && !mark && (!!h.trails /* 影之牙 (BACKLOG 300) */ || softHit(h, key, extra)); // a 枪手's follow-ups undo neither a stagger nor a launch (BACKLOG 242)
