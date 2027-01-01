@@ -27,6 +27,8 @@ test('d: 骑士, three blows, a post pushed into the wall, down on the shield, t
   await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(50); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'dash' && ${post}.state === 'hurt'`, 'push'); await shot(page, `E.stats().branch.walls > 0`, 'wall'); await page.keyboard.up('ArrowRight'); await idle(page);
   expect(await page.evaluate(() => window.__game.stats().branch.walls)).toBe(1);
   await page.evaluate(() => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); p.x = p.post.hx = 500; }); await stand(page, 20); await page.keyboard.press('Space'); await page.waitForTimeout(220); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'air' && h.z > 4`, 'down'); await shot(page, `h.mkey === 'air' && h.slammed`, 'land'); await idle(page);
+  // 你的影子 put down beside him is drawn (the playtest: it stopped the game)
+  await page.evaluate(() => window.__game.dojo.spawn('shadow', { act: false })); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/315_d_shadow.png` }); expect(errors).toEqual([]); await page.evaluate(() => window.__game.dojo.clearFoes());
   // the words
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
   await expect(page.locator('#skFixed .ds')).toHaveText([/^普攻三连，第三下是盾砸，存着的礼一起还。跑动中按 .+ 是冲锋，推着小怪一起走。$/, /^空中再按 .+ 是坠盾。$/, '向前翻滚，滚的时候无敌。', '起跳一瞬间无敌，和前滚翻共用冷却。']); await page.screenshot({ path: `${SHOTS}/315_d_skills.png` }); await page.keyboard.press('KeyK');

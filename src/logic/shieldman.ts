@@ -15,7 +15,7 @@ import { branchTally } from './stats';
 import type { GameData, MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
-const STAR = '#fff6d8', GOLD = '#ffd36b', STONE = '#8d8796';
+const STAR = '#fff6d8', STONE = '#8d8796', STONE_LT = '#c4bfca';
 
 /** The 骑士's moves; null for any other class. */
 export const shieldman = (): GameData['moves']['knight'] | null => (save.cls === 'knight' ? W.D.moves.knight : null);
@@ -65,7 +65,7 @@ function blow(e: Hero, d: MoveSpec): void { const H = d.hits?.[0]; if (!H || e.h
 /** … the wall's part of it. */
 function ramWall(e: Hero): void {
   const R = e.move?.ram; if (!R || S.stop !== 'wall') return; let n = 0;
-  for (const m of S.on) if (!m.dead && !m.remove && hitTarget(e, m, R.wall, e.x, e.mkey ?? 'other', e.cast)) { n++; for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: m.x + e.face * m.w / 2, y: m.y, z: m.h * (0.3 + 0.15 * i), vx: -e.face * (40 + 25 * i), vz: 60 + 20 * i, life: 0.4, max: 0.4, size: 3, col: STONE, g: 500 }); }
+  for (const m of S.on) if (!m.remove && (m.dead || hitTarget(e, m, R.wall, e.x, e.mkey ?? 'other', e.cast))) { n++; /* (one the blow has killed is thrown into it all the same) */ for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: m.x + e.face * (m.w / 2 + 6), y: m.y, z: m.h * (0.5 + 0.2 * i), vx: -e.face * (50 + 35 * i), vz: 70 + 25 * i, life: 0.55, max: 0.55, size: 4 - (i % 2), col: i % 3 ? STONE : STONE_LT, g: 500 }); }
   if (n) { branchTally.walls++; sfx('ramWall'); }
 }
 
@@ -73,7 +73,7 @@ function ramWall(e: Hero): void {
 export function shieldFx(e: Hero, key: string | null, _h: MeleeHit): void {
   const x = e.x + e.face * 24;
   if (key === 'atk1' || key === 'atk2') sfx('hew', { step: key === 'atk1' ? 0 : 1 });
-  else if (key === 'atk3') { for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x, y: e.y, z: e.z + 8 + i * 4, vx: e.face * (170 - 22 * Math.abs(i - 3.5)), vz: (i - 3.5) * 16, life: 0.14, max: 0.14, size: 3, col: i % 3 ? STAR : GOLD, g: 0 }); dust(e.x - e.face * 8, e.y, 4); sfx('shieldBlow'); }
+  else if (key === 'atk3') { for (let i = 0; i < 9; i++) { const q = (i - 4) / 4; W.parts.push({ t: 'spark', x: x + e.face * (6 - 8 * q * q), y: e.y, z: e.z + 23 + q * 13, vx: e.face * (150 - 90 * q * q), vz: q * 60, life: 0.16, max: 0.16, size: 4 - Math.round(Math.abs(q) * 2), col: STAR, g: 0 }); } /* a flat white puff, broken as it meets */ dust(e.x - e.face * 8, e.y, 4); sfx('shieldBlow'); }
   else if (key === 'dash') { burst(x, e.y, 22, 8, STAR, 130, 0.2, 2); dust(x, e.y, 6); sfx('shieldBlow'); }
 }
 /** 冲锋's boots, each step of it: dust before the shield and under his feet. */
