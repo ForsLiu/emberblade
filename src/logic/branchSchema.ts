@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { num, prob, hitFields, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter', 'paladin'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 /** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
@@ -94,7 +94,9 @@ export const BackCore = z.object({ up: num.positive() }).strict();
 export const VenomCore = z.object({ coat: z.object({ time: num.positive(), tick: num.positive(), mult: num.positive(), fog: num.positive(), seep: num.positive() }).strict(), pull: z.object({ mult: num.positive(), coat: num.int().min(1) }).strict(), five: z.object({ up: num.positive(), full: num.min(1), after: num.min(0) }).strict() }).strict();
 /** 狩猎标记 (BACKLOG 289, logic/hunt.ts): an arrow deals the 猎物 `arrow` more, a trap `trap` times as much; it walks `walk` faster, a boss `bossWalk`; a boss's weak spot is lit for the last `early` s before it starts something. */
 export const HuntCore = z.object({ arrow: num.positive(), trap: num.min(1), walk: num.min(0), bossWalk: num.min(0), early: num.positive() }).strict();
-export const BranchCore = z.object({ hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
+/** 圣能 (BACKLOG 321, logic/holy.ts): up to `n` stages, each `time` s on its own: `up` more dealt, `taken` less taken; with all of them every blow of his own is followed `ray.after` s later by one of `ray.mult`. */
+export const HolyCore = z.object({ n: num.int().positive(), up: num.positive(), taken: prob, time: num.positive(), /** after a beat they go out so many s one after another */ gap: num.positive(), ray: z.object({ after: num.min(0), mult: num.positive() }).strict() }).strict();
+export const BranchCore = z.object({ holy: HolyCore.optional(),  hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own

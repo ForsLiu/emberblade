@@ -6,6 +6,8 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
+import { holyNow } from './holy';
+import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -39,8 +41,18 @@ export function revivePick(h: Hero): SkillKey | null {
   const clear = bot('revive', 'clear') ?? 0; if (foes().some((e) => Math.abs(e.x - h.x) < clear || (e.kind === 'boss' && e.state === 'wind'))) return null;
   aimHeld(Infinity); return 'revive';
 }
+/** A boss with nothing in its hands for a while: getting up, its blow just over, knocked out of it. */
+const open = (e: Mon): boolean => ['recover', 'interrupted', 'bent', 'down', 'hurt'].includes(e.state);
+/** Something thrown is coming down where he is, or flies along his row at him. */
+const inComing = (h: Hero): boolean => W.projs.some((p) => !p.dead && (p.k === 'bomb' ? inEllipse(blastZone(p.tx, p.ty, p.A), h.x, h.y) : (p.k === 'orb' || p.k === 'shot') && Math.abs(p.y - h.y) < 20 && (h.x - p.x) * p.vx > 0));
+/** 圣骑士 (BACKLOG 321): 祈祷 when nobody near has his hands free, and a stage is lacking or the oldest nearly gone; till they are all on and fresh. */
+export function prayPick(h: Hero): SkillKey | null {
+  const q = holyNow(); if (!q || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'pray')) return null; const on = foes(), clear = bot('pray', 'clear') ?? 0;
+  if (!on.length || (q.n >= q.max && q.left > (bot('pray', 'fresh') ?? 0)) || on.some((e) => Math.abs(e.x - h.x) < clear && !(e.kind === 'boss' && open(e))) || on.some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act')) || inComing(h)) return null;
+  aimHeld(Infinity); return 'pray';
+}
 /** While one is held: a boss's blow on its way, or (复苏) somebody come near, and he lets go. */
 export function heldBot(h: Hero): void {
-  const q = heldNow(); if (!q) return; const wary = bot(q.k, 'wary') ?? 0, up = bot('revive', 'up') ?? 0;
-  if (foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < wary) || (q.k === 'revive' && Math.abs(e.x - h.x) < up))) dropHeld();
+  const q = heldNow(); if (!q) return; const wary = bot(q.k, 'wary') ?? 0, up = bot(q.k, 'up') ?? 0, s = q.k === 'pray' ? holyNow() : null; if (s && s.n >= s.max && s.left > 2 * (bot('pray', 'fresh') ?? 0)) { dropHeld(); return; }
+  if ((s && inComing(h)) || foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < wary) || (up > 0 && !(s && e.kind === 'boss' && open(e)) && Math.abs(e.x - h.x) < up))) dropHeld();
 }

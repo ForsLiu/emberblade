@@ -60,9 +60,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive(), /** `kite` keeps that far off */ kite: num.positive(), /** … give or take, facing away from it and facing it */ kiteOff: z.tuple([num.positive(), num.positive()]) }),
-  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1) }), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), paladin: z.string().min(1) }), /** 占便宜的打法 of a 骑士 (BACKLOG 321, SPEC M11 验收): only 祈祷 and 复苏, never a blow */ seqPray: z.object({ paladin: z.string().min(1) }).strict(), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
-  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
+  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), /** BACKLOG 335 */ paladin: z.string().min(1).optional() }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
   // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
   // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence
@@ -255,7 +255,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   sfx: SfxData, music: MusicData,
   dojo: DojoData,
-  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch }),
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch, paladin: Branch }),
   status: StatusData,
   growth: GrowthData,
   view: ViewData,

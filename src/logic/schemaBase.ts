@@ -247,7 +247,7 @@ export const moveFields = {
 };
 export const MoveSpec = z.object(moveFields);
 /** The 骑士's own (BACKLOG 315, SPEC M11 5.): the third waits `keep` s after two, as the 枪手's; what strikes him from in front does × `front`. */
-export const ShieldMoves = z.object({ keep: num.min(0), front: prob, atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
+export const ShieldMoves = z.object({ keep: num.min(0), front: prob, /** 圣能's ray (BACKLOG 321): counted under a name of its own, its numbers are the branch's `core.holy.ray` */ holy: z.object({ name: z.string().min(1), type: z.enum(['phys', 'mag']), ways: z.array(z.literal('direct')) }).strict(), atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
 /**
  * The 枪手's own moves (BACKLOG 202, docs/CLASS.md 弹巢): `mag` shots in the 弹巢; `moveAtk` the share of walking speed kept
  * while shooting; an enemy inside `near` as the third press comes turns the 重弹 into the 枪托 (`butt`); `reload` walks at

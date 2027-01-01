@@ -6,7 +6,7 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS, /* the 骑士's, before they are branches one can take (BACKLOG 318–325) */ 'paladin', 'judge', 'dragon'] as const;
+export const SCHOOLS = ['common', ...BRANCH_IDS, /* the 骑士's, before they are branches one can take (BACKLOG 318–325) */ 'judge', 'dragon'] as const;
 export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'shield', 'holy', 'punish', 'drake', 'element', 'spirit', 'time', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
@@ -158,9 +158,11 @@ const Maul = z.object({ blast: BlastSpec.extend({ gift: z.literal(true).optional
  * Held down (BACKLOG 318, logic/held.ts), `full` s at the most. `hammer` (审判之锤): over the nearest `from` to `to` px before him and `deep` px off his row (nobody: `plain` px off); let go it is
  * down `fall` s later: `r` and `mult` from the first to the second with how long it was held; held `heavyAt` s, a 重击. `beat` (复苏): every `every` s, `n` at the most, `heal` of max HP.
  */
-const Held = z.object({ full: num.positive() }).strict();
-const Hammer = z.object({ /** below 0: whoever stands right against him too */ from: num, to: num.positive(), deep: num.positive(), plain: num.positive(), /** how soon it is over another, 1/s */ follow: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
-const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob }).strict();
+const Held = z.object({ full: num.positive(), /** (祈祷) not over then: for as long as the key is down */ stays: z.literal(true).optional() }).strict();
+/** 祈祷 (BACKLOG 321, logic/holy.ts): on his knees in `wind` s, then a stage of 圣能 every `every` s, each at the skill's `mp`. */
+const Pray = z.object({ wind: num.min(0), every: num.positive() }).strict();
+const Hammer = z.object({ /** below 0: whoever stands right against him too */ from: num, to: num.positive(), deep: num.positive(), plain: num.positive(), /** how soon it is over another, 1/s */ follow: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict(), /** a 圣骑士's small ones (BACKLOG 321): for each stage of 圣能 one so far from it, the way he faces, `gap` s after the one before; no 重击 */ side: z.object({ at: z.array(num).min(1), gap: num.min(0), r: num.positive(), mult: num.positive() }).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
+const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob, /** more for each stage of 圣能 (BACKLOG 321) */ holy: prob }).strict();
 /**
  * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).
  * `gift` (还礼): a blow held off stays on the shield, its multiplier whole when 完美, × `keep` when held; gone `time` s after the last; the next hit marked `gift` is so much
@@ -177,7 +179,7 @@ export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** 奇术师 (BACKLOG 254, logic/past.ts): it leaves a 旧我 behind. */ past: z.literal(true).optional(),
-  maul: Maul.optional(), held: Held.optional(), hammer: Hammer.optional(), beat: Beat.optional(),
+  maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */

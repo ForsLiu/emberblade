@@ -80,6 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
+import { holyHit, holyStruck, isRay, wardOff } from './holy';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -159,7 +160,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); fangNotes(t as Mon, cast ?? hero?.cast ?? 0); /* 影之牙 (BACKLOG 300) */ }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
-  const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
+  const lost = !fromHero && t === hero ? wardOff(dmg - linkShare(dmg)) : dmg, ray = fromHero && isRay(key); // (a ray of 圣能 is part of the blow before it, BACKLOG 321)
+  if (!fromHero && t === hero) holyStruck(lost);
   const hp0 = t.hp; lastHit.dmg = lost;
   if (!endless && !book) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
@@ -167,7 +169,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   const dir = t.x >= srcX ? 1 : -1;
   if (!book && h.fix !== 0 /* the 转靶's sack takes nothing (BACKLOG 317) */) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
   if (h.gave !== undefined && fromHero) giftLands(t as Mon, key, h.gave, post ? 0 : endless ? dmg : Math.min(dmg, Math.max(0, hp0))); // 还礼 (BACKLOG 316)
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
+  if (fromHero) { if (!ray) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); } const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {
     game.stats.dmgTaken += lost; sfx('hurt'); if (t === hero) eyedHit();
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
@@ -176,7 +178,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   stop(h.stop ?? (fromHero ? HERO_STOP : 0.08)); if (h.shake) shake(h.shake);
   if (t.kind === 'gargoyle') stoneChips(t as Mon);
   burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
-  sfx(crit ? 'crit' : 'hit');
+  if (!ray) sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key, h.pctK); // 百分比掉血 (BACKLOG 68)
   if (fromHero && h.rest && !post && t.kind !== 'hero') restHit(t as Mon, h.rest, key); // 引爆 (BACKLOG 288)
   if (fromHero && !extra && !post && t.kind !== 'hero' && !strikingNow()) shockHit(t as Mon, key); // 感电 (BACKLOG 252)
@@ -184,6 +186,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
   if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
+  if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero' && (post || endless || t.hp > 0)) holyHit(t as Mon, key, cast ?? hero.cast); // 圣能 (BACKLOG 321)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); boonFell(t as Mon, key); /* 散箭 (BACKLOG 303) */ handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)

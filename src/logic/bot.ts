@@ -18,7 +18,7 @@ import { armPick, windRoll } from './gunBot';
 import { botHolds } from './gatling';
 import { guardBot } from './guardBot';
 import { shieldman } from './shieldman';
-import { heldBot, revivePick } from './shieldBot';
+import { heldBot, prayPick, revivePick } from './shieldBot';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
 import { kidBot } from './shadeKid';
@@ -71,7 +71,7 @@ export function botStep(): void {
   if (bot.style === 'fast' && botHolds(h)) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; return; } // 加特林 (BACKLOG 214)
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { heldBot(h); inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h) ?? armPick(h); if (k) press(k); return; }
-  const rest = revivePick(h); if (rest) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; press(rest); return; } // 复苏 (BACKLOG 318)
+  const rest = revivePick(h) ?? prayPick(h); if (rest) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; press(rest); return; } // 复苏 (BACKLOG 318), 祈祷 (321)
   if (bot.shade && kidBot(h, bot.style === 'fast')) return;
   if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story, bot.react); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);

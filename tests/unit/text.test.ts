@@ -257,7 +257,7 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     expect(tip.freeze).toBeUndefined();
   });
   /** The 剑士's; the 枪手's are in “M8 用的文案” (BACKLOG 207), looked at below. */
-  const M8_PASSIVES = [...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives, ...DEFAULT_DATA.branches.pistol.passives, ...DEFAULT_DATA.branches.element.passives, ...DEFAULT_DATA.branches.summon.passives, ...DEFAULT_DATA.branches.chrono.passives, ...DEFAULT_DATA.branches.raven.passives, ...DEFAULT_DATA.branches.venom.passives, ...DEFAULT_DATA.branches.hunter.passives /* “M9 用的文案” (BACKLOG 252) */];
+  const M8_PASSIVES = [...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives, ...DEFAULT_DATA.branches.pistol.passives, ...DEFAULT_DATA.branches.element.passives, ...DEFAULT_DATA.branches.summon.passives, ...DEFAULT_DATA.branches.chrono.passives, ...DEFAULT_DATA.branches.raven.passives, ...DEFAULT_DATA.branches.venom.passives, ...DEFAULT_DATA.branches.hunter.passives, ...DEFAULT_DATA.branches.paladin.passives /* M11 */ /* “M9 用的文案” (BACKLOG 252) */];
   it('the 训练场 board, the passives on the 拜师 cards, the passive info and the other-branch line (BACKLOG 89) are written in docs/STORY.md “M3.6 用的文案”; 先去训练场。 is gone', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
     const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
@@ -296,7 +296,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     let n = 0;
     for (const key of M36_KEYS) {
       expect(get(key), key).toBeDefined();
-      for (const [p, f] of pieces(get(key), key)) { if ([...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives, ...DEFAULT_DATA.branches.pistol.passives, ...DEFAULT_DATA.branches.element.passives, ...DEFAULT_DATA.branches.summon.passives, ...DEFAULT_DATA.branches.chrono.passives, ...DEFAULT_DATA.branches.raven.passives, ...DEFAULT_DATA.branches.venom.passives, ...DEFAULT_DATA.branches.hunter.passives].some((q) => p.includes(q))) continue; n++; /* the 枪手's: M8 */ if (!m36.includes(f)) missing.push(`${p}: ${f}`); }
+      for (const [p, f] of pieces(get(key), key)) { if ([...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives, ...DEFAULT_DATA.branches.pistol.passives, ...DEFAULT_DATA.branches.element.passives, ...DEFAULT_DATA.branches.summon.passives, ...DEFAULT_DATA.branches.chrono.passives, ...DEFAULT_DATA.branches.raven.passives, ...DEFAULT_DATA.branches.venom.passives, ...DEFAULT_DATA.branches.hunter.passives, ...DEFAULT_DATA.branches.paladin.passives /* M11 */].some((q) => p.includes(q))) continue; n++; /* the 枪手's: M8 */ if (!m36.includes(f)) missing.push(`${p}: ${f}`); }
     }
     expect(n).toBeGreaterThan(120);
     expect(missing).toEqual([]);
@@ -324,7 +324,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
 
   it('the M11 words are each written in “M11 用的文案” (placeholders aside, BACKLOG 316)', () => {
     const from = story.indexOf('## M11 用的文案'), m11 = story.slice(from), G = DEFAULT_DATA.skills.guard.byCls!.knight; expect(from).toBeGreaterThan(0);
-    const all = ['byCls.knight.guard', 'byCls.knight.break', 'byCls.knight.moves.0', 'byCls.knight.moves.1', 'status.gift', 'status.eyed.shield', 'tip.shield', 'tip.cats.shield'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
+    const all = ['status.holy', 'passive.lines.圣能', 'pickFx.paladin', 'tip.parts.sideHammer' /* BACKLOG 321 */, 'byCls.knight.guard', 'byCls.knight.break', 'byCls.knight.moves.0', 'byCls.knight.moves.1', 'status.gift', 'status.eyed.shield', 'tip.shield', 'tip.cats.shield'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
     const words = [...all, ['guard', G.name], ['guard', G.desc], ...Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls === 'knight').flatMap(([k, s]) => [[k, s.name], ...pieces(s.desc, k)] as [string, string][])] as [string, string][];
     expect(words.length).toBeGreaterThan(20); expect(words.filter(([, w]) => !m11.includes(w)).map(([p, w]) => `${p}: ${w}`)).toEqual([]);
   });

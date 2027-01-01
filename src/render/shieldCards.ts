@@ -36,6 +36,8 @@ export const SHIELD_CARDS: Record<string, Card> = {
   dragonRush: dark(card('0.05 刺0 高17 伸3 倾7 沉12 扭-1 腿11/-11 盾8,-16 面0.8', '0.10 刺-0.5 高24 伸13 翻0.5 倾11 沉3 扭0.8 腿-3/-12 提5/9 盾-4,-20 面0.55', '0.40 刺-0.5 高24 伸14 翻0.5 倾11 沉3 扭0.8 腿-5/-14 提5/9 盾-4,-20 面0.55', '0.44! 刺0 高21 伸15 翻0 倾10 沉8 扭0.7 腿17/-12 盾-6,-21 面0.6', '0.56 刺0.05 高21 伸13 倾5 沉6 扭0.4 腿13/-9 盾-2,-21 面0.7')),
   // 审判之锤 let go: the open hand from behind his head down to his knee
   lightHammer: dark(card('0.03 握-4,-40 竖1.57 空 倾-5 沉-1 腿8/-4 提4/0 盾4,-18 面0.8', '0.08 握20,-15 竖1.57 空 倾13 沉10 腿15/-11 盾-2,-16', '0.20 握19,-13 竖1.57 空 倾12 沉11 腿15/-11 盾-2,-16')),
+  // 祈祷 done: up, the shield lifted with him (BACKLOG 321)
+  pray: dark(card('0.04 握15,-27 竖1.57 空 倾6 沉8 腿9/-8 盾19,-15 面1.1', '0.08 握14,-28 竖1.57 空 倾2 沉3 腿8/-6 盾16,-19 面1', '0.12 握11,-28 竖1.57 空 倾1 沉1 腿6/-5 盾13,-18')),
   // 复苏 done: up on the shield
   revive: dark(card('0.06 握13,-22 竖1.57 空 倾6 沉7 腿9/-7 盾17,-12 面1', '0.11 握11,-23 竖1.57 空 倾3 沉4 腿8/-6 盾14,-18', '0.15 握8,-22 竖1.57 空 倾1 沉2 腿6/-5 盾12,-18')),
 };
@@ -43,6 +45,8 @@ export const SHIELD_CARDS: Record<string, Card> = {
 export const SHIELD_HELD = {
   hammer: [pose('握9,-38 竖1.57 空 倾-3 沉-1 腿6/-6 盾9,-17 面0.9'), pose('握12,-29 竖1.57 空 倾3 沉8 腿12/-11 盾10,-14 面0.9')],
   pray: [pose('握13,-13 竖1.57 空 跪 倾11 沉14 腿8/-8 盾20,-9 面1.15'), pose('握13,-16 竖1.57 空 跪 倾7 沉8 腿8/-8 盾20,-10 面1.15')],
+  // 祈祷 (BACKLOG 321): the shield up, and its foot rammed on the floor; on one knee behind it, both hands on its rim, the head down; nothing of him moves but his breath
+  holy: [pose('握14,-31 竖1.57 空 倾-3 沉2 腿8/-5 盾16,-25 面1'), pose('握16,-25 竖1.57 空 跪 倾10 沉14 腿8/-8 盾20,-14 面1.1'), pose('握16,-26 竖1.57 空 跪 倾7 沉9 腿8/-8 盾20,-14 面1.1')],
 } as const;
 /** 举盾: rammed down before him, he small behind it, only his eyes and a lock of hair over the rim; a blow taken on it; a 完美 one knocked away. */
 export const SHIELD_GUARD: typeof GUARD = {

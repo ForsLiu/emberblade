@@ -17,7 +17,7 @@ const STEP = 1 / 60; let cast = 0;
 const hero = (over: Partial<Hero> = {}): Hero => ({ kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, mt: 0, stun: 0, cast: ++cast, airAtk: false, move: null, mkey: null, inv: 0, hp: 100, maxHp: 100, ...over }) as unknown as Hero;
 const spec = (k: string): MoveSpec => (M.st.W.D.moves.knight as unknown as Record<string, MoveSpec>)[k] ?? (M.st.W.D.moves as unknown as Record<string, MoveSpec>)[k] ?? (M.st.W.D.skills[k] as unknown as MoveSpec);
 const doing = (k: string, mt: number, over: Partial<Hero> = {}): Hero => hero({ state: 'move', mkey: k, move: spec(k), mt, z: k === 'air' ? 30 : 0, ...over });
-const SKILLS = ['bash', 'maul', 'swath', 'lightHammer', 'revive', 'sunder', 'chains', 'dragonBreath', 'dragonRush'], ALL = ['atk1', 'atk2', 'atk3', 'dash', 'air', 'back', 'roll', ...SKILLS];
+const SKILLS = ['bash', 'maul', 'swath', 'lightHammer', 'revive', 'pray', 'sunder', 'chains', 'dragonBreath', 'dragonRush'], ALL = ['atk1', 'atk2', 'atk3', 'dash', 'air', 'back', 'roll', ...SKILLS];
 const paint = (h: Hero): Pix => { M.gfx.frame.n++; M.hs.drawHero(h, 0, 0); return M.fig.pictureOf(h)!; };
 const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
 const poses = (): [string, Hero][] => [
