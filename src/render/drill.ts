@@ -1,6 +1,6 @@
 // What a 骑士's 审讯锁链, 龙息 and 龙突 look like (BACKLOG 319, docs/ART.md 骑士的技能特效（M11）; the rules: logic/haul.ts): three chains one can count the links of, a little lock at the end of
 // each, taut as they haul; the links round whoever is held; fire out of the shield's face, white inside, 龙红 at its edge; lines of light turning about the way he goes.
-import { chained, haulNow } from '../logic/haul';
+import { chained, haulNow, rushFrom } from '../logic/haul';
 import { game, W } from '../logic/state';
 import { ROOM } from '../logic/consts';
 import { flyLift } from '../logic/fx';
@@ -58,7 +58,7 @@ function breath(cam: number): void {
   const x0 = 15, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 19), T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [STAR, 0.26, 0.66]] as const) for (let d = from; d < x0 + (far - x0) * len; d += 3) {
     const q = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (4 + 12 * bigOf(h) * q ** 0.8) * wide * (1 + 0.18 * n) * (q > 0.86 ? 1 - (q - 0.86) * 4.5 : 1), lift = -3 * q * q; if (half < 1) continue;
-    g.globalAlpha = 0.5 + 0.35 * (1 - q); /* whoever stands in it, and a wind-up, is seen through it */ const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);
+    g.globalAlpha = 0.34 + 0.4 * (1 - q); /* whoever stands in it, and a wind-up, is seen through it */ const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);
   }
   g.globalAlpha = 1; for (let i = 0; i < 5; i++) { const q = (T * 0.13 + i * 0.37) % 1, s = i % 2 ? 1 : -1; px(Math.round(h.x - cam + h.face * (x0 + q * (far - x0))), Math.round(y + s * (6 + 13 * q)), 3, 2, i % 3 ? FIRE : LAMP); } // what it throws off
 }
@@ -71,6 +71,10 @@ function drill(cam: number): void {
   for (let s = 0; s < 3; s++) for (let d = back; d < tip; d += 2) {
     const q = (tip - d) / (tip - back || 1), r = 15 * Math.min(1, ((tip - d) / 44) ** 0.8), a = d * 0.16 - spin + (s * Math.PI * 2) / 3, near = Math.cos(a) > 0, w = near ? 3 : 2;
     g.globalAlpha = fade * (near ? 1 : 0.45) * (1 - 0.7 * Math.max(0, q - 0.4)); px(Math.round(h.x - cam + h.face * d) - 1, Math.round(y + Math.sin(a) * r), w, w - 1, near ? (q < 0.35 ? STAR : GOLD) : s ? FIRE : RED);
+  }
+  if (t >= end) { // the last blow goes back along the way he came: a line of light, splitting
+    const x1 = rushFrom(h), lo = Math.min(x1, h.x) - cam, n = Math.abs(h.x - x1), u = (t - end) / 0.14; g.globalAlpha = fade; px(Math.round(lo), Math.round(y) - 1, Math.round(n), u < 0.5 ? 3 : 1, STAR); g.globalAlpha = fade * 0.7;
+    for (let i = 0; i < n; i += 9) { const r = 3 + 9 * u + ((i * 7) % 5); px(Math.round(lo + i), Math.round(y - r), 6, 2, GOLD); px(Math.round(lo + i + 4), Math.round(y + r), 6, 2, FIRE); }
   }
   g.globalAlpha = fade; const x = Math.round(h.x - cam + h.face * tip); px(x - 3, Math.round(y) - 1, 7, 3, STAR); px(x - 1, Math.round(y) - 3, 3, 7, GOLD); g.globalAlpha = 1;
 }

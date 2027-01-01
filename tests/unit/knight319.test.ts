@@ -100,12 +100,16 @@ describe('审讯锁链', () => {
     const m = foe(180); use('chains'); until(() => haulNow().on.length > 0); secs(0.05); hitTarget(h(), m, { mult: 0.1, lift: 120, knock: 0 }, m.x - 1); expect(m.state).toBe('air'); until(() => !haulNow().on.length, 0.15); const x = m.x; secs(1); expect(Math.abs(m.x - x)).toBeLessThan(40);
     hall(); foe(100); use('chains'); until(() => haulNow().on.length > 0); resetHaul(); expect(haulNow().on).toHaveLength(0);
   });
+  it('up and down the room too: eight of them as far off as 40, and 横扫 has them all; an elite half of it', () => {
+    h().y = 222; const l = [-36, -28, -18, -6, 8, 20, 30, 36].map((dy, i) => foe(60 + i * 15, 'skeleton', undefined, dy)), e = foe(120, 'golem', undefined, 36); use('chains'); until(() => lost(l[0]) > 0); secs(0.3); for (const m of l) expect(Math.abs(m.y - h().y)).toBeLessThanOrEqual(10.01); expect(e.y - h().y).toBeCloseTo(23, 0);
+    until(free); const was = l.map(lost); use('swath'); until(free); expect(l.every((m, i) => lost(m) > was[i])).toBe(true);
+  });
   it('a 修炼场 post that is not to be moved stays; facing the other way it is the same', () => { h().face = -1; const a = foe(-120), s = foe(-100); s.km = 0; use('chains'); until(() => lost(a) > 0); const x = s.x; secs(0.3); expect(off(a)).toBeLessThan(60); expect(Math.abs(s.x - x)).toBeLessThan(6); });
 });
 
 describe('龙息', () => {
-  it('five ticks of 0.45 along the row, from 16 to 116, and whoever it strikes burns as ever', () => {
-    const a = foe(60, 'golem'), b = foe(135), c = foe(60, 'skeleton', undefined, 30); a.km = 0; const x = a.x; use('dragonBreath'); while (!free()) { tick(STEP); a.x = x; } expect(hitsOf('dragonBreath')).toBeGreaterThanOrEqual(5); expect([lost(b), lost(c)]).toEqual([0, 0]);
+  it('five ticks of 0.45 along the row, from right against him to 116, and whoever it strikes burns as ever', () => {
+    const near = foe(4), a = foe(60, 'golem'), b = foe(135), c = foe(60, 'skeleton', undefined, 30); a.km = 0; const x = a.x; use('dragonBreath'); while (!free()) { tick(STEP); a.x = x; } expect(hitsOf('dragonBreath')).toBeGreaterThanOrEqual(5); expect([lost(b), lost(c)]).toEqual([0, 0]); expect(lost(near)).toBeGreaterThan(0);
     expect(multiHits(D.skills.dragonBreath.multi!)).toBe(5); expect(a.fx!.burn!.src).toBe('dragonBreath'); expect(a.fx!.burn!.time - a.fx!.burn!.age).toBeLessThanOrEqual(faithTime(D.status.burn.time, heroStats().fai)); const was = lost(a); secs(1); expect(lost(a)).toBeGreaterThan(was); secs(3); expect(has(a, 'burn')).toBe(false);
   });
 });

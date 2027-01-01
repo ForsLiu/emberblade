@@ -14,7 +14,7 @@ import type { Hero, Mon } from './types';
 
 const FIRE = '#ff8a2a', LAMP = '#ffb347', CORE = '#fff6d8', RED = '#c8322a', IRON = '#9aa2b4', GOLD = '#b08d57';
 /** One on a chain: from where to where. */
-export interface Hauled { m: Mon; x0: number; x1: number }
+export interface Hauled { m: Mon; x0: number; x1: number; y0: number; y1: number }
 /** The chains out now: whose cast, when they struck (game time), whom they have. */
 const S = { cast: -1, at: -Infinity, t: 0, time: 1, on: [] as Hauled[] };
 /** 龙突: whose cast, from where. */
@@ -30,6 +30,8 @@ export function reachOf<T extends MeleeHit>(h: Hero, d: MoveSpec, b: T): T {
   if (d.rush && R.cast === h.cast) return { ...b, box: [Math.max(b.box[0], -Math.max(0, (h.x - R.x0) * h.face) - h.w / 2), b.box[1], b.box[2], b.box[3], b.box[4]] };
   return b;
 }
+/** Where 龙突 began (the drawing). */
+export const rushFrom = (h: Hero): number => (R.cast === h.cast ? R.x0 : h.x);
 /** Each step of 龙突, before its blows: where it began. */
 export function rushStep(h: Hero, d: MoveSpec): void { if (d.rush && R.cast !== h.cast) Object.assign(R, { cast: h.cast, x0: h.x }); }
 
@@ -44,13 +46,14 @@ export function haulOut(h: Hero, d: MoveSpec, all: Iterable<unknown>): void {
   const to = new Map<Mon, number>(); let i = 0;
   for (const m of mob) { const want = K.to + K.gap * i, q = off(m); i++; to.set(m, Math.min(q, want)); }
   for (const m of on) if (tierOf(m) === 'elite' && m.km !== 0 && statusOf(m) !== 'armor') { const q = off(m), near = K.to + m.w / 2; if (q > near) to.set(m, q - (q - near) * K.elite); }
-  Object.assign(S, { cast: h.cast, at: game.atime, t: 0, time: K.time, on: on.map((m) => ({ m, x0: m.x, x1: to.has(m) ? roomX(h.x + h.face * to.get(m)!) : m.x })) });
+  const row = (m: Mon): number => { const dy = m.y - h.y, in_ = Math.max(-K.deep, Math.min(K.deep, dy)) - dy, t = tierOf(m); return m.km === 0 || t === 'boss' || (t === 'elite' && statusOf(m) === 'armor') ? 0 : t === 'elite' ? in_ * K.elite : in_; };
+  Object.assign(S, { cast: h.cast, at: game.atime, t: 0, time: K.time, on: on.map((m) => ({ m, x0: m.x, x1: to.has(m) ? roomX(h.x + h.face * to.get(m)!) : m.x, y0: m.y, y1: m.y + row(m) })) });
   if (!on.length) return; shake(3); sfx('lockOn'); for (const m of on) burst(m.x, m.y, m.z + m.h * 0.5, 4, IRON, 70, 0.25, 2);
 }
 /** Each step of the game: they come in, fast and then slower; whoever has been thrown up or fell is off it. */
 export function haulTick(dt: number): void {
   if (!S.on.length) return; const was = S.t; S.t += dt; const u = Math.min(1, S.t / S.time), k = 1 - (1 - u) * (1 - u);
-  S.on = S.on.filter((q) => !q.m.dead && !q.m.remove && !flies(q.m)); if (was < S.time) for (const { m, x0, x1 } of S.on) if (x1 !== x0) { m.x = x0 + (x1 - x0) * k; m.vx = 0; if (u < 1 && S.t % 0.05 < dt) dust(m.x, m.y, 1); }
+  S.on = S.on.filter((q) => !q.m.dead && !q.m.remove && !flies(q.m)); if (was < S.time) for (const { m, x0, x1, y0, y1 } of S.on) if (x1 !== x0 || y1 !== y0) { m.x = x0 + (x1 - x0) * k; m.y = y0 + (y1 - y0) * k; m.vx = 0; if (u < 1 && S.t % 0.05 < dt) dust(m.x, m.y, 1); }
   if (S.t >= S.time + STAYS) S.on = [];
 }
 /** `m` is held by his chains now (the drawing). */

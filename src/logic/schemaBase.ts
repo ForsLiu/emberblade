@@ -211,7 +211,7 @@ export const WAY = z.enum(WAYS);
  * 审讯锁链 (BACKLOG 319, logic/haul.ts): whoever its blow strikes is hauled in within `time` s: the nearest to `to` px before him, the next `gap` px behind, each one in turn, nobody pushed away; an elite only
  * `elite` of that way, a boss and whoever is in 霸体 not at all. What holds them is the blow's `status`. It goes through no shut door.
  */
-const HaulSpec = z.object({ to: num.positive(), gap: num.min(0), time: num.positive(), elite: prob }).strict();
+const HaulSpec = z.object({ to: num.positive(), gap: num.min(0), /** up and down the room too: no farther than that off his row */ deep: num.positive(), time: num.positive(), elite: prob }).strict();
 export const moveFields = {
   name: z.string(), dur: num, cancel: num,
   /** The skill bar's short name where the first two characters mislead (docs/STORY.md 技能栏上的简称); else the first two. */
