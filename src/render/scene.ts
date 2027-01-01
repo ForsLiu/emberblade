@@ -151,12 +151,13 @@ function drawEnt(e: Actor, cam: number): void {
 const OWN: ReadonlySet<Proj['k']> = new Set(['wave', 'gwave', 'grenade', 'mortar', 'bolt', 'star', 'pit', 'slit', 'ball', 'dart', 'wall', 'rain', 'back', 'knife', 'arrows']);
 /** The swing's light (BACKLOG 238) is a sword's. */
 const SWORD_LIGHT: Record<string, boolean> = { swordsman: true, gunner: false, mage: true, assassin: true, knight: true };
-/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248; 匕首: 283); armor lies there as the first. */
+/** A weapon on the floor by its class, `c` its grade's colour (the 枪手's: BACKLOG 203; 法杖: 248; 匕首: 283; 剑盾: 317); armor lies there as the first. */
 const DROPPED: Record<string, (c: string) => void> = {
   swordsman: (c) => { px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); },
   gunner: (c) => { px(-2, -2, 10, 2, '#d9dee8'); px(-4, -3, 4, 5, '#b08d57'); px(-7, -1, 3, 6, c); },
   mage: (c) => { px(-9, -1, 15, 2, '#94693f'); px(-3, -1, 4, 2, c); px(6, -2, 1, 4, '#b08d57'); px(7, -2, 3, 4, '#6f86d6'); px(8, -3, 1, 6, '#6f86d6'); px(8, -2, 1, 2, '#ffd36b'); },
   assassin: (c) => { px(-8, -2, 4, 2, '#8a6340'); px(-4, -3, 1, 4, c); px(-3, -2, 8, 2, '#d9dee8'); px(4, 2, 4, 2, '#8a6340'); px(3, 1, 1, 4, c); px(-5, 2, 8, 2, '#b4bac8'); },
+  knight: (c) => { px(-10, -2, 4, 2, '#8a6340'); px(-6, -3, 1, 4, c); px(-5, -2, 16, 2, '#d9dee8'); px(-4, -5, 8, 9, '#626a7e'); px(-5, -4, 10, 7, '#626a7e'); px(-4, -4, 8, 7, '#9aa2b4'); px(-3, -4, 4, 1, '#d9dee8'); px(-1, -1, 2, 2, c); },
 };
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -302,7 +303,7 @@ export function render(): void {
   drawDigRise(cam); drawLampPool(cam); game.atime = clock; // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
   drawBurialDark(); /* 影葬 (BACKLOG 297) */ drawGloom(); /* 元素天灾 (BACKLOG 262): under every warning */ drawStillness(cam); /* 终焉时刻 (BACKLOG 265) */ drawNet(cam); drawAcid(cam); /* 酸水 (BACKLOG 295) */ if (knife()) { drawBogs(cam); drawBlooms(cam); } /* 毒沼 (301), 借影 (303) */ drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
-  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
+  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'wall' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   for (const q of machineRows()) if (!q.joined) shadow({ x: q.x, y: q.y, z: q.z, w: q.M.kind === 'guard' ? 26 : q.M.kind === 'bee' ? 7 : 12 }, cam);
   drawSlip(cam); /* 影步 (BACKLOG 284) */ drawSpiritFloor(cam); drawDragTracks(cam); /* BACKLOG 267 */ drawUndoPrints(cam); /* BACKLOG 268 */

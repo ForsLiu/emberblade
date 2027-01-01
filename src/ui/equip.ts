@@ -82,8 +82,8 @@ export function showEquip(): void {
   renderEquip(); showOv('ovEquip');
 }
 
-/** What a class's weapon looks like on its icon (the 枪手's: BACKLOG 203, 法杖: 248, 匕首: 283). */
-const WEAPON_ICON: Record<string, WeaponPic> = { swordsman: 'sword', gunner: 'gun', mage: 'staff', assassin: 'daggers', knight: 'sword' /* 剑盾: BACKLOG 317 */ };
+/** What a class's weapon looks like on its icon (the 枪手's: BACKLOG 203, 法杖: 248, 匕首: 283, 剑盾: 317). */
+const WEAPON_ICON: Record<string, WeaponPic> = { swordsman: 'sword', gunner: 'gun', mage: 'staff', assassin: 'daggers', knight: 'shield' };
 /** Main stats in four rows, then every result stat in two columns (all from heroStats()); in portrait the result stats fold. */
 function renderStats(): void {
   const s = heroStats(), box = $('eqStats'); box.textContent = '';

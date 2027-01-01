@@ -165,7 +165,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
-  if (!book) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
+  if (!book && h.fix !== 0 /* the 转靶's sack takes nothing (BACKLOG 317) */) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
   if (h.gave !== undefined && fromHero) giftLands(t as Mon, key, h.gave, post ? 0 : endless ? dmg : Math.min(dmg, Math.max(0, hp0))); // 还礼 (BACKLOG 316)
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {

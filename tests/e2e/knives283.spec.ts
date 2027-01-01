@@ -11,7 +11,7 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOTS}/283
 const when = (page: Page, f: string): Promise<void> => page.evaluate((src) => new Promise<void>((done) => { const ok = new Function('k', 'h', `return ${src}`) as (k: unknown, h: unknown) => boolean, look = (): void => { if (ok(window.__game.state().yard.knife, window.__game.hero)) done(); else requestAnimationFrame(look); }; look(); }), f);
 async function make(page: Page): Promise<void> {
   await openGame(page, '?dev'); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]');
-  await expect(page.locator('#clsCards .shut')).toHaveCount(1); await page.click('#clsCards [data-cls="assassin"]'); await expect(page.locator('#clsOk')).toHaveText('就选刺客');
+  await expect(page.locator('#clsCards .shut')).toHaveCount(0) /* (the 骑士's opens with ?dev: BACKLOG 317) */; await page.click('#clsCards [data-cls="assassin"]'); await expect(page.locator('#clsOk')).toHaveText('就选刺客');
 }
 
 test('d: ?dev: the 刺客 from the class card through 独眼凯\'s job to 黑泥洼', async ({ browser }) => {

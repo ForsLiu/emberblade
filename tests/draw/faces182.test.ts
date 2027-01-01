@@ -24,8 +24,8 @@ const at = (p: Pix, x: number, y: number): number => p.data[y * p.w + x];
 const count = (p: Pix, cols: string[], [x0, x1, y0, y1]: number[] = [1, 22, 1, 22]): number => { const c = cols.map(pixel); let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (c.includes(at(p, x, y))) n++; return n; };
 
 describe('对话头像', () => {
-  it('everyone in people.json has one, 35 of them, and so has every speaker of a line', () => {
-    expect(WHO).toHaveLength(35); // 艾薇 (289), 多萝西 (288), 渡鸦夫人 (287), 独眼凯 (283), 卢恩 (253), 奥托 (BACKLOG 207), 吉莉 (208), 杰西 (209), 温蒂 (248), 伊莎贝拉 (252)
+  it('everyone in people.json has one, 36 of them, and so has every speaker of a line', () => {
+    expect(WHO).toHaveLength(36); // 戈德温 (317), 艾薇 (289), 多萝西 (288), 渡鸦夫人 (287), 独眼凯 (283), 卢恩 (253), 奥托 (BACKLOG 207), 吉莉 (208), 杰西 (209), 温蒂 (248), 伊莎贝拉 (252)
     for (const id of [...Object.keys(PEOPLE), ...Object.values(STORY.lines).map(([who]) => who)]) expect(F.hasFace(id), id).toBe(true);
     expect(F.hasFace('nobody')).toBe(false); expect(F.faceOf('nobody')).toBeNull();
   });
@@ -39,7 +39,7 @@ describe('对话头像', () => {
       expect(new Set(p.data).size, id).toBeGreaterThan(8);
       seen.add(p.data.join());
     }
-    expect(seen.size).toBe(35);
+    expect(seen.size).toBe(36);
   });
 
   it('at most 24 colours a figure (docs/ART.md 像素的规矩), the frame, the ground behind and the ink line not counted', () => {
@@ -86,6 +86,7 @@ describe('对话头像', () => {
       corva: [['half a mask', ['#5c5a78', '#35334e', '#201e36'], 40, [7, 19, 8, 14]], ['a dark mouth', ['#5a1626', '#7c2238'], 7, [10, 16, 14, 17]], ['a collar of feathers higher than the head', ['#4a4468', '#2b2844', '#1a1830', '#8a4f7c'], 8, [1, 22, 1, 4]], ['a crow at its edge', ['#0e0c1a'], 10, [15, 22, 1, 6]]],
       dorothy: [['a leather beak', ['#a47c54', '#76583a', '#4a3626'], 40, [8, 22, 5, 15]], ['small round glasses on it', ['#d9b45c', '#24343c', '#d8eef0'], 24, [9, 20, 6, 12]], ['a length of green snake', ['#b6e04a', '#7fa334', '#4c6420'], 25, [10, 22, 15, 22]]],
       ivy: [['two bars of mud', ['#7a5a3c', '#5a4028', '#3c2a1a'], 14, [7, 17, 8, 13]], ['a bow behind the shoulder, skins on its string', ['#c79a64', '#9a7044'], 24, [1, 6, 1, 22]], ['grey fur', ['#e6e0d4', '#b0a89e', '#746e6a'], 40, [3, 20, 5, 21]]],
+      godwin: [['the beard over the gorget', ['#f0ead8', '#d4ccb6', '#a49a84'], 60, [6, 18, 12, 22]], ['an ear turned to you', ['#b4826a', '#dcae8a', '#7e5646'], 12, [4, 7, 9, 14]], ['dull silver-grey shoulders', ['#9a9ca6', '#6c6e7a', '#444652'], 50, [1, 22, 16, 22]]],
       kai: [['the patch', ['#4a2c1c', '#2a1810'], 18, [7, 13, 8, 13]], ['a copper coin on it', ['#c07a48', '#eab07c', '#8a4e2a'], 4, [8, 11, 9, 12]], ['one corner of the mouth up', ['#6e2e2a'], 6, [10, 16, 13, 15]], ['the collar up round the ears', ['#8f6a46', '#664830', '#3e2a1c'], 60, [1, 22, 11, 20]]],
       luen: [['a light on the shoulder', ['#efe3c8', '#fffaf0', '#d8d0b8'], 18, [1, 8, 11, 18]], ['a tuning fork at the end of the plait', ['#d9b45c'], 5, [10, 14, 19, 22]], ['pale hair', ['#d8d2c0', '#a8a08c'], 18, [6, 18, 2, 11]]],
       isabella: [['red on the left', ['#d8465a', '#a02a40'], 45, [1, 11, 1, 22]], ['ice blue on the right', ['#dcebff', '#9cbcf0'], 45, [12, 22, 1, 22]], ['a bent badge', ['#d9b45c', '#6a4e20'], 8, [9, 16, 17, 22]]],

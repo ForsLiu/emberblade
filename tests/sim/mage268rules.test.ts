@@ -53,7 +53,7 @@ const doors = (names: string[]): void => { fresh(names); W.D.branches.chrono.cor
 
 describe('the pieces', () => {
   it('names, slots, affixes and words as CLASS.md\'s and STORY.md\'s tables have them; at the end of the list; the branch\'s own', () => {
-    const mine = E.slice(453, 463); expect(mine).toHaveLength(10); expect(E.filter((q) => q.cls !== 'assassin' && q.branch !== 'raven' && q.branch !== 'venom' && q.branch !== 'hunter')).toHaveLength(463); /* the 刺客's come after them: BACKLOG 283 */ expect(mine.every((q) => q.branch === 'chrono' && q.lv === 40)).toBe(true); expect([TOWER.length, WATCH.length]).toEqual([5, 3]);
+    const mine = E.slice(453, 463); expect(mine).toHaveLength(10); expect(E.filter((q) => q.cls !== 'assassin' && q.cls !== 'knight' && q.branch !== 'raven' && q.branch !== 'venom' && q.branch !== 'hunter')).toHaveLength(463); /* the 刺客's come after them: BACKLOG 283 */ expect(mine.every((q) => q.branch === 'chrono' && q.lv === 40)).toBe(true); expect([TOWER.length, WATCH.length]).toEqual([5, 3]);
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8').split('### 奇术师')[1].split('\n### ')[0], story = fs.readFileSync('docs/STORY.md', 'utf8').split('### 套装和史诗的效果（魔法师）')[1];
     const affix = (q: Equip): string => Object.entries(q.affix!).map(([k, v]) => (k === 'int' ? `智力 +${v}` : `施放速度 +${v * 100}%`)).join('，'), rowOf = (n: string): string => doc.split('\n').filter((l) => l.startsWith(`| ${n} |`)).at(-1)!;
     for (const q of mine) { const row = rowOf(q.set ? DEFAULT_DATA.sets[q.set].name : q.name); expect(row).toContain(q.name); expect(row, q.name).toContain(`| ${affix(q)} |`); expect(row).toContain(`| ${q.desc} |`); } expect(E.find((q) => q.name === '怀表的发条戒')!.ring).toBe('cdr');

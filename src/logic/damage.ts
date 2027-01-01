@@ -139,6 +139,7 @@ export function hitChance(hit: number, evade: number): number {
 }
 /** Rolls whether monster attacker `a` (its `hit`, else from its level) misses the hero: one seeded random number. */
 export function dodges(a: Attacker): boolean {
+  if (a.hit === Infinity) return false; // the 转靶's sack (BACKLOG 317): nobody's luck, his shield
   return random() >= hitChance(a.hit ?? monHit(a.lv ?? 1), heroStats().evade);
 }
 

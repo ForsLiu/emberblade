@@ -139,6 +139,12 @@
     "knife.good": ["kai", "会绕。绕过来的，比抢来的值钱。"],
     "knife.go": ["kai", "刀归你了。别问哪来的。"],
     "knife.reply": ["hero", "偷的。"],
+    "shield.start": ["godwin", "打那个转靶。它会还手。别躲，举盾。"],
+    "shield.lit": ["godwin", "盾亮了？它敬你一下，你得还。三下连着打。"],
+    "shield.back": ["godwin", "好。这叫还礼。八秒不还，就凉了。"],
+    "shield.push": ["godwin", "那边两个草人。跑过去，把它们推到墙上。"],
+    "shield.go": ["godwin", "盾归你了。纹章是我刮的，别问。"],
+    "shield.reply": ["hero", "我画盏灯上去。"],
     "m36.wait": ["katherine", "先试。打完黄铜大厅，再来拜师。"],
     "m36.ready": ["ulf", "鲍尔认输了？好。挑一个。"],
     "m8.wait": ["gilly", "先试，随便试。打完黄铜大厅再拜师。"],
@@ -342,6 +348,12 @@
     "dummies": [[352, 224], [430, 214]], "dummy": [18, 34], "hp": 240, "up": 1.1,
     "stuck": 3, "wait": 1, "show": 0.9, "lag": 0.6, "side": 4, "turns": 6, "idle": 20, "near": 60,
     "purse": { "back": 9, "reach": 7, "row": 9, "top": 80, "fly": 0.45 }
+  },
+  "shieldYard": {
+    "start": [250, 224], "godwin": [330, 204], "body": [18, 40],
+    "post": [420, 224], "size": [12, 44],
+    "sack": { "come": 0.7, "back": 0.3, "rest": 0.7, "reach": 48, "deep": 16, "top": 48, "hit": { "mult": 1.2, "knock": 110, "stun": 0.25, "stop": 0.05 }, "try": 8, "slow": 2 },
+    "dummies": [[752, 204], [775, 211]], "dummy": [18, 34], "hp": 240, "up": 1.1, "wall": { "x": 800, "y": 216, "w": 34, "h": 46 }, "idle": 20
   },
   "guide2": {
     "steps": [
