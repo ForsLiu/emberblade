@@ -169,7 +169,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
 /** With wings, off the floor (BACKLOG 332): a cut, one more jump, one of the two 龙技 or the shield; anything else waits. */
 function airAct(h: Hero, held = false): boolean {
   const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, cut = (fresh && b === 'atk') || (!fresh && held && inp.held.atk) ? nextCut() : null;
-  if (cut) { inp.buf = null; h.airAtk = true; startMove(h, cut, 'air'); cutMade(); sfx('wing'); return true; }
+  if (cut) { inp.buf = null; h.airAtk = true; startMove(h, cut, 'air'); cutMade(); return true; }
   if (fresh && b === 'jump' && jumpAgain(h)) { inp.buf = null; doJump(h); return true; }
   return fresh && isSkillKey(b!) && flies(b) && trySkill(h, b);
 }

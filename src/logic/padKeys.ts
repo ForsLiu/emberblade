@@ -29,7 +29,7 @@ export function slotSaid(i: number): string { const p = onPad() ? padSlot(i) : n
 /** `tpl` with its {动作} placeholders filled with the keys now, the keyboard's or the gamepad's. */
 export function fillWords(tpl: string): string {
   if (!onPad()) return fillKeys(tpl);
-  const v: Record<string, string> = { 移动: TXT.pad.stick, 左右: TXT.pad.stick, 上下: TXT.pad.stick };
+  const v: Record<string, string> = { 移动: TXT.pad.stick, 左右: TXT.pad.stick, 上下: TXT.pad.stick, [TXT.settings.acts.up]: `${TXT.pad.stick} ${arrowWord('up')}` };
   for (const a of PAD_ACTS) v[TXT.settings.acts[a as FixedAct]] = padName(W.D.pad.buttons[a]);
   return fill(tpl, v);
 }

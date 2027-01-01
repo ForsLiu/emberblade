@@ -65,7 +65,7 @@ function column(f: PetFire, cam: number, q: { x: number; y: number; z: number; f
 const was = { x: 0, y: 0 };
 /** 换形 (0.18 s): what she was draws into a ball of fire, which runs over to where she will be, four smaller ones behind it. */
 function turning(cam: number): void {
-  const h = W.hero, { t, from } = shapeAge(), s = heroShape(); if (!h || !s) return; const mine = (id: ShapeId): [number, number] => (id === 'free' ? [h.x - h.face * 24, h.y - h.z - 38] : id === 'drill' ? [h.x + h.face * 4, h.y - h.z - 18] : [h.x + h.face * 14, h.y - h.z - 17]);
+  const h = W.hero, { t, from } = shapeAge(), s = heroShape(); if (!h || !s) return; const mine = (id: ShapeId): [number, number] => (id === 'free' ? [h.x - h.face * 24, h.y - h.z - 38] : id === 'drill' ? [h.x + h.face * 4, h.y - h.z - 18] : id === 'wing' ? [h.x - h.face * 8, h.y - h.z - 30] : [h.x + h.face * 14, h.y - h.z - 17]);
   if (t > 0.2) { const q = petNow(); if (q) { was.x = q.x; was.y = q.y - q.z; } return; } if (t >= 0.14) return;
   const a: [number, number] = from === 'free' && Math.abs(was.x - h.x) < 320 ? [was.x, was.y] : mine(from), b = mine(s), on = (v: number): [number, number] => { const u = clamp((v - 0.04) / 0.09, 0, 1), e = u * u * (3 - 2 * u); return [Math.round(a[0] + (b[0] - a[0]) * e - cam), Math.round(a[1] + (b[1] - a[1]) * e - Math.sin(u * Math.PI) * 10)]; };
   const ball = (x: number, y: number, r: number): void => { for (const [k, c] of [[1, RED], [0.75, FIRE], [0.28, CORE]] as const) ell(x, y, Math.max(1, r * k), Math.max(1, r * k), c); };

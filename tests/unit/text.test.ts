@@ -9,7 +9,7 @@ const OLD_NAMES = ['烬刃', '地牢试炼', '原创横版动作小样', '烬刃
   '铁颚看守', '腐泥矿道', '骨火营地', '烬心深渊', '锈铁大剑', '冷钢重刃', '幽光裂空剑', '烬火·断罪', '破韧'];
 
 /** New names (docs/CLASS.md) that contain an old one: 剑气斩 holds 剑气 (BACKLOG 85). */
-const NEW_HOLDS_OLD = ['剑气斩'];
+const NEW_HOLDS_OLD = ['剑气斩', '上挑' /* 翼形's third blow (BACKLOG 332, SPEC M11); the 剑士's is 挑天斩 as ever */];
 /** The old names in text `n` once the new names holding one are taken out. */
 const oldIn = (n: string): string[] => OLD_NAMES.filter((old) => NEW_HOLDS_OLD.reduce((s, x) => s.split(x).join(''), n).includes(old));
 /** Every string value anywhere in a JSON value, with its path. */

@@ -12,7 +12,7 @@ export const KITS = {
   gunner: ['boonGun', 'cannonOutfit', 'chamber', 'clockOutfit', 'epicGuns', 'exosuit', 'gunFire', 'gunMasters', 'gunYard', 'gunner', 'gunnerOutfit', 'heat', 'machines', 'machinesBig', 'muster', 'pistolGear', 'pistolOutfit', 'shadowGuns'],
   mage: ['arcane', 'bondFx', 'boonMage', 'chronoGear', 'chronoOutfit', 'corridor', 'element', 'elementGear', 'elementOutfit', 'epicStaffs', 'fold', 'mage', 'mageMasters', 'mageOutfit', 'mageSets', 'net', 'orbs', 'pastFx', 'reactFx', 'shadowStaffs', 'spirits', 'staffCards', 'staffMarks', 'stag', 'summonGear', 'summonOutfit', 'wandYard', 'weather'],
   assassin: ['boonKnife', 'epicKnives', 'imprint', 'knifeCards', 'knifeMasters', 'knifeOutfit', 'knifeSets', 'knifeYard', 'knives', 'ravenOutfit', 'shadowKnives', 'shade', 'shadeArts', 'traps', 'twinShade', 'nest', 'ravenGear', 'venomGear', 'venomArts', 'venomFx', 'venomOutfit', 'chase', 'hunterGear', 'huntFx', 'hunterArts', 'hunterCards', 'hunterOutfit'],
-  knight: ['epicShields', 'shieldSets', 'dragonCards', 'dragonDrill', 'dragonOutfit', 'pet', 'petArt', 'holy', 'holyGround', 'holyOutfit', 'judgeOutfit', 'knightMasters', 'nightCards', 'nightOutfit', 'shieldCards', 'shieldOutfit', 'shieldYard', 'sinArts', 'sins'],
+  knight: ['epicShields', 'shieldSets', 'dragonCards', 'dragonDrill', 'dragonOutfit', 'wingKit', 'wings', 'pet', 'petArt', 'holy', 'holyGround', 'holyOutfit', 'judgeOutfit', 'knightMasters', 'nightCards', 'nightOutfit', 'shieldCards', 'shieldOutfit', 'shieldYard', 'sinArts', 'sins'],
   late: ['augustine', 'selene', 'victor'], // nobody's: bosses of the second chapter, never seen before the title's buttons (BACKLOG 270, 273)
 };
 const DIR = path.resolve(import.meta.dirname, '../../src/render'), PARTS = path.join(DIR, 'kitParts.ts');

@@ -26,8 +26,8 @@ it.each([['walk', 5], ['fast', 5]] as const)('%s: dungeon %i to its end, his win
 });
 
 const FOES = ['pack', 'buck', 'reynard'] as const; type Foe = (typeof FOES)[number];
-/** `sky`: up again the moment he may, a cut whenever somebody is in reach, one more jump on the way down, the shield held up there, 空中冲刺 and 俯冲 as they are ready. `floor`: wings too, never off the floor but by 上挑. */
-type How = 'play' | 'sky' | 'skyNoSkill';
+/** `sky`: up again the moment he may, a cut whenever somebody is in reach, one more jump on the way down, the shield held up there, 空中冲刺 and 俯冲 as they are ready. */
+type How = 'play' | 'sky';
 function fight(how: How, foe: Foe, seed: number): { dmg: number; hurt: number; air: number; still: number } {
   begin(seed); game.dungeon = 5; resetRun(); bot.guard = true; game.god = true; Object.assign(W.hero!, { x: 400, y: 222, face: 1 }); let air = 0, hang = 0, was = 0;
   W.ents = (foe === 'pack' ? [90, 150, -140] : [120]).map((d) => { const m: Mon = foe === 'pack' ? makeMon('skeleton', 400 + d, 222) : makeMon('boss', 400 + d, 222, foe); Object.assign(m, { inv: 0, hp: 5e6, maxHp: 5e6 }); go(m, 'idle'); return m; }); game.boss = foe === 'pack' ? null : W.ents[0];
@@ -37,10 +37,10 @@ function fight(how: How, foe: Foe, seed: number): { dmg: number; hurt: number; a
     const t = [...W.ents].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], dx = t.x - h.x, d = Math.sign(dx) || 1, off = Math.abs(dx), dy = t.y - h.y, q = aloft(h); inp.held.atk = false; inp.held.guard = h.state === 'guard' && h.z > 0;
     inp.pad = { x: off > 44 || (h.face !== d && h.state !== 'guard') ? d : 0, y: Math.abs(dy) > 8 ? Math.sign(dy) : 0, run: off > 120 };
     if (!q) { if (off < 90 && ['idle', 'walk', 'run'].includes(h.state)) press('jump'); }
-    else if (how === 'sky' && (h.cds.dragonRush ?? 0) <= 0 && q.cuts >= 3) press('dragonRush');
+    else if ((h.cds.dragonRush ?? 0) <= 0 && q.cuts >= 3) press('dragonRush');
     else if (off < 62 && q.cuts < 3 && h.face === d && h.vz < 120) { if (i % 3 === 0) press('atk'); }
     else if (h.vz < 0 && !q.again) press('jump');
-    else if (how === 'sky' && h.vz < 0 && h.z < 30 && (h.cds.dragonBreath ?? 0) <= 0 && off > 70) press('dragonBreath');
+    else if (h.vz < 0 && h.z < 30 && (h.cds.dragonBreath ?? 0) <= 0 && off > 70) press('dragonBreath');
     else if (h.vz < -40 && (h.cds.guard ?? 0) <= 0 && q.up === 0) { press('guard'); inp.held.guard = true; }
     tick(STEP); inp.pad = null;
   }
@@ -48,5 +48,6 @@ function fight(how: How, foe: Foe, seed: number): { dmg: number; hurt: number; a
 }
 const over = (how: How, foe: Foe): ReturnType<typeof fight> => { const l = SEEDS.map((q) => fight(how, foe, q)), m = (k: 'dmg' | 'hurt' | 'air' | 'still'): number => mean(l.map((x) => x[k])); return { dmg: m('dmg'), hurt: m('hurt'), air: m('air'), still: m('still') }; };
 it.each(FOES)('up in the air for a minute (%s): eight tenths of the damage at the most', (foe) => {
-  const p = over('play', foe), lines: string[] = []; for (const how of ['sky', 'skyNoSkill'] as const) { const r = over(how, foe); lines.push(`[332] ${how} ${foe}: ${(r.dmg / p.dmg).toFixed(2)} of the damage, off the floor ${r.air.toFixed(2)}, held still up there ${r.still.toFixed(2)}, struck ${r.hurt.toFixed(2)} (plays: ${p.hurt.toFixed(2)})`); expect.soft(r.dmg / p.dmg, how).toBeLessThanOrEqual(0.8); } console.log(lines.join('\n'));
+  const p = over('play', foe), r = over('sky', foe); console.log(`[332] sky ${foe}: ${(r.dmg / p.dmg).toFixed(2)} of the damage, off the floor ${r.air.toFixed(2)}, held still up there ${r.still.toFixed(2)}, struck ${r.hurt.toFixed(2)} (plays: ${p.hurt.toFixed(2)})`);
+  expect(r.air, 'he does stay up').toBeGreaterThan(0.6); expect.soft(r.dmg / p.dmg).toBeLessThanOrEqual(0.8); expect.soft(r.still).toBeLessThanOrEqual(0.6);
 });

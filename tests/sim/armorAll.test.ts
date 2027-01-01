@@ -102,7 +102,7 @@ function samples(k: SkillKey): { t: number; inside: boolean }[] {
 }
 
 /** Skills that start a move (换剑 only opens its panel: no move, nothing to time; 格挡 is held, tests/sim/guard.test.ts). */
-const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
+const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0 && !DEFAULT_DATA.skills[k].teaches /* no move of its own: had through 换形 (BACKLOG 332) */);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
