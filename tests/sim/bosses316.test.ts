@@ -42,20 +42,23 @@ function raiseRaw(s: Hero, st: number): void { startGuard(s); s.st = st; inp.hel
 
 /** What the held shield lets by, and why. In time nothing gets by. */
 const NOT: Record<string, string> = { 'hawk.fog': '圈画在脚下，从背后那一侧炸开的挡不住', 'baul.barrage': '同上，满地的圈', 'augustine.dawn': '同上，满地的圈' };
+/** What goes back; a chain, a cart, a ring, a beam, what comes up out of the floor does not. */
+const BACK = ['buck.keg', 'buck.kegs3', 'baul.volley', 'cyrus.orb'];
 /** What strikes nobody. */
 const NONE = ['cyrus.rewind'];
 const BOSSES = Object.entries(DEFAULT_DATA.bosses), f = (v: number): string => String(Number(v.toFixed(2)));
 it('every move of every boss', () => {
-  const rows: string[] = [], wrong: string[] = [], never: string[] = [], by: string[] = []; expect(BOSSES).toHaveLength(11);
+  const rows: string[] = [], wrong: string[] = [], never: string[] = [], by: string[] = [], back: string[] = []; expect(BOSSES).toHaveLength(11);
   for (const [bid, D] of BOSSES) for (const [mv, A] of Object.entries(D.attacks) as [string, BossAttack][]) {
     const at = `${bid}.${mv}`, mult = A.hit?.mult ?? 1; let best: { dist: number; seed: number; none: Got } | null = null;
     for (const seed of A.safe ? [1, 2, 3, 4, 5, 6, 7, 8] : [5]) for (const dist of A.safe ? [70, 240] : [40, 70, 110, 170, 240]) if (!best) { const g = meet(bid, mv, 'none', dist, seed); if (g.n) best = { dist, seed, none: g }; }
     if (!best) { never.push(at); rows.push(`| ${D.name} | ${mv} | — | 不打人 | | |`); continue; }
     const t = meet(bid, mv, 'in time', best.dist, best.seed), k = meet(bid, mv, 'held', best.dist, best.seed);
+    if (t.back) back.push(at);
     if (t.lost || !t.perfects || Math.abs(t.v - (t.back ? 0 : mult * t.perfects)) > 0.01) wrong.push(`${at} 完美 ${JSON.stringify(t)}`);
     if (!k.blocks || k.n > k.blocks) by.push(at); else if (Math.abs(k.v - mult * KEEP * k.blocks) > 0.01 || k.lost / best.none.lost > 0.3) wrong.push(`${at} 按住 ${JSON.stringify(k)} ${best.none.lost}`);
     rows.push(`| ${D.name} | ${mv} | ${f(mult)} | 不掉血，${t.back ? `弹回去 ${t.back} 个` : `存 ${f(t.v)}`} | ${NOT[at] ? '照常掉血' : `掉 ${Math.round((100 * k.lost) / best.none.lost)}%，存 ${f(k.v)}`} | ${NOT[at] ?? ''} |`);
   }
   if (process.env.WRITE_316) fs.writeFileSync('reports/316-接招表.md', `# 316 十一个首领每一招，举盾接一次\n\n\`WRITE_316=1 npx vitest run tests/sim/bosses316.test.ts\` 写的，和测试是同一次模拟。“掉”是和不举盾时（正面已经 ×0.85）比。\n\n| 首领 | 招（数据里的名字） | 倍率 | 完美举盾 | 按住 | 接不住的原因 |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n背后来的，按住一律挡不住；刚举起来的那 0.2 秒，不分前后。\n`);
-  expect(wrong).toEqual([]); expect(never).toEqual(NONE); expect(by).toEqual(Object.keys(NOT));
+  expect(wrong).toEqual([]); expect(never).toEqual(NONE); expect(by).toEqual(Object.keys(NOT)); expect(back).toEqual(BACK);
 }, 60000);

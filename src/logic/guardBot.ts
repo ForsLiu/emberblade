@@ -70,7 +70,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
     if (mem.foe !== e || e.st < mem.st) { mem.foe = e; const r = random(); mem.yes = r < (his ? B.perfect + B.block : (back ? B.bossChance : B.chance) ?? 0); mem.early = his && r >= B.perfect; }
     mem.st = e.st;
     const own = his && (fast || e.kind !== 'boss'); // (before a boss the walking bot waits, and steps back, by its own rules)
-    if (!mem.yes) { if (own && w.left <= B.out && h.backCd <= 0 && h.state !== 'move') { look(h, e); press('back'); return true; } continue; }
+    if (!mem.yes) { if (!own || w.left > B.calm || h.backCd > 0) continue; /* (no new blow from here on, or his hands are full when it comes) */ inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); if (w.left <= B.out) press('back'); return true; }
     if (w.left > ((mem.early ? B.early : B.lead) ?? 0)) { if (!own) continue; inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); return true; } // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
     inp.ax = e.x >= h.x ? 1 : -1; press('guard'); inp.held.guard = true; mem.held = 0;
     return true;

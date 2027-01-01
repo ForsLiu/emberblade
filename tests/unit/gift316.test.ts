@@ -121,8 +121,10 @@ describe('what flies goes back', () => {
   });
   it.each(CASES)('%s: held too long it is only held off, and kept', (_n, kind, A, send) => { h().x = 480; overrideRandom(() => 0.5); const m = aim(foe(kind, 150)), r = meet(m, () => send(m, A()), true); expect(r.taken).toBe(0); expect(r.lost).toBeGreaterThan(0); expect(B().thrownBack).toBe(0); expect(giftNow()!.v).toBeCloseTo((A().hit.mult ?? 1) * GIFT.keep); });
   it('a boss\'s keg comes down at its feet wherever it has gone meanwhile, on those beside it too; whoever threw it gone: where they stood', () => {
-    const A = Object.values(W.D.bosses.buck.attacks).find((a) => a.do === 'lob')!; h().x = 300; overrideRandom(() => 0.5); const one = { ...A, count: 1 } as BossAttack, b = aim(foe('boss', 200, 'buck')), by = foe('skeleton', 260); let moved = false;
-    const r = meet(b, () => lobKegs(b, one)); void moved; expect(r.lost).toBe(0); expect(r.taken).toBeGreaterThan(0); hall(); h().x = 300; const c = aim(foe('boss', 200, 'buck')), s = foe('skeleton', 200); lobKegs(c, one); c.dead = true; c.remove = true; const q = meet(s, () => {}); expect(q.taken).toBeGreaterThan(0); void by;
+    const A = Object.values(W.D.bosses.buck.attacks).find((a) => a.do === 'lob')!, one = { ...A, count: 1 } as BossAttack; h().x = 300; overrideRandom(() => 0.5); const b = aim(foe('boss', 200, 'buck')), by = foe('skeleton', 340), left = foe('skeleton', 200), hp = h().hp; left.y += 30;
+    lobKegs(b, one); until(() => W.projs.some((p) => p.k === 'bomb' && p.T - p.t < 0.1)); inp.held.guard = true; press('guard'); until(() => W.projs.some((p) => p.k === 'back')); b.x += 130; b.kb = 0; until(() => !W.projs.length); drop();
+    expect(h().hp).toBe(hp); expect(b.hp).toBeLessThan(HP); expect(by.hp).toBeLessThan(HP); expect(left.hp).toBe(HP);
+    hall(); h().x = 300; overrideRandom(() => 0.5); const c = aim(foe('boss', 200, 'buck')), s = foe('skeleton', 200); lobKegs(c, one); c.dead = true; c.remove = true; expect(meet(s, () => {}).taken).toBeGreaterThan(0);
   });
   it('a cart, a shock ring: 完美 or not they do not go back, they are kept', () => {
     const roll = Object.values(W.D.bosses.foreman.attacks).find((a) => a.do === 'roller')!, ring = Object.values(W.D.bosses.hawk.attacks).find((a) => a.do === 'ring') ?? Object.values(W.D.bosses).flatMap((b) => Object.values(b.attacks)).find((a) => a.do === 'ring')!;

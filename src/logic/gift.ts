@@ -18,7 +18,7 @@ import type { Attacker, BackProj, BombProj, Hero, Mon, OrbProj, ShotProj } from 
 const STAR = '#fff6d8', GOLD = '#ffd36b', LAMP = '#ffb347';
 /** `v`: what the shield has taken, in multipliers; `until`: when it goes cold (game time); `landed`: the blow under way has given it back to somebody. */
 const S = { v: 0, until: -Infinity, landed: false, /** the last it gave, and when (the drawing) */ gaveAt: -Infinity, /** when something was last sent back: all that comes down in that same step goes with it */ metAt: -Infinity };
-/** A new run, room, branch or 一键复位: nothing on the shield. */
+/** A new run, branch or 一键复位: nothing on the shield. */
 export function resetGift(): void { Object.assign(S, { v: 0, until: -Infinity, landed: false, gaveAt: -Infinity, metAt: -Infinity }); }
 
 const shield = (): NonNullable<NonNullable<ReturnType<typeof skillSpec>>['guard']> | undefined => skillSpec('guard')?.guard;
