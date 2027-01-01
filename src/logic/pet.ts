@@ -99,5 +99,6 @@ export function petTick(h: Hero, dt: number): void {
   if (heroShape() !== 'free') return; if (!P.here || Math.abs(P.x - h.x) > LOST) petBack(h);
   P.rest = h.state === 'idle' && h.z <= 0 && !W.ents.some((m) => !m.dead && !inert(m.kind) && m.kind !== 'post' && Math.abs(m.x - h.x) < WAIT.calm) && !fires.length && !P.leap && !P.biting && !P.held ? P.rest + dt : 0; if (P.leap) return;
   const f = fires.at(-1), at = P.held?.m ?? P.biting?.m, chin = P.rest >= WAIT.chin, sit = P.rest >= WAIT.sit, off = chin ? WAIT.ahead : -BEHIND, tx = at ? at.x - P.face * 4 : f ? f.x - h.face * 10 : roomX(h.x + h.face * off), ty = at ? at.y : f ? f.y : h.y, tz = at ? at.z + at.h * 0.75 : f ? f.high + 26 : sit ? WAIT.low : chin ? WAIT.up : h.z + UP + Math.sin(game.atime * Math.PI) * 2;
-  P.slow = at || f ? 0 : Math.max(0, P.slow - dt); const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : P.slow > 0 ? SOON * 0.45 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : chin ? -h.face : h.face;
+  P.slow = at || f ? 0 : Math.max(0, P.slow - dt);
+  const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : P.slow > 0 ? SOON * 0.45 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : chin ? -h.face : h.face;
 }
