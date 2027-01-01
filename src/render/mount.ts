@@ -51,7 +51,7 @@ function tucked(h: Hero, b: Now, sx: number): Now { const over = h.state === 'mo
 export const rideBack = (h: Hero, sx: number): number => (rideOn(h) && !(h.state === 'move' && h.mkey !== 'shape') ? clamp(HEAD_OUT + OFF - 12 - (h.face > 0 ? VW - sx : sx), 0, 14) : 0);
 /** How solid the two of them are drawn: a boss behind her is not hidden (BACKLOG 306). */
 const veil = {};
-export function rideSolid(h: Hero): number { if (tinted()) return 1; const on = W.ents.some((m) => m.kind === 'boss' && !m.dead && m.y <= h.y + 2 && Math.abs(h.x - m.x) < 50 + m.w / 2 && m.z < 60); return stepBack(veil, on ? SEEN : undefined); }
+export function rideSolid(h: Hero): number { if (tinted()) return 1; const on = W.ents.some((m) => m.kind === 'boss' && !m.dead && m.y <= h.y + 2 && Math.abs(h.x - m.x) < 30 + m.w / 2 && m.z < 60); return stepBack(veil, on ? SEEN : undefined); }
 const SEEN = 0.5;
 
 function leg(x: number, y: number, [fx, fy]: P, back: boolean, far: boolean, big = false): void {

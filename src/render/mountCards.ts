@@ -16,6 +16,8 @@ MOUNT_CARDS.dash = MOUNT_CARDS.atk1;
 /** 后跳: off her, over backwards; the shield comes round and the sword out on the way down. */
 export const MOUNT_OFF: Card = own(card('0.05 握11,-22 竖1.57 空 倾7 沉3 扭0.2 腿6/-4 提5/0 手10,-21 盾-5,-22 面0.5 背', '0.12 握6,-27 竖1.57 空 倾-6 沉-2 扭-0.3 腿12/6 提9/10 手9,-26 盾-5,-22 面0.5 背', '0.22 握-8,-20 竖2.7 倾-2 沉2 扭-0.5 腿8/-2 提3/3 盾12,-22 面0.8', '0.28 握-9,-17 竖2.7 倾6 沉10 扭-0.4 腿10/-10 盾15,-10 面0.8'));
 /** Sitting there, as she breathes; to her steps; to her gallop; up and down. */
+/** She has stopped, she has come down: both hands at the reins still, leaning back. */
+export const MOUNT_STOP = seated('握10,-19 竖1.57 空 倾-3 沉3 扭0.2 腿7/-4 提5/0 手10,-18');
 export const MOUNT_STILL = {
   idle: ['握9,-20 竖1.57 空 倾1 沉0 扭0.2 腿7/-4 提4/0 手9,-19', '握9,-19 竖1.57 空 倾1 沉1 扭0.2 腿7/-4 提4/0 手9,-18', '握9,-19 竖1.57 空 倾2 沉1 扭0.2 腿7/-4 提4/0 手9,-18', '握9,-20 竖1.57 空 倾1 沉1 扭0.2 腿7/-4 提4/0 手9,-19'].map(seated), walk: ['握10,-20 竖1.57 空 倾2 沉1 扭0.2 腿7/-4 提4/0 手10,-19', '握10,-20 竖1.57 空 倾1 沉0 扭0.2 腿7/-4 提4/0 手10,-19'].map(seated), run: ['握14,-20 竖1.57 空 倾7 沉2 扭0.3 腿4/-4 提5/0 手13,-20', '握13,-21 竖1.57 空 倾5 沉0 扭0.3 腿5/-4 提5/0 手12,-21'].map(seated), jump: ['握11,-25 竖1.57 空 倾6 沉-2 扭0.3 腿3/-4 提2/0 手11,-24', '握10,-22 竖1.57 空 倾-3 沉-2 扭0.1 腿8/-4 提3/0 手9,-21'].map(seated),
 };
