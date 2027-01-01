@@ -379,7 +379,7 @@
       "drill": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.66, "cancel": 0.5, "armor": [0.06, 0.44], "lunge": [0.06, 0.44, 500], "rush": true, "one": true, "multi": {"from": 0.06, "to": 0.44, "every": 0.066, "box": [-40, 60, 18, 0, 50], "mult": 0.5, "knock": 20, "stun": 0.35, "stop": 0.01}, "hits": [{"t": 0.46, "box": [-190, 60, 18, 0, 50], "mult": 1.6, "knock": 130, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true}]},
       "wing": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.36, "cancel": 0.24, "armor": false, "aloft": true, "lunge": [0.04, 0.26, 727], "glide": {"high": 34, "up": 0.06, "to": 0.26}, "multi": {"from": 0.04, "to": 0.26, "every": 0.02, "once": true, "box": [-18, 34, 18, -36, 50], "mult": 1.8, "knock": 70, "lift": 150, "stun": 0.45, "shake": 2, "heavy": true}},
       "mount": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.7, "cancel": 0.54, "armor": true, "lunge": [0.1, 0.5, 700],
-        "multi": {"from": 0.1, "to": 0.5, "every": 0.02, "once": true, "box": [-36, 44, 22, 0, 60], "mult": 2.8, "knock": 70, "lift": 150, "stun": 0.5, "shake": 2, "heavy": true}}
+        "multi": {"from": 0.1, "to": 0.5, "every": 0.02, "once": true, "box": [-36, 44, 22, 0, 60], "mult": 3, "knock": 70, "lift": 150, "stun": 0.5, "shake": 2, "heavy": true}}
     },
     "bot": {"reach": 150, "near": 50, "far": 190}
   },
