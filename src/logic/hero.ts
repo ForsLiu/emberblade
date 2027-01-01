@@ -310,7 +310,7 @@ export function updateHero(h: Hero, dt: number): void {
       if (fresh && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
       guardStep(h, dt); break;
     }
-    case 'charge': { if (heldNow()) { if (heldOut(h)) { breakHeld(h, false); h.state = 'idle'; heroAct(h); break; } const q = heldStep(h, dt); if (q) { startMove(h, q.move, q.k); if (h.move) heldMove(h, h.move); /* there and then: a blow in this very frame takes nothing from it */ } break; } /* BACKLOG 318 */ if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) { startMove(h, r.move, r.k); chaseReact(r.k); /* 围猎 (BACKLOG 299) */ } break; } // 拔刀术 held (BACKLOG 87)
+    case 'charge': { if (heldNow()) { if (inp.buf === 'guard' && game.atime - inp.bufT >= BUF_T) inp.buf = null; if (guardAgain(h)) { breakHeld(h, false); break; } /* pressed while it was cooling and kept down (BACKLOG 321) */ if (heldOut(h)) { breakHeld(h, false); h.state = 'idle'; heroAct(h); break; } const q = heldStep(h, dt); if (q) { startMove(h, q.move, q.k); if (h.move) heldMove(h, h.move); /* there and then: a blow in this very frame takes nothing from it */ } break; } /* BACKLOG 318 */ if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) { startMove(h, r.move, r.k); chaseReact(r.k); /* 围猎 (BACKLOG 299) */ } break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;
     case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = H.getupInv; } break;

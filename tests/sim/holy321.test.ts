@@ -21,7 +21,7 @@ afterEach(() => { setBot(false); bot.guard = true; game.god = false; setBranch(n
 
 it.each([['walk', 3], ['walk', 4], ['fast', 4]] as const)('%s: dungeon %i to its end, 祈祷 often, seldom struck in the middle of it', (style, d) => {
   ready(); game.dungeon = d; nextWave(); setBot(true, style); for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) tick(STEP);
-  const b = runStats().branch; expect(game.mode).toBe('result'); expect(b.beats).toBeGreaterThanOrEqual(style === 'fast' ? 6 : 24); expect(b.snuffed).toBeLessThanOrEqual(b.beats / 8);
+  const b = runStats().branch; expect(game.mode).toBe('result'); expect(b.beats).toBeGreaterThanOrEqual(style === 'fast' ? 6 : 12); expect(b.snuffed).toBeLessThanOrEqual(b.beats / 8);
 });
 it('walk: with nobody near, till all three are on; somebody comes, and he is up', () => {
   const at = (dx: number, after = false): number => {

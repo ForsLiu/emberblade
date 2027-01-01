@@ -16,7 +16,7 @@ function candle(x: number, y: number, k: number, small: boolean, fresh: number):
   px(x - 1, y - h, 4, h + 1, INK); px(x, y - h, 2, h, WAX); px(x + 1, y - h, 1, h, WAX_DK); px(x, y - h - 3 - f, 2, 3 + f, GOLD); px(x, y - h - 2, 1, 2, STAR);
 }
 /** A thread of smoke from where one stood, `t` s after it went out. */
-function smoke(x: number, y: number, t: number): void { const a = g.globalAlpha; for (let i = 0; i < 7; i++) { const u = t * 26 - i * 2.2; if (u < 0) continue; g.globalAlpha = a * Math.min(1, 1.6 - t * 2) * (1 - i / 9); px(x + Math.round(Math.sin(u * 0.35 + x) * 2), y - Math.round(u), i < 4 ? 2 : 1, 3, SMOKE); } g.globalAlpha = a; }
+function smoke(x: number, y: number, t: number): void { const a = g.globalAlpha; for (let i = 0; i < 7; i++) { const u = t * 26 - i * 2.2; if (u < 0) continue; g.globalAlpha = a * Math.min(1, 1.6 - t * 2) * (1 - i / 9); px(x + Math.round(Math.sin(u * 0.35 + x) * 2), y - Math.round(u), i < 4 ? 3 : 2, 3, SMOKE); } g.globalAlpha = a; }
 /** Behind his head, whose corner is at (`hx`, `hy`) in his own frame. */
 export function drawCandles(hx: number, hy: number): void {
   const q = holyNow(), x = hx + 5, y = hy + 5; if (q) { for (let i = 0; i < q.n; i++) { const [u, v] = seat(i, q.max, 14); if (i || q.left > 2 || Math.floor(game.atime * 8) % 2) candle(x + u, y + v, i ? 1 : 0.35 + 0.65 * q.share, false, i === q.n - 1 ? q.sinceLit : 9); } if (q.sinceOut < 0.8) for (let i = 0; i < Math.min(3, q.out); i++) { const [u, v] = seat(i, q.max, 14); smoke(x + u, y + v, q.sinceOut); } }

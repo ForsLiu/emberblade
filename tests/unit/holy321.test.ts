@@ -85,6 +85,11 @@ describe('圣能', () => {
     const T = stageTime(C); expect(T).toBeCloseTo(faithTime(C.time, heroStats().fai), 6); expect(T).toBeGreaterThan(C.time); pray(3); const a = holyNow()!.left; expect(until(() => n() === 2, 20)).toBeCloseTo(a, 1); expect(until(() => n() === 1)).toBeCloseTo(0.5, 1); expect(until(() => n() === 0)).toBeCloseTo(0.5, 1);
     setStages(3); secs(6); start('pray'); until(() => heldNow()!.n === 3); expect(holyNow()!.left).toBeGreaterThan(T - 1.2); expect(n()).toBe(3);
   });
+  it('one beat renews every stage there is, and they still go out one by one', () => {
+    const T = stageTime(C); setStages(3); secs(T - 1.5); expect(n()).toBe(3); start('pray'); until(() => heldNow()!.n === 1); drop('pray'); until(free); expect(n()).toBe(3); secs(T - 1.6); expect(n()).toBe(3); until(() => n() === 2); expect(until(() => n() === 1)).toBeCloseTo(C.gap, 1);
+    setStages(2); secs(T - 1.5); start('pray'); until(() => heldNow()!.n === 1); expect(n()).toBe(3); expect(holyNow()!.left).toBeCloseTo(T - 2 * C.gap, 1);
+  });
+  it('举盾 pressed while it cools and kept down: up as soon as it can be, out of 祈祷', () => { h().cds.guard = 0.6; start('pray'); inp.held.guard = true; press('guard'); secs(0.4); expect(h().state).toBe('charge'); secs(0.3); expect([h().state, heldNow()]).toEqual(['guard', null]); });
   it('more dealt and less taken for each; none of it for another branch\'s skill', () => {
     const m = foe(200), took = (k: number): number => { setStages(k); const hp = h().hp; blow(m, 10); const v = hp - h().hp; until(free); return v; }, t0 = took(0);
     for (const k of [0, 1, 2, 3]) { setStages(k); expect(heroUp(null, 'atk1')).toBeCloseTo(k * C.up, 6); expect(heroUp(null, 'lightHammer')).toBeCloseTo(k * C.up, 6); expect(heroUp(null, 'sunder')).toBe(0); expect(took(k) / t0).toBeCloseTo(1 - k * C.taken, 2); }
@@ -114,7 +119,7 @@ describe('what is said of it', () => {
     hall(null); for (const k of ['lightHammer', 'revive', 'swath']) expect(text(k).join(), k).not.toContain('圣能');
   });
   it('the HUD\'s box and the passive\'s: the fight\'s own numbers', () => {
-    const at = (): string[] => statusInfo({ id: 'holy' })!.lines.map((l) => l.text); expect(at()).toEqual(['没有圣能。停下来祈祷。']); setStages(2); expect(at()).toEqual([`圣能 2 阶，下一阶还留 ${Math.ceil(stageTime(C))} 秒。`, '伤害 +16%，挨打少 12%。']);
+    const at = (): string[] => statusInfo({ id: 'holy' })!.lines.map((l) => l.text); expect(at()).toEqual(['没有圣能。停下来祈祷。']); setStages(2); expect(at()).toEqual([`圣能 2 阶，下一阶还留 ${Math.ceil(holyNow()!.left)} 秒。`, '伤害 +16%，挨打少 12%。']);
     const l = passiveInfo('paladin', '圣能')!.lines.map((q) => q.text).join('\n'); expect(l).toContain('每一阶，伤害 +8%，挨打少 6%。'); expect(l).not.toContain('{'); expect(skillSpec('pray')!.held!.stays).toBe(true);
   });
 });

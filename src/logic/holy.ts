@@ -38,13 +38,15 @@ export const stagesFor = (key?: string | null): number => (holyCore() && takesPa
 export const holyUp = (): number => (holyCore()?.up ?? 0) * S.left.length;
 export const holyTaken = (): number => (holyCore()?.taken ?? 0) * S.left.length;
 
-/** One beat of 祈祷: a stage more; with all of them on, the oldest as good as new. */
+/** So many as they are just after a beat: the last has its whole time, each before it a little less, so that they go out one by one. */
+const fresh = (C: Core, n: number): number[] => Array.from({ length: n }, (_, i) => stageTime(C) - C.gap * (n - 1 - i));
+/** One beat of 祈祷: a stage more, unless all of them are on, and those there were as good as new. */
 export function holyBeat(h: Hero): void {
-  const C = holyCore(); if (!C) return; if (S.left.length >= C.n) S.left.shift(); S.left.push(stageTime(C)); S.litAt = game.atime; branchTally.beats++;
+  const C = holyCore(); if (!C) return; S.left = fresh(C, Math.min(C.n, S.left.length + 1)); S.litAt = game.atime; branchTally.beats++;
   sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN });
 }
 /** The stages as they would be after `n` beats (tests, scripts/balance). */
-export function setStages(n: number): void { const C = holyCore(); S.left = C ? Array.from({ length: Math.min(n, C.n) }, () => stageTime(C)) : []; }
+export function setStages(n: number): void { const C = holyCore(); S.left = C ? fresh(C, Math.min(n, C.n)) : []; }
 /** Something about him takes the next `v` HP of blows in his place. */
 export function setWard(v: number): void { S.ward = v; }
 /** … what is left of a blow for `v`. */
@@ -53,6 +55,7 @@ export function wardOff(v: number): number { const q = Math.min(v, S.ward); S.wa
 export function holyStruck(lost: number): void {
   if (lost <= 0 || heldNow()?.k !== 'pray' || W.hero?.state !== 'charge' /* (a second blow in the same step: he is out of it already) */) return; sfx('beatOff'); if (!S.left.length) return;
   branchTally.snuffed++; S.out = S.left.length; S.outAt = game.atime; S.left = [];
+  const h = W.hero; if (h) for (const c of [DAWN, '#cfc8cc']) burst(h.x - h.face * 4, h.y, h.z + 44, 5 * S.out, c, 110, 0.5, 2);
 }
 
 /** A blow of his own has landed on `m` (logic/combat.ts): with all the stages on, a ray to come. It brings no other, and another branch's skill none. */
