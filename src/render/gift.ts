@@ -3,9 +3,12 @@
 import { giftNow } from '../logic/gift';
 import { dazed } from '../logic/beetle';
 import { game } from '../logic/state';
-import { ell, px, tinted } from './gfx';
+import { ell, px, setTint, tinted } from './gfx';
+import { drawBall } from './baul';
+import { drawKeg } from './buck';
+import { drawRock } from './clockGolem';
 import { cx, S } from './screen';
-import type { BackProj, Mon } from '../logic/types';
+import type { BackProj, BombProj, Mon } from '../logic/types';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', INK = '#14101c', STEEL = '#626a7e', STEEL_LT = '#9aa2b4', FLAME = ['#3c3a46', '#e07a2a', '#ffb347', '#ffe2a0'] as const;
 
@@ -17,7 +20,7 @@ export function drawGiftHud(x: number, y: number): { tier: number; left: number 
   box(-0.5, -4.4, 1, 1, GOLD_DK); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[0]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK);
   // a flame, not a level: it stands higher and wider the more there is
   const flame = (w: number, h: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.moveTo(x * S, (y + 1.9 - h) * S); cx.quadraticCurveTo((x + w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9) * S); cx.quadraticCurveTo((x - w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9 - h) * S); cx.fill(); };
-  if (on === 3) { box(-2.3, -2.7, 4.6, 4.8, FLAME[1]); } if (on) { flame([0, 1.6, 2.6, 3.6][on], [0, 2.2, 3.6, 4.6][on], FLAME[on === 1 ? 2 : on]); if (on > 1) flame(1.4, 2, STAR); }
+  if (on === 3) { disc(4.6, FLAME[1]); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[2]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK); } if (on) { flame([0, 1.6, 2.6, 3.6][on], [0, 2.2, 3.6, 4.6][on], FLAME[on === 1 ? 2 : on]); if (on > 1) flame(1.4, 2, STAR); }
   if (q.v > 0) { cx.strokeStyle = on ? GOLD : GOLD_DK; cx.lineWidth = 0.9 * S; cx.beginPath(); cx.arc(x * S, y * S, 6.1 * S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (q.left / q.time)); cx.stroke(); }
   return { tier: q.tier, left: q.left };
 }
@@ -26,7 +29,10 @@ export function drawGiftHud(x: number, y: number): { tier: number; left: number 
 export function drawFlung(p: BackProj, cam: number): void {
   const x = Math.round(p.x - cam), y = Math.round(p.y - p.z), f = p.face;
   for (let i = 5; i > 0; i--) px(x - f * i * 5 - 1, y - 1 + (p.bomb ? Math.round(p.bomb.vz * i * 0.012) : 0), i < 3 ? 3 : 2, i < 3 ? 2 : 1, i < 3 ? STAR : GOLD);
-  if (p.bomb) { const c = p.bomb.rock ? '#6e665c' : p.bomb.keg && !p.bomb.ball ? '#8a6a40' : '#1b1b22'; ell(x, y - 2, 5, 5, GOLD); ell(x, y - 2, 4, 4, c); px(x - 2, y - 5, 2, 1, STAR); return; }
+  if (p.bomb) { // as it was thrown, a rim of gold round it
+    const B = p.bomb, as = { ...p, t: p.t, T: B.T, vx: p.face } as unknown as BombProj, at = (u: number, v: number): void => { if (B.ball) drawBall(as, x + u, y + v); else if (B.keg) drawKeg(as, x + u, y + v); else if (B.rock) drawRock(as, x + u, y + v); else { ell(x + u, y - 3 + v, 4, 4, '#1b1b22'); px(x - 1 + u, y - 9 + v, 1, 3, '#8a6a40'); } };
+    setTint(GOLD); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) at(u, v); setTint(null); at(0, 0); return;
+  }
   if (p.look === 'shot') { px(f > 0 ? x : x - 7, y, 7, 1, STAR); px(x - 1, y - 1, 2, 3, GOLD); return; }
   ell(x, y, 6, 6, GOLD_DK); ell(x, y, 5, 5, GOLD); ell(x + f, y - 1, 2, 2, STAR);
 }

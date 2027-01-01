@@ -4,7 +4,7 @@
 // `guard.byCls.knight.guard` in data/skills.json; no other class has any of it.
 import { game, sfx, W } from './state';
 import { G } from './consts';
-import { burst, dbgPush, dust, shake } from './fx';
+import { burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import { skillSpec } from './branch';
 import { guardInv } from './status';
@@ -46,8 +46,8 @@ export function giftLands(m: Mon, key: string, share: number, hp: number): void 
 /** … and struck everybody it reaches: what was on the shield is given, if it met anybody. */
 export function giftGone(e: Hero): void {
   if (!S.landed) return; const n = giftNow()?.tier ?? 1; Object.assign(S, { v: 0, until: -Infinity, landed: false, gaveAt: game.atime }); branchTally.gifts++;
-  for (let i = 0; i < 8 * n; i++) { const q = (i / (8 * n - 1)) * 2 - 1; W.parts.push({ t: 'spark', x: e.x + e.face * 20, y: e.y, z: e.z + 24 + q * (6 + 3 * n), vx: e.face * (260 - 120 * q * q), vz: q * 40 * n + 30, life: 0.2 + 0.05 * n, max: 0.35, size: i % 3 ? 2 : 1 + n, col: i % 3 === 0 ? STAR : i % 3 === 1 ? GOLD : LAMP, g: 260 }); } // (like a ladle of water off the shield)
-  shake(2 + n); sfx('giftOut', { step: n - 1 });
+  for (let i = 0; i < 14 * n; i++) { const q = (i / (14 * n - 1)) * 2 - 1; W.parts.push({ t: 'spark', x: e.x + e.face * 20, y: e.y, z: e.z + 24 + q * (6 + 3 * n), vx: e.face * (260 - 120 * q * q), vz: q * 40 * n + 30, life: 0.2 + 0.05 * n, max: 0.35, size: i % 3 ? 2 : 1 + n, col: i % 3 === 0 ? STAR : i % 3 === 1 ? GOLD : LAMP, g: 260 }); } // (like a ladle of water off the shield)
+  shake(2 + n); stop(giftSpec()?.stop[n - 1] ?? 0); sfx('giftOut', { step: n - 1 });
 }
 
 /** What is about to touch `h` would go back. */

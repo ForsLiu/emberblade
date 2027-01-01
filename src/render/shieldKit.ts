@@ -31,7 +31,7 @@ const FLAME = ['#3c3a46', '#e07a2a', '#ffb347', '#ffe2a0'] as const;
 /** The little lantern on its face: dark, or burning one step higher with what the shield has taken (docs/ART.md 还礼). */
 function lantern(x: number, y: number, lit: 0 | 1 | 2 | 3): void {
   px(x - 1, y - 5, 2, 1, BRASS); px(x - 2, y - 4, 5, 1, BRASS); px(x - 2, y - 3, 5, 6, FLAME[0]); px(x - 2, y + 3, 5, 1, BRASS);
-  if (lit === 1) { px(x - 1, y + 1, 3, 2, FLAME[1]); px(x, y, 1, 1, FLAME[2]); } else if (lit === 2) { px(x - 1, y - 1, 3, 4, FLAME[2]); px(x, y - 2, 1, 2, FLAME[2]); px(x, y + 1, 1, 2, FLAME[3]); } else if (lit === 3) { px(x - 2, y - 3, 5, 6, FLAME[2]); px(x - 1, y - 2, 3, 5, FLAME[3]); px(x, y - 1, 1, 3, '#fff6d8'); px(x - 4, y - 1, 1, 2, FLAME[2]); px(x + 4, y - 1, 1, 2, FLAME[2]); }
+  if (lit === 1) { px(x - 1, y + 1, 3, 2, FLAME[1]); px(x, y, 1, 1, FLAME[2]); } else if (lit === 2) { px(x - 1, y - 1, 3, 4, FLAME[2]); px(x, y - 2, 1, 2, FLAME[2]); px(x, y + 1, 1, 2, FLAME[3]); } else if (lit === 3) { px(x - 4, y - 3, 9, 6, FLAME[1]); px(x - 3, y - 5, 7, 1, FLAME[1]); px(x - 3, y + 4, 7, 1, FLAME[1]); px(x - 2, y - 3, 5, 6, FLAME[2]); px(x - 1, y - 2, 3, 5, FLAME[3]); px(x, y - 1, 1, 3, '#fff6d8'); px(x - 4, y - 1, 1, 2, FLAME[2]); px(x + 4, y - 1, 1, 2, FLAME[2]); }
 }
 /** Where the shield is this moment beside the empty hand (`u`, `v`) and how much of its face shows: before him in 盾砸 and 冲锋, under his feet in 坠盾. */
 export function shieldAt(h: Hero, u: number, v: number): { x: number; y: number; wide: number; flat?: true } {
@@ -39,7 +39,7 @@ export function shieldAt(h: Hero, u: number, v: number): { x: number; y: number;
   if (k === 'air') return { x: 1, y: h.slammed ? -2 : 1, wide: 1, flat: true };
   if (k === 'dash') return { x: u + 3, y: v, wide: ramNow()?.stop || t > h.move!.hits![0].t ? 0.9 : 0.55 };
   if (k === 'atk3') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.06 ? 0.8 : 0.5 };
-  if (k === 'bash') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.05 ? 0.7 : 0.4 }; // (its rim strikes, not its face)
+  if (k === 'bash') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.05 ? 0.7 : 0.55 }; // (its rim strikes, not its face)
   if (h.state === 'guard') return { x: u + 1, y: v, wide: 1 };
   return { x: u + 1, y: v + 1, wide: k === 'atk2' ? 0.7 : 0.9 };
 }
