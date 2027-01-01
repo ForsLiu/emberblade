@@ -365,7 +365,7 @@
       "drill": {"desc": "放出龙火，一烧一片。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}},
       "wing": {"desc": "放出龙火，一烧一片。", "dur": 0.62, "cancel": 0.46, "armor": [0.16, 0.34], "aloft": true, "swoop": {"from": 0.16, "to": 0.34, "quick": 0.05, "high": 66, "dist": 150, "body": {"box": [-14, 32, 18, -12, 50], "mult": 1.4, "knock": 30, "stun": 0.4, "status": "burn"}, "blast": {"r": 56, "yScale": 0.4, "top": 44, "mult": 2.4, "knock": 90, "lift": 160, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
     },
-    "bot": {"reach": 106, "far": 190, "swoop": 90}
+    "bot": {"reach": 106, "far": 190}
   },
   "dragonRush": {
     "name": "龙突", "desc": "拧着剑往前钻。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],

@@ -65,7 +65,7 @@ describe('上挑 and the three cuts', () => {
     m.x = h().x + 34; jump(40); let hung = 0; h().cds.dragonRush = 0; for (let i = 0; i < 360 && h().z > 0; i++) { h().cds.dragonRush = 0; key((aloft(h())?.cuts ?? 0) >= 3 ? 'dragonRush' : 'atk'); m.x = h().x + 34 * h().face; tick(STEP); hung = Math.max(hung, aloft(h())?.hung ?? 0); } expect(hung).toBeLessThanOrEqual(AIR.most + 1e-6); expect(hung).toBeGreaterThan(1.2);
   });
   it('three, and no fourth till he lands; on the floor again all is as before', () => { still(foe(30, 'boss', 0, 'hawk')); jump(); for (let i = 0; i < 3; i++) cut(); const c = h().cast; until(() => h().state === 'jump', 1); key('atk'); steps(4); expect(h().cast).toBe(c); until(free); h().x = 300; jump(); cut(); expect(aloft(h())!.cuts).toBe(1); });
-  it('their box is before him, from a little under his feet to over his head; whoever is far below is not struck', () => { const low = still(foe(30, 'skeleton')); jump(45); h().z = 90; h().vz = 0; cut(); expect(lost(low)).toBe(0); expect(K.air.hits![0].box).toEqual([0, 54, 16, -30, 40]); });
+  it('their box is before him, from a little under his feet to over his head; to whoever is far below he comes down', () => { const low = still(foe(30, 'skeleton')); jump(45); h().z = 90; h().vz = 0; cut(); expect(lost(low)).toBeGreaterThan(0); expect(h().z).toBeLessThanOrEqual(low.h + AIR.low + 1); expect(K.air.hits![0].box).toEqual([0, 54, 16, -30, 40]); });
 });
 
 describe('up there', () => {
@@ -94,7 +94,7 @@ describe('up there', () => {
 describe('俯冲', () => {
   const dive = (): void => { h().cds.dragonBreath = 0; key('dragonBreath'); until(() => h().mkey === 'dragonBreath', 0.3); };
   it('from the floor: up, 150 px aslant down; on the way once, where he lands once more, a 重击 that burns; 霸体 from the top to the floor', () => {
-    const a = still(foe(60)), b = still(foe(165)), x = h().x; dive(); let top = 0; while (h().mt < 0.15) { tick(STEP); top = Math.max(top, h().z); expect(statusOf(h())).toBe(null); } expect(top).toBeGreaterThan(50); until(() => h().mt > 0.2, 1); expect(statusOf(h())).toBe('armor'); until(() => h().z <= 0, 1); expect(h().x - x).toBeCloseTo(150, -1); expect(has(b, 'burn')).toBe(true); steps(2); expect(statusOf(h())).toBe(null); until(free); expect(lost(b) / lost(a)).toBeGreaterThan(1.5); expect(DIVE.armor).toEqual([DIVE.swoop!.from, DIVE.swoop!.to]);
+    const b = still(foe(165)), x = h().x; dive(); let top = 0; while (h().mt < 0.15) { tick(STEP); top = Math.max(top, h().z); expect(statusOf(h())).toBe(null); } expect(top).toBeGreaterThan(50); until(() => h().mt > 0.2, 1); expect(statusOf(h())).toBe('armor'); until(() => h().z <= 0, 1); expect(h().x - x).toBeCloseTo(150, -1); expect(has(b, 'burn')).toBe(true); steps(2); expect(statusOf(h())).toBe(null); until(free); expect(DIVE.armor).toEqual([DIVE.swoop!.from, DIVE.swoop!.to]);
   });
   it('off the floor: at once, from where he is', () => { jump(50); const x = h().x, t0 = game.atime; dive(); until(() => h().z <= 0, 1); expect(game.atime - t0).toBeLessThan(0.3); expect(h().x - x).toBeGreaterThan(140); until(free); });
   it('a boss: through it, its blow broken if he lands by it; he is not stuck after', () => { const b = foe(120, 'boss', 0, 'hawk'); b.mv = Object.entries(D.bosses.hawk.attacks).sort((x, y) => y[1].wind - x[1].wind)[0][0]; go(b, 'wind'); dive(); until(() => b.state === 'interrupted', 1); until(free); const x = h().x; inp.pad = { x: 1, y: 0, run: false }; secs(0.5); inp.pad = null; expect(h().x - x).toBeGreaterThan(20); });
@@ -129,4 +129,16 @@ describe('where it comes from', () => {
     for (const t of ['俯冲', '空中冲刺', '180%', '140%', '240%', '灼烧']) expect(all[0]).toContain(t); expect(all[3]).toContain('翼形：俯冲'); expect(all[4]).toContain('翼形：空中冲刺'); expect(skillInfo('dragonBreath')!.armor).toEqual(DIVE.armor); expect(skillSpec('dragonRush')!.aloft).toBe(true);
   });
   it('the bots: his wings by turns with the other two, both 龙技 spent and no boss about', () => { const m = foe(40); for (const k of KEYS) h().cds[k] = 0; setShape('drill'); secs(3.2); Object.assign(h().cds, { dragonBreath: 6.5, dragonRush: 8.5, shape: 0, bash: 5 }); h().x = m.x - 40; expect(shieldPick(h())).toBe('shape'); });
+});
+
+describe('what the playtest found', () => {
+  it.each(['slime', 'wolf', 'beetle', 'skeleton', 'golem'] as const)('a cut reaches %s on the floor from a jump, early or late in it, and from a second one', (kind) => {
+    for (const wait of [5, 10, 18]) for (const twice of [false, true]) { hall(); const m = still(foe(30, kind)); key('jump'); until(() => h().z > 0, 0.2); steps(wait); if (twice) { until(() => h().vz < 0, 1); key('jump'); steps(wait); } cut(); expect(lost(m), `${wait} ${twice}`).toBeGreaterThan(0); }
+  });
+  it('nobody under him, or up there with him: he keeps his height as he cuts', () => { jump(50); h().vz = 0; const z = h().z; cut(); expect(z - h().z).toBeLessThan(12); });
+  it.each([0, 20, 50, 80, 120, 165])('俯冲 at somebody %i px off: on the way and where it lands, both; nobody: 150 px', (dx) => {
+    const m = still(foe(dx)), x = h().x; key('dragonBreath'); until(() => h().mkey === 'dragonBreath', 0.3); until(free, 2); expect(h().x - x).toBeLessThanOrEqual(151); const one = lost(m); hall(); const q = still(foe(30)); until(free); cut2(q); expect(one / lost(q)).toBeGreaterThan(dx > 150 ? 2 : 3);
+  });
+  /** What a multiplier of 1 takes: 直劈's 0.95. */
+  const cut2 = (_m: Mon): void => { key('atk'); until(() => h().mkey === 'atk1', 0.5); until(free, 2); };
 });

@@ -44,7 +44,7 @@ export const wardFirst = (h: Hero): boolean => heroShape() !== null && heroShape
 /** … and the 龙技 as she is now: whoever she can reach; as the shield, the row before it. */
 function dragonPick(h: Hero): SkillKey | null {
   const s = heroShape(); if (!s) return null; const far = (k: SkillKey): number => bot(k, 'far') ?? 0;
-  for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' || (s === 'drill' && k === 'dragonBreath') ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' || s === 'wing' ? far(k) : bot(k, 'reach') ?? 0, 16).length && !(s === 'wing' && k === 'dragonBreath' && !inFront(h, bot(k, 'swoop') ?? 0, far(k), 16).length) /* (俯冲 lands a good way off, BACKLOG 332) */) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
+  for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' || (s === 'drill' && k === 'dragonBreath') ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' || s === 'wing' ? far(k) : bot(k, 'reach') ?? 0, 16).length) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
   return null;
 }
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */

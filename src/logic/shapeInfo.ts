@@ -28,7 +28,7 @@ function formOf(k: SkillKey, id: ShapeId): { name: string; part: InfoPart; more:
   if (P?.kind === 'pounce') { const q = faithTime(P.pin, heroStats().fai); return { name, part: made(parts.pounceOn, P.hit.mult ?? 1), more: null, notes: [fill(t.pin, { 秒: [num(q), num(q * (W.D.status.bind.elite ?? 1))] })] }; }
   if (s.spout && s.held) return { name, part: made(parts.breath, s.spout.mult ?? 1, Math.round(s.held.full / s.spout.every)), more: null, notes: [fill(t.holdOn, { 秒: num(heldTime(s, k)) }), t.asShield] };
   if (s.swoop) { const b = s.swoop.blast.mult ?? 1; return { name, part: made(parts.swoop, s.swoop.body.mult ?? 1), more: made(parts.landing, b), notes: [fill(t.wing.lands, blow(b, k))] }; } // (BACKLOG 332)
-  if (s.glide && s.multi) return { name, part: made(parts.hits, s.multi.mult ?? 1), more: null, notes: [t.through, t.wing.anew] };
+  if (s.glide && s.multi) return { name, part: made(parts.hits, s.multi.mult ?? 1), more: null, notes: [t.through, t.wing.anew, fill(t.heavy, { 招名: name })] };
   if (s.burrow) return { name, part: made(parts.drill, s.burrow.blast.mult ?? 1), more: null, notes: t.dig }; // (BACKLOG 325)
   if (s.multi) { const end = s.hits?.at(-1)?.mult ?? 1; return { name, part: made(parts.drill, s.multi.mult ?? 1, multiHits(s.multi)), more: made(parts.finish, end), notes: [t.through, fill(t.stopHit, blow(end, k))] }; }
   const wall = s.ram?.wall.mult; return { name, part: made(parts.ram, s.hits?.[0].mult ?? 1), more: wall ? made(parts.ramWall, wall) : null, notes: wall ? [fill(t.intoWall, blow(wall, k))] : [] };
@@ -69,7 +69,7 @@ export const formWords = (): string[] => T().wing.form.map((l, i) => (i === 1 &&
 const where = (id: ShapeId): string => { const s = shapeSpec(id), b = 'needs' in s ? T().boss[id] : undefined; return fill(T().learn, { 地下城: W.D.dungeons.find((d) => d.boss === b)?.name ?? '' }); };
 /** 翼形's (BACKLOG 332). */
 function wingBox(): string[] {
-  const t = T(), w = t.wing, a = formOf('dragonBreath', 'wing')!, b = formOf('dragonRush', 'wing')!; return [chain('wing'), w.up, cutsLine(), w.stay, w.again, upThere(w.hold), fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...b.notes, fill(t.heavy, { 招名: w.heavies }), fill(w.burn, burns())];
+  const t = T(), w = t.wing, a = formOf('dragonBreath', 'wing')!, b = formOf('dragonRush', 'wing')!; return [chain('wing'), w.up, cutsLine(), w.stay, w.again, upThere(w.hold), fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', t.through, fill(t.heavy, { 招名: w.heavies }), fill(w.burn, burns())];
 }
 /** The box for cell `id` of the panel. */
 export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
