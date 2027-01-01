@@ -1,0 +1,61 @@
+// What the boxes of words say of 换形 and of what 火花 is (BACKLOG 324, docs/STORY.md 选项的效果（换形，324）, 龙技的样子那一行（324）): a cell of the panel, the 龙技 as each shape has it, the lines 普攻 and 举盾 have on top. Every number is
+// read from what the fight reads.
+import { W } from './state';
+import { fill, TXT } from './text';
+import { tickCount, tickDmg } from './afflict';
+import { shaped } from './branch';
+import { heroUp, faithTime, keyDmg, plainDmg } from './damage';
+import { heroStats } from './heroStats';
+import { heldTime } from './held';
+import { heroSpeeds } from './pace';
+import { heroMoves } from './heroClass';
+import { canShape, heroShape, petName, shapesKnown, shapeSpec } from './shapes';
+import { SHAPES, type ShapeId, type SkillKey, type SkillSpec } from './data';
+import type { InfoLine, InfoPart } from './skillInfo';
+
+const num = (v: number, d = 2): string => String(Number(v.toFixed(d))), pct = (v: number): string => num(v * 100, 1);
+const T = () => TXT.pick.shapes, core = () => W.D.branches.dragon.core!.shapes!;
+const blow = (mult: number, key: string) => ({ 倍率: pct(mult), 数字: key === 'pet' ? keyDmg(mult, key) : plainDmg(mult, 'phys', heroUp(null, key)) });
+const burns = () => ({ 数字: tickDmg(null, 'burn', 'atk1'), 次数: tickCount('burn') });
+
+/** 龙技 `k` in shape `id`: its name there, the parts it strikes with, and the short lines under it. Null: no form for it. */
+function formOf(k: SkillKey, id: ShapeId): { name: string; part: InfoPart; more: InfoPart | null; notes: string[] } | null {
+  const raw = W.D.skills[k], f = raw?.forms?.[id]; if (!f) return null; const s = shaped(raw as unknown as SkillSpec, id), t = T(), name = t.names[k]?.[id] ?? '', P = s.pet, parts = TXT.tip.parts;
+  const made = (part: string, mult: number, n = 1): InfoPart => ({ part, mult, n, dmg: Number(blow(mult, k).数字) });
+  if (P?.kind === 'fire') return { name, part: made(parts.breath, P.blast.mult ?? 1, P.n), more: null, notes: [t.follows] };
+  if (P?.kind === 'pounce') { const q = faithTime(P.pin, heroStats().fai); return { name, part: made(parts.pounceOn, P.hit.mult ?? 1), more: null, notes: [fill(t.pin, { 秒: [num(q), num(q * (W.D.status.bind.elite ?? 1))] })] }; }
+  if (s.spout && s.held) return { name, part: made(parts.breath, s.spout.mult ?? 1, Math.round(s.held.full / s.spout.every)), more: null, notes: [fill(t.holdOn, { 秒: num(heldTime(s, k)) }), t.asShield] };
+  const wall = s.ram?.wall.mult; return { name, part: made(parts.ram, s.hits?.[0].mult ?? 1), more: wall ? made(parts.ramWall, wall) : null, notes: wall ? [fill(t.intoWall, blow(wall, k))] : [] };
+}
+const said = (p: InfoPart): string => fill(p.n > 1 ? T().many : T().one, { 倍率: pct(p.mult), 数字: p.dmg, 段数: p.n });
+
+/** The lines of 龙技 `k` for a 龙骑士, the shape she is in first, and the numbers behind that one; null: nobody's but his. */
+export function formLines(k: SkillKey): { lines: InfoLine[]; parts: InfoPart[] } | null {
+  const now = heroShape(); if (!now || !W.D.skills[k]?.forms) return null; const ids = [now, ...shapesKnown().filter((id) => id !== now)], lines: InfoLine[] = [], parts: InfoPart[] = [];
+  for (const id of ids) { const f = formOf(k, id); if (!f) continue; const dim = id === now ? {} : { col: 'dim' as const }; lines.push({ text: fill(T().form, { 样子: shapeSpec(id).name, 招名: f.name }) + said(f.part), ...dim }, ...f.notes.map((text) => ({ text: '　' + text, ...dim }))); if (id === now) parts.push(f.part, ...(f.more ? [f.more] : [])); }
+  return { lines, parts };
+}
+/** One round of 普攻: as 换剑's box has it. */
+function chain(): string {
+  const m = heroMoves(), ms = [m.atk1, m.atk2, m.atk3], hits = ms.flatMap((q) => q.hits ?? []); return fill(TXT.pick.atk, { 段数: hits.length, 倍率: pct(hits.reduce((a, h) => a + (h.mult ?? 1), 0)), 数字: hits.reduce((a, h) => a + keyDmg(h.mult ?? 1, 'atk1'), 0), 秒: num((ms[0].cancel + ms[1].cancel + ms[2].dur) / (1 + heroSpeeds('atk1').aspd)) });
+}
+/** What 盾砸 brings with it in shape `id`. */
+const biteLine = (id: 'free' | 'ward'): string => fill(id === 'free' ? T().biteFree : T().biteWard, { 龙名: petName(), ...blow(core()[id].bite.mult, 'pet') });
+const spoutLine = (): string => fill(T().spout, blow(core().ward.spout.mult ?? 1, 'pet'));
+/** … on top of 普攻's own words and of 举盾's, as she is now; null: nothing. */
+export const atkMore = (): string | null => { const s = heroShape(); return s === 'free' || s === 'ward' ? biteLine(s) : null; };
+export const guardMore = (): string | null => (heroShape() === 'ward' ? spoutLine() : null);
+
+const where = (id: ShapeId): string => { const s = shapeSpec(id), b = 'needs' in s ? T().boss[id] : undefined; return b ? fill(T().learn, { 地下城: W.D.dungeons.find((d) => d.boss === b)?.name ?? '' }) : T().later; };
+/** The box for cell `id` of the panel. */
+export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
+  const t = T(), s = shapeSpec(id), off = !canShape(id), name = id === heroShape() ? fill(t.now, { 名字: s.name }) : s.name; if (off) return { name, off, lines: [{ text: where(id) }] };
+  const a = formOf('dragonBreath', id), b = formOf('dragonRush', id), L: string[] = [chain()], g = core().ward.guard; if (!a || !b) return { name, off, lines: [] };
+  if (id === 'free') L.push(biteLine('free')); else if (id === 'ward') L.push(biteLine('ward'), fill(t.take, { 百分比: pct(g.take) }), fill(t.walks, { 百分比: pct(1 - g.move) }), spoutLine());
+  L.push(fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...b.notes, fill(t.heavy, { 招名: b.name }));
+  L.push(fill(id === 'free' ? t.burnFree : t.burnWard, burns())); if (id === 'free') L.push(t.burnsOn); return { name, off, lines: L.map((text) => ({ text })) };
+}
+/** 换形 itself: what it does, and a line for each cell. */
+export function shapeLines(): InfoLine[] {
+  const t = T(), now = heroShape(); return [...t.how.map((text) => ({ text })), { text: fill(t.count, { 个数: shapesKnown().length }) }, ...SHAPES.map((id): InfoLine => { const s = shapeSpec(id), n = id === now ? fill(t.now, { 名字: s.name }) : s.name; return canShape(id) ? { text: fill(TXT.pick.head, { 名字: n, 特色: TXT.pick.short[id] ?? '' }) } : { text: fill(TXT.pick.head, { 名字: n, 特色: where(id) }), col: 'dim' }; })];
+}

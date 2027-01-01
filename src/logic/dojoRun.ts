@@ -29,7 +29,7 @@ import { chainWay } from './boonMoves';
 import { heroMoves } from './heroClass';
 import { castable } from './possess';
 import { aimSwap, pickNow, type PickId } from './swap';
-import { AMMO, WEAPONS } from './data';
+import { AMMO, SHAPES, WEAPONS } from './data';
 import { booked } from './ledger';
 import { aimLob, lobOf } from './grenade';
 import { aimHold, botHolds, isHold } from './gatling';
@@ -55,14 +55,14 @@ type Phase = 'feed' | 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
 interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; /** s until the next blow for the shield, and how many there have been */ feed: number; fed: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
-/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`) or 加特林 (`gatling:2`, BACKLOG 214), or 换剑 to a weapon (`swap:tachi`). */
+/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`) or 加特林 (`gatling:2`, BACKLOG 214), or 换剑 to a weapon (`swap:tachi`), 换形 to a shape (`shape:ward`, BACKLOG 324). */
 export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
   const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
-  if (c && (isCharge(c[1]) || isHeld(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star)) return `${c[1]}:${Number(c[2])}`;
+  if (c && (isCharge(c[1]) || isHeld(c[1]) || isHold(c[1]) || W.D.skills[c[1]]?.star || W.D.skills[c[1]]?.forms?.ward?.held)) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
-  if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
+  if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO, ...SHAPES] as readonly string[]).includes(sw[2])) return s as SeqStep;
   if (s === 'atk' || s === 'kite' || s === 'shoot' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }

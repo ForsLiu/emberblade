@@ -1,12 +1,12 @@
 // Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, BlastSpec, Box, MeleeHit, SkillSpec, WaveSpec } from './schemaBase';
-import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
+import { num, prob, hitFields, BlastSpec, Box, MeleeHit, RamSpec, SkillSpec, WaveSpec } from './schemaBase';
+import { BRANCH_IDS, CircleSkill, Circles, SHAPES, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS, /* the 骑士's, before they are branches one can take (BACKLOG 318–325) */ 'judge', 'dragon'] as const;
+export const SCHOOLS = ['common', ...BRANCH_IDS] as const;
 export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'shield', 'holy', 'punish', 'drake', 'element', 'spirit', 'time', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
@@ -171,7 +171,19 @@ const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: pr
 const ShieldGuard = { move: prob.optional(), /** the key kept down, it goes up again by itself, never 完美 (BACKLOG 317) */ again: z.literal(true).optional(), /** he backs away behind it; a double tap turns him */ faces: z.literal(true).optional(), slowFrom: z.literal('lake').optional(),
   gift: z.object({ keep: prob, time: num.positive(), k: num.positive(), tiers: z.tuple([num.positive(), num.positive()]), blink: num.positive(), /** s of hit-stop as it is given, by how high the lantern burned */ stop: z.tuple([num.min(0), num.min(0), num.min(0)]) }).strict().optional(),
   throwBack: z.object({ k: num.positive(), range: num.positive() }).strict().optional() };
+/**
+ * What 火花 does by herself when told (BACKLOG 324, logic/pet.ts), `t` s into the move: to the nearest within `reach` px and `deep` px off his row, before him first; with nobody there `plain` px ahead.
+ * `fire`: `wait` s later fire comes down from her, `n` times, one every `every` s, going after whom she went to at `follow` px/s. `pounce`: there in `fly` s, one blow, held down for `pin` s (an elite, a boss as `bind` has them).
+ */
+const near = { t: num.min(0), reach: num.positive(), deep: num.positive(), plain: num.positive() };
+export const PetSpec = z.union([z.object({ kind: z.literal('fire'), ...near, wait: num.positive(), every: num.positive(), n: num.int().positive(), follow: num.min(0), blast: BlastSpec }).strict(),
+  z.object({ kind: z.literal('pounce'), ...near, fly: num.positive(), pin: num.positive(), hit: z.object(hitFields).strict() }).strict()]);
+/** Fire out of the shield for as long as the key is down (BACKLOG 324, logic/held.ts): every `every` s all in `box`; he walks at `move` of his speed, the shield held up before him. */
+export const SpoutSpec = z.object({ every: num.positive(), move: prob, box: Box, ...hitFields }).strict();
+/** A 龙技 as 火花 is now (BACKLOG 324, logic/branch.ts skillSpec): in the place of the skill's own blows, which are what anybody else does. */
+const Form = z.object({ desc: z.string().min(1).optional(), dur: num.positive(), cancel: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), lunge: z.tuple([num, num, num]).optional(), ram: RamSpec.optional(), hits: z.array(MeleeHit).optional(), held: Held.optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional() }).strict();
 export const Skill = SkillSpec.extend({
+  forms: z.partialRecord(z.enum(SHAPES), Form).optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional(),
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
   /** The class it belongs to (classes.json id, BACKLOG 201); 格挡, everyone's, writes none. */
@@ -199,7 +211,7 @@ export const Skill = SkillSpec.extend({
    * 换剑 (BACKLOG 92, SPEC M3.6 9.): the four-way panel; while it is open game time runs at `slow`; it closes by itself
    * after `open` s of real time.
    */
-  panel: z.object({ slow: num.positive().max(1), open: num.positive(), /** 换弹 (BACKLOG 209): the first bullet after it is × this. */ first: num.min(1).optional() }).strict().optional(),
+  panel: z.object({ slow: num.positive().max(1), open: num.positive(), /** 换弹 (BACKLOG 209): the first bullet after it is × this. */ first: num.min(1).optional(), /** 换形 (BACKLOG 324): a way held as it is pressed picks that cell at once */ way: z.literal(true).optional() }).strict().optional(),
   /**
    * 格挡 (BACKLOG 112, SPEC M4 8.): held, the hero holds the sword across. The first `perfect` s (the skill's `inv`) a hit
    * that lands is a 完美格挡: no damage, `slow.time` s of real time at `slow.scale`, the guard ends at once. After that, a

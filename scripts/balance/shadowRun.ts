@@ -38,6 +38,7 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   // the 骑士's: BACKLOG 342
   paladin: { usual: [], far: [], near: [] },
   judge: { usual: [], far: [], near: [] },
+  dragon: { usual: [], far: [], near: [] },
 };
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));

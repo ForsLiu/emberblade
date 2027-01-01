@@ -7,5 +7,5 @@
     "masters": { "at": { "isabella": [240, 222], "luen": [470, 222], "cyrus": [790, 222] }, "keys": "m9", "wait": "m9.wait", "ready": "m9.ready" } },
   { "id": "assassin", "name": "刺客", "line": "近战和远程都有，速度快，靠位置和技巧。", "open": true, "branches": ["raven", "venom", "hunter"], "weapon": 463,
     "masters": { "at": { "corva": [270, 222], "dorothy": [530, 222], "ivy": [790, 222] }, "keys": "m10", "wait": "m10.wait", "ready": "m10.ready" } },
-  { "id": "knight", "name": "骑士", "line": "近战，一剑一盾，皮厚，挡下来再还回去。", "open": "dev", "branches": ["paladin", "judge"], "weapon": 528, "shut": ["train", "well", "ch2", "lake"] }
+  { "id": "knight", "name": "骑士", "line": "近战，一剑一盾，皮厚，挡下来再还回去。", "open": "dev", "branches": ["paladin", "judge", "dragon"], "weapon": 528, "shut": ["train", "well", "ch2", "lake"] }
 ]

@@ -1,13 +1,15 @@
 // Branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
+import { num, prob, hitFields, BlastSpec, Box, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter', 'paladin', 'judge'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter', 'paladin', 'judge', 'dragon'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 /** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
 export const AMMO = ['fire', 'glue', 'burst', 'pierce', 'bounce'] as const;
+/** What 火花 can be (BACKLOG 324, logic/shapes.ts), in the order of 换形's panel. */
+export const SHAPES = ['free', 'ward', 'drill', 'wing', 'mount'] as const;
 export { AIL };
 export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL });
 /**
@@ -99,7 +101,15 @@ export const HolyCore = z.object({ n: num.int().positive(), up: num.positive(), 
 /** 罪状, 罪匣 (BACKLOG 322, logic/sins.ts): for each 罪状 `up` more dealt, `more` on top by 惩戒; each such blow draws `each` for every one of them into the box, which holds `max`; of several it strikes the one with the most counts in full, each other `rest` of it. */
 export const SinCore = z.object({ up: num.positive(), more: num.positive(), box: z.object({ max: num.positive(), each: num.positive(), rest: prob }).strict(),
   /** 夜罚者 (BACKLOG 323, logic/night.ts): `leak` runs out of the box a second; `up` more dealt; his skills × `big` as wide; `back` s of nothing touching him as he changes back. */ night: z.object({ leak: num.positive(), up: num.positive(), big: num.min(1), back: num.min(0) }).strict() }).strict();
-export const BranchCore = z.object({ sins: SinCore.optional(), holy: HolyCore.optional(), hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
+/**
+ * 火花's shapes (BACKLOG 324, logic/shapes.ts, logic/pet.ts), each run from `start`; `dir`, `key` its cell on 换形's panel and the way held for it. `needs`: the skill that teaches it; `later`: not made yet. `bite`: what 盾砸 brings
+ * with it, `after` s later: `free` she bites the nearest it struck, `ward` all of them take a mouthful of fire. `guard`: 举盾's own two numbers while she is the shield; `spout`: fire out of her mouth after a 完美举盾.
+ */
+const bite = z.object({ after: num.min(0), mult: num.positive(), status: AIL.optional() }).strict(), cell = { name: z.string().min(1), dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1) };
+export const ShapeCore = z.object({ start: z.enum(SHAPES), free: z.object({ name: z.string().min(1), dir: z.literal('mid'), bite }).strict(),
+  ward: z.object({ ...cell, guard: z.object({ take: prob, move: prob }).strict(), bite, spout: z.object({ after: num.min(0), box: Box, ...hitFields }).strict() }).strict(),
+  drill: z.object({ ...cell, later: z.literal(true).optional() }).strict(), wing: z.object({ ...cell, needs: z.string().min(1) }).strict(), mount: z.object({ ...cell, needs: z.string().min(1) }).strict() }).strict();
+export const BranchCore = z.object({ shapes: ShapeCore.optional(), sins: SinCore.optional(), holy: HolyCore.optional(), hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own

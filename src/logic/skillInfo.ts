@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held';
+import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardMore, shapeLines } from './shapeInfo'; import { petName } from './shapes';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -68,7 +68,7 @@ type Spec = MoveSpec & {
   name: string; cls?: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag']; burial?: NonNullable<SkillSpec['unleash']>['burial']; tide?: NonNullable<SkillSpec['unleash']>['tide']; last?: NonNullable<SkillSpec['unleash']>['last'] };
   awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor']; twin?: NonNullable<SkillSpec['awaken']>['twin'] };
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number }; maul?: SkillSpec['maul']; burst?: SkillSpec['burst']; hammer?: SkillSpec['hammer'];
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number; way?: true }; spout?: SkillSpec['spout']; pet?: SkillSpec['pet']; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number }; maul?: SkillSpec['maul']; burst?: SkillSpec['burst']; hammer?: SkillSpec['hammer'];
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -165,7 +165,7 @@ export function fromLine(s: SkillSpec): string | null {
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
   // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
-  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.rend && 'bleed', s.fire && 'burn', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
+  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.spout?.status, s.pet?.kind === 'fire' ? s.pet.blast.status : undefined, s.rend && 'bleed', s.fire && 'burn', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -207,19 +207,19 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.fire?.time ?? s.chain?.time ?? s.decoy?.time ?? stageEvery(data, mine ? k : null)), 次数: s.rend?.n ?? (s.multi ? multiHits(s.multi) : s.hits?.length ?? 0) }) : null, 'say');
+  push(s.desc ? fill(s.desc, { 龙名: petName(), 个数: s.barrage?.at.length ?? (s.strike && (mine ? strikeMany(s.strike.n) : s.strike.n)) ?? (s.machine?.kind === 'bee' ? s.machine.n : 0), 秒: num(s.wall?.time ?? s.cloud?.time ?? s.portal?.time ?? s.turn?.back ?? s.drift?.time ?? s.smoke?.time ?? s.trap?.time ?? s.fire?.time ?? s.chain?.time ?? s.decoy?.time ?? stageEvery(data, mine ? k : null)), 次数: s.rend?.n ?? (s.multi ? multiHits(s.multi) : s.hits?.length ?? 0) }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b) && !(mine && leavesPast(k))) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
   // on a 枪手 (BACKLOG 211): 散弹 as 黄铜 5 件's balls, 快枪 with 灰烬 5 件's ring for its last shot
   const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
   const made = mine && data.cls === 'mage' ? (skillBonus(k) as { hoard?: Hoard; sweep?: Sweep; trail?: Trail }) : null; // BACKLOG 256
-  const own = (made?.hoard ? [] as ReturnType<typeof partsOf> : made?.sweep ? [['ray', made.sweep.mult, made.sweep.hits]] as ReturnType<typeof partsOf> : made?.trail ? [['fireball', made.trail.blast.mult ?? 1, made.trail.n]] as ReturnType<typeof partsOf> : balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
+  const drake = mine ? formLines(k) : null; /* as 火花 is now (BACKLOG 324) */ const own = (drake ? [] as ReturnType<typeof partsOf> : made?.hoard ? [] as ReturnType<typeof partsOf> : made?.sweep ? [['ray', made.sweep.mult, made.sweep.hits]] as ReturnType<typeof partsOf> : made?.trail ? [['fireball', made.trail.blast.mult ?? 1, made.trail.n]] as ReturnType<typeof partsOf> : balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
   const parts: InfoPart[] = [...(mine && data.cls === 'assassin' ? setBlows(k, own) : own), ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, mine && (p === 'bomb' || p === 'lastBomb') ? up - heatUp() : up) })); // 地毯轰炸 burns the heat first: none of its bonus (BACKLOG 218)
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
     push(fill(p.n > 1 ? T.many : T.one, v));
-  }
+  } if (drake) { lines.push(...drake.lines); parts.push(...drake.parts); }
   // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
@@ -305,7 +305,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
-  if (s.panel) { push(T.swapSlow); if (s.panel.first) { push(T.ammoFull); push(fill(T.ammoFirst, { 倍数: num(s.panel.first) })); } else push(T.swapChain); } // 换剑 (BACKLOG 92), 换弹 (BACKLOG 209)
+  if (s.panel?.way) lines.push(...shapeLines()); else if (s.panel) { push(T.swapSlow); if (s.panel.first) { push(T.ammoFull); push(fill(T.ammoFirst, { 倍数: num(s.panel.first) })); } else push(T.swapChain); } // 换剑 (BACKLOG 92), 换弹 (BACKLOG 209)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
   if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link, linksOf()) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
@@ -383,7 +383,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   };
   // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
   const gd = data.guard, byArm = mine && isArm(k), armor = byArm ? null : rel ? relSpan(rel.armor) : spanNow(s.armor), /* 天降重装's arm fires it, the hero is not in the move: no 霸体 (BACKLOG 217) */ inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
-  if (gd?.gift && inv) for (const l of raisedLines(gd, inv[1] - inv[0], cd)) push(l); // 举盾 (BACKLOG 316)
+  if (gd?.gift && inv) { for (const l of raisedLines(gd, inv[1] - inv[0], cd)) push(l); if (mine) push(guardMore()); } // 举盾 (BACKLOG 316; 324)
   else if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
     push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));

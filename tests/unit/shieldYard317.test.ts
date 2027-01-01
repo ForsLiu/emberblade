@@ -132,7 +132,7 @@ describe('「戈德温的盾」', () => {
 });
 
 it('doors not made for the 骑士 yet (SPEC M11 6.\'s table)', () => {
-  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([false, true]); expect(CLASSES[4]).toMatchObject({ open: 'dev', branches: ['paladin', 'judge'] /* BACKLOG 321, 322 */, shut: ['train', 'well', 'ch2', 'lake'] });
+  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([false, true]); expect(CLASSES[4]).toMatchObject({ open: 'dev', branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */, shut: ['train', 'well', 'ch2', 'lake'] });
   fresh('knight', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([false, true, false, later, 'town.done']);
   expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, later]); save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
 });

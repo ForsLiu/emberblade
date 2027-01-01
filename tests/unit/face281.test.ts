@@ -24,6 +24,8 @@ const LINES: Record<string, RegExp[]> = {
   dojo: [/^Object\.assign\(e, \{ x: P\.hx/, /^Object\.assign\(h, \{ x: START_X/], // 一键复位
   seat: [/^Object\.assign\(e, \{ x: p\.x \+ W\.D\.props\.host/], // 鲍尔 sat down
   back: [/^if \(inp\.ax\) \{ if \(inp\.ax === began\.ax\) owed = .* h\.face = Math\.sign\(m\.x - h\.x\);$/, /^export function facePast\(h: Hero\)/], // he himself, turned to whom he has gone past (BACKLOG 282, 287)
+  pet: [/^export function petBack\(/, /^P\.face = l\.x >= /, /^const k = 1 - Math\.exp\(.*P\.face = at \|\| f \?/], // 火花, whom nobody strikes (BACKLOG 324)
+  shapes: [/^startMove\(h, K, 'shape', true\); h\.face = f;$/], // he himself: 换形 does not turn him
   knives: [/^if \(u >= 1\) \{ if \(Math\.abs\(m\.x - e\.x\) > 1\) e\.face = /], // he himself, down from 坠刺
   knifeSets: [/^e\.vx = 0; e\.vy = 0; e\.x = Math\.min\(roomX\(O\.x0 .*e\.face = Math\.sign\(O\.x - e\.x\);$/], // he himself, going round somebody (BACKLOG 291)
   ammo: [/^Object\.assign\(p, \{ back: true/], // a bullet on its way back

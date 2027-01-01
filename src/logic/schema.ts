@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, RainOfSpec, TrapSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, ShieldMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, ThreePhase, Rod, ChorusOrb, GuideLamp, Hourglass, Seashell, ShadowFang, DarkAlley, Scorpion, MedicineJar, StarChaser, CastNet, gearChecks } from './gearSchema';
-import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, ReactCore, BondCore, PastCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
-import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
+import { BRANCH_IDS, WEAPONS, AMMO, SHAPES, ShapeCore, Branch, HeatCore, ReactCore, BondCore, PastCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
+import { PetSpec, Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
 import { SfxData } from './sfxSchema';
 import { KeysData, keyChecks } from './keysSchema';
@@ -16,7 +16,7 @@ import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './m
 export { ATTACK_KINDS, BOSS_DO, BOSS_STATES } from './monsterSchema';
 export { TOWN_VOICES } from './townSchema';
 export { CHANNELS, SFX_NAMES, type Channel, type HeldName, type SfxData, type SfxName, type SfxOpts, type Volumes } from './sfxSchema';
-export { AMMO, BRANCH_IDS, WEAPONS } from './branchSchema';
+export { AMMO, BRANCH_IDS, SHAPES, WEAPONS } from './branchSchema';
 export { SCHOOLS } from './skillSchema';
 
 /** HP, MP, attack, crit and the rest come from the level, the class and the gear (data/growth.json, logic/heroStats.ts). */
@@ -60,9 +60,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive(), /** `kite` keeps that far off */ kite: num.positive(), /** … give or take, facing away from it and facing it */ kiteOff: z.tuple([num.positive(), num.positive()]) }),
-  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), paladin: z.string().min(1), judge: z.string().min(1) }), /** 占便宜的打法 of a 骑士 (BACKLOG 321, SPEC M11 验收): only 祈祷 and 复苏, never a blow */ seqPray: z.object({ paladin: z.string().min(1) }).strict(), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), paladin: z.string().min(1), judge: z.string().min(1), dragon: z.string().min(1) }), /** 占便宜的打法 of a 骑士 (BACKLOG 321, SPEC M11 验收): only 祈祷 and 复苏, never a blow */ seqPray: z.object({ paladin: z.string().min(1) }).strict(), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
-  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), /** BACKLOG 335, 336 */ paladin: z.string().min(1).optional(), judge: z.string().min(1).optional() }), seqAwakeLv: z.number().int().min(1),
+  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), /** BACKLOG 335, 336 */ paladin: z.string().min(1).optional(), judge: z.string().min(1).optional(), dragon: z.string().min(1).optional() }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
   // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
   // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence
@@ -256,7 +256,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   sfx: SfxData, music: MusicData,
   dojo: DojoData,
-  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch, paladin: Branch, judge: Branch }),
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch, paladin: Branch, judge: Branch, dragon: Branch }),
   status: StatusData,
   growth: GrowthData,
   view: ViewData,
@@ -329,7 +329,7 @@ export type School = (typeof SCHOOLS)[number];
 export type BranchId = (typeof BRANCH_IDS)[number];
 export type SkillData = z.infer<typeof Skill>;
 export type BranchData = z.infer<typeof Branch>;
-export type WeaponId = (typeof WEAPONS)[number]; export type AmmoId = (typeof AMMO)[number]; export type AmmoCore = z.infer<typeof AmmoCore>; export type TwinCore = z.infer<typeof TwinCore>;
+export type WeaponId = (typeof WEAPONS)[number]; export type AmmoId = (typeof AMMO)[number]; export type ShapeId = (typeof SHAPES)[number]; export type ShapeCore = z.infer<typeof ShapeCore>; export type PetSpec = z.infer<typeof PetSpec>; export type AmmoCore = z.infer<typeof AmmoCore>; export type TwinCore = z.infer<typeof TwinCore>;
 export type WeaponSpec = z.infer<typeof Weapon>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;

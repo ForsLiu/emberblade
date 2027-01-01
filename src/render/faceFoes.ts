@@ -167,6 +167,14 @@ function kai(): void {
 }
 
 /** 戈德温 (BACKLOG 317, docs/ART.md): a great white beard over the gorget, an ear turned to you, dull silver-grey shoulders. */
+function roland(): void { // (BACKLOG 324, docs/ART.md 对话头像): white hair combed back, one side of it singed; the collar of red bronze scales; over the shoulder one eye of old 古斯塔夫
+  const S: Ramp = ['#d8a888', '#b07c60', '#7a5040'], HAIR: Ramp = ['#f0ead8', '#cdc6b6', '#96907f'], BR: Ramp = ['#d39a74', '#a4563c', '#4a3020'];
+  bitmap(15, 1, ['..cccccc', '.cbbbbbb', 'cbbabbab', 'cbbbbbbb', 'cbkkkkkk', 'ckyyyyyk', 'cbkykyyk', 'cbbkkkkb', 'cbabbbbb', '.cbbbbab', '..cbbbbb', '...cbbbb', '....cccc'], { a: '#8a6a5c', b: '#5c423c', c: '#33241f', k: '#1c1210', y: '#e8a03a' });
+  bust(BR); for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { px(3 + i * 3 + r, 19 + r * 2, 2, 1, BR[0]); px(3 + i * 3 + r, 20 + r * 2, 2, 1, BR[2]); } skull(S, 'round', 6);
+  bitmap(4, 2, ['....aaaaaaaa...', '..aaabaaabaaa..', '.aabaaabaaabaa.', 'aabaabaaabaabaa', 'abaabbbaabbbbac', 'abab.......bbc.', 'aab.........c..', 'akb............', 'kkb............', 'kk.............', '.k.............'], { a: HAIR[0], b: HAIR[1], c: HAIR[2], k: '#4a3c36' }); px(4, 7, 2, 3, '#4a3c36'); px(5, 10, 2, 2, '#6a5448');
+  eyes(11, '#3a2a24', 2); brows(10, HAIR[1], 1); nose(12, S[2]); px(11, 16, 4, 1, S[2]); px(17, 9, 1, 4, S[2]); // he looks past you, at his dragon
+  bitmap(6, 17, ['.abababab.', 'babababab.', '.cccccccc.'], { a: BR[0], b: BR[1], c: BR[2] });
+}
 function godwin(): void {
   const P: Ramp = ['#9a9ca6', '#6c6e7a', '#444652'], B: Ramp = ['#f0ead8', '#d4ccb6', '#a49a84'], S: Ramp = ['#dcae8a', '#b4826a', '#7e5646'];
   bust(P, 18); skull(S, 'long', 4);
@@ -209,4 +217,4 @@ function ivy(): void {
   bitmap(4, 17, ['.aab.aab.aab.aa.', 'aabbaabbabbaabbb', 'abbcabbcbbcabbcb', '.bc..bc.bc..bc..'], abc(F)); bitmap(15, 20, ['i.i.i', 'iiiii', '.i.i.'], { i: '#b9c0cc' }); // fur; the teeth of a trap at the shoulder strap
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, godwin, corva, dorothy, ivy };
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, godwin, roland, corva, dorothy, ivy };

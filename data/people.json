@@ -31,6 +31,7 @@
   "wendy": { "name": "温蒂" },
   "kai": { "name": "独眼凯" },
   "godwin": { "name": "戈德温" },
+  "roland": { "name": "罗兰" },
   "amy": { "name": "艾米", "town": { "x": 70, "sound": 9 } },
   "king": { "name": "奥德里克国王", "town": { "x": 168, "sound": 11 } },
   "selene": { "name": "赛琳娜", "town": { "x": 436, "sound": 12 }, "dragon": 428 },

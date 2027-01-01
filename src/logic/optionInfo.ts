@@ -19,7 +19,8 @@ import { fieldNow, swordHit } from './swordField';
 import { chamberNow } from './chamber';
 import { ammoSpec, kindsNow } from './ammo';
 import { knows } from './absorb';
-import { pickNow, type PickId } from './swap';
+import { isShape, pickNow, type PickId } from './swap';
+import { shapeBox } from './shapeInfo';
 import { AMMO, WEAPONS, type AmmoCore, type AmmoId, type SwordCase, type WeaponId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -137,6 +138,7 @@ function ammoExtra(id: AmmoId, now: AmmoId | null): string[] {
 
 /** Option `id`: its name (what is in hand says so), the few words, its effect. `mine` false: as the 拜师 panel shows another branch's. */
 export function optionInfo(id: PickId, mine = true): OptionInfo {
+  if (isShape(id)) { const q = shapeBox(id); return { id, name: q.name, short: TXT.pick.short[id] ?? '', lines: q.lines }; } // 换形 (BACKLOG 324)
   const T = TXT.pick, now = mine ? pickNow() : null, w = isWeapon(id), name = (w ? weaponSpec(id) : ammoSpec(id))?.name ?? '';
   const lines = w ? [...weaponLines(id), ...(mine ? weaponExtra(id, now as WeaponId | null) : [])] : [...ammoLines(id), ...(mine ? ammoExtra(id, now as AmmoId | null) : [])];
   return { id, name: id === now ? fill(w ? T.inHand : T.loaded, { 名字: name }) : name, short: T.short[id] ?? '', lines: lines.map((text) => ({ text })) };
@@ -144,7 +146,8 @@ export function optionInfo(id: PickId, mine = true): OptionInfo {
 
 /** The info box while the panel is open: what is pointed at, else what is in hand. */
 export function panelInfo(id: PickId): { name: string; lines: InfoLine[] } {
-  const o = optionInfo(id); return { name: o.name, lines: [{ text: o.short, col: 'say' }, ...o.lines, { text: TXT.tip.note, col: 'dim' }, { text: TXT.pick.hold, col: 'dim' }] };
+  const o = optionInfo(id); if (isShape(id) && shapeBox(id).off) return { name: o.name, lines: [{ text: o.short, col: 'say' }, ...o.lines] };
+  return { name: o.name, lines: [{ text: o.short, col: 'say' }, ...o.lines, { text: TXT.tip.note, col: 'dim' }, { text: TXT.pick.hold, col: 'dim' }] };
 }
 
 /** Every option of skill `k` for its skill info, a block each ([] for a skill with no panel). */

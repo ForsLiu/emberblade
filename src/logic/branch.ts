@@ -6,8 +6,8 @@ import { myClass } from './heroClass';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
 import { tidyAfterChange } from './skillbar';
-import { TXT } from './text'; import { nightOn } from './night';
-import type { BranchData, BranchId, School, SkillKey, SkillSpec } from './data';
+import { TXT } from './text'; import { nightOn } from './night'; import { heroShape, shapeSpec } from './shapes'; import { atkMore } from './shapeInfo';
+import type { BranchData, BranchId, School, ShapeId, SkillKey, SkillSpec } from './data';
 
 /** Every skill id (data/skills.json, BACKLOG 83), in data order. */
 export const skillIds = (): SkillKey[] => Object.keys(W.D.skills);
@@ -39,7 +39,10 @@ export const branchData = (): BranchData | null => (save.branch ? W.D.branches[s
 export const schoolName = (s: School): string => (s === 'common' ? TXT.tip.common : Object.hasOwn(TXT.tip.schools, s) ? TXT.tip.schools[s as keyof typeof TXT.tip.schools] : W.D.branches[s as BranchId]?.name ?? '');
 
 /** The data of skill `k`, or undefined when there is no such skill. */
-export const skillSpec = (k: SkillKey): SkillSpec | undefined => { const s = isSkillKey(k) ? W.D.skills[k] : undefined, own = s?.byCls?.[save.cls]; return s && own ? { ...s, ...own, guard: { ...s.guard!, ...own.guard } } : s; }; // (the 骑士's 举盾, BACKLOG 316)
+export const skillSpec = (k: SkillKey): SkillSpec | undefined => { const s = isSkillKey(k) ? W.D.skills[k] : undefined, own = s?.byCls?.[save.cls]; return s && own ? { ...s, ...own, guard: { ...s.guard!, ...own.guard, ...(heroShape() === 'ward' ? shapeSpecGuard() : {}) } } : s?.forms ? shaped(s, heroShape()) : s; }; // (the 骑士's 举盾, BACKLOG 316; a 龙骑士's as 火花 is now, 324)
+const shapeSpecGuard = () => { const w = shapeSpec('ward'); return 'guard' in w ? w.guard : {}; };
+/** A 龙技 `s` as it is done with 火花 as `id` (BACKLOG 324): its `forms` in the place of its own blows; null, or a shape it has no form for: as anybody does it. */
+export function shaped(s: SkillSpec, id: ShapeId | null): SkillSpec { const f = id && s.forms?.[id]; if (!f) return s; const { multi: _m, hits: _h, lunge: _l, rush: _r, ...rest } = s; return { ...rest, ...f }; }
 /** What the skill bar, the touch keys and the skill page's slots write (docs/STORY.md 技能栏上的简称): `abbr`, else the first two characters. */
 export const barName = (k: SkillKey): string => { const sk = skillSpec(k); if (!sk) return ''; if (sk.guard && nightOn()) return W.D.moves.knight.nightOpen.name; /* BACKLOG 323 */ if (sk.unleash && awakeOn(k)) return sk.unleash.abbr; return sk.abbr ?? String(sk.name).slice(0, 2); }; // in its state a 觉醒技 writes its 解放's (BACKLOG 113)
 
@@ -65,4 +68,4 @@ export function setBranch(b: BranchId | null): void {
 }
 
 /** What the help and the skill page say of the class's own moves (text.json `byCls`), the first in the branch's own words where it has any (猎人, BACKLOG 289); undefined: the 剑士's, written in the page. */
-export function ownMoves(): string[] | undefined { const T = TXT.byCls[save.cls], own = save.branch && T?.first?.[save.branch]; return own ? [own, ...T.moves.slice(1)] : T?.moves; }
+export function ownMoves(): string[] | undefined { const T = TXT.byCls[save.cls], own = save.branch && T?.first?.[save.branch]; const more = atkMore(); return own ? [own, ...T.moves.slice(1)] : more ? [T.moves[0] + more, ...T.moves.slice(1)] /* (火花's with 盾砸, BACKLOG 324) */ : T?.moves; }

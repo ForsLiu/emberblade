@@ -3,12 +3,15 @@
 // under it; on a keyboard the key in the cell's corner; the cell of the weapon in hand darker. While it is open the whole
 // picture is a step darker with a deep indigo rim (time is slow). ui/swapPad.ts lays tap targets over the same cells.
 // Under the name a few words on what it does; the cell pointed at has a bright edge (BACKLOG 235; what it does in full: ui/skillTip.ts).
+// 换形's (BACKLOG 324): five too, what 火花 can be; not learned yet, a grey egg and the words where it is learned.
 // 换弹's (BACKLOG 209) is the same with a fifth cell in the middle: a round of each kind; the one loaded has a brighter edge.
 import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { AmmoId, WeaponId } from '../logic/data';
+import { heroShape } from '../logic/shapes';
+import { drawShapeIcon } from './pet';
 import { ammoCol, heroAmmo } from '../logic/ammo';
-import { pickCells, pickKey, pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
+import { isShape, pickCells, pickKey, pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { hudInfo, R, T, textWidth } from './hud';
@@ -23,12 +26,12 @@ const STEP: Record<string, [number, number]> = { up: [0, -1], left: [-1, 0], dow
 const INDIGO = '#1a1f3a', STAR = '#fff6d8', STEEL = '#d9dee8', STEEL_DK = '#7d808c';
 
 /** The four cells (view px: middle x, y and side) over the hero's head, kept on screen; [] when the panel is shut. */
-export function swapCells(cam: number): { id: PickId; name: string; dir: string; x: number; y: number; s: number }[] {
+export function swapCells(cam: number): { id: PickId; name: string; dir: string; x: number; y: number; s: number; off?: true }[] {
   const h = W.hero; if (!swapOpen() || !h) return [];
   const cells = pickCells(), GAP = cells.length > 4 ? GAP5 : GAP4;
   const mx = clamp(h.x - cam - view.x0, GAP + CELL, view.w - GAP - CELL);
   const my = Math.max(view.top + GAP + CELL + 26, view.top + h.y - h.z - 46 - CELL - GAP);
-  return cells.map(({ id, name, dir }) => { const d = STEP[dir]; return { id, name, dir, x: mx + d[0] * GAP, y: my + d[1] * GAP, s: CELL }; });
+  return cells.map(({ id, name, dir, off }) => { const d = STEP[dir]; return { id, name, dir, ...(off ? { off } : {}), x: mx + d[0] * GAP, y: my + d[1] * GAP, s: CELL }; });
 }
 
 /** The darker picture and the deep indigo rim while the panel is open (over the world, under the HUD). */
@@ -62,15 +65,15 @@ function round(col: string, x: number, y: number): void {
 /** The panel itself (after the HUD, so it is never under it). */
 export function drawSwapPanel(cam: number): void {
   const cells = swapCells(cam); if (!cells.length) return;
-  const inHand = pickNow(), ammo = !!heroAmmo(), at = pointed();
+  const inHand = pickNow(), ammo = !!heroAmmo() || !!heroShape(), at = pointed();
   for (const c of cells) {
     const r = c.s / 2, mine = c.id === inHand, lit = at ? c.id === at : ammo && mine;
     cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2);
     cx.fillStyle = INDIGO; cx.fill(); cx.lineWidth = Math.max(1, 0.8 * S); cx.strokeStyle = lit ? STAR : DARK_GOLD; if (lit) cx.lineWidth = 1.5 * S; cx.stroke();
-    if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
+    if (isShape(c.id)) drawShapeIcon(c.id, c.x - 7.2, c.y - 7.2, 1, 1.1); else if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
     if (mine && !ammo) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
-    T(c.name, c.x, c.y + r + 3.5, 4.5, mine && !ammo ? '#a8a2b4' : '#efe6d8', 'center', 800);
-    T(TXT.pick.short[c.id] ?? '', c.x, c.y + r + 8.5, 4.5, mine && !ammo ? '#9a94a8' : '#cbbfd6', 'center', 600);
+    T(c.name, c.x, c.y + r + 3.5, 4.5, c.off ? '#8f8a98' : mine && !ammo ? '#a8a2b4' : '#efe6d8', 'center', 800);
+    T((c.off ? TXT.pick.shapes.off[c.id] : TXT.pick.short[c.id]) ?? '', c.x, c.y + r + 8.5, 4.5, c.off ? '#7a7484' : mine && !ammo ? '#9a94a8' : '#cbbfd6', 'center', 600);
     // the key in the cell's corner, keyboard only (the touch layout taps the cell)
     if (!ui.touchMode) { const k = pickKey(c.id), kw = Math.max(5, textWidth(k, 4, 800) + 2); hudInfo.pickKeys[c.id] = k; R(c.x + r - 0.5 - kw / 2, c.y - r - 1, kw, 5.5, '#0b0810'); T(k, c.x + r - 0.5, c.y - r + 1.8, 4, DARK_GOLD, 'center', 800); }
   }

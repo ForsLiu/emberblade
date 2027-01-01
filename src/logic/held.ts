@@ -7,7 +7,7 @@
 import { game, sfx, W } from './state';
 import { inert, ROOM } from './consts';
 import { BUF_T, inp } from './input';
-import { burst, dust, note, shake } from './fx';
+import { burst, dbgBox, dust, note, shake } from './fx';
 import { blast } from './blast';
 import { healHero, mpCost } from './blood';
 import { holyBeat, holyNow, stagesFor } from './holy';
@@ -15,12 +15,12 @@ import { trialFree } from './train';
 import { TXT } from './text';
 import { faithPower } from './damage';
 import { heroStats } from './heroStats';
-import { heroSpeeds, rangeK } from './pace';
+import { bigBox, heroSpeeds, rangeK } from './pace';
 import { skillSpec } from './branch';
 import { knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { recordUse } from './stats';
-import { roomX } from './physics';
+import { roomX } from './physics'; import { boxHit, hitTarget } from './combat'; import { breathFx } from './petFx'; import { walked } from './eyed'; import { strikeSpots } from './choice';
 import { clamp } from './util';
 import { lerp } from './blade';
 import type { MoveSpec, SkillKey, SkillSpec } from './data';
@@ -67,8 +67,10 @@ export function dropHeld(): void { if (H.on) H.goal = 0; }
 export function startHeld(h: Hero, k: SkillKey): void {
   h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
-  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else sfx('kneel');
+  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
 }
+/** 盾焰喷射 (BACKLOG 324) is on: what comes from in front is held off as 举盾 does, never 完美 (logic/guard.ts). */
+export const spouting = (h: Hero): boolean => H.on && h.state === 'charge' && !!skillSpec(H.k)?.spout;
 /** Whom it hangs over: the nearest before him in its reach. */
 function under(h: Hero, K: Hammer): Mon | null {
   let m: Mon | null = null, d = Infinity;
@@ -82,14 +84,21 @@ function hang(h: Hero, K: Hammer, q: number): void {
 /** One frame of it. What to start once it is done, else null. */
 export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } | null {
   const K = skillSpec(H.k); if (!H.on || !K?.held) { H.on = false; h.state = 'idle'; return null; }
-  h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
+  const F = K.spout; h.vx = 0; h.vy = 0; if (inp.ax && (!F || inp.run)) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
+  if (F) { const Q = W.D.hero, k = F.move * (1 + heroSpeeds().ms); h.vx = inp.ax * Q.walk * k; h.vy = inp.ay * Q.depthWalk * k; walked(h, h.vx, h.vy); } // (he backs away behind it, as with 举盾)
   if (K.hammer) hang(h, K.hammer, 1 - Math.exp(-K.hammer.follow * dt));
   if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || (!K.held.stays && H.t >= K.held.full - 1e-9)) { H.on = false; H.go = { t: H.t }; skillCast(H.k); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
   const was = H.t; H.t = Math.min(K.held.stays ? Infinity : K.held.full, H.t + dt * (1 + heroSpeeds(H.k).cspd));
   if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
+  if (F) while (H.goal !== 0 && H.n < Math.round(K.held.full / F.every) && H.t >= (H.n + 1) * F.every - 1e-9) { H.n++; H.beatAt = game.atime; spoutHit(h, F, H.k); }
   const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; healHero(h, h.maxHp * beatHeal(B, stagesFor(H.k)), false); sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); }
   const P = K.pray; if (P) while (H.goal !== 0 && H.t >= P.wind + (H.n + 1) * P.every - 1e-9) { if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h); }
   return null;
+}
+/** One breath of it on all before the shield. */
+function spoutHit(h: Hero, F: NonNullable<SkillSpec['spout']>, k: SkillKey): void {
+  const box = bigBox(F.box, rangeK(k)); dbgBox(h, box, 0.1); sfx('breath'); breathFx(h, box[1]); strikeSpots((s) => boxHit(h, box, s), { heavy: F.heavy, cast: h.cast, key: k });
+  for (const m of W.ents) if (!m.dead && boxHit(h, box, m)) hitTarget(h, m, { ...F }, h.x, k, h.cast);
 }
 /** The first stage was paid for as he knelt down, each after it as it comes; false: he cannot. */
 function another(h: Hero, k: SkillKey): boolean { if (trialFree(k)) return true; const mp = mpCost(k); if (h.mp < mp) return false; h.mp -= mp; return true; }
@@ -105,7 +114,7 @@ export function shieldWaits(): boolean {
 /** It is over without having been let go of. */
 export function breakHeld(h: Hero, struck: boolean): void {
   if (!H.on) return; H.on = false; const K = skillSpec(H.k); if (h.dead) return;
-  skillCast(H.k); if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck && !K?.pray /* what has gone out is heard there: logic/holy.ts */) { sfx('beatOff'); H.cutAt = game.atime; H.cutN = H.n; }
+  skillCast(H.k); if (K?.spout) recordUse(H.k); else if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck && !K?.pray /* what has gone out is heard there: logic/holy.ts */) { sfx('beatOff'); H.cutAt = game.atime; H.cutN = H.n; }
 }
 /** The hammer comes down where it hung. */
 function send(K: Hammer, k: SkillKey, t: number, cast: number, big: number): void {
