@@ -16,7 +16,10 @@ export interface Key {
   /** 跪, 换 (BACKLOG 251, 0 to 1): on one knee; the weapon is in the other hand, this one is the empty. */ kneel?: number; swap?: number;
   /** 左 (BACKLOG 240): the 短剑 in the other hand, about that arm's shoulder. */ left?: Left;
   /** 刺客 (BACKLOG 286): 空, no 匕首 in this hand; 跃, off the floor (px); 没, into it (0 to 1); 回, the head looking back. 翻 is `rot`, about the middle of the body. */ bare?: boolean; up?: number; sink?: number; back?: boolean;
+  /** 骑士 (BACKLOG 320): the shield. */ shield?: Shield;
 }
+/** 盾: its middle, in the sprite's frame; 面, how much of its face is seen (over 1: nearer to us); 转, turned in the picture, radians; 背, on his back; 踩, flat under his feet. */
+export interface Shield { x: number; y: number; wide: number; tilt: number; back?: boolean; flat?: boolean }
 export interface Left { k: number | null; th: number; u: number; reach: number; cy?: number; grip?: [number, number]; bare?: boolean }
 /** Every plane: [flat, tilt, height over the floor]. 刺 is upright and only its reach changes; 插 is upright, point down. */
 const PLANES: Record<string, [number | null, number, number]> = { 竖: [1, 0, 26], 平: [null, 0, 18], 斜落: [0.6, 0.4, 26], 斜挑: [0.6, -0.4, 24], 刺: [1, 0, 26], 插: [1, 0, 26] };
@@ -29,12 +32,14 @@ const two = (s: string, sep: string): [number, number] => { const [a, b] = s.spl
 /** Reads a pose as docs/ART.md writes it, e.g. `平2.5 伸8 倾-3 沉3 扭-1 腿5/-6 手10,-23`; one that names no plane keeps what it does not say from `was`, the one before. */
 export function pose(card: string, was?: Key): Key {
   const keeps = !!was && !/(^|\s)(竖|平|斜落|斜挑|刺|插)/.test(card), q: Key = keeps ? { ...was, far: [...was.far] } : { k: 1, th: 0, cy: -26, u: 0.63, reach: 9, lean: 0, crouch: 0, twist: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, far: [...LOOSE], both: 0, rot: 0 };
+  if (was?.shield) q.shield = { ...was.shield }; // (it stays as it was until a card says otherwise)
   let high = keeps ? was.crouch - was.cy : 26, own: number | null = null;
   for (const w of card.trim().split(/\s+/)) {
     const m = /^([^\d.,/-]+)(.*)$/.exec(w)!, name = m[1], v = m[2], n = Number(v);
     if (PLANES[name]) { [q.k, q.th, high] = PLANES[name]; if (name === '插') { q.u = Math.PI / 2; q.grip = [n, -STUCK]; } else q.u = n; if (name === '刺') q.stab = true; }
     else if (name === '左握') q.left = { ...q.left!, grip: two(v, ',') }; else if (name === '左伸') q.left = { ...q.left!, reach: n }; else if (name === '左高') q.left = { ...q.left!, cy: -n }; else if (name === '左空') q.left = { ...q.left!, bare: true };
     else if (name === '空') q.bare = true; else if (name === '翻') q.rot = n; else if (name === '跃') q.up = n; else if (name === '没') q.sink = n; else if (name === '回') q.back = true;
+    else if (name === '盾') { const [x, y] = two(v, ','); q.shield = { x, y, wide: q.shield?.wide ?? 1, tilt: q.shield?.tilt ?? 0 }; } else if (name === '面') q.shield!.wide = n; else if (name === '转') q.shield!.tilt = n; else if (name === '背') q.shield!.back = true; else if (name === '踩') q.shield!.flat = true;
     else if (name[0] === '左') { const [k, th] = PLANES[name.slice(1)]; q.left = { k, th, u: n, reach: Math.abs(n) < 0.01 ? 14 : 9 }; }
     else if (name === 'k') q.k = n; else if (name === '高') own = n;
     else if (name === '伸') q.reach = n; else if (name === '倾') q.lean = n; else if (name === '沉') q.crouch = n; else if (name === '扭') q.twist = n;
@@ -117,11 +122,11 @@ export function mix(a: Key, b: Key, q: number, r: Reach): Key {
   if (q <= 0) return a; if (q >= 1) return b;
   const n = (k: 'th' | 'cy' | 'u' | 'reach' | 'lean' | 'crouch' | 'twist' | 'legA' | 'legB' | 'liftA' | 'liftB' | 'both' | 'rot'): number => lerp(a[k], b[k], q);
   const ha = a.grip || b.grip ? handOf(a, r) : null, hb = ha && handOf(b, r);
-  let left = b.left ?? a.left;
+  let left = b.left ?? a.left; const s = a.shield, o = b.shield, held = q < 0.5 ? s ?? o : o ?? s, shield: Shield | undefined = s && o ? { ...held!, x: lerp(s.x, o.x, q), y: lerp(s.y, o.y, q), wide: lerp(s.wide, o.wide, q), tilt: lerp(s.tilt, o.tilt, q) } : held;
   if (a.left && b.left) { const m = mix(leftOf(a), leftOf(b), q, r); left = { k: m.k, th: m.th, u: m.u, reach: m.reach, cy: m.cy, grip: m.grip, ...((q < 0.5 ? a : b).left!.bare ? { bare: true } : {}) }; }
   return {
     k: a.k === b.k ? a.k : lerp(flat(a, r), flat(b, r), q), th: n('th'), cy: n('cy'), u: n('u'), reach: n('reach'), lean: n('lean'), crouch: n('crouch'), twist: n('twist'), legA: n('legA'), legB: n('legB'), liftA: n('liftA'), liftB: n('liftB'),
-    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(a.kneel || b.kneel ? { kneel: lerp(a.kneel ?? 0, b.kneel ?? 0, q) } : {}), ...(a.swap || b.swap ? { swap: lerp(a.swap ?? 0, b.swap ?? 0, q) } : {}), ...(a.up || b.up ? { up: lerp(a.up ?? 0, b.up ?? 0, q) } : {}), ...(a.sink || b.sink ? { sink: lerp(a.sink ?? 0, b.sink ?? 0, q) } : {}), ...((q < 0.5 ? a : b).bare ? { bare: true } : {}), ...((q < 0.5 ? a : b).back ? { back: true } : {}), ...(left ? { left } : {}), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
+    far: [lerp(a.far[0], b.far[0], q), lerp(a.far[1], b.far[1], q)], both: n('both'), rot: n('rot'), ...(a.kneel || b.kneel ? { kneel: lerp(a.kneel ?? 0, b.kneel ?? 0, q) } : {}), ...(a.swap || b.swap ? { swap: lerp(a.swap ?? 0, b.swap ?? 0, q) } : {}), ...(a.up || b.up ? { up: lerp(a.up ?? 0, b.up ?? 0, q) } : {}), ...(a.sink || b.sink ? { sink: lerp(a.sink ?? 0, b.sink ?? 0, q) } : {}), ...((q < 0.5 ? a : b).bare ? { bare: true } : {}), ...((q < 0.5 ? a : b).back ? { back: true } : {}), ...(left ? { left } : {}), ...(shield ? { shield } : {}), ...(ha && hb ? { grip: [lerp(ha[0], hb[0], q), lerp(ha[1], hb[1], q)] as [number, number] } : {}),
   };
 }
 /** The sword (and its trail) is on the far side of the body: swung into the picture, or carried on the shoulder, past the back of the head. */

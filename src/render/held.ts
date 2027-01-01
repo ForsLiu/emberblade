@@ -10,7 +10,7 @@ import type { CrackFx, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { sideSword } from './shieldKit';
 
-const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c98a4a', DARK = '#1c1620', SLAB = '#4c4452', SLAB_LT = '#6f6675';
+const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c98a4a', DARK = '#1c1620', SLAB = '#4c4452', SLAB_LT = '#6f6675', GRASS = '#7d8a5a';
 /** The way the crack goes: px off the row at each 13 px of it. */
 const ZIG = [0, 3, -2, 2, -3, 1, 4, -1, 2, -3, 2, -2, 3, 0] as const;
 /** s it takes to run its length; the gold in it is gone after that share of its time. */
@@ -62,13 +62,24 @@ function sweepArcs(cam: number, near: boolean): void {
   const h: Hero | null = W.hero; if (!h || h.state !== 'move' || h.mkey !== 'swath' || !h.move?.hits) return;
   const half = near ? 1 : -1, x = h.x - cam;
   h.move.hits.forEach((b, i) => {
-    const u = (h.mt - b.t + 0.1) / 0.2; if (u <= 0 || u >= 1.7 || !b.box) return; const [back, front, deep] = b.box, rx = (front - back) / 2, cx = x + h.face * (front + back) / 2, y = h.y - 12 - 9 * i, ry = deep * 0.62, head = -Math.PI * 0.9 + Math.min(1, u) * Math.PI * 2, tail = Math.PI * (1.15 - 0.6 * Math.max(0, u - 1)), fade = u > 1 ? 1 - (u - 1) / 0.7 : 1, N = 30;
+    const u = (h.mt - b.t + 0.1) / 0.2; if (u <= 0 || u >= 1.7 || !b.box) return; const [back, front, deep] = b.box, rx = (front - back) / 2, cx = x + h.face * (front + back) / 2, y = h.y - 10 - 11 * i, ry = deep * 0.62, head = -Math.PI * 0.9 + Math.min(1, u) * Math.PI * 2, tail = Math.PI * (1.15 - 0.6 * Math.max(0, u - 1)), fade = u > 1 ? 1 - (u - 1) / 0.7 : 1, N = 30;
     for (let j = 0; j < N; j++) {
       const q = j / N, a = head - q * tail, s = Math.sin(a); if ((s >= 0 ? 1 : -1) !== half) continue; const a1 = a - tail / N - 0.02, k = (1 - q) * fade;
       for (const [r, w, c, al] of [[1, lerp([2, 7 + 2 * i], 1 - q), DAWN, 0.5], [0.97, lerp([1, 4 + i], 1 - q), STAR, 0.95]] as const) { g.globalAlpha = al * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx + h.face * Math.cos(a) * rx * r, y + s * ry * r); g.lineTo(cx + h.face * Math.cos(a1) * rx * r, y + Math.sin(a1) * ry * r); g.stroke(); }
     }
   });
-  g.globalAlpha = 1;
+  if (near) { swirl(h, x); } g.globalAlpha = 1;
+}
+/** Grit and blades of grass off the floor going round with him, farther out with each round. */
+function swirl(h: Hero, x: number): void {
+  const H = h.move!.hits!, t0 = H[0].t - 0.06, t1 = H[H.length - 1].t + 0.16, u = (h.mt - t0) / (t1 - t0); if (u <= 0 || u >= 1) return;
+  for (let i = 0; i < 12; i++) { const a = h.mt * 15 - i * 0.55, r = (20 + 34 * u) * (0.8 + 0.06 * (i % 5)), up = 2 + 9 * u * ((i * 5) % 7) / 6; g.globalAlpha = 0.85 * Math.min(1, (1 - u) * 4) * (1 - i / 16); px(Math.round(x + Math.cos(a) * r), Math.round(h.y + Math.sin(a) * r * 0.34 - up), i % 3 ? 2 : 3, i % 3 ? 2 : 1, i % 3 ? SLAB_LT : GRASS); }
+}
+/** 审判之锤 let go: the open hand's way down (in his own frame). */
+export function drawHeldHand(): void {
+  const h = W.hero; if (!h || h.state !== 'move' || h.mkey !== 'lightHammer') return; const u = (h.mt - 0.03) / 0.14; if (u <= 0 || u >= 1) return;
+  const head = Math.min(1, u * 2.6), a = g.globalAlpha; for (let i = 0; i < 26; i++) { const q = head - i * 0.026; if (q < 0) break; const w = -1.75 + 2.1 * q, r = 25; g.globalAlpha = a * (1 - u) * (1 - i / 26); px(Math.round(1 + Math.cos(w) * r), Math.round(-24 + Math.sin(w) * r), i < 8 ? 3 : 2, 2, i < 8 ? STAR : DAWN); }
+  g.globalAlpha = a;
 }
 
 /** His sword standing in the floor while his hands are elsewhere (in his own frame). */

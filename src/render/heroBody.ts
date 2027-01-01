@@ -55,10 +55,14 @@ const NAPE: readonly string[] = [
 ];
 export function backHead(hx: number, hy: number): void { bitmap(hx - 4, hy - 4, NAPE, { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], s: SKIN[1], d: SKIN[2] }); }
 
+/** Where the knee of such a leg is. */
+export function kneeOf(hipX: number, hipY: number, footX: number, lift: number): [number, number] {
+  const ay = -4 - lift, dx = footX - hipX, dy = Math.max(1, ay - hipY), d = Math.max(1, Math.hypot(dx, dy)), L = 6.6, bend = Math.sqrt(Math.max(0, L * L - (d / 2) ** 2));
+  return [(hipX + footX) / 2 + (dy / d) * bend, (hipY + ay) / 2 - (dx / d) * bend];
+}
 /** Two bones from hip to ankle, the knee forward; the boot flat on the floor, or toe down when lifted. */
 export function leg(hipX: number, hipY: number, footX: number, lift: number, c: Ramp): void {
-  const ax = footX, ay = -4 - lift, dx = ax - hipX, dy = Math.max(1, ay - hipY), d = Math.max(1, Math.hypot(dx, dy)), L = 6.6;
-  const bend = Math.sqrt(Math.max(0, L * L - (d / 2) ** 2)), kx = (hipX + ax) / 2 + (dy / d) * bend, ky = (hipY + ay) / 2 - (dx / d) * bend;
+  const ax = footX, ay = -4 - lift, [kx, ky] = kneeOf(hipX, hipY, footX, lift);
   limb(hipX, hipY, kx, ky, 5, 4, c); limb(kx, ky, ax, ay, 4, 3, c); boot(ax, ay + 4);
 }
 function boot(x: number, y: number): void {
@@ -123,11 +127,11 @@ export function farArm(p: Pose, x: number, by: number, d: Dress): void {
 export const LAID = -1.45;
 /**
  * The scarf: a knot round the neck and one long tail (and a short one) streaming from it. (`vx`, `vz`): the speed the cloth
- * feels, late (figure.ts follow); `over`: blown forward past the shoulder (a 后跳); standing still it hangs down the back and stirs.
+ * feels, late (figure.ts follow); `over`: blown forward past the shoulder (a 后跳); standing still it hangs down the back and stirs; `long`: the long end, in steps.
  */
-export function scarfTail(x: number, y: number, vx: number, vz: number, t: number, lying = false, over = false): void {
+export function scarfTail(x: number, y: number, vx: number, vz: number, t: number, lying = false, over = false, long = 12): void {
   const dir = over ? -1 : 1, pull = Math.min(1, Math.abs(vx) / 170), up = Math.max(-0.9, Math.min(1.2, -vz / 260));
-  for (const [n, len, off, wide] of [[1, 6, 2, 2], [0, 12, 0, 3]] as const) {
+  for (const [n, len, off, wide] of [[1, 6, 2, 2], [0, long, 0, 3]] as const) {
     let sx = x, sy = y + off;
     for (let i = 0; i < len; i++) {
       // from hanging (steep) to streaming (level), a wave running down it

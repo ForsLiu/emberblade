@@ -62,6 +62,11 @@ describe('普攻', () => {
   });
 });
 
+it.each([16, 20, 28])('普攻 on somebody who is not to be moved, from %i px: he stays before them, and all three are felt (BACKLOG 320)', (gap) => {
+  addPost({ size: 'mob' }); const p = posts().at(-1)!; Object.assign(p, { x: h().x + gap, y: h().y }); p.post!.hx = p.x; p.post!.hy = p.y; const felt: string[] = [];
+  const hits = (k: string): number => runStats().moves[k]?.dmg ?? 0; for (const k of ['atk1', 'atk2', 'atk3']) { const was = hits(k); press('atk'); until(() => h().mkey === k); until(() => h().state !== 'move' || h().mt >= h().move!.cancel); if (hits(k) > was) felt.push(k); expect(h().x, k).toBeLessThan(p.x - 8); } expect(felt).toEqual(['atk1', 'atk2', 'atk3']);
+});
+
 describe('冲锋', () => {
   it('a small one goes along before the shield and can do nothing; then one blow, no wall', () => {
     const m = foe('skeleton', 50), x0 = m.x; let on = 0; ram(1, () => { if (ramNow()?.on) { on++; expect(m.state).toBe('hurt'); expect(m.x - h().x).toBeGreaterThan(R.at); } });
@@ -80,6 +85,9 @@ describe('冲锋', () => {
     h().x = DOOR_STOP - 40; game.doorOpen = false; const m = foe('skeleton', 30); ram(1, () => expect(h().x).toBeLessThanOrEqual(DOOR_STOP)); expect(runStats().branch.walls).toBe(1); expect(m.hp).toBeLessThan(HP);
   });
   it('against the wall with nobody on the shield: no more than a blow in the air', () => { h().x = ROOM_EDGE + 20; ram(-1); expect(runStats().branch.walls).toBe(0); });
+  it('several on the shield stand one behind another, no more than three steps of it; each is struck all the same (BACKLOG 320)', () => {
+    for (const n of [3, 8]) { hall(); const l = Array.from({ length: n }, (_, i) => foe('skeleton', 40 + i)); let gaps: number[] = []; ram(1, () => { if (ramNow()!.on >= 3 && !ramNow()!.stop) { const x = l.map((m) => m.x).sort((a, b) => a - b); gaps = x.slice(1).map((v, i) => v - x[i]); } }); expect(gaps[0], String(n)).toBeGreaterThan(3); expect(gaps[1], String(n)).toBeGreaterThan(3); for (const m of l) expect(took(m), String(n)).toBeCloseTo(ONE, 1); }
+  });
   it('an elite goes half as far; a boss stops him and takes the blow there, once', () => {
     const far = (kind: MonKind): number => { hall(); const m = foe(kind, 30 + makeMon(kind, 0, 0).w / 2); const x = m.x; let last = x; ram(1, () => { if (h().mt <= 0.28) last = m.x; }); expect(m.hp).toBeLessThan(HP); return last - x; };
     const a = far('skeleton'), b = far('golem'); expect(b / a).toBeGreaterThan(0.35); expect(b / a).toBeLessThan(0.65);

@@ -92,7 +92,7 @@ export const PlungeSpec = z.object({ /** the 法杖 and he on the way down, agai
  * 冲锋 (BACKLOG 315, logic/shieldman.ts), all through the move's `lunge`: whoever small is within `deep` px of his row, lower than `top`, goes along before the shield, whose face is `at` px ahead
  * of him, and can do nothing till `hold` s after; an elite goes `elite` × as fast, and he with it; a boss stops him. Driven into a wall each takes `wall` once more, after the move's own hit.
  */
-export const RamSpec = z.object({ at: num.positive(), deep: num.positive(), top: num.positive(), elite: prob, hold: num.positive(), wall: HitSpec }).strict();
+export const RamSpec = z.object({ at: num.positive(), deep: num.positive(), top: num.positive(), /** [px, how many]: each small one met after the first that much farther out, no more than so many behind one another: three are not seen as one (BACKLOG 320) */ gap: z.tuple([num.min(0), num.min(0)]), elite: prob, hold: num.positive(), wall: HitSpec }).strict();
 /** 飞刀 (BACKLOG 282, logic/knives.ts): off at `t` s, `up` px above or below the hand, straight on at `speed` px/s for `range` px; within `depth` px of its row, under `top` px, it sticks in the first it meets. */
 export const KnifeSpec = z.object({ t: num, up: num.optional(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), /** an arrow (BACKLOG 289): a 猎物 takes more of it */ arrow: z.literal(true).optional(), ...hitFields }).strict();
 /** 坠刺 (BACKLOG 282): from its first hit's `t` on aslant down, `speed` px/s ahead and `fall` down, that hit live till it lands; it lands: over whoever it struck in `over` s, `hop` px above them at the most, down `past` px beyond them. */

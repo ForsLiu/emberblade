@@ -31,13 +31,13 @@ const THROW = 0.07, GONE = 0.1;
 export function drawChains(cam: number): void {
   const h = mine('chains'), b = h?.move!.hits?.[0], K = h?.move!.haul; if (!h || !b || !K) return;
   const t = h.mt - b.t, end = K.time + GONE; if (t < -THROW || t > end) return;
-  const S = haulNow(), on = S.cast === h.cast ? S.on : [], x0 = h.x - cam + h.face * (t < 0.05 ? 18 : 5), y0 = h.y - h.z - 22, out = clamp((t + THROW) / THROW, 0, 1), far = crackEnd(h, b.box[1]), slack = clamp(t / K.time, 0, 1);
+  const S = haulNow(), on = S.cast === h.cast ? S.on : [], pull = clamp((t - 0.04) / 0.12, 0, 1), x0 = h.x - cam + h.face * (18 - 15 * pull), hand = (lane: number): number => h.y - h.z - (lane < 1 ? 30 - 12 * pull : 17 - 3 * pull) /* one hand high, one low */, out = clamp((t + THROW) / THROW, 0, 1), far = crackEnd(h, b.box[1]), slack = clamp(t / K.time, 0, 1);
   // each of the three takes the one farthest off in its own third of the floor, so that all three are seen apart
   const taken = new Set<unknown>(); g.globalAlpha = t > K.time ? clamp((end - t) / GONE, 0, 1) : 1;
   for (const lane of [-1, 1, 0]) {
     const dy = lane * b.box[2] * 0.62, pick = on.filter((q) => !taken.has(q)).sort((p, q) => Math.abs(p.m.y - h.y - dy) - Math.abs(q.m.y - h.y - dy) || Math.abs(q.m.x - h.x) - Math.abs(p.m.x - h.x))[0];
-    if (pick && t >= 0) { taken.add(pick); const m = pick.m, x1 = m.x - cam, y1 = m.y - m.z - flyLift(m) - m.h * 0.5; links(x0, y0 + lane * 2, x1, y1, 0); continue; }
-    const d = far * out * (1 - 0.75 * slack), x1 = h.x - cam + h.face * d, y1 = h.y + dy * (d / b.box[2] > 1 ? 1 : d / b.box[2]) - 20 + 16 * slack; links(x0, y0 + lane * 2, x1, y1, -6 * (1 - out) + 7 * slack); lock(x1, y1);
+    if (pick && t >= 0) { taken.add(pick); const m = pick.m, x1 = m.x - cam, y1 = m.y - m.z - flyLift(m) - m.h * 0.5; links(x0, hand(lane), x1, y1, 0); continue; }
+    const d = far * out * (1 - 0.92 * slack), x1 = h.x - cam + h.face * d, y1 = h.y + dy * (d / b.box[2] > 1 ? 1 : d / b.box[2]) - 20 + 16 * slack; links(x0, hand(lane), x1, y1, -6 * (1 - out) + 7 * slack); lock(x1, y1);
   }
   g.globalAlpha = 1;
 }
@@ -55,13 +55,16 @@ export function drawDragon(cam: number): void { breath(cam); drill(cam); }
 /** Out of the shield's face, wider and wider; the tongues at its end come and go. */
 function breath(cam: number): void {
   const h = mine('dragonBreath'), M = h?.move!.multi; if (!h || !M) return; const t = h.mt - M.from + 0.03, over = h.mt - M.to; if (t <= 0) { ember(h, cam, clamp(1 + t / 0.12, 0, 1)); return; } if (over > 0.1) return;
-  const x0 = 15, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 19), T = Math.floor(game.atime * 24);
+  const x0 = 21 - breathBack(h), wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 23), T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [STAR, 0.26, 0.66]] as const) for (let d = from; d < x0 + (far - x0) * len; d += 3) {
     const q = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (4 + 12 * bigOf(h) * q ** 0.8) * wide * (1 + 0.18 * n) * (q > 0.86 ? 1 - (q - 0.86) * 4.5 : 1), lift = -3 * q * q; if (half < 1) continue;
     g.globalAlpha = 0.34 + 0.4 * (1 - q); /* whoever stands in it, and a wind-up, is seen through it */ const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);
   }
+  for (let i = 0; i < 8; i++) { const q = (T * 0.11 + i * 0.29) % 1; g.globalAlpha = 0.6 * (1 - q); px(Math.round(h.x - cam - h.face * ((i % 2 ? 14 : -4) + 16 * q)), Math.round(h.y - 1 - 6 * q), 3, 2, '#8a7a78'); } // off his heels
   g.globalAlpha = 1; for (let i = 0; i < 5; i++) { const q = (T * 0.13 + i * 0.37) % 1, s = i % 2 ? 1 : -1; px(Math.round(h.x - cam + h.face * (x0 + q * (far - x0))), Math.round(y + s * (6 + 13 * q)), 3, 2, i % 3 ? FIRE : LAMP); } // what it throws off
 }
+/** How far its fire has pushed him back where he is drawn, px; he himself has not moved. */
+export function breathBack(h: Hero): number { const M = h.move?.multi; if (h.state !== 'move' || h.mkey !== 'dragonBreath' || !M) return 0; return h.mt < M.from ? 0 : h.mt < M.to ? 6 * Math.min(1, (h.mt - M.from) / 0.2) : 6 * clamp(1 - (h.mt - M.to) / 0.1, 0, 1); }
 /** Before it: the scale in the shield begins to burn. */
 function ember(h: Hero, cam: number, k: number): void { if (k <= 0) return; const r = Math.round(2 + 4 * k), x = Math.round(h.x - cam + h.face * 14), y = Math.round(h.y - h.z - 12); px(x - r, y - r, r * 2, r * 2, RED); px(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, FIRE); if (r > 3) px(x - 1, y - 1, 3, 3, STAR); }
 /** Lines turning about the line the sword goes along, closing on its point; rings of them left on the way. */
