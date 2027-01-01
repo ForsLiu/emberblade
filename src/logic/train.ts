@@ -98,7 +98,7 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
   }
   const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false, seen: 0, cold: 0, naming: false };
   game.train = run;
-  run.naming = !!W.D.branches[run.real ?? 'blood']?.core?.shapes && save.flags.seen.includes(`${M?.keys}.pick.roland`) && !save.flags.seen.includes('m3.reply'); // started over before she had her name (BACKLOG 326)
+  run.naming = !!run.real && !!W.D.branches[run.real]?.core?.shapes && save.flags.seen.includes(`${M?.keys}.pick.roland`) && !save.flags.seen.includes('m3.reply'); // started over before she had her name (BACKLOG 326)
   banner(TXT.bannerTrain);
   if (!save.branch && M) { const k = canPick() ? M.ready : M.wait, m = masterEnt(STORY.lines[k]?.[0]); if (m) sayOnce(k, m); }
   return run;

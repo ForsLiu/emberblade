@@ -217,10 +217,7 @@ export function startGate(): void {
   setupGate((x, y) => makeMon('prop', x, y));
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
-/**
- * 训练场 (BACKLOG 49): a fresh room with the three masters and their posts and no monsters (counts as clear: no wave, no
- * clock; walking into the door on the right goes back to 落星镇). The auto-fight bot stops: trying and picking are the player's.
- */
+/** 训练场 (BACKLOG 49): a fresh room with the three masters and their posts and no monsters (counts as clear: no wave, no clock; walking into the door on the right goes back to 落星镇). The auto-fight bot stops: trying and picking are the player's. */
 export function startTrain(then: 'town' | 'gate' = 'town'): void {
   resetRun(); setBot(false);
   const h = W.hero!;
@@ -230,10 +227,7 @@ export function startTrain(then: 'town' | 'gate' = 'town'): void {
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
 /** 重新开始 in the gate scene or the 训练场: from its beginning; a one-time line that had not come up yet has not been said (BACKLOG 326). False: in neither. */
-export function sceneAgain(): boolean {
-  if (!game.gate && !game.train) return false;
-  hushAll(); if (game.gate) startGate(); else startTrain(game.train!.then); return true;
-}
+export function sceneAgain(): boolean { const on = !!game.gate || !!game.train; if (on) hushAll(); if (game.gate) startGate(); else if (game.train) startTrain(game.train.then); return on; }
 /** The opening's lesson of each class that has one: where the hero starts, who is there. */
 const YARDS: Record<string, { start: () => readonly number[]; set: () => void }> = {
   gunner: { start: () => yardData().start, set: () => setupYard((kind, x, y) => makeMon(kind, x, y)) },
