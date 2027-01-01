@@ -4550,7 +4550,7 @@
   - 两种机器人都会用：先罩、再铺、再念。
 - 怎么验证的：
   - 新测试：`aegis330` 单元、模拟（两种机器人打王道关、审判庭地牢）、e2e 两条（真按键各放一遍，逐帧图，截图看过）；`knight329` 加“站在圣域里只祈祷和复苏”三条，线不变。
-  - `check`、`check:draw`、`check:sim`、`balance:same` 的结果见 PR。整套 e2e 由 CI 跑。
+  - `check`（26.9 秒）、`check:draw`、`check:sim`（4 分 1 秒）全过；`balance:same` 四个职业十六张表逐行相同。整套 e2e 由 CI 跑。
   - 试玩 `reports/330-圣骑士第二章三招.md`：必须改的一条改了，没有请试玩员再打一遍；建议里改了三样，两样写进 343，护盾厚薄写进 347。
   - 审查第一次没通过（`armorAll` 没跟着改），已改。
 - 改了的旧测试：名单多了三招的有 `classes201`、`branch`、`barName`、`reynard`、`cyrus`、`victor`、`armorAll`、`saves189.spec`；`status236` 里两个新状态只有一行字；`armorAll` 里护盾那一招改成“护盾替他挨，照样硬直”；`res188` 全部职业的网页包上限 858 → 941 KB，这一条是放宽，理由在 DECISIONS。`shieldYard317`、`knight326` 原样挪到 `check:sim`。
