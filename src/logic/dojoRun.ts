@@ -158,7 +158,7 @@ export function runStep(dt: number): void {
   // the sets' follow-ups (SPEC M5 11., their `bot.presses`): 巡夜者 5 件's stomps after the landing, 剑术院 5 件's cut back
   const sp = stompPick(h) ?? backPick(h) ?? (shellReady('bigShot') && h.z <= 0 && (h.state !== 'move' || h.mt >= h.move!.cancel) ? 'bigShot' : null); if (sp) { press(sp as Action); return; }
   const on = dancePick(h); if (on) { aimSwap(on); press('ammo'); return; } // 荒野 5 件 (BACKLOG 223)
-  if (!ready(h) || (h.z > 0 && !(s === 'atk' ? nextCut() : flies(s.split(':')[0])))) return; // (with wings three cuts and two skills go on off the floor, BACKLOG 332)
+  if (!ready(h) || (h.z > 0 && winged() && !(s === 'atk' ? nextCut() : flies(s.split(':')[0])))) return; // (with wings three cuts and two skills go on off the floor, BACKLOG 332)
   if (r.feed <= 0 && guardKey()) { if ((h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.i--; pressNow(r, h, 'guard', dir); return; } } else if (r.feed <= 0 && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.phase = 'feed'; r.pt = 0; inp.ax = dir; inp.held.guard = true; press('guard'); return; }
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }

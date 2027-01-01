@@ -5,7 +5,7 @@ import { DOOR_STOP, ROOM, STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
-import { enterRoom, startDojo, tick } from '../../src/logic/flow';
+import { enterRoom, resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
@@ -108,6 +108,10 @@ describe('空中冲刺', () => {
   const dash = (): void => { h().cds.dragonRush = 0; key('dragonRush'); until(() => h().mkey === 'dragonRush', 0.3); };
   it('160 px level through everybody, each once, a 重击; from the floor he is off it', () => { const ms = [40, 90, 140].map((d) => still(foe(d))), x = h().x; dash(); let top = 0; until(() => { top = Math.max(top, h().z); return h().mt > 0.27; }, 1); expect(h().x - x).toBeGreaterThan(145); expect(h().x - x).toBeLessThan(180); expect(top).toBeCloseTo(DASH.glide!.high, 0); const one = ms.map(lost); expect(Math.min(...one)).toBeGreaterThan(0); until(free); expect(ms.map(lost)).toEqual(one); expect(h().x - x).toBeLessThan(210); });
   it('up there he keeps his height, and has his three cuts again, no more time to hang', () => { still(foe(30, 'boss', 0, 'hawk')); jump(50); for (let i = 0; i < 3; i++) cut(); until(() => h().mt >= h().move!.cancel || h().state === 'jump', 1); h().z = Math.max(h().z, 40); const z = h().z; dash(); steps(6); expect(Math.abs(h().z - z)).toBeLessThan(8); expect(aloft(h())!.cuts).toBe(0); key('atk'); until(() => h().mkey === 'air', 0.5); });
+  it('through the open door in the middle of it: on in the next room, nothing thrown', () => {
+    endDojo(); W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('knight'), { started: true, lv: 24, cleared: 7, branch: 'dragon' }); save.bar = [...KEYS, ...Array(14 - KEYS.length).fill(null)] as typeof save.bar; fixSave(); resetRun(); game.dungeon = 5; setShape('wing');
+    for (const k of ['dragonRush', 'dragonBreath'] as const) { const room = game.room; Object.assign(game, { cleared: true, doorOpen: true }); W.ents = []; Object.assign(h(), { x: ROOM.w - 62 - 60, face: 1, mp: 1e3 }); h().cds[k] = 0; key(k); until(() => game.room > room, 1); expect(h().mkey).toBe(k); until(free, 2); expect(h().x).toBeLessThan(300); expect(h().z).toBe(0); }
+  });
   it('breaks a boss\'s blow, and goes through it', () => { const b = foe(70, 'boss', 0, 'hawk'); b.mv = Object.entries(D.bosses.hawk.attacks).sort((x, y) => y[1].wind - x[1].wind)[0][0]; go(b, 'wind'); dash(); until(() => b.state === 'interrupted', 1); until(free); expect(h().x).toBeGreaterThan(b.x); });
 });
 
@@ -118,7 +122,7 @@ describe('where it comes from', () => {
   });
   it('learned in a run: the card, a post to try it on, and the first time she is his wings goes slowly; then no more', () => {
     hall(); save.cleared = 6; const dojo = game.dojo; game.dojo = null; hooks.writeSave = () => {}; setShape('free'); save.fresh = []; const bar = [...save.bar!]; newSkill('wingForm', 'core'); expect([save.fresh, game.card?.key, game.card?.full, save.bar]).toEqual([['wingForm'], 'wingForm', false, bar]);
-    let posts_ = 0; trialPost((x, y) => { posts_++; return makeMon('dummy', x, y); }); expect(posts_).toBe(1); takeShape(h(), 'wing'); expect([save.fresh, game.trialSlow]).toEqual([[], 'shape']); game.dojo = dojo; game.card = null; game.trialSlow = null;
+    fixSave(); expect(save.fresh).toEqual(['wingForm']); /* read again: still to be tried */ let posts_ = 0; trialPost((x, y) => { posts_++; return makeMon('dummy', x, y); }); expect(posts_).toBe(1); takeShape(h(), 'wing'); expect([save.fresh, game.trialSlow]).toEqual([[], 'shape']); game.dojo = dojo; game.card = null; game.trialSlow = null;
   });
   it('the words: the panel, 龙息, 龙突, 换形, itself; every number in its place', () => {
     const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), p = panelInfo('wing'), all = [say(p.lines), ...['shape', 'wingForm', 'dragonBreath', 'dragonRush', 'guard'].map((k) => say(skillInfo(k)!.lines))]; expect(all[2]).toContain('按住 ↑ 再按'); expect(tryShape()).toMatch(/^按住 ↑ 再按 . 试试$/); expect(ownMoves()!.slice(0, 2).join()).toMatch(/第三下上挑.*空中能再跳一次/); expect(all[5]).toContain('空中按住就停住，最长 0.6 秒。'); save.bar![save.bar!.indexOf('shape')] = null; expect([tryShape(), say(skillInfo('wingForm')!.lines).includes('先把换形放回技能栏')]).toEqual(['先把换形放回技能栏', true]); expect(p.name).toBe('翼形（现在的样子）'); for (const t of all) expect(t).not.toMatch(/[{}]|undefined|NaN/);

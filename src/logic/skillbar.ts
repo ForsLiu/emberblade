@@ -57,12 +57,12 @@ export function placeNew(k: SkillKey): boolean {
  * 整理 would put on the bar and is not there yet goes into the empty slots (the layout the player made stays).
  */
 export function fixBar(): void {
-  const known = (k: unknown): k is SkillKey => typeof k === 'string' && isSkillKey(k) && classSkill(k) && !W.D.skills[k].teaches;
+  const known = (k: unknown): k is SkillKey => typeof k === 'string' && isSkillKey(k) && classSkill(k);
   const b = save.bar as unknown, old = !Array.isArray(save.fresh);
   save.fresh = old ? [] : save.fresh.filter((k, i, a) => known(k) && a.indexOf(k) === i);
   if (!Array.isArray(b) || b.length !== BAR_N) { save.bar = emptyBar(); tidyBar(); return; }
   const seen = new Set<string>();
-  save.bar = b.map((k) => (known(k) && !seen.has(k) && seen.add(k) ? k : null));
+  save.bar = b.map((k) => (known(k) && !W.D.skills[k].teaches /* (never on it, BACKLOG 332) */ && !seen.has(k) && seen.add(k) ? k : null));
   if (old) for (const k of tidyLayout()) if (k && !save.bar.includes(k)) placeNew(k);
 }
 

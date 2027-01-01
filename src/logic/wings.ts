@@ -23,7 +23,7 @@ let marks: WingMark[] = []; const SEEN = { dive: 0.5, dash: 0.45, land: 0.8 };
 const mark = (h: Hero, kind: WingMark['kind'], r = 0): void => { marks.push({ kind, x: h.x, y: h.y, z: h.z, x0: h.x, face: h.face, at: game.atime, r }); };
 export const wingMarks = (): readonly WingMark[] => marks;
 /** The one this move of his is making: as far as he has come. */
-const going = (h: Hero, kind: WingMark['kind']): void => { const m = marks.at(-1); if (m?.kind === kind) { m.x = h.x; m.at = game.atime; } };
+const going = (h: Hero, kind: WingMark['kind']): void => { const m = marks.at(-1); if (m?.kind !== kind) return; m.x = h.x; m.at = game.atime; if (kind === 'dash') m.z = h.z; };
 /** When he last beat them for a jump, came down, and how long a stop in the air has still to go (the drawing). */
 const T = { jump: -Infinity, land: -Infinity, up: false };
 export const wingTimes = (h: Hero): { jump: number; land: number; stop: number } => ({ jump: game.atime - T.jump, land: game.atime - T.land, stop: h.state === 'guard' ? spec().guard - A.up : A.hang });
@@ -71,7 +71,7 @@ export function wingStep(h: Hero, d: MoveSpec, t: number): void {
   if (L && t >= L.t && !h.slammed) { h.slammed = true; h.vx = 0; h.vz = Math.max(h.vz, L.vz); h.z = Math.max(h.z, 0.01); flapFx(h, 1); sfx('wing'); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 6, vr: 120, life: 0.2, max: 0.2, col: '#ffc266' }); }
   if (K) { // 空中冲刺: up a little if he was on the floor, and level
     if (A.cast !== h.cast) { Object.assign(A, { cast: h.cast, z0: h.z, n: 0, hang: 0 }); flapFx(h, -1); h.z = Math.max(h.z, 0.01); mark(h, 'dash'); sfx('wing', { step: 3 }); }
-    if (t <= K.to) { h.z = Math.max(A.z0, K.high * Math.min(1, t / K.up), 0.01); float(h, STEP); going(h, 'dash'); marks.at(-1)!.z = h.z; }
+    if (t <= K.to) { h.z = Math.max(A.z0, K.high * Math.min(1, t / K.up), 0.01); float(h, STEP); going(h, 'dash'); }
   }
   if (!S || h.slammed) return; const big = (d as { big?: number }).big ?? 1;
   if (A.cast !== h.cast) { Object.assign(A, { cast: h.cast, u: 0, z0: h.z, hang: 0 }); if (h.z > 0) h.mt = t = Math.max(t, S.from - S.quick); flapFx(h, 1); }

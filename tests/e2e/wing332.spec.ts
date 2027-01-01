@@ -26,7 +26,7 @@ test('d: his wings in a fight, by real keys', async ({ browser }) => {
   await put(60); await fresh(page); was = await hurt(); await page.keyboard.press(rush); await shot(page, `h.mkey === 'dragonRush' && h.mt > 0.2`, 'dash'); await idle(page); expect(await hurt()).toBeGreaterThan(was);
   await put(200); await page.keyboard.press('Space'); await shot(page, `h.state === 'jump' && h.vz < 0`, 'top'); await page.keyboard.press('Space'); await shot(page, `h.state === 'jump' && h.vz > 100 && h.z > 50`, 'again'); await page.keyboard.down(guard); await shot(page, `h.state === 'guard' && h.z > 20 && h.st > 0.25`, 'held'); await page.keyboard.up(guard); await idle(page);
   // the skill page: below 换形, learned, in no slot; then it cannot be dragged into one
-  await page.keyboard.press('KeyK'); const row = page.locator('#skList [data-row="wingForm"]'); if (await row.count()) { await row.scrollIntoViewIfNeeded(); await expect(row).toContainText('在换形里'); expect(await row.getAttribute('data-drag')).toBe(null); await row.locator('.tipName').hover(); await expect(page.locator('#skillTip')).toContainText('不占技能栏'); await page.screenshot({ path: `${SHOTS}/332_d_page.png` }); await page.keyboard.press('Escape'); }
+  await page.keyboard.press('KeyK'); const row = page.locator('#skList [data-row="wingForm"]'); await expect(row).toBeVisible(); await row.scrollIntoViewIfNeeded(); await expect(row).toContainText('在换形里'); expect(await row.getAttribute('data-drag')).toBe(null); await row.locator('.tipName').hover(); await expect(page.locator('#skillTip')).toContainText('不占技能栏'); await page.screenshot({ path: `${SHOTS}/332_d_page.png` }); await page.keyboard.press('Escape');
   expect(errors).toEqual([]); await ctx.close();
 });
 
