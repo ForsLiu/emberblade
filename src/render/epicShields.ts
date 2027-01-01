@@ -37,8 +37,8 @@ const FACES: Record<string, Face> = {
   // 星雹: pit beside pit, a grain of star in each
   meteorRain: { rim: SILVER[2], col: SILVER, on: (at, up) => { for (const [u, v] of [[-4, -4], [0, -5], [4, -4], [-5, 0], [5, 0], [-3, 4], [3, 4]] as const) { px(at(u) - 1, up(v) - 1, 3, 3, SILVER[2]); px(at(u), up(v), 2, 2, GOLD); px(at(u), up(v), 1, 1, STAR); } } },
   // 滚雷: a drum: hide drawn over wood, nails all round, burnt in the middle; it shakes when the thunder has been
-  thunder: { rim: WOOD[0], thick: 2, col: HIDE, on: (at, up, _w, tall) => {
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; px(at(Math.cos(a) * 7.2), up(Math.sin(a) * 6.8), 1, 1, i % 2 ? WOOD[2] : SILVER[0]); } px(at(-3), up(-4), 1, 2, SCORCH); px(at(-2), up(-3), 1, 2, SCORCH); px(at(-1), up(-4), 1, 1, SCORCH); px(at(0), up(-3), 2, 1, SCORCH); // the nails; where the lightning went in
+  thunder: { rim: WOOD[1], thick: 2, col: HIDE, on: (at, up, _w, tall) => {
+    for (let i = 0; i < 10; i++) { const a = ((i + 0.5) / 10) * Math.PI * 2; px(at(Math.cos(a) * 7.4) - (Math.cos(a) > 0 ? 1 : 0), up(Math.sin(a) * 7) - (Math.sin(a) > 0 ? 1 : 0), 1, 1, '#c9d0dc'); } for (const [u, v, w, h] of [[2, -5, 1, 2], [1, -4, 1, 2], [0, -3, 1, 2], [-2, -2, 3, 1], [-2, -1, 1, 1], [-3, 0, 1, 2]] as const) px(at(u), up(v), w, Math.max(h, up(v + h) - up(v)), SCORCH); // iron nails in the wood; where the lightning went in, one crooked line
     const q = drummed(); if (q >= 0) { const r = 2 + Math.round(q * 9) % 5; px(at(-r), up(-r * 0.8), at(r) - at(-r), 1, STAR); px(at(-r), up(r * 0.8), at(r) - at(-r), 1, STAR); px(at(-r), up(-r * 0.8), 1, up(r * 0.8) - up(-r * 0.8), STAR); px(at(r), up(-r * 0.8), 1, up(r * 0.8) - up(-r * 0.8), STAR); } else if (tall) px(at(-1), up(-5), 2, 1, WOOD[0]);
   } },
   // 回力盾: a small one let into the large, its rim worn bright; while it is out only its bed is there
@@ -119,7 +119,7 @@ export function bucklers(cam: number): void {
     for (let i = 10; i > 0; i--) { const [u, v] = at(b.a - b.dir * (0.1 + i * 0.07)); g.globalAlpha = fade * (0.8 - i * 0.07); px(Math.round(u) - 1, Math.round(v - up) - (i < 4 ? 1 : 0), 2, i < 4 ? 3 : 2, i % 2 ? GOLD : '#ffe9b0'); }
     const turn = Math.cos(b.age * 26), w = Math.max(2, Math.round(7 * Math.abs(turn))), front = turn > 0; g.globalAlpha = fade; // edge on, face, edge on, back
     for (let v = -6; v <= 6; v++) { const r = Math.max(1, Math.round(w * Math.sqrt(1 - (v / 7) ** 2))); px(X - r - 1, Y + v - 1, r * 2 + 2, 3, INK_LINE); } for (let v = -6; v <= 6; v++) { const r = Math.max(1, Math.round(w * Math.sqrt(1 - (v / 7) ** 2))); px(X - r, Y + v, r * 2, 1, SILVER[0]); if (r > 2 && Math.abs(v) < 6) px(X - r + 1, Y + v, r * 2 - 2, 1, front ? INDIGO[0] : WOOD[1]); }
-    if (w > 4) { if (front) px(X - 1, Y - 1, 3, 3, GOLD); else { px(X - 1, Y - 4, 2, 8, WOOD[0]); } } else px(X - 1, Y - 6, 2, 12, '#ffffff');
+    if (w > 4) { if (front) px(X - 1, Y - 1, 3, 3, GOLD); else { px(X - 1, Y - 4, 2, 8, WOOD[0]); } } else { px(X - 1, Y - 5, 2, 10, SILVER[1]); px(X - (b.dir > 0 ? 1 : 0), Y - 5, 1, 10, INDIGO[1]); px(X - 1, Y - 1, 2, 2, GOLD); } // edge on: its rim, the boss of it out at the side
   }
   g.globalAlpha = 1;
 }
