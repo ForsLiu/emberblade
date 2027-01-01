@@ -41,6 +41,7 @@ export const TRAITS: Record<string, Traits> = {
   gunner: { stale: true, grounded: true, swish: false, far: true, soft: true, small: 'all', pctOne: true, idleGrey: true },
   mage: { stale: true, grounded: true, swish: false, far: true, soft: true, small: 'attack', pctOne: false, idleGrey: true }, // `soft`: the 精灵 (BACKLOG 250)
   assassin: { stale: true, grounded: true, swish: false, far: true, soft: false, small: 'attack', pctOne: false, idleGrey: true },
+  knight: { stale: true, grounded: true, swish: false, far: false, soft: false, small: null, pctOne: false, idleGrey: true },
 };
 export const traits = (): Traits => perClass(TRAITS);
 

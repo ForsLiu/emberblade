@@ -34,13 +34,13 @@ let cur: { k: string; charge: boolean } | null = null;
 /** How many 收招 brought the worn 史诗's effect since the reset (tests, state().epics). */
 let ends = 0;
 /** 流星雨's landing by class: 礼花 (BACKLOG 212) is drawn by its age, render/epicFx.ts; a 魔法师's 星尘 (BACKLOG 257) likewise, a small light where each speck lands. */
-const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop'), mage: () => sfx('ting'), assassin: () => sfx('stick') };
+const LANDS: Record<string, (x: number, y: number) => void> = { swordsman: (x, y) => { stardust(x, y); sfx('hit'); }, gunner: () => sfx('pop'), mage: () => sfx('ting'), assassin: () => sfx('stick'), knight: () => sfx('hit') };
 /** What an 回旋 breaks up into after its last lap: motes of light, a 魔法师's 行星 (BACKLOG 257) sand. */
-const dusts = (): Record<string, string> => ({ swordsman: STAR, gunner: STAR, mage: '#b9a58a', assassin: STAR }); // (asked for, not kept: `npm run dev` loads render/draw.ts later)
+const dusts = (): Record<string, string> => ({ swordsman: STAR, gunner: STAR, mage: '#b9a58a', assassin: STAR, knight: STAR }); // (asked for, not kept: `npm run dev` loads render/draw.ts later)
 const S: Shower[] = [];
 const B: Blade[] = [];
 /** How long after its last sword a 流星雨 stays drawn (its ground flash; a 刺客's 星钉 stand in the floor a while, BACKLOG 292). */
-const AFTER: Record<string, number> = { swordsman: 0.3, gunner: 0.3, mage: 0.3, assassin: 0.6 };
+const AFTER: Record<string, number> = { swordsman: 0.3, gunner: 0.3, mage: 0.3, assassin: 0.6, knight: 0.3 };
 
 /** A new run, the 修炼场's 一键复位, a branch change, a new room: no cast waiting, no swords, no blades. */
 export function resetEpics(): void { cur = null; ends = 0; S.length = 0; B.length = 0; }

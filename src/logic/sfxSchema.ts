@@ -72,7 +72,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 289: the bow drawn full and let go, the whistle after a 标记箭, what sticks in somebody driven in
   'bowBig', 'callOver', 'pin',
   // BACKLOG 296: a 爆炸陷阱 trodden on, gone up; a 营火 lit
-  'fuse', 'trapBlast', 'fireLit', 'eyed'] as const;
+  'fuse', 'trapBlast', 'fireLit', 'eyed',
+  // BACKLOG 315, docs/ART.md M11 加的音效: 直劈 and 反削; the shield's face; the boots of 冲锋, faster and faster; somebody driven into a wall
+  'hew', 'shieldBlow', 'boots', 'ramWall'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

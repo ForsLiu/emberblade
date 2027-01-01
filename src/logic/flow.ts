@@ -39,7 +39,7 @@ import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './roo
 import { firstClear } from './level';
 import { endMove, updateHero } from './hero';
 import { stagLeaves } from './stag';
-import { separate, updateMon } from './monsters'; import { backStep } from './back';
+import { separate, updateMon } from './monsters'; import { backStep } from './back'; import { ramStep } from './shieldman';
 import { phys } from './physics';
 import { getSeed, seedRun } from './rng';
 import { recordComboEnd, resetStats, trackLock } from './stats';
@@ -357,7 +357,7 @@ export function update(dt: number): void {
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, e.state === 'walk' || e.state === 'idle' ? moveK(e) * roused(e) : moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
-  if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP); eyedStep(hero, dt); trapTick(dt); // 捕兽夹 (BACKLOG 285): everybody has gone where they go
+  if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP); if (hero.move?.ram) ramStep(hero); /* 冲锋 (BACKLOG 315): after everybody has gone where they go */ eyedStep(hero, dt); trapTick(dt); // 捕兽夹 (BACKLOG 285): everybody has gone where they go
   updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);

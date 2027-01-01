@@ -95,3 +95,8 @@ describe('what he strikes', () => {
     for (const [b, on] of [['venom', true], ['raven', false], ['hunter', false], [null, false]] as const) { as('assassin', b); hero(); const s = M.I.statusInfo({ id: 'knives' })!.lines.map((l) => l.text); expect(s).toContain('乱刺、普攻第三下拧刀，把插着的全拔出来。'); expect(s.includes('每把再灌进 1 层毒。'), `${b}`).toBe(on); }
   });
 });
+// (last: what comes before goes by the clock)
+describe('the 骑士 (BACKLOG 315)', () => {
+  it('on his feet the mark is seen beside the shield', () => { as('knight', null); for (let i = 0; i < 8; i++) { pass(0.1); for (const o of [{}, { state: 'walk', vx: 90 }, { state: 'run', vx: 170 }] as Partial<Hero>[]) expect(star(paint(hero({ ...o, anim: i * 0.1 }))), JSON.stringify(o)).toBeGreaterThanOrEqual(11); } });
+  it('in a pose that tells no empty hand (kneeling; 你的影子): drawn all the same', () => { as('knight', null); const pose = M.hs.kneelPose(0.5), h = hero(); expect(pose.far).toBeUndefined(); pass(); expect(() => M.hs.drawHero(h, 0, 0, undefined, { pose, hand: 'great' })).not.toThrow(); });
+});

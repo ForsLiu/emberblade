@@ -179,3 +179,8 @@ it('BACKLOG 284\'s own (version 40): the 刺客 through chapter one at Lv20 has 
   const one = (o: object): unknown => { const s = { cls: 'assassin', lv: 1, cleared: 0, bar: ['sweep', 'smoke', null, null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 40).slots as { fresh: string[] }[])[0].fresh; };
   expect([one({ lv: 6 }), one({ lv: 9 }), one({ lv: 5, cleared: 4 }), one({ lv: 5, cleared: 5 }), one({ cls: 'gunner', cleared: 5, lv: 20 })]).toEqual([['fang'], ['fang', 'beartrap'], ['sand'], ['sand', 'arrowRain'], []]);
 });
+it('v1.3.0\'s own (version 54): the four of them and the six pieces in 公会仓库 are as they were, no copy kept (BACKLOG 315)', () => {
+  const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v54.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave(); expect([was.v, keepsCopy(54)]).toEqual([54, false]);
+  expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], ['小满', 'mage', null, 9, 14], ['小羽', 'assassin', null, 9, 14], null, null]);
+  expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(6); for (const i of [0, 1, 2, 3]) expect(roster.data.slots[i]).toEqual(was.slots[i]);
+});

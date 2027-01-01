@@ -11,7 +11,7 @@ import { choiceLit, spotOf } from './choice';
 import { heroMoves } from './heroClass';
 import { mage } from './crystal';
 import { mageAttack } from './mage';
-import { knife, knifeAttack } from './knives';
+import { knife, knifeAttack } from './knives'; import { shieldman } from './shieldman';
 import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
 import { MOUTH, shellOut, starOut } from './heavy';
@@ -91,7 +91,7 @@ export const nextKept = (h: Hero): 'atk2' | 'atk3' | null => (thirdKept(h) ? S.t
 export function twoShot(h: Hero): void { if (keepFor() && (h.mkey === 'atk2' || (h.mkey === 'atk1' && knife()))) S.two = { cast: h.cast, t: game.atime, n: h.mkey === 'atk1' ? 'atk2' : 'atk3' }; }
 export const thirdKept = (h: Hero): boolean => S.two.cast === h.cast && game.atime - S.two.t < keepFor();
 /** How long the third is kept: the 枪手's, the 魔法师's (BACKLOG 247), the 刺客's (282); none for the 剑士. */
-const keepFor = (): number => gun()?.keep ?? mage()?.keep ?? knife()?.keep ?? 0;
+const keepFor = (): number => gun()?.keep ?? mage()?.keep ?? knife()?.keep ?? shieldman()?.keep ?? 0;
 /** 快枪 pressed with the 弹巢 empty waits for the 装弹: its key shows it is kept. */
 export const keptForLoad = (k: string): boolean => inp.buf === k && magNow()?.load != null && waitsLoad(W.D.skills[k]);
 

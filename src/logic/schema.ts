@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, RainOfSpec, TrapSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, BoltSpec, KnifeSpec, StarSpec, PitSpec, SlitSpec, BallSpec, DartsSpec, SpiritSpec, StrikeSpec, WallSpec, CloudSpec, RainSpec, RainOfSpec, TrapSpec, PortalSpec, TurnSpec, DriftSpec, TradeSpec, ChordSpec, HaltSpec, LobSpec, MachineSpec, OverloadSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, MageMoves, KnifeMoves, ShieldMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, FireTrail, PentThunder, QueenBee, ClockHeart, SixShot, ComeBack, ThreePhase, Rod, ChorusOrb, GuideLamp, Hourglass, Seashell, ShadowFang, DarkAlley, Scorpion, MedicineJar, StarChaser, CastNet, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, ReactCore, BondCore, PastCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
@@ -232,7 +232,7 @@ const DifficultyData = z.object({ normal: DiffSpec, adventure: DiffSpec, king: D
 
 export const GameDataSchema = z.object({
   hero: HeroData,
-  moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec, gunner: GunMoves, mage: MageMoves, assassin: KnifeMoves }),
+  moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec, gunner: GunMoves, mage: MageMoves, assassin: KnifeMoves, knight: ShieldMoves }),
   skills: z.record(z.string(), Skill),
   skillbar: SkillBar, keys: KeysData, pad: PadData,
   circles: Circles,

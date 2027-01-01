@@ -95,9 +95,9 @@ export function takeMark(t: Mon): { lift: number } | { heavy: true } | null {
 export const flawAtk = (key: string | null | undefined): number => (isAttack(key) && epicNow() === 'flaw' ? (W.D.epics.flaw as Flaw).atk : 1);
 
 /** How the 重创 marks its enemy by class: a gash, a 枪手's bullet hole; a 魔法师's (哑钟, BACKLOG 257) no mark on it but the ripples of a bell; a 刺客's (袖里刀, BACKLOG 292) a thin cross. */
-const MARKS: Record<string, (F: Flaw) => { hole?: true; bell?: true; cross?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }), mage: (F) => ({ bell: true, life: F.hole, max: F.hole }), assassin: (F) => ({ cross: true, life: F.hole, max: F.hole }) };
+const MARKS: Record<string, (F: Flaw) => { hole?: true; bell?: true; cross?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }), mage: (F) => ({ bell: true, life: F.hole, max: F.hole }), assassin: (F) => ({ cross: true, life: F.hole, max: F.hole }), knight: () => ({}) /* his own: BACKLOG 328 */ };
 /** What is heard of it. */
-const HEARD: Record<string, 'crit' | 'knell'> = { swordsman: 'crit', gunner: 'crit', mage: 'knell', assassin: 'crit' };
+const HEARD: Record<string, 'crit' | 'knell'> = { swordsman: 'crit', gunner: 'crit', mage: 'knell', assassin: 'crit', knight: 'crit' };
 /**
  * A wind-up of `t` was interrupted (logic/combat.ts interrupt, before `t` goes into its interrupted state): with 破绽 worn,
  * `t` takes the 重创 and the ring bursts round it on every other enemy.

@@ -113,7 +113,7 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
   });
   it('the 修炼场 puts it on the save copy: its own numbers, no 剑士 skill even with 学会全部技能; leaving brings the 剑士 back', () => {
     fresh(SWORD, { lv: 20, branch: 'blood' }); startDojo('title', true);
-    expect(setClass('nobody')).toBe(SWORD); expect(setClass('knight')).toBe(SWORD); // no numbers yet
+    expect(setClass('nobody')).toBe(SWORD); const G = W.D.growth.cls, own = G.knight; delete G.knight; expect(setClass('knight')).toBe(SWORD); G.knight = own; // (no numbers: as the 骑士 was before BACKLOG 315)
     expect(setClass('gunner')).toBe('gunner'); expect(save.branch).toBeNull();
     expect(heroStats().agi).toBeGreaterThanOrEqual(20 + 4 * 19); expect(classStats(20, 'gunner', null)).toEqual({ str: 52, int: 29, agi: 96, fai: 27 });
     expect(learnedSkills()).toEqual(['guard', ...GUN]); expect(save.bar.filter(Boolean)).toEqual(['guard', ...GUN]);

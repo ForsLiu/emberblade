@@ -124,7 +124,7 @@ export function updateMon(e: Mon, dt: number): void {
 }
 
 /** Not pushed by the crowd: whoever 时停 holds (BACKLOG 254), the boss, the training post and the 修炼场 posts. */
-const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post' || halted(e);
+export const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post' || halted(e);
 /** A run to a set end, `loose` s into it (BACKLOG 313): the crowd does not push it back the way `p` goes any more, or it would run on the spot. */
 const runsFree = (e: Mon, p: number): boolean => { if (e.state !== 'lunge' || p * e.cdir >= 0) return false; const t = (W.D.monsters as Record<string, { attacks: Record<string, AttackData> }>)[e.kind]?.attacks[e.mv]?.loose; return t !== undefined && e.st >= t; };
 /** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
