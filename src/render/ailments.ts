@@ -7,7 +7,7 @@ import { sortsOn } from '../logic/venom';
 import { sinsOn } from '../logic/sins'; import { drawLocks5, drawSpeck, locksFull, LOCKS } from './sins';
 import { blooms, flower, specks, stem } from './venomFx';
 import { drawTwitch } from './venomArts';
-import { AILMENTS, slowLayers } from '../logic/afflict';
+import { AILMENTS, held, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import { reactCore } from '../logic/reaction';
 import { linkedAll } from '../logic/bloodLink';
@@ -91,6 +91,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
   if (marked(e)) markArc(e, sx, sy, t);
   if (blinded(e)) sandy(e, sx, sy); // (a boss: gone once it can turn, its icon stays)
   if (fx.shock) bristle(e, sx, sy, t);
+  if (fx.fear && held(e)) { const up = Math.floor(game.atime * 11) % 2, w = Math.round(e.w / 2) + 4, y = Math.round(sy - e.h); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) rect('#a690ba' /* (not the lock's own: a batch lays one colour at a time, and its black would cover it) */, Math.round(sx + d * (w + (i % 2) * 2 + up)), y + i * 4, 2, 3); } // 恐惧 (BACKLOG 331): a shaken line either side of its head
   if (fx.numb) drawTwitch(e, sx, sy); // BACKLOG 295
   motes(e, sx, sy, t);
   icons(e, sx, sy);

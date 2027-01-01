@@ -23,6 +23,9 @@ function sinPick(h: Hero): SkillKey | null {
   if (nightOn() && (h.cds.guard ?? 0) <= 0 && (boxNow()?.v ?? 0) <= (bot('avatar', 'low') ?? 0) && near.some((e) => Math.abs(e.x - h.x) < (bot('avatar', 'open') ?? 0))) return 'guard'; // nearly empty: 开匣
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !sinOn(e, 'break'))) return 'sunder';
   if (ready(h, 'chains') && inFront(h, 0, bot('chains', 'reach') ?? 0, 38).some((e) => !sinOn(e, 'bind'))) return 'chains';
+  // (BACKLOG 331) 威压 and 焚罪 on two of them who lack it, or one who is big; 处刑 on whoever has most of it against him
+  for (const [k, s] of [['dread', 'fear'], ['burnSin', 'burn']] as const) { if (!ready(h, k)) continue; const on = near.filter((e) => Math.abs(e.x - h.x) < (bot(k, 'reach') ?? 0) && !sinOn(e, s) && (k === 'dread' || countSins(e) > 0)); if (on.length > 1 || on.some(big)) return k; }
+  if (ready(h, 'verdict') && inFront(h, 0, bot('verdict', 'reach') ?? 0, 18).some((e) => countSins(e) >= (bot('verdict', 'sins') ?? 0))) return 'verdict';
   return null;
 }
 /** Both 龙技 are spent, one of them in the shape she has now. */

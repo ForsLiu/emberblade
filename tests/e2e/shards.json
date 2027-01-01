@@ -267,6 +267,7 @@
     "knight326.spec.ts",
     "shield327.spec.ts",
     "epics328.spec.ts",
-    "aegis330.spec.ts"
+    "aegis330.spec.ts",
+    "judge331.spec.ts"
   ]
 }

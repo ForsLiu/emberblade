@@ -2,6 +2,7 @@
 // locks on it, in its seam a line of cold light as high as there is 长夜 in it, the lid hopping once it is full; a round shield of black iron with a piece broken out of its upper rim. The rest is the
 // 骑士's of no branch (render/shieldOutfit.ts). In the sprite's frame.
 import { boxNow } from '../logic/sins';
+import { waveNow } from '../logic/sinArts';
 import { game } from '../logic/state';
 import { lampOn } from '../logic/shieldYard';
 import { bust } from './faceKit';
@@ -23,7 +24,7 @@ function chain(at: readonly (readonly [number, number])[]): void {
 }
 /** The box on his back; `mine`: the hero's own, as full as it is. `face`: seen from behind, all of it. */
 export function reliquary(x: number, by: number, sway: number, mine: boolean, face = false): void {
-  const q = mine ? boxNow() : null, k = q ? Math.min(1, q.v / q.max) : 0, hop = q?.full ? Math.round(Math.max(0, Math.sin(game.atime * 9)) * 2) : 0, w = face ? 17 : 12, u = Math.round(x) - (face ? 8 : 17) - Math.round(Math.max(0, sway) * 0.15), v = -33 + by, h = 18;
+  const q = mine ? boxNow() : null, k = q ? Math.min(1, q.v / q.max) : 0, stamp = mine ? waveNow() : null, gap = stamp ? 1 - (game.atime - stamp.at) / 0.4 : 0, hop = gap > 0 ? Math.round(4 * Math.min(1, gap * 1.5)) /* 威压: it opens a crack (BACKLOG 331) */ : q?.full ? Math.round(Math.max(0, Math.sin(game.atime * 9)) * 2) : 0, w = face ? 17 : 12, u = Math.round(x) - (face ? 8 : 17) - Math.round(Math.max(0, sway) * 0.15), v = -33 + by, h = 18;
   px(u - 1, v - 1, w + 2, h + 2, INK_LINE); tone(u, v, w, h, BLACK_IRON); px(u, v, 1, h, BLACK_IRON[0]); px(u, v + h - 2, w, 2, BLACK_IRON[2]);
   const s = u + (face ? 8 : 4); px(s - 1, v + 4, 4, h - 6, '#14172a'); const lit = Math.round((h - 6) * k), fed = !!q && q.sinceGain > 0.34 && q.sinceGain < 0.6; /* it has just come in */ if (lit) { px(s, v + 4 + (h - 6) - lit, 2, lit, fed ? '#c8f2f6' : NIGHT); if (fed) px(s - 1, v + 4 + (h - 6) - lit, 4, 2, NIGHT); px(s, v + 4 + (h - 6) - lit, 2, 1, '#c8f2f6'); } // the seam, and how high what is in it stands
   for (const y of [5, 9, 13]) { px(u, v + y, w, 1, BLACK_IRON[2]); px(s - 2, v + y - 1, 2, 3, CHAIN); px(s - 2, v + y - 1, 2, 1, CHAIN_LT); } // three bands, a lock on each

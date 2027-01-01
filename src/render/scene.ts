@@ -55,7 +55,7 @@ import { drawTrail } from './swordTrail';
 import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
-import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawHolyFloor, drawHolyLight } from './holyGround'; import { drawWisps } from './sins'; import { drawPet, drawSpout } from './pet'; import { drawFurrow, drawHoops } from './dragonDrill'; import { under } from '../logic/burrow'; import { drawChains, drawDragon, drawLocks } from './drill';
+import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawHolyFloor, drawHolyLight } from './holyGround'; import { drawWisps } from './sins'; import { drawSinFloor, drawSinLight } from './sinArts'; import { drawPet, drawSpout } from './pet'; import { drawFurrow, drawHoops } from './dragonDrill'; import { under } from '../logic/burrow'; import { drawChains, drawDragon, drawLocks } from './drill';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -75,7 +75,7 @@ import { drawing } from './figure';
 import { hop, puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
-import { drawAilOver, drawAilUnder } from './ailments'; import { has } from '../logic/afflict';
+import { drawAilOver, drawAilUnder } from './ailments'; import { has, held } from '../logic/afflict';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
@@ -125,7 +125,7 @@ const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' &
 /** Where an actor's feet are drawn. */
 const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - hop(e))];
 /** 虚弱 (BACKLOG 322, docs/ART.md): what it has in hand is heavy; it sinks a little before it gets it up. 恐惧: it stands shaking. */
-const weighed = (e: Mon): boolean => e.state === 'wind' && e.st < 0.16 && has(e, 'feeble'), shakes = (e: Actor): number => (e.kind !== 'hero' && has(e, 'fear') ? (Math.floor(game.atime * 22) % 2 ? 1 : -1) : 0);
+const weighed = (e: Mon): boolean => e.state === 'wind' && e.st < 0.16 && has(e, 'feeble'), shakes = (e: Actor): number => (e.kind !== 'hero' && has(e, 'fear') && held(e) ? (Math.floor(game.atime * 22) % 2 ? 1 : -1) : 0);
 function drawEnt(e: Actor, cam: number): void {
   const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + shakes(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
@@ -208,7 +208,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawEpicFloor(cam); /* 流星雨's ground flashes (BACKLOG 133), under every warning (305) */ drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ drawHolyFloor(cam); /* 330 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawEyed(cam); /* 312 */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
+  drawEpicFloor(cam); /* 流星雨's ground flashes (BACKLOG 133), under every warning (305) */ drawStillEdge(cam); drawBurstRings(cam); /* BACKLOG 265 */ drawDrift(cam); /* 时差 (BACKLOG 261): under every warning */ drawImprint(cam); /* 287 */ if (knife()) { drawTwinBand(cam); /* 297 */ drawKillMarks(cam); drawNestFloor(cam); /* 298 */ } /* 294 */ drawSmoke(cam, true); /* 毒雾 (288) */ drawFires(cam); /* 296 */ drawHolyFloor(cam); /* 330 */ drawSinFloor(cam); /* 331 */ if (knife()) drawSmall(cam); /* 302 */ drawTraps(cam); for (const p of W.projs) if (p.k === 'arrows') drawArrowSpots(p, cam); /* BACKLOG 285: under them too */ drawEyed(cam); /* 312 */ drawWarnings(cam); drawVialMark(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = hangs(p) ? '#9b86d0' : p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
@@ -336,7 +336,7 @@ export function render(): void {
   drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ if (knife()) { drawLinks(cam); drawKills(cam); drawTwinFx(cam); drawRavenGear(cam); /* 300 */ drawBurialHero(cam); /* over the shadows of the waves: he is to be found */ } /* 294, 297 */ if (knife()) { drawSnap(cam); /* 288 */ drawNest(cam); /* 298, its drops over the splinters (305b) */ } drawVenomArts(cam); /* 295 */ if (knife()) drawVenomGear(cam); /* 301 */ drawTrapSkills(cam); /* 285 */ drawHunterArts(cam); /* 296 */ if (knife()) drawHunterGear(cam); /* 302 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
-  drawSuitBox(cam); drawHammers(cam); /* 318 */ drawRays(cam); /* 321 */ drawHolyLight(cam); /* 330 */ drawWisps(cam); /* 322 */ drawLocks(cam); drawChains(cam); drawDragon(cam); /* 319 */ drawSpout(cam); drawPet(cam, true); /* 324 */ // 天降重装's box (BACKLOG 217)
+  drawSuitBox(cam); drawHammers(cam); /* 318 */ drawRays(cam); /* 321 */ drawHolyLight(cam); /* 330 */ drawSinLight(cam); /* 331 */ drawWisps(cam); /* 322 */ drawLocks(cam); drawChains(cam); drawDragon(cam); /* 319 */ drawSpout(cam); drawPet(cam, true); /* 324 */ // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && puzzled(e)) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke

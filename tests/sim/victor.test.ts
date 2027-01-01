@@ -83,7 +83,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
     expect([B.attacks.chain.reach, B.attacks.chain.pullTo]).toEqual([150, 40]);
     expect(B.form).toEqual({ time: 0.8, body: [30, 80], line: 'd8.full' });
     expect(B.armor).toContain('form');
-    expect(B.skill).toEqual({ blood: 'guillotine', rune: 'plagueCircle', saint: 'wheel', cannon: 'starCannon', clock: 'overload', pistol: 'deadeye', element: 'fireRain', summon: 'chord', chrono: 'drift', raven: 'shadowKill', venom: 'rend', hunter: 'fullDraw', paladin: 'lightRush' /* BACKLOG 330 */ }); // BACKLOG 214–216
+    expect(B.skill).toEqual({ blood: 'guillotine', rune: 'plagueCircle', saint: 'wheel', cannon: 'starCannon', clock: 'overload', pistol: 'deadeye', element: 'fireRain', summon: 'chord', chrono: 'drift', raven: 'shadowKill', venom: 'rend', hunter: 'fullDraw', paladin: 'lightRush' /* BACKLOG 330 */, judge: 'verdict' /* 331 */ }); // BACKLOG 214–216
     expect([B.enter, B.endLines]).toEqual(['d8.rule', ['d8.yield']]);
   });
 

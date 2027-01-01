@@ -27,6 +27,11 @@ export function judgeLines(s: SkillSpec): string[] {
   const S = TXT.tip.shield, K = W.D.status, fai = heroStats().fai, b = s.hits?.[0]; if (!b?.secs && !s.rush) return [];
   const t = faithTime(b?.secs ?? 0, fai); return [...(b?.status === 'break' ? [fill(S.rend, { 百分比: num(Math.min(1, K.break.def * faithPower(fai)) * 100, 1), 秒: num(t) })] : []), ...(s.haul ? [S.haul, fill(S.lock, { 秒: [num(t), num(t * (K.bind.elite ?? 1))] }), S.fast] : []), ...(s.rush ? [S.last] : [])];
 }
+/** 焚罪, 威压, 处刑 (BACKLOG 331). `mine`: as the hero is now; 处刑 counts nothing in anybody else's hand. */
+export function sinArtLines(s: SkillSpec, mine: boolean): string[] {
+  const S = TXT.tip.shield, F = W.D.status.fear, { sinFire: K, burst: B, fells } = s, b = s.hits?.[0]; if (B?.blast.status === 'fear') { const t = faithTime(F.time, heroStats().fai); return S.fear.map((l) => fill(l, { 秒: [num(t), num(t * F.elite)] })); }
+  return [...(K ? S.sinFire.map((l) => fill(l, { 百分比: num(K.more * 100) })) : []), ...(b?.sin && fells && !(mine && !sinCore()) ? [fill(S.verdict[0], { 百分比: num((b.sin / (b.mult ?? 1)) * 100, 0) }), fill(S.verdict[1], { 百分比: num((fells.box / W.D.branches.judge.core!.sins!.box.max) * 100) })] : [])];
+}
 /** What a 惩戒骑士's blow puts down against whom it strikes, and 惩戒 (BACKLOG 322). `hits`: the skill's blows. */
 export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean): string[] {
   const C = mine && takesPassives(k) ? sinCore() : null, S = TXT.tip.shield; if (!C) return []; const b = hits?.[0], pun = hits?.some((h) => h.punish), sin = pun ? (hits!.some((h) => h.punish === true) ? 'feeble' : undefined) : SINS.find((q) => q === b?.status);

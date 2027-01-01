@@ -9,7 +9,7 @@ import { go, hitTarget, meleeHits } from './combat';
 import { roomX } from './physics';
 import { strikable } from './props';
 import { fixed } from './monsters';
-import { has } from './afflict';
+import { has } from './afflict'; import { verdictFx } from './sinArts';
 import { turnTo } from './face';
 import { isElite, statusOf } from './status';
 import { branchTally } from './stats';
@@ -92,6 +92,7 @@ export function shieldFx(e: Hero, key: string | null, h: MeleeHit): void {
   else if (key === 'swath') { const n = e.move?.hits?.findIndex((q) => q.t === h.t) ?? 0; for (let i = -2; i <= 2; i++) dust(e.x + i * (14 + 4 * n), e.y + 2, 1); sfx('swath', { step: n }); } // (its light: render/held.ts)
   else if (key === 'dragonRush' && e.move?.ram) { burst(x, e.y, 22, 10, STAR, 140, 0.2, 2); burst(x, e.y, 24, 14, '#ff8a2a', 150, 0.35, 3); dust(x, e.y, 7); sfx('shieldBlow'); sfx('breath'); } // 龙盾击 (BACKLOG 324)
   else if (key === 'sunder' || key === 'chains' || key === 'dragonRush') judgeFx(e, key); // BACKLOG 319
+  else if (key === 'verdict') verdictFx(e); // 331
   else if (key === 'dash') { burst(x, e.y, 22, 8, STAR, 130, 0.2, 2); dust(x, e.y, 6); sfx('shieldBlow'); }
 }
 /** 冲锋's boots, each step of it: dust before the shield and under his feet. */

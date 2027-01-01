@@ -101,6 +101,8 @@ export function floorBurn(e: Mon, src: string): void {
 }
 /** The burn on `e` now ticks × `k` for the time it has left. */
 export function hotBurn(e: Mon, k: number): void { const f = e.fx?.burn; if (f) f.hot = { k, to: f.time }; }
+/** … for all of it (焚罪, BACKLOG 331: the more there is against him the fiercer); a number fixed as every other. */
+export function stoke(e: Mon, k: number, src: string): void { const f = e.fx?.burn; if (f?.src === src && k !== 1) f.per = fixedDmg(f.per * k); }
 /** What the burn on `e` would still deal, dealt at once, and it is off (元素反应, BACKLOG 252). Its ticks count toward 破甲 as ever. */
 export function settleBurn(e: Mon): void {
   const f = e.fx?.burn; if (!f) return; const n = Math.max(0, Math.floor((f.time + EPS) / W.D.status.burn.tick) - f.n); delete e.fx!.burn; if (!n || e.dead) return;
@@ -115,8 +117,9 @@ export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 /** Takes ailment `k` off `e` (双弹舱's glue burnt up, BACKLOG 220). */
 export function delFx(e: Mon, k: Ailment): void { if (e.fx) delete e.fx[k]; }
 export const has = (e: Mon, k: Ailment): boolean => !!e.fx?.[k];
-/** Freeze, bind or fear: the monster does not walk or act and its clock stops. */
-export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind') || has(e, 'fear');
+/** Freeze or bind: the monster does not walk or act and its clock stops. 恐惧 (BACKLOG 331) as long as it has nothing in hand: what it is at it finishes, and then it stands. */
+export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind') || (has(e, 'fear') && CALM.has(e.state));
+const CALM = new Set(['idle', 'walk']);
 /** What `e` strikes with now: 虚弱 (BACKLOG 322) takes its share off. What it lets fly keeps what it was let fly with. */
 export const atkOf = (e: Mon): number => { const c = W.D.status.feeble; return has(e, 'feeble') ? e.atk * (tierOf(e) === 'boss' ? c.boss : c.atk) : e.atk; };
 
@@ -159,7 +162,7 @@ export const isDot = (k: Ailment): k is DotKind => (DOTS as readonly string[]).i
  */
 export const tickDmg = (e: Mon | null, k: DotKind, src: string | null): number => heroDot(e, W.D.status[k].mult, src);
 /** How many ticks `k` gets on a plain monster with the hero as they are now (the skill info). */
-export const tickCount = (k: DotKind): number => { const c = W.D.status[k]; return Math.floor((faithTime(c.time, heroStats().fai) + EPS) / c.tick); };
+export const tickCount = (k: DotKind, secs?: number): number => { const c = W.D.status[k]; return Math.floor((faithTime(secs ?? c.time, heroStats().fai) + EPS) / c.tick); };
 
 /** One step of `e`'s ailments (real time, not its slowed clock): damage ticks, then the ones run out drop. */
 export function tickAilments(e: Mon, dt: number): void {

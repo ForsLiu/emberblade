@@ -56,6 +56,7 @@ import { BLACK_IRON, brokenFlat, brokenShield, chainAcross, chainTail, judgeBall
 import { nightOn } from '../logic/night'; import { heroShape, shapeAge } from '../logic/shapes'; import { under } from '../logic/burrow'; import { drillBack, drillBlade, drillLight, drillOn, drillStuck, mound } from './dragonDrill'; import { BRONZE, dragonBall, DRAGON_DRESS, kiteFlat, kiteShield, reins, scaledShield, scales, spearBack } from './dragonOutfit';
 import { NIGHT_BIG, NIGHT_DRESS, NIGHT_IRON, nightBall, nightBlade, nightBox, nightCrack, nightFlat, nightHelm, nightPanel, nightWings } from './nightOutfit';
 import { cuirass, END, gauntlet, gorget, greaves, knightBall, KNIGHT_DRESS, scabbard, shieldArm, shoulder, wearPlates } from './shieldOutfit';
+import { verdictBlade } from './sinArts';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
 import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
 import { ballHem, GLOVES, grains, HEM, highCollar, palmFire } from './elementOutfit';
@@ -158,7 +159,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
   if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
-  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (hero && perClass(ARMS) === 'staff') { staffLight(); if (adept) grains(HEAD); } if (cut && !as) bladeBlood(h); if (drill && !p.cut?.bare && !tinted()) drillLight(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
+  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (hero && perClass(ARMS) === 'staff') { staffLight(); if (adept) grains(HEAD); } if (cut && !as) bladeBlood(h); if (judge && !as && !tinted()) verdictBlade(h); /* BACKLOG 331 */ if (drill && !p.cut?.bare && !tinted()) drillLight(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
   const free = (p.drop ?? 0) > 0 || !!p.home; // fallen for good, the sword lies by the hand; 太刀 home in its sheath
   if (cut?.behind && !p.ball && !buried) glow();
   if (plate && hero && !as && !bare && !p.ball && !lying && !tinted() /* no part of his outline */) drawCandles(hx, hy); // behind his head (BACKLOG 321)

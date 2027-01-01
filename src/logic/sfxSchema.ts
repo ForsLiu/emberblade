@@ -85,7 +85,7 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'sinShut', 'drawNight', 'boxFull',
   // BACKLOG 323: 化身, 开匣, the iron falling off him again
   'avatar', 'openBox', 'nightGone',
-  /** 龙骑士 (BACKLOG 324): she turns into another; a breath before her fire, the fire, her teeth, a leap */ 'shape', 'petIn', 'petFire', 'petBite', 'petLeap', /** a drill (BACKLOG 325): its teeth going round; down into the floor, up out of it */ 'drill', 'digIn', 'digOut', /** 圣骑士 (BACKLOG 330): light closing over him, struck, broken; a shield's foot in the floor and a low chord; the floor lit, a choir's one breath; a rush of air */ 'wardUp', 'wardHit', 'wardBreak', 'sanctum', 'glow', 'lightRush'] as const;
+  /** 龙骑士 (BACKLOG 324): she turns into another; a breath before her fire, the fire, her teeth, a leap */ 'shape', 'petIn', 'petFire', 'petBite', 'petLeap', /** a drill (BACKLOG 325): its teeth going round; down into the floor, up out of it */ 'drill', 'digIn', 'digOut', /** 圣骑士 (BACKLOG 330): light closing over him, struck, broken; a shield's foot in the floor and a low chord; the floor lit, a choir's one breath; a rush of air */ 'wardUp', 'wardHit', 'wardBreak', 'sanctum', 'glow', 'lightRush', /** 惩戒骑士 (BACKLOG 331): a seal struck and fire up out of it; a boot, and the whole hall gives; the blade down */ 'sinFire', 'dread', 'verdict'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

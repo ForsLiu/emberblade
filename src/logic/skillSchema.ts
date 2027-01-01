@@ -171,6 +171,8 @@ const Ward = z.object({ t: num.min(0), time: num.positive(), hp: prob, holy: pro
 const Ground = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), time: num.positive(), heal: prob, hit: z.object(hitFields).strict() }).strict();
 /** 光之冲锋's light: `half` px either side of the row he came along, `time` s; on it 祈祷 walks at `walk` of his walk. */
 const Trail = z.object({ half: num.positive(), time: num.positive(), walk: prob }).strict();
+/** 焚罪 (BACKLOG 331, logic/sinArts.ts): at `t` s everybody within `r` px (`yScale` of it up and down the room) who has something against him takes `hit`, it and its burn × 1 + `more` for each 罪状 over the first. */
+const SinFire = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), top: num.positive(), more: num.min(0), hit: z.object(hitFields).strict() }).strict();
 const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob, /** more for each stage of 圣能 (BACKLOG 321) */ holy: prob }).strict();
 /**
  * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).
@@ -200,7 +202,7 @@ export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** 奇术师 (BACKLOG 254, logic/past.ts): it leaves a 旧我 behind. */ past: z.literal(true).optional(),
-  maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(), ward: Ward.optional(), ground: Ground.optional(), trail: Trail.optional(),
+  maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(), ward: Ward.optional(), ground: Ground.optional(), trail: Trail.optional(), sinFire: SinFire.optional(), /** whom it fells puts so much into the 罪匣 (处刑) */ fells: z.object({ box: num.positive() }).strict().optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */

@@ -4,9 +4,9 @@
 import { game, sfx, W } from './state';
 import { inert } from './consts';
 import { afflict, has } from './afflict';
-import { branchData, takesPassives } from './branch';
+import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
-import { nightOn, nightTick, resetNight } from './night';
+import { resetSinArts } from './sinArts'; import { nightOn, nightTick, resetNight } from './night';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -28,13 +28,16 @@ export const sinsUp = (t: Mon | null): number => { const C = t && sinCore(); ret
 /** … and a blow of 惩戒 by move `key` on top of it. */
 export const punishUp = (t: Mon, key: string): number => { const C = sinCore(); return C && takesPassives(key) ? C.more * countSins(t) : 0; };
 
+/** How many of the `n` against somebody make a blow of 处刑 (`sin`) heavier: all, for a 惩戒骑士 (BACKLOG 331). */
+export const sinsFor = (key: string, n: number): number => (sinCore() && takesPassives(key) ? n : 0);
+
 /** One thread of 长夜 on its way from whom it was drawn out of (the drawing). */
 export interface Wisp { x: number; y: number; n: number; at: number }
 /** `v`: what is in the box; `on`, `ns`: the blow of 惩戒 under way and how many each it struck had against them, `drew` what it has drawn so far. */
 const S = { v: 0, on: '', ns: [] as number[], drew: 0, gainAt: -Infinity, fullAt: -Infinity };
 let wisps: Wisp[] = [];
 /** A new run (陨落, back to 落星镇), another branch, 一键复位: an empty box. Another room leaves it be. */
-export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); }
+export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); resetSinArts(); }
 /** What is in the box, of how much; s since something last went in, and since it was full. Null: no 惩戒骑士. */
 export function boxNow(): { v: number; max: number; full: boolean; sinceGain: number; sinceFull: number } | null {
   const C = sinCore(); return C && { v: S.v, max: C.box.max, full: S.v >= C.box.max - 1e-9, sinceGain: game.atime - S.gainAt, sinceFull: game.atime - S.fullAt };
@@ -48,10 +51,15 @@ export const drawnBy = (C: Core, ns: readonly number[]): number => { const top =
 export function punishLands(m: Mon, key: string, cast: number, n: number): void {
   const C = sinCore(); if (!C || !takesPassives(key)) return; branchTally.punishes++; branchTally.sins += n; if (!n) return;
   const on = `${key}:${cast}:${game.atime}`; if (S.on !== on) Object.assign(S, { on, ns: [], drew: 0 }); S.ns.push(n);
-  const all = drawnBy(C, S.ns), was = S.v; S.v = Math.min(C.box.max, S.v + all - S.drew); S.drew = all; branchTally.drawn += S.v - was; S.gainAt = game.atime;
+  const all = drawnBy(C, S.ns), more = all - S.drew; S.drew = all; putIn(C, more);
   wisps.push({ x: m.x, y: m.y - m.z - m.h * 0.55, n, at: game.atime }); sfx('drawNight');
+}
+function putIn(C: Core, v: number): void {
+  const was = S.v; S.v = Math.min(C.box.max, S.v + v); branchTally.drawn += S.v - was; S.gainAt = game.atime;
   if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; if (!nightOn()) sfx('boxFull'); }
 }
+/** Move `key` has felled somebody: 处刑 puts a mouthful more into it (BACKLOG 331). */
+export function sinFells(key: string): void { const C = sinCore(), f = isSkillKey(key) ? skillSpec(key)?.fells : undefined; if (C && f && takesPassives(key)) putIn(C, f.box); }
 /** … and it is the worse for it: 虚弱. */
 export function punishMarks(m: Mon, key: string): void { if (sinCore() && takesPassives(key)) afflict(m, 'feeble', key); }
 
