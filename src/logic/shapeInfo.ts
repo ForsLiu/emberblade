@@ -11,7 +11,7 @@ import { heroSpeeds } from './pace';
 import { classMoves } from './heroClass';
 import { canShape, heroShape, petName, shapesKnown, shapeSpec } from './shapes';
 import { SHAPES, type ShapeId, type SkillKey, type SkillSpec } from './data';
-import type { InfoLine, InfoPart } from './skillInfo';
+import { multiHits, type InfoLine, type InfoPart } from './skillInfo';
 
 const num = (v: number, d = 2): string => String(Number(v.toFixed(d))), pct = (v: number): string => num(v * 100, 1);
 const T = () => TXT.pick.shapes, core = () => W.D.branches.dragon.core!.shapes!;
@@ -25,6 +25,8 @@ function formOf(k: SkillKey, id: ShapeId): { name: string; part: InfoPart; more:
   if (P?.kind === 'fire') return { name, part: made(parts.breath, P.blast.mult ?? 1, P.n), more: null, notes: [t.follows] };
   if (P?.kind === 'pounce') { const q = faithTime(P.pin, heroStats().fai); return { name, part: made(parts.pounceOn, P.hit.mult ?? 1), more: null, notes: [fill(t.pin, { 秒: [num(q), num(q * (W.D.status.bind.elite ?? 1))] })] }; }
   if (s.spout && s.held) return { name, part: made(parts.breath, s.spout.mult ?? 1, Math.round(s.held.full / s.spout.every)), more: null, notes: [fill(t.holdOn, { 秒: num(heldTime(s, k)) }), t.asShield] };
+  if (s.burrow) return { name, part: made(parts.drill, s.burrow.blast.mult ?? 1), more: null, notes: t.dig }; // (BACKLOG 325)
+  if (s.multi) { const end = s.hits?.at(-1)?.mult ?? 1; return { name, part: made(parts.drill, s.multi.mult ?? 1, multiHits(s.multi)), more: made(parts.finish, end), notes: [t.through, fill(t.stopHit, blow(end, k))] }; }
   const wall = s.ram?.wall.mult; return { name, part: made(parts.ram, s.hits?.[0].mult ?? 1), more: wall ? made(parts.ramWall, wall) : null, notes: wall ? [fill(t.intoWall, blow(wall, k))] : [] };
 }
 const said = (p: InfoPart): string => fill(p.n > 1 ? T().many : T().one, { 倍率: pct(p.mult), 数字: p.dmg, 段数: p.n });
@@ -42,18 +44,22 @@ function chain(id: ShapeId): string {
 /** What 盾砸 brings with it in shape `id`. */
 const biteLine = (id: 'free' | 'ward'): string => fill(id === 'free' ? T().biteFree : T().biteWard, { 龙名: petName(), ...blow(core()[id].bite.mult, 'pet') });
 const spoutLine = (): string => fill(T().spout, blow(core().ward.spout.mult ?? 1, 'pet'));
+/** With a drill (BACKLOG 325). */
+const longLast = (): string => fill(T().heavy, { 招名: T().longLast });
+/** 普攻's own line `all` as she is now: with a drill its first sentence is another. */
+export const atkWords = (all: string): string => (heroShape() === 'drill' ? T().atkDrill + all.split('。').slice(1).join('。') + longLast() : all + (atkMore() ?? ''));
 /** … on top of 普攻's own words and of 举盾's, as she is now; null: nothing. */
-export const atkMore = (): string | null => { const s = heroShape(); return s === 'free' || s === 'ward' ? biteLine(s) : null; };
+const atkMore = (): string | null => { const s = heroShape(); return s === 'free' || s === 'ward' ? biteLine(s) : null; };
 export const guardMore = (): string | null => (heroShape() === 'ward' ? spoutLine() : null);
 
-const where = (id: ShapeId): string => { const s = shapeSpec(id), b = 'needs' in s ? T().boss[id] : undefined; return b ? fill(T().learn, { 地下城: W.D.dungeons.find((d) => d.boss === b)?.name ?? '' }) : T().later; };
+const where = (id: ShapeId): string => { const s = shapeSpec(id), b = 'needs' in s ? T().boss[id] : undefined; return fill(T().learn, { 地下城: W.D.dungeons.find((d) => d.boss === b)?.name ?? '' }); };
 /** The box for cell `id` of the panel. */
 export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
   const t = T(), s = shapeSpec(id), off = !canShape(id), name = id === heroShape() ? fill(t.now, { 名字: s.name }) : s.name; if (off) return { name, off, lines: [{ text: where(id) }] };
   const a = formOf('dragonBreath', id), b = formOf('dragonRush', id), L: string[] = [chain(id)], g = core().ward.guard; if (!a || !b) return { name, off, lines: [] };
-  if (id === 'free') L.push(biteLine('free')); else if (id === 'ward') L.push(biteLine('ward'), fill(t.take, { 百分比: pct(g.take) }), fill(t.walks, { 百分比: pct(1 - g.move) }), spoutLine());
-  L.push(fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...b.notes, fill(t.heavy, { 招名: b.name }));
-  L.push(fill(id === 'free' ? t.burnFree : t.burnWard, burns())); if (id === 'free') L.push(t.burnsOn); return { name, off, lines: L.map((text) => ({ text })) };
+  if (id === 'free') L.push(biteLine('free')); else if (id === 'ward') L.push(biteLine('ward'), fill(t.take, { 百分比: pct(g.take) }), fill(t.walks, { 百分比: pct(1 - g.move) }), spoutLine()); else if (id === 'drill') L.push(t.reach, t.stillGuard, longLast());
+  L.push(fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...b.notes, ...(id === 'drill' ? [] /* (said already) */ : [fill(t.heavy, { 招名: b.name })]));
+  L.push(fill(id === 'free' ? t.burnFree : id === 'drill' ? t.burnDrill : t.burnWard, burns())); if (id === 'free') L.push(t.burnsOn); return { name, off, lines: L.map((text) => ({ text })) };
 }
 /** 换形 itself: what it does, and a line for each cell. */
 export function shapeLines(): InfoLine[] {

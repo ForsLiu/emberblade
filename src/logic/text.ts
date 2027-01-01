@@ -37,7 +37,7 @@ export const TextSchema = z.object({
   /** What each choice does (BACKLOG 235, docs/STORY.md 选项的效果): under a branch's passives, with its number; the small line over the cards. */
   pickFx: z.record(s, s), pickHover: s,
   /** 换剑's and 换弹's options (logic/optionInfo.ts): the few words in the panel, the info box's lines, what gear, 残光 and the 觉醒 add to one. */
-  pick: z.object({ short: z.record(s, s), /** 换形 (BACKLOG 324, logic/shapeInfo.ts) */ shapes: z.object({ off: z.record(s, s), boss: z.record(s, s), now: s, learn: s, later: s, names: z.record(s, z.record(s, s)), form: s, one: s, many: s, breath: s, rush: s, biteFree: s, biteWard: s, follows: s, pin: s, heavy: s, burnFree: s, burnWard: s, burnsOn: s, take: s, walks: s, spout: s, holdOn: s, asShield: s, intoWall: s, how: z.array(s).min(1), count: s }).strict(), inHand: s, loaded: s, head: s, hold: s, atk: s, draw: s, drawCuts: s, drawBeams: s, slash: s, slashMany: s, fx: z.record(s, z.array(s).min(1)), aim: z.record(s, s),
+  pick: z.object({ short: z.record(s, s), /** 换形 (BACKLOG 324, logic/shapeInfo.ts) */ shapes: z.object({ off: z.record(s, s), boss: z.record(s, s), now: s, learn: s, /** 剑形 (BACKLOG 325) */ reach: s, stillGuard: s, longLast: s, dig: z.array(s).min(1), through: s, stopHit: s, burnDrill: s, atkDrill: s, names: z.record(s, z.record(s, s)), form: s, one: s, many: s, breath: s, rush: s, biteFree: s, biteWard: s, follows: s, pin: s, heavy: s, burnFree: s, burnWard: s, burnsOn: s, take: s, walks: s, spout: s, holdOn: s, asShield: s, intoWall: s, how: z.array(s).min(1), count: s }).strict(), inHand: s, loaded: s, head: s, hold: s, atk: s, draw: s, drawCuts: s, drawBeams: s, slash: s, slashMany: s, fx: z.record(s, z.array(s).min(1)), aim: z.record(s, s),
     gear: z.object({ crownFast: s, crownKeep: s, crownKept: z.record(s, s), swordCase: s, swordCall: s, field: s, wild: s, wildFull: z.record(s, s), ace: s, topUp: s, home: z.record(s, s), chamber: s, chamberFire: s, chamberBack: s, chamberHops: s, chamberBurst: s, chamberBounce: s }) }),
   /** The board by the 训练场 door while 拜师 cannot happen yet (docs/STORY.md M3.6 转职「三位师父」). */
   trainSign: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s,
@@ -122,7 +122,7 @@ export const TextSchema = z.object({
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s, /** 导出、导入存档 (BACKLOG 195) */ out: s, in: s, gave: s, took: s, notSave: s, noRoom: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
-  nameTitle: s, petTitle: s, nameHint: s, nameOk: s,
+  nameTitle: s, petTitle: s, petRename: s, nameHint: s, nameOk: s,
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
   classTitle: s, /** its first skills, its branches (BACKLOG 235) */ classStart: s, classMasters: s, classLocked: s, classOk: s,
   townName: s, selectTitle: s,

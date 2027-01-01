@@ -101,7 +101,7 @@ function renderStats(): void {
 /** 火花's small picture with her name under the hero (BACKLOG 325): pressed, she can have another (ui/scenes.ts). */
 function petButton(): HTMLElement {
   const b = el('button', '', 'pet'), cv = document.createElement('canvas'); b.dataset.pet = '1'; const [w, h] = petHead(null); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'); if (ctx) petHead(ctx);
-  b.append(cv, el('b', petName())); return b;
+  const was = el('b', petName()), say = (t: string) => (): void => { was.textContent = t; }; b.append(cv, was); for (const k of ['pointerenter', 'focus']) b.addEventListener(k, say(TXT.petRename)); for (const k of ['pointerleave', 'blur']) b.addEventListener(k, say(petName())); return b;
 }
 /** The nine slots around the hero: weapon, top, bottom, head, shoes on the left; the other four on the right. */
 function renderSlots(): void {

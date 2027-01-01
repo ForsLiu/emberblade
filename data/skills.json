@@ -321,9 +321,9 @@
     "armor": false, "inv": null, "mp": 35, "cd": 7, "dur": 0.7, "cancel": 0.54,
     "multi": {"from": 0.18, "to": 0.54, "every": 0.08, "box": [0, 116, 22, 0, 50], "mult": 0.45, "knock": 12, "stun": 0.3, "status": "burn"},
     "forms": {
-      "free": {"desc": "{龙名}喷火，样子不同，喷法不同。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "fire", "t": 0.12, "reach": 200, "deep": 60, "plain": 90, "wait": 0.38, "every": 0.125, "n": 8, "follow": 70, "blast": {"r": 34, "yScale": 0.45, "top": 70, "mult": 0.4, "knock": 8, "stun": 0.25, "stop": 0, "status": "burn"}}},
-      "ward": {"desc": "{龙名}喷火，样子不同，喷法不同。", "dur": 0.16, "cancel": 0.16, "armor": false, "held": {"full": 1.8}, "spout": {"every": 0.15, "move": 0.35, "box": [10, 110, 20, 0, 50], "mult": 0.38, "knock": 10, "stun": 0.3, "stop": 0, "status": "burn"}},
-      "drill": {"desc": "{龙名}喷火，样子不同，喷法不同。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
+      "free": {"desc": "放出龙火，样子不同，放法不同。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "fire", "t": 0.12, "reach": 200, "deep": 60, "plain": 90, "wait": 0.38, "every": 0.125, "n": 8, "follow": 70, "blast": {"r": 34, "yScale": 0.45, "top": 70, "mult": 0.4, "knock": 8, "stun": 0.25, "stop": 0, "status": "burn"}}},
+      "ward": {"desc": "放出龙火，样子不同，放法不同。", "dur": 0.16, "cancel": 0.16, "armor": false, "held": {"full": 1.8}, "spout": {"every": 0.15, "move": 0.35, "box": [10, 110, 20, 0, 50], "mult": 0.38, "knock": 10, "stun": 0.3, "stop": 0, "status": "burn"}},
+      "drill": {"desc": "放出龙火，样子不同，放法不同。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
     },
     "bot": {"reach": 106, "far": 190}
   },

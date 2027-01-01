@@ -6,7 +6,7 @@ import { lampOn } from '../logic/shieldYard';
 import { bust } from './faceKit';
 import { bitmap, INK_LINE, limb, type Ramp } from './figure';
 import { g, px } from './gfx';
-import { HAIR, type Dress } from './heroBody';
+import { HAIR, IRON, type Dress } from './heroBody';
 import { HORN, PET_COLS, RED_SCALE, shieldHeat } from './pet';
 import { FRONT, HELM, HELM_BALL, OPEN } from './petArt';
 import { FLAME, roundShield, type Lamp } from './shieldKit';
@@ -14,6 +14,7 @@ import { knightBall, KNIGHT_DRESS } from './shieldOutfit';
 
 export const BRONZE: Ramp = ['#d39a74', '#a4563c', '#4a3020'];
 const SHAFT: Ramp = ['#b08d57', '#6b4a2f', '#4a3020'], STEEL = ['#e6ebf2', '#b4bac8'] as const, GOLD = '#b08d57', CORD = '#6b4a2f', CORE = '#fff6d8', GLOW = '#ffd36b', EMBER = '#ff7a3a';
+const DULL: Ramp = ['#b4bac8', IRON[1], '#3a4468'];
 const HELM_COLS = { a: BRONZE[0], b: BRONZE[1], c: BRONZE[2], h: HORN[0], i: HORN[1], k: INK_LINE };
 export const DRAGON_DRESS: Dress = { ...KNIGHT_DRESS, coat: BRONZE, sleeve: BRONZE, trim: BRONZE[2] };
 
@@ -30,8 +31,8 @@ export function spearBack(x: number, by: number): void {
 /** Her reins wound three times about the forearm that ends at (`x`, `y`), the end of them swinging after him with its buckle. */
 export function reins([x, y]: readonly [number, number], sway: number): void { x = Math.round(x); y = Math.round(y); for (let i = 0; i < 3; i++) px(x - 3 - i * 2, y - 3, 1, 5, GOLD); const u = x - 1 - Math.round(Math.max(0, sway) * 0.3), v = Math.min(-8, y + 2); px(u, v, 1, 6, CORD); px(u - 1, v + 5, 2, 2, GOLD); }
 /** The round shield as he has it with her out of it: a rim of red bronze, one scale of hers let into it. */
-export function scaledShield(x: number, y: number, wide: number, lamp: Lamp | null, tilt: number): void {
-  roundShield(x, y, wide, lamp, tilt); g.save(); g.translate(Math.round(x), Math.round(y)); if (tilt) g.rotate(tilt); const w = Math.min(1, wide), at = (u: number): number => Math.round(u * w);
+export function scaledShield(x: number, y: number, wide: number, lamp: Lamp | null, tilt: number, /** beside her as a drill: two colours the fewer (BACKLOG 325) */ drill = false): void {
+  roundShield(x, y, wide, lamp, tilt, drill ? DULL : undefined); g.save(); g.translate(Math.round(x), Math.round(y)); if (tilt) g.rotate(tilt); const w = Math.min(1, wide), at = (u: number): number => Math.round(u * w);
   for (const [dy, half] of [[-5, 6], [-4, 7], [-3, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 7], [3, 7], [4, 6]] as const) { px(-at(half), dy, 1, 1, BRONZE[1]); px(at(half) - 1, dy, 1, 1, BRONZE[2]); } px(-at(5), -6, at(10), 1, BRONZE[0]); px(-at(3), -7, at(6), 1, BRONZE[0]); px(-at(5), 5, at(10), 1, BRONZE[2]); px(-at(3), 6, at(6), 1, BRONZE[2]);
   if (w > 0.6) { px(-6, 1, 3, 3, RED_SCALE[1]); px(-5, 4, 1, 1, RED_SCALE[1]); } g.restore();
 }

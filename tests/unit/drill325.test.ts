@@ -21,7 +21,7 @@ import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
 import { tidyLayout } from '../../src/logic/skillbar';
 import { shieldPick } from '../../src/logic/shieldBot';
-import { swapWish } from '../../src/logic/swap';
+import { aimSwap, swapWish } from '../../src/logic/swap';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { panelInfo } from '../../src/logic/optionInfo';
 import { countChars, STORY, storyLine } from '../../src/logic/story';
@@ -92,7 +92,10 @@ describe('螺旋突刺', () => {
 });
 
 describe('between', () => {
-  it('the bots: a drill for whoever is right before him, his shield still for a boss\'s blow', () => { setShape('free'); foe(40); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('drill'); const b = foe(60, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('ward'); });
+  it('the bots: his shield for a boss\'s blow, then a drill with what it has taken; else one and the other by turns, each time both 龙技 are spent', () => {
+    setShape('free'); const m = foe(40); for (const k of ['shape', 'bash', 'maul', 'swath', 'sunder', 'chains']) h().cds[k] = 0; expect(shieldPick(h())).not.toBe('shape'); giftStore(2, true); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('drill'); const b = foe(60, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('ward'); b.remove = true; b.dead = true; secs(9); expect(giftNow()!.v).toBe(0);
+    Object.assign(h().cds, { dragonBreath: 6.5, dragonRush: 8.5, shape: 0 }); h().x = m.x - 40; expect([shieldPick(h()), swapWish()]).toEqual(['shape', 'drill']); setShape('drill'); aimSwap('free'); swapWish(); secs(3.1); Object.assign(h().cds, { dragonBreath: 6.5, dragonRush: 8.5, shape: 0 }); expect([shieldPick(h()), swapWish()]).toEqual(['shape', 'free']);
+  });
   it('the words: the panel, 龙息, 龙突, every number in its place', () => {
     const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), info = (k: string): string => say(skillInfo(k)!.lines), p = panelInfo('drill'); expect(p.name).toBe('剑形（现在的样子）'); for (const t of ['一轮 11 下', '龙息：钻地，300%', '龙突：螺旋突刺，50% × 6 段', '灼烧']) expect(say(p.lines)).toContain(t); expect(say(panelInfo('free').lines)).toContain('一轮 3 下');
     expect(info('dragonBreath')).toContain('剑形：钻地，300%'); expect(info('dragonRush')).toContain('剑形：螺旋突刺，50% × 6 段'); for (const k of ['shape', 'dragonBreath', 'dragonRush', 'guard']) expect(info(k), k).not.toMatch(/[{}]|undefined|NaN/); expect(say(p.lines)).not.toMatch(/[{}]|undefined|NaN/); expect(skillInfo('dragonBreath')!.inv).toEqual(DIG.inv); expect(skillInfo('dragonRush')!.parts.map((q) => [q.mult, q.n])).toEqual([[0.5, 6], [1.6, 1]]); expect(skillSpec('dragonBreath')!.multi).toBe(undefined);

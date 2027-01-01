@@ -3,6 +3,7 @@
 // them (depth first, then along the room), stays inside a thrower's range and closes in while a throw is wound up from afar, jumps the shock ring, sometimes interrupts a wind-up with a heavy hit, and
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
+import { wardFirst } from './shieldBot';
 import { ROOM, inert } from './consts';
 import { mpCost } from './blood';
 import { captiveWaits, greyStatues, propSpeaking } from './props';
@@ -277,7 +278,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
 /** One step of the walking bot; `story`: knock grey statues lit once a room is clear (bot.story); `react`: a person's reactions to a boss (bot.react). */
 export function walkStep(h: Hero, story = true, react = false): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
-  const foe = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state !== 'spawn'); reactLook(react, foe);
+  const foe = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state !== 'spawn'); reactLook(react, foe); if (foe?.state === 'wind' && notices() && !stillNow() && wardFirst(h)) return; // 龙骑士 (BACKLOG 325)
   if ((h.state === 'guard' || foe?.state !== 'wind' || notices()) && !stillNow() && guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
