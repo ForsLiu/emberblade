@@ -73,7 +73,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       const said = await page.evaluate(() => window.__game.save.flags.seen as string[]), order = [...ENDINGS.lamps.filter((k) => !said.includes('lamp.' + k)), ...ENDINGS.lamps.filter((k) => said.includes('lamp.' + k))];
       expect(order[0] === 'hock').toBe(first);
       await page.evaluate(() => {
-        const G = window.__game; G.auto(true, { style: 'fast' });
+        const G = window.__game; G.save.flags.seen.push('boss.eyed'); /* (he stands waiting for the 夜潮 and would say so: one line at a time, the lamp's would give way; BACKLOG 312) */ G.auto(true, { style: 'fast' });
         let lamp = false;
         const look = () => {
           const b = G.game.boss, shadow = b?.bid === 'shadow';
