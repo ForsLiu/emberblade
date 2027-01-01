@@ -30,7 +30,9 @@ import { stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
 import { backPick } from './draw';
 import { coversRoom, lampsLeft } from './tide';
-import { guardBot, guardWaits, resetGuardBot } from './guardBot';
+import { guardBot, guardWaits, resetGuardBot, shieldStand } from './guardBot';
+import { giftNow } from './gift';
+import { resetShieldWait, shieldWait } from './shieldWait';
 import { resetWellBot, wellBotStep } from './wellBot';
 import { gunAttack, gunLure, gunPoke, gunRow, resetGunBot } from './gunBot';
 import { atBack, drawsNow, knifeAttacks, knifeHeavy, knifePoke, knifeRolls, resetKnifeBot, rollsBy } from './knifeBot';
@@ -71,7 +73,7 @@ const FREE = ['idle', 'walk', 'run'];
 const REACH = 46, DEPTH = 12;
 /** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
 const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false };
-export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); resetReactBot(); resetGunBot(); resetMageBot(); resetKnifeBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
+export function resetWalkBot(): void { resetGuardBot(); resetShieldWait(); resetWellBot(); resetReactBot(); resetGunBot(); resetMageBot(); resetKnifeBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
 
 /** He has stood so long that the boss is about to mark him (BACKLOG 312). */
 export const standsLong = (): boolean => stoodFor() >= W.D.hero.eyed.after - walkCfg.eyedLeft;
@@ -242,7 +244,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || breakAll(b) || tideWind(b) || (random() < walkCfg.interrupt && !spare); }
     mem.windSt = b.st;
     const inReach = adx < (mageBig(b) ?? REACH + 8) && Math.abs(dy) < DEPTH + 4;
-    if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
+    if (inReach && breakable(b) && mem.tryBreak && !(shieldStand() && guardWaits(b))) { heavy(h, dir); return; }
     // a captive waits on this one: close in to strike it rather than back off
     if (breakable(b) && (mustBreak(b) || tideWind(b))) { attack(h, b); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
@@ -261,7 +263,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   } else mem.wind = null;
   // the 慢半拍 of a close move is still to come where it stood (BACKLOG 170): it waits that out before going in
   const beat = !!b.echo && ['box', 'pull'].includes(b.echo.A.do) && b.state !== 'bent' && notices(b.echo);
-  if ((open || mem.greedy) && !spare && !beat) { attack(h, b); return; }
+  if ((open || mem.greedy || (!winds && b.state !== 'act' && giftNow()?.v) /* 骑士 (BACKLOG 329): what is on the shield goes back before it is cold */) && !spare && !beat) { attack(h, b); return; }
   // keep a safe distance, drawn afresh every few seconds; past the boss when a wall is behind
   mem.keepT -= 1 / 60;
   if (mem.keepT <= 0) {
@@ -269,7 +271,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     // a boss that throws from afar is often fought from inside its throwing range (BACKLOG 29)
     const inside = throwInside(b); if (inside < Infinity && random() < walkCfg.inside) mem.keep = Math.min(mem.keep, inside);
   }
-  const keep = Math.min(mem.keep, gunLure(b) ?? Infinity); // 枪手 (BACKLOG 213): in reach of the wind-up that frees somebody
+  const keep = Math.min(mem.keep, gunLure(b) ?? shieldStand() ?? Infinity); // 枪手 (BACKLOG 213): in reach of the wind-up that frees somebody
   if (gunPoke(h, b, dir, act) || magePoke(h, b, dir, act) || knifePoke(h, b, dir, act)) return; // 枪手 (BACKLOG 202): shoots from there too
   let want = b.x - dir * keep;
   if (want < 30 || want > ROOM.w - 30) want = b.x + dir * keep;
@@ -280,6 +282,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
 export function walkStep(h: Hero, story = true, react = false): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
   const foe = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state !== 'spawn'); reactLook(react, foe); if (heroShape() && foe?.state === 'wind' && notices() && !stillNow() && wardFirst(h)) return; // 龙骑士 (BACKLOG 325)
+  const took = stillNow() ? null : shieldWait(h, foe); if (took === 'busy') return; // 骑士 (BACKLOG 329): what comes from afar, on the shield
   if ((h.state === 'guard' || foe?.state !== 'wind' || notices()) && !stillNow() && guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
@@ -297,11 +300,11 @@ export function walkStep(h: Hero, story = true, react = false): void {
   const boss = alive.find((e) => e.kind === 'boss');
   if (stillNow() && boss?.state !== 'pause') { attack(h, boss ?? alive.reduce((a, e) => (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) < Math.abs(a.x - h.x) + Math.abs(a.y - h.y) ? e : a))); return; } // 终焉时刻 (BACKLOG 265): nothing can come
   const slip = mageSlips(h, boss, act) ?? knifeRolls(h, boss, act); if (slip === 'go') return; // 魔法师 (BACKLOG 247): it lets some blows come and goes through them as they land
-  if (!slip && ringJump(h)) return;
+  if (!slip && !took && ringJump(h)) return;
   // 摘星 (BACKLOG 119): in the air the cage cannot drag the hero in, so jump just as the wind-up ends
   if (boss && bossMove(boss)?.do === 'pull' && notices() && windLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; }
   if (boss?.echo?.A.do === 'pull' && notices(boss.echo) && beatLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; } // 暴走's 慢半拍 (BACKLOG 170)
-  if (!slip) for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
+  if (!slip && !took) for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
   if (boss && standsLong()) { inp.ay = wayOut(h, ROOM.top, ROOM.bot); return; }
   if (boss) { fightBoss(h, boss, story); return; }
   let t = alive[0];

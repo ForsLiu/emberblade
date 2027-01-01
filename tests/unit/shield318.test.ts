@@ -54,8 +54,8 @@ describe('where they come from', () => {
   it('the skill info, as the fight reads it', () => {
     const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
     expect(text('maul')).toEqual(expect.arrayContaining(['通用 · 剑盾 · 物理', '跳起来，把盾当锤子砸下去。', '地上往前裂开一条缝，绊倒缝上的敌人。', '举盾挡住的，这一下还回去。', '霸体：整个动作'])); expect(skillInfo('maul')!.parts.map((p) => [p.part, p.mult])).toEqual([['盾', 3.2], ['裂缝', 1.2]]);
-    expect(text('swath')).toEqual(expect.arrayContaining(['抡圆了扫 3 下，一下比一下宽。', '霸体：整个动作'])); expect(skillInfo('swath')!.parts.map((p) => [p.part, p.mult])).toEqual([['扫', 1.5], ['扫', 1.6], ['扫', 2.6]]);
-    expect(text('lightHammer')).toEqual(expect.arrayContaining(['圣骑士的基础技能 · 圣光 · 物理', '蓄力：按住最长 1.2 秒，越久越大。', '按着时挨了打，锤子当场掉下来。', '蓄满算重击，能打断首领。'])); expect(skillInfo('lightHammer')!.parts.map((p) => [p.part, p.mult])).toEqual([['锤', 1.6], ['锤', 4]]);
+    expect(text('swath')).toEqual(expect.arrayContaining(['抡圆了扫 3 下，一下比一下宽。', '霸体：整个动作'])); expect(skillInfo('swath')!.parts.map((p) => [p.part, p.mult])).toEqual([['扫', 1.1], ['扫', 1.2], ['扫', 2]]);
+    expect(text('lightHammer')).toEqual(expect.arrayContaining(['圣骑士的基础技能 · 圣光 · 物理', '蓄力：按住最长 1.2 秒，越久越大。', '按着时挨了打，锤子当场掉下来。', '蓄满算重击，能打断首领。'])); expect(skillInfo('lightHammer')!.parts.map((p) => [p.part, p.mult])).toEqual([['锤', 1.3], ['锤', 3.2]]);
     expect(text('revive')).toEqual(expect.arrayContaining(['圣骑士的基础技能 · 圣光', `每拍回 ${Number((beatHeal(RV.beat!) * 100).toFixed(2))}% 生命，最多 5 拍。`, '挨打就断，松手就停。'])); expect(['maul', 'swath', 'lightHammer', 'revive'].map(barName)).toEqual(['重锤', '横扫', '光锤', '复苏']);
   });
 });
@@ -71,7 +71,7 @@ describe('重锤', () => {
     hall(); const c = foe(50, 'boss', 'hawk'); c.brkCd = 0; go(c, 'wind'); c.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; use('maul'); until(() => c.state === 'interrupted', 1); until(free); expect(hitsOf('maul')).toBe(2);
   });
   it('what is on the shield goes into the blow, not into the crack; in the air it stays', () => {
-    const plain = ((): number => { const m = foe(0); use('maul'); until(() => lost(m) > 0); return lost(m); })(); hall(); giftStore(1, true); const m = foe(0), q = foe(120); use('maul'); until(() => lost(m) > 0); expect(lost(m) / plain).toBeCloseTo((3.2 + 2.4) / 3.2, 1); expect(giftNow()!.v).toBe(0);
+    const plain = ((): number => { const m = foe(0); use('maul'); until(() => lost(m) > 0); return lost(m); })(); hall(); giftStore(1, true); const m = foe(0), q = foe(120); use('maul'); until(() => lost(m) > 0); expect(lost(m) / plain).toBeCloseTo((3.2 + D.skills.guard.byCls!.knight.guard.gift!.k) / 3.2, 1); expect(giftNow()!.v).toBe(0);
     until(() => lost(q) > 0); expect(lost(q) / plain).toBeCloseTo(1.2 / 3.2, 1); hall(); giftStore(1, true); use('maul'); until(free); expect(giftNow()!.v).toBe(1);
   });
   it('the crack stops at the wall and at the shut door, either way', () => {
@@ -113,7 +113,7 @@ describe('审判之锤', () => {
   });
   it('the longer the harder and the wider; a 重击 from 1.0 s on; by itself at 1.2 s', () => {
     const dmg = (s: number, dx = 110): number => { hall(); const m = foe(110, 'golem'); m.km = 0; start('lightHammer'); until(() => h().state === 'charge'); secs(s); m.x = h().x + 110; const t = heldNow()?.p ?? 1; inp.held['lightHammer' as 'atk'] = false; m.x += dx - 110; until(() => lost(m) > 0 || (!fallsNow().length && free()), 2); expect(hammerAt(K, t).mult).toBeLessThanOrEqual(4); return lost(m); };
-    const tap = dmg(0), full = dmg(1.3); expect(full / tap).toBeCloseTo(4 / 1.6, 0); expect(hammerAt(K, 0)).toEqual({ r: 30, mult: 1.6 }); expect(hammerAt(K, 1)).toEqual({ r: 54, mult: 4 });
+    const tap = dmg(0), full = dmg(1.3); expect(full / tap).toBeCloseTo(3.2 / 1.3, 0); expect(hammerAt(K, 0)).toEqual({ r: 30, mult: 1.3 }); expect(hammerAt(K, 1)).toEqual({ r: 54, mult: 3.2 });
     const breaks = (s: number): string => { hall(); const b = foe(110, 'boss', 'hawk'); hold('lightHammer', s); b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; until(() => lost(b) > 0, 1); return b.state; };
     expect([breaks(0.8), breaks(1.05)]).toEqual(['wind', 'interrupted']); hall(); start('lightHammer'); until(() => h().state === 'charge'); expect(until(() => h().state === 'move')).toBeCloseTo(1.2, 1); inp.held['lightHammer' as 'atk'] = false;
   });

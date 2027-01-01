@@ -19,7 +19,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 // keeps level, EXP, the nine slots, the bag (locks, enhance, fails), materials and 回购. At the end: Lv 19–21, all eight
 // lit, every leg's maxLock ≤ 3 s and the legs' lvUps add up to the level − 1.
 // BACKLOG 59 — the M3 gate (SPEC “M3 验收·自动”, first item; built on the M2 gate of BACKLOG 39) as one continuous run per
-// screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (a 后续版本 card does nothing; 剑士) → opening lines →
+// screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (another card, then 剑士) → opening lines →
 // 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything → 灰烬林: fall once, 再来
 // starts from room 1 → clear it → 训练场 (real keys walk up to all three masters and hit the post with the skill each lends, the door opens
 // 拜师; desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is still in a cart) → 黄铜大厅
@@ -213,12 +213,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovName')).toHaveClass(/show/);
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
-    // 选职业: a 后续版本 card does nothing (aria-disabled, so the real click needs force); 剑士 stays picked and is confirmed
+    // 选职业: all five open (BACKLOG 329): another card picked, 剑士 again, and confirmed
     await expect(page.locator('#ovClass')).toHaveClass(/show/);
-    const shut = page.locator('#clsCards [data-cls="knight"]');
-    await expect(shut).toHaveAttribute('aria-disabled', 'true');
-    if (tap) await shut.tap({ force: true }); else await shut.click({ force: true });
-    await expect(page.locator('#ovClass')).toHaveClass(/show/);
+    await press('#clsCards [data-cls="knight"]'); await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'knight'); await press('#clsCards [data-cls="swordsman"]');
     await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'swordsman');
     await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }

@@ -46,7 +46,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     // 新建角色 → 起名 → 刺客, open to all → 独眼凯's job
     await openGame(page); await fastFights(page); await page.evaluate((n) => window.__game.seed(n), seed);
     await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await page.locator('#nmInput').fill(name); await go('#ovName button[data-act="nameOk"]');
-    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(1); await go('#clsCards [data-cls="assassin"]'); await expect(page.locator('#clsOk')).toHaveText('就选刺客'); await go('#clsOk');
+    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(0); await go('#clsCards [data-cls="assassin"]'); await expect(page.locator('#clsOk')).toHaveText('就选刺客'); await go('#clsOk');
     for (let n = 0; n < 3; n++) await go('#ovStory');
     await expect.poll(async () => (await st(page)).yard?.knife?.phase).toBe('throw'); await page.evaluate(() => window.__game.speed(1));
     await page.keyboard.down('KeyX'); await expect.poll(async () => (await st(page)).yard.knife.straw[0].stuck).toBeGreaterThanOrEqual(1); await page.keyboard.up('KeyX'); await pic('yard');

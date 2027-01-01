@@ -45,11 +45,11 @@ test('d: ?dev: the 骑士 from the class card through 戈德温\'s yard to 黑�
   expect(errors).toEqual([]); await ctx.close();
 });
 
-test('d: straight to the door without a blow; every door says what is still missing; without ?dev the card does nothing', async ({ page }) => {
+test('d: straight to the door without a blow; every door says what is still missing; without ?dev the card can be picked too', async ({ page }) => {
   const errors = collectErrors(page); await make(page); await begin(page);
   await page.keyboard.down('ArrowRight'); await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 }); await page.keyboard.up('ArrowRight'); expect(await seen(page)).toEqual(['shield.start']);
   await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); }); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.pick'); await expect(page.locator('#bTrain')).toBeVisible();
   await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本'); await shot(page, 'later');
-  await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="knight"]'); await expect(card.locator('.lk')).toHaveText('后续版本');
-  const ok = await page.locator('#clsOk').textContent(); await card.click({ force: true }); await expect(page.locator('#clsOk')).toHaveText(ok!); expect(ok).not.toContain('骑士'); await shot(page, 'shut'); expect(errors).toEqual([]);
+  await openGame(page); await page.click('#ovTitle button[data-act="new"]'); await page.click('#rsCards [data-new]'); await page.click('#ovName button[data-act="nameOk"]'); const card = page.locator('#clsCards [data-cls="knight"]'); await expect(card.locator('.lk')).toHaveCount(0);
+  await card.click(); await expect(page.locator('#clsOk')).toHaveText('就选骑士'); await shot(page, 'open'); expect(errors).toEqual([]);
 });

@@ -9,7 +9,7 @@ import { isElite } from './status';
 import { has } from './afflict';
 import { giftNow } from './gift';
 import { skillCd } from './sets';
-import { holyNow } from './holy'; import { boxNow, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { heroShape } from './shapes'; import { petFoe } from './pet'; import { aimSwap, sinceSwap } from './swap';
+import { holyNow } from './holy'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { heroShape } from './shapes'; import { petFoe } from './pet'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
@@ -45,10 +45,10 @@ function dragonPick(h: Hero): SkillKey | null {
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
   const due = sinPick(h) ?? shapePick(h) ?? dragonPick(h); if (due) return due;
-  if (ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length) return 'bash';
+  if (ready(h, 'bash')) { const on = inFront(h, 0, bot('bash', 'reach') ?? 0, 16); if (on.length && !(sinCore() && on.every((e) => countSins(e) < (giftNow()?.v ? 1 : bot('bash', 'sins') ?? 0)) && (giftNow()?.left || Infinity) > 2)) return 'bash'; } // (a 惩戒骑士 first has something against them, BACKLOG 329)
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
   if (!heroShape() && ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
-  if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if (on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) return 'maul'; }
+  if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if ((on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) && (!sinCore() || on.some((e) => countSins(e) >= (bot('maul', 'sins') ?? 0)))) return 'maul'; }
   if (ready(h, 'swath') && inFront(h, -30, bot('swath', 'reach') ?? 0, 18).length) return 'swath';
   return null;
 }
