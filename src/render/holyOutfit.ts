@@ -44,7 +44,7 @@ export function tabard(x: number, by: number, f: number, sway: number, kneel: bo
   px(x - 3, -15 + by, 7, 1, RIM); if (!kneel) { px(x, -12 + by, 1, 4, DAWN); px(x - 1, -11 + by, 3, 1, DAWN); } // tied in at the belt; a small flame sewn on
 }
 /** A 前滚翻: the tall shield bent over him, a strip of the white cloth out of it. */
-export function paladinBall(lamp: Lamp | null): void { knightBall(lamp, () => { tone(-10, -8, 4, 9, CLOTH); px(-10, 1, 4, 1, RIM); g.save(); g.translate(5, 2); g.scale(0.9, 0.72); face(0, 0, 1, lamp, holyNow()?.n ?? 0); g.restore(); }); }
+export function paladinBall(lamp: Lamp | null, own?: () => void): void { knightBall(lamp, () => { tone(-10, -8, 4, 9, CLOTH); px(-10, 1, 4, 1, RIM); if (own) { own(); return; } g.save(); g.translate(5, 2); g.scale(0.9, 0.72); face(0, 0, 1, lamp, holyNow()?.n ?? 0); g.restore(); }); }
 
 /** The 对话头像 and the HUD's: the top of the tall shield behind the shoulder, ivory plates, three small candles behind the head. */
 export function paladinBust(): void {

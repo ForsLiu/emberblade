@@ -18,7 +18,9 @@ import { boonLines, boonPool, boons, drawOffer } from '../../src/logic/boons';
 import { typeOf } from '../../src/logic/damage';
 import { epicsNow } from '../../src/logic/epics';
 import { giftNow, giftStore } from '../../src/logic/gift';
-import { boxNow, sinsOn } from '../../src/logic/sins';
+import { nightOn } from '../../src/logic/night';
+import { setShape } from '../../src/logic/shapes';
+import { boxNow, setBox, sinsOn } from '../../src/logic/sins';
 import { thunderFlawNow } from '../../src/logic/thunderFlaw';
 import { epicRun } from '../../src/logic/pity';
 import { pickPiece } from '../../src/logic/loot';
@@ -85,11 +87,16 @@ describe('the four 史诗 剑盾', () => {
   it('祈祷, 复苏 and 审判之锤 end once, as he lets go, however long he held them, and struck out of them too; a hundred times and never another; 化身 counts', () => {
     for (const k of ['pray', 'revive', 'lightHammer'] as const) for (const s of [0.05, 0.7, 1.7]) { fresh('星雹', 'knight', 'paladin'); h().hp = 5e5; inp.held[k] = true; press(k); steps(s); expect(epicsNow().ends, `${k} ${s} held`).toBe(k === 'lightHammer' && s > 1.2 ? 1 : 0); inp.held[k] = false; steps(0.8); expect(epicsNow().ends, `${k} ${s}`).toBe(1); }
     fresh('星雹', 'knight', 'paladin'); const m = mon(40); inp.held.pray = true; press('pray'); steps(0.4); hitTarget(m, h(), { mult: 1, knock: 20, stun: 0.3 }, m.x); steps(0.5); inp.held.pray = false; steps(0.5); expect(epicsNow().ends).toBe(1);
-    fresh('星雹', 'knight', 'paladin'); for (let i = 1; i <= 100; i++) { h().cds.pray = 0; h().mp = 1e5; inp.held.pray = true; press('pray'); steps(0.15 + (i % 5) * 0.1); inp.held.pray = false; steps(0.25); expect(epicsNow().ends).toBe(i); }
+    for (const k of ['pray', 'revive'] as const) { fresh('星雹', 'knight', 'paladin'); for (let i = 1; i <= 100; i++) { h().cds[k] = 0; h().mp = 1e5; inp.held[k] = true; press(k); steps(0.15 + (i % 5) * 0.1); inp.held[k] = false; steps(0.3); expect(epicsNow().ends, k).toBe(i); } }
+    fresh('星雹', 'knight', 'judge'); setBox(100); press('avatar'); steps(0.8); expect([nightOn(), epicsNow().ends]).toEqual([true, 1]); const c = h().cast; h().cds.guard = 0; press('guard'); steps(0.8); expect(h().cast).toBeGreaterThan(c); inp.held.atk = true; steps(1); inp.held.atk = false; steps(0.5); expect(epicsNow().ends).toBe(1); // 开匣 and his great blade: no skill of the bar
   });
-  it('滚雷: a bolt where 重锤 comes down, once the floor has split, on whoever is nearest him of those it reached; their next hit launches, a boss\'s is a 重击; not with 巡夜者\'s light', () => {
-    fresh('滚雷'); const a = mon(36), c = mon(-52), far = mon(150), pins = [a, c, far].map(hold); press('maul'); const at: number[] = []; steps(0.75, () => { pins.forEach((f) => f()); if (thunderFlawNow().bolts.length && !at.length) at.push(h().mt); }); const [b0] = thunderFlawNow().bolts; expect(thunderFlawNow().bolts).toHaveLength(1); expect(at[0]).toBeGreaterThan(0.5); expect(at[0]).toBeLessThan(0.65); expect(Math.abs(b0.x - a.x)).toBeLessThan(10); expect(thunderFlawNow().marks.map((q) => q.m)).toEqual([a]); expect(by('滚雷')).toBeGreaterThan(0);
+  it('the 龙技 are his in every shape of hers, whoever does them: once each, 盾形\'s breath let go of or struck off too', () => {
+    for (const id of ['free', 'ward', 'drill'] as const) for (const k of ['dragonBreath', 'dragonRush'] as const) { fresh('星雹', 'knight', 'dragon'); mon(60); setShape(id); steps(0.3); expect(epicsNow().ends, id).toBe(0); inp.held[k] = true; press(k); steps(0.6); inp.held[k] = false; steps(2); expect(epicsNow().ends, `${id} ${k}`).toBe(1); }
+  });
+  it('滚雷: a bolt where 重锤 comes down, once the floor has split, on the nearest of those it reached; their next hit launches, a boss\'s is a 重击; not with 巡夜者\'s light', () => {
+    fresh('滚雷'); const a = mon(36), c = mon(-52), far = mon(150), pins = [a, c, far].map(hold), x0 = h().x; press('maul'); const at: number[] = []; steps(0.75, () => { pins.forEach((f) => f()); if (thunderFlawNow().bolts.length && !at.length) at.push(h().mt); }); const [b0] = thunderFlawNow().bolts; expect(thunderFlawNow().bolts).toHaveLength(1); expect(at[0]).toBeGreaterThan(0.5); expect(at[0]).toBeLessThan(0.65); expect(b0.x).toBeCloseTo(x0, 0); expect(thunderFlawNow().marks.map((q) => q.m)).toEqual([a]); expect(by('滚雷')).toBeGreaterThan(0);
     steps(0.4, pins[0]); c.remove = far.remove = true; Object.assign(a, { z: 0, vz: 0, state: 'idle', x: h().x + 36, lm: 1, juggle: 0 }); press('atk'); let up = 0; steps(0.8, () => { up = Math.max(up, a.z); }); expect(up).toBeGreaterThan(20); expect(thunderFlawNow().marks).toHaveLength(0);
+    for (const [dx, dy] of [[50, 20], [30, 24]] as const) { fresh('滚雷'); const m = mon(-dx, 'skeleton', dy), pin = hold(m); press('maul'); steps(0.75, pin); expect([m.hp, thunderFlawNow().marks.length], `${dx} ${dy}`).toEqual([m.maxHp, 0]); } // in the corner of the box about it, out of the round it strikes
     fresh('滚雷'); const x = h().x; press('maul'); steps(0.7); expect(thunderFlawNow().bolts).toHaveLength(1); expect(thunderFlawNow().bolts[0].x).toBeCloseTo(x, 0); expect(thunderFlawNow().marks).toHaveLength(0);
     fresh('滚雷'); const boss = mon(40, 'boss'), pin = hold(boss); press('maul'); steps(1.1, pin); expect(thunderFlawNow().marks).toHaveLength(1); h().x = boss.x - 36; winds(boss); press('atk'); let broke = false; steps(0.5, () => { broke ||= boss.state === 'interrupted'; }); expect(broke).toBe(true);
     fresh('滚雷'); for (const q of E) if (q.set === 'nightwatch') wear(q.name); tick(STEP); press('maul'); steps(0.75); press('maul'); steps(0.6); expect(thunderFlawNow().bolts).toHaveLength(1);

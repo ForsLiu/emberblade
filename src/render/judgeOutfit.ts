@@ -51,7 +51,7 @@ export function brokenShield(x: number, y: number, wide: number, lamp: Lamp | nu
 export function brokenFlat(x: number, y: number): void { px(x - 11, y - 1, 22, 4, INK_LINE); px(x - 10, y - 1, 20, 1, BLACK_IRON[0]); px(x - 9, y, 18, 1, BLACK_IRON[1]); px(x - 6, y + 1, 12, 1, BLACK_IRON[2]); px(x - 2, y + 2, 4, 1, CHAIN); }
 
 /** A 前滚翻: the broken shield round him, the chain flying out behind. */
-export function judgeBall(lamp: Lamp | null): void { knightBall(lamp, () => { chain([[-4, -8], [-10, -6], [-13, 0], [-11, 6]]); g.save(); g.translate(5, 4); brokenShield(0, 0, 1, lamp); g.restore(); }); }
+export function judgeBall(lamp: Lamp | null, own?: () => void): void { knightBall(lamp, () => { chain([[-4, -8], [-10, -6], [-13, 0], [-11, 6]]); if (own) { own(); return; } g.save(); g.translate(5, 4); brokenShield(0, 0, 1, lamp); g.restore(); }); }
 /** The 对话头像 and the HUD's: a corner of the box behind the shoulder, black plates, a length of chain over them. */
 export function judgeBust(): void {
   bitmap(14, 4, ['iiiiiiiiii', 'iaaaaaaaaa', 'ibbbbbbbbb', 'iiiiiiiiii', '.iabbssbbc', '.iabbssbbc', '.iLLbssbbc', '.iccccsccc', '.iabbssbbc', '.iabbssbbc', '.iLLbssbbc', '.iccccnccc', '.iabbsnbbc', '.iabbsnbbc'], { a: BLACK_IRON[0], b: BLACK_IRON[1], c: BLACK_IRON[2], i: INK_LINE, L: CHAIN_LT, s: '#14172a', n: NIGHT });

@@ -56,7 +56,7 @@ function face(wide: number, lamp: Lamp | null): void {
 /** … flat under his feet, her head out ahead. */
 export function kiteFlat(x: number, y: number): void { px(x - 13, y - 1, 26, 5, INK_LINE); px(x - 12, y, 24, 1, RED_SCALE[0]); px(x - 12, y + 1, 24, 1, RED_SCALE[1]); px(x - 10, y + 2, 20, 1, RED_SCALE[2]); px(x + 11, y - 3, 6, 5, INK_LINE); px(x + 11, y - 2, 5, 4, RED_SCALE[1]); px(x + 11, y - 2, 4, 1, RED_SCALE[0]); px(x + 14, y - 1, 1, 1, CORE); px(x + 9, y - 5, 2, 3, HORN[0]); }
 /** A 前滚翻: the iron wheel, the helmet's horns out of it at his back; whichever shield he has round him. */
-export function dragonBall(lamp: Lamp | null, ward: boolean): void { knightBall(lamp, () => { bitmap(-15, -14, HELM_BALL, HELM_COLS); g.save(); g.translate(5, 4); if (ward) { g.scale(0.9, 0.8); face(1, lamp); } else scaledShield(0, 0, 1, lamp, 0); g.restore(); }, DRAGON_DRESS); }
+export function dragonBall(lamp: Lamp | null, ward: boolean, own?: () => void): void { knightBall(lamp, () => { bitmap(-15, -14, HELM_BALL, HELM_COLS); if (own) { own(); return; } g.save(); g.translate(5, 4); if (ward) { g.scale(0.9, 0.8); face(1, lamp); } else scaledShield(0, 0, 1, lamp, 0); g.restore(); }, DRAGON_DRESS); }
 
 /** The 对话头像 and the HUD's: the helmet's horns and the spear behind the shoulder, bronze plates with scales on them. */
 export function dragonBust(): void {

@@ -7,7 +7,7 @@ import { hitTarget, meleeHits } from './combat';
 import { blast } from './blast';
 import { giftGone, gifted } from './gift';
 import { bigBox } from './pace';
-import { thunderBox } from './thunderFlaw';
+import { thunderBlast } from './thunderFlaw';
 import { slamLanded } from './setMoves'; import { crackOpens } from './shieldSets'; // 巡夜者 5 件 (BACKLOG 327)
 import type { Box, MoveSpec, SkillSpec } from './data';
 import type { Hero } from './types';
@@ -31,5 +31,5 @@ export function maulStep(h: Hero, d: MoveSpec, t: number): void {
   if (M.cast !== h.cast || M.split || t < M.at + K.crack.after - 1e-9) return; M.split = true;
   const { after: _a, from, to, deep, top, show, ...hit } = K.crack, b = bigBox([from, to, deep, 0, top], big), end = crackEnd(h, b[1]);
   if (end > b[0]) { const box: Box = [b[0], end, b[2], b[3], b[4]]; meleeHits(h, { ...hit, box }, false); sfx('crackRun'); W.parts.push({ t: 'crack', x: h.x + h.face * from, y: h.y, z: 0, face: h.face, len: end - from, life: show, max: show, col: GOLD }); }
-  const r = K.blast.r * big; thunderBox(h.mkey, h, [-r, r, r * K.blast.yScale, 0, K.blast.top * big]); // 滚雷 (BACKLOG 328): after the crack, so its mark is for the next blow
+  const r = K.blast.r * big; thunderBlast(h.mkey, h.x, h.y, r, r * K.blast.yScale); // 滚雷 (BACKLOG 328): where he came down; after the crack, so its mark is for the next blow
 }
