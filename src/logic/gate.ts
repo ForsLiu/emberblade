@@ -6,8 +6,8 @@
 // the letter down (cut), touching the letter in a jump takes it (kept); only the first one counts, and doing neither
 // just waits. Then 雷纳德 says goodbye, the paladins walk off to the right, and the chapter ends (hooks.gateDone).
 import { game, W, save, hooks, writeSave } from './state';
-import { STORY, type Gate } from './story';
-import { say, sayAt } from './bubbles';
+import { moreLines, STORY, type Gate } from './story';
+import { say, sayAt, sayMore } from './bubbles';
 import { townView } from './town';
 import { lampCount } from './text';
 import { burst } from './fx';
@@ -64,7 +64,7 @@ const knights = (): Mon[] => W.ents.filter((e) => e.prop?.kind === 'folk' && (e.
 function talk(r: GateRun): void {
   r.talked = true;
   const G = gateData(), letter = findWho('letter');
-  if (letter) say('gate.letter', letter);
+  if (letter) { say('gate.letter', letter); sayMore('gate.letter', letter); } // 雷纳德 to one he taught (BACKLOG 326)
   if (litCount() >= G.many) {
     const mag = findWho('mag'), bruno = findWho('bruno');
     if (mag) say('gate.mag', mag);
@@ -103,7 +103,7 @@ function choose(r: GateRun, c: 'cut' | 'kept'): void {
   }
   // SPEC M3 11: the hero answers right after the line on screen (after the letter, if it has not been read yet); the
   // townsfolk lines still waiting follow as usual, gate.bye last
-  const letterAt = game.talk.findIndex((b) => b.key === 'gate.letter');
+  const own = moreLines('gate.letter'), letterAt = game.talk.reduce((at, b, i) => (b.key === 'gate.letter' || own.includes(b.key) ? i : at), -1);
   sayAt(c === 'cut' ? 'gate.cut' : 'gate.kept', h, Math.max(1, letterAt + 1));
   if (rey) say('gate.bye', rey);
 }

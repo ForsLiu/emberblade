@@ -51,6 +51,8 @@ export const TrainSchema = z.object({
   turn: z.object({ lag: pos, swing: pos }).strict(), sick: z.array(z.enum(['poison', 'blind', 'burn', 'numb', 'bleed'])).min(1),
   /** 艾薇's one post, px along from her: from `at` to `to`; its HP; s until one that fell is up again, s it rests at home; where the two 捕兽夹 lie. */
   prey: z.object({ at: pos, to: pos, hp: pos, up: pos, rest: pos, traps: z.array(xy).min(1) }).strict(),
+  /** BACKLOG 326 (logic/trainKnight.ts): 雷纳德's posts, the second `left` px to the left of him, swing an arm in turn, the `first` s after he walks up, then `every` s; what is against 维克多's; where 火花 sits on the wall (x, px `up`), s she flies down or back, in how many shapes 罗兰 wants to see her. */
+  strike: z.object({ left: pos, first: pos, every: pos }).strict(), charged: z.array(z.enum(['feeble', 'break', 'bind', 'burn', 'fear'])).min(1), pet: z.object({ wall: pos, up: pos, fly: pos, shapes: z.number().int().min(2) }).strict(),
   /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
   pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });
@@ -119,7 +121,7 @@ export const ShieldYardSchema = z.object({
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
-  /** BACKLOG 210: class → a line another class hears → the one it hears in its place. */
+  /** BACKLOG 210: class (326: or branch) → a line another class hears → the one it hears in its place. */
   byCls: z.record(s, z.record(s, s)),
   /** Lines only one class or branch (`for`) hears, right behind one of `after`, once (docs/STORY.md 首领对枪手的专属台词). */
   more: z.array(z.object({ after: z.array(s).min(1), for: s, lines: z.array(s).min(1) }).strict()),
@@ -186,9 +188,9 @@ export const petName = (): string => cleanName(save.pet) || W.D.moves.knight.pet
 /** What this hero hears besides, right behind line `key` (story.json `more`): their class's or branch's; [] for none. */
 export const moreLines = (key: string): string[] => STORY.more.filter((m) => m.after.includes(key) && (m.for === save.cls || m.for === save.branch)).flatMap((m) => m.lines);
 
-/** Line `key` as this hero's class hears it (`byCls`), with {名字} filled in, and its speaker; null for an unknown key. */
+/** Line `key` as this hero's branch or class hears it (`byCls`), with {名字} filled in, and its speaker; null for an unknown key. */
 export function storyLine(key: string): { who: string; text: string } | null {
-  const l = STORY.lines[STORY.byCls[save.cls]?.[key] ?? key]; if (!l) return null;
+  const l = STORY.lines[STORY.byCls[save.branch ?? '']?.[key] ?? STORY.byCls[save.cls]?.[key] ?? key]; if (!l) return null;
   return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName).replace(/\{龙名\}/g, petName) };
 }
 

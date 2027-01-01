@@ -244,7 +244,7 @@ export function updatePost(e: Mon, dt: number): void {
     case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > D.brkStun) go(e, 'idle'); return;
     case 'wind': e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'swing'); sfx('swing'); } return;
     case 'swing':
-      if (!e.hitDone && e.st > (A.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit }, false); }
+      if (!e.hitDone && e.st > (A.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit, ...(P.soft ? { fix: 0 } : {}) }, false); }
       if (e.st > (A.active ?? 0)) go(e, 'recover');
       return;
     case 'recover': if (e.st > A.recover) go(e, 'idle'); return;

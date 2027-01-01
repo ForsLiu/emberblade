@@ -164,7 +164,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? wardOff(dmg - linkShare(dmg)) : dmg, ray = fromHero && isRay(key); // (a ray of 圣能 is part of the blow before it, BACKLOG 321)
-  if (!fromHero && t === hero) holyStruck(lost);
+  if (!fromHero && t === hero) holyStruck(h.fix === 0 ? 1 /* a blow all the same: 雷纳德's posts (BACKLOG 326) */ : lost);
   const hp0 = t.hp; lastHit.dmg = lost;
   if (!endless && !book) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star

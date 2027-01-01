@@ -56,9 +56,9 @@ export function paintYard(): void {
 }
 
 let yard: HTMLCanvasElement | null = null;
-/** The backdrop: the night sky (no moon), then the yard at the camera, lamps flickering on the fence and the beacon burning. */
-export function drawYard(cam: number): void {
+/** The backdrop: the night sky (no moon), then the yard at the camera, lamps flickering on the fence and the beacon burning; `out`: the lamp (the last) somebody has blown out, how far it burns (古斯塔夫, BACKLOG 326). */
+export function drawYard(cam: number, out = 1): void {
   yard ??= toCanvas(paintPix(ROOM.w, VH, paintYard)); drawSky(); g.drawImage(yard, -Math.round(cam), 0);
   const b = Math.round(476 - cam); if (b > -50 && b < VW + 50) { glow(b, 32, 44, '255,150,60', 0.5 + 0.08 * flicker(9)); flame(b, 39, 3, 9); }
-  for (const [i, lx] of LAMPS.entries()) { const x = Math.round(lx + 8 - cam); if (x < -40 || x > VW + 40) continue; glow(x, top - 48, 34, '255,150,60', 0.36 + 0.06 * flicker(i)); flame(x, top - 45, 2, i); }
+  for (const [i, lx] of LAMPS.entries()) { const x = Math.round(lx + 8 - cam); const k = i === LAMPS.length - 1 ? out : 1; if (x < -40 || x > VW + 40 || k <= 0) continue; glow(x, top - 48, 34, '255,150,60', (0.36 + 0.06 * flicker(i)) * k); flame(x, top - 45, 2, i); }
 }

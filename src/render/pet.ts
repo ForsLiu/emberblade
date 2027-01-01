@@ -37,6 +37,8 @@ function body(act: string, mouth: boolean): void {
   bitmap(-5, -4, BODY, PET_COLS); bitmap(2 + back, -13 + lick, mouth ? OPEN : SHUT, act === 'chin' && Math.floor(t) % 3 !== 2 ? { ...PET_COLS, w: RED_SCALE[1] } : PET_COLS); if (act === 'fire') px(6 + back, -5 + lick, 4, 3, LAMP);
   if (sit) { poly([[-1, -3], [-7, -7], [-12, 2], [-6, 2]], FIRE); limb(-1, -3, -7, -7, 2, 1, RED_SCALE); limb(-7, -7, -12, 2, 1, 1, RED_SCALE); } else wing(edge, false);
 }
+/** Her by herself, her middle at (`x`, `y`) on the screen: in the 训练场, before she is his (BACKLOG 326). */
+export function petAt(x: number, y: number, face: number, act: string): void { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face, 1); figure(her, () => body(act, false), WARM_LINE, SIZE); g.restore(); }
 /** Where a 伙伴 is drawn: before him while she only follows (`over` false), over everybody at her work and under his hand. */
 export function drawPet(cam: number, over: boolean): void {
   const q = petNow(), work = !!q && q.act !== 'fly'; if (over) for (const f of petFires()) column(f, cam, q && q.fire === f && f.t > 0.1 ? q : null);

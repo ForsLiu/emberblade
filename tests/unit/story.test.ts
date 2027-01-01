@@ -30,6 +30,8 @@ const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n'
   + '\n| talk.pipCyrus | | pip | ' + /`talk\.pipCyrus`，pip）：(.+)/.exec(DOC)![1] + ' |\n| talk.inviteWand | | toby | ' + /`talk\.inviteWand`（toby）(.+) \|/.exec(DOC)![1] + ' |\n| d4.gun | | lyra | ' + /`d4\.gun`（莉拉.+：(走近点.+)/.exec(DOC)![1] + ' |'
   + '\n' + sub(section('M10 用的文案'), '转职「三位师父」（刺客）') + '\n' + sub(section('M10 用的文案'), '首领对刺客的专属台词') // BACKLOG 290
   + '\n' + sub(section('M10 用的文案'), '终幕和结局里刺客三派的句子').split('\n').filter((l) => /^\| (master|hole)\./.test(l)).join('\n') // BACKLOG 304
+  + '\n' + sub(section('M11 用的文案'), '转职「三位师父」（骑士）') + '\n' + sub(section('M11 用的文案'), '首领对骑士的专属台词') // BACKLOG 326
+  + '\n| talk.hockGustav | | hock | ' + /`talk\.hockGustav`，hock）：(.+)/.exec(DOC)![1] + ' |' + [...section('M11 用的文案').matchAll(/`((?:talk|d10)\.\w+Shield)`（(\w+)）(.+) \|$/gm)].map((m) => `\n| ${m[1]} | | ${m[2]} | ${m[3]} |`).join('')
   + '\n| boss.eyed | | hero | ' + /`boss\.eyed`，hero）：(.+)/.exec(DOC)![1] + ' |' // BACKLOG 312
   + '\n| talk.tillyDorothy | | tilly | ' + /`talk\.tillyDorothy`，tilly）：(.+)/.exec(DOC)![1] + ' |' + [...section('M10 用的文案').matchAll(/`((?:talk|d10)\.\w+Knife)`（(\w+)）(.+) \|$/gm)].map((m) => `\n| ${m[1]} | | ${m[2]} | ${m[3]} |`).join('')
   + '\n' + sub(section('M9 用的文案'), '终幕和结局里魔法师三派的句子').split('\n').filter((l) => /^\| master\./.test(l)).join('\n') + '\n| d10.cutWand | | augustine | ' + /`d10\.cutWand`（augustine）(.+) \|$/m.exec(section('M9 用的文案'))![1] + ' |\n' // BACKLOG 270

@@ -29,13 +29,16 @@ export interface PetFire { K: Fire; t: number; i: number; x: number; y: number; 
 /** A leap: from where, at whom. */
 interface Leap { K: Pounce; t: number; x0: number; y0: number; z0: number; x: number; y: number; m: Mon | null; cast: number; big: number; done: boolean }
 interface Bite { m: Mon; t: number; cast: number; d: number; x0: number; y0: number; z0: number }
-const P = { x: 0, y: 0, z: 0, face: 1, /** he has stood so long, s (she comes down and sits) */ rest: 0, here: false, held: null as { m: Mon; left: number } | null, leap: null as Leap | null, bit: -Infinity, mine: false, biting: null as Bite | null };
+const P = { x: 0, y: 0, z: 0, face: 1, /** he has stood so long, s (she comes down and sits) */ rest: 0, here: false, held: null as { m: Mon; left: number } | null, leap: null as Leap | null, bit: -Infinity, mine: false, biting: null as Bite | null, /** s she still takes her time (off the wall of the 训练场, BACKLOG 326) */ slow: 0 };
 let fires: PetFire[] = [], bites: Bite[] = [];
-export function resetPet(): void { Object.assign(P, { rest: 0, here: false, held: null, leap: null, bit: -Infinity, mine: false, biting: null }); fires = []; bites = []; }
+export function resetPet(): void { Object.assign(P, { rest: 0, here: false, held: null, leap: null, bit: -Infinity, mine: false, biting: null, slow: 0 }); fires = []; bites = []; }
 /** Another room: what was going on stays behind, she is with him. */
 export function petLeaves(h: Hero): void { const r = P.rest; resetPet(); P.rest = r; if (shapeCore()) petBack(h); }
 /** At his shoulder, there and then. */
 export function petBack(h: Hero): void { Object.assign(P, { x: roomX(h.x - h.face * BEHIND), y: h.y, z: h.z + UP, face: h.face, here: true, held: null, leap: null, biting: null }); }
+
+/** She comes to him from `from`, in `t` s or so. */
+export function petFrom(h: Hero, from: { x: number; y: number; z: number }, t: number): void { petBack(h); Object.assign(P, from, { slow: t }); }
 
 /** Where she is and what she is about (the drawing, the tests); null: she is no 伙伴 now. */
 export function petNow(): { x: number; y: number; z: number; face: number; rest: number; act: 'fly' | 'chin' | 'sit' | 'fire' | 'leap' | 'hold' | 'bite'; fire: PetFire | null } | null {
@@ -96,5 +99,6 @@ export function petTick(h: Hero, dt: number): void {
   if (heroShape() !== 'free') return; if (!P.here || Math.abs(P.x - h.x) > LOST) petBack(h);
   P.rest = h.state === 'idle' && h.z <= 0 && !W.ents.some((m) => !m.dead && !inert(m.kind) && m.kind !== 'post' && Math.abs(m.x - h.x) < WAIT.calm) && !fires.length && !P.leap && !P.biting && !P.held ? P.rest + dt : 0; if (P.leap) return;
   const f = fires.at(-1), at = P.held?.m ?? P.biting?.m, chin = P.rest >= WAIT.chin, sit = P.rest >= WAIT.sit, off = chin ? WAIT.ahead : -BEHIND, tx = at ? at.x - P.face * 4 : f ? f.x - h.face * 10 : roomX(h.x + h.face * off), ty = at ? at.y : f ? f.y : h.y, tz = at ? at.z + at.h * 0.75 : f ? f.high + 26 : sit ? WAIT.low : chin ? WAIT.up : h.z + UP + Math.sin(game.atime * Math.PI) * 2;
-  const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : chin ? -h.face : h.face;
+  P.slow = at || f ? 0 : Math.max(0, P.slow - dt);
+  const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : P.slow > 0 ? SOON * 0.45 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : chin ? -h.face : h.face;
 }

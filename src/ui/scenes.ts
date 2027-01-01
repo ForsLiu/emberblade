@@ -84,6 +84,12 @@ function renamePet(): void {
   askName(TXT.petTitle, petName(), showOv, { done: (name) => { save.pet = name || undefined; writeSave(); again(); }, back: again });
 }
 
+/** 罗兰 has given her to him (BACKLOG 326): the first name for her, 火花 if none is thought of; then the yard goes on. */
+export function namePet(done: () => void): void {
+  const on = (name = ''): void => { if (name) save.pet = name; writeSave(); done(); hideOv(); };
+  askName(TXT.petTitle, petName(), showOv, { done: on, back: () => on(), calm: true });
+}
+
 /** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */
 function playSlot(i: number | null): void {
   if (i === null) return;

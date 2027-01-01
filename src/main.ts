@@ -31,7 +31,7 @@ import { crash, installErrorLog } from './ui/errors';
 import { guardFrame } from './logic/errorLog';
 import { cleanCanvases } from './render/gfx';
 import { installDebugApi } from './debugApi';
-import { installScenes, toChapterEnd, toChapterEnd2, toGate, toTown } from './ui/scenes';
+import { installScenes, namePet, toChapterEnd, toChapterEnd2, toGate, toTown } from './ui/scenes';
 import { installPick, showPick } from './ui/pick';
 import { installTown } from './ui/town';
 import { applySettings, installSettings } from './ui/settings';
@@ -63,7 +63,7 @@ function boot(): void {
   hooks.gateDone = toChapterEnd;
   hooks.staffDone = toChapterEnd2;
   hooks.trainDone = (then) => (then === 'gate' ? toGate() : toTown());
-  hooks.showPick = showPick;
+  hooks.showPick = showPick; hooks.namePet = namePet;
   hooks.lakeDone = toTown;
   hooks.yardDone = toTown;
   applyStaticText();

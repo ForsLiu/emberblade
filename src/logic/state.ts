@@ -206,6 +206,8 @@ export const hooks = {
   staffDone(): void {},
   /** The 拜师 panel (BACKLOG 49b). */
   showPick(): void {},
+  /** 罗兰 has given him 火花: a name for her (BACKLOG 326), then `done`. */
+  namePet(done: () => void): void { done(); },
 };
 
 export const sfx = (n: SfxName, o?: SfxOpts): void => hooks.sfx(n, o);
