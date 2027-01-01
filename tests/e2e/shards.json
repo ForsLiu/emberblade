@@ -251,6 +251,6 @@
     "swapBuffer.spec.ts",
     "mage269.spec.ts",
     "lake.spec.ts",
-    "sword240.spec.ts", "knight320.spec.ts", "holy321.spec.ts"
+    "sword240.spec.ts", "knight320.spec.ts", "holy321.spec.ts", "sins322.spec.ts"
   ]
 }

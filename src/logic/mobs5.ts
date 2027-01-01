@@ -2,6 +2,7 @@
 // and lets go a slow magic orb along its row; up close it punches with a brass fist and never backs off) and 时之残影 (it
 // knocks forward with a short staff; the struck box stays on the floor as a warning and, `again` s later, the same spot is
 // struck a second time while the echo plays the move back in reverse).
+import { atkOf } from './afflict';
 import { moveTag } from './stats';
 import { W, sfx } from './state';
 import { burst, dbgPush } from './fx';
@@ -49,7 +50,7 @@ export function construct(e: Mon): void {
 /** The orb leaves the crystal (or 赛勒斯's hand: `muzzle`) along the row it was aimed at (`cdir`). */
 export function fireOrb(e: Mon, A: AttackData): void {
   const { from, to } = orbPath(e, A), z = A.muzzle?.[1] ?? ORB_Z;
-  W.projs.push({ isProj: true, k: 'orb', from: e.x, x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A, ...(e.bid ? { tag: moveTag(e) } : {}) });
+  W.projs.push({ isProj: true, k: 'orb', from: e.x, x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: atkOf(e), lv: e.lv, t: 0, A, ...(e.bid ? { tag: moveTag(e) } : {}) });
   burst(from, e.y, z, 5, ARCANE, 50, 0.25, 1); sfx('skill');
 }
 

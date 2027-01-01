@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { num, prob, hitFields, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter', 'paladin'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol', 'element', 'summon', 'chrono', 'raven', 'venom', 'hunter', 'paladin', 'judge'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 /** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
@@ -96,7 +96,9 @@ export const VenomCore = z.object({ coat: z.object({ time: num.positive(), tick:
 export const HuntCore = z.object({ arrow: num.positive(), trap: num.min(1), walk: num.min(0), bossWalk: num.min(0), early: num.positive() }).strict();
 /** 圣能 (BACKLOG 321, logic/holy.ts): up to `n` stages, each `time` s on its own: `up` more dealt, `taken` less taken; with all of them every blow of his own is followed `ray.after` s later by one of `ray.mult`. */
 export const HolyCore = z.object({ n: num.int().positive(), up: num.positive(), taken: prob, time: num.positive(), /** after a beat they go out so many s one after another */ gap: num.positive(), ray: z.object({ after: num.min(0), mult: num.positive() }).strict() }).strict();
-export const BranchCore = z.object({ holy: HolyCore.optional(),  hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
+/** 罪状, 罪匣 (BACKLOG 322, logic/sins.ts): for each 罪状 `up` more dealt, `more` on top by 惩戒; each such blow draws `each` for every one of them into the box, which holds `max`; of several it strikes the one with the most counts in full, each other `rest` of it. */
+export const SinCore = z.object({ up: num.positive(), more: num.positive(), box: z.object({ max: num.positive(), each: num.positive(), rest: prob }).strict() }).strict();
+export const BranchCore = z.object({ sins: SinCore.optional(), holy: HolyCore.optional(), hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own

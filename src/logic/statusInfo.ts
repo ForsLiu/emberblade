@@ -51,13 +51,13 @@ import { boonMv } from './boonMoves';
 import { eyedUp } from './eyed';
 import { learned } from './absorb';
 import { giftNow, giftUp } from './gift';
-import { holyNow, holyTaken, holyUp } from './holy';
+import { holyNow, holyTaken, holyUp } from './holy'; import { boxNow, nearestSins } from './sins';
 import { heroMoves } from './heroClass';
 import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'campfire', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon', 'eyed', 'gift', 'holy'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'campfire', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon', 'eyed', 'gift', 'holy', 'reliquary'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -162,6 +162,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   eyed: () => { const up = eyedUp(), T = TXT.status.eyed; return up > 0 ? said(T.name, [fill(T.now, { 百分比: String(Math.round(up * 100)) })], [...T.how, ...(learned('guard') ? [giftNow() ? T.shield : T.guard] : [])]) : null; }, // 被看准 (BACKLOG 312)
   gift: () => { const q = giftNow(), T = TXT.status.gift; return q && said(T.name, [q.v > 0 ? fill(T.now, { 百分比: pct(giftUp(heroMoves().atk3)), 秒: left(q.left) }) : T.none], [T.how]); }, // 还礼 (BACKLOG 316)
   holy: () => { const q = holyNow(), T = TXT.status.holy; return q && said(T.name, q.n ? [fill(T.now, { 个数: q.n, 秒: left(q.left) }), fill(T.how, { 百分比: [pct(holyUp()), pct(holyTaken())] })] : [T.none]); }, // 圣能 (BACKLOG 321)
+  reliquary: () => { const q = boxNow(), T = TXT.status.reliquary, n = W.hero ? nearestSins(W.hero) : 0; return q && said(T.name, [q.full ? T.full : fill(T.now, { 个数: [Math.floor(q.v), q.max] }), n ? fill(T.foe, { 个数: n }) : null]); }, // 罪匣 (BACKLOG 322)
   boon: (who) => {
     const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;
     return said(s.name, [...boonLines(who!), who === 'shatter' && boonMv.shatter > 0 ? fill(T.shatter, { 秒: left(boonMv.shatter) }) : null], [T.how]);

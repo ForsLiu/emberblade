@@ -6,7 +6,7 @@ import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { faithPower, faithTime } from './damage';
-import { holyCore } from './holy';
+import { holyCore } from './holy'; import { sinCore, SINS } from './sins';
 import { takesPassives } from './branch';
 import type { MeleeHit, SkillSpec } from './data';
 
@@ -25,6 +25,11 @@ export function blowLines(hits: MeleeHit[] | undefined, mine: boolean): string[]
 export function judgeLines(s: SkillSpec): string[] {
   const S = TXT.tip.shield, K = W.D.status, fai = heroStats().fai, b = s.hits?.[0]; if (!b?.secs && !s.rush) return [];
   const t = faithTime(b?.secs ?? 0, fai); return [...(b?.status === 'break' ? [fill(S.rend, { 百分比: num(Math.min(1, K.break.def * faithPower(fai)) * 100, 1), 秒: num(t) })] : []), ...(s.haul ? [S.haul, fill(S.lock, { 秒: [num(t), num(t * (K.bind.elite ?? 1))] }), S.fast] : []), ...(s.rush ? [S.last] : [])];
+}
+/** What a 惩戒骑士's blow puts down against whom it strikes, and 惩戒 (BACKLOG 322). `hits`: the skill's blows. */
+export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean): string[] {
+  const C = mine && takesPassives(k) ? sinCore() : null, S = TXT.tip.shield; if (!C) return []; const b = hits?.[0], pun = hits?.some((h) => h.punish), sin = pun ? 'feeble' : SINS.find((q) => q === b?.status);
+  return [...(pun ? [fill(S.punish, { 百分比: num(C.more * 100) })] : []), ...(sin ? [fill(S.sin, { 罪状名: S.sins[sin], 秒: num(faithTime((pun ? undefined : b?.secs) ?? W.D.status[sin].time, heroStats().fai), 1) })] : [])];
 }
 /** What 圣能 does with skill `k` of a 圣骑士's own, or everybody's: the ray after each blow of one that strikes (the last line). `b`: as that branch has it (BACKLOG 321). */
 export function rayLines(s: SkillSpec, k: string, mine: boolean): string[] { const C = mine && takesPassives(k) ? holyCore() : null; return C && s.type ? [fill(TXT.tip.shield.ray, { 百分比: num(C.ray.mult * 100) })] : []; }

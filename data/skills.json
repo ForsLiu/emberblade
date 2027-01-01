@@ -255,14 +255,14 @@
   "bash": {
     "name": "盾击", "desc": "盾沿往上一磕，把面前的敌人磕飞。", "school": "common", "cls": "knight", "cat": "shield", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 20, "cd": 4, "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.1, 160],
-    "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 2, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "daze": {"mob": 1, "elite": 0.4}}],
+    "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 2, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "punish": true, "daze": {"mob": 1, "elite": 0.4}}],
     "bot": {"reach": 44}
   },
   "maul": {
     "name": "重锤", "desc": "跳起来，把盾当锤子砸下去。", "school": "common", "cls": "knight", "cat": "shield", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 60, "cd": 9, "dur": 0.88, "cancel": 0.72, "hop": 232, "lunge": [0, 0.46, 0],
     "maul": {
-      "blast": {"r": 62, "yScale": 0.4, "top": 40, "mult": 3.2, "lift": 220, "knock": 30, "stun": 0.5, "stop": 0.1, "heavy": true, "gift": true},
+      "blast": {"r": 62, "yScale": 0.4, "top": 40, "mult": 3.2, "lift": 220, "knock": 30, "stun": 0.5, "stop": 0.1, "heavy": true, "gift": true, "punish": true},
       "crack": {"after": 0.08, "from": 40, "to": 200, "deep": 16, "top": 30, "mult": 1.2, "knock": 10, "stun": 0.4, "stop": 0.05, "trip": 0.6, "show": 1.1}},
     "bot": {"reach": 150, "crowd": 2}
   },

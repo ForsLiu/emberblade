@@ -4,6 +4,7 @@
 // mace down and never backs off; a living person, so it kneels and gives up like the bandits) and the elite 夜魇 (two
 // shadow claws swept forward; its cold cyan eye narrows and a pool of ink wells up under the hero, the spot marked first;
 // super armor in its wind-ups and the claw's swing, a heavy hit on an armored wind-up interrupts it: logic/combat.ts).
+import { atkOf } from './afflict';
 import { ROOM } from './consts';
 import { W, sfx } from './state';
 import { clamp } from './util';
@@ -50,7 +51,7 @@ export function inquisitor(e: Mon): void {
 /** The chain leaves the hand along the band it aimed (`cdir` locked when the wind-up started). */
 function throwChain(e: Mon, A: AttackData): void {
   const lane = shotLane(e, A), from = e.cdir > 0 ? lane.x0 : lane.x1;
-  W.projs.push({ isProj: true, k: 'chain', x: from, from, y: e.y, z: CHAIN_Z, vx: e.cdir * (A.speed ?? 0), lane, owner: e, atk: e.atk, lv: e.lv, t: 0, A, hitHero: false, drag: 0 });
+  W.projs.push({ isProj: true, k: 'chain', x: from, from, y: e.y, z: CHAIN_Z, vx: e.cdir * (A.speed ?? 0), lane, owner: e, atk: atkOf(e), lv: e.lv, t: 0, A, hitHero: false, drag: 0 });
   sfx('swing');
 }
 
@@ -118,7 +119,7 @@ export function wraith(e: Mon): void {
 /** The ink pool's spot under the hero (kept inside the room), marked now; it wells up `delay` s later. */
 function markPool(e: Mon, A: AttackData): void {
   const h = throwAt(e), tx = clamp(h.x, 20, ROOM.w - 20), ty = clamp(h.y, ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: ty, z: 0, vx: 0, vy: 0, vz: 0, tx, ty, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, pool: true, A });
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: ty, z: 0, vx: 0, vy: 0, vz: 0, tx, ty, t: 0, T: A.delay ?? 0, atk: atkOf(e), lv: e.lv, fuse: true, pool: true, A });
   sfx('skill');
 }
 

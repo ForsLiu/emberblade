@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay, wardOff } from './holy';
+import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -148,7 +148,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && !h.trap && t.kind !== 'hero') { found(t); if (fromSmoke(key)) h = { ...h, crit: true }; if (h.stick) stickIn(t, h.stick); if (h.tie) tie(t); if (h.drive) deepOn(t); } // 刺客 (BACKLOG 282)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const back = fromHero && !extra && !h.trap && h.fix === undefined && t.kind !== 'hero' ? h.fromBack ?? backstab(t, key, a === hero && hero && srcX === hero.x ? hero : { x: srcX }) : 0; if (a === hero && !extra && !h.trap && h.pull && t.kind !== 'hero') pullFrom(t, back); // 背刺 (BACKLOG 287)
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back, h.arrow && !extra && t.kind !== 'hero' ? arrowUp(t, key) : 0) : monTerms(a, (h.mult || 1) * (t === hero && !guardBlocks(hero, srcX) ? frontK(hero, srcX) : 1) /* 骑士 (BACKLOG 315) */, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
+  const pun = a === hero && !extra && !!h.punish && t.kind !== 'hero', sins = pun ? countSins(t as Mon) : 0; // 惩戒 (BACKLOG 322): what was against it before this blow
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast, h.crit, back, (h.arrow && !extra && t.kind !== 'hero' ? arrowUp(t, key) : 0) + (pun ? punishUp(t as Mon, key) : 0)) : monTerms(a, (h.mult || 1) * (t === hero && !guardBlocks(hero, srcX) ? frontK(hero, srcX) : 1) /* 骑士 (BACKLOG 315) */, t); if (h.unbooked) terms.crit = 1; const crit = terms.crit > 1 && h.fix === undefined;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
@@ -187,6 +188,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
   if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero' && (post || endless || t.hp > 0)) holyHit(t as Mon, key, cast ?? hero.cast); // 圣能 (BACKLOG 321)
+  if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins); // 罪匣 (BACKLOG 322)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); boonFell(t as Mon, key); /* 散箭 (BACKLOG 303) */ handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)
@@ -195,6 +197,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, false); // before its own ailment (BACKLOG 262)
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat, key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
   if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key, h.secs); // 裂骨斩's bleed (BACKLOG 86)
+  if (pun) punishMarks(t as Mon, key); // 虚弱 (BACKLOG 322)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailHangs(t as Mon, key); // 蝎尾 (BACKLOG 301): what is still lacking
   if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)
@@ -265,7 +268,7 @@ function interrupt(t: Mon): void {
 export function kill(e: Actor, dir: number): void {
   e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.inv = 99;
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
-  const m = e as Mon; m.fx = {}; m.coat = undefined; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
+  const m = e as Mon; m.fx = {}; m.noted = undefined; m.coat = undefined; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m); killed(m); // EXP (BACKLOG 61)
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); if (!game.choice) banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); } // 你的影子 kneels: it is not over (BACKLOG 166b)

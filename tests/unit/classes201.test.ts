@@ -50,7 +50,7 @@ describe('the data says whose it is', () => {
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner' && q.cls !== 'mage' && q.cls !== 'assassin' && q.cls !== 'knight')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) { expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy(); expect(Object.keys(DEFAULT_DATA.growth.cls[c.id].branch), c.id).toEqual(c.branches); } // (a branch without growth would quietly get none)
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
-    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES.flatMap((c) => c.branches).filter((b) => b !== 'paladin' /* BACKLOG 342 */)); // the 枪手's three: BACKLOG 225, the 魔法师's: 270, the 刺客's: 304
+    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES.flatMap((c) => c.branches).filter((b) => b !== 'paladin' && b !== 'judge' /* BACKLOG 342 */)); // the 枪手's three: BACKLOG 225, the 魔法师's: 270, the 刺客's: 304
     const G = DEFAULT_DATA.growth.cls.gunner;
     expect([G.base, G.perLv]).toEqual([{ str: 14, int: 10, agi: 20, fai: 8 }, { str: 2, int: 1, agi: 4, fai: 1 }]); // SPEC M8 数据改动
   });

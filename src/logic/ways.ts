@@ -35,7 +35,7 @@ function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: N
 }
 /** After `take`: a monster at 0 HP falls (a post goes down), else it is the one the HP bar shows. */
 function settle(e: Mon): void {
-  if (e.hp <= 0) { e.hp = 0; boonSpread(e); boonFell(e, '') /* 散箭 (BACKLOG 303) */; handOn(e); /* 毒巢 (BACKLOG 298) */ e.fx = {}; e.coat = undefined; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
+  if (e.hp <= 0) { e.hp = 0; boonSpread(e); boonFell(e, '') /* 散箭 (BACKLOG 303) */; handOn(e); /* 毒巢 (BACKLOG 298) */ e.fx = {}; e.noted = undefined; e.coat = undefined; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
   else if (!game.train && !game.yard) game.focus = e;
 }
 

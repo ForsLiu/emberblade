@@ -6,15 +6,23 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
-import { holyNow } from './holy';
+import { holyNow } from './holy'; import { sinCore, sinOn } from './sins';
 import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
 const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
 const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
+/** A 惩戒骑士 (BACKLOG 322): first what is not yet against those before him, then the blows that are the harder for it. */
+function sinPick(h: Hero): SkillKey | null {
+  if (!sinCore()) return null;
+  if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !sinOn(e, 'break'))) return 'sunder';
+  if (ready(h, 'chains') && inFront(h, 0, bot('chains', 'reach') ?? 0, 38).some((e) => !sinOn(e, 'bind'))) return 'chains';
+  return null;
+}
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
+  const due = sinPick(h); if (due) return due;
   if (ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length) return 'bash';
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
   if (ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';

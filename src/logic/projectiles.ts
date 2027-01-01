@@ -1,5 +1,6 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
 // 大工头's rolling ore cart.
+import { atkOf } from './afflict';
 import { mergedFrom } from './numMerge';
 import { strikable } from './props';
 import { boonDmg } from './boons';
@@ -85,7 +86,7 @@ export function throwBomb(e: Mon, A: AttackData): void {
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
 function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { tag: string; ball?: boolean }): void {
   const T = A.delay ?? 0, tx = clamp(x, 20, ROOM.w - 20), ty = clamp(y, ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, by: e, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: atkOf(e), lv: e.lv, A, by: e, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
 }
 /**
  * Boss `lob` (BACKLOG 29): `count` powder kegs thrown at once, their landing spots `spread` px apart in a row centred on the
@@ -101,11 +102,11 @@ export function lobKegs(e: Mon, A: BossAttack): void {
 /** Imp close-range move: a bomb slammed down `dist` px in front of it, exploding after `delay` s (BACKLOG 18). */
 export function smashBomb(e: Mon, A: AttackData): void {
   const tx = smashX(e, A);
-  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: atkOf(e), lv: e.lv, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
 /** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise; 夜潮 (BACKLOG 166) starts from nothing, so its middle is hit like the rest. */
 export function bossRing(e: Mon, A: BossAttack): RingProj {
-  const ring: RingProj = { isProj: true, k: 'ring', x: e.x, y: e.y, r: A.timed ? 0 : 10, hitHero: false, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e), owner: e };
+  const ring: RingProj = { isProj: true, k: 'ring', x: e.x, y: e.y, r: A.timed ? 0 : 10, hitHero: false, atk: atkOf(e), lv: e.lv, t: 0, A, tag: moveTag(e), owner: e };
   W.projs.push(ring); shake(7); sfx(A.timed ? 'tideOut' : 'slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
   return ring;
@@ -113,7 +114,7 @@ export function bossRing(e: Mon, A: BossAttack): RingProj {
 /** 火枪劫匪 fires (BACKLOG 31): a bullet leaves the muzzle along the strip it aimed (`cdir` locked when it took aim), with an orange flash. */
 export function fireShot(e: Mon, A: AttackData): void {
   const x = e.x + e.cdir * e.w / 2;
-  W.projs.push({ isProj: true, k: 'shot', from: e.x, x, y: e.y, vx: e.cdir * (A.speed ?? 0), lane: shotLane(e, A), atk: e.atk, lv: e.lv, t: 0, A, hitHero: false });
+  W.projs.push({ isProj: true, k: 'shot', from: e.x, x, y: e.y, vx: e.cdir * (A.speed ?? 0), lane: shotLane(e, A), atk: atkOf(e), lv: e.lv, t: 0, A, hitHero: false });
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x, y: e.y, z: 22, vx: e.cdir * rnd(40, 120), vz: rnd(-20, 30), life: 0.15, max: 0.15, size: 2, col: random() < 0.5 ? '#ffb347' : LAMP_ORANGE, g: 0 });
   for (let i = 0; i < 4; i++) W.parts.push({ t: 'smoke', x: x + e.cdir * rnd(2, 10), y: e.y, z: rnd(18, 26), vx: e.cdir * rnd(5, 20), vz: rnd(5, 15), life: 0.5, max: 0.5, size: rnd(2, 4), col: '#3b3340' });
   shake(2); sfx('boom');
@@ -134,7 +135,7 @@ function updateShot(p: ShotProj, dt: number): void {
 /** Boss `roller` (BACKLOG 33): an empty ore cart is pushed out from behind the boss along the strip it aimed. */
 export function rollCart(e: Mon, A: BossAttack): void {
   const r = rollerPath(e, A);
-  W.projs.push({ isProj: true, k: 'cart', x: r.from, y: e.y, vx: Math.sign(r.to - r.from) * (A.speed ?? 0), to: r.to, lane: r.lane, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e), hitHero: false });
+  W.projs.push({ isProj: true, k: 'cart', x: r.from, y: e.y, vx: Math.sign(r.to - r.from) * (A.speed ?? 0), to: r.to, lane: r.lane, atk: atkOf(e), lv: e.lv, t: 0, A, tag: moveTag(e), hitHero: false });
   dust(r.from, e.y, 6); sfx('slam');
 }
 /** The cart hits the hero once when its box ([lo, hi] along, `top` px high) passes them inside its strip; it stops with a crash at the wall. */

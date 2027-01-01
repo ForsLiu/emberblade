@@ -86,6 +86,8 @@ export interface Mon extends ActorBase {
   againPose?: number;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
+  /** What could not hold it, written down for a while (s since, s in all): only 罪状 count it (BACKLOG 322); how many of those it had the step before. */
+  noted?: Partial<Record<'bind' | 'fear', { age: number; time: number }>>; sinned?: number;
   /** 毒牙's layers on it; it has had all five 异常 since the step before (BACKLOG 288, logic/venom.ts). */
   coat?: Coat; five?: boolean; /** when 毒巢 last put one on it (BACKLOG 298) */ nested?: number; /** what 五毒 goes on reckoning after a 引爆 (BACKLOG 308) */ taint?: { n: number; left: number };
   /** Burn ticks counted toward the next break (BACKLOG 86). */

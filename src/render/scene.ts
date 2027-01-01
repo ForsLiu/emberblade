@@ -45,7 +45,7 @@ import { drawCrypt } from './crypt';
 import { dbg, game, W } from '../logic/state';
 import { perClass } from '../logic/heroClass';
 import { clamp, fxRnd } from '../logic/util';
-import type { Actor, Item, Part, Proj } from '../logic/types';
+import type { Actor, Item, Mon, Part, Proj } from '../logic/types';
 import { buf, faultNow, frame, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawDoor, vign } from './background';
@@ -55,7 +55,7 @@ import { drawTrail } from './swordTrail';
 import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
-import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawChains, drawDragon, drawLocks } from './drill';
+import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawWisps } from './sins'; import { drawChains, drawDragon, drawLocks } from './drill';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -75,7 +75,7 @@ import { drawing } from './figure';
 import { hop, puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
-import { drawAilOver, drawAilUnder } from './ailments';
+import { drawAilOver, drawAilUnder } from './ailments'; import { has } from '../logic/afflict';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
@@ -124,14 +124,16 @@ const STAR_WG = '#ffe9b0';
 const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0;
 /** Where an actor's feet are drawn. */
 const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - hop(e))];
+/** 虚弱 (BACKLOG 322, docs/ART.md): what it has in hand is heavy; it sinks a little before it gets it up. 恐惧: it stands shaking. */
+const weighed = (e: Mon): boolean => e.state === 'wind' && e.st < 0.16 && has(e, 'feeble'), shakes = (e: Actor): number => (e.kind !== 'hero' && has(e, 'fear') ? (Math.floor(game.atime * 22) % 2 ? 1 : -1) : 0);
 function drawEnt(e: Actor, cam: number): void {
-  const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
+  const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + shakes(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
   if (blinked(e)) return;
   drawing.now = e; // the pictures from here on are theirs (render/behind.ts)
   const soot = e.kind === 'hero' ? sootOver() : undefined; if (e.kind === 'hero') forgetHead();
-  const draw = (x: number, y: number) => { if (e.kind === 'hero') playedBack(e, () => drawHero(e, x, y, (hx, hy) => { noteHead(hx, hy); soot?.(hx, hy); })); /* 逆转 (BACKLOG 261) */ else DRAW_MON[e.kind](e, x, y); };
+  const draw = (x: number, y: number) => { if (e.kind === 'hero') playedBack(e, () => drawHero(e, x, y, (hx, hy) => { noteHead(hx, hy); soot?.(hx, hy); })); /* 逆转 (BACKLOG 261) */ else if (weighed(e)) { g.save(); g.translate(0, y); g.scale(1, 0.93); DRAW_MON[e.kind](e, x, 0); g.restore(); } else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); if (perClass(SWORD_LIGHT)) drawTrail(e, sx, sy, true); }
@@ -334,7 +336,7 @@ export function render(): void {
   drawBonds(cam); drawFireRain(cam); g.globalAlpha = calm ? 0.3 : 1; drawCloud(cam); g.globalAlpha = 1; /* BACKLOG 259 */ drawStorm(cam); drawThrown(cam); /* BACKLOG 262 */ drawReacts(cam); drawGearFx(cam); /* BACKLOG 266 */ drawRay(cam); drawArcaneBursts(cam); drawBlinkGhost(cam); drawShadeSkills(cam); /* BACKLOG 284 */ drawLeap(cam); /* 287 */ if (knife()) { drawLinks(cam); drawKills(cam); drawTwinFx(cam); drawRavenGear(cam); /* 300 */ drawBurialHero(cam); /* over the shadows of the waves: he is to be found */ } /* 294, 297 */ if (knife()) { drawSnap(cam); /* 288 */ drawNest(cam); /* 298, its drops over the splinters (305b) */ } drawVenomArts(cam); /* 295 */ if (knife()) drawVenomGear(cam); /* 301 */ drawTrapSkills(cam); /* 285 */ drawHunterArts(cam); /* 296 */ if (knife()) drawHunterGear(cam); /* 302 */ if (game.yard?.wand) drawVial(cam); if (game.yard?.knife) drawPurseFly(cam); drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
-  drawSuitBox(cam); drawHammers(cam); /* 318 */ drawRays(cam); /* 321 */ drawLocks(cam); drawChains(cam); drawDragon(cam); /* 319 */ // 天降重装's box (BACKLOG 217)
+  drawSuitBox(cam); drawHammers(cam); /* 318 */ drawRays(cam); /* 321 */ drawWisps(cam); /* 322 */ drawLocks(cam); drawChains(cam); drawDragon(cam); /* 319 */ // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSmoke(cam); if (knife()) for (const e of W.ents) if (!e.dead && puzzled(e)) drawPuzzled(e, ...feet(e, cam), stares(e)); // over the smoke
