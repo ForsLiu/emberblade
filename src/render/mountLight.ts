@@ -24,6 +24,7 @@ export function drawMountLight(cam: number): void {
     const q = clamp((t - 0.2) / 0.06, 0, 1), c = mountSeen().gift ? GLOW : CORE, top = -49 + 9 * q, low = -23 - 9 * q; g.globalAlpha = a0 * (1 - clamp((t - 0.26) / 0.1, 0, 1));
     for (const u of [54, 62, 70, 78]) { for (let i = 0; i < 9; i++) { const w = 7 - Math.round(i * 0.75); dot(u + (7 - w) / 2, top + i, w, 1, c); } dot(u, top, 7, 1, RED); } for (const u of [58, 65, 72, 79]) { for (let i = 0; i < 8; i++) { const w = 7 - Math.round(i * 0.8); dot(u + (7 - w) / 2, low - i, w, 1, c); } dot(u, low, 7, 1, RED); } if (t >= 0.26) dot(54, -37, 30, 2, CORE);
   }
+  if (mounted() && h.state === 'idle' && game.atime % 4 < 0.4) { const v = (game.atime % 4) / 0.4; g.globalAlpha = a0 * 0.5 * (1 - v); for (const s of [0, 1]) dot(42 + 8 * v + s * 4, -47 + s * 3 - 3 * v, 3 + Math.round(2 * v), 2 + Math.round(v), '#c9ced8'); } // she snorts
   const R = mountSeen().fire; if (R) roll(R.x - cam, R.y, R.face, game.atime - R.at, a0); g.globalAlpha = a0;
 }
 /** 龙息, `v` s after it has left her mouth. */

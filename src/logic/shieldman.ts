@@ -18,7 +18,7 @@ import { kegBlows, kegDue, kegMove, kegNow, kegThrows, wallOnce } from './shield
 import { heroMoves } from './heroClass';
 import { boonMv } from './boonMoves';
 import { startMove } from './hero';
-import { judgeFx } from './haul'; import { mountFx } from './mount'; import { nightOn } from './night';
+import { judgeFx } from './haul'; import { mounted, mountFx } from './mount'; import { nightOn } from './night';
 import type { GameData, MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -28,7 +28,7 @@ const STAR = '#fff6d8', STONE = '#8d8796', STONE_LT = '#c4bfca';
 export const shieldman = (): GameData['moves']['knight'] | null => (save.cls === 'knight' ? W.D.moves.knight : null);
 
 /** What a blow from `srcX` is multiplied by: from in front the shield on his arm takes some of it. A blow the raised shield holds off goes by that one's own number. */
-export const frontK = (h: Hero, srcX: number): number => { const K = nightOn() ? null /* no shield on his arm (BACKLOG 323) */ : shieldman(); return K && (srcX - h.x) * h.face >= 0 ? K.front : 1; };
+export const frontK = (h: Hero, srcX: number): number => { const K = nightOn() || mounted() ? null /* no shield on his arm (BACKLOG 323; on her back, 333) */ : shieldman(); return K && (srcX - h.x) * h.face >= 0 ? K.front : 1; };
 
 /** 冲锋 under way: whose cast, where he was a step ago, whom the shield has pushed, and what has stopped him. */
 const S = { h: null as Hero | null, cast: -1, x: 0, on: new Set<Mon>(), stop: null as 'foe' | 'wall' | null, /** steps heard */ boots: 0 };

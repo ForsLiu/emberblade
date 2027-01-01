@@ -143,7 +143,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (heatLocks(k)) { sfx('dry'); return false; } // 过热 (BACKLOG 207): the 重火器 are locked, a click on nothing
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
-  const f = again(h, k); if (f) { if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); } return true; }
+  const f = again(h, k); if (f) { offFor(h, k); if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); } return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, rainMove(k, m), k); stormCall(k, h.cast); burialCall(k, h.cast); tideCall(h, k); lastCall(h, k); sfx(skillSpec(k)?.unleash?.burial ? 'burial' /* the lamp blown out, then not a sound (BACKLOG 297) */ : skillSpec(k)?.unleash?.tide ? 'tide' /* 298 */ : skillSpec(k)?.unleash?.last ? 'lastDraw' /* 299 */ : 'skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0 || armBusy(k)) { note(TXT.noteCooldown); return false; }

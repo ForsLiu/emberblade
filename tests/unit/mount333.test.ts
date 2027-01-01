@@ -22,6 +22,7 @@ import { panelInfo } from '../../src/logic/optionInfo';
 import { tryShape } from '../../src/logic/shapeInfo';
 import { learned } from '../../src/logic/absorb';
 import { coreSkill } from '../../src/logic/chapter';
+import { frontK } from '../../src/logic/shieldman';
 import { statusOf } from '../../src/logic/status';
 import { SHAPES } from '../../src/logic/data';
 import type { Hero, Mon } from '../../src/logic/types';
@@ -66,8 +67,8 @@ describe('nothing staggers him', () => {
     for (const [n, f] of Object.entries(at)) { hall(); foe(900); f(); const st = h().state, hp = h().hp; expect(statusOf(h()), n).toBe('armor'); expect(struck(40, 1, 300), n).toBe(true); expect([h().state, statusOf(h()), h().hp < hp], n).toEqual([st, 'armor', true]); inp.pad = null; }
     hall(); setShape('free'); expect(statusOf(h())).toBe(null); struck(40, 1, 300); expect(h().state).toBe('air');
   });
-  it('struck all through a round of 普攻 it goes on to the end, and each blow takes as much as it does of him standing on the floor', () => {
-    setShape('free'); let hp = h().hp; struck(); const one = hp - h().hp; until(free); hall(); hp = h().hp; let n = 0; const seen = new Set<string>(); inp.held.atk = true; key('atk'); for (let i = 0; i < 100; i++) { if (i % 10 === 5) { struck(); n++; } tick(STEP); if (h().mkey) seen.add(h().mkey!); expect(['move', 'idle']).toContain(h().state); } inp.held.atk = false; expect([...seen]).toEqual(['atk1', 'atk2', 'atk3']); expect((hp - h().hp) / n).toBeCloseTo(one, -1);
+  it('struck all through a round of 普攻 it goes on to the end, and each blow takes as much as it does from behind: no shield on his arm', () => {
+    let hp = h().hp; struck(); const one = hp - h().hp; hp = h().hp; struck(-40); expect(hp - h().hp).toBe(one); expect(frontK(h(), h().x + 40)).toBe(1); setShape('free'); expect(frontK(h(), h().x + 40)).toBe(D.moves.knight.front); hall(); hp = h().hp; let n = 0; const seen = new Set<string>(); inp.held.atk = true; key('atk'); for (let i = 0; i < 100; i++) { if (i % 10 === 5) { struck(); n++; } tick(STEP); if (h().mkey) seen.add(h().mkey!); expect(['move', 'idle']).toContain(h().state); } inp.held.atk = false; expect([...seen]).toEqual(['atk1', 'atk2', 'atk3']); expect((hp - h().hp) / n).toBeCloseTo(one, -1);
   });
   it('dead, he is not on her', () => { game.god = false; h().hp = 1; const d = game.dojo; game.dojo = null; struck(40, 99); game.dojo = d; expect(h().dead).toBe(true); steps(40); expect(mounted()).toBe(false); expect(statusOf(h())).toBe(null); });
 });
@@ -84,6 +85,9 @@ describe('what cannot be done up there', () => {
     for (const k of ['bash', 'maul', 'lightHammer']) { setShape('mount'); h().cds = {} as Hero['cds']; key(k); steps(2); expect([heroShape(), ['move', 'charge'].includes(h().state), h().cds.shape ?? 0], k).toEqual(['free', true, 0]); expect(mounted(), k).toBe(false); inp.held = {}; until(free); }
     setShape('mount'); h().cds.bash = 3; key('bash'); steps(3); expect(heroShape()).toBe('mount'); h().cds.bash = 0; h().mp = 0; key('bash'); steps(1); expect(heroShape()).toBe('mount');
   });
+  it('巡夜者 5 件\'s second stamp of 重锤 takes him off her too', () => {
+    D.equipment.forEach((q, id) => { if (q.set !== 'nightwatch') return; save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); save.worn[q.slot] = save.bag.length - 1; }); setShape('free'); steps(1); key('maul'); until(() => h().mkey === 'maul', 1); until(() => h().mt >= h().move!.cancel, 2); takeShape(h(), 'mount'); steps(13); expect(mounted()).toBe(true); key('maul'); steps(2); expect([h().mkey, mounted()]).toEqual(['maul', false]);
+  });
 });
 
 describe('the two 龙技', () => {
@@ -99,7 +103,7 @@ describe('where he may be', () => {
   it('against either wall, in the arms of a boss: charge, bite, turn round, get off; never out of the room', () => {
     for (const side of [1, -1]) for (const k of ['dragonRush', 'atk', 'dragonBreath', 'back', 'jump']) { hall(); const b = foe(20, 'boss', 0, 'buck'); h().x = side > 0 ? ROOM.w - ROOM_EDGE - 2 : ROOM_EDGE + 2; h().face = side; b.x = h().x - 10 * side; inp.held.atk = k === 'atk'; key(k); for (let i = 0; i < 90; i++) { tick(STEP); expect(h().x).toBeGreaterThanOrEqual(ROOM_EDGE); expect(h().x).toBeLessThanOrEqual(ROOM.w - ROOM_EDGE); } inp.held.atk = false; until(free); }
   });
-  it('a shut door stops the charge; an open one he rides through, and is still on her', () => {
+  it('a shut door stops the charge; into another room he comes on her back', () => {
     hall(); game.doorOpen = false; Object.assign(h(), { x: DOOR_STOP - 120, face: 1 }); key('dragonRush'); until(() => h().mkey === 'dragonRush', 1); until(free, 3); expect(h().x).toBeLessThanOrEqual(DOOR_STOP); expect(mounted()).toBe(true);
     hall(); key('dragonRush'); until(() => h().mt > 0.2, 1); enterRoom(0); until(free, 2); expect(mounted()).toBe(true); expect(statusOf(h())).toBe('armor'); expect(h().x).toBeLessThan(ROOM.w);
     resetRun(); expect(mounted()).toBe(false);
