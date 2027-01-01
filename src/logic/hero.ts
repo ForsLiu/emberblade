@@ -83,7 +83,7 @@ import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
 import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { giftGone, gifted } from './gift';
 import { breakHeld, heldMove, heldNow, heldOut, heldStep, heldTick, isHeld, shieldWaits, startHeld } from './held';
-import { maulStep } from './maul'; import { holyTick } from './holy'; import { sinsTick } from './sins'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms'; import type { ShapeId } from './data'; import { shapesTick, takeShape, wayShape } from './shapes'; import { petStep } from './pet'; import { burrowStep } from './burrow'; import { mergedFrom } from './numMerge';
+import { maulStep } from './maul'; import { holyTick } from './holy'; import { sinsTick } from './sins'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms'; import type { ShapeId } from './data'; import { faceBefore, shapesTick, takeShape, wayShape } from './shapes'; import { petStep } from './pet'; import { burrowStep } from './burrow'; import { mergedFrom } from './numMerge';
 import { dragonTick, haulOut, haulTick, reachOf, rushStep } from './haul';
 import { ramFx, ramStays, ramStep, shieldFx, shieldman } from './shieldman';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
@@ -150,7 +150,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
-  const to = sk.panel?.way ? swapWish() ?? wayShape() : null; if (to) { if (h.state === 'move') endMove(h); countUse(k); takeShape(h, to as ShapeId); trainCast(k); skillCast(k); return true; } // 换形 with a way held (BACKLOG 324): at once
+  const wish = sk.panel?.way ? swapWish() : null, to = wish ?? (sk.panel?.way ? wayShape() : null); if (to) { if (h.state === 'move') endMove(h); countUse(k); takeShape(h, to as ShapeId, wish ? h.face : faceBefore(h)); trainCast(k); skillCast(k); return true; } // 换形 with a way held (BACKLOG 324): at once
   const paid = free ? 0 : payHp(h, k), back = comesBack(k, sk.mp); if (!free && !sk.panel) h.mp -= mp; // (a panel's, when something is picked)
   countUse(k); // 你的影子 takes the ones used most (BACKLOG 165)
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)

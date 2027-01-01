@@ -21,7 +21,7 @@ import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
 import { tidyLayout } from '../../src/logic/skillbar';
 import { shieldPick } from '../../src/logic/shieldBot';
-import { aimSwap, swapWish } from '../../src/logic/swap';
+import { aimSwap, closeSwap, swapOpen, swapWish } from '../../src/logic/swap';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { panelInfo } from '../../src/logic/optionInfo';
 import { countChars, STORY, storyLine } from '../../src/logic/story';
@@ -90,6 +90,17 @@ describe('螺旋突刺', () => {
     const on = [60, 110, 160].map((d) => still(foe(d, 'skeleton'))), x = h().x; key('dragonRush'); until(() => h().mkey === 'dragonRush'); W.nums = []; secs(0.2); expect(statusOf(h())).toBe('armor'); const seen = new Set<object>(); let t = 0; while (h().mkey === 'dragonRush' && t < 3) { for (const n of W.nums) if (n.kind === 'dmg') seen.add(n); tick(STEP); t += STEP; } expect(h().x - x).toBeGreaterThan(200); expect(h().x - x).toBeLessThan(245); expect(seen.size).toBe(3); expect(t).toBeLessThan(0.9); const last = RUSH.hits![0].mult!; for (const m of on) expect(lost(m)).toBeGreaterThan(0); expect(last).toBe(1.6);
   });
   it('against the wall: six hops and the last', () => { h().x = ROOM.w - 60; const m = still(foe(30)); key('dragonRush'); until(() => h().mkey === 'dragonRush'); until(free); const all = lost(m); hall(); const n = still(foe(50)), r = round(n); expect(all / (r.by[0] / 1.2)).toBeCloseTo(6 * 0.5 + 1.6, 0); });
+});
+
+describe('换形 by its way, as fingers do it', () => {
+  it.each([0, 2, 4, 7])('the way %i steps before the key, both let go soon: he does not turn', (lead) => {
+    for (const [f, x, id] of [[1, -1, 'ward'], [-1, 1, 'drill']] as const) { hall(); setShape('free'); h().face = f; inp.pad = { x, y: 0, run: false }; steps(lead); key('shape'); steps(3); inp.pad = null; until(free, 1); expect([heroShape(), h().face], `${id} ${lead}`).toEqual([id, f]); }
+  });
+  it('a way he has walked for a while is the way he faces', () => { setShape('free'); h().face = 1; inp.pad = { x: -1, y: 0, run: false }; secs(0.5); key('shape'); steps(3); inp.pad = null; until(free, 1); expect([heroShape(), h().face]).toEqual(['ward', -1]); });
+  it.each(['atk', 'bash', 'dragonRush'])('tapped with its way in the middle of %s: no panel, that shape, as soon as he is free', (from) => {
+    setShape('ward'); still(foe(40)); key(from); until(() => h().state === 'move', 1); const end = h().move!.cancel; until(() => h().mt > end - 0.12, 1); const face = h().face; inp.pad = { x: 1, y: 0, run: false }; key('shape'); steps(4); inp.pad = null; until(() => heroShape() === 'drill' || swapOpen(), 1); expect([swapOpen(), heroShape(), h().face]).toEqual([false, 'drill', face]);
+    hall(); setShape('ward'); inp.pad = { x: 1, y: 0, run: false }; steps(30); inp.pad = null; steps(5); key('shape'); until(swapOpen, 1); closeSwap(); // a way of before is none
+  });
 });
 
 describe('between', () => {

@@ -11,7 +11,7 @@ import type { Hero, Mon } from './types';
 const B = { cast: -1, x0: 0, y0: 0, x: 0, y: 0, m: null as Mon | null, out: false, tick: 0 };
 export function resetBurrow(): void { Object.assign(B, { cast: -1, m: null, out: false }); }
 /** Another room (he went in under the open door): he comes up where he stands in it, `h` being there already. */
-export function burrowLeaves(h: Hero): void { if (under(h) !== null) Object.assign(B, { x0: h.x, y0: h.y, x: h.x, y: h.y, m: null }); }
+export function burrowLeaves(h: Hero): void { Object.assign(B, { x0: h.x, y0: h.y, x: h.x, y: h.y, m: null }); }
 /** Where he went down (the furrow). */
 export const dugFrom = (): { x: number; y: number } => ({ x: B.x0, y: B.y0 });
 /** How far along he is under the floor, 0 to 1; null: he is not under it (the drawing). */
