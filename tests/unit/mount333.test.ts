@@ -11,12 +11,15 @@ import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { has } from '../../src/logic/afflict';
-import { setBranch } from '../../src/logic/branch';
+import { ownMoves, setBranch } from '../../src/logic/branch';
 import { giftNow, giftStore } from '../../src/logic/gift';
 import { heroMoves } from '../../src/logic/heroClass';
 import { mounted } from '../../src/logic/mount';
 import { canShape, heroShape, setShape, shapesKnown, takeShape } from '../../src/logic/shapes';
 import { shieldPick } from '../../src/logic/shieldBot';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { panelInfo } from '../../src/logic/optionInfo';
+import { tryShape } from '../../src/logic/shapeInfo';
 import { learned } from '../../src/logic/absorb';
 import { coreSkill } from '../../src/logic/chapter';
 import { statusOf } from '../../src/logic/status';
@@ -108,6 +111,13 @@ describe('where he may be', () => {
 
 describe('learning it', () => {
   it('星塔\'s core: one more cell of 换形, in no slot of the bar', () => { expect(coreSkill(D.bosses.cyrus, 'dragon', 'knight')).toBe('mountForm'); setHeroSw({ learnAll: false }); save.cleared = 6; expect([canShape('mount'), shapesKnown().length]).toEqual([false, 4]); save.cleared = 7; expect([learned('mountForm'), canShape('mount'), shapesKnown().length]).toEqual([true, true, 5]); });
+  it('what the boxes say: her cell, the two 龙技, what the fixed keys do up there; nothing of it once he is off', () => {
+    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), p = panelInfo('mount'), info = (k: string): string => say(skillInfo(k)!.lines); expect(p.name).toBe('骑乘（现在的样子）'); expect(p.lines.length).toBeLessThanOrEqual(15); /* twelve, what she is like, and the two small ones */
+    for (const t of ['一轮 3 下，共 550%', '走路、奔跑快 40%。', '就踩一脚：120%', '骑着不能举盾、翻滚。', '龙息：一大口，300%', '龙突：龙骑冲锋，260%', '咬、龙骑冲锋算重击，能打断首领。']) expect(say(p.lines), t).toContain(t);
+    expect(info('dragonBreath')).toContain('骑乘：一大口，300%'); expect(info('dragonRush')).toContain('骑乘：龙骑冲锋，260%'); expect(skillInfo('dragonRush')!.parts.map((q) => [q.part, q.mult, q.n])).toEqual([['踩', 2.6, 1]]); expect(info('shape')).toContain('现在会 5 种样子。');
+    expect(info('guard')).toContain('骑着时不能举盾，先跳下来。'); const m = ownMoves()!; expect([m[0].startsWith('普攻是爪、尾、牙'), m[1].startsWith('跳起来落地'), m[2], m[3].startsWith('从火花背上跳下来')]).toEqual([true, true, '骑着时不能翻滚。', true]); for (const k of ['mountForm', 'shape', 'dragonBreath', 'dragonRush', 'guard']) expect(info(k), k).not.toMatch(/\{(?!普攻)/);
+    expect(tryShape('mountForm')).toMatch(/^按住 .+ 再按 .+ 试试$/); expect(tryShape('mountForm')).not.toBe(tryShape('wingForm')); setShape('free'); expect(info('guard')).not.toContain('先跳下来'); expect(ownMoves()![2]).toContain('向前翻滚');
+  });
   it('the bots: charge and breath from her back, no other skill there; a boss\'s hand up, and she is his shield', () => {
     foe(70); h().cds = {} as Hero['cds']; expect(shieldPick(h())).toBe('dragonRush'); h().cds.dragonRush = 5; expect(shieldPick(h())).toBe('dragonBreath'); h().cds.dragonBreath = 5; h().cds.shape = 2; expect(shieldPick(h())).toBe(null);
   });

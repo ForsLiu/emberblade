@@ -31,7 +31,7 @@ test('d: on her back in a fight, by real keys', async ({ browser }) => {
   await page.keyboard.press('KeyZ'); await shot(page, `h.mkey === 'back' && h.mt > 0.14`, 'off'); await idle(page); expect(await shape(page)).toBe('free');
   await page.keyboard.press('KeyK'); const row = page.locator('#skList [data-row="mountForm"]'); await expect(row).toBeVisible(); await row.scrollIntoViewIfNeeded(); await expect(row).toContainText('在换形里'); await row.locator('.tipName').hover(); await expect(page.locator('#skillTip')).toContainText('怎么打都打不断'); await page.screenshot({ path: `${SHOTS}/333_d_page.png` }); await page.keyboard.press('Escape');
   // a boss behind her is not hidden
-  await page.evaluate(() => { const G = window.__game; for (const e of G.ents) e.remove = true; G.shape('mount'); const b = G.dojo.spawn('boss', { act: false, bid: 'buck' }) ?? G.ents.at(-1); G.hero.x = 260; if (b) Object.assign(b, { x: 280, y: G.hero.y - 6 }); }); await page.waitForTimeout(400); await shot(page, `h.state === 'idle'`, 'boss');
+  await page.evaluate(() => { const G = window.__game; for (const e of G.ents) e.remove = true; G.shape('mount'); G.dojo.spawn('buck', { act: false }); G.hero.x = 260; G.hero.face = 1; Object.assign(G.ents.find((e: any) => e.kind === 'boss'), { x: 285, y: G.hero.y - 6 }); }); await page.waitForTimeout(600); await shot(page, `h.state === 'idle'`, 'boss');
   expect(errors).toEqual([]); await ctx.close();
 });
 
