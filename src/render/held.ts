@@ -10,7 +10,7 @@ import type { CrackFx, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { sideSword } from './shieldKit';
 
-const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c98a4a', DARK = '#1c1620', SLAB = '#77707f', SLAB_LT = '#aaa3b0';
+const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c98a4a', DARK = '#1c1620', SLAB = '#4c4452', SLAB_LT = '#6f6675';
 /** The way the crack goes: px off the row at each 13 px of it. */
 const ZIG = [0, 3, -2, 2, -3, 1, 4, -1, 2, -3, 2, -2, 3, 0] as const;
 /** s it takes to run its length; the gold in it is gone after that share of its time. */
@@ -44,7 +44,7 @@ function hammer(x: number, y: number, p: number, full: boolean): void {
   const a = g.globalAlpha; g.globalAlpha = a * 0.28; px(x - w - 3, y - h - 2, w * 2 + 6, h + 4, full ? GOLD : DAWN); g.globalAlpha = a;
   if (haft) { px(x - 2, y - h - haft, 4, haft, GOLD_DK); px(x - 1, y - h - haft, 2, haft, STAR); px(x - 3, y - h - haft, 6, 2, GOLD); }
   px(x - w, y - h + 1, w * 2, h - 2, DAWN); px(x - w + 1, y - h, w * 2 - 2, h, GOLD); px(x - w + 2, y - h + 2, w * 2 - 4, h - 4, STAR);
-  px(x - w + 4, y - h, 2, h, GOLD_DK); px(x + w - 6, y - h, 2, h, GOLD_DK); if (w > 12) { px(x - 1, y - h + 3, 2, h - 6, GOLD); px(x - 3, y - Math.round(h / 2) - 1, 6, 2, GOLD); } // two bands; a cross of light on its side
+  px(x - w + 4, y - h, 2, h, GOLD_DK); px(x + w - 6, y - h, 2, h, GOLD_DK); if (w > 12) { const m = y - Math.round(h / 2); px(x - 1, m - 4, 2, 8, GOLD); px(x - 2, m - 2, 4, 4, GOLD); px(x - 1, m - 1, 2, 2, STAR); } // two bands; a flame on its side
   if (full) { px(x - w - 4 - flick, y - Math.round(h / 2), 3, 1, STAR); px(x + w + 1 + flick, y - Math.round(h / 2), 3, 1, STAR); px(x, y + 1 + flick, 1, 3, STAR); }
 }
 /** How far over their head it hangs, px. */
@@ -64,7 +64,7 @@ function sweepArcs(cam: number, near: boolean): void {
     const u = (h.mt - b.t + 0.1) / 0.2; if (u <= 0 || u >= 1.7 || !b.box) return; const [back, front, deep] = b.box, rx = (front - back) / 2, cx = x + h.face * (front + back) / 2, y = h.y - 12 - 9 * i, ry = deep * 0.62, head = -Math.PI * 0.9 + Math.min(1, u) * Math.PI * 2, tail = Math.PI * (1.15 - 0.6 * Math.max(0, u - 1)), fade = u > 1 ? 1 - (u - 1) / 0.7 : 1, N = 30;
     for (let j = 0; j < N; j++) {
       const q = j / N, a = head - q * tail, s = Math.sin(a); if ((s >= 0 ? 1 : -1) !== half) continue; const a1 = a - tail / N - 0.02, k = (1 - q) * fade;
-      for (const [r, w, c, al] of [[1, lerp([1, 5 + i], 1 - q), DAWN, 0.5], [0.97, lerp([1, 3], 1 - q), STAR, 0.95]] as const) { g.globalAlpha = al * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx + h.face * Math.cos(a) * rx * r, y + s * ry * r); g.lineTo(cx + h.face * Math.cos(a1) * rx * r, y + Math.sin(a1) * ry * r); g.stroke(); }
+      for (const [r, w, c, al] of [[1, lerp([2, 7 + 2 * i], 1 - q), DAWN, 0.5], [0.97, lerp([1, 4 + i], 1 - q), STAR, 0.95]] as const) { g.globalAlpha = al * k; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx + h.face * Math.cos(a) * rx * r, y + s * ry * r); g.lineTo(cx + h.face * Math.cos(a1) * rx * r, y + Math.sin(a1) * ry * r); g.stroke(); }
     }
   });
   g.globalAlpha = 1;
