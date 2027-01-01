@@ -67,7 +67,7 @@ describe('data/branches.json', () => {
       const sig = DEFAULT_DATA.skills[B[b].sig];
       expect(sig, B[b].sig).toBeTruthy();
       expect(sig.school).toBe(b);
-      expect(sig.from).toEqual({ master: B[b].master });
+      if (b === 'judge') { expect(sig.from).toEqual({ core: 'foreman' }); expect(DEFAULT_DATA.skills).not.toHaveProperty('avatar'); } /* (till 化身 is there: BACKLOG 323) */ else expect(sig.from).toEqual({ master: B[b].master });
       expect(B[b].passives.length).toBeGreaterThan(0);
       expect((B[b] as Record<string, unknown>).skills, 'skills moved to data/skills.json').toBeUndefined();
     }

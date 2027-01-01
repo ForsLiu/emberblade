@@ -11,7 +11,7 @@ import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, makeMon } from '../../src/logic/combat';
-import { setStages } from '../../src/logic/holy'; import { setBox } from '../../src/logic/sins';
+import { setStages } from '../../src/logic/holy'; import { afflict } from '../../src/logic/afflict'; import { setBox } from '../../src/logic/sins';
 import { giftStore } from '../../src/logic/gift';
 import { endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
@@ -58,7 +58,7 @@ const text = (id: StatusId, who?: string): string => { const s = statusInfo({ id
 const ON: Record<StatusId, () => void> = {
   gift: () => { fresh('saint'); setClass('knight'); giftStore(1, true); }, // BACKLOG 316
   holy: () => { fresh('saint'); setClass('knight'); setBranch('paladin'); setStages(2); }, // BACKLOG 321
-  reliquary: () => { fresh('saint'); setClass('knight'); setBranch('judge'); setBox(40); }, // BACKLOG 322
+  reliquary: () => { fresh('saint'); setClass('knight'); setBranch('judge'); setBox(40); afflict(W.ents.find((e) => e.kind === 'post')!, 'break', 'test'); }, // BACKLOG 322
   rage: () => { fresh('blood'); W.hero!.hp = W.hero!.maxHp * 0.2; },
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },
