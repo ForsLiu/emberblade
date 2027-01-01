@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
+import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -60,6 +60,9 @@ export function guardAgain(h: Hero): boolean {
   const to = inp.run ? 0 : G.keep; startGuard(h, true); if (to) h.face = to; return true;
 }
 
+/** On his feet again; held up by wings (BACKLOG 332): he falls. Anybody else guarding a little off the floor is as he was. */
+const aloft = (h: Hero): boolean => h.z > 0 && winged();
+function rest(h: Hero): void { const up = aloft(h); h.state = up ? 'jump' : 'idle'; h.st = 0; if (up) { h.jvx = 0; h.jvy = 0; } }
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
 function finish(h: Hero): void {
   G.on = false; G.stun = 0;
@@ -83,8 +86,8 @@ export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') fini
 export function guardStep(h: Hero, dt: number): void {
   h.vy = 0; if (inp.ax && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
-  const mv = spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
-  if (!inp.held.guard) { h.state = 'idle'; h.st = 0; finish(h); }
+  const mv = aloft(h) ? 0 /* (held up by his wings, BACKLOG 332) */ : spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
+  if (!inp.held.guard) { rest(h); finish(h); }
 }
 
 /**
@@ -94,7 +97,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
-  G.keep = h.face; h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
+  G.keep = h.face; rest(h); h.vx = 0; finish(h); boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });

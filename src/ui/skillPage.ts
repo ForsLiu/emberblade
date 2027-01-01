@@ -60,10 +60,10 @@ function renderList(): void {
       const li = el('li', ''); li.dataset.row = k;
       const nm = el('span', String(sk.name), 'tipName'); nm.dataset.tip = k;
       if (learned(k)) {
-        li.dataset.drag = k;
+        if (!sk.teaches) li.dataset.drag = k;
         const at = bar.indexOf(k);
         li.append(el('kbd', at >= 0 ? slotWord(at) : '—'), nm);
-        if (at < 0) li.append(el('span', T.notOnBar, 'nb'));
+        if (at < 0) li.append(el('span', sk.teaches ? TXT.pick.shapes.wing.listed : T.notOnBar, 'nb'));
         if (!knows(k)) { li.classList.add('low'); li.append(el('span', fill(TXT.level.lv, { 等级: skillLv(k) }), 'lv')); }
       } else {
         li.classList.add('off');

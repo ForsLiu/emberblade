@@ -29,19 +29,19 @@ import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldC
 import { breathBack } from './drill'; import { under } from '../logic/burrow';
 import { PALADIN_IDLE } from './holyOutfit'; import { JUDGE_IDLE } from './judgeOutfit';
 import { ramNow } from '../logic/shieldman'; import { kegNow, midCharge } from '../logic/shieldSets';
-import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
+import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { cutCard, diveSlope, winged } from '../logic/wings'; import { WING_CARDS, WING_GUARD, CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
 import { AVATAR, NIGHT_CARDS, NIGHT_STILL } from './nightCards';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => (nightOn() ? { cards: nightCards(), still: NIGHT_STILL, guard: SHIELD_GUARD } : { cards: heroShape() ? dragonCards(heroShape()!) : knightCards(), still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : lookBranch() === 'judge' ? { ...SHIELD_STILL, idle: JUDGE_IDLE } : lookBranch() === 'dragon' || heroShape() ? { ...SHIELD_STILL, ...(heroShape() === 'ward' ? { idle: WARD_IDLE } : heroShape() === 'drill' ? DRILL_STILL : petNow()?.act === 'chin' ? { idle: CHIN_IDLE } : {}) } : SHIELD_STILL, guard: heroShape() === 'ward' ? WARD_GUARD : SHIELD_GUARD }) /* BACKLOG 315 */ };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => (nightOn() ? { cards: nightCards(), still: NIGHT_STILL, guard: SHIELD_GUARD } : { cards: heroShape() ? dragonCards(heroShape()!) : knightCards(), still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : lookBranch() === 'judge' ? { ...SHIELD_STILL, idle: JUDGE_IDLE } : lookBranch() === 'dragon' || heroShape() ? { ...SHIELD_STILL, ...(heroShape() === 'ward' ? { idle: WARD_IDLE } : heroShape() === 'drill' ? DRILL_STILL : petNow()?.act === 'chin' ? { idle: CHIN_IDLE } : {}) } : SHIELD_STILL, guard: heroShape() === 'ward' ? WARD_GUARD : W.hero && W.hero.z > 0 && winged() ? WING_GUARD : SHIELD_GUARD }) /* BACKLOG 315 */ };
 /** The 骑士's, and as the 夜罚者 (BACKLOG 323). */
 let knightsOwn: Record<string, Card> | null = null, nights: Record<string, Card> | null = null; // (made when asked for: they come with the class)
 const knightCards = (): Record<string, Card> => (knightsOwn ??= { ...SHIELD_CARDS, avatar: AVATAR, shape: FREE_CARDS.shape }), nightCards = (): Record<string, Card> => (nights ??= { ...knightCards(), ...NIGHT_CARDS });
 /** … a 龙骑士's, the 龙技 as 火花 is (BACKLOG 324). */
-let freed: Record<string, Card> | null = null, warded: Record<string, Card> | null = null, drilled: Record<string, Card> | null = null; const dragonCards = (id: ShapeId): Record<string, Card> => (id === 'ward' ? (warded ??= { ...knightCards(), ...WARD_CARDS }) : id === 'drill' ? (drilled ??= { ...knightCards(), ...DRILL_CARDS }) /* BACKLOG 325 */ : (freed ??= { ...knightCards(), ...FREE_CARDS }));
+let freed: Record<string, Card> | null = null, warded: Record<string, Card> | null = null, drilled: Record<string, Card> | null = null, flown: Record<string, Card> | null = null; const dragonCards = (id: ShapeId): Record<string, Card> => (id === 'ward' ? (warded ??= { ...knightCards(), ...WARD_CARDS }) : id === 'wing' ? (flown ??= { ...knightCards(), ...WING_CARDS }) /* 332 */ : id === 'drill' ? (drilled ??= { ...knightCards(), ...DRILL_CARDS }) /* BACKLOG 325 */ : (freed ??= { ...knightCards(), ...FREE_CARDS }));
 /** A 猎人's (BACKLOG 289), and every card a 刺客 of any branch may need; made when asked for, as the 魔法师's: they come with the class. */
 const hunts = (): boolean => save.cls === 'assassin' && lookBranch() === 'hunter'; let every: Record<string, Card> | null = null;
 const knifeCards = (): Record<string, Card> => (every ??= { ...KNIFE_CARDS, ...HUNT_CARDS }), huntDeck = (): Deck => ({ cards: knifeCards(), still: { ...KNIFE_STILL, idle: HUNT_IDLE, walk: HUNT_WALK, run: HUNT_RUN }, guard: HUNT_GUARD });
@@ -77,7 +77,7 @@ const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'l
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null, h: Hero): string | null {
   if (knives()) { const f = (hunts() && huntCard(k, h.move)) || knifeCard(h, k); return f === 'jabs' || f === 'rend' || deck().cards[f] ? f : null; } // (BACKLOG 286)
   if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : d.name === skillSpec(k)?.unleash?.name ? `${k}Out` : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
-  if (save.cls === 'knight') { const x = setFxOf(d), f = !x ? k : x.kind === 'stomp' ? (x.i ? 'stompDeep' : 'stomp') : x.kind === 'keg' ? (midCharge(h) ? 'keg' : 'kegLast') : x.kind; return deck().cards[f] ? f : null; } // (BACKLOG 315; the sets': 327)
+  if (save.cls === 'knight') { const x = setFxOf(d), f = !x ? k : x.kind === 'stomp' ? (x.i ? 'stompDeep' : 'stomp') : x.kind === 'keg' ? (midCharge(h) ? 'keg' : 'kegLast') : x.kind, q = f === 'air' && winged() ? cutCard(d) /* 332 */ : f; return deck().cards[q] ? q : null; } // (BACKLOG 315; the sets': 327)
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind !== 'stomp' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';
@@ -260,6 +260,7 @@ export function swordPose(h: Hero, p: Pose): void {
   const m = enter(h), t = L ? clockOf(h, L) : 0, w = heroWeapon(), k1 = L ? keyAt(L, t, m.from) : bare(h, still(h, m, p), w), k0 = steps(h, k1, p), k = L && h.mkey === 'spin' && !setFxOf(h.move) ? facing(L, t, k0, p) : L && h.mkey === 'swath' && !setFxOf(h.move) ? swath(L, t, k0, p) : k0, r = L?.r ?? FLAT; m.last = k0; if (h.state === 'idle') p.bob = 0; // the breath is in the card
   const over = knives() ? tumbles(h) ?? null : null /* 终猎 (BACKLOG 299) */, ball = L && ((h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1]) || over !== null), [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: over !== null ? over : ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
+  if (L && h.mkey === 'dragonBreath' && winged() && k.rot > 0) p.rot = k.rot * (1.4 + clamp(diveSlope(), 0.55, 1.3)) / 1.95; // 俯冲 as steep as its way (BACKLOG 332)
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
   if ((k.kneel ?? 0) > 0.5) p.kneel = true;
   if (k.shield) { behind(h, L, t, k, p, m); if (under(h) === null) { if (k.up) p.hop = (p.hop ?? 0) + k.up; if (k.sink) p.sink = k.sink; } } // (钻地, BACKLOG 325)
@@ -315,7 +316,7 @@ function behind(h: Hero, L: Line | null, t: number, k: Key, p: Pose, m: Mem): vo
   if (!L) return; const blow = kegNow(h) !== null ? h.move!.lunge![1] : L.keys.find((o) => o.hit >= 0)?.t ?? 0;
   if (h.move!.ram && h.mkey === 'dash' /* (龙盾击: it is 火花 that drags him, BACKLOG 324) */ && t > L.keys[0].t && t < blow) { const q: Pose = { ...p }; stride(q, h.mt * 42, 11, 5); p.legA = q.legA; p.legB = q.legB; p.liftA = q.liftA; p.liftB = q.liftB; }
   if (h.mkey === 'lightRush' && t > L.keys[0].t && t < h.move!.lunge![1]) { const q: Pose = { ...p }; stride(q, h.mt * 46, 12, 5); p.legA = q.legA; p.legB = q.legB; p.liftA = q.liftA; p.liftB = q.liftB; } // BACKLOG 330
-  if (h.mkey === 'dragonRush' && k.rot > 0.25) { const a = (t - L.keys[0].t) * 34; p.twist = Math.cos(a); p.back = Math.sin(a) > AWAY; }
+  if (h.mkey === 'dragonRush' && !winged() && k.rot > 0.25) { const a = (t - L.keys[0].t) * 34; p.twist = Math.cos(a); p.back = Math.sin(a) > AWAY; }
   if (k.rot) p.pivot = 20; const back = breathBack(h); if (back) p.slide = back;
 }
 /** The rush of air of the swing, which the cloth feels 0.05 s late (px/s, as `follow` gives). */

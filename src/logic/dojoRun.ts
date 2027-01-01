@@ -5,6 +5,7 @@
 // A press the hero cannot take yet (say a back-step during a skill that does not allow it) is pressed again until it is
 // taken. The numbers are the 修炼场 damage stats, with the timer started at once for the run's length.
 import { guardKey } from './forms';
+import { flies, nextCut, winged } from './wings';
 import { rideBot } from './mageBot';
 import { shellReady } from './cannonGear';
 import { dancePick } from './pistolGear';
@@ -86,8 +87,8 @@ const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a
 /** Free, or inside the current move's cancel window on the ground. */
 // sped up (BACKLOG 67): a whole cancel window can pass inside one frame, so press when the next frame reaches it
 const ready = (h: Hero): boolean => {
-  if (FREE.includes(h.state)) return true;
-  if (h.state !== 'move' || !h.move || botHolds(h) || h.z > 0 || endsInFinish(h) || midCharge(h)) return false;
+  if (FREE.includes(h.state) || (h.state === 'jump' && winged())) return true;
+  if (h.state !== 'move' || !h.move || botHolds(h) || (h.z > 0 && !winged()) || endsInFinish(h) || midCharge(h)) return false;
   const r = topRate(h.mkey, h.move, heroSpeeds(h.mkey));
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };
@@ -157,7 +158,7 @@ export function runStep(dt: number): void {
   // the sets' follow-ups (SPEC M5 11., their `bot.presses`): 巡夜者 5 件's stomps after the landing, 剑术院 5 件's cut back
   const sp = stompPick(h) ?? backPick(h) ?? (shellReady('bigShot') && h.z <= 0 && (h.state !== 'move' || h.mt >= h.move!.cancel) ? 'bigShot' : null); if (sp) { press(sp as Action); return; }
   const on = dancePick(h); if (on) { aimSwap(on); press('ammo'); return; } // 荒野 5 件 (BACKLOG 223)
-  if (!ready(h)) return;
+  if (!ready(h) || (h.z > 0 && winged() && !(s === 'atk' ? nextCut() : flies(s.split(':')[0])))) return; // (with wings three cuts and two skills go on off the floor, BACKLOG 332)
   if (r.feed <= 0 && guardKey()) { if ((h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.i--; pressNow(r, h, 'guard', dir); return; } } else if (r.feed <= 0 && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.phase = 'feed'; r.pt = 0; inp.ax = dir; inp.held.guard = true; press('guard'); return; }
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }

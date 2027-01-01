@@ -83,7 +83,7 @@ import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
 import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
 import { giftGone, gifted } from './gift';
 import { breakHeld, heldMove, heldNow, heldOut, heldStep, heldTick, isHeld, shieldWaits, startHeld } from './held';
-import { maulStep } from './maul'; import { holyTick } from './holy'; import { wardStep, wardTick } from './aegis'; import { groundStep, prayNext, sanctumTick } from './sanctum'; import { sinsTick } from './sins'; import { sinStep } from './sinArts'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms'; import type { ShapeId } from './data'; import { faceBefore, shapesTick, takeShape, wayShape } from './shapes'; import { petStep } from './pet'; import { burrowStep } from './burrow'; import { mergedFrom } from './numMerge';
+import { maulStep } from './maul'; import { holyTick } from './holy'; import { wardStep, wardTick } from './aegis'; import { groundStep, prayNext, sanctumTick } from './sanctum'; import { sinsTick } from './sins'; import { sinStep } from './sinArts'; import { burstStep, openMove, openPaid } from './night'; import { guardKey } from './forms'; import type { ShapeId } from './data'; import { faceBefore, shapesTick, takeShape, wayShape } from './shapes'; import { petStep } from './pet'; import { burrowStep } from './burrow'; import { cutMade, flies, jumpAgain, nextCut, shieldAloft, winged, wingHit, wingsTick, wingStep } from './wings'; import { mergedFrom } from './numMerge';
 import { dragonTick, haulOut, haulTick, reachOf, rushStep } from './haul';
 import { kegStarts, ramFx, ramStays, ramStep, shieldFx, shieldman } from './shieldman';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
@@ -156,7 +156,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (!danceSwaps(h)) { if (h.state === 'move') endMove(h); h.state = 'idle'; } /* 荒野 5 件: he dances on (BACKLOG 223) */ openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
-  if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
+  if (sk.guard) { if (h.z > 0 && !shieldAloft(h)) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   crystalSpend(k, h.cast + 1); h.cds[k] = glassFrees(k) || sk.imprint /* the jump's, once he is there (BACKLOG 287) */ ? 0 : skillCd(k, sk.cd); /* 倒悬沙漏 (BACKLOG 268) */ trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
@@ -166,8 +166,16 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   if (sk.awaken) { awakeOpen(k); starStore(paid); nestOpen(h); /* 298 */ chaseOpen(h); /* 299 */ h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
+/** With wings, off the floor (BACKLOG 332): a cut, one more jump, one of the two 龙技 or the shield; anything else waits. */
+function airAct(h: Hero, held = false): boolean {
+  const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, cut = (fresh && b === 'atk') || (!fresh && held && inp.held.atk) ? nextCut() : null;
+  if (cut) { inp.buf = null; h.airAtk = true; startMove(h, cut, 'air'); cutMade(); return true; }
+  if (fresh && b === 'jump' && jumpAgain(h)) { inp.buf = null; doJump(h); return true; }
+  return fresh && isSkillKey(b!) && flies(b) && trySkill(h, b);
+}
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
+  if (h.z > 0 && winged()) return airAct(h); // (the shield held up in the air, BACKLOG 332)
   const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) { if (b && traits().stale) inp.buf = null; return false; } // a press gone stale lets go: kept (快枪 waiting for a 装弹 a roll had done), it held 普攻 back for good (BACKLOG 213)
   if (b === 'atk') { if (magEmpty()) return false; inp.buf = null; startAtk(h); return true; } // 枪手 (BACKLOG 202): once the 弹巢 is full again
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
@@ -179,7 +187,7 @@ function heroAct(h: Hero): boolean {
 const inAir = (k: string): boolean => !!skillSpec(k)?.hover || !!skillSpec(k)?.blink;
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
-  const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
+  const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey; if (h.z > 0 && winged()) { if (b !== k) airAct(h, k === 'atk3' || k === 'air'); return; }
   if (fresh && isSkillKey(b!) && h.z > 0 && traits().grounded && !inAir(b)) return; // 枪手 (BACKLOG 204), 魔法师 (247): off the floor (跃射, 滞空射击; 闪现) only 滞空射击 or 闪现 starts, the rest waits for the ground
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
@@ -207,7 +215,7 @@ function runMove(e: Hero, dt: number): void {
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
-    if (lu && e.mt >= lu[0] && e.mt <= lu[1]) e.vx = e.face * lu[2]; else if (e.z <= 0) e.vx *= 0.75;
+    if (lu && e.mt >= lu[0] && e.mt <= lu[1]) e.vx = e.face * lu[2]; else if (e.z <= 0 || d.aloft) e.vx *= 0.75;
     walkIn(e, d); // before the hits, as in the prototype: a 旋刃 turned this frame strikes the new way
     moveStep(e, d, dt * clockRate(e.mkey, d, e.mt, sp));
   } else {
@@ -220,7 +228,7 @@ function runMove(e: Hero, dt: number): void {
       const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
       e.mt += mdt;
       const lunge = !!lu && !ramStays(e) && e.mt >= lu[0] && e.mt <= lu[1]; if (d.ram && ramStays(e)) v = 0; // (冲锋 stopped in the middle of the frame, BACKLOG 315)
-      if (lunge) v = e.face * lu![2]; else if (e.z <= 0) v *= Math.pow(0.75, mdt / STEP);
+      if (lunge) v = e.face * lu![2]; else if (e.z <= 0 || d.aloft) v *= Math.pow(0.75, mdt / STEP);
       if (own) e.x = roomX(e.x + v * (lunge || e.z <= 0 ? mdt : step));
       moveStep(e, d, mdt);
     }
@@ -252,7 +260,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   rushStep(e, d); // 龙突 (BACKLOG 319)
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
-  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = reachOf(e, d, gifted(d.hits[i])); if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); if (shieldman()) shieldFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (oneNum(e, d, () => meleeHits(e, h, false, d.haul ? e.once : undefined)) && e.mkey === 'atk3' && e === W.hero && (!d.one || h.heavy)) boonHeavy(e); if (d.haul) haulOut(e, d, e.once); if (h.gift) giftGone(e); if (h.pull) pullOut(e); if (h.drive) deepOut(e); /* BACKLOG 296 */ if (knife() && e === W.hero) thunderBox(e.mkey, e, h.box); if (knife()) twinBlow(e, h); /* 影缚 (BACKLOG 297) */ /* 旱雷 (BACKLOG 292): after the blow, so its mark is for the next */ echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
+  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = reachOf(e, d, gifted(d.hits[i])); if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); if (shieldman()) shieldFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (wingHit(e, oneNum(e, d, () => meleeHits(e, h, false, d.haul ? e.once : undefined))) && e.mkey === 'atk3' && e === W.hero && (!d.one || h.heavy)) boonHeavy(e); if (d.haul) haulOut(e, d, e.once); if (h.gift) giftGone(e); if (h.pull) pullOut(e); if (h.drive) deepOut(e); /* BACKLOG 296 */ if (knife() && e === W.hero) thunderBox(e.mkey, e, h.box); if (knife()) twinBlow(e, h); /* 影缚 (BACKLOG 297) */ /* 旱雷 (BACKLOG 292): after the blow, so its mark is for the next */ echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   if (d.chain && e.hitDone.has(0) && !e.hitDone.has(-1)) { e.hitDone.add(-1); chainStep(e); } // 缚链 (BACKLOG 294)
   plantStep(e, d, t); // 巡夜者 5 件 on a 刺客 (BACKLOG 291)
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there
@@ -260,7 +268,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (d.multi && !(d as MageMove).sweep && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = knife() ? e.multiT + d.multi.every : d.multi.every || 0.1; /* (乱刺: ten at any attack speed, BACKLOG 284) */ if (mage()) rayDoors(e, d); if (d.hover) hoverStep(e, d, t, true); else if (shieldman()) dragonTick(e, d); /* BACKLOG 319 */ else if (flameTick(e, d) || twinTick(e, d)) { /* 火焰喷射器 (BACKLOG 205); 枪舞, 双枪连射 (BACKLOG 216) */ } else if (mage()) rayTick(e, d); /* 扫光 (BACKLOG 249) */ else if (knife()) jabFx(e); /* 乱刺 (BACKLOG 284) */ else if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; if (d.multi.back) bothWays(e, d.multi); else oneNum(e, d, () => meleeHits(e, d.multi!, true, d.multi!.once ? e.once : undefined)); if (knife()) twinBlow(e, d.multi); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); pastHit(e, d.multi); if (random() < 0.5 && d.multi.status !== 'burn' && (!d.multi.gun || d.hover) && !mage() && !knife()) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); suitMove(e); colossusMove(e); chamberMove(e); stormMove(e); stillMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
-  maulStep(e, d, t); burstStep(e, d, t); petStep(e, d, t); burrowStep(e, d, t); wardStep(e, d, t); groundStep(e, d, t); sinStep(e, d, t); // 骑士 (BACKLOG 318, 323, 324, 325, 330, 331)
+  maulStep(e, d, t); burstStep(e, d, t); petStep(e, d, t); burrowStep(e, d, t); wingStep(e, d, t); wardStep(e, d, t); groundStep(e, d, t); sinStep(e, d, t); // 骑士 (BACKLOG 318, 323, 324, 325, 330–332)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
   if (e === W.hero) tombStep(e, d, t); // 剑冢 2 件's ghost slash after the last hit (BACKLOG 136)
   if (t >= d.cancel) heroCancel(e);
@@ -274,7 +282,7 @@ export function updateHero(h: Hero, dt: number): void {
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   backStep(h); // 绕到背后 (BACKLOG 281b); again after the step (logic/flow.ts)
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); wardTick(h, dt); sanctumTick(dt); sinsTick(h, dt); shapesTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); wardTick(h, dt); sanctumTick(dt); sinsTick(h, dt); shapesTick(h, dt); wingsTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -305,6 +313,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'jump': {
       if (inp.ax) { h.jvx = clamp(h.jvx + inp.ax * 300 * dt, -H.run, H.run); h.face = inp.ax > 0 ? 1 : -1; }
       h.vx = h.jvx; h.vy = h.jvy * 0.8;
+      if (winged()) { airAct(h); break; }
       const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); swish('swing'); }
       else if (b && isSkillKey(b) && inAir(b) && game.atime - inp.bufT < BUF_T) trySkill(h, b);
       break;

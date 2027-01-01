@@ -1,7 +1,7 @@
 // Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, BlastSpec, Box, BurrowSpec, MeleeHit, MultiSpec, RamSpec, SkillSpec, WaveSpec } from './schemaBase';
+import { num, prob, hitFields, BlastSpec, Box, BurrowSpec, GlideSpec, SwoopSpec, MeleeHit, MultiSpec, RamSpec, SkillSpec, WaveSpec } from './schemaBase';
 import { BRANCH_IDS, CircleSkill, Circles, SHAPES, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
@@ -192,7 +192,7 @@ export const PetSpec = z.union([z.object({ kind: z.literal('fire'), ...near, wai
 /** Fire out of the shield for as long as the key is down (BACKLOG 324, logic/held.ts): every `every` s all in `box`; he walks at `move` of his speed, the shield held up before him. */
 export const SpoutSpec = z.object({ every: num.positive(), move: prob, box: Box, ...hitFields }).strict();
 /** A 龙技 as 火花 is now (BACKLOG 324, logic/branch.ts skillSpec): in the place of the skill's own blows, which are what anybody else does. */
-const Form = z.object({ desc: z.string().min(1).optional(), dur: num.positive(), cancel: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).optional(), lunge: z.tuple([num, num, num]).optional(), ram: RamSpec.optional(), rush: z.literal(true).optional(), one: z.literal(true).optional(), multi: MultiSpec.optional(), burrow: BurrowSpec.optional(), hits: z.array(MeleeHit).optional(), held: Held.optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional() }).strict();
+const Form = z.object({ desc: z.string().min(1).optional(), dur: num.positive(), cancel: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).optional(), lunge: z.tuple([num, num, num]).optional(), ram: RamSpec.optional(), rush: z.literal(true).optional(), one: z.literal(true).optional(), multi: MultiSpec.optional(), burrow: BurrowSpec.optional(), glide: GlideSpec.optional(), swoop: SwoopSpec.optional(), aloft: z.literal(true).optional(), hits: z.array(MeleeHit).optional(), held: Held.optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional() }).strict();
 export const Skill = SkillSpec.extend({
   forms: z.partialRecord(z.enum(SHAPES), Form).optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional(),
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
@@ -202,6 +202,7 @@ export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** 奇术师 (BACKLOG 254, logic/past.ts): it leaves a 旧我 behind. */ past: z.literal(true).optional(),
+  /** What it teaches is a shape of 火花's (BACKLOG 332): never on the bar, it is had through 换形. */ teaches: z.enum(SHAPES).optional(),
   maul: Maul.optional(), held: Held.optional(), pray: Pray.optional(), hammer: Hammer.optional(), beat: Beat.optional(), ward: Ward.optional(), ground: Ground.optional(), trail: Trail.optional(), sinFire: SinFire.optional(), /** whom it fells puts so much into the 罪匣 (处刑) */ fells: z.object({ box: num.positive() }).strict().optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),

@@ -21,7 +21,7 @@ import { heroSpeeds, realTime } from '../../src/logic/pace';
 import type { Stats } from '../../src/logic/heroStats';
 import type { Mon } from '../../src/logic/types';
 
-const SKILLS = Object.keys(DEFAULT_DATA.skills) as SkillKey[];
+const SKILLS = (Object.keys(DEFAULT_DATA.skills) as SkillKey[]).filter((k) => !DEFAULT_DATA.skills[k].teaches); // (翼形 is no move of its own: it is had through 换形, BACKLOG 332)
 /** The lingering invincibility a window leaves (logic/hero.ts sets 0.03 s each step) and a margin past it, in move time. */
 const PAST = 0.1;
 

@@ -43,7 +43,7 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
       // (the 觉醒技 has its own sequence, `seqAwake`: SPEC M4 17., BACKLOG 117)
       const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b && !DEFAULT_DATA.skills[k].awaken);
       // 传送门 (BACKLOG 261) strikes only with what enemies shoot into it: against a post it would be time standing still
-      expect(own.filter((k) => !skills.includes(k) && k !== 'portal' && k !== 'revive' /* nor does 复苏 strike at all (BACKLOG 321) */), `${b}: every own skill in the sequence`).toEqual([]);
+      expect(own.filter((k) => !skills.includes(k) && k !== 'portal' && !DEFAULT_DATA.skills[k].teaches /* (had through 换形, BACKLOG 332) */ && k !== 'revive' /* nor does 复苏 strike at all (BACKLOG 321) */), `${b}: every own skill in the sequence`).toEqual([]);
     }
   });
 

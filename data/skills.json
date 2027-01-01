@@ -362,7 +362,8 @@
     "forms": {
       "free": {"desc": "放出龙火，一烧一片。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "fire", "t": 0.12, "reach": 200, "deep": 60, "plain": 90, "wait": 0.38, "every": 0.125, "n": 8, "follow": 70, "blast": {"r": 34, "yScale": 0.45, "top": 70, "mult": 0.34, "knock": 8, "stun": 0.25, "stop": 0, "status": "burn"}}},
       "ward": {"desc": "放出龙火，一烧一片。", "dur": 0.16, "cancel": 0.16, "armor": false, "held": {"full": 1.8}, "spout": {"every": 0.15, "move": 0.35, "box": [10, 110, 20, 0, 50], "mult": 0.34, "knock": 10, "stun": 0.3, "stop": 0, "status": "burn"}},
-      "drill": {"desc": "放出龙火，一烧一片。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
+      "drill": {"desc": "放出龙火，一烧一片。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}},
+      "wing": {"desc": "放出龙火，一烧一片。", "dur": 0.62, "cancel": 0.46, "armor": [0.16, 0.34], "aloft": true, "swoop": {"from": 0.16, "to": 0.34, "quick": 0.05, "high": 66, "dist": 150, "body": {"box": [-14, 32, 18, -12, 50], "mult": 1.4, "knock": 30, "stun": 0.4, "status": "burn"}, "blast": {"r": 56, "yScale": 0.4, "top": 44, "mult": 2.4, "knock": 90, "lift": 160, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
     },
     "bot": {"reach": 106, "far": 190}
   },
@@ -374,9 +375,14 @@
     "forms": {
       "free": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "pounce", "t": 0.1, "reach": 200, "deep": 50, "plain": 120, "fly": 0.2, "pin": 1, "hit": {"mult": 2, "knock": 0, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true}}},
       "ward": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.6, "cancel": 0.44, "armor": [0, 0.4], "lunge": [0.06, 0.4, 559], "ram": {"at": 18, "deep": 18, "top": 50, "gap": [6, 3], "elite": 0.5, "hold": 0.15, "wall": {"mult": 1.2, "stun": 0.5, "shake": 4, "stop": 0.07}}, "hits": [{"t": 0.4, "box": [0, 52, 18, 0, 50], "mult": 2.2, "knock": 140, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true}]},
-      "drill": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.66, "cancel": 0.5, "armor": [0.06, 0.44], "lunge": [0.06, 0.44, 500], "rush": true, "one": true, "multi": {"from": 0.06, "to": 0.44, "every": 0.066, "box": [-40, 60, 18, 0, 50], "mult": 0.5, "knock": 20, "stun": 0.35, "stop": 0.01}, "hits": [{"t": 0.46, "box": [-190, 60, 18, 0, 50], "mult": 1.6, "knock": 130, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true}]}
+      "drill": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.66, "cancel": 0.5, "armor": [0.06, 0.44], "lunge": [0.06, 0.44, 500], "rush": true, "one": true, "multi": {"from": 0.06, "to": 0.44, "every": 0.066, "box": [-40, 60, 18, 0, 50], "mult": 0.5, "knock": 20, "stun": 0.35, "stop": 0.01}, "hits": [{"t": 0.46, "box": [-190, 60, 18, 0, 50], "mult": 1.6, "knock": 130, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true}]},
+      "wing": {"desc": "往前冲过去，够得着远处的敌人。", "dur": 0.36, "cancel": 0.24, "armor": false, "aloft": true, "lunge": [0.04, 0.26, 727], "glide": {"high": 34, "up": 0.06, "to": 0.26}, "multi": {"from": 0.04, "to": 0.26, "every": 0.02, "once": true, "box": [-18, 34, 18, -36, 50], "mult": 1.8, "knock": 70, "lift": 150, "stun": 0.45, "shake": 2, "heavy": true}}
     },
     "bot": {"reach": 150, "near": 50, "far": 190}
+  },
+  "wingForm": {
+    "name": "翼形", "desc": "{龙名}变成你背后的翅膀。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"core": "reynard"}, "lv": 20, "ways": [],
+    "armor": false, "inv": null, "mp": 0, "cd": 0, "dur": 0.18, "cancel": 0.18, "teaches": "wing"
   },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
