@@ -81,5 +81,5 @@
         "spout": { "after": 0.06, "box": [0, 96, 20, 0, 50], "mult": 1.8, "knock": 90, "stun": 0.45, "stop": 0.07, "shake": 2, "status": "burn" } },
       "drill": { "name": "剑形", "dir": "right", "key": "KeyD" },
       "wing": { "name": "翼形", "dir": "up", "key": "KeyW", "needs": "wingForm", "air": { "hang": 0.3, "most": 1.5, "guard": 0.6, "low": -14, "short": 16 } },
-      "mount": { "name": "骑乘", "dir": "down", "key": "KeyS", "needs": "mountForm" } } } }
+      "mount": { "name": "骑乘", "dir": "down", "key": "KeyS", "needs": "mountForm", "speed": 1.4, "armor": true } } } }
 }

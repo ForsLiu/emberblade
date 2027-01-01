@@ -9,7 +9,7 @@ import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
-import { resetBurrow } from './burrow'; import { resetWings } from './wings';
+import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount';
 import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
@@ -32,9 +32,12 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
+
+/** He is off her back (logic/mount.ts): free there and then, and it is no 换形. */
+export function setFree(h: Hero): void { Object.assign(S, { from: S.now, now: 'free', at: game.atime, spout: null }); petBack(h); }
 
 /** He knows how to have her so. */
 export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('needs' in s) || knows(s.needs); }

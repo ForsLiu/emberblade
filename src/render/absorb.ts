@@ -53,7 +53,7 @@ export function drawCard(): void {
   const ks = c.keys ?? [c.key], name = c.keys ? ks.map((k) => skillSpec(k)?.name ?? '').join('、') : sk?.name ?? '';
   // the key is the slot it sits in on the bar (BACKLOG 83); a full bar left it in the skill page
   const keys = ks.map(keyLabel).filter(Boolean).join('、');
-  const lines: [string, string] = [fmt(TXT.skillLearned, { name }), sk?.teaches ? tryShape() : c.full || !keys ? TXT.barFull : fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: keys })];
+  const lines: [string, string] = [fmt(TXT.skillLearned, { name }), sk?.teaches ? tryShape(c.key) : c.full || !keys ? TXT.barFull : fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: keys })];
   cardInfo.lines = lines;
   // between the banner and the door hint; in the 训练场 low in the view, under the masters' bubbles (Q62: it covered them in portrait)
   // on the desktop its right edge stays left of the skill bar (M4: after 拜师 it touched the bar's top-left slot)

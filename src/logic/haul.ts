@@ -1,7 +1,7 @@
 // 审讯锁链 and 龙突 before he is of a branch (BACKLOG 319, docs/CLASS.md 骑士): three chains flung out at once lock all they strike and haul them in, the small ones to right before him, one
 // behind another, an elite half the way, a boss not at all; 龙突's last blow reaches back over everybody he has gone through. Who is held, and for how long, is the blow's `status`
 // (logic/afflict.ts). 破甲斩, 龙息: only data, and their light and noise here. Numbers: data/skills.json `chains`, `dragonRush`. The drawing: render/drill.ts.
-import { rushFx } from './sanctum'; import { wingWake } from './wings';
+import { rushFx } from './sanctum'; import { wingWake } from './wings'; import { mountWake } from './mount';
 import { game, sfx, W } from './state';
 import { inert, ROOM } from './consts';
 import { burst, dust, shake } from './fx';
@@ -68,7 +68,7 @@ export function judgeFx(h: Hero, key: string | null): void {
 }
 /** A tick of 龙息 (fire out of the shield's face, widening) or of 龙突 (sparks off the turning point). */
 export function dragonTick(h: Hero, d: MoveSpec): void {
-  if (wingWake(h)) return; // BACKLOG 332
+  if (wingWake(h) || mountWake(h)) return; // BACKLOG 332, 333
   if (h.mkey === 'lightRush') { rushFx(h); return; } // BACKLOG 330
   if (h.mkey === 'dragonRush') { sfx('rushTurn'); for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + h.face * rnd(-6, 34), y: h.y + rnd(-4, 4), z: h.z + rnd(12, 34), vx: -h.face * rnd(40, 140), vz: rnd(-20, 60), life: 0.3, max: 0.3, size: i % 2 ? 2 : 3, col: [FIRE, LAMP, CORE][i % 3] }); dust(h.x - h.face * 10, h.y, 2); return; }
   if (!d.multi) return; sfx('breath'); const far = Math.min(d.multi.box[1], h.face > 0 ? ROOM.w - h.x : h.x), x0 = 18;

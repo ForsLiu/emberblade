@@ -4,6 +4,7 @@
 import { ARMOR_FLIP, ARMOR_RED, ARMOR_YELLOW, INV_WHITE, VH, VW } from '../logic/consts';
 import { game, dbg } from '../logic/state';
 import { statusOf, type Status } from '../logic/status';
+import { mounted } from '../logic/mount';
 import type { Actor } from '../logic/types';
 import { drawTo, frameCtx, g, setTint } from './gfx';
 
@@ -14,8 +15,8 @@ const EDGE = 4, flat = (): CanvasRenderingContext2D => { const c = document.crea
 const of = flat(), rf = flat();
 /** The two made of many pieces are painted once and laid down nine times (BACKLOG 188); the others are one small picture each (figure.ts), which is laid nine times as it is. How far these two may reach from the feet, px (the shadow's sword raised is 208 high; draw188.spec.ts looks at every move): only that part of a canvas is wiped and laid. */
 interface Reach { x: number; up: number; down: number }
-const SHADOW: Reach = { x: 190, up: 230, down: 84 }, HERO: Reach = { x: 72, up: 90, down: 42 };
-const reachOf = (e: Actor): Reach | null => (dbg.wholeRing ? null : e.kind === 'hero' ? HERO : e.kind === 'boss' && e.bid === 'shadow' ? SHADOW : null);
+const SHADOW: Reach = { x: 190, up: 230, down: 84 }, HERO: Reach = { x: 72, up: 90, down: 42 }, RIDER: Reach = { x: 100, up: 96, down: 42 } /* (BACKLOG 333) */;
+const reachOf = (e: Actor): Reach | null => (dbg.wholeRing ? null : e.kind === 'hero' ? (mounted() ? RIDER : HERO) : e.kind === 'boss' && e.bid === 'shadow' ? SHADOW : null);
 const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 /** Outline colour for a status; super armor flips with game.atime, so it stops when frozen and slows in slow motion. */

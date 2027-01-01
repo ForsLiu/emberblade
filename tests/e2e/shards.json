@@ -269,6 +269,7 @@
     "epics328.spec.ts",
     "aegis330.spec.ts",
     "judge331.spec.ts",
-    "wing332.spec.ts"
+    "wing332.spec.ts",
+    "mount333.spec.ts"
   ]
 }

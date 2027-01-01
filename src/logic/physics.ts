@@ -6,7 +6,7 @@ import { dust, shake } from './fx';
 import { go } from './combat';
 import { endMove } from './hero';
 import { boonLand } from './boonHits';
-import { plungeLand } from './mage';
+import { plungeLand } from './mage'; import { mountLands } from './mount';
 import type { Actor, Mon } from './types';
 
 /** Keeps an x inside the room's walls. */
@@ -25,7 +25,7 @@ function onLand(e: Actor, v: number): void {
   const hero = W.hero;
   if (e === hero) {
     if (hero.state === 'jump' || hero.state === 'move') boonLand(hero); // 重落 (BACKLOG 152): a jump or an air move comes down
-    if (hero.state === 'jump') { hero.state = 'idle'; hero.st = 0; dust(hero.x, hero.y, 4); sfx('land'); }
+    if (hero.state === 'jump') { hero.state = 'idle'; hero.st = 0; dust(hero.x, hero.y, 4); sfx('land'); mountLands(hero); }
     else if (hero.state === 'move' && plungeLand(hero)) { /* 坠地 (BACKLOG 247): the rest of the move is getting up */ }
     else if (hero.state === 'move' && hero.mkey === 'air') { endMove(hero); dust(hero.x, hero.y, 4); }
     else if (hero.state === 'air') { hero.state = 'down'; hero.st = 0; hero.vx *= 0.4; dust(hero.x, hero.y, 8); shake(2); sfx('land'); }
