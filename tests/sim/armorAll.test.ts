@@ -140,7 +140,7 @@ describe('+50 %: a 霸体 window ends when the skill info says, in real seconds 
   /** The skills whose 霸体 is a [start, end] window (a whole-move one ends with the move). */
   const BRACKETED = WINDOWED.filter((k) => Array.isArray(DEFAULT_DATA.skills[k].armor));
   it('statusOf follows the data frame by frame, and 霸体 lasts realTime(end) real seconds', () => {
-    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'chains', 'chord', 'cleave', 'dragonRush', 'fireRain', 'guillotine', 'hookChain', 'knifeFan', 'lightRush', 'linkChain', 'overload', 'requiem', 'rift', 'sanctum', 'shadowKill', 'verdict', 'wheel']);
+    expect([...BRACKETED].sort()).toEqual(['bigShot', 'bloodRush', 'burnSin' /* 331 */, 'chains', 'chord', 'cleave', 'dragonRush', 'fireRain', 'guillotine', 'hookChain', 'knifeFan', 'lightRush', 'linkChain', 'overload', 'requiem', 'rift', 'sanctum', 'shadowKill', 'verdict', 'wheel']);
     for (const attrs of [{}, { aspd: 0.5, cspd: 0.5 }]) for (const k of BRACKETED) {
       castTo(k, 0, attrs); const h = hero(), d = h.move!, sp = heroSpeeds(k);
       let t = STEP, last = 0;
