@@ -9,6 +9,7 @@ import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
+import { startChoice } from '../../src/logic/choice';
 import { overrideRandom } from '../../src/logic/rng';
 import { heldNow } from '../../src/logic/held';
 import { holyNow, setStages } from '../../src/logic/holy';
@@ -61,6 +62,9 @@ describe('圣光护盾', () => {
     const burst = (k: number, broken: boolean): number => { hall(); setStages(k); cast('aegis'); setStages(0); const m = foe(50); if (broken) blow(foe(300), 1e5); until(() => lost(m) > 0, A.time + 1); const v = lost(m); secs(1); expect(lost(m)).toBe(v); return v; };
     const a = burst(0, false), b = burst(3, false); expect(burst(0, true)).toBe(a); expect(b / a).toBeCloseTo(wardBlow(A, 3) / wardBlow(A, 0), 2); expect(wardBlow(A, 3)).toBeCloseTo(A.blast.mult! + 3 * A.more, 6);
     hall(); cast('aegis'); const boss = foe(40, 'boss', 0, 'hawk'); boss.brkCd = 0; go(boss, 'wind'); boss.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; blow(foe(300), 1e5); until(() => lost(boss) > 0, 0.2); expect(boss.state).toBe('interrupted');
+  });
+  it('a 圣域 lit and a ward going off by itself choose nothing of the three in 天洞', () => {
+    cast('aegis'); cast('sanctum'); startChoice(foe(200, 'boss', 0, 'shadow')); const c = game.choice!; for (const s of c.spots) Object.assign(s, { x: h().x + 20, y: h().y, z: 0 }); Object.assign(c, { phase: 'lit', t: 9, cast: 0, casts: [] }); start('pray'); until(() => heldNow()!.n === 2); drop('pray'); until(() => !wardNow(), A.time + 1); steps(5); expect([runStats().branch.glows >= 2, c.end, c.phase]).toEqual([true, null, 'lit']); game.choice = null;
   });
   it('another class and another branch know nothing of it', () => { for (const k of ['aegis', 'sanctum', 'lightRush']) { setBranch('judge'); expect(learned(k)).toBe(false); setBranch('paladin'); expect(learned(k)).toBe(true); } });
 });
