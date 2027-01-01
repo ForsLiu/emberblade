@@ -11,10 +11,11 @@ import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { has } from '../../src/logic/afflict';
-import { setBranch, skillSpec } from '../../src/logic/branch';
+import { ownMoves, setBranch, skillSpec } from '../../src/logic/branch';
 import { giftNow, giftStore } from '../../src/logic/gift';
 import { guardNow } from '../../src/logic/guard';
 import { heroMoves } from '../../src/logic/heroClass';
+import { tryShape } from '../../src/logic/shapeInfo';
 import { canShape, setShape, shapesKnown, takeShape } from '../../src/logic/shapes';
 import { shieldPick } from '../../src/logic/shieldBot';
 import { dropSkill, inBar, tidyLayout } from '../../src/logic/skillbar';
@@ -80,9 +81,12 @@ describe('up there', () => {
     for (const q of ['ward', 'drill'] as const) { setShape(q); h().cds.guard = 0; jump(40); key('guard'); steps(3); expect(h().state).toBe('jump'); until(free); }
   });
   it('from behind it, in the air: a cut, and back down; a 后跳 waits for the floor', () => { const m = still(foe(30)); jump(30); inp.held.guard = true; key('guard'); until(() => h().state === 'guard', 0.2); steps(14); inp.held.guard = false; key('atk'); until(() => h().mkey === 'air', 0.3); until(() => lost(m) > 0, 0.5); until(free); h().cds.guard = 0; jump(30); inp.held.guard = true; key('guard'); until(() => h().state === 'guard', 0.2); key('back'); steps(3); expect(h().mkey).not.toBe('back'); inp.held.guard = false; until(free); });
-  it('struck up there he comes down as anybody does; what flies over the floor only passes under him', () => {
+  it('a boss\'s blow along the floor strikes him standing there, and passes under him when he has jumped twice; into another room up there: down in that one', () => {
+    for (const up of [false, true]) { hall(); const b = foe(60, 'boss', 0, 'foreman'); b.foe = undefined as unknown as Mon['foe']; b.face = -1; b.mv = 'stamp'; go(b, 'wind'); const wind = D.bosses.foreman.attacks.stamp.wind; secs(wind - 0.5); if (up) { key('jump'); until(() => h().z > 45, 1); key('jump'); } const seen = h().hp; until(() => b.state === 'act', 2); until(() => b.state !== 'act', 2); if (up) { expect(h().hp).toBe(seen); expect(h().z).toBeGreaterThan(30); } else expect(h().hp).toBeLessThan(seen); }
+    hall(); jump(40); cut(); enterRoom(0); until(free, 2); expect([h().z, aloft(h())]).toEqual([0, null]); jump(40); expect(aloft(h())!.again).toBe(false);
+  });
+  it('struck up there he comes down as anybody does', () => {
     jump(40); cut(); struck(); expect(h().state).toBe('air'); until(() => h().state === 'down', 2); until(free); expect(aloft(h())).toBe(null);
-    const m = foe(30, 'skeleton'); jump(50); m.state = 'idle'; const hp = h().hp; expect(h().z).toBeGreaterThan(40); steps(2); expect(h().hp).toBe(hp);
   });
   it('another skill waits for the floor', () => { jump(30); key('bash'); steps(3); expect(h().mkey).toBe(null); until(free); });
 });
@@ -117,7 +121,7 @@ describe('where it comes from', () => {
     let posts_ = 0; trialPost((x, y) => { posts_++; return makeMon('dummy', x, y); }); expect(posts_).toBe(1); takeShape(h(), 'wing'); expect([save.fresh, game.trialSlow]).toEqual([[], 'shape']); game.dojo = dojo; game.card = null; game.trialSlow = null;
   });
   it('the words: the panel, 龙息, 龙突, 换形, itself; every number in its place', () => {
-    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), p = panelInfo('wing'), all = [say(p.lines), ...['shape', 'wingForm', 'dragonBreath', 'dragonRush', 'guard'].map((k) => say(skillInfo(k)!.lines))]; expect(p.name).toBe('翼形（现在的样子）'); for (const t of all) expect(t).not.toMatch(/[{}]|undefined|NaN/);
+    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), p = panelInfo('wing'), all = [say(p.lines), ...['shape', 'wingForm', 'dragonBreath', 'dragonRush', 'guard'].map((k) => say(skillInfo(k)!.lines))]; expect(all[2]).toContain('按住 ↑ 再按'); expect(tryShape()).toMatch(/^按住 ↑ 再按 . 试试$/); expect(ownMoves()!.slice(0, 2).join()).toMatch(/第三下上挑.*空中能再跳一次/); expect(all[5]).toContain('空中按住就停住，最长 0.6 秒。'); save.bar![save.bar!.indexOf('shape')] = null; expect([tryShape(), say(skillInfo('wingForm')!.lines).includes('先把换形放回技能栏')]).toEqual(['先把换形放回技能栏', true]); expect(p.name).toBe('翼形（现在的样子）'); for (const t of all) expect(t).not.toMatch(/[{}]|undefined|NaN/);
     for (const t of ['俯冲', '空中冲刺', '180%', '140%', '240%', '灼烧']) expect(all[0]).toContain(t); expect(all[3]).toContain('翼形：俯冲'); expect(all[4]).toContain('翼形：空中冲刺'); expect(skillInfo('dragonBreath')!.armor).toEqual(DIVE.armor); expect(skillSpec('dragonRush')!.aloft).toBe(true);
   });
   it('the bots: his wings by turns with the other two, both 龙技 spent and no boss about', () => { const m = foe(40); for (const k of KEYS) h().cds[k] = 0; setShape('drill'); secs(3.2); Object.assign(h().cds, { dragonBreath: 6.5, dragonRush: 8.5, shape: 0, bash: 5 }); h().x = m.x - 40; expect(shieldPick(h())).toBe('shape'); });

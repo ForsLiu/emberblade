@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
+import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -60,8 +60,9 @@ export function guardAgain(h: Hero): boolean {
   const to = inp.run ? 0 : G.keep; startGuard(h, true); if (to) h.face = to; return true;
 }
 
-/** On his feet again; off the floor (BACKLOG 332): he falls. */
-function rest(h: Hero): void { h.state = h.z > 0 ? 'jump' : 'idle'; h.st = 0; if (h.z > 0) { h.jvx = 0; h.jvy = 0; } }
+/** On his feet again; held up by wings (BACKLOG 332): he falls. Anybody else guarding a little off the floor is as he was. */
+const aloft = (h: Hero): boolean => h.z > 0 && winged();
+function rest(h: Hero): void { const up = aloft(h); h.state = up ? 'jump' : 'idle'; h.st = 0; if (up) { h.jvx = 0; h.jvy = 0; } }
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
 function finish(h: Hero): void {
   G.on = false; G.stun = 0;
@@ -85,7 +86,7 @@ export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') fini
 export function guardStep(h: Hero, dt: number): void {
   h.vy = 0; if (inp.ax && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
-  const mv = h.z > 0 ? 0 /* (held up by his wings, BACKLOG 332) */ : spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
+  const mv = aloft(h) ? 0 /* (held up by his wings, BACKLOG 332) */ : spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
   if (!inp.held.guard) { rest(h); finish(h); }
 }
 
