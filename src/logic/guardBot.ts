@@ -3,7 +3,7 @@
 // with chance `bot.chance` (drawn once per wind-up, from the seeded stream), and holds it until that attack is over (at
 // most `bot.hold` s). A boss's wind-up while 后跳 is at hand takes `bot.bossChance` instead (SPEC M5 1a): guarded, the
 // bot stands and waits for the moment (an interrupt it tries comes first); not, the walking bot back-steps it as before. The
-// fast bot never guards. A 骑士's (BACKLOG 316; both bots, bosses and elites only) goes by `bot.perfect` and `bot.block`: so often in time, so often too soon (`early` s before), so that it
+// fast bot never guards. A 骑士's (BACKLOG 316; both bots, bosses and elites, the walking one small monsters too since 329; what comes from afar: logic/shieldWait.ts) goes by `bot.perfect` and `bot.block`: so often in time, so often too soon (`early` s before), so that it
 // only holds the blow off, else he is out of its way, `out` s before it lands. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
 import { inert } from './consts';
 import { W } from './state';

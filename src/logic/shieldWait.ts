@@ -35,7 +35,7 @@ function dues(h: Hero, boss: Mon | undefined): Due[] {
   if (S.foe !== boss || S.mv !== boss.mv || (boss.state === 'wind' && boss.st < S.st)) S.key = {}; Object.assign(S, { foe: boss, mv: boss.mv, st: boss.state === 'wind' ? boss.st : Infinity });
   const wind = boss.state === 'wind' ? windLeft(boss) : 0, up = boss.state === 'wind' || boss.state === 'act';
   if (up && A.do === 'dash' && !(boss.state === 'act' && boss.hitDone) && inLane(chargeLane(boss, A), h.x, h.y)) add(S.key, wind + Math.max(0, Math.abs(h.x - boss.x) - (A.box?.[1] ?? 0) - h.w / 2) / (A.speed || 1), boss.x);
-  if (A.do === 'beam' && boss.state === 'wind' && inLane(beamLane(boss, A), h.x, h.y)) add(S.key, wind, boss.x);
+  if (A.do === 'beam' && up && !(boss.state === 'act' && boss.hitDone) /* (it strikes a step after the wind-up is over: the shield still up) */ && inLane(beamLane(boss, A), h.x, h.y)) add(S.key, wind, boss.x);
   if (A.do === 'marks' && !A.safeBack && up) for (const m of boss.mk) { const z = markZone(m, A); if (!m.done && inEllipse(z, h.x, h.y)) add(m, wind + m.at - (boss.state === 'act' ? boss.st : 0), z.x); }
   return out.sort((a, b) => a.left - b.left);
 }

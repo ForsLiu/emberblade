@@ -67,7 +67,7 @@ export function report({ sword, cls, runs: gun, wells }) {
   for (const [k, s] of base) {
     const late = s.from.core === DG[4].boss; // learned as chapter 1 ends: in the replays after 拜师
     const never = gun.filter((r) => !sum([...r.rows, ...r.extra, ...(late ? Object.values(r.after).flat() : [])].map((x) => x.moves[k]?.uses ?? 0)));
-    if (k === 'revive') inside(`用过${s.name}的种子占`, 1 - never.length / gun.length, 0.8, 1); /* (pressed only when he is hurt: Q232) */ else for (const r of never) bad.push(`种子 ${r.seed} 一次没用过${s.name}`);
+    if (k === 'revive') console.log(`${s.name}用过的种子 ${gun.length - never.length} / ${gun.length}`), inside(`用过${s.name}的种子占`, 1 - never.length / gun.length, 0.8, 1); /* (pressed only when he is hurt: Q232) */ else for (const r of never) bad.push(`种子 ${r.seed} 一次没用过${s.name}`);
   }
 
   console.log('\n三派拜师以后再打一次（每座平均）');
@@ -94,6 +94,7 @@ export function report({ sword, cls, runs: gun, wells }) {
   // the 骑士's (SPEC M11)
   for (const b of of) {
     const rs = B(b), two = (g) => 2 * mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} 拜师后那两趟`;
+    if (BR[b].core?.sins || BR[b].core?.holy || BR[b].core?.shapes) console.log(`${n}：还礼占伤害 ${pct(S((r) => r.branch.giftDmg) / S((r) => r.dmgDealt))}${b === 'judge' ? `，惩戒时 ${f(crimes(S), 2)} 条，化身 ${f(two((r) => r.branch.nights), 2)} 次，变身占战斗 ${pct(S((r) => r.branch.nightT) / S((r) => r.branch.fightT))}，第一趟没变成的种子 ${gun.filter((r) => !r.after[b]?.[0]?.branch.nights).length}` : ''}`);
     if (b === 'paladin') { inside(`${n} 祈祷`, two((r) => r.branch.beats), 12, 9999); inside(`${n} 平均几阶`, stages(S), 1.2, 3); }
     if (b === 'judge') { inside(`${n} 惩戒时几条`, crimes(S), 1.7, 5); inside(`${n} 化身`, two((r) => r.branch.nights), 1.7, 999); inside(`${n} 变身占战斗`, S((r) => r.branch.nightT) / S((r) => r.branch.fightT), 0.12, 1); /* QUESTIONS Q232 */ }
     if (b === 'dragon') { inside(`${n} 换形`, two((r) => r.moves.shape?.uses ?? 0), 10, 999); for (const k of FORMS) inside(`${n} ${k} 占比`, formShare(S, k), 0.12, 1); }
