@@ -152,6 +152,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
   const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball ? Math.max(0, LIFT - h.z) : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
+  const buried = hero && !as && under(h) !== null; // 钻地 (BACKLOG 325)
   g.save(); g.translate(sx - h.face * Math.round(p.slide ?? 0), sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h))); if (p.sink) { g.beginPath(); g.rect(-70, -90, 140, 92); g.clip(); g.translate(0, p.sink * 48); } // 影步 (BACKLOG 284)
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
@@ -159,14 +160,14 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
   const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (hero && perClass(ARMS) === 'staff') { staffLight(); if (adept) grains(HEAD); } if (cut && !as) bladeBlood(h); if (drill && !p.cut?.bare && !tinted()) drillLight(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
   const free = (p.drop ?? 0) > 0 || !!p.home; // fallen for good, the sword lies by the hand; 太刀 home in its sheath
-  if (cut?.behind && !p.ball) glow();
+  if (cut?.behind && !p.ball && !buried) glow();
   if (plate && hero && !as && !bare && !p.ball && !lying && !tinted() /* no part of his outline */) drawCandles(hx, hy); // behind his head (BACKLOG 321)
   g.restore();
 
   // 骑士 (BACKLOG 320): the shield where his card has it, or beside the empty hand of a likeness; his sword stuck in the floor while his hands are at something else; the plates falling back
   const shield = p.shield ?? { x: Math.round(x) + (p.kneel ? 12 : 10), y: (p.kneel ? -19 : -16) + by, wide: 0.9, tilt: 0 }, jolt = p.rattle ?? 0, stuck = h.state === 'charge' || (swing && (h.mkey === 'lightHammer' || h.mkey === 'revive' || h.mkey === 'pray'));
   figure(own, (pix: Pix) => {
-    if (hero && !as && under(h) !== null) { mound(h); return; } // 钻地 (BACKLOG 325)
+    if (buried) { mound(h); return; } // 钻地 (BACKLOG 325)
     const shielded = (): void => { if (!plate) return; pix.cloth = false; if (night) { if (p.shield && !shield.back) (shield.flat ? nightFlat(shield.x, shield.y) : nightPanel(shield.x, shield.y + Math.round(p.bob), shield.wide, shield.tilt)); return; } const y = shield.y + Math.round(p.bob); const lamp = hero && !as ? giftNow() : null; if (shield.flat) (holy ? towerFlat : ward ? kiteFlat : judge ? brokenFlat : shieldFlat)(shield.x, y); else if (holy) towerShield(shield.x, y, shield.wide, lamp, shield.tilt, hero && !as ? undefined : 0); else if (judge) brokenShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (ward) kiteShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (drake) scaledShield(shield.x, y, shield.wide, lamp, shield.tilt, drill); else roundShield(shield.x, y, shield.wide, lamp, shield.tilt); };
     robeCloth(chrono ? CLOAK : bond ? MOSS : undefined);
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand
@@ -219,6 +220,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     // on his feet, whatever arm or pauldron is before the chest (BACKLOG 313b: the three things that make him the hero are never covered)
     if (!gun && !hunt && !p.back && !as && (h.state === 'idle' || h.state === 'walk' || h.state === 'run')) markOver(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by), d.coat[2]); if (night && !p.back) nightCrack(...markAt(!!p.kneel, Math.round(x) + Math.round(tw * 2), by)); // (over the arm)
   }, undefined, night ? BOSS_FRAME : undefined, hero && !as && wand && crystalNow()?.full ? GLOW : undefined);
+  if (buried) { g.restore(); return; } // no light of his either
 
   g.save(); turn();
   if (bare) { if (!p.ball && !cut?.behind && !free) glow(); g.restore(); g.restore(); return; } // 光剑's blade is all light

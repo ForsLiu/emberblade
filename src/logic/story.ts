@@ -189,7 +189,7 @@ export const moreLines = (key: string): string[] => STORY.more.filter((m) => m.a
 /** Line `key` as this hero's class hears it (`byCls`), with {名字} filled in, and its speaker; null for an unknown key. */
 export function storyLine(key: string): { who: string; text: string } | null {
   const l = STORY.lines[STORY.byCls[save.cls]?.[key] ?? key]; if (!l) return null;
-  return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName()).replace(/\{龙名\}/g, petName()) };
+  return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName).replace(/\{龙名\}/g, petName) };
 }
 
 /** Characters that count toward a bubble's length: letters and digits, not punctuation. */

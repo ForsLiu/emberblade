@@ -5,7 +5,7 @@ import { ROOM, STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
-import { startDojo, tick } from '../../src/logic/flow';
+import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
@@ -81,6 +81,7 @@ describe('钻地', () => {
     hall(); const c = foe(100, 'skeleton'); go(c, 'down'); dig(); until(() => lost(c) > 0, 1);
   });
   it('a boss: up at its feet, its blow broken; he is not stuck in it after', () => { const b = foe(140, 'boss', 0, 'hawk'); b.mv = Object.entries(D.bosses.hawk.attacks).sort((x, y) => y[1].wind - x[1].wind)[0][0]; go(b, 'wind'); dig(); until(() => b.state === 'interrupted', 1); until(free); const x = h().x; inp.pad = { x: -1, y: 0, run: false }; secs(0.5); inp.pad = null; expect(x - h().x).toBeGreaterThan(20); });
+  it('into another room in the middle of it: up where he comes in, not where he was going', () => { h().x = 400; dig(); until(() => (under(h()) ?? 0) > 0.3, 1); enterRoom(0); const x = h().x; until(() => h().mkey === null, 1); expect(Math.abs(h().x - x)).toBeLessThan(3); expect(under(h())).toBe(null); });
   it('as fast as his casting: still never struck between going down and coming up', () => { setAttrs({ patk: 1000, cspd: 1 }); still(foe(150)); dig(); let in_ = 0; while (h().mkey === 'dragonBreath') { const u = under(h()); if (u !== null) { in_++; expect(statusOf(h())).toBe('inv'); } tick(STEP); } expect(in_).toBeGreaterThan(5); });
 });
 
@@ -108,7 +109,7 @@ describe('her name', () => {
   it('in the boxes of words and in whoever speaks of her; six characters fit a bubble', () => {
     save.pet = '一二三四五六'; expect(skillInfo('shape')!.lines.some((l) => l.text.includes('让一二三四五六换一个样子'))).toBe(true);
     const own = Object.entries(STORY.lines).filter(([, l]) => l[1].includes('{龙名}')); for (const [k] of own) { const t = storyLine(k)!.text; expect(t).not.toContain('{龙名}'); expect(countChars(t), k).toBeLessThanOrEqual(20); }
-    const was = STORY.lines['d1.lit']; STORY.lines['d1.lit'] = ['hock', '{龙名}的饭，做了两份。']; expect(storyLine('d1.lit')!.text).toBe('一二三四五六的饭，做了两份。'); STORY.lines['d1.lit'] = was;
+    const was = STORY.lines['d1.lit']; STORY.lines['d1.lit'] = ['hock', '{龙名}的饭，做了两份。']; expect(storyLine('d1.lit')!.text).toBe('一二三四五六的饭，做了两份。'); save.pet = '$&'; expect(storyLine('d1.lit')!.text).toBe('$&的饭，做了两份。'); STORY.lines['d1.lit'] = was;
   });
 });
 it('heroShape is the drill here', () => expect(heroShape()).toBe('drill'));
