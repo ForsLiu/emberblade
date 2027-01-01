@@ -19,7 +19,7 @@ import { dojoStats } from '../../src/logic/dojoStats';
 import { defLeft, has } from '../../src/logic/afflict';
 import { faithTime } from '../../src/logic/damage';
 import { heroStats } from '../../src/logic/heroStats';
-import { haulNow } from '../../src/logic/haul';
+import { haulNow, resetHaul } from '../../src/logic/haul';
 import type { Hero, Mon } from '../../src/logic/types';
 
 const D = DEFAULT_DATA, HP = 1e7, FOUR = ['sunder', 'chains', 'dragonBreath', 'dragonRush'] as const;
@@ -92,6 +92,13 @@ describe('审讯锁链', () => {
   });
   it('ten of them at once: no two end up on one spot', () => {
     const l = Array.from({ length: 10 }, (_, i) => foe(150 + (i % 3) * 8, 'skeleton', undefined, (i % 2) * 3)); use('chains'); until(() => lost(l[0]) > 0); secs(0.3); const x = l.map(off).sort((a, b) => a - b); expect(x[0]).toBeGreaterThan(20); expect(x[9] - x[0]).toBeGreaterThan(60); for (let i = 1; i < 10; i++) expect(x[i] - x[i - 1], `${i}`).toBeGreaterThan(3);
+  });
+  it.each([[20, -200, 0], [10, -100, 5], [5, -50, 9]])('one in the air (%i px up) is struck, not hauled, before or after it lands', (z, vz, juggle) => {
+    const m = foe(170), q = foe(150, 'skeleton', undefined, 20); use('chains'); until(() => h().mt > 0.16); Object.assign(m, { state: 'air', st: 0, z, vz, juggle }); let most = 0, x = m.x; for (let i = 0; i < 60; i++) { tick(STEP); most = Math.max(most, Math.abs(m.x - x)); x = m.x; } expect(lost(m)).toBeGreaterThan(0); expect(most).toBeLessThan(6); expect(off(m)).toBeGreaterThan(140); expect(held(m)).toBe(false); expect(off(q)).toBeLessThan(60);
+  });
+  it('thrown up on the way in, it is off the chain; another run: nobody on one', () => {
+    const m = foe(180); use('chains'); until(() => haulNow().on.length > 0); secs(0.05); hitTarget(h(), m, { mult: 0.1, lift: 120, knock: 0 }, m.x - 1); expect(m.state).toBe('air'); until(() => !haulNow().on.length, 0.15); const x = m.x; secs(1); expect(Math.abs(m.x - x)).toBeLessThan(40);
+    hall(); foe(100); use('chains'); until(() => haulNow().on.length > 0); resetHaul(); expect(haulNow().on).toHaveLength(0);
   });
   it('a 修炼场 post that is not to be moved stays; facing the other way it is the same', () => { h().face = -1; const a = foe(-120), s = foe(-100); s.km = 0; use('chains'); until(() => lost(a) > 0); const x = s.x; secs(0.3); expect(off(a)).toBeLessThan(60); expect(Math.abs(s.x - x)).toBeLessThan(6); });
 });

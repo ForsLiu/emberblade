@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 319: a 骑士 by real keys: 破甲斩, 审讯锁链 on five of them and an elite, 龙息, 龙突 through a row of them; the skill page.
+// BACKLOG 319: a 骑士 by real keys: 破甲斩, 审讯锁链 on four of them, 龙息, 龙突 through a row of them; the skill page.
 const idle = (page: Page): Promise<void> => expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
 /** The game held still the moment `f` is true, for a picture. */
 async function shot(page: Page, f: string, name: string): Promise<void> {

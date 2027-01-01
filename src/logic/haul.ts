@@ -33,10 +33,14 @@ export function reachOf<T extends MeleeHit>(h: Hero, d: MoveSpec, b: T): T {
 /** Each step of 龙突, before its blows: where it began. */
 export function rushStep(h: Hero, d: MoveSpec): void { if (d.rush && R.cast !== h.cast) Object.assign(R, { cast: h.cast, x0: h.x }); }
 
+/** Off the floor: no chain holds or hauls it (as logic/afflict.ts has it with `bind`). */
+const flies = (m: Mon): boolean => m.z > 0 || m.state === 'air';
+/** s the chains are still seen on them once they are in. */
+const STAYS = 0.15;
 /** 审讯锁链 has struck `all`: the near ones come first, each `gap` px behind the one before. */
 export function haulOut(h: Hero, d: MoveSpec, all: Iterable<unknown>): void {
   const K = d.haul; if (!K) return; const off = (m: Mon): number => (m.x - h.x) * h.face;
-  const on = [...all].filter((m): m is Mon => (m as Mon).kind !== undefined && !(m as Mon).dead && W.ents.includes(m as Mon) && !inert((m as Mon).kind)), mob = on.filter((m) => tierOf(m) === 'mob' && m.km !== 0).sort((a, b) => off(a) - off(b));
+  const on = [...all].filter((m): m is Mon => (m as Mon).kind !== undefined && !(m as Mon).dead && W.ents.includes(m as Mon) && !inert((m as Mon).kind) && !flies(m as Mon)), mob = on.filter((m) => tierOf(m) === 'mob' && m.km !== 0).sort((a, b) => off(a) - off(b));
   const to = new Map<Mon, number>(); let i = 0;
   for (const m of mob) { const want = K.to + K.gap * i, q = off(m); i++; to.set(m, Math.min(q, want)); }
   for (const m of on) if (tierOf(m) === 'elite' && m.km !== 0 && statusOf(m) !== 'armor') { const q = off(m), near = K.to + m.w / 2; if (q > near) to.set(m, q - (q - near) * K.elite); }
@@ -45,9 +49,9 @@ export function haulOut(h: Hero, d: MoveSpec, all: Iterable<unknown>): void {
 }
 /** Each step of the game: they come in, fast and then slower; whoever has been thrown up or fell is off it. */
 export function haulTick(dt: number): void {
-  if (!S.on.length) return; S.t += dt; const u = Math.min(1, S.t / S.time), k = 1 - (1 - u) * (1 - u);
-  S.on = S.on.filter((q) => !q.m.dead && !q.m.remove); for (const { m, x0, x1 } of S.on) if (x1 !== x0 && m.z <= 0) { m.x = x0 + (x1 - x0) * k; m.vx = 0; if (u < 1 && S.t % 0.05 < dt) dust(m.x, m.y, 1); }
-  if (u >= 1) S.on = [];
+  if (!S.on.length) return; const was = S.t; S.t += dt; const u = Math.min(1, S.t / S.time), k = 1 - (1 - u) * (1 - u);
+  S.on = S.on.filter((q) => !q.m.dead && !q.m.remove && !flies(q.m)); if (was < S.time) for (const { m, x0, x1 } of S.on) if (x1 !== x0) { m.x = x0 + (x1 - x0) * k; m.vx = 0; if (u < 1 && S.t % 0.05 < dt) dust(m.x, m.y, 1); }
+  if (S.t >= S.time + STAYS) S.on = [];
 }
 /** `m` is held by his chains now (the drawing). */
 export const chained = (m: Mon): boolean => has(m, 'bind') && m.fx?.bind?.src === 'chains';
