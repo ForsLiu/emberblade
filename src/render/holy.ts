@@ -6,7 +6,7 @@ import { game } from '../logic/state';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
 
-const WAX = '#f4ead4', WAX_DK = '#b8a98c', STAR = '#fff6d8', GOLD = '#ffd36b', DAWN = '#f2b48a', INK = '#14101c', SMOKE = '#9a93a8';
+const WAX = '#f4ead4', WAX_DK = '#b8a98c', STAR = '#fff6d8', GOLD = '#ffd36b', DAWN = '#f2b48a', INK = '#14101c', SMOKE = '#cfc8cc';
 /** Where the `i`th of `n` is, `r` px from the middle of his head: round the back of it, upward. */
 const seat = (i: number, n: number, r: number): [number, number] => { const a = -2.75 + (i + 0.5) * (1.9 / n); return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r + Math.sin(game.atime * 2.4 + i * 1.7))]; };
 /** A candle standing in the air, `k` of it left. */
@@ -16,7 +16,7 @@ function candle(x: number, y: number, k: number, small: boolean, fresh: number):
   px(x - 1, y - h, 4, h + 1, INK); px(x, y - h, 2, h, WAX); px(x + 1, y - h, 1, h, WAX_DK); px(x, y - h - 3 - f, 2, 3 + f, GOLD); px(x, y - h - 2, 1, 2, STAR);
 }
 /** A thread of smoke from where one stood, `t` s after it went out. */
-function smoke(x: number, y: number, t: number): void { const a = g.globalAlpha; for (let i = 0; i < 7; i++) { const u = t * 26 - i * 2.2; if (u < 0) continue; g.globalAlpha = a * Math.max(0, 0.8 - t) * (1 - i / 9); px(x + Math.round(Math.sin(u * 0.35 + x) * 2), y - Math.round(u), i < 3 ? 2 : 1, 2, SMOKE); } g.globalAlpha = a; }
+function smoke(x: number, y: number, t: number): void { const a = g.globalAlpha; for (let i = 0; i < 7; i++) { const u = t * 26 - i * 2.2; if (u < 0) continue; g.globalAlpha = a * Math.min(1, 1.6 - t * 2) * (1 - i / 9); px(x + Math.round(Math.sin(u * 0.35 + x) * 2), y - Math.round(u), i < 4 ? 2 : 1, 3, SMOKE); } g.globalAlpha = a; }
 /** Behind his head, whose corner is at (`hx`, `hy`) in his own frame. */
 export function drawCandles(hx: number, hy: number): void {
   const q = holyNow(), x = hx + 5, y = hy + 5; if (q) { for (let i = 0; i < q.n; i++) { const [u, v] = seat(i, q.max, 14); if (i || q.left > 2 || Math.floor(game.atime * 8) % 2) candle(x + u, y + v, i ? 1 : 0.35 + 0.65 * q.share, false, i === q.n - 1 ? q.sinceLit : 9); } if (q.sinceOut < 0.8) for (let i = 0; i < Math.min(3, Math.max(1, q.out)); i++) { const [u, v] = seat(i, q.max, 14); smoke(x + u, y + v, q.sinceOut); } }

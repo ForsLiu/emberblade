@@ -157,7 +157,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic, p.ext)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); if (hero && perClass(ARMS) === 'staff') { staffLight(); if (adept) grains(HEAD); } if (cut && !as) bladeBlood(h); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
   const free = (p.drop ?? 0) > 0 || !!p.home; // fallen for good, the sword lies by the hand; 太刀 home in its sheath
   if (cut?.behind && !p.ball) glow();
-  if (plate && hero && !as && !bare && !p.ball && !lying) drawCandles(hx, hy); // behind his head (BACKLOG 321)
+  if (plate && hero && !as && !bare && !p.ball && !lying && !tinted() /* no part of his outline */) drawCandles(hx, hy); // behind his head (BACKLOG 321)
   g.restore();
 
   // 骑士 (BACKLOG 320): the shield where his card has it, or beside the empty hand of a likeness; his sword stuck in the floor while his hands are at something else; the plates falling back

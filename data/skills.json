@@ -290,7 +290,7 @@
   "pray": {
     "name": "祈祷", "desc": "按住，每 {秒} 秒圣能升一阶，最多三阶。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"master": "reynard"}, "lv": 20, "ways": [],
     "armor": false, "inv": null, "mp": 8, "cd": 1, "dur": 0.12, "cancel": 0.12, "held": {"full": 1.62, "stays": true}, "pray": {"wind": 0.12, "every": 0.5},
-    "bot": {"clear": 150, "up": 78, "wary": 150, "fresh": 3}
+    "bot": {"clear": 150, "up": 100, "wary": 600, "fresh": 3}
   },
   "sunder": {
     "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],

@@ -16,6 +16,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { dojoExport, setClass, setHeroLv, setLv } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { moveName, runStats } from '../../src/logic/stats';
+import { setStages } from '../../src/logic/holy';
 import { awakeStats } from '../../src/logic/awake';
 import { classOf } from '../../src/logic/classes';
 import { BRANCHES, CLS } from '../cls';
@@ -26,20 +27,20 @@ const SECONDS = 60;
 /** The skill ids a sequence names (`draw:1` → draw, `swap:tachi` → swap; moves like atk left out). */
 const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.split(':')[0]).filter(isSkillKey))];
 
-interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; settles: number; echoes: number; drifts: number; opens: number; releases: number; /** what 发条师's machines dealt */ machine: number }
+interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; ammo: number; settles: number; echoes: number; drifts: number; beats: number; opens: number; releases: number; /** what 发条师's machines dealt */ machine: number }
 
-function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CLS): Out {
+function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv, cls = CLS, each?: () => void): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(cls), { started: true }); hooks.writeSave = () => {};
   fixSeed(1); startDojo('title', true); if (cls !== CLS) setClass(cls); setLv(0); setHeroLv(lv); setBranch(b);
   let done = false;
   startRun({ seq, seconds: SECONDS, post: 'boss' }, () => { done = true; });
-  for (let i = 0; i < SECONDS * 600 && !done; i++) tick(STEP);
+  for (let i = 0; i < SECONDS * 600 && !done; i++) { each?.(); tick(STEP); }
   expect(done).toBe(true);
   const x = dojoExport(), br = runStats().branch, aw = awakeStats(), drifts = runStats().moves.drift?.uses ?? 0; fixSeed(null); setBranch(null);
   const sorted = Object.entries(x.moves).sort((a, c) => c[1].dmg - a[1].dmg);
   const top = sorted.slice(0, 3).map(([k]) => k);
   const topText = sorted.slice(0, 3).map(([k, m]) => `${moveName(k)} ${(m.share * 100).toFixed(1)}%`).join('，');
-  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps, settles: br.settles, echoes: br.echoes, drifts, machine: br.machineDmg };
+  return { b, seq, opens: aw.opens, releases: aw.releases, dps: x.dps, total: x.total, top, topText, moves: x.moves, possess: br.possess.ice + br.possess.fire + br.possess.plague, swaps: br.swaps, ammo: br.ammoSwaps, settles: br.settles, echoes: br.echoes, drifts, beats: br.beats, machine: br.machineDmg };
 }
 
 /** Every skill of the sequence dealt damage (降灵 and 换剑 counted by their uses; a 觉醒技 opened and let go: BACKLOG 117). */
@@ -50,6 +51,7 @@ function usedAll(r: Out): void {
     else if (k === 'ammo') expect.soft(r.ammo, `${r.b}: 换弹 used`).toBeGreaterThan(0);
     else if (k === 'halt') expect.soft(r.settles, `${r.b}: 时停 settled`).toBeGreaterThan(0); // what is in the book counts under the skill that dealt it (BACKLOG 254)
     else if (k === 'drift') expect.soft(r.drifts, `${r.b}: 时差 laid`).toBeGreaterThan(0); // it strikes nobody (BACKLOG 274)
+    else if (k === 'pray') expect.soft(r.beats, `${r.b}: 祈祷, beats`).toBeGreaterThan(0); // (BACKLOG 321)
     else if (k === 'corridor') expect.soft(r.echoes, `${r.b}: 时空回廊, the 旧我 went off`).toBeGreaterThan(0); // its blows count under 旧我
     else if (k === 'hunt') expect.soft(r.moves['hunt.unleash']?.dmg ?? 0, `${r.b}: 终猎 dealt damage`).toBeGreaterThan(0); // the state itself strikes nobody: its traps count under theirs (BACKLOG 307)
     else expect.soft(r.moves[k]?.dmg ?? 0, `${r.b}: ${skillSpec(k)?.name} (${k}) dealt damage`).toBeGreaterThan(0);
@@ -110,9 +112,21 @@ it.skipIf(!BRANCHES.includes('venom'))('修炼场: 毒牙, 猎人 who only throw
   }
 }, 60_000);
 
+// BACKLOG 321 (SPEC M11 9.): what 圣能 is worth: the same blows with so many stages on all the time and no 祈祷 in between, and as he gets them himself; then `seqPray`, nothing but 祈祷 and 复苏 before posts that strike (the line: BACKLOG 329).
+it.skipIf(!BRANCHES.includes('paladin'))('修炼场: 圣骑士 with none, two, three stages; only 祈祷 and 复苏', () => {
+  const seq = seqOf('paladin'), bare = seq.filter((s) => !s.startsWith('pray'));
+  console.log('\n修炼场：圣骑士几阶圣能各打多少（同一套 `seq`；“一直 N 阶”去掉祈祷、把阶数定住，60 秒，种子 1）\n| 等级 | 一直零阶 | 一直两阶 | 一直三阶 | 自己祈祷 |\n|---|---|---|---|---|');
+  for (const lv of [20, 30, 40]) { const at = [0, 2, 3].map((n) => run('paladin', bare, lv, CLS, () => setStages(n)).dps), own = run('paladin', seq, lv).dps; console.log(`| ${lv} | ${at.map((v) => `${v.toFixed(1)}（×${(v / at[0]).toFixed(2)}）`).join(' | ')} | ${own.toFixed(1)}（×${(own / at[0]).toFixed(2)}） |`); expect(at[2]).toBeGreaterThan(at[1]); expect(at[1]).toBeGreaterThan(at[0]); expect.soft(own, `Lv${lv}: 祈祷 pays`).toBeGreaterThan(at[0]); }
+  const B = DEFAULT_DATA.dojo.seqPray.paladin.split(','); console.log('\n修炼场：圣骑士站着只祈祷和复苏（`seqPray`，三根会还手的小木桩，60 秒，种子 1）\n| 等级 | 伤害 | 掉的血 | 回的血 | 祈祷几拍，被打灭几次 |\n|---|---|---|---|---|');
+  for (const lv of [10, 20, 30]) {
+    W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {}; fixSeed(1); startDojo('title', true); setLv(0); setHeroLv(lv); setBranch('paladin'); let done = false; startRun({ seq: B, seconds: SECONDS, post: 'mob', posts: 3, hitBack: true, unfed: true }, () => { done = true; }); for (let i = 0; i < SECONDS * 600 && !done; i++) tick(STEP);
+    const r = runStats(); console.log(`| ${lv} | ${dojoExport().total} | ${r.hurt} | ${Math.round(r.branch.healed)} | ${r.branch.beats}，${r.branch.snuffed} |`); fixSeed(null); setBranch(null);
+  }
+}, 60_000);
+
 // BACKLOG 228 (SPEC M8 验收 平衡 · 全程): a class after the 剑士 is measured against the 剑士's own three branches at each of these levels.
 const LEVELS = [30, 40, 50], BASE_CLS = 'swordsman';
-it.skipIf(CLS === BASE_CLS || !BRANCHES.length)('修炼场 at Lv30, 40 and 50: seq within 1.25 ×, seqAwake within 1.35 × and ≥ 1.2 × seq, the class 0.85–1.15 × the 剑士', () => {
+it.skipIf(CLS === BASE_CLS || !BRANCHES.length || BRANCHES.some((b) => !seqOf(b, true).length) /* (a 骑士's 觉醒技: BACKLOG 335 to 337) */)('修炼场 at Lv30, 40 and 50: seq within 1.25 ×, seqAwake within 1.35 × and ≥ 1.2 × seq, the class 0.85–1.15 × the 剑士', () => {
   const avg = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length, spread = (xs: number[]): number => Math.max(...xs) / Math.min(...xs);
   const dps = (cls: string, lv: number, awake: boolean): number[] => classOf(cls).branches.map((b) => run(b, seqOf(b, awake), lv, cls).dps);
   console.log(`\n修炼场（三个等级）：${BRANCHES.map((b) => DEFAULT_DATA.branches[b].name).join(' / ')}，和剑士三派平均比`);

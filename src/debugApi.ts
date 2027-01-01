@@ -55,8 +55,7 @@ import { flamesNow, loadNow } from './logic/cannonGear'; import { mitesNow } fro
 import { suitLook } from './logic/exosuit';
 import { arcAge, arcs } from './logic/muster';
 import { colossusNow } from './logic/colossus';
-import { knightsAll } from './logic/knight';
-import { holyNow } from './logic/holy';
+import { knightsAll } from './logic/knight'; import { holyNow } from './logic/holy';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
 import { requiemNow } from './logic/runeEpics';

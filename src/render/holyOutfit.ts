@@ -41,7 +41,7 @@ export function towerFlat(x: number, y: number): void { px(x - 15, y - 1, 30, 4,
 /** The long narrow cloth, from under the mark to his knees, gold along both sides; kneeling, it lies over the knee. */
 export function tabard(x: number, by: number, f: number, sway: number, kneel: boolean): void {
   x = Math.round(x + f); const y0 = -21 + by, n = kneel ? 11 : 16; for (let i = 0; i < n; i++) { const u = Math.round(x - 2 - (sway * 0.22 * Math.max(0, i - 5)) / 5), v = Math.min(-1, y0 + i); px(u, v, 5, 1, CLOTH[i % 5 === 4 ? 1 : 0]); px(u, v, 1, 1, RIM); px(u + 4, v, 1, 1, i < 6 ? RIM : CLOTH[2]); if (i === n - 1) px(u, v, 5, 1, RIM); }
-  px(x - 3, -15 + by, 7, 1, RIM); px(x, -12 + by, 1, 4, DAWN); px(x - 1, -11 + by, 3, 1, DAWN); // tied in at the belt; a small flame sewn on
+  px(x - 3, -15 + by, 7, 1, RIM); if (!kneel) { px(x, -12 + by, 1, 4, DAWN); px(x - 1, -11 + by, 3, 1, DAWN); } // tied in at the belt; a small flame sewn on
 }
 /** A 前滚翻: the tall shield bent over him, a strip of the white cloth out of it. */
 export function paladinBall(lamp: Lamp | null): void { knightBall(lamp, () => { tone(-10, -8, 4, 9, CLOTH); px(-10, 1, 4, 1, RIM); g.save(); g.translate(5, 2); g.scale(0.9, 0.72); face(0, 0, 1, lamp, holyNow()?.n ?? 0); g.restore(); }); }
