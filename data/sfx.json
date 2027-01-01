@@ -707,7 +707,7 @@
       {"noise": [0.03, 4200, 3000, 0.3], "filter": "bandpass", "q": 4, "at": 0}, {"tone": [680, 640, 0.12, 0.12], "wave": "square", "at": 0.01}, {"tone": [140, 70, 0.16, 0.3], "wave": "triangle", "at": 0.02}
     ] },
     "sinShut": { "gap": 0.05, "parts": [
-      {"noise": [0.02, 5200, 3600, 0.2], "filter": "bandpass", "q": 5, "at": 0}, {"tone": [1040, 980, 0.06, 0.07], "wave": "square", "at": 0.008}
+      {"noise": [0.02, 5200, 3600, 0.32], "filter": "bandpass", "q": 5, "at": 0}, {"tone": [1040, 980, 0.06, 0.12], "wave": "square", "at": 0.008}
     ] },
     "drawNight": { "gap": 0.08, "parts": [
       {"noise": [0.26, 300, 1100, 0.16], "filter": "bandpass", "q": 2.2, "at": 0.02}, {"tone": [92, 138, 0.24, 0.1], "wave": "sine", "at": 0.02}

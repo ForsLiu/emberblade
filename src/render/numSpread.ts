@@ -1,6 +1,6 @@
 // Numbers of one moment do not run into one another (BACKLOG 249b, docs/ART.md 画面让路 5: two of four digits read as 897767):
 // one that comes up less than a digit beside another, on the same line, stands a step higher. Only where it is drawn.
-import { countSins } from '../logic/sins'; import { isElite, statusOf } from '../logic/status';
+import { isElite } from '../logic/status';
 import { dbg, save, W } from '../logic/state';
 import { timesOf } from '../logic/numMerge';
 import { isPrey } from '../logic/hunt';
@@ -22,7 +22,7 @@ const ICONS = 13, /** … and the antlers of a 猎物 (BACKLOG 305c) */ HORNS = 
 /** So much higher a loss of HP comes up over one who has icons over the head (BACKLOG 273: it lay on them); settled as it comes up. */
 export function overIcons(n: Num): number {
   if (!COUNTS.includes(n.kind) || dbg.noClear) return 0; let up = lifted.get(n);
-  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = (fx && Object.values(fx).some(Boolean)) || (n.ref as { coat?: object } | null)?.coat ? (save.branch === 'venom' ? ICONS + 4 /* the flower */ : ICONS) : 0; if (save.branch === 'judge' && n.ref && countSins(n.ref as Mon)) { const e = n.ref as Mon; up = ICONS + 3 + (isElite(e) && statusOf(e) === 'armor' ? 11 : 0); } /* the locks, over an elite's shield too (BACKLOG 322) */ if (n.ref && isPrey(n.ref as Mon)) up += HORNS; lifted.set(n, up); }
+  if (up === undefined) { const fx = (n.ref as { fx?: object } | null)?.fx; up = (fx && Object.values(fx).some(Boolean)) || (n.ref as { coat?: object } | null)?.coat ? (save.branch === 'venom' ? ICONS + 4 /* the flower */ : ICONS) : 0; if (save.branch === 'judge' && n.ref && (n.ref as Mon).kind !== ('hero' as string)) { const e = n.ref as Mon; up = ICONS + 3 + (isElite(e) ? 11 : 0); } /* the locks (the blow that shuts the first comes up before it is shut), over an elite's shield too (BACKLOG 322) */ if (n.ref && isPrey(n.ref as Mon)) up += HORNS; lifted.set(n, up); }
   return up;
 }
 

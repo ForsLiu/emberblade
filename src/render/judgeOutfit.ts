@@ -25,7 +25,7 @@ function chain(at: readonly (readonly [number, number])[]): void {
 export function reliquary(x: number, by: number, sway: number, mine: boolean, face = false): void {
   const q = mine ? boxNow() : null, k = q ? Math.min(1, q.v / q.max) : 0, hop = q?.full ? Math.round(Math.max(0, Math.sin(game.atime * 9)) * 2) : 0, w = face ? 17 : 12, u = Math.round(x) - (face ? 8 : 17) - Math.round(Math.max(0, sway) * 0.15), v = -33 + by, h = 18;
   px(u - 1, v - 1, w + 2, h + 2, INK_LINE); tone(u, v, w, h, BLACK_IRON); px(u, v, 1, h, BLACK_IRON[0]); px(u, v + h - 2, w, 2, BLACK_IRON[2]);
-  const s = u + (face ? 8 : 4); px(s - 1, v + 4, 4, h - 6, '#14172a'); const lit = Math.round((h - 6) * k); if (lit) { px(s, v + 4 + (h - 6) - lit, 2, lit, NIGHT); px(s, v + 4 + (h - 6) - lit, 2, 1, '#c8f2f6'); } // the seam, and how high what is in it stands
+  const s = u + (face ? 8 : 4); px(s - 1, v + 4, 4, h - 6, '#14172a'); const lit = Math.round((h - 6) * k), fed = !!q && q.sinceGain > 0.34 && q.sinceGain < 0.6; /* it has just come in */ if (lit) { px(s, v + 4 + (h - 6) - lit, 2, lit, fed ? '#c8f2f6' : NIGHT); if (fed) px(s - 1, v + 4 + (h - 6) - lit, 4, 2, NIGHT); px(s, v + 4 + (h - 6) - lit, 2, 1, '#c8f2f6'); } // the seam, and how high what is in it stands
   for (const y of [5, 9, 13]) { px(u, v + y, w, 1, BLACK_IRON[2]); px(s - 2, v + y - 1, 2, 3, CHAIN); px(s - 2, v + y - 1, 2, 1, CHAIN_LT); } // three bands, a lock on each
   px(u - 2, v - 3 - hop, w + 4, 6, INK_LINE); px(u - 1, v - 2 - hop, w + 2, 4, BLACK_IRON[1]); px(u - 1, v - 2 - hop, w + 2, 1, '#9aa2b8'); if (hop) px(u, v + 2 - hop, w, hop, NIGHT); px(s - 1, v - 1 - hop, 3, 3, WAX); px(s - 1, v - 1 - hop, 2, 1, WAX_LT); // the lid, sealed
 }
@@ -54,7 +54,7 @@ export function brokenFlat(x: number, y: number): void { px(x - 11, y - 1, 22, 4
 export function judgeBall(lamp: Lamp | null): void { knightBall(lamp, () => { chain([[-4, -8], [-10, -6], [-13, 0], [-11, 6]]); g.save(); g.translate(5, 4); brokenShield(0, 0, 1, lamp); g.restore(); }); }
 /** The 对话头像 and the HUD's: a corner of the box behind the shoulder, black plates, a length of chain over them. */
 export function judgeBust(): void {
-  bitmap(14, 4, ['iiiiiiiiii', 'iaaaaaaaaa', 'ibbbbbbbbb', 'iiiiiiiiii', '.iabbsnbbc', '.iabbsnbbc', '.iLLbsnbbc', '.iccccnccc', '.iabbsnbbc', '.iabbsnbbc', '.iLLbsnbbc', '.iccccnccc', '.iabbsnbbc', '.iabbsnbbc'], { a: BLACK_IRON[0], b: BLACK_IRON[1], c: BLACK_IRON[2], i: INK_LINE, L: CHAIN_LT, s: '#14172a', n: NIGHT });
+  bitmap(14, 4, ['iiiiiiiiii', 'iaaaaaaaaa', 'ibbbbbbbbb', 'iiiiiiiiii', '.iabbssbbc', '.iabbssbbc', '.iLLbssbbc', '.iccccsccc', '.iabbssbbc', '.iabbssbbc', '.iLLbssbbc', '.iccccnccc', '.iabbsnbbc', '.iabbsnbbc'], { a: BLACK_IRON[0], b: BLACK_IRON[1], c: BLACK_IRON[2], i: INK_LINE, L: CHAIN_LT, s: '#14172a', n: NIGHT });
   bust(BLACK_IRON); bitmap(2, 18, ['..aaaab.', '.aaabbbb', 'aaabbbbc', 'abbbbbcc', 'cccccccc'], { a: BLACK_IRON[0], b: BLACK_IRON[1], c: BLACK_IRON[2] }); bitmap(15, 18, ['.aabbb..', 'aabbbbc.', 'abbbbbcc', 'bbbbbccc', 'cccccccc'], { a: BLACK_IRON[0], b: BLACK_IRON[1], c: BLACK_IRON[2] }); px(11, 21, 3, 1, HAIR[2]);
 }
 /** … in front of the scarf: the chain from the shoulder down. */
