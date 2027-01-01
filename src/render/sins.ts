@@ -2,6 +2,7 @@
 // is; a thread of ink out of whoever 惩戒 has struck, thicker the more there was, into the box on his back; the small box on the HUD, its ink rising.
 import { flyLift } from '../logic/fx';
 import { boxNow, sinAge, SINS, WISP, wispsNow, type Sin } from '../logic/sins';
+import { nightNow } from '../logic/night';
 import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { countSins } from '../logic/sins';
@@ -45,13 +46,16 @@ export function drawWisps(cam: number): void {
   g.globalAlpha = 1;
 }
 
-/** The small box on the HUD, its left upper corner at (`x`, `y`), 11 by 13 logical px; full, its lid hops and points of blue go round it. Null: no 惩戒骑士. */
-export function drawBoxHud(x: number, y: number): { v: number; full: boolean; end: number } | null {
-  const q = boxNow(); if (!q) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
-  const t = game.atime, hop = q.full ? Math.max(0, Math.sin(t * 9)) * 1.3 : q.sinceGain < 0.12 ? 0.6 : 0, k = Math.min(1, q.v / q.max), deep = 8 * k;
+/** The small box on the HUD, its left upper corner at (`x`, `y`), 11 by 13 logical px; full, its lid hops and points of blue go round it; the 夜罚者's (BACKLOG 323) has its lid flung back and runs out at the foot, `left` s yet. Null: no 惩戒骑士. */
+export function drawBoxHud(x: number, y: number): { v: number; full: boolean; end: number; left: number | null } | null {
+  const q = boxNow(), f = nightNow(), out = !!f?.on; if (!q) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
+  const t = game.atime, hop = out ? 0 : q.full ? Math.max(0, Math.sin(t * 9)) * 1.3 : q.sinceGain < 0.12 ? 0.6 : 0, k = Math.min(1, q.v / q.max), deep = 8 * k;
   r(-0.6, 2.4, 12.2, 11.2, INK); r(0, 3, 11, 10, '#3a3f52'); r(1, 4, 9, 8, INSIDE); // the iron of it, and through its front what is inside
   if (k > 0) { r(1, 12 - deep, 9, deep, q.full ? '#93a8dc' : IRON); r(1, 12 - deep, 9, 0.8, FULL_LT); } for (const u of [1.6, 5, 8.4]) r(u, 3, 1, 10, '#565d74'); r(0, 7.4, 11, 0.8, '#565d74');
+  if (out) { // the lid flung back; it drips from its foot
+    r(8.6, -3.4, 3.6, 6.4, INK); r(9.2, -2.8, 2.4, 5.2, '#6c7387'); r(9.2, -2.8, 0.7, 5.2, '#aab2c8'); for (let i = 0; i < 3; i++) { const p = (t * 1.6 + i * 0.37) % 1; r(1.6 + i * 3.2, 13 + p * 4, 1, 1.6 * (1 - p), IRON); } return { v: q.v, full: false, end: x + 12, left: Math.ceil(f!.left) };
+  }
   r(-0.9, -0.3 - hop, 12.8, 3.6, INK); r(-0.3, 0.3 - hop, 11.6, 2.4, '#6c7387'); r(-0.3, 0.3 - hop, 11.6, 0.7, '#aab2c8'); r(4.6, 1.4 - hop, 1.8, 2, '#8a2436'); // the lid, a seal of wax on it
   if (q.full) { for (let i = 0; i < 8; i++) { const a = t * 2.2 + (i * Math.PI) / 4; r(5.5 + Math.cos(a) * 8.4 - 0.5, 6.5 + Math.sin(a) * 8.6 - 0.5, 1.1, 1.1, i % 2 ? IRON : '#b8c6e6'); } }
-  return { v: q.v, full: q.full, end: x + 12 };
+  return { v: q.v, full: q.full, end: x + 12, left: null };
 }

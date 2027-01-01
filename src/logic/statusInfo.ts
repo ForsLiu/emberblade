@@ -51,7 +51,7 @@ import { boonMv } from './boonMoves';
 import { eyedUp } from './eyed';
 import { learned } from './absorb';
 import { giftNow, giftUp } from './gift';
-import { holyNow, holyTaken, holyUp } from './holy'; import { boxNow, nearestSins } from './sins';
+import { holyNow, holyTaken, holyUp } from './holy'; import { boxNow, nearestSins } from './sins'; import { nightNow } from './night';
 import { heroMoves } from './heroClass';
 import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
@@ -160,9 +160,9 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     return { name: c.name, lines: [...(c.dim ? [{ text: offText(c) }] : []), { text: epicEffect(fx), ...(c.dim ? { col: 'dim' as const } : {}) }] };
   },
   eyed: () => { const up = eyedUp(), T = TXT.status.eyed; return up > 0 ? said(T.name, [fill(T.now, { 百分比: String(Math.round(up * 100)) })], [...T.how, ...(learned('guard') ? [giftNow() ? T.shield : T.guard] : [])]) : null; }, // 被看准 (BACKLOG 312)
-  gift: () => { const q = giftNow(), T = TXT.status.gift; return q && said(T.name, [q.v > 0 ? fill(T.now, { 百分比: pct(giftUp(heroMoves().atk3)), 秒: left(q.left) }) : T.none], [T.how]); }, // 还礼 (BACKLOG 316)
+  gift: () => { const q = nightNow()?.on ? null : giftNow(), T = TXT.status.gift; return q && said(T.name, [q.v > 0 ? fill(T.now, { 百分比: pct(giftUp(heroMoves().atk3)), 秒: left(q.left) }) : T.none], [T.how]); }, // 还礼 (BACKLOG 316)
   holy: () => { const q = holyNow(), T = TXT.status.holy; return q && said(T.name, q.n ? [fill(T.now, { 个数: q.n, 秒: left(q.left) }), fill(T.how, { 百分比: [pct(holyUp()), pct(holyTaken())] })] : [T.none]); }, // 圣能 (BACKLOG 321)
-  reliquary: () => { const q = boxNow(), T = TXT.status.reliquary, n = W.hero ? nearestSins(W.hero) : 0; return q && said(T.name, [q.full ? T.full : fill(T.now, { 个数: [Math.floor(q.v), q.max] }), n ? fill(T.foe, { 个数: n }) : null]); }, // 罪匣 (BACKLOG 322)
+  reliquary: () => { const q = boxNow(), T = TXT.status.reliquary, n = W.hero ? nearestSins(W.hero) : 0; const f = nightNow(); return q && said(T.name, [f?.on ? fill(T.form, { 秒: left(f.left) }) : q.full ? T.full : fill(T.now, { 个数: [Math.floor(q.v), q.max] }), n ? fill(T.foe, { 个数: n }) : null]); }, // 罪匣 (BACKLOG 322)
   boon: (who) => {
     const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;
     return said(s.name, [...boonLines(who!), who === 'shatter' && boonMv.shatter > 0 ? fill(T.shatter, { 秒: left(boonMv.shatter) }) : null], [T.how]);

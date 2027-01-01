@@ -715,6 +715,16 @@
     "boxFull": { "gap": 0.3, "parts": [
       {"noise": [0.03, 3600, 2400, 0.26], "filter": "bandpass", "q": 4, "at": 0.3}, {"tone": [420, 400, 0.1, 0.12], "wave": "square", "at": 0.3}, {"noise": [0.03, 3900, 2600, 0.26], "filter": "bandpass", "q": 4, "at": 0.42}, {"tone": [500, 480, 0.1, 0.12], "wave": "square", "at": 0.42}, {"noise": [0.03, 4300, 2900, 0.3], "filter": "bandpass", "q": 4, "at": 0.54}, {"tone": [630, 600, 0.16, 0.14], "wave": "square", "at": 0.54}, {"tone": [70, 46, 0.4, 0.3], "wave": "triangle", "at": 0.56}
     ] },
+    "avatar": { "gap": 0.3, "parts": [
+      {"noise": [0.16, 300, 4200, 0.3], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [90, 320, 0.15, 0.14], "wave": "sine", "at": 0},
+      {"tone": [64, 34, 0.7, 0.5], "wave": "triangle", "at": 0.28}, {"noise": [0.3, 900, 160, 0.42], "filter": "lowpass", "q": 1, "at": 0.28}, {"tone": [196, 182, 0.35, 0.14], "wave": "square", "at": 0.29}, {"noise": [0.05, 2600, 1500, 0.24], "filter": "bandpass", "q": 5, "at": 0.3}
+    ] },
+    "openBox": { "gap": 0.1, "parts": [
+      {"noise": [0.03, 3400, 2200, 0.26], "filter": "bandpass", "q": 4, "at": 0}, {"tone": [150, 60, 0.3, 0.36], "wave": "triangle", "at": 0.08}, {"noise": [0.28, 1800, 260, 0.38], "filter": "bandpass", "q": 0.9, "at": 0.08}
+    ] },
+    "nightGone": { "gap": 0.3, "parts": [
+      {"noise": [0.06, 2400, 1500, 0.26], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [310, 290, 0.1, 0.12], "wave": "square", "at": 0.02}, {"noise": [0.06, 1900, 1200, 0.24], "filter": "bandpass", "q": 3, "at": 0.09}, {"tone": [240, 225, 0.12, 0.12], "wave": "square", "at": 0.11}, {"noise": [0.4, 700, 200, 0.16], "filter": "lowpass", "q": 0.8, "at": 0.16}
+    ] },
     "breath": { "gap": 0.05, "parts": [
       {"noise": [0.14, 420, 900, 0.3], "filter": "lowpass", "q": 0.8, "at": 0}, {"noise": [0.1, 1600, 800, 0.1], "filter": "bandpass", "q": 1, "at": 0.02}
     ] },

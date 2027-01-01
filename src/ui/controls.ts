@@ -2,7 +2,7 @@
 import { choiceRects, circleHits, dangerRects, padAlpha } from '../logic/padFade';
 import { awakeCell } from '../render/awake';
 import { castable } from '../logic/possess';
-import { cdOf } from '../logic/pace';
+import { wholeCd } from '../logic/night';
 import { dbg, game, W } from '../logic/state';
 import { traits } from '../logic/heroClass';
 import { clamp } from '../logic/util';
@@ -185,7 +185,7 @@ export function updatePad(): void {
     // the name follows the skill on the button (the 训练场 lends a branch while walking from master to master, BACKLOG 49)
     const nm = barName(k), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const aw = awakeCell(k), unl = !!aw && !aw.dim; // 觉醒技 in its state, not released: the press is the 解放 (no cost, no cooldown shown)
-    const ag = againShare(k) || callShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0, v = (ag ? 1 - ag : sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2); // 炮匠's second shell (BACKLOG 221): lit, the time for it running out round the key
+    const ag = againShare(k) || callShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0, v = (ag ? 1 - ag : sk.cd ? clamp(cd / wholeCd(k, sk.cd), 0, 1) : 0).toFixed(2); // 炮匠's second shell (BACKLOG 221): lit, the time for it running out round the key
     const cdT = aw ? aw.left : cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     const sh = cd > 0 && boonMv.shatter > 0; if (b.classList.contains('shat') !== sh) b.classList.toggle('shat', sh); // 碎星 (BACKLOG 153): glints flow down the cooldown
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar

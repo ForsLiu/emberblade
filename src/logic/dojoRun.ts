@@ -4,6 +4,7 @@
 // is skipped (counted); with the hero free and more than `near` px from the nearest post, walk up first; then press.
 // A press the hero cannot take yet (say a back-step during a skill that does not allow it) is pressed again until it is
 // taken. The numbers are the 修炼场 damage stats, with the timer started at once for the run's length.
+import { guardKey } from './forms';
 import { rideBot } from './mageBot';
 import { shellReady } from './cannonGear';
 import { dancePick } from './pistolGear';
@@ -157,7 +158,7 @@ export function runStep(dt: number): void {
   const sp = stompPick(h) ?? backPick(h) ?? (shellReady('bigShot') && h.z <= 0 && (h.state !== 'move' || h.mt >= h.move!.cancel) ? 'bigShot' : null); if (sp) { press(sp as Action); return; }
   const on = dancePick(h); if (on) { aimSwap(on); press('ammo'); return; } // 荒野 5 件 (BACKLOG 223)
   if (!ready(h)) return;
-  if (r.feed <= 0 && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.phase = 'feed'; r.pt = 0; inp.ax = dir; inp.held.guard = true; press('guard'); return; }
+  if (r.feed <= 0 && guardKey()) { if ((h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.i--; pressNow(r, h, 'guard', dir); return; } } else if (r.feed <= 0 && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.phase = 'feed'; r.pt = 0; inp.ax = dir; inp.held.guard = true; press('guard'); return; }
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
   if (s === 'kite' || s === 'shoot') { kite(r, h, p, dir); return; }

@@ -10,7 +10,7 @@ import { addNum, banner, burst, dbgBox, flyLift, shake, stop, stoneChips } from 
 import { dropLoot } from './loot';
 import { heroStats } from './heroStats';
 import { directDmg, dodges, heroTerms, monTerms } from './damage';
-import { moveTag, recordBack, recordDodge, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
+import { branchTally, moveTag, recordBack, recordDodge, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import { turnTo } from './face';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf } from './rooms';
@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins';
+import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -158,6 +158,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !post && !book && h.fix === undefined) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post && !book) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !post && !book && t.kind !== 'hero') huntCount(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), !!h.trap && !h.still);
   if (fromHero && !extra && !post && h.fix === undefined && t.kind !== 'hero') chainNote(t, dmg, cast ?? hero?.cast ?? 0); // 缚链 (BACKLOG 294)
+  if (fromHero && !post && nightOn()) branchTally.nightDmg += endless ? dmg : Math.min(dmg, Math.max(0, t.hp)); // 夜罚者 (BACKLOG 323)
   if (back) { recordBack(endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); twinBack(); fangNotes(t as Mon, cast ?? hero?.cast ?? 0); /* 影之牙 (BACKLOG 300) */ }
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
@@ -197,7 +198,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && t.kind !== 'hero') lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, false); // before its own ailment (BACKLOG 262)
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat, key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
   if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key, h.secs); // 裂骨斩's bleed (BACKLOG 86)
-  if (pun) punishMarks(t as Mon, key); // 虚弱 (BACKLOG 322)
+  if (pun && h.punish !== 'draws') punishMarks(t as Mon, key); // 虚弱 (BACKLOG 322)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailHangs(t as Mon, key); // 蝎尾 (BACKLOG 301): what is still lacking
   if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)

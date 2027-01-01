@@ -15,6 +15,7 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { isElite } from './status';
+import { guardKey } from './forms';
 import { mustBreak } from './walkBot';
 import type { Hero, Mon } from './types';
 
@@ -48,7 +49,7 @@ export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && !!clo
 const look = (hero: Hero, at: Mon): void => { hero.face = at.x >= hero.x ? 1 : -1; };
 /** One step of the walking bot's guard: true while it guards (the rest of the bot waits). */
 export function guardBot(h: Hero, /** the fast bot, which does not get out of a boss's way by itself */ fast = false): boolean {
-  const sk = skillSpec('guard'), B = sk?.bot, his = B?.perfect !== undefined;
+  const sk = skillSpec('guard'), B = sk?.bot, his = B?.perfect !== undefined, bare = !!guardKey(); // (`bare`: no shield to hold up, the 夜罚者, BACKLOG 323: out of its way each time)
   if (mem.foe && (mem.foe.dead || mem.foe.state !== 'wind')) mem.yes = false; // the wind-up decided on is over: no stale decision
   if (!sk?.guard || !B || !knows('guard') || !inBar('guard')) return false;
   if (h.state === 'guard') {
@@ -60,7 +61,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
     return true;
   }
   inp.held.guard = false;
-  if (!(FREE.includes(h.state) || (his && h.state === 'move' && h.z <= 0)) || (h.cds.guard ?? 0) > 0) return false; // (a 骑士 sees it coming in the middle of his own blow: he starts no other)
+  if (!(FREE.includes(h.state) || (his && h.state === 'move' && h.z <= 0)) || (!bare && (h.cds.guard ?? 0) > 0)) return false; // (a 骑士 sees it coming in the middle of his own blow: he starts no other)
   for (const e of W.ents) {
     if (e.dead || inert(e.kind)) continue;
     const w = closeWind(e); if (!w || !inReach(e, w.A, h)) continue;
@@ -69,7 +70,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
     const back = e.kind === 'boss' && h.backCd <= 0;
     if (mem.foe !== e || e.st < mem.st) { mem.foe = e; const r = random(); mem.yes = r < (his ? B.perfect + B.block : (back ? B.bossChance : B.chance) ?? 0); mem.early = his && r >= B.perfect; }
     mem.st = e.st;
-    const own = his && (fast || e.kind !== 'boss'); // (before a boss the walking bot waits, and steps back, by its own rules)
+    if (bare) mem.yes = false; const own = his && (fast || e.kind !== 'boss'); // (before a boss the walking bot waits, and steps back, by its own rules)
     if (!mem.yes) { if (!own || w.left > B.calm || h.backCd > 0) continue; /* (no new blow from here on, or his hands are full when it comes) */ inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); if (w.left <= B.out) press('back'); return true; }
     if (w.left > ((mem.early ? B.early : B.lead) ?? 0)) { if (!own) continue; inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); return true; } // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
     inp.ax = e.x >= h.x ? 1 : -1; press('guard'); inp.held.guard = true; mem.held = 0;

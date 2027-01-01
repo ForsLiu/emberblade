@@ -47,14 +47,14 @@ export function gorget(hx: number, hy: number): void {
   bitmap(hx - 3, hy + 6, ['..aaaaaab...', '.aabbbbbbbc.', '.cccccccccc.', 'aaaaaabbbbbc', 'abbbbbbbbbcc', '.cccc.cccc..'], { a: SCARF[0], b: SCARF[1], c: SCARF[2] });
 }
 /** The shield arm again, in plate: as thick as the other. */
-export function shieldArm(sx: number, sy: number, [hx, hy]: readonly [number, number]): void { bones(sx, sy, hx, hy, 5, 5, KNIGHT_DRESS.sleeve); }
+export function shieldArm(sx: number, sy: number, [hx, hy]: readonly [number, number], c = KNIGHT_DRESS.sleeve): void { bones(sx, sy, hx, hy, 5, 5, c); }
 /** How long the one end left of it is (render/heroBody.ts scarfTail). */
 export const END = 8;
 /** The sword put away: its hilt and sheath at the far hip. */
 export function scabbard(x: number, by: number): void { x = Math.round(x); limb(x - 5, -16 + by, x - 11, Math.min(-1, -3 + by), 3, 2, LEATHER); px(x - 5, -18 + by, 3, 1, LAMP_EDGE); limb(x - 3, -19 + by, x - 1, -22 + by, 2, 2, LEATHER); }
 /** A 前滚翻: tucked up round the shield, its face out. */
-export function knightBall(lamp: Lamp | null, own?: () => void): void {
-  ball(null, false, KNIGHT_DRESS); tone(-9, -3, 5, 5, plates); tone(-4, 6, 5, 4, plates); if (own) { own(); return; } g.save(); g.translate(5, 4); roundShield(0, 0, 1, lamp); g.restore();
+export function knightBall(lamp: Lamp | null, own?: () => void, dress = KNIGHT_DRESS): void {
+  ball(null, false, dress); tone(-9, -3, 5, 5, plates); tone(-4, 6, 5, 4, plates); if (own) { own(); return; } g.save(); g.translate(5, 4); roundShield(0, 0, 1, lamp); g.restore();
 }
 
 /** The 对话头像 and the HUD's: half the shield out behind the shoulder, the plates; over the chin the scarf's second turn. */

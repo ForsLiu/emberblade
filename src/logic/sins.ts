@@ -1,11 +1,12 @@
 // 罪状 and 罪匣 (BACKLOG 322, SPEC M11 9., docs/CLASS.md 惩戒骑士): five things somebody can have against them, told from what is on them, whoever put it there; each is counted once and none is used up.
-// For each a 惩戒骑士 deals more, and his 惩戒 (a blow marked `punish`: 盾砸, 盾击, 重锤 as it lands) more again; such a blow draws a mouthful of 长夜 for each into the box on his back,
+// For each a 惩戒骑士 deals more, and his 惩戒 (a blow marked `punish`: 盾砸, 盾击, 重锤 as it lands; 夜劈, 开匣, 化身) more again; such a blow draws a mouthful of 长夜 for each into the box on his back,
 // and puts 虚弱 on whoever it struck. Whom a chain or 恐惧 cannot hold has it written down all the same (`noted`, logic/afflict.ts). Numbers: `judge.core.sins` in data/branches.json.
 import { game, sfx, W } from './state';
 import { inert } from './consts';
 import { afflict, has } from './afflict';
 import { branchData, takesPassives } from './branch';
 import { branchTally } from './stats';
+import { nightOn, nightTick, resetNight } from './night';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -33,12 +34,12 @@ export interface Wisp { x: number; y: number; n: number; at: number }
 const S = { v: 0, on: '', ns: [] as number[], drew: 0, gainAt: -Infinity, fullAt: -Infinity };
 let wisps: Wisp[] = [];
 /** A new run (陨落, back to 落星镇), another branch, 一键复位: an empty box. Another room leaves it be. */
-export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; }
+export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); }
 /** What is in the box, of how much; s since something last went in, and since it was full. Null: no 惩戒骑士. */
 export function boxNow(): { v: number; max: number; full: boolean; sinceGain: number; sinceFull: number } | null {
   const C = sinCore(); return C && { v: S.v, max: C.box.max, full: S.v >= C.box.max - 1e-9, sinceGain: game.atime - S.gainAt, sinceFull: game.atime - S.fullAt };
 }
-/** So much in it (tests, scripts/balance; 化身: BACKLOG 323). */
+/** So much in it (the 夜罚者's runs out: logic/night.ts; tests, scripts/balance). */
 export function setBox(v: number): void { const C = sinCore(); S.v = C ? Math.max(0, Math.min(C.box.max, v)) : 0; }
 /** What one blow draws that struck people with `ns` against them: all for the one with the most, a share for each of the others. */
 export const drawnBy = (C: Core, ns: readonly number[]): number => { const top = Math.max(0, ...ns); return C.box.each * (top + C.box.rest * (ns.reduce((a, b) => a + b, 0) - top)); };
@@ -49,7 +50,7 @@ export function punishLands(m: Mon, key: string, cast: number, n: number): void 
   const on = `${key}:${cast}:${game.atime}`; if (S.on !== on) Object.assign(S, { on, ns: [], drew: 0 }); S.ns.push(n);
   const all = drawnBy(C, S.ns), was = S.v; S.v = Math.min(C.box.max, S.v + all - S.drew); S.drew = all; branchTally.drawn += S.v - was; S.gainAt = game.atime;
   wisps.push({ x: m.x, y: m.y - m.z - m.h * 0.55, n, at: game.atime }); sfx('drawNight');
-  if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; sfx('boxFull'); }
+  if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; if (!nightOn()) sfx('boxFull'); }
 }
 /** … and it is the worse for it: 虚弱. */
 export function punishMarks(m: Mon, key: string): void { if (sinCore() && takesPassives(key)) afflict(m, 'feeble', key); }
@@ -57,9 +58,9 @@ export function punishMarks(m: Mon, key: string): void { if (sinCore() && takesP
 /** How long a thread of it takes to his back, s. */
 export const WISP = 0.42;
 export const wispsNow = (): readonly Wisp[] => wisps;
-/** Each step: a lock that has just snapped shut is heard; the threads that have come in are gone. */
-export function sinsTick(_h: Hero, _dt: number): void {
-  if (!sinCore()) { if (S.v || wisps.length) resetSins(); return; } if (wisps.length) wisps = wisps.filter((q) => game.atime - q.at < WISP);
+/** Each step: the 夜罚者's box runs out; a lock that has just snapped shut is heard; the threads that have come in are gone. */
+export function sinsTick(h: Hero, dt: number): void {
+  nightTick(h, dt); if (!sinCore()) { if (S.v || wisps.length || nightOn()) resetSins(); return; } if (wisps.length) wisps = wisps.filter((q) => game.atime - q.at < WISP);
   let more = false; for (const m of W.ents) { if (m.dead || inert(m.kind)) continue; const n = countSins(m); if (n > (m.sinned ?? 0)) more = true; m.sinned = n; } if (more) sfx('sinShut');
 }
 /** What the nearest enemy with anything against it has (the HUD's box of words); 0: nobody has. */

@@ -13,7 +13,7 @@ export const Box = z.tuple([num, num, num, num, num]);
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind', 'numb', 'feeble', 'fear']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** no more than its number (BACKLOG 258): it staggers and pushes nobody */ light: z.literal(true).optional(), /** a boss goes on with what he is about, and gives half the ground (快刺, 反撩: BACKLOG 293) */ quick: z.literal(true).optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), /** … for so many s, not the usual (破甲斩, BACKLOG 319) */ secs: num.positive().optional(), /** 惩戒 (BACKLOG 322, logic/sins.ts): a 惩戒骑士's draws 长夜 and is the harder for each 罪状 */ punish: z.literal(true).optional(), critStatus: AIL.optional(), /** a 毒牙's own hand leaves so many layers of poison with it, in place of its `status` (BACKLOG 288, logic/venom.ts) */ coat: num.int().positive().optional(), /** back on its feet it stands dizzy so many s more; a boss does not (盾击, BACKLOG 316) */ daze: z.object({ mob: num.positive(), elite: num.positive() }).strict().optional(), /** whoever small stands on the floor goes down, for so many s (重锤's crack, BACKLOG 318) */ trip: num.positive().max(0.8).optional() };
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, /** s the one struck shows white (none written: the usual; 加特林's is short, or it would never stop, BACKLOG 214) */ flash: num.positive().optional(), heavy: z.boolean().optional(), /** no more than its number (BACKLOG 258): it staggers and pushes nobody */ light: z.literal(true).optional(), /** a boss goes on with what he is about, and gives half the ground (快刺, 反撩: BACKLOG 293) */ quick: z.literal(true).optional(), /** a crit for certain (致命一枪 aimed full, BACKLOG 216) */ crit: z.literal(true).optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), /** … for so many s, not the usual (破甲斩, BACKLOG 319) */ secs: num.positive().optional(), /** 惩戒 (BACKLOG 322, logic/sins.ts): a 惩戒骑士's draws 长夜 and is the harder for each 罪状; `draws`: no more than that, it leaves no 虚弱 (夜劈, 开匣, 化身, BACKLOG 323) */ punish: z.union([z.literal(true), z.literal('draws')]).optional(), critStatus: AIL.optional(), /** a 毒牙's own hand leaves so many layers of poison with it, in place of its `status` (BACKLOG 288, logic/venom.ts) */ coat: num.int().positive().optional(), /** back on its feet it stands dizzy so many s more; a boss does not (盾击, BACKLOG 316) */ daze: z.object({ mob: num.positive(), elite: num.positive() }).strict().optional(), /** whoever small stands on the floor goes down, for so many s (重锤's crack, BACKLOG 318) */ trip: num.positive().max(0.8).optional() };
 export const HitSpec = z.object(hitFields);
 /** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
@@ -212,6 +212,8 @@ export const WAY = z.enum(WAYS);
  * `elite` of that way, a boss and whoever is in 霸体 not at all. What holds them is the blow's `status`. It goes through no shut door.
  */
 const HaulSpec = z.object({ to: num.positive(), gap: num.min(0), /** up and down the room too: no farther than that off his row */ deep: num.positive(), time: num.positive(), elite: prob }).strict();
+/** 化身, 开匣 (BACKLOG 323, logic/night.ts): at `t` s it goes off all round him, what is on the shield in it where the blast says `gift`; `night`: then he is the 夜罚者. */
+export const BurstSpec = z.object({ t: num.positive(), night: z.literal(true).optional(), blast: BlastSpec.extend({ gift: z.literal(true).optional() }).strict() }).strict();
 export const moveFields = {
   name: z.string(), dur: num, cancel: num,
   /** The skill bar's short name where the first two characters mislead (docs/STORY.md 技能栏上的简称); else the first two. */
@@ -244,10 +246,12 @@ export const moveFields = {
   aspd: z.boolean().optional(),
   /** 扫光 (BACKLOG 249): cast speed runs the whole of it, and while it strikes (`multi`) the hero goes up and down the room at `moveY` px/s, never turning. */
   cspd: z.literal(true).optional(), moveY: num.positive().optional(),
+  burst: BurstSpec.optional(),
 };
 export const MoveSpec = z.object(moveFields);
 /** The 骑士's own (BACKLOG 315, SPEC M11 5.): the third waits `keep` s after two, as the 枪手's; what strikes him from in front does × `front`. */
-export const ShieldMoves = z.object({ keep: num.min(0), front: prob, /** 圣能's ray (BACKLOG 321): counted under a name of its own, its numbers are the branch's `core.holy.ray` */ holy: z.object({ name: z.string().min(1), type: z.enum(['phys', 'mag']), ways: z.array(z.literal('direct')) }).strict(), atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict();
+export const ShieldMoves = z.object({ keep: num.min(0), front: prob, /** 圣能's ray (BACKLOG 321): counted under a name of its own, its numbers are the branch's `core.holy.ray` */ holy: z.object({ name: z.string().min(1), type: z.enum(['phys', 'mag']), ways: z.array(z.literal('direct')) }).strict(), atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec,
+  /** The 夜罚者's in their place (BACKLOG 323, logic/forms.ts); `nightOpen` is 举盾's key then, `cost` 长夜 a time. */ night: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec }).strict(), nightOpen: MoveSpec.extend({ cd: num.positive(), cost: num.positive() }) }).strict();
 /**
  * The 枪手's own moves (BACKLOG 202, docs/CLASS.md 弹巢): `mag` shots in the 弹巢; `moveAtk` the share of walking speed kept
  * while shooting; an enemy inside `near` as the third press comes turns the 重弹 into the 枪托 (`butt`); `reload` walks at

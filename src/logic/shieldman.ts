@@ -13,7 +13,7 @@ import { turnTo } from './face';
 import { isElite, statusOf } from './status';
 import { branchTally } from './stats';
 import { wallStop } from './shieldYard';
-import { judgeFx } from './haul';
+import { judgeFx } from './haul'; import { nightOn } from './night';
 import type { GameData, MeleeHit, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -23,7 +23,7 @@ const STAR = '#fff6d8', STONE = '#8d8796', STONE_LT = '#c4bfca';
 export const shieldman = (): GameData['moves']['knight'] | null => (save.cls === 'knight' ? W.D.moves.knight : null);
 
 /** What a blow from `srcX` is multiplied by: from in front the shield on his arm takes some of it. A blow the raised shield holds off goes by that one's own number. */
-export const frontK = (h: Hero, srcX: number): number => { const K = shieldman(); return K && (srcX - h.x) * h.face >= 0 ? K.front : 1; };
+export const frontK = (h: Hero, srcX: number): number => { const K = nightOn() ? null /* no shield on his arm (BACKLOG 323) */ : shieldman(); return K && (srcX - h.x) * h.face >= 0 ? K.front : 1; };
 
 /** 冲锋 under way: whose cast, where he was a step ago, whom the shield has pushed, and what has stopped him. */
 const S = { h: null as Hero | null, cast: -1, x: 0, on: new Set<Mon>(), stop: null as 'foe' | 'wall' | null, /** steps heard */ boots: 0 };
@@ -73,7 +73,7 @@ function ramWall(e: Hero): void {
 
 /** What his own blow with a box looks and sounds like as it lands; 直劈 and 反削 have the light of their blade (render/swordTrail.ts). */
 export function shieldFx(e: Hero, key: string | null, h: MeleeHit): void {
-  const x = e.x + e.face * 24;
+  const x = e.x + e.face * 24; if (nightOn() && key?.startsWith('atk')) { const last = key === 'atk3'; sfx(last ? 'slam' : 'heavy'); dust(e.x + e.face * (last ? 60 : 40), e.y, last ? 10 : 3); return; } // (the blade's light is its swing's)
   if (key === 'atk1' || key === 'atk2') sfx('hew', { step: key === 'atk1' ? 0 : 1 });
   else if (key === 'atk3') { for (let i = 0; i < 9; i++) { const q = (i - 4) / 4; W.parts.push({ t: 'spark', x: x + e.face * (6 - 8 * q * q), y: e.y, z: e.z + 23 + q * 13, vx: e.face * (150 - 90 * q * q), vz: q * 60, life: 0.16, max: 0.16, size: 4 - Math.round(Math.abs(q) * 2), col: STAR, g: 0 }); } /* a flat white puff, broken as it meets */ dust(e.x - e.face * 8, e.y, 4); sfx('shieldBlow'); }
   else if (key === 'bash') { for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: x + e.face * (4 - i * 0.6), y: e.y, z: e.z + 8 + i * 5, vx: e.face * 20, vz: 120 + i * 14, life: 0.12 + i * 0.012, max: 0.24, size: i > 5 ? 3 : 2, col: STAR, g: 0 }); dust(x, e.y, 5); sfx('bashUp'); } // the rim's short light, upward

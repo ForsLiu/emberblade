@@ -16,7 +16,7 @@ import { legionUp } from './machines';
 import { bondUp } from './bond';
 import { nearUp } from './ammo';
 import { fiveUp } from './venom';
-import { holyTaken, holyUp } from './holy'; import { sinsUp } from './sins';
+import { holyTaken, holyUp } from './holy'; import { sinsUp } from './sins'; import { nightUp } from './night';
 import { takesPassives } from './branch';
 import { heroMoves } from './heroClass';
 import { atkType } from './classes';
@@ -73,7 +73,7 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
   const own = takesPassives(key);
   // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
-  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) + holyUp() + sinsUp(t) /* 罪状 (BACKLOG 322) */ : 0) + frenzyUp();
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) + holyUp() + sinsUp(t) /* 罪状 (BACKLOG 322) */ + nightUp() /* 夜罚者 (BACKLOG 323) */ : 0) + frenzyUp();
 }
 /** … of a direct hit: 五毒 with it (BACKLOG 288), which what goes on hurting reckons tick by tick instead (logic/venom.ts fiveDot). */
 const hitUp = (t: Mon, key: string | null | undefined): number => heroUp(t, key) + fiveUp(t, key);

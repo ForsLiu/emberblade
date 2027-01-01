@@ -17,6 +17,8 @@ import { dojoExport, setClass, setHeroLv, setLv } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { moveName, runStats } from '../../src/logic/stats';
 import { setStages } from '../../src/logic/holy';
+import { setBox } from '../../src/logic/sins';
+import { nightOn } from '../../src/logic/night';
 import { awakeStats } from '../../src/logic/awake';
 import { classOf } from '../../src/logic/classes';
 import { BRANCHES, CLS } from '../cls';
@@ -112,6 +114,11 @@ it.skipIf(!BRANCHES.includes('venom'))('修炼场: 毒牙, 猎人 who only throw
   }
 }, 60_000);
 
+// BACKLOG 323: a 惩戒骑士 who never changes, as he does by himself, and the 夜罚者 all the time (the same `seq`).
+it.skipIf(!BRANCHES.includes('judge'))('修炼场: 惩戒骑士 before 化身 and after it', () => {
+  console.log('\n修炼场：惩戒骑士变身前后各打多少（同一套 `seq`，60 秒，种子 1；“一直”是把罪匣定住）\n| 等级 | 一直不变身 | 自己变身 | 一直是夜罚者 |\n|---|---|---|---|');
+  for (const lv of [20, 30, 40]) { const q = seqOf('judge'), no = run('judge', q, lv, CLS, () => setBox(0)).dps, own = run('judge', q, lv).dps, all = run('judge', ['avatar', ...q], lv, CLS, () => setBox(nightOn() ? 90 : 100)).dps; console.log(`| ${lv} | ${[no, own, all].map((v) => `${v.toFixed(1)}（×${(v / no).toFixed(2)}）`).join(' | ')} |`); expect(all).toBeGreaterThan(no); expect.soft(own, `Lv${lv}: 化身 pays`).toBeGreaterThan(no); }
+}, 60_000);
 // BACKLOG 321 (SPEC M11 9.): what 圣能 is worth: the same blows with so many stages on all the time and no 祈祷 in between, and as he gets them himself; then `seqPray`, nothing but 祈祷 and 复苏 before posts that strike (the line: BACKLOG 329).
 it.skipIf(!BRANCHES.includes('paladin'))('修炼场: 圣骑士 with none, two, three stages; only 祈祷 and 复苏', () => {
   const seq = seqOf('paladin'), bare = seq.filter((s) => !s.startsWith('pray'));
