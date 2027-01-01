@@ -4308,7 +4308,7 @@
   - 试玩 `reports/317-戈德温的盾.md`：四条必须改的都改了，建议的五条也改了。
   - `check`、`check:draw`、整套模拟过；`balance:same` 四个职业十六张表逐行相同；整套 e2e 由 CI 跑，本机跑了 `shieldYard317`、`gift316`、`shield315`、`saves189`。
   - 审查：第一次不通过（先推草人再回来打转靶，20 秒一到就被收尾，漏一句话），改了、补了测试；复核通过。
-- 改了的旧测试：`classes`、`classes201`、`shield315`、`mage258`（骑士 `?dev` 能选了）、`herostats`、`drops`、`mage268rules`（剑盾另数）、`face281`、`story`（多一个文件、一节文案）、`faces182`（多一个头像）、`res188`（多一个图片文件）、`saves189.spec`（版本 57）、`mage248.spec`、`knives283.spec`（`?dev` 下没有锁着的卡了）；没有放宽的。
+- 改了的旧测试：`classes`、`classes201`、`shield315`、`mage258`（骑士 `?dev` 能选了）、`herostats`、`drops`、`mage268rules`（剑盾另数）、`face281`、`story`（多一个文件、一节文案）、`faces182`（多一个头像）、`res188`（多一个图片文件）、`saves189.spec`（版本 57）、`gunner203.spec`、`knives283.spec`（`?dev` 下没有锁着的卡了）；没有放宽的。
 - 玩家能看到的变化：选职业时，锁着的骑士卡下面那行字换成“近战，一剑一盾，皮厚，挡下来再还回去。”别的没有。网址加 `?dev` 能建骑士、上戈德温的课、打第一章。
 - 遗留问题 / 下一步：
   - 选职业的卡和装备面板里，骑士还是一个黑影子（320 画）。
