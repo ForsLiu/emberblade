@@ -325,6 +325,25 @@
     "hits": [{"t": 0.18, "box": [0, 190, 44, 0, 60], "mult": 1.4, "knock": 10, "stun": 0.4, "stop": 0.07, "status": "bind", "secs": 1.5}],
     "bot": {"reach": 180, "crowd": 2, "near": 60}
   },
+  "burnSin": {
+    "name": "焚罪", "desc": "有罪状的敌人，脚下窜起罪火。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct", "dot"],
+    "armor": [0, 0.22], "inv": null, "mp": 50, "cd": 10, "dur": 0.56, "cancel": 0.4,
+    "sinFire": {"t": 0.22, "r": 170, "yScale": 0.35, "top": 90, "more": 0.2, "hit": {"mult": 1, "knock": 10, "stun": 0.4, "stop": 0.05, "status": "burn", "secs": 5}},
+    "bot": {"reach": 160}
+  },
+  "dread": {
+    "name": "威压", "desc": "一脚踩下去，小怪站着发抖。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 14, "dur": 0.5, "cancel": 0.36,
+    "burst": {"t": 0.16, "blast": {"r": 130, "yScale": 0.35, "top": 70, "mult": 1.2, "knock": 0, "stun": 0.3, "stop": 0.07, "status": "fear"}},
+    "bot": {"reach": 120}
+  },
+  "verdict": {
+    "name": "处刑", "desc": "举剑过头，一剑劈到底。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct"],
+    "armor": [0.1, 0.7], "inv": null, "mp": 60, "cd": 12, "dur": 0.96, "cancel": 0.8,
+    "hits": [{"t": 0.5, "box": [0, 86, 20, 0, 80], "mult": 3.4, "sin": 0.5, "knock": 60, "stun": 0.6, "stop": 0.12, "shake": 5, "heavy": true, "punish": "draws"}],
+    "fells": {"box": 15},
+    "bot": {"reach": 76, "sins": 3}
+  },
   "avatar": {
     "name": "化身", "desc": "罪匣满了，变成夜罚者。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"master": "victor"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0, 0.4], "mp": 0, "cd": 1, "dur": 0.5, "cancel": 0.4,

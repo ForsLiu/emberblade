@@ -110,7 +110,7 @@ describe('what comes between', () => {
   it('a star core flying in: nothing runs out, and he is the 夜罚者 after it', () => { turn(); const v = box(), was = game.lake; game.lake = { phase: 'show' } as never; nightTick(h(), 1); expect(box()).toBe(v); game.lake = was; nightTick(h(), 1); expect(box()).toBeCloseTo(v - C.night.leak, 6); });
   it('every skill of his and everybody\'s goes off as the 夜罚者, and the held ones of other branches', () => { for (const k of ['bash', 'maul', 'swath', 'sunder', 'chains', 'dragonBreath']) { hall(); turn(); foe(40, 'golem'); cast(k); expect(nightNow()!.on, k).toBe(true); } });
   it('the bots: 化身 with the box full and no boss about to strike; 开匣 as it runs low; the shield never', () => {
-    foe(40); setBox(100); expect(shieldPick(h())).toBe('avatar'); const b = foe(200, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).not.toBe('avatar'); b.remove = true; steps(1); turn(); foe(40); for (const k of ['sunder', 'chains', 'bash', 'maul', 'swath', 'dragonBreath']) h().cds[k] = 9;
+    foe(40); setBox(100); expect(shieldPick(h())).toBe('avatar'); const b = foe(200, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).not.toBe('avatar'); b.remove = true; steps(1); turn(); foe(40); for (const k of ['sunder', 'chains', 'bash', 'maul', 'swath', 'dragonBreath', 'dread', 'burnSin', 'verdict' /* 331 */]) h().cds[k] = 9;
     setBox(50); expect(shieldPick(h())).toBe(null); setBox(14); expect(shieldPick(h())).toBe('guard');
   });
   it('what the boxes of words say, and the cell of the key', () => {

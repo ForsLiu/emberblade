@@ -18,7 +18,7 @@
     "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,smoke,jabs,atk,atk,atk,acid,numbDart,sand,rend,detonate,atk,atk,atk",
     "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,fullDraw:1,blastTrap,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,campfire,sweep,atk,atk,atk,beartrap,atk,atk,atk",
     "paladin": "aegis,sanctum,pray:1.62,bash,atk,atk,atk,maul,atk,atk,atk,lightHammer:1.02,atk,atk,atk,lightRush,pray:0.62,swath,atk,atk,atk,bash,atk,atk,atk,lightHammer:1.02,atk,atk,atk",
-    "judge": "sunder,chains,atk,atk,atk,avatar,bash,atk,atk,atk,maul,atk,atk,atk,avatar,swath,atk,atk,atk,sunder,bash,atk,atk,atk,avatar,chains,atk,atk,atk",
+    "judge": "sunder,chains,dread,burnSin,verdict,atk,atk,atk,avatar,bash,atk,atk,atk,maul,atk,atk,atk,avatar,swath,atk,atk,atk,sunder,bash,atk,atk,atk,avatar,chains,burnSin,atk,atk,atk,verdict",
     "dragon": "dragonBreath,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:drill,atk,atk,atk,maul,atk,atk,atk,dragonBreath,atk,atk,atk,dragonRush,shape:ward,swath,atk,atk,atk,dragonBreath:1.8,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:free"
   },
   "seqPray": { "paladin": "sanctum,pray:1.62,revive:2" },

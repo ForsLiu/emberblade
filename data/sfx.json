@@ -761,6 +761,18 @@
     "beatOff": { "gap": 0.1, "parts": [
       {"tone": [392, 370, 0.07, 0.16], "wave": "triangle", "at": 0}, {"tone": [490, 460, 0.07, 0.14], "wave": "triangle", "at": 0.01}, {"tone": [588, 540, 0.08, 0.12], "wave": "triangle", "at": 0.02}, {"noise": [0.1, 2400, 600, 0.12], "filter": "bandpass", "q": 1, "at": 0.02}
     ] },
+    "sinFire": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 2600, 900, 0.3], "filter": "bandpass", "q": 1.6, "at": 0}, {"tone": [120, 58, 0.16, 0.3], "wave": "triangle", "at": 0}, {"noise": [0.42, 380, 1500, 0.34], "filter": "lowpass", "q": 0.8, "at": 0.05}, {"noise": [0.03, 3600, 2000, 0.12], "filter": "bandpass", "q": 3, "at": 0.16}, {"noise": [0.03, 4200, 2400, 0.1], "filter": "bandpass", "q": 4, "at": 0.25}
+    ] },
+    "dread": { "gap": 0.1, "parts": [
+      {"noise": [0.24, 260, 45, 0.6], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [70, 30, 0.5, 0.5], "wave": "sine", "at": 0}, {"tone": [420, 400, 0.08, 0.1], "wave": "square", "at": 0.03}, {"tone": [98, 92, 0.6, 0.1], "wave": "triangle", "at": 0.06}
+    ] },
+    "verdictUp": { "gap": 0.02, "parts": [
+      {"noise": [0.02, 5200, 3600, 0.26], "filter": "bandpass", "q": 5, "at": 0}, {"tone": [620, 600, 0.09, 0.1], "wave": "square", "at": 0.008}
+    ] },
+    "verdict": { "gap": 0.1, "parts": [
+      {"noise": [0.06, 4600, 1400, 0.36], "filter": "bandpass", "q": 1.2, "at": 0}, {"noise": [0.3, 420, 50, 0.6], "filter": "lowpass", "q": 0.9, "at": 0.01}, {"tone": [104, 34, 0.34, 0.5], "wave": "sine", "at": 0.01}, {"tone": [1240, 1180, 0.3, 0.05], "wave": "triangle", "at": 0.02}
+    ] },
     "wardUp": { "gap": 0.1, "parts": [
       {"noise": [0.1, 300, 90, 0.22], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [330, 660, 0.34, 0.12], "wave": "sine", "at": 0.02}, {"tone": [990, 1320, 0.3, 0.04], "wave": "triangle", "at": 0.08}
     ] },

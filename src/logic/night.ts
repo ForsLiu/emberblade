@@ -9,7 +9,7 @@ import { blast } from './blast';
 import { burst, dust, shake } from './fx';
 import { giftGone, gifted, resetGift } from './gift';
 import { boxNow, setBox, sinCore } from './sins';
-import { cdOf } from './pace';
+import { cdOf } from './pace'; import { dreadFx } from './sinArts';
 import { branchTally, fighting } from './stats';
 import type { HitSpec, MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
@@ -68,6 +68,7 @@ export function burstStep(h: Hero, d: MoveSpec, t: number): void {
   const more: Pick<HitSpec, 'punish'> & { gave?: number } = { ...(B.gave ? { gave: B.gave } : {}), ...(B.punish ? { punish: B.punish } : {}) };
   blast(h, B, { big, src: key, cast: h.cast, by: (m, s, x) => hitTarget(h, m, { ...s, ...more }, x, key, h.cast) });
   if (K.blast.gift) { giftGone(h); resetGift(); } // (struck anybody or not, he has no shield to keep it on)
+  if (key === 'dread') { dreadFx(h, K.blast.r * big); return; } // 威压 (BACKLOG 331)
   const r = K.blast.r * big; W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 8, vr: r / 0.2, life: 0.24, max: 0.24, col: NIGHT }, { t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: r / 0.24, life: 0.28, max: 0.28, col: K.night ? GOLD : IRON });
   if (K.night) { turnInto(h); shake(6); burst(h.x, h.y, h.z + 26, 14, STAR, 150, 0.35, 2); dust(h.x, h.y, 10); return; }
   N.openAt = game.atime; shake(4); dust(h.x, h.y, 8); // iron-grey smoke and bits of broken locks, all round
