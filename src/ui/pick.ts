@@ -50,7 +50,7 @@ export function branchCard(b: BranchId): HTMLElement | null {
 /** What the branch's first passive gives, with its numbers (BACKLOG 235, docs/STORY.md 选项的效果). */
 function numberLine(b: BranchId): HTMLElement {
   const C = W.D.branches[b].core ?? {}, up = (v = 0): number => Math.round(v * 1000) / 10, line = document.createElement('span'); line.className = 'fxLine';
-  const pct = C.rage ? C.rage.map((r) => up(r.dmg - 1)) : C.inBuff !== undefined ? up(C.inBuff) : C.chain ? up(C.chain.step) : C.heat ? up(C.heat.per * C.heat.max) : C.legion !== undefined ? up(C.legion) : C.bond ? [up(W.D.skills[STORY.train.spirits.skill]?.spirit?.hold), up(C.bond.up)] : C.past ? up(C.past.mult) : C.sins ? up(C.sins.up) : C.holy ? [up(C.holy.up), up(C.holy.taken)] : up(C.twin?.up ?? C.back?.up ?? C.venom?.five.up);
+  const pct = C.rage ? C.rage.map((r) => up(r.dmg - 1)) : C.inBuff !== undefined ? up(C.inBuff) : C.chain ? up(C.chain.step) : C.heat ? up(C.heat.per * C.heat.max) : C.legion !== undefined ? up(C.legion) : C.bond ? [up(W.D.skills[STORY.train.spirits.skill]?.spirit?.hold), up(C.bond.up)] : C.past ? up(C.past.mult) : C.sins ? [up(C.sins.up), up(C.sins.night.up)] : C.holy ? [up(C.holy.up), up(C.holy.taken)] : up(C.twin?.up ?? C.back?.up ?? C.venom?.five.up);
   line.textContent = fill(TXT.pickFx[b] ?? '', { 百分比: pct, 秒: C.heat?.lock ?? C.past?.after ?? 0, 倍数: C.hunt?.trap ?? 0 }); return line;
 }
 

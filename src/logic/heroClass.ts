@@ -2,6 +2,7 @@
 // assume the 剑士 asks. Each class's own rules live in their own files (rune.ts, saint.ts, …), not here.
 import { save, W } from './state';
 import { atkType, classOf, type ClassInfo } from './classes';
+import { formMoves } from './forms';
 import type { BranchId, GameData } from './data';
 
 /** The hero's class (data/classes.json). */
@@ -49,9 +50,11 @@ type Moves = GameData['moves'];
 /**
  * The hero's moves that are not skills. The keys are the same for every class (atk1–atk3, dash, air, back, roll), so
  * the counts, the 残光 and the endings know them; a class with its own writes them under its id in data/moves.json, the
- * rest (后跳, 前滚翻) are everyone's.
+ * rest (后跳, 前滚翻) are everyone's. Turned into something else (logic/forms.ts), what that one has in their place.
  */
-export function heroMoves(): Moves {
+export function heroMoves(): Moves { const all = classMoves(), now = formMoves(); return now ? { ...all, ...now } : all; }
+/** … as himself: what the counts call them. */
+export function classMoves(): Moves {
   const own = (W.D.moves as unknown as Record<string, Partial<Moves> | undefined>)[save.cls];
   return own ? { ...W.D.moves, ...own } : W.D.moves;
 }

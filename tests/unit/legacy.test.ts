@@ -49,6 +49,7 @@ describe('the old design is gone from data/ (BACKLOG 97)', () => {
 
   it('大剑 and 弯刀 are no 剑圣 weapon, skill or skill-info word (item names like 星铁大剑 keep theirs)', () => {
     for (const f of ['branches.json', 'skills.json', 'skillbar.json']) expect(JSON.stringify(json(f)), f).not.toMatch(/大剑|弯刀/);
-    expect(JSON.stringify((json('text.json') as { tip: unknown }).tip)).not.toMatch(/大剑|弯刀/);
+    const { shield, ...tip } = (json('text.json') as { tip: { shield: { night: string[] } } }).tip, { night: _n, ...rest } = shield; // (the 夜罚者's own blade is one: BACKLOG 323, docs/STORY.md 化身)
+    expect(JSON.stringify({ tip, rest })).not.toMatch(/大剑|弯刀/);
   });
 });

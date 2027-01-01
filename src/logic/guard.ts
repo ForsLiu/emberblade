@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift';
+import { resetGift } from './gift'; import { guardKey } from './forms';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -56,7 +56,7 @@ export function startGuard(h: Hero, again = false): void {
 /** 骑士 (BACKLOG 317): the key still down, his hands free and the cooldown over, the shield goes up again by itself, past its 完美 moments: those are a fresh press's. */
 export function guardAgain(h: Hero): boolean {
   if (!inp.held.guard) { G.keep = 0; return false; }
-  if (inp.held.atk || inp.buf || !spec()?.again || (h.cds.guard ?? 0) > 0 || h.z > 0 || !knows('guard') || !inBar('guard')) return false;
+  if (guardKey() || inp.held.atk || inp.buf || !spec()?.again || (h.cds.guard ?? 0) > 0 || h.z > 0 || !knows('guard') || !inBar('guard')) return false;
   const to = inp.run ? 0 : G.keep; startGuard(h, true); if (to) h.face = to; return true;
 }
 

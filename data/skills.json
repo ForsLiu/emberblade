@@ -305,6 +305,12 @@
     "hits": [{"t": 0.18, "box": [0, 190, 44, 0, 60], "mult": 1.4, "knock": 10, "stun": 0.4, "stop": 0.07, "status": "bind", "secs": 1.5}],
     "bot": {"reach": 180, "crowd": 2, "near": 60}
   },
+  "avatar": {
+    "name": "化身", "desc": "罪匣满了，变成夜罚者。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"master": "victor"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.4], "mp": 0, "cd": 1, "dur": 0.5, "cancel": 0.4,
+    "burst": {"t": 0.28, "night": true, "blast": {"r": 80, "yScale": 0.35, "top": 70, "mult": 2, "knock": 120, "lift": 150, "stun": 0.5, "stop": 0.1, "gift": true, "punish": "draws"}},
+    "bot": {"reach": 130, "low": 15, "open": 90}
+  },
   "dragonBreath": {
     "name": "龙息", "desc": "盾上的龙鳞喷一口火。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 35, "cd": 7, "dur": 0.7, "cancel": 0.54,

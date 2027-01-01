@@ -6,7 +6,7 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
-import { holyNow } from './holy'; import { sinCore, sinOn } from './sins';
+import { holyNow } from './holy'; import { boxNow, sinCore, sinOn } from './sins'; import { nightOn } from './night';
 import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
@@ -15,7 +15,9 @@ const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' &&
 const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
 /** A 惩戒骑士 (BACKLOG 322): first what is not yet against those before him, then the blows that are the harder for it. */
 function sinPick(h: Hero): SkillKey | null {
-  if (!sinCore()) return null;
+  if (!sinCore()) return null; const near = foes().filter((e) => Math.abs(e.y - h.y) < 30);
+  if (ready(h, 'avatar') && near.some((e) => Math.abs(e.x - h.x) < (bot('avatar', 'reach') ?? 0)) && !foes().some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act'))) return 'avatar'; // the box is full, and no boss about to strike (BACKLOG 323)
+  if (nightOn() && (h.cds.guard ?? 0) <= 0 && (boxNow()?.v ?? 0) <= (bot('avatar', 'low') ?? 0) && near.some((e) => Math.abs(e.x - h.x) < (bot('avatar', 'open') ?? 0))) return 'guard'; // nearly empty: 开匣
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !sinOn(e, 'break'))) return 'sunder';
   if (ready(h, 'chains') && inFront(h, 0, bot('chains', 'reach') ?? 0, 38).some((e) => !sinOn(e, 'bind'))) return 'chains';
   return null;

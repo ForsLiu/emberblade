@@ -7,7 +7,7 @@
 // "Sword skills" are the attack chain and the skills whose `cat` is `sword` (data/skills.json, docs/CLASS.md).
 // Every number comes from data/skills.json `absorb`.
 import { mpCap } from './bond';
-import { spiritsOut } from './spirits';
+import { spiritsOut } from './spirits'; import { nightReady } from './night';
 import { fxRandom } from './rng';
 import { game, W, sfx } from './state';
 import { afflict } from './afflict';
@@ -75,7 +75,7 @@ export const tookNow = (): { age: number; x: number; y: number; kind: CircleKind
 };
 
 /** Whether skill `k` can be cast now: a skill that takes a circle in needs one on the ground (SPEC M3.6 8.), a 重火器 must not be locked by 过热 (BACKLOG 207), 齐射 and 超载 need a machine out (BACKLOG 208, 215); every other skill can. */
-export const castable = (k: SkillKey): boolean => (!skillSpec(k)?.absorb || circles.length > 0) && !heatLocks(k) && (!(skillSpec(k)?.rally || skillSpec(k)?.overload) || machinesUp().length > 0) && (!(skillSpec(k)?.trade || skillSpec(k)?.chord) || spiritsOut().length > 0);
+export const castable = (k: SkillKey): boolean => (!skillSpec(k)?.absorb || circles.length > 0) && !heatLocks(k) && (!(skillSpec(k)?.rally || skillSpec(k)?.overload) || machinesUp().length > 0) && (!(skillSpec(k)?.trade || skillSpec(k)?.chord) || spiritsOut().length > 0) && nightReady(k) /* 化身 (BACKLOG 323) */;
 
 /** Whether hero move `key` is a sword skill (docs/CLASS.md 技能分两类): the attack chain, or a skill whose `cat` is `sword`. */
 export function isSwordMove(key: string | null | undefined): boolean {

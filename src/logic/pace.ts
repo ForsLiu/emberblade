@@ -3,7 +3,7 @@
 // and swords (rune.ts, saint.ts), the projectiles and the skill info all read these functions, so what is drawn, what
 // hits and what the info says agree. No caps; hit-stop and the monsters' clocks never change.
 import { W } from './state';
-import { nestWide } from './nest';
+import { nestWide } from './nest'; import { nightWide } from './night';
 import { heroStats } from './heroStats';
 import { isSkillKey, takesPassives } from './branch';
 import { rageSpd } from './blood';
@@ -35,7 +35,7 @@ export function heroSpeeds(key?: string | null): Speeds {
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
-type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; blink?: { t: number }; smoke?: { t: number }; trap?: { t: number }; rainOf?: { t: number }; slip?: { t: number }; decoy?: { t: number }; kill?: { t: number }; acid?: { t: number }; rend?: { from: number }; fire?: { t: number }; hook?: { t: number }; star?: { t: number }; pit?: { t: number }; slit?: { t: number }; ball?: { t: number }; darts?: { t: number }; strike?: { t: number }; trade?: { t: number }; chord?: { t: number }; halt?: { t: number }; wall?: { t: number }; cloud?: { t: number }; rain?: { t: number }; portal?: { t: number }; turn?: { t: number }; drift?: { t: number }; spirit?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
+type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; ring?: { t: number }; rally?: { t: number }; machine?: { t: number }; hold?: { from: number }; barrage?: { t: number }; overload?: { t: number }; blink?: { t: number }; smoke?: { t: number }; trap?: { t: number }; rainOf?: { t: number }; slip?: { t: number }; decoy?: { t: number }; kill?: { t: number }; acid?: { t: number }; rend?: { from: number }; fire?: { t: number }; hook?: { t: number }; star?: { t: number }; pit?: { t: number }; slit?: { t: number }; ball?: { t: number }; darts?: { t: number }; strike?: { t: number }; trade?: { t: number }; chord?: { t: number }; halt?: { t: number }; wall?: { t: number }; cloud?: { t: number }; rain?: { t: number }; portal?: { t: number }; turn?: { t: number }; drift?: { t: number }; spirit?: { t: number }; burst?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
 
 /**
  * 出手: the first moment a skill strikes or takes effect (the earliest of hits, multi-hit start, wave, circle, cut,
@@ -43,7 +43,7 @@ type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?
  */
 export function castAt(d: Timed): number {
   if (d.hop) return 0;
-  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.smoke?.t, d.trap?.t, d.rainOf?.t, d.slip?.t, d.decoy?.t, d.kill?.t, d.acid?.t, d.rend?.from, d.fire?.t, d.hook?.t, d.star?.t, d.pit?.t, d.slit?.t, d.ball?.t, d.darts?.t, d.strike?.t, d.trade?.t, d.chord?.t, d.halt?.t, d.wall?.t, d.cloud?.t, d.rain?.t, d.portal?.t, d.turn?.t, d.drift?.t, d.spirit?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.smoke?.t, d.trap?.t, d.rainOf?.t, d.slip?.t, d.decoy?.t, d.kill?.t, d.acid?.t, d.rend?.from, d.fire?.t, d.hook?.t, d.star?.t, d.pit?.t, d.slit?.t, d.ball?.t, d.darts?.t, d.strike?.t, d.trade?.t, d.chord?.t, d.halt?.t, d.wall?.t, d.cloud?.t, d.rain?.t, d.portal?.t, d.turn?.t, d.drift?.t, d.spirit?.t, d.burst?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
   const ok = ts.filter((t): t is number => t !== undefined);
   return ok.length ? Math.min(...ok) : 0;
 }
@@ -73,7 +73,7 @@ export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
 }
 
 /** Skill range: 1 + range for any skill; the attack chain, 后跳 and 前滚翻 stay 1. */
-export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? (1 + Math.max(0, heroStats().range)) * nestWide(key) /* 毒巢 (BACKLOG 298) */ : 1);
+export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? (1 + Math.max(0, heroStats().range)) * nestWide(key) /* 毒巢 (BACKLOG 298) */ * nightWide(key) /* 夜罚者 (BACKLOG 323) */ : 1);
 
 /** A box `k` times as big: both front edges, the depth and the top (the bottom stays on the ground). */
 export const bigBox = (b: Box, k: number): Box => (k === 1 ? b : [b[0] > 0 ? b[0] : b[0] * k /* where it begins in front of him stays (甩刀, BACKLOG 284) */, b[1] * k, b[2] * k, b[3], b[4] * k]);

@@ -82,7 +82,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 319: a blade stuck in plate and torn out; three chains rattling off, the locks all shut at once; fire out of the shield, a tick of it; a point that turns, and what it stops with
   'sunder', 'chainsOut', 'lockOn', 'breath', 'rushTurn', 'rushEnd',
   // BACKLOG 322: a little lock shut; 长夜 drawn in, a breath the wrong way; the three locks of a full box springing one after another
-  'sinShut', 'drawNight', 'boxFull'] as const;
+  'sinShut', 'drawNight', 'boxFull',
+  // BACKLOG 323: 化身, 开匣, the iron falling off him again
+  'avatar', 'openBox', 'nightGone'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

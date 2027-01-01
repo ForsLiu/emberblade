@@ -94,8 +94,8 @@ describe('虚弱, 恐惧 and whom nothing holds', () => {
 
 describe('罪匣', () => {
   it('a mouthful for each; of several the one with the most in full, the others three tenths; none for somebody with nothing against him', () => {
-    expect(drawnBy(C, [3])).toBe(6); expect(drawnBy(C, [1, 3, 2])).toBeCloseTo(2 * (3 + 0.3 * 3), 6); expect(drawnBy(C, [0])).toBe(0);
-    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(0); expect(wispsNow()).toHaveLength(0); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 10, 6);
+    expect(drawnBy(C, [3])).toBe(9) /* (3 for each since BACKLOG 323) */; expect(drawnBy(C, [1, 3, 2])).toBeCloseTo(3 * (3 + 0.3 * 3), 6); expect(drawnBy(C, [0])).toBe(0);
+    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(0); expect(wispsNow()).toHaveLength(0); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 15, 6);
     const s = runStats().branch; expect([s.punishes, s.sins]).toEqual([5, 0 + 1 + 5 + 3 + 5]); expect(s.drawn).toBeCloseTo(box(), 6);
   });
   it('直劈, 反削, 横扫, 破甲斩, 重锤\'s crack draw none; 重锤 as it lands does', () => {
@@ -105,7 +105,7 @@ describe('罪匣', () => {
     const m = foe(34, 'golem'); give(m, 5); setBox(95); smash([m]); expect(boxNow()).toMatchObject({ v: 100, full: true }); smash([m]); expect(box()).toBe(100); setBox(40); secs(3); expect(box()).toBe(40);
     endDojo(); hooks.writeSave = () => {}; Object.assign(save, newSave('knight'), { started: true, lv: 20, cleared: 5, branch: 'judge' }); fixSave(); game.dungeon = 1; resetRun(); nextWave(); expect(box()).toBe(0); setBox(40); enterRoom(1); steps(5); expect(box()).toBe(40); resetRun(); expect(box()).toBe(0);
   });
-  it('the blow that fells him draws too', () => { const m = foe(34); give(m, 3); m.hp = 1; smash([m]); expect(m.dead).toBe(true); expect([box(), countSins(m)]).toEqual([6, 0]); });
+  it('the blow that fells him draws too', () => { const m = foe(34); give(m, 3); m.hp = 1; smash([m]); expect(m.dead).toBe(true); expect([box(), countSins(m)]).toEqual([9, 0]); });
 });
 
 describe('what is said of it', () => {

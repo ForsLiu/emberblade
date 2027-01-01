@@ -5,10 +5,11 @@ import { lakeTaught } from './absorb';
 import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
-import { faithPower, faithTime } from './damage';
+import { faithPower, faithTime, heroUp, plainDmg } from './damage';
 import { holyCore } from './holy'; import { sinCore, SINS } from './sins';
-import { takesPassives } from './branch';
-import type { MeleeHit, SkillSpec } from './data';
+import { takesPassives } from './branch'; import { nightNow } from './night';
+import type { SkillInfo } from './skillInfo';
+import type { MeleeHit, MoveSpec, SkillSpec } from './data';
 
 const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
 /** 举盾: `open` s of it are 完美, `cd` its cooldown. */
@@ -28,7 +29,7 @@ export function judgeLines(s: SkillSpec): string[] {
 }
 /** What a 惩戒骑士's blow puts down against whom it strikes, and 惩戒 (BACKLOG 322). `hits`: the skill's blows. */
 export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean): string[] {
-  const C = mine && takesPassives(k) ? sinCore() : null, S = TXT.tip.shield; if (!C) return []; const b = hits?.[0], pun = hits?.some((h) => h.punish), sin = pun ? 'feeble' : SINS.find((q) => q === b?.status);
+  const C = mine && takesPassives(k) ? sinCore() : null, S = TXT.tip.shield; if (!C) return []; const b = hits?.[0], pun = hits?.some((h) => h.punish), sin = pun ? (hits!.some((h) => h.punish === true) ? 'feeble' : undefined) : SINS.find((q) => q === b?.status);
   return [...(pun ? [fill(S.punish, { 百分比: num(C.more * 100) })] : []), ...(sin ? [fill(S.sin, { 罪状名: S.sins[sin], 秒: num(faithTime((pun ? undefined : b?.secs) ?? W.D.status[sin].time, heroStats().fai), 1) })] : [])];
 }
 /** What 圣能 does with skill `k` of a 圣骑士's own, or everybody's: the ray after each blow of one that strikes (the last line). `b`: as that branch has it (BACKLOG 321). */
@@ -37,4 +38,15 @@ export function rayLines(s: SkillSpec, k: string, mine: boolean): string[] { con
 export function heldLines(s: SkillSpec, k: string | null): string[] {
   const S = TXT.tip.shield, B = s.beat, t = (k ? heldTime(s, k) : s.held?.full) ?? 0, his = !!k && !!holyCore() && takesPassives(k);
   return [...(s.maul ? [S.split] : []), ...(s.hammer ? [fill(S.hold, { 秒: num(t) }), S.struck, S.full, ...(his ? [S.side] : [])] : []), ...(B ? [fill(S.beat, { 百分比: num(beatHeal(B) * 100), 次数: B.n }), S.beatEnd, ...(his ? [fill(S.beatMore, { 百分比: num(B.holy * faithPower(heroStats().fai) * 100) })] : [])] : []), ...(s.pray ? S.pray : [])];
+}
+/** 化身 (BACKLOG 323): what it makes of him; 开匣 and any other burst that is a 重击. */
+export function nightLines(s: Pick<MoveSpec, 'burst'>): string[] {
+  const C = sinCore()?.night ?? W.D.branches.judge.core!.sins!.night, T = TXT.tip.shield, K = s.burst; if (!K) return [];
+  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(C.leak) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
+}
+/** 举盾's key while he is the 夜罚者: what 开匣 says of itself, in place of 举盾's words; null: he has his shield. */
+export function openInfo(): SkillInfo | null {
+  if (!nightNow()?.on) return null; const K = W.D.moves.knight.nightOpen, T = TXT.tip, key = 'nightOpen', mult = K.burst!.blast.mult!, dmg = plainDmg(mult, 'phys', heroUp(null, key)), part = T.parts.openBox;
+  const say = [fill(T.head, { 派别: W.D.branches.judge.name, 类别: T.cats.punish, 类型: T.phys }), fill(T.one, { 部分: part, 倍率: num(mult * 100, 1), 数字: dmg }), ...nightLines(K), ...sinLines([K.burst!.blast as never], key, true), fill(T.shield.night[5], { 个数: K.cost }), fill(T.cd, { 秒: num(K.cd) })];
+  return { name: K.name, lines: say.map((text) => ({ text })), parts: [{ part, mult, n: 1, dmg }], mp: 0, hp: 0, cd: K.cd, armor: null, inv: null };
 }

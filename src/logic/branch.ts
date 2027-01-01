@@ -6,7 +6,7 @@ import { myClass } from './heroClass';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
 import { tidyAfterChange } from './skillbar';
-import { TXT } from './text';
+import { TXT } from './text'; import { nightOn } from './night';
 import type { BranchData, BranchId, School, SkillKey, SkillSpec } from './data';
 
 /** Every skill id (data/skills.json, BACKLOG 83), in data order. */
@@ -41,7 +41,7 @@ export const schoolName = (s: School): string => (s === 'common' ? TXT.tip.commo
 /** The data of skill `k`, or undefined when there is no such skill. */
 export const skillSpec = (k: SkillKey): SkillSpec | undefined => { const s = isSkillKey(k) ? W.D.skills[k] : undefined, own = s?.byCls?.[save.cls]; return s && own ? { ...s, ...own, guard: { ...s.guard!, ...own.guard } } : s; }; // (the 骑士's 举盾, BACKLOG 316)
 /** What the skill bar, the touch keys and the skill page's slots write (docs/STORY.md 技能栏上的简称): `abbr`, else the first two characters. */
-export const barName = (k: SkillKey): string => { const sk = skillSpec(k); if (!sk) return ''; if (sk.unleash && awakeOn(k)) return sk.unleash.abbr; return sk.abbr ?? String(sk.name).slice(0, 2); }; // in its state a 觉醒技 writes its 解放's (BACKLOG 113)
+export const barName = (k: SkillKey): string => { const sk = skillSpec(k); if (!sk) return ''; if (sk.guard && nightOn()) return W.D.moves.knight.nightOpen.name; /* BACKLOG 323 */ if (sk.unleash && awakeOn(k)) return sk.unleash.abbr; return sk.abbr ?? String(sk.name).slice(0, 2); }; // in its state a 觉醒技 writes its 解放's (BACKLOG 113)
 
 /**
  * The branch the hero looks like: the save's, except in the 训练场, where trying a master lends their skills and

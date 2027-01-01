@@ -3,6 +3,7 @@
 // (霸体: it lands but the move goes on; 无敌: it misses, no HP lost; neither: the hero staggers), and statusOf says what
 // the data says (拔刀术 counted from the release, 夺血 from the press once it has caught someone). Then all of it again at
 // +50 % attack and cast speed (as M3.5 did for 旋刃 and 裂骨斩, tests/sim/pace.test.ts).
+import { setBox } from '../../src/logic/sins';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
@@ -68,6 +69,7 @@ function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
   if (k === 'possess') { press('iceCircle'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); }
   if (k === 'rally' || k === 'overload') { press('turret'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 齐射 (BACKLOG 208) and 超载 (BACKLOG 215) need a machine out
   if (k === 'trade' || k === 'chord') { press('salamander'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); } // 替身 (BACKLOG 253) and 共鸣爆发 (260) need a 精灵 out
+  if (k === 'avatar') setBox(1e9); // 化身 (BACKLOG 323) needs its box full
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
   h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.inv = 0;
   press(k); tick(STEP);
@@ -108,7 +110,7 @@ describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'chains', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'dragonRush', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'linkChain', 'maul', 'meteor', 'muster', 'nest', 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swath', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['avatar' /* BACKLOG 323 */, 'bigShot', 'blink', 'bloodRush', 'bloodStar', 'chains', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'dragonRush', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'linkChain', 'maul', 'meteor', 'muster', 'nest', 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swath', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'wheel']);
   });
 });
 

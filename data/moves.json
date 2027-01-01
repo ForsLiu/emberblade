@@ -146,6 +146,20 @@
       "ram": { "at": 14, "deep": 16, "top": 40, "gap": [6, 3], "elite": 0.5, "hold": 0.15, "wall": { "mult": 1, "stun": 0.45, "shake": 3, "stop": 0.05 } },
       "hits": [{ "t": 0.28, "box": [0, 46, 16, 0, 44], "mult": 1.4, "knock": 90, "stun": 0.45, "shake": 2, "stop": 0.07 }] },
     "air": { "name": "坠盾", "type": "phys", "ways": ["direct"], "dur": 0.42, "cancel": 0.42,
-      "plunge": { "body": [-12, 14, 16, 0, 48], "speed": 460, "blast": { "r": 40, "yScale": 0.35, "top": 40, "mult": 1.4, "knock": 40, "lift": 110, "stun": 0.4, "stop": 0.05 } } }
+      "plunge": { "body": [-12, 14, 16, 0, 48], "speed": 460, "blast": { "r": 40, "yScale": 0.35, "top": 40, "mult": 1.4, "knock": 40, "lift": 110, "stun": 0.4, "stop": 0.05 } } },
+    "night": {
+      "atk1": { "name": "夜斩", "type": "phys", "ways": ["direct"], "dur": 0.42, "cancel": 0.24, "lunge": [0.03, 0.14, 90], "stopNear": 16,
+        "hits": [{ "t": 0.14, "box": [-4, 78, 20, 0, 60], "mult": 1.5, "knock": 60, "stun": 0.36, "shake": 1, "stop": 0.06 }] },
+      "atk2": { "name": "反斩", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.26, "lunge": [0.03, 0.14, 60], "stopNear": 16,
+        "hits": [{ "t": 0.14, "box": [-4, 78, 20, 0, 60], "mult": 1.6, "knock": 60, "stun": 0.38, "shake": 1, "stop": 0.06 }] },
+      "atk3": { "name": "夜劈", "type": "phys", "ways": ["direct"], "dur": 0.72, "cancel": 0.5, "lunge": [0.1, 0.3, 80], "stopNear": 16,
+        "hits": [{ "t": 0.3, "box": [0, 84, 22, 0, 80], "mult": 3, "knock": 200, "stun": 0.55, "shake": 5, "stop": 0.12, "heavy": true, "punish": "draws" }] },
+      "dash": { "name": "掠过", "type": "phys", "ways": ["direct"], "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.24, 320],
+        "multi": { "from": 0, "to": 0.24, "every": 0.02, "once": true, "box": [-16, 44, 18, 0, 56], "mult": 2.2, "knock": 70, "stun": 0.42, "shake": 2, "stop": 0.05 } },
+      "air": { "name": "夜坠", "type": "phys", "ways": ["direct"], "dur": 0.42, "cancel": 0.42,
+        "plunge": { "body": [-14, 18, 16, 0, 54], "speed": 520, "blast": { "r": 56, "yScale": 0.35, "top": 44, "mult": 2, "knock": 60, "lift": 130, "stun": 0.45, "stop": 0.07 } } }
+    },
+    "nightOpen": { "name": "开匣", "type": "phys", "ways": ["direct"], "dur": 0.4, "cancel": 0.26, "cd": 3, "cost": 20,
+      "burst": { "t": 0.1, "blast": { "r": 84, "yScale": 0.35, "top": 70, "mult": 2.2, "knock": 110, "stun": 0.5, "stop": 0.1, "heavy": true, "punish": "draws" } } }
   }
 }
