@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, raisedLines, rayLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held';
+import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -364,7 +364,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)
-  for (const l of [...heldLines(data, mine ? k : null), ...judgeLines(data), ...blowLines((s.maul ? [s.maul.blast] : s.hits) as MeleeHit[] | undefined, mine), ...rayLines(data, k, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
+  for (const l of [...heldLines(data, mine ? k : null), ...judgeLines(data), ...blowLines((s.maul ? [s.maul.blast] : s.hits) as MeleeHit[] | undefined, mine), ...sinLines((s.maul ? [s.maul.blast] : s.hits) as MeleeHit[] | undefined, k, mine), ...rayLines(data, k, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

@@ -60,9 +60,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive(), /** `kite` keeps that far off */ kite: num.positive(), /** … give or take, facing away from it and facing it */ kiteOff: z.tuple([num.positive(), num.positive()]) }),
-  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), paladin: z.string().min(1) }), /** 占便宜的打法 of a 骑士 (BACKLOG 321, SPEC M11 验收): only 祈祷 and 复苏, never a blow */ seqPray: z.object({ paladin: z.string().min(1) }).strict(), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), paladin: z.string().min(1), judge: z.string().min(1) }), /** 占便宜的打法 of a 骑士 (BACKLOG 321, SPEC M11 验收): only 祈祷 and 复苏, never a blow */ seqPray: z.object({ paladin: z.string().min(1) }).strict(), /** 毒牙, 猎人 (BACKLOG 288, SPEC M10): all the 飞刀 thrown, then only round and round */ seqKite: z.object({ venom: z.string().min(1), hunter: z.string().min(1) }).strict(), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
-  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), /** BACKLOG 335 */ paladin: z.string().min(1).optional() }), seqAwakeLv: z.number().int().min(1),
+  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1), element: z.string().min(1), summon: z.string().min(1), chrono: z.string().min(1), /** BACKLOG 297 */ raven: z.string().min(1), venom: z.string().min(1), hunter: z.string().min(1), /** BACKLOG 335, 336 */ paladin: z.string().min(1).optional(), judge: z.string().min(1).optional() }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
   // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
   // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence
@@ -82,10 +82,11 @@ const Tier = { elite: num.min(0).optional(), boss: num.min(0).optional() };
 const Dot = z.object({ time: num.positive(), tick: num.positive(), mult: num.min(0), vuln: num.min(0).optional(), ...Tier });
 export const StatusData = z.object({
   slow: z.object({ amt: num.min(0).max(1), life: num.positive(), freezeAt: z.number().int().min(1), minClock: num.positive().max(1), ...Tier }),
-  freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
+  freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), /** s it is written down against whoever it cannot hold (罪状, BACKLOG 322) */ count: num.positive(), ...Tier }),
   bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
   /** 感电 (BACKLOG 252): each blow of the hero's own takes `pct` of what is left as well, every `gap` s at most. */ shock: z.object({ time: num.positive(), pct: prob, gap: num.min(0) }).strict(),
   /** 致盲 (BACKLOG 285, logic/back.ts): it cannot turn; an elite for that share of the time, a boss for `boss` s of it. */ blind: z.object({ time: num.positive(), elite: num.min(0), boss: num.min(0) }).strict(), /** 麻痹 (BACKLOG 295, logic/venomArts.ts): every `mob` s, `elite` s it twitches, staggered for `stun` s; a boss does not */ numb: z.object({ time: num.positive(), mob: num.positive(), elite: num.positive(), stun: num.positive() }).strict(),
+  /** 虚弱 (BACKLOG 322): what its blows are × by, a boss's by `boss` */ feeble: z.object({ time: num.positive(), atk: prob, boss: prob }).strict(), /** 恐惧: it stands shaking and does nothing, as with `bind`; `count` as there */ fear: z.object({ time: num.positive(), elite: num.min(0), boss: num.min(0), count: num.positive() }).strict(),
   icons: z.number().int().min(1),
 });
 /** `lvCost`: the gold price × (1 + lvCost × the weapon's level) (SPEC M5 2.). `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
@@ -255,7 +256,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   sfx: SfxData, music: MusicData,
   dojo: DojoData,
-  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch, paladin: Branch }),
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch, element: Branch, summon: Branch, chrono: Branch, raven: Branch, venom: Branch, hunter: Branch, paladin: Branch, judge: Branch }),
   status: StatusData,
   growth: GrowthData,
   view: ViewData,

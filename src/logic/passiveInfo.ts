@@ -58,6 +58,7 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.hunt && name === B.passives[0]) out.个数.push(String(W.D.moves.assassin.quiver.n)); // 长弓, 狩猎标记 (BACKLOG 289)
   if (C.hunt && name === B.passives[1]) { out.百分比.push(pct(preyArrow(C.hunt.arrow))); out.倍数.push(num(preyBite(C.hunt.trap))); out.秒.push(num(C.hunt.early, 2)); }
   if (C.holy && name === B.passives[0]) { out.百分比.push(pct(C.holy.up), pct(C.holy.taken)); out.秒.push(num(faithTime(C.holy.time, fai))); } // 圣能 (BACKLOG 321)
+  if (C.sins && name === B.passives[0]) out.百分比.push(pct(C.sins.up), pct(C.sins.more)); // 罪状 (BACKLOG 322)
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));
   return out;
 }

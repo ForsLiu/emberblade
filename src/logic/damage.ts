@@ -6,7 +6,7 @@ import { flawAtk } from './thunderFlaw';
 import { W, save } from './state';
 import { random } from './rng';
 import { heroStats } from './heroStats';
-import { defLeft, vulnOf } from './afflict';
+import { atkOf, defLeft, vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
 import { execMult } from './guillotine';
 import { runeUp } from './rune';
@@ -16,7 +16,7 @@ import { legionUp } from './machines';
 import { bondUp } from './bond';
 import { nearUp } from './ammo';
 import { fiveUp } from './venom';
-import { holyTaken, holyUp } from './holy';
+import { holyTaken, holyUp } from './holy'; import { sinsUp } from './sins';
 import { takesPassives } from './branch';
 import { heroMoves } from './heroClass';
 import { atkType } from './classes';
@@ -73,7 +73,7 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
   const own = takesPassives(key);
   // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
-  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) + holyUp() : 0) + frenzyUp();
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) + bondUp(key) + nearUp(t) + holyUp() + sinsUp(t) /* 罪状 (BACKLOG 322) */ : 0) + frenzyUp();
 }
 /** … of a direct hit: 五毒 with it (BACKLOG 288), which what goes on hurting reckons tick by tick instead (logic/venom.ts fiveDot). */
 const hitUp = (t: Mon, key: string | null | undefined): number => heroUp(t, key) + fiveUp(t, key);
@@ -113,7 +113,7 @@ const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid
  * 降灵's 冰 (BACKLOG 91) takes its share off the multiplier.
  */
 export function monTerms(a: Attacker, mult: number, t: { kind?: string; pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
-  return { mult: t?.kind === 'hero' ? mult * (1 - possessTaken()) * (1 - holyTaken()) /* 圣能 (BACKLOG 321) */ : mult, atk: a.atk ?? 0, main: 1, crit: 1, up: t?.kind === 'hero' ? eyedUp() : 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
+  return { mult: t?.kind === 'hero' ? mult * (1 - possessTaken()) * (1 - holyTaken()) /* 圣能 (BACKLOG 321) */ : mult, atk: 'bid' in a ? atkOf(a as Mon) : a.atk ?? 0, main: 1, crit: 1, up: t?.kind === 'hero' ? eyedUp() : 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
 const F = () => W.D.growth.faith;

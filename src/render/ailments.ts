@@ -4,6 +4,7 @@ import { petals } from '../logic/venomGear';
 import { leapDip } from '../logic/hudDodge';
 import { save, W, game } from '../logic/state';
 import { sortsOn } from '../logic/venom';
+import { sinsOn } from '../logic/sins'; import { drawLocks5, drawSpeck, locksFull, LOCKS } from './sins';
 import { blooms, flower, specks, stem } from './venomFx';
 import { drawTwitch } from './venomArts';
 import { AILMENTS, slowLayers } from '../logic/afflict';
@@ -41,6 +42,8 @@ const ICONS: Record<Icon, string[]> = {
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
   shock: ['#...#', '.#...', '.###.', '...#.', '#...#'], // 感电 (BACKLOG 252; 271: not 冰冻's snowflake; 272: nor a skewed cross): a jag of a spark, its four corners struck off it
   blind: ['....#', '.###.', '#.#.#', '.###.', '#....'], // 致盲 (BACKLOG 285): an eye struck through
+  feeble: ['..#..', '#####', '..#..', '..##.', '...##'], // 虚弱 (BACKLOG 322): a broken sword, its point bent down
+  fear: ['.###.', '#.#.#', '#####', '#####', '.#.#.'], // 恐惧: a face that is two round eyes
   numb: ['#.#.#', '#.#.#', '.#.#.', '#.#.#', '#.#.#'], // 麻痹 (BACKLOG 288): three jagged lines side by side
 };
 
@@ -66,7 +69,7 @@ export function drawAilUnder(e: Mon, sx: number, sy: number): void {
 /** Over the sprite: ice block, chains, particles and the icon row. */
 export function drawAilOver(e: Mon, sx: number, sy: number): void {
   // 鲜血链接 (BACKLOG 94): a tied enemy shows its icon in the row even with no ailment
-  if (e.dead || (!e.fx && !e.coat && !linkedAll().includes(e) && !marked(e))) return;
+  if (e.dead || (!e.fx && !e.coat && !e.noted && !linkedAll().includes(e) && !marked(e))) return;
   const fx = e.fx ?? {};
   const w = e.w + 6, h = e.h + 4, t = game.atime;
   if (fx.freeze) {
@@ -157,17 +160,18 @@ function icons(e: Mon, sx: number, sy: number): void {
   const cut = tied && !fx.break && linkDefCut(e) > 0, extra = (tied ? 1 : 0) + (mk ? 1 : 0) + (cut ? 1 : 0);
   // the 鲜血链接 icon (BACKLOG 94) always shows while tied: it takes the last place in the row (the shield the one before)
   const five = save.branch === 'venom' ? sortsOn(e) : []; // a 毒牙 sees the flower in place of those five (BACKLOG 288)
-  const on: Icon[] = AILMENTS.filter((k) => fx[k] && !(five as string[]).includes(k)).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
+  const sins = save.branch === 'judge' ? sinsOn(e) : [], locks = sins.length > 0, all = locks && locksFull(e); // a 惩戒骑士 sees the locks in place of those five (BACKLOG 322)
+  const on: Icon[] = AILMENTS.filter((k) => fx[k] && !(five as string[]).includes(k) && !(sins as string[]).includes(k)).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
   if (cut) on.push('break');
   if (tied) on.push('link');
   if (mk) on.push('mark'); // 雷印 (BACKLOG 134) always shows while it lasts: it takes a place at the end of the row
   const left = five.length || save.branch !== 'venom' ? 0 : e.taint?.left ?? 0, bare = left > 0 && blooms(e); // 余毒 (BACKLOG 308): pale, blinking for its last second
   if (bare) { flush(g); g.globalAlpha = left < 1 && Math.sin(left * 22) < 0 ? 0.25 : 0.7; stem(Math.round(sx) - (on.length ? 14 + on.length * 4 : 5), Math.round(sy - e.h - (isElite(e) && statusOf(e) === 'armor' ? 23 : 12) - 7) - (on.length ? 4 : -1)); flush(g); g.globalAlpha = 1; }
-  if (!on.length && !five.length) return;
+  if (!on.length && !five.length && !locks) return;
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);
   const shield = isElite(e) && statusOf(e) === 'armor', y0 = Math.round(sy - e.h - (shield ? 23 : 12) - 7), hot = !!reactCore();
-  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), five.length ? 14 : 0) - 1) / 2); if (five.length) { (blooms(e) ? flower : specks)(petals(e, five), x + 1, y0 + (on.length || shield ? -4 : 1)); x += 14; }
+  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), five.length ? 14 : all ? LOCKS + 3 : locks ? 7 : 0) - 1) / 2); if (locks) { if (all) { drawLocks5(e, x, y0 + 1); x += LOCKS + 3; } else { drawSpeck(x + 2, y0 + 1); x += 7; } } if (five.length) { (blooms(e) ? flower : specks)(petals(e, five), x + 1, y0 + (on.length || shield ? -4 : 1)); x += 14; }
   for (const k of on) {
     const f = hot && (k === 'burn' || k === 'slow' || k === 'shock') ? fx[k] : undefined, y = y0 - (f && f.age < 0.16 ? Math.round(4 * Math.sin(f.age / 0.16 * Math.PI)) : 0); // 元素师 (BACKLOG 252): a mark just put on jumps
     rect(ICON_EDGE, x, y, 7, 7); // the whole row a fill a colour, not one a pixel (the canvas budget, BACKLOG 275)

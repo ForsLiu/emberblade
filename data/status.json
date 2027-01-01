@@ -1,7 +1,7 @@
 {
   "slow":   { "amt": 0.08, "life": 3, "freezeAt": 5, "minClock": 0.1, "boss": 0.5, "elite": 1 },
   "freeze": { "time": 1.5, "elite": 0.5, "boss": 0 },
-  "bind":   { "time": 2.0, "elite": 0.5, "boss": 0 },
+  "bind":   { "time": 2.0, "elite": 0.5, "boss": 0, "count": 3 },
   "bleed":  { "time": 4, "tick": 0.5, "mult": 0.15 },
   "burn":   { "time": 2, "tick": 0.5, "mult": 0.45, "breakAt": 6 },
   "poison": { "time": 3, "tick": 0.5, "mult": 0.5, "vuln": 0.15 },
@@ -9,5 +9,7 @@
   "shock":  { "time": 5, "pct": 0.006, "gap": 0.25 },
   "blind":  { "time": 4, "elite": 0.5, "boss": 1.2 },
   "numb":   { "time": 6, "mob": 1.5, "elite": 3, "stun": 0.25 },
+  "feeble": { "time": 6, "atk": 0.8, "boss": 0.9 },
+  "fear":   { "time": 2.5, "elite": 0.4, "boss": 0, "count": 3 },
   "icons": 3
 }

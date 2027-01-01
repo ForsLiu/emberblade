@@ -27,14 +27,14 @@ import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntC
 import { perClass } from '../logic/heroClass';
 import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldCards';
 import { breathBack } from './drill';
-import { PALADIN_IDLE } from './holyOutfit';
+import { PALADIN_IDLE } from './holyOutfit'; import { JUDGE_IDLE } from './judgeOutfit';
 import { ramNow } from '../logic/shieldman';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => ({ cards: SHIELD_CARDS, still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : SHIELD_STILL, guard: SHIELD_GUARD }) /* BACKLOG 315 */ };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => ({ cards: SHIELD_CARDS, still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : lookBranch() === 'judge' ? { ...SHIELD_STILL, idle: JUDGE_IDLE } : SHIELD_STILL, guard: SHIELD_GUARD }) /* BACKLOG 315 */ };
 /** A 猎人's (BACKLOG 289), and every card a 刺客 of any branch may need; made when asked for, as the 魔法师's: they come with the class. */
 const hunts = (): boolean => save.cls === 'assassin' && lookBranch() === 'hunter'; let every: Record<string, Card> | null = null;
 const knifeCards = (): Record<string, Card> => (every ??= { ...KNIFE_CARDS, ...HUNT_CARDS }), huntDeck = (): Deck => ({ cards: knifeCards(), still: { ...KNIFE_STILL, idle: HUNT_IDLE, walk: HUNT_WALK, run: HUNT_RUN }, guard: HUNT_GUARD });

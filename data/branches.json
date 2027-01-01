@@ -71,5 +71,7 @@
     "core": { "hunt": { "arrow": 0.3, "trap": 2, "walk": 0.3, "bossWalk": 0.15, "early": 0.25 } },
     "bot": { "hunt": { "behind": 36, "off": 16, "row": 20, "hop": 1, "orb": 110, "far": 100 } } },
   "paladin": { "name": "圣骑士", "master": "reynard", "line": "停下来祈祷，每一下都带着光", "col": "#f2b48a", "sig": "pray", "passives": ["圣能"],
-    "core": { "holy": { "n": 3, "up": 0.08, "taken": 0.06, "time": 10, "gap": 0.5, "ray": { "after": 0.05, "mult": 0.25 } } } }
+    "core": { "holy": { "n": 3, "up": 0.08, "taken": 0.06, "time": 10, "gap": 0.5, "ray": { "after": 0.05, "mult": 0.25 } } } },
+  "judge": { "name": "惩戒骑士", "master": "victor", "line": "记下敌人的罪状，装满罪匣就变身", "col": "#7d92c4", "sig": "chains", "passives": ["罪状", "罪匣"],
+    "core": { "sins": { "up": 0.07, "more": 0.1, "box": { "max": 100, "each": 2, "rest": 0.3 } } } }
 }

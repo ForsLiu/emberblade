@@ -33,7 +33,7 @@ export interface FxEntry {
 }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
-export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind', 'numb'];
+export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break', 'shock', 'blind', 'numb', 'feeble', 'fear'];
 const DOTS = ['bleed', 'burn', 'poison'] as const;
 export type DotKind = (typeof DOTS)[number];
 const EPS = 1e-6;
@@ -49,16 +49,16 @@ const tierMult = (e: Mon, k: Ailment): number => { const t = tierOf(e), c = W.D.
 /**
  * Puts ailment `k` on `e`, cast by hero move `src`; `secs` overrides the data time (slow: one layer's `life`). The same
  * ailment again only starts over; damage over time keeps its tick count and lasts `time` from now, and slow adds a layer
- * (BACKLOG 86, addLayer). Freeze and bind do nothing on a
- * boss, or on an elite while it is armored. Returns whether it took.
+ * (BACKLOG 86, addLayer). Freeze, bind and fear do nothing on a
+ * boss, or on an elite while it is armored: those with a `count` are written down all the same (BACKLOG 322). Returns whether it took.
  */
 export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean {
   if (e.dead || e.kind === 'dummy' || e.kind === 'prop') return false;
   const c = W.D.status[k], m = tierMult(e, k), fai = heroStats().fai;
   let time = faithTime(secs ?? ('life' in c ? c.life : c.time), fai);
   if (k === 'slow') return m > 0 && addLayer(e, time, src, faithPower(fai));
-  if (k === 'freeze' || k === 'bind') {
-    if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
+  if (k === 'freeze' || k === 'bind' || k === 'fear') {
+    if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) { if (k !== 'freeze') (e.noted ??= {})[k] = { age: 0, time: faithTime(W.D.status[k].count, fai) }; return false; }
     time *= m;
   }
   if (k === 'blind' && tierOf(e) === 'elite') time *= m; // 致盲 (BACKLOG 285): a boss has it as long as anybody, `boss` is how long it does not turn (logic/back.ts blinded)
@@ -113,8 +113,10 @@ export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 /** Takes ailment `k` off `e` (双弹舱's glue burnt up, BACKLOG 220). */
 export function delFx(e: Mon, k: Ailment): void { if (e.fx) delete e.fx[k]; }
 export const has = (e: Mon, k: Ailment): boolean => !!e.fx?.[k];
-/** Freeze or bind: the monster does not walk or act and its clock stops. */
-export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind');
+/** Freeze, bind or fear: the monster does not walk or act and its clock stops. */
+export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind') || has(e, 'fear');
+/** What `e` strikes with now: 虚弱 (BACKLOG 322) takes its share off. What it lets fly keeps what it was let fly with. */
+export const atkOf = (e: Mon): number => { const c = W.D.status.feeble; return has(e, 'feeble') ? e.atk * (tierOf(e) === 'boss' ? c.boss : c.atk) : e.atk; };
 
 /** How fast a monster's own clock runs (its AI, attack timers and walking): 0 held, below 1 slowed. Slow only makes wind-ups longer. */
 export function clockK(e: Mon): number {
@@ -160,6 +162,7 @@ export const tickCount = (k: DotKind): number => { const c = W.D.status[k]; retu
 /** One step of `e`'s ailments (real time, not its slowed clock): damage ticks, then the ones run out drop. */
 export function tickAilments(e: Mon, dt: number): void {
   coatTick(e, dt); // 淬毒 (BACKLOG 288)
+  if (e.noted) for (const k of ['bind', 'fear'] as const) { const q = e.noted[k]; if (q && (q.age += dt) >= q.time - EPS) delete e.noted[k]; }
   if (!e.fx) return;
   for (const k of AILMENTS) {
     const f = e.fx[k]; if (!f) continue;

@@ -17,7 +17,8 @@
     "raven": "decoy,knifeFan,atk,atk,atk,sweep,atk,atk,atk,slipBehind,shadowKill,atk,atk,atk,hookChain,linkChain,atk,atk,atk,jabs,imprint,shadowKill,atk,atk,atk,smoke,roll",
     "venom": "knifeFan,fang,atk,atk,atk,sweep,atk,atk,atk,smoke,jabs,atk,atk,atk,acid,numbDart,sand,rend,detonate,atk,atk,atk",
     "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,fullDraw:1,blastTrap,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,campfire,sweep,atk,atk,atk,beartrap,atk,atk,atk",
-    "paladin": "pray:1.62,bash,atk,atk,atk,maul,atk,atk,atk,lightHammer:1.02,atk,atk,atk,pray:0.62,swath,atk,atk,atk,bash,atk,atk,atk,lightHammer:1.02,atk,atk,atk"
+    "paladin": "pray:1.62,bash,atk,atk,atk,maul,atk,atk,atk,lightHammer:1.02,atk,atk,atk,pray:0.62,swath,atk,atk,atk,bash,atk,atk,atk,lightHammer:1.02,atk,atk,atk",
+    "judge": "sunder,chains,atk,atk,atk,bash,atk,atk,atk,maul,atk,atk,atk,swath,atk,atk,atk,sunder,bash,atk,atk,atk,chains,atk,atk,atk"
   },
   "seqPray": { "paladin": "pray:1.62,revive:2" },
   "seqKite": { "venom": "kite", "hunter": "kite" },
