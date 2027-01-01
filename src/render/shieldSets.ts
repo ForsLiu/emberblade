@@ -10,7 +10,7 @@ import { g, px } from './gfx';
 
 const STAR = '#fff6d8', WARM = '#ffe9b0', GOLD = '#ffd36b', BRASS = '#c9a24a', BRASS_DK = '#7a5a22', ASH = ['#efe3c8', '#b9b0a0', '#7a7a8c'] as const;
 /** How high the light of each press stands, px; how far apart its tongues are. */
-const TALL = [44, 70] as const, STEP = 8;
+const TALL = [38, 56] as const, STEP = 8;
 /** s each tongue burns. */
 const BURN = 0.24;
 /** On the floor: the glow in the crack; the band of ash behind his feet; a keg's ring. */
@@ -46,6 +46,6 @@ export function drawShieldSets(cam: number): void {
 export function shieldKegs(h: Hero, x: number, y: number, wide: number, tilt: number): void {
   const n = h.state === 'move' && h.mkey === 'dash' ? (h.move as KegMove | null)?.kegs?.n : undefined; if (!n) return; const left = n - 1 - (kegNow(h) ?? -1); if (left <= 0) return;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (tilt) g.rotate(tilt);
-  for (let i = 0; i < left; i++) { const a = Math.round((i === 2 ? 0 : i ? 4 : -4) * wide), b = i === 2 ? -5 : 3; px(a - 3, b - 4, 7, 8, INK_LINE); px(a - 2, b - 3, 5, 6, BRASS); px(a - 2, b - 2, 5, 1, BRASS_DK); px(a - 2, b + 1, 5, 1, BRASS_DK); px(a - 1, b - 3, 1, 6, WARM); px(a + 1, b - 6, 1, 2, Math.floor(game.atime * 24 + i) % 2 ? STAR : '#e07a2a'); }
+  for (let i = 0; i < left; i++) { const a = Math.round((i === 2 ? 0 : i ? 4 : -4) * wide), b = i === 2 ? 0 : 7; px(a - 3, b - 3, 7, 6, INK_LINE); px(a - 2, b - 4, 5, 8, INK_LINE); px(a - 2, b - 3, 5, 6, BRASS); px(a - 2, b - 2, 5, 1, BRASS_DK); px(a - 2, b + 1, 5, 1, BRASS_DK); px(a - 1, b - 3, 1, 6, WARM); px(a + 1, b - 6, 1, 2, INK_LINE); px(a + 1, b - 8, 2, 2, Math.floor(game.atime * 24 + i) % 2 ? STAR : '#e07a2a'); }
   g.restore();
 }
