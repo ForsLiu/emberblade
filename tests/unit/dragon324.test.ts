@@ -115,6 +115,14 @@ describe('火花 his shield', () => {
   });
 });
 
+it.each([0, 0.5])('霸体 of each 龙技 in each shape is what statusOf says of it, at +%f speed', (spd) => {
+  for (const id of ['free', 'ward'] as const) for (const k of ['dragonRush', 'dragonBreath', 'shape'] as const) {
+    hall(); setAttrs({ patk: 1000, aspd: spd, cspd: spd }); to(id); const s = skillSpec(k)!; if (s.held || (k === 'shape' && id === 'ward')) continue; if (k === 'shape') inp.pad = { x: -1, y: 0, run: false }; key(k); until(() => h().mkey === k, 1); inp.pad = null; const a = s.armor as false | [number, number]; let on = 0, off = 0;
+    while (h().mkey === k) { const in_ = !!a && h().mt >= a[0] && h().mt <= a[1]; expect(statusOf(h()), `${id} ${k} ${h().mt}`).toBe(in_ ? 'armor' : null); if (in_) on++; else off++; tick(STEP); } expect([on > 0, off > 0], `${id} ${k}`).toEqual([!!a, true]);
+  }
+  hall(); to('ward'); key('dragonRush'); until(() => h().mt > 0.2, 1); hitTarget({ team: 1, atk: 10, lv: 1, hit: 1e9 }, h(), { mult: 1, knock: 60 }, h().x - 10); expect(h().mkey).toBe('dragonRush'); until(() => h().mt > 0.45, 1); hitTarget({ team: 1, atk: 10, lv: 1, hit: 1e9 }, h(), { mult: 1, knock: 60 }, h().x - 10); expect(h().state).toBe('hurt');
+});
+
 describe('what comes between', () => {
   it('another branch, a new run: as she begins; he falls: nothing of hers goes on', () => { to('ward'); setBranch('judge'); steps(1); setBranch('dragon'); steps(1); expect(heroShape()).toBe('free'); const m = still(foe(60)); key('dragonBreath'); until(() => petFires().length > 0, 1); Object.assign(h(), { dead: true, hp: 0, state: 'dead' }); steps(30); expect([petFires().length, lost(m)]).toEqual([0, 0]); });
   it('the bots: her fire and her leap as they are ready; the shield while a boss raises its hand, and let go of after it', () => {

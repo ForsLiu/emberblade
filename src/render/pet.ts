@@ -54,8 +54,8 @@ function column(f: PetFire, cam: number, q: { x: number; y: number; z: number; f
   if (u < 0) { const r = Math.round(2 + 4 * (1 + u / 0.14)); px(Math.round(x0) - r, Math.round(y0) - r, 2 * r, 2 * r, FIRE); px(Math.round(x0) - 1, Math.round(y0) - 1, 3, 3, CORE); return; } // drawn in, at her throat
   if (!q) { px(Math.round(x0) - 3, Math.round(y0) - 2, 6, 5, FIRE); px(Math.round(x0) - 1, Math.round(y0) - 1, 2, 3, CORE); } // (she is his shield by now: a knot of fire goes on for her)
   const T = Math.floor(game.atime * 24), down = clamp(u / 0.08, 0, 1), over = clamp((u - end + K.every) / 0.1, 0, 1), n = Math.max(4, Math.round((y1 - y0) / 3)), wide = K.blast.r * f.big;
-  for (const [c, w] of [[RED, 1], [FIRE, 0.74], [LAMP, 0.48], [CORE, 0.24]] as const) for (let i = Math.round(n * over); i <= n * down; i++) {
-    const p = i / n, half = (4 + 13 * p ** 1.4) * (wide / K.blast.r) * w * (1 + 0.2 * Math.sin(i * 1.1 - T * 1.9) + 0.1 * Math.sin(i * 2.7 + T)); g.globalAlpha = (0.74 - 0.4 * p) * (Math.abs(p - ((u / K.every) % 1)) < 0.12 ? 1.3 : 1); px(Math.round(x0 + (x1 - x0) * p - half), Math.round(y0 + (y1 - y0) * p), Math.max(1, Math.round(half * 2)), 3, c);
+  for (const [c, w] of [[RED, 1], [FIRE, 0.7], [LAMP, 0.36], [CORE, 0.14]] as const) for (let i = Math.round(n * over); i <= n * down; i++) {
+    const p = i / n, half = (4 + 13 * p ** 1.4) * (wide / K.blast.r) * w * (1 + 0.2 * Math.sin(i * 1.1 - T * 1.9) + 0.1 * Math.sin(i * 2.7 + T)); g.globalAlpha = (p < 0.3 ? 0.74 : 0.74 - 0.5 * Math.min(1, (p - 0.3) / 0.2)) * (c === CORE || c === LAMP ? 1 - 0.5 * p : 1) * (Math.abs(p - ((u / K.every) % 1)) < 0.1 ? 1.4 : 1); /* (from over its head down whoever stands in it shows through: a raised hand is never hidden) */ px(Math.round(x0 + (x1 - x0) * p - half), Math.round(y0 + (y1 - y0) * p), Math.max(1, Math.round(half * 2)), 3, c);
   }
   if (down >= 1) for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + T * 0.11, r = wide * (0.72 + 0.28 * ((i * 5 + T) % 7) / 6), h = 3 + ((i * 3 + T) % 5); g.globalAlpha = 0.8 * (1 - over); px(Math.round(x1 + Math.cos(a) * r) - 1, Math.round(y1 + Math.sin(a) * r * (K.blast.yScale ?? 0.4)) - h, 3, h, i % 3 ? FIRE : RED); px(Math.round(x1 + Math.cos(a) * r), Math.round(y1 + Math.sin(a) * r * (K.blast.yScale ?? 0.4)) - h + 2, 1, h - 2, LAMP); }
   g.globalAlpha = 1;
@@ -71,18 +71,22 @@ function turning(cam: number): void {
 }
 /** How hot the shield glows, 0 to 1: as 盾焰喷射 goes on, and for a moment after the fire of a 完美举盾. */
 export const shieldHeat = (): number => { const q = heldNow(); return q?.k === 'dragonBreath' ? 0.25 + 0.75 * q.p : clamp(1 - sinceSpout() / 0.35, 0, 1); };
-/** 龙盾击: a wall of hot air before the shield, two bright lines off its rim. */
+/** 龙盾击: the fire she drags him along by: a bow of it bent round before the shield, its two ends blown back past him in long tongues, red after-images of her behind. */
 function heatWall(h: Hero, cam: number): void {
-  const [t0, t1] = h.move!.lunge!, t = h.mt; if (t < t0 || t > t1 + 0.06) return; const x = h.x - cam + h.face * 38, j = Math.floor(game.atime * 30) % 2;
-  for (let i = 0; i < 12; i++) { const y = Math.round(h.y - h.z - 3 - i * 3), u = Math.round(x + h.face * (((i * 5 + Math.floor(game.atime * 24)) % 3) - 1 + j)); g.globalAlpha = 0.4; px(u - 3, y - 3, 6, 3, FIRE); g.globalAlpha = 0.7; px(u + (h.face > 0 ? 2 : -3), y - 3, 1, 3, LAMP); }
-  g.globalAlpha = 0.7; for (const y of [-38, -12]) { const n = Math.round(Math.min(46, (t - t0) * h.move!.lunge![2])); px(Math.round(h.face > 0 ? x - 10 - n : x + 10), Math.round(h.y - h.z + y), n, 1, CORE); } g.globalAlpha = 1;
+  const [t0, t1, v] = h.move!.lunge!, t = h.mt; if (t < t0 || t > t1 + 0.1) return; const fade = t > t1 ? 1 - (t - t1) / 0.1 : 1, x = h.x - cam, y = h.y - h.z - 23, T = game.atime * 26, back = Math.min(74, (t - t0) * v), at = (u: number, w: number): number => Math.round(h.face > 0 ? x + u : x - u - w);
+  for (const k of [3, 2, 1]) { const d = k * 15; if (d > back) continue; g.globalAlpha = fade * (0.34 - 0.08 * k); px(at(20 - d, 13), Math.round(y - 13), 13, 24, RED); px(at(23 - d, 7), Math.round(y - 20), 7, 7, RED); }
+  for (const [c, wide, reach] of [[RED, 7, 1], [FIRE, 5, 0.82], [LAMP, 3, 0.58], [CORE, 1, 0.3]] as const) {
+    for (let i = -18; i <= 18; i += 2) { const q = i / 18, u = 38 + 9 * (1 - q * q) + Math.sin(T + i * 0.7); g.globalAlpha = fade * 0.62; px(at(u - wide, wide), Math.round(y + i), wide, 2, c); }
+    for (const s of [-1, 1]) for (let d = 0; d < back * reach; d += 4) { const q = d / (back || 1), n = Math.sin(d * 0.22 - T + s) * 2.4 * q, r = Math.max(1, Math.round(wide * (1 - q) * 0.9)); g.globalAlpha = fade * 0.6 * (1 - 0.6 * q); px(at(36 - d, 5), Math.round(y + s * (19 + 2 * q) + n - r / 2), 5, r, c); }
+  }
+  g.globalAlpha = 1;
 }
 /** Fire out of her mouth on the shield's top, as far as it strikes: held, or the one after a 完美举盾. */
 export function drawSpout(cam: number): void {
   const h = W.hero; if (!h || heroShape() !== 'ward') return; if (h.state === 'move' && h.move?.ram && h.mkey === 'dragonRush') heatWall(h, cam); const q = heldNow(), on = q?.k === 'dragonBreath' ? clamp((q.t - 0.04) / 0.12, 0, 1) : 0, p = sinceSpout(), k = on || (p < 0.24 ? 1 : 0); if (!k) return;
   const far = (on ? 110 * on : 96 * clamp(p / 0.06, 0.3, 1)), gone = on ? 0 : clamp((p - 0.1) / 0.14, 0, 1), x0 = 25, y = h.y - h.z - 26, T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [CORE, 0.26, 0.62]] as const) for (let d = x0 + (far - x0) * gone; d < x0 + (far - x0) * len; d += 3) {
-    const u = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (3 + 12 * u ** 0.8) * wide * (1 + 0.18 * n) * (u > 0.86 ? 1 - (u - 0.86) * 4.5 : 1); if (half < 1) continue; g.globalAlpha = 0.34 + 0.4 * (1 - u); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), Math.round(y + 11 * u - half), 3, Math.round(half * 2), c);
+    const u = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (3 + 12 * u ** 0.8) * wide * (1 + 0.18 * n) * (u > 0.86 ? 1 - (u - 0.86) * 4.5 : 1); if (half < 1) continue; g.globalAlpha = 0.24 + 0.44 * (1 - u); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), Math.round(y + 11 * u - half), 3, Math.round(half * 2), c);
   }
   g.globalAlpha = 1;
 }

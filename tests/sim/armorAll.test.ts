@@ -43,7 +43,7 @@ beforeEach(() => overrideRandom(() => 0.5)); // no crit, no dodge
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'dragon' /* no branches yet (BACKLOG 318) */ ? null : s; };
+const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || (s === 'dragon' && k !== 'shape') /* 龙息, 龙突 as anybody does them; as 火花 is: tests/unit/dragon324.test.ts (BACKLOG 324) */ ? null : s; };
 function foe(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; W.ents.push(m); return m; }
 
 /** A skill's 霸体 and 无敌 windows in move time: 拔刀术's from its release, 夺血's invincibility from the press (it holds someone). */
@@ -72,9 +72,10 @@ function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
   if (k === 'avatar') setBox(1e9); // 化身 (BACKLOG 323) needs its box full
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
   h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.inv = 0;
+  if (k === 'shape') inp.pad = { x: -1, y: 0, run: false }; // 换形 (BACKLOG 324) with a way held: no panel
   press(k); tick(STEP);
   for (let i = 0; i < 5 && h.mkey !== k; i++) tick(STEP); // 拔刀术 charges first (a tap: let go at once)
-  expect(h.mkey, `${k} started`).toBe(k);
+  inp.pad = null; expect(h.mkey, `${k} started`).toBe(k);
   expect(chargeNow()).toBeNull();
   if (t === Infinity) { for (let i = 0; i < 600 && (h.mkey === k || h.state !== 'idle' || h.z > 0); i++) tick(STEP); expect(h.state).toBe('idle'); return; }
   for (let i = 0; i < 600 && h.mkey === k && h.mt < t; i++) tick(STEP);
