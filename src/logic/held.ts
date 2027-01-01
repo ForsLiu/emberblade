@@ -64,7 +64,7 @@ export function startHeld(h: Hero, k: SkillKey): void {
 /** Whom it hangs over: the nearest before him in its reach. */
 function under(h: Hero, K: Hammer): Mon | null {
   let m: Mon | null = null, d = Infinity;
-  for (const e of W.ents) { if (e.dead || e.remove || inert(e.kind) || e.state === 'spawn' || Math.abs(e.y - h.y) > K.deep) continue; const q = (e.x - h.x) * h.face; if (q >= K.from && q <= K.to && q < d) { m = e; d = q; } }
+  for (const e of W.ents) { if (e.dead || e.remove || inert(e.kind) || e.state === 'spawn' || Math.abs(e.y - h.y) > K.deep) continue; const q = (e.x - h.x) * h.face; if (q >= K.from && q <= K.to && Math.abs(q) < d) { m = e; d = Math.abs(q); } }
   return m;
 }
 /** It goes after them, `q` of the way. */

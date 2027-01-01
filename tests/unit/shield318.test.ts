@@ -81,6 +81,12 @@ describe('重锤', () => {
   it('running into it he comes down where he jumped', () => { inp.pad = { x: 1, y: 0, run: true }; secs(0.5); expect(h().state).toBe('run'); use('maul'); const x = h().x; until(() => h().slammed); expect(Math.abs(h().x - x)).toBeLessThan(8); inp.pad = null; });
 });
 
+describe('举盾 after one of them', () => {
+  it.each([['maul', 0.72], ['swath', 1.06]] as const)('%s: the key down since long before, the shield is up once he can leave it, not 完美', (k, at) => {
+    use(k); secs(0.2); inp.held.guard = true; press('guard'); let t = 0; until(() => { t = h().state === 'move' ? h().mt : t; return h().state === 'guard'; }, 2); expect(Math.abs(t - at)).toBeLessThan(0.03); expect(h().move).toBeNull(); expect(statusOf(h())).toBeNull(); inp.held.guard = false; until(free);
+  });
+});
+
 describe('横扫', () => {
   it('three, each wider; behind him too; he walks; attack speed runs the whole of it', () => {
     const at = (dx: number): number => { hall(); const m = foe(dx, 'golem'); m.km = 0; const x = m.x; use('swath'); let n = 0, was = 0; while (!free()) { tick(STEP); m.x = x; if (lost(m) > was) { n++; was = lost(m); } } return n; };
@@ -98,9 +104,10 @@ describe('霸体', () => {
 
 describe('审判之锤', () => {
   it('hangs over the nearest before him, goes with them, and is let down where it is', () => {
-    const a = foe(90, 'skeleton', undefined, 10), b = foe(150); foe(-60); foe(30); start('lightHammer'); until(() => h().state === 'charge'); expect([heldNow()!.x, heldNow()!.y]).toEqual([a.x, a.y]); a.x += 20; secs(0.4); expect(Math.abs(heldNow()!.x - a.x)).toBeLessThan(1);
+    const a = foe(90, 'skeleton', undefined, 10), b = foe(150); foe(-60); start('lightHammer'); until(() => h().state === 'charge'); expect([heldNow()!.x, heldNow()!.y]).toEqual([a.x, a.y]); a.x += 20; secs(0.4); expect(Math.abs(heldNow()!.x - a.x)).toBeLessThan(1);
     a.dead = true; secs(0.4); expect(Math.abs(heldNow()!.x - b.x)).toBeLessThan(1); const x = heldNow()!.x; inp.held['lightHammer' as 'atk'] = false; until(() => fallsNow().length > 0); b.x += 62; expect(until(() => !fallsNow().length)).toBeCloseTo(K.fall, 1); expect(fallsNow()).toEqual([]); expect(Math.abs(x - 450)).toBeLessThan(1); expect(lost(b)).toBe(0);
   });
+  it.each([0, 20, 38])('somebody %i px off, right against him, is struck', (dx) => { const m = foe(dx, 'golem'); m.km = 0; hold('lightHammer', 0.3); until(() => lost(m) > 0, 1); expect(lost(m)).toBeGreaterThan(0); });
   it('nobody there: `plain` px off; not past the wall; the cooldown from the moment he lets go', () => {
     hold('lightHammer', 0.5); expect(heldNow()!.x).toBe(300 + K.plain); expect(h().cds.lightHammer).toBeCloseTo(LH.cd, 5); until(free); secs(1); expect(h().cds.lightHammer).toBeLessThan(LH.cd - 0.9); hall(); h().x = 60; h().face = -1; hold('lightHammer', 0.2); expect(heldNow()!.x).toBeGreaterThan(0); until(free);
   });

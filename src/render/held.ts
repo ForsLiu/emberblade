@@ -43,8 +43,9 @@ function hammer(x: number, y: number, p: number, full: boolean): void {
   x = Math.round(x); y = Math.round(y); const w = Math.round(9 + 11 * p), h = Math.round(9 + 9 * p), haft = Math.round(26 * clamp((p - 0.15) / 0.6, 0, 1)), flick = Math.floor(game.atime * 12) % 2;
   const a = g.globalAlpha; g.globalAlpha = a * 0.28; px(x - w - 3, y - h - 2, w * 2 + 6, h + 4, full ? GOLD : DAWN); g.globalAlpha = a;
   if (haft) { px(x - 2, y - h - haft, 4, haft, GOLD_DK); px(x - 1, y - h - haft, 2, haft, STAR); px(x - 3, y - h - haft, 6, 2, GOLD); }
-  px(x - w, y - h + 1, w * 2, h - 2, DAWN); px(x - w + 1, y - h, w * 2 - 2, h, GOLD); px(x - w + 2, y - h + 2, w * 2 - 4, h - 4, STAR);
-  px(x - w + 4, y - h, 2, h, GOLD_DK); px(x + w - 6, y - h, 2, h, GOLD_DK); if (w > 12) { const m = y - Math.round(h / 2); px(x - 1, m - 4, 2, 8, GOLD); px(x - 2, m - 2, 4, 4, GOLD); px(x - 1, m - 1, 2, 2, STAR); } // two bands; a flame on its side
+  const e = Math.max(4, Math.round(w * 0.45)); px(x - w + e, y - h + 2, (w - e) * 2, h - 4, GOLD_DK); px(x - w + e, y - h + 3, (w - e) * 2, h - 6, GOLD); // a narrow waist,
+  for (const s of [x - w, x + w - e]) { px(s, y - h, e, h, GOLD); px(s + 1, y - h + 1, e - 2, h - 2, STAR); px(s, y - 2, e, 1, DAWN); } // … two heavy faces
+  if (w > 12) { const m = y - Math.round(h / 2); px(x - 1, m - 4, 2, 8, GOLD); px(x - 2, m - 2, 4, 4, GOLD); px(x - 1, m - 1, 2, 2, STAR); } // a flame on its side
   if (full) { px(x - w - 4 - flick, y - Math.round(h / 2), 3, 1, STAR); px(x + w + 1 + flick, y - Math.round(h / 2), 3, 1, STAR); px(x, y + 1 + flick, 1, 3, STAR); }
 }
 /** How far over their head it hangs, px. */
