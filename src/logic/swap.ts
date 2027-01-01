@@ -89,7 +89,9 @@ export const pointed = (): PickId | null => (P.open ? P.point?.id ?? null : null
 /** Points at cell `id` for whoever `by` is: a key's code, 'pad', 'mouse'. */
 function point(id: PickId | null, by: string): boolean { if (!id || !P.open) return false; P.point = { id, by }; return true; }
 /** A key went down (ui/controls.ts): the panel open, a select key points at its cell until let go; else as selectKey. */
-export const pointKey = (code: string): boolean => point(weaponAt(code), code) || selectKey(code);
+export const pointKey = (code: string): boolean => (slotSkill(slotOfCode(code)) === panelSkill() && takePointed()) || point(weaponAt(code), code) || selectKey(code);
+/** 换形 pressed again with a cell pointed at (BACKLOG 329): that one, not the middle; grey, the panel stays. */
+function takePointed(): boolean { if (panelSkill() !== 'shape' || !P.open || !P.point) return false; pickWeapon(P.point.id); return true; }
 /** The same for a gamepad's stick or cross. */
 export const pointDir = (d: Dir): boolean => point(pickCells().find((c) => c.dir === d)?.id ?? null, 'pad') || selectDir(d);
 /** The mouse moved over cell `id`, or off them all (null). */
@@ -105,7 +107,7 @@ export function unpoint(by?: string): void { if (!by || P.point?.by === by) P.po
 /** The same for a gamepad's stick or cross pushed `d` (BACKLOG 175). */
 export const selectDir = (d: Dir): boolean => select(pickCells().find((c) => c.dir === d)?.id ?? null);
 /** 换弹 pressed again (a touch button, a gamepad's; a key goes through selectKey): the middle cell (BACKLOG 209). False: an ordinary press, 换剑's too. */
-export const selectAgain = (a: string | null): boolean => !!a && a === panelSkill() && select(pickCells().find((c) => c.dir === 'mid')?.id ?? null);
+export const selectAgain = (a: string | null): boolean => !!a && a === panelSkill() && (takePointed() || select(pickCells().find((c) => c.dir === 'mid')?.id ?? null));
 /** The panel's skill was pressed with it open (logic/hero.ts): 换弹 takes the middle cell, 换剑 shuts it. */
 export function panelAgain(): void { if (!selectAgain(panelSkill())) shut(); }
 function select(id: PickId | null): boolean {

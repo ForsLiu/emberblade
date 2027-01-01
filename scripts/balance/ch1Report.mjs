@@ -42,6 +42,9 @@ const COLS = {
   mage: { heads: ['擦过去', '水晶亮满', '反应（蒸汽 / 冻裂 / 过载）', '连锁', '精灵(只)', '线伤占比', '扫过去占线伤次数', '替身', '旧我', '旧我伤害占比', '结账', '结账伤害占比'], cells: (m, S) => [f(m((r) => r.branch.grazes)), f(m((r) => r.branch.crystals)), `${f(m(reacts))}（${KINDS.map((k) => f(m((r) => r.branch.reacts[k]))).join(' / ')}）`, f(m((r) => r.branch.chains)), f(m((r) => r.branch.spirits), 2), pct(S((r) => r.branch.lineDmg) / S((r) => r.dmgDealt)), pct(S((r) => r.branch.sweepHits) / S((r) => r.branch.lineHits)), f(m((r) => r.branch.trades)), f(m((r) => r.branch.echoes)), pct(S((r) => r.branch.echoDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.settles)), pct(S((r) => r.branch.settleDmg) / S((r) => r.dmgDealt))] },
   assassin: { heads: ['拔出来(把)', '愣', '背刺占打中', '背刺伤害占比', '跳影印', '引爆', '引爆时几种', '持续掉血加引爆', '踩响 / 放了', '陷阱加扎深', '猎物吃到'], cells: (m, S) => [f(m((r) => r.branch.pulled)), f(m((r) => r.branch.stared)), pct(backs(S)), pct(S((r) => r.branch.backDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.jumps)), f(m((r) => r.branch.detonates)), f(sorts(S), 2), pct(S((r) => r.branch.dotDmg + r.branch.settleDmg) / S((r) => r.dmgDealt)), `${f(m((r) => r.branch.traps))} / ${f(m((r) => r.moves.beartrap?.uses ?? 0))}`, pct(S((r) => r.branch.trapDmg + (r.moves.pin?.dmg ?? 0)) / S((r) => r.dmgDealt)), pct(S((r) => r.branch.preyDmg) / S((r) => r.dmgDealt))] },
 };
+COLS.knight = { heads: ['完美 / 按住', '还礼', '还礼占比', '撞墙', '祈祷(拍)', '平均几阶', '被打灭', '惩戒时几条', '化身', '变身占战斗', '夜罚者伤害占比', '换形', '解放 / 盾形 / 剑形', '火花伤害占比'], cells: (m, S) => [`${f(m((r) => r.branch.perfects))} / ${f(m((r) => r.branch.blocks))}`, f(m((r) => r.branch.gifts)), pct(S((r) => r.branch.giftDmg) / S((r) => r.dmgDealt)), f(m((r) => r.branch.walls)), f(m((r) => r.branch.beats)), f(stages(S), 2), f(m((r) => r.branch.snuffed)), f(crimes(S), 2), f(m((r) => r.branch.nights)), pct(S((r) => r.branch.nightT) / S((r) => r.branch.fightT)), pct(S((r) => r.branch.nightDmg) / S((r) => r.dmgDealt)), f(m((r) => r.moves.shape?.uses ?? 0)), FORMS.map((k) => pct(formShare(S, k))).join(' / '), pct(S((r) => r.branch.petDmg) / S((r) => r.dmgDealt))] };
+/** 圣骑士: how many stages on the average while fighting; 惩戒骑士: how many 罪状 each time he punishes; 龙骑士: how much of the fighting in each of 火花's shapes. */
+const stages = (S) => S((r) => r.branch.stageT) / S((r) => r.branch.fightT), crimes = (S) => S((r) => r.branch.sins) / S((r) => r.branch.punishes), FORMS = ['free', 'ward', 'drill'], formShare = (S, k) => S((r) => r.branch.formT[k]) / S((r) => sum(Object.values(r.branch.formT)));
 /** 影舞者: of the blows that landed, those from behind; 毒牙: how many sorts were on, each time a 引爆 went off in somebody. */
 const backs = (S) => S((r) => r.branch.backHits) / S((r) => r.direct.hits), sorts = (S) => S((r) => r.branch.kinds) / S((r) => r.branch.snapped);
 const KINDS = ['steam', 'shatter', 'overload'], reacts = (r) => sum(KINDS.map((k) => r.branch.reacts[k])), kinds = (r) => Object.values(r.branch.ammoT).filter((t) => t > 0).length;
@@ -87,6 +90,13 @@ export function report({ sword, cls, runs: gun, wells }) {
     if (b === 'venom') { inside(`${n} 引爆`, two((r) => r.branch.detonates), 5, 999); for (const d of [3, 4]) inside(`${BR[b].name} ${DG[d].name} 引爆时几种`, sorts((g) => sum(rs.filter((r) => r.d === d).map(g))), 1.6, 5); }
     if (b === 'hunter') { inside(`${n} 踩响陷阱`, two((r) => r.branch.traps), 8, 999); inside(`${n} 猎物吃到的伤害`, S((r) => r.branch.preyDmg) / S((r) => r.dmgDealt), 0.45, 1); }
   }
+  // the 骑士's (SPEC M11)
+  for (const b of of) {
+    const rs = B(b), two = (g) => 2 * mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} 拜师后那两趟`;
+    if (b === 'paladin') { inside(`${n} 祈祷`, two((r) => r.branch.beats), 12, 9999); inside(`${n} 平均几阶`, stages(S), 1.2, 3); }
+    if (b === 'judge') { inside(`${n} 惩戒时几条`, crimes(S), 2, 5); inside(`${n} 化身`, two((r) => r.branch.nights), 3, 999); }
+    if (b === 'dragon') { inside(`${n} 换形`, two((r) => r.moves.shape?.uses ?? 0), 10, 999); for (const k of FORMS) inside(`${n} ${k} 占比`, formShare(S, k), 0.12, 1); }
+  }
   // since BACKLOG 245 a machine is wound only with an enemy beside it: the two together, and once in each at the least (QUESTIONS Q216)
   if (of.includes('clock')) inside(`${BR.clock.name} 两座合起来上发条`, mean(B('clock').map((r) => r.branch.winds)), 2.5, 999);
   const mins = (runs, b) => mean(runs.map((r) => chapter(r, b))), t = of.map((b) => mins(gun, b));
@@ -98,8 +108,8 @@ export function report({ sword, cls, runs: gun, wells }) {
     const every = (runs, bs) => runs.flatMap((r) => [...r.rows, ...bs.flatMap((b) => r.after[b] ?? [])]), hurt = (rs) => mean([0, 1, 2, 3, 4].map((d) => mean(rs.filter((r) => r.d === d).map((r) => r.dmgTaken / r.maxHp / r.attempts)))), still = (rs) => sum(rs.map((r) => r.branch.still)) / sum(rs.map((r) => r.branch.fightT)), off = (rs) => sum(rs.map((r) => r.branch.stillOff)) / sum(rs.map((r) => r.branch.fightT));
     const G = every(gun, of), S = every(sword, sb), first = (runs) => runs.flatMap((r) => r.rows), raw = (runs) => mean(first(runs).map((r) => r.dmgTaken));
     console.log(`每座受到伤害（首通）：${NAME} ${f(raw(gun), 0)}，剑士 ${f(raw(sword), 0)}，${f(raw(gun) / raw(sword), 2)} 倍；每次进门挨打 ÷ 最大生命：${NAME} ${f(hurt(G), 2)}，剑士 ${f(hurt(S), 2)}；原地没动：${NAME} ${pct(still(G))}，剑士 ${pct(still(S))}；打断首领每座：${NAME} ${f(mean(first(gun).map((r) => r.interrupts)), 2)}，剑士 ${f(mean(first(sword).map((r) => r.interrupts)), 2)}`);
-    console.log(`没有敌人在匕首够得着的地方、还站着不动：${NAME} ${pct(off(G))}，剑士 ${pct(off(S))}`);
-    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), { mage: 0.25, assassin: 0.4 }[cls] ?? 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); if (cls === 'assassin') inside('没有敌人在匕首够得着的地方、还站着不动的占比', off(G), 0, 0.15); /* QUESTIONS Q222: his blows are struck from where he stands */ else inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
+    console.log(`没有敌人在够得着的地方、还站着不动：${NAME} ${pct(off(G))}，剑士 ${pct(off(S))}`);
+    inside(`${NAME}每座挨打 ÷ 剑士`, raw(gun) / raw(sword), { mage: 0.25, assassin: 0.4 }[cls] ?? 0.5 /* QUESTIONS Q214: whoever goes through a blow is not struck by it */, 99); if (cls === 'assassin' || cls === 'knight') inside('没有敌人在够得着的地方、还站着不动的占比', off(G), 0, 0.15); /* QUESTIONS Q222: his blows are struck from where he stands */ else inside(`${NAME}原地没动的占比 ÷ 剑士`, still(G) / still(S), 0, 1.2);
   }
   if (cls === 'mage') for (let d = 0; d < 5; d++) { // not a turret (SPEC M9)
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.grazes)), c = mean(rs.map((r) => r.branch.crystals));
@@ -108,6 +118,13 @@ export function report({ sword, cls, runs: gun, wells }) {
   if (cls === 'assassin') for (let d = 0; d < 5; d++) { // in for the 飞刀 and past them, not from afar (SPEC M10)
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.pulled)), c = mean(rs.map((r) => r.branch.stared));
     console.log(`${DG[d].name}：扔 ${f(mean(rs.map((r) => r.branch.thrown)))}，拔出来 ${f(g)}，愣 ${f(c)}`); inside(`${DG[d].name} 拔出来`, g, 12, 999); inside(`${DG[d].name} 愣`, c, 10, 999);
+  }
+  if (cls === 'knight') { // he takes it on the shield and gives it back (SPEC M11)
+    for (let d = 0; d < 5; d++) {
+      const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.perfects)), c = mean(rs.map((r) => r.branch.gifts)), q = sum(rs.map((r) => r.branch.giftDmg)) / sum(rs.map((r) => r.dmgDealt));
+      console.log(`${DG[d].name}：完美举盾 ${f(g)}，按住 ${f(mean(rs.map((r) => r.branch.blocks)))}，还礼 ${f(c)}，占伤害 ${pct(q)}`); inside(`${DG[d].name} 完美举盾`, g, 6, 999); inside(`${DG[d].name} 还礼`, c, 5, 999);
+    }
+    const q = sum(all.map((r) => r.branch.giftDmg)) / dealt; inside('还礼占伤害', q, 0.08, 0.3); console.log(`拜师以前还礼占伤害 ${pct(q)}`);
   }
   const W = Object.entries(wells);
   if (W.length) {

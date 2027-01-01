@@ -68,7 +68,7 @@ describe('罪状', () => {
   it('a first blow is not the harder for the 虚弱 it brings itself', () => { const m = foe(40, 'golem'), a = foe(40, 'golem'), { punish: _p, ...b } = W.D.moves.knight.atk3.hits![0]; const [x] = smash([m]); hitTarget(h(), a, b, h().x, 'atk3', ++h().cast); expect(has(m, 'feeble')).toBe(true); expect(has(a, 'feeble')).toBe(false); expect(x).toBe(lost(a)); });
   it('还礼 goes out in the same blow, and with it all that 惩戒 adds', () => {
     const m = foe(34, 'golem'), q = foe(34, 'golem'); m.km = q.km = 0; give(m, 3); give(q, 0); const go_ = (t: Mon): number => { (t === m ? q : m).y = h().y + 90; t.y = h().y; h().cds.bash = 0; giftStore(3, true); cast('bash'); const v = lost(t); return v; };
-    const clean = go_(q), sin = go_(m), def = 1; expect(sin / clean).toBeGreaterThan((1 + (C.up + C.more) * 3) * def * 0.99); expect(box()).toBeCloseTo(C.box.each * 3, 6);
+    const clean = go_(q), sin = go_(m), def = 1; expect(sin / clean).toBeGreaterThan((1 + (C.up + C.more) * 3) * def * 0.99); expect(box()).toBeCloseTo(C.box.each * (1 + 3), 6); // (the first one's: the 虚弱 it brings, BACKLOG 329)
   });
   it('a 骑士 of no branch, a 圣骑士: no 虚弱, no more dealt, no box', () => {
     for (const b of [null, 'paladin'] as const) { hall(b); const m = foe(34); give(m, 5); m.fx = { ...m.fx }; delete m.fx!.feeble; cast('bash'); expect(has(m, 'feeble')).toBe(false); expect([boxNow(), heroUp(m, 'atk1')]).toEqual([null, 0]); setBox(50); expect(boxNow()).toBeNull(); expect(runStats().branch.punishes).toBe(0); }
@@ -89,14 +89,18 @@ describe('虚弱, 恐惧 and whom nothing holds', () => {
     const T = faithTime(3, heroStats().fai), b = foe(100, 'boss', 0, 'hawk'); cast('chains'); expect([has(b, 'bind'), held(b), sinsOn(b)]).toEqual([false, false, ['bind']]); expect(afflict(b, 'fear', 'test')).toBe(false); expect(countSins(b)).toBe(2);
     secs(T + 0.05); expect(countSins(b)).toBe(0); b.remove = true; const e = foe(100, 'golem'); e.state = W.D.monsters.golem.armor![0]; expect(afflict(e, 'bind', 'test')).toBe(false); expect([held(e), sinsOn(e)]).toEqual([false, ['bind']]); go(e, 'idle'); expect(afflict(e, 'bind', 'test')).toBe(true); expect(countSins(e)).toBe(1);
   });
+  it('a small one the chain held has it against him as long as a boss would, thrown up out of it or not (BACKLOG 329); by anybody else\'s hold nothing is written', () => {
+    const T = faithTime(3, heroStats().fai), m = foe(60); cast('chains'); expect([held(m), sinsOn(m)]).toEqual([true, ['bind']]); hitTarget(h(), m, { mult: 0.01, lift: 200, stun: 0.3 }, h().x, 'atk1', ++h().cast); steps(3); expect([has(m, 'bind'), sinsOn(m)]).toEqual([false, ['bind']]); secs(T); expect(countSins(m)).toBe(0);
+    hall('paladin'); const p = foe(60); afflict(p, 'bind', 'test', 1); expect(p.noted).toBeUndefined();
+  });
   it('束缚 of the other classes is what it was: a boss is not held', () => { const b = foe(100, 'boss', 0, 'hawk'); expect(afflict(b, 'bind', 'beartrap')).toBe(false); expect((b.fx as FxTable).bind).toBeUndefined(); });
 });
 
 describe('罪匣', () => {
-  it('a mouthful for each; of several the one with the most in full, the others three tenths; none for somebody with nothing against him', () => {
-    expect(drawnBy(C, [3])).toBe(9) /* (3 for each since BACKLOG 323) */; expect(drawnBy(C, [1, 3, 2])).toBeCloseTo(3 * (3 + 0.3 * 3), 6); expect(drawnBy(C, [0])).toBe(0);
-    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(0); expect(wispsNow()).toHaveLength(0); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 15, 6);
-    const s = runStats().branch; expect([s.punishes, s.sins]).toEqual([5, 0 + 1 + 5 + 3 + 5]); expect(s.drawn).toBeCloseTo(box(), 6);
+  it('a mouthful for each; of several the one with the most in full, the others three tenths; whoever has nothing against him, for the 虚弱 the blow brings itself (BACKLOG 329)', () => {
+    const E = C.box.each; expect(E).toBe(5); /* (3 until BACKLOG 329) */ expect(drawnBy(C, [3])).toBe(3 * E); expect(drawnBy(C, [1, 3, 2])).toBeCloseTo(E * (3 + 0.3 * 3), 6); expect(drawnBy(C, [0])).toBe(0);
+    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(E); expect(wispsNow()).toHaveLength(1); setBox(0); steps(40); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 5 * E, 6);
+    const s = runStats().branch; expect([s.punishes, s.sins]).toEqual([5, 1 + 1 + 5 + 3 + 5]); expect(s.drawn).toBeCloseTo(box() + E, 6);
   });
   it('直劈, 反削, 横扫, 破甲斩, 重锤\'s crack draw none; 重锤 as it lands does', () => {
     const far = foe(150, 'golem'); give(far, 3); far.km = 0; cast('maul'); expect(lost(far)).toBeGreaterThan(0); expect(box()).toBe(0); far.x = h().x + 30; for (const k of ['sunder', 'swath']) { cast(k); expect(box(), k).toBe(0); } give(far, 3); const n = countSins(far); cast('maul'); expect(box()).toBeCloseTo(C.box.each * n, 6);
@@ -105,14 +109,14 @@ describe('罪匣', () => {
     const m = foe(34, 'golem'); give(m, 5); setBox(95); smash([m]); expect(boxNow()).toMatchObject({ v: 100, full: true }); smash([m]); expect(box()).toBe(100); setBox(40); secs(3); expect(box()).toBe(40);
     endDojo(); hooks.writeSave = () => {}; Object.assign(save, newSave('knight'), { started: true, lv: 20, cleared: 5, branch: 'judge' }); fixSave(); game.dungeon = 1; resetRun(); nextWave(); expect(box()).toBe(0); setBox(40); enterRoom(1); steps(5); expect(box()).toBe(40); resetRun(); expect(box()).toBe(0);
   });
-  it('the blow that fells him draws too', () => { const m = foe(34); give(m, 3); m.hp = 1; smash([m]); expect(m.dead).toBe(true); expect([box(), countSins(m)]).toEqual([9, 0]); });
+  it('the blow that fells him draws too', () => { const m = foe(34); give(m, 3); m.hp = 1; smash([m]); expect(m.dead).toBe(true); expect([box(), countSins(m)]).toEqual([3 * C.box.each, 0]); });
 });
 
 describe('what is said of it', () => {
   const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
   it('惩戒 on 盾击 and 重锤, what each puts down; nobody else\'s has any', () => {
     const t = (v: number): string => String(Number(faithTime(v, heroStats().fai).toFixed(1)));
-    for (const k of ['bash', 'maul']) expect(text(k), k).toEqual(expect.arrayContaining(['算惩戒：每条罪状再多 10%，抽一口长夜。', `记上虚弱，${t(6)} 秒。`])); expect(text('sunder')).toContain(`记上破甲，${t(6)} 秒。`); expect(text('chains')).toContain(`记上禁锢，${t(1.5)} 秒。`); expect(text('swath').join()).not.toContain('记上'); expect(text('dragonBreath').join()).not.toContain('记上');
+    for (const k of ['bash', 'maul']) expect(text(k), k).toEqual(expect.arrayContaining(['算惩戒：每条罪状再多 10%，抽一口长夜。', `记上虚弱，${t(8)} 秒。`])); expect(text('sunder')).toContain(`记上破甲，${t(8)} 秒。`); expect(text('chains')).toContain(`记上禁锢，${t(3)} 秒。`); expect(text('swath').join()).not.toContain('记上'); expect(text('dragonBreath').join()).not.toContain('记上');
     hall(null); for (const k of ['bash', 'maul', 'sunder', 'chains']) expect(text(k).join(), k).not.toMatch(/惩戒：|记上/);
   });
   it('the HUD\'s box, the passives', () => {

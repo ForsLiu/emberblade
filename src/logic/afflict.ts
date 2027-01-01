@@ -13,6 +13,7 @@ import { boonByName, boonDmg } from './boons';
 import { isExtra } from './sets';
 import { reactCore } from './reaction';
 import { coatTick, count, fiveDot } from './venom'; import { boonSorts } from './boonKnife';
+import { branchData } from './branch';
 import { numbTick } from './venomArts';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -58,6 +59,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   let time = faithTime(secs ?? ('life' in c ? c.life : c.time), fai);
   if (k === 'slow') return m > 0 && addLayer(e, time, src, faithPower(fai));
   if (k === 'freeze' || k === 'bind' || k === 'fear') {
+    if (k !== 'freeze' && branchData()?.core?.sins) (e.noted ??= {})[k] = { age: 0, time: faithTime(W.D.status[k].count, fai) }; // 惩戒骑士 (BACKLOG 329): held or not it is written down as long: knocked up out of the chain, he still has it against him
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) { if (k !== 'freeze') (e.noted ??= {})[k] = { age: 0, time: faithTime(W.D.status[k].count, fai) }; return false; }
     time *= m;
   }

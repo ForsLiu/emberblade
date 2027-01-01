@@ -56,17 +56,17 @@ describe('where they come from', () => {
   it('the skill info, as the fight reads it', () => {
     const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text), parts = (k: string): unknown => skillInfo(k)!.parts.map((p) => [p.part, p.mult, p.n]), fai = heroStats().fai, n = (v: number): string => String(Number(v.toFixed(2)));
     expect(FOUR.map(barName)).toEqual(['破甲', '锁链', '龙息', '龙突']);
-    expect(text('sunder')).toEqual(expect.arrayContaining(['惩戒骑士的基础技能 · 剑盾 · 物理', '一剑劈开铠甲。'])); expect(text('sunder').some((l) => /^防御降低 [\d.]+%，[\d.]+ 秒。$/.test(l) && l.includes(`，${n(faithTime(6, fai))} 秒`))).toBe(true); expect(parts('sunder')).toEqual([['伤害', 2.4, 1]]);
+    expect(text('sunder')).toEqual(expect.arrayContaining(['惩戒骑士的基础技能 · 剑盾 · 物理', '一剑劈开铠甲。'])); expect(text('sunder').some((l) => /^防御降低 [\d.]+%，[\d.]+ 秒。$/.test(l) && l.includes(`，${n(faithTime(8, fai))} 秒`))).toBe(true); expect(parts('sunder')).toEqual([['伤害', 2.4, 1]]);
     expect(text('chains')).toEqual(expect.arrayContaining(['惩戒骑士的基础技能 · 惩戒 · 物理', '甩出三条铁链，锁住面前一片。', '小怪拽到跟前。', `锁住 ${n(faithTime(1.5, fai))} 秒，精英 ${n(faithTime(1.5, fai) * 0.5)} 秒。`, '首领拽不动，也锁不住。']));
-    expect(text('dragonBreath')).toEqual(expect.arrayContaining(['龙骑士的基础技能 · 龙 · 物理', '盾上的龙鳞喷一口火。'])); expect(text('dragonBreath').some((l) => l.startsWith('灼烧：每跳'))).toBe(true); expect(parts('dragonBreath')).toEqual([['喷火', 0.45, 5]]);
+    expect(text('dragonBreath')).toEqual(expect.arrayContaining(['龙骑士的基础技能 · 龙 · 物理', '盾上的龙鳞喷一口火。'])); expect(text('dragonBreath').some((l) => l.startsWith('灼烧：每跳'))).toBe(true); expect(parts('dragonBreath')).toEqual([['喷火', 0.36, 5]]);
     expect(text('dragonRush')).toEqual(expect.arrayContaining(['龙骑士的基础技能 · 龙 · 物理', '拧着剑往前钻。', '最后一下算重击，能打断首领。'])); expect(parts('dragonRush')).toEqual([['钻', 0.55, 4], ['收尾', 1.4, 1]]);
   });
 });
 
 describe('破甲斩', () => {
-  it('0.2 s in, as far as 62; what it strikes has its defenses down for 6 s, with 信仰 on it; a boss too', () => {
+  it('0.2 s in, as far as 62; what it strikes has its defenses down for 8 s, with 信仰 on it; a boss too', () => {
     const a = foe(50), b = foe(40, 'boss', 'hawk'), far = foe(90), side = foe(40, 'skeleton', undefined, 24); use('sunder'); until(() => lost(a) > 0); expect(Math.abs(h().mt - 0.2)).toBeLessThan(0.02); expect([lost(b) > 0, lost(far), lost(side)]).toEqual([true, 0, 0]);
-    expect(defLeft(a)).toBeLessThanOrEqual(0.5); expect([has(a, 'break'), has(b, 'break')]).toEqual([true, true]); for (const m of [a, b]) expect(m.fx!.break!.time).toBeCloseTo(faithTime(6, heroStats().fai), 5);
+    expect(defLeft(a)).toBeLessThanOrEqual(0.5); expect([has(a, 'break'), has(b, 'break')]).toEqual([true, true]); for (const m of [a, b]) expect(m.fx!.break!.time).toBeCloseTo(faithTime(W.D.skills.sunder.hits![0].secs!, heroStats().fai), 5);
     const first = lost(a); until(free); a.x = h().x + 50; secs(0.6); use('sunder'); until(() => lost(a) > first); expect(lost(a) - first).toBeGreaterThan(first);
   });
   it('a 重击: it breaks a boss\'s wind-up', () => { const b = winding(50); use('sunder'); until(() => b.state === 'interrupted', 1); });

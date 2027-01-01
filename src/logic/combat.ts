@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
+import { holyHit, holyStruck, isRay, wardOff } from './holy'; import { countSins, sinOn, punishLands, punishMarks, punishUp } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -190,7 +190,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
   if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero' && (post || endless || t.hp > 0)) holyHit(t as Mon, key, cast ?? hero.cast); // 圣能 (BACKLOG 321)
-  if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins); // 罪匣 (BACKLOG 322)
+  if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins + (h.punish !== 'draws' && !sinOn(t as Mon, 'feeble') ? 1 : 0)); // 罪匣 (BACKLOG 322): the 虚弱 this blow itself brings is drawn with the rest (329)
   if (a === hero && !extra && key === 'atk3' && t.kind !== 'hero') petHit(t as Mon, key, cast ?? hero.cast); // 火花 (BACKLOG 324)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)

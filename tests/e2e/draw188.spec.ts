@@ -11,6 +11,7 @@ const GUNS = ['cannon', 'clock', 'pistol'], WANDS = ['element', 'summon', 'chron
 const MAGE = { cls: 'mage', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: WAND } : b)) };
 const GUNNER = { cls: 'gunner', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: GUN } : b)) };
 const BLADE = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'assassin').weapon as number, KNIVES = { cls: 'assassin', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: BLADE } : b)) };
+const SHIELD = JSON.parse(fs.readFileSync('data/classes.json', 'utf8')).find((c: { id: string }) => c.id === 'knight').weapon as number, KNIGHT = { cls: 'knight', bag: FIXTURE.bag.map((b: object, i: number) => (i === FIXTURE.worn.weapon ? { ...b, id: SHIELD } : b)) }, KNIGHTS = ['paladin', 'judge', 'dragon'];
 const DAGGERS = ['raven', 'venom', 'hunter'];
 const PLACES = { '黑泥洼第 1 间': [0, 0], '发条矿场首领': [3, 2], '星塔第 1 间': [6, 0], '探底第 6 层': 'dig', '天洞第 1 间': [10, 0], '影子': [10, 2] } as const;
 interface Count { n: number; frames: number[]; made: number; read: number }
@@ -28,7 +29,7 @@ function counting(): void {
 }
 async function load(page: Page, branch: string): Promise<void> {
   await page.addInitScript(counting); await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(GUNS.includes(branch) ? GUNNER : WANDS.includes(branch) ? MAGE : ['raven', 'venom', 'hunter'].includes(branch) ? KNIVES : {}), branch, well: { runs: 3, best: 6, dig: 6, open: true } });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, ...(GUNS.includes(branch) ? GUNNER : WANDS.includes(branch) ? MAGE : ['raven', 'venom', 'hunter'].includes(branch) ? KNIVES : KNIGHTS.includes(branch) ? KNIGHT : {}), branch, well: { runs: 3, best: 6, dig: 6, open: true } });
   await openGame(page, '?seed=188'); await expect(page.locator('#loading')).toHaveCount(0);
 }
 /** The next SECS seconds from what is on screen now; `fight`: a canvas made or read back counts as wrong. */
@@ -49,9 +50,9 @@ for (const branch of ['blood', 'rune', 'saint', ...GUNS, ...WANDS /* BACKLOG 272
   for (const place of Object.keys(PLACES) as (keyof typeof PLACES)[]) await fight(page, branch, place);
   expect(errors).toEqual([]); await page.context().close();
 });
-// BACKLOG 293 (SPEC M10 验收 动作和画面): the 刺客's three where he can go so far; the 影舞者's shadow and 影印 were a call a pixel. The six places for them: BACKLOG 305.
-for (const branch of ['raven', 'venom', 'hunter']) test(`d: ${branch}: at most ${MOST} canvas calls a frame in the first chapter and 巡井`, async ({ browser }) => {
-  const page = await desktop(browser), errors = collectErrors(page); await load(page, branch); expect(await page.evaluate(() => window.__game.save.cls)).toBe('assassin');
+// BACKLOG 329: the 骑士's three the same way. BACKLOG 293 (SPEC M10 验收 动作和画面): the 刺客's three where he can go so far; the 影舞者's shadow and 影印 were a call a pixel. The six places for them: BACKLOG 305.
+for (const branch of [...DAGGERS, ...KNIGHTS]) test(`d: ${branch}: at most ${MOST} canvas calls a frame in the first chapter and 巡井`, async ({ browser }) => {
+  const page = await desktop(browser), errors = collectErrors(page); await load(page, branch); expect(await page.evaluate(() => window.__game.save.cls)).toBe(KNIGHTS.includes(branch) ? 'knight' : 'assassin');
   for (const [name, at] of [['旧矿坑第 1 间', [1, 0]], ['黄铜大厅第 2 间', [4, 1]], ['黄铜大厅首领', [4, 2]], ['巡井', 'rogue']] as const) {
     await page.evaluate((p) => { const G = window.__game; G.auto(false); if (p === 'rogue') G.well({ mode: 'rogue', seed: 188 }); else { G.goto('play', p[0]); if (p[1]) G.room(p[1]); } G.auto(true); }, at);
     await expect.poll(() => page.evaluate(() => window.__game.stats().time)).toBeGreaterThan(1); await count(page, `${branch} ${name}`);

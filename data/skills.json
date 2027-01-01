@@ -249,14 +249,14 @@
     "bot": {"chance": 1, "bossChance": 1, "lead": 0.15, "hold": 1.2},
     "byCls": {"knight": {
       "name": "举盾", "desc": "按住挡正面的攻击，能慢慢走。", "from": {"start": true}, "lv": 1,
-      "guard": {"move": 0.4, "again": true, "faces": true, "slowFrom": "lake", "gift": {"keep": 0.35, "time": 8, "k": 2.4, "tiers": [0.8, 1.6], "stop": [0.1, 0.13, 0.17], "blink": 2}, "throwBack": {"k": 1.6, "range": 900}},
-      "bot": {"perfect": 0.5, "block": 0.3, "lead": 0.1, "early": 0.36, "calm": 0.6, "out": 0.15, "hold": 1.2}}}
+      "guard": {"move": 0.4, "again": true, "faces": true, "slowFrom": "lake", "gift": {"keep": 0.35, "time": 8, "k": 5, "tiers": [0.8, 1.6], "stop": [0.1, 0.13, 0.17], "blink": 2}, "throwBack": {"k": 1.6, "range": 900}},
+      "bot": {"stand": 52, "small": 0.4, "perfect": 0.5, "block": 0.3, "lead": 0.1, "early": 0.36, "calm": 0.6, "out": 0.15, "hold": 1.2}}}
   },
   "bash": {
     "name": "盾击", "desc": "盾沿往上一磕，把面前的敌人磕飞。", "school": "common", "cls": "knight", "cat": "shield", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 20, "cd": 4, "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.1, 160],
-    "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 2, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "punish": true, "daze": {"mob": 1, "elite": 0.4}}],
-    "bot": {"reach": 44}
+    "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 1.7, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "punish": true, "daze": {"mob": 1, "elite": 0.4}}],
+    "bot": {"reach": 44, "sins": 2}
   },
   "maul": {
     "name": "重锤", "desc": "跳起来，把盾当锤子砸下去。", "school": "common", "cls": "knight", "cat": "shield", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
@@ -264,28 +264,28 @@
     "maul": {
       "blast": {"r": 62, "yScale": 0.4, "top": 40, "mult": 3.2, "lift": 220, "knock": 30, "stun": 0.5, "stop": 0.1, "heavy": true, "gift": true, "punish": true},
       "crack": {"after": 0.08, "from": 40, "to": 200, "deep": 16, "top": 30, "mult": 1.2, "knock": 10, "stun": 0.4, "stop": 0.05, "trip": 0.6, "show": 1.1}},
-    "bot": {"reach": 150, "crowd": 2}
+    "bot": {"reach": 150, "crowd": 2, "sins": 2}
   },
   "swath": {
     "name": "横扫", "desc": "抡圆了扫 {次数} 下，一下比一下宽。", "school": "common", "cls": "knight", "cat": "shield", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 55, "cd": 8, "dur": 1.24, "cancel": 1.06, "aspd": true, "move": 40,
     "hits": [
-      {"t": 0.24, "box": [-40, 62, 22, 0, 46], "mult": 1.5, "knock": 15, "stun": 0.45, "stop": 0.05},
-      {"t": 0.56, "box": [-46, 70, 25, 0, 46], "mult": 1.6, "knock": 15, "stun": 0.45, "stop": 0.05},
-      {"t": 0.92, "box": [-50, 80, 28, 0, 46], "mult": 2.6, "knock": 150, "stun": 0.5, "stop": 0.09, "shake": 3}],
+      {"t": 0.24, "box": [-40, 62, 22, 0, 46], "mult": 1.1, "knock": 15, "stun": 0.45, "stop": 0.05},
+      {"t": 0.56, "box": [-46, 70, 25, 0, 46], "mult": 1.2, "knock": 15, "stun": 0.45, "stop": 0.05},
+      {"t": 0.92, "box": [-50, 80, 28, 0, 46], "mult": 2, "knock": 150, "stun": 0.5, "stop": 0.09, "shake": 3}],
     "bot": {"reach": 54}
   },
   "lightHammer": {
     "name": "审判之锤", "abbr": "光锤", "desc": "按住凝出光锤，松手砸下去。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.36, "cancel": 0.22, "held": {"full": 1.2},
-    "hammer": {"from": -10, "to": 200, "deep": 40, "plain": 110, "follow": 21, "fall": 0.16, "r": [30, 54], "yScale": 0.35, "top": 90, "mult": [1.6, 4], "heavyAt": 1, "hit": {"knock": 40, "stun": 0.5, "stop": 0.09},
+    "hammer": {"from": -10, "to": 200, "deep": 40, "plain": 110, "follow": 21, "fall": 0.16, "r": [30, 54], "yScale": 0.35, "top": 90, "mult": [1.3, 3.2], "heavyAt": 1, "hit": {"knock": 40, "stun": 0.5, "stop": 0.09},
       "side": {"at": [42, -42, 84], "gap": 0.07, "r": 26, "mult": 0.7}},
     "bot": {"hold": 1.02, "near": 60, "deep": 24, "wary": 150}
   },
   "revive": {
     "name": "复苏", "desc": "按住祈祷，一拍一拍回血。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "harold"}, "lv": 9, "ways": [],
     "armor": false, "inv": null, "mp": 45, "cd": 16, "dur": 0.16, "cancel": 0.16, "held": {"full": 2}, "beat": {"every": 0.4, "n": 5, "heal": 0.025, "holy": 0.006},
-    "bot": {"below": 0.5, "clear": 130, "up": 78, "wary": 150}
+    "bot": {"below": 0.85, "clear": 90, "up": 78, "wary": 150}
   },
   "pray": {
     "name": "祈祷", "desc": "按住，每 {秒} 秒圣能升一阶，最多三阶。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"master": "reynard"}, "lv": 20, "ways": [],
@@ -294,13 +294,13 @@
   },
   "sunder": {
     "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
-    "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.56, "cancel": 0.4,
-    "hits": [{"t": 0.2, "box": [0, 62, 18, 0, 50], "mult": 2.4, "knock": 60, "stun": 0.5, "stop": 0.12, "shake": 3, "heavy": true, "status": "break", "secs": 6}],
+    "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.56, "cancel": 0.4,
+    "hits": [{"t": 0.2, "box": [0, 62, 18, 0, 50], "mult": 2.4, "knock": 60, "stun": 0.5, "stop": 0.12, "shake": 3, "heavy": true, "status": "break", "secs": 8}],
     "bot": {"reach": 54}
   },
   "chains": {
     "name": "审讯锁链", "abbr": "锁链", "desc": "甩出三条铁链，锁住面前一片。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
-    "armor": [0.1, 0.3], "inv": null, "mp": 40, "cd": 9, "dur": 0.6, "cancel": 0.44,
+    "armor": [0.1, 0.3], "inv": null, "mp": 40, "cd": 8, "dur": 0.6, "cancel": 0.44,
     "haul": {"to": 40, "gap": 5, "deep": 10, "time": 0.16, "elite": 0.5},
     "hits": [{"t": 0.18, "box": [0, 190, 44, 0, 60], "mult": 1.4, "knock": 10, "stun": 0.4, "stop": 0.07, "status": "bind", "secs": 1.5}],
     "bot": {"reach": 180, "crowd": 2, "near": 60}
@@ -319,10 +319,10 @@
   "dragonBreath": {
     "name": "龙息", "desc": "盾上的龙鳞喷一口火。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": null, "mp": 35, "cd": 7, "dur": 0.7, "cancel": 0.54,
-    "multi": {"from": 0.18, "to": 0.54, "every": 0.08, "box": [0, 116, 22, 0, 50], "mult": 0.45, "knock": 12, "stun": 0.3, "status": "burn"},
+    "multi": {"from": 0.18, "to": 0.54, "every": 0.08, "box": [0, 116, 22, 0, 50], "mult": 0.36, "knock": 12, "stun": 0.3, "status": "burn"},
     "forms": {
-      "free": {"desc": "放出龙火，一烧一片。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "fire", "t": 0.12, "reach": 200, "deep": 60, "plain": 90, "wait": 0.38, "every": 0.125, "n": 8, "follow": 70, "blast": {"r": 34, "yScale": 0.45, "top": 70, "mult": 0.4, "knock": 8, "stun": 0.25, "stop": 0, "status": "burn"}}},
-      "ward": {"desc": "放出龙火，一烧一片。", "dur": 0.16, "cancel": 0.16, "armor": false, "held": {"full": 1.8}, "spout": {"every": 0.15, "move": 0.35, "box": [10, 110, 20, 0, 50], "mult": 0.38, "knock": 10, "stun": 0.3, "stop": 0, "status": "burn"}},
+      "free": {"desc": "放出龙火，一烧一片。", "dur": 0.36, "cancel": 0.24, "armor": false, "pet": {"kind": "fire", "t": 0.12, "reach": 200, "deep": 60, "plain": 90, "wait": 0.38, "every": 0.125, "n": 8, "follow": 70, "blast": {"r": 34, "yScale": 0.45, "top": 70, "mult": 0.34, "knock": 8, "stun": 0.25, "stop": 0, "status": "burn"}}},
+      "ward": {"desc": "放出龙火，一烧一片。", "dur": 0.16, "cancel": 0.16, "armor": false, "held": {"full": 1.8}, "spout": {"every": 0.15, "move": 0.35, "box": [10, 110, 20, 0, 50], "mult": 0.34, "knock": 10, "stun": 0.3, "stop": 0, "status": "burn"}},
       "drill": {"desc": "放出龙火，一烧一片。", "dur": 0.66, "cancel": 0.52, "armor": false, "inv": [0.1, 0.42], "burrow": {"down": 0.1, "up": 0.42, "reach": 200, "deep": 60, "plain": 120, "blast": {"r": 36, "yScale": 0.45, "top": 60, "mult": 3, "knock": 60, "lift": 300, "stun": 0.5, "stop": 0.1, "heavy": true, "status": "burn"}}}
     },
     "bot": {"reach": 106, "far": 190}
