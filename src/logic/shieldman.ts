@@ -48,7 +48,8 @@ export function ramStep(e: Hero): void {
   const met = W.ents.filter((m) => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && strikable(m) && statusOf(m) !== 'inv' && Math.abs(m.y - e.y) <= R.deep && m.z < R.top && (S.on.has(m) || ahead(m) >= 0));
   let go1 = (e.x - x0) * f; const meets = (m: Mon): boolean => ahead(m) - off(m) < go1;
   for (const m of met) if (stands(m) && meets(m)) { go1 = Math.max(0, ahead(m) - off(m)); S.stop = 'foe'; }
-  const soft = met.filter((m) => !stands(m)); for (const m of soft) if (isElite(m) && meets(m)) { const free = Math.max(0, ahead(m) - off(m)); go1 = Math.min(go1, free + (go1 - free) * R.elite); }
+  for (const m of S.on) if (!met.includes(m)) S.on.delete(m); // (gone off the shield: the wall is none of theirs)
+  const soft = met.filter((m) => !stands(m)), all = go1; for (const m of soft) { const free = Math.max(0, ahead(m) - off(m)); if (isElite(m) && free < all) go1 = Math.min(go1, free + (all - free) * R.elite); } // (several of them: no slower than one)
   const pushed = soft.filter((m) => meets(m) || S.on.has(m)); let wall = false;
   for (const m of pushed) if (meets(m)) { const want = x0 + f * (go1 + off(m)), x = roomX(want); if (Math.abs(x - want) > 1e-6) { wall = true; go1 = Math.max(0, (x - x0) * f - off(m)); } }
   e.x = x0 + f * go1;

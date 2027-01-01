@@ -87,6 +87,10 @@ describe('冲锋', () => {
     // from right up against it: no sooner over for that
     hall(); const C = foe('boss', 20, 'hawk'); let n = 0; ram(1, () => n++); expect(n * STEP).toBeGreaterThan(K.dash.dur - 0.05); expect(took(C)).toBeCloseTo(ONE, 1);
   });
+  it('two elites at once go as fast as one; one that has left the shield is not hurt by the wall', () => {
+    const go1 = (n: number): number => { hall(); const x = h().x; for (let i = 0; i < n; i++) foe('golem', 50).y += i * 8; /* (not in one another's way) */ ram(1); return h().x - x; }; const one = go1(1); expect(go1(0)).toBeGreaterThan(one + 10); expect(Math.abs(go1(2) - one)).toBeLessThan(4);
+    hall(); h().x = 90; const a = foe('skeleton', -34), b = foe('skeleton', -34); let off = false; ram(-1, () => { if (!off && (ramNow()?.on ?? 0) > 1) { off = true; b.y += R.deep + 20; } }); expect(off).toBe(true); expect(took(a)).toBeCloseTo(ONE + R.wall.mult!, 1); expect(b.hp).toBe(HP);
+  });
   it('whoever is tied to the floor is not moved; one behind him, in another row or high up is left alone', () => {
     const t = foe('skeleton', 50); afflict(t, 'bind', 'x', 5); const x = t.x; ram(1, () => expect(t.x).toBeCloseTo(x, 3));
     hall(); const l = [foe('skeleton', -30), foe('skeleton', 50), foe('skeleton', 50)]; l[1].y -= R.deep + 6; Object.assign(l[2], { z: 90, vz: 0, state: 'air' }); const xs = l.slice(0, 2).map((m) => m.x); ram(1, () => expect(ramNow()?.on ?? 0).toBe(0)); expect(l.slice(0, 2).map((m) => m.x)).toEqual(xs); expect(l[0].hp).toBe(HP); expect(l[1].hp).toBe(HP);
