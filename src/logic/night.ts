@@ -29,7 +29,7 @@ export const nightNow = (): { on: boolean; left: number; since: number; sinceOff
 export const nightReady = (k: SkillKey): boolean => !skillSpec(k)?.burst?.night || (!N.on && !!boxNow()?.full);
 /** What he deals more; how much wider move `key` is: a skill everybody's or his own. */
 export const nightUp = (): number => (N.on ? core()?.up ?? 0 : 0);
-export const nightWide = (key: string): number => (N.on && isSkillKey(key) && takesPassives(key) ? core()?.big ?? 1 : 1);
+export const nightWide = (key: string): number => (nightMoves() /* (the box run out, the next is his own again) */ && isSkillKey(key) && takesPassives(key) ? core()?.big ?? 1 : 1);
 
 function turnInto(h: Hero): void {
   Object.assign(N, { on: true, dry: -1, at: game.atime }); h.cds.guard = 0; branchTally.nights++;

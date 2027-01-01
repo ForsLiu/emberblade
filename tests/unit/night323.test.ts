@@ -61,6 +61,7 @@ describe('化身', () => {
     setBox(100); key('avatar'); until(() => h().state === 'move'); let seen = 0; while (h().state === 'move') { const inv = statusOf(h()) === 'inv'; if (h().mt > 0.02 && h().mt < 0.38) { seen++; expect(inv, `${h().mt}`).toBe(true); } if (h().mt > 0.45) expect(inv).toBe(false); steps(1); } expect(seen).toBeGreaterThan(15);
     expect(lost(far)).toBe(0); expect(lost(near) / lost(back)).toBeCloseTo((1 + 2 * (C.up + C.more)) / 1, 1); expect(giftNow()!.v).toBe(0); expect(countSins(back)).toBe(0); /* 虚弱 is the shield's */
     hall(); giftStore(2, true); turn(); expect(giftNow()!.v).toBe(0);
+    const blow = (gift: number): number => { hall(); const m = foe(60, 'golem'); m.km = 0; if (gift) giftStore(gift, true); setBox(100); key('avatar'); until(() => nightNow()!.on, 1); return lost(m); }, B = D.skills.avatar.burst!.blast.mult!; expect(blow(2) / blow(0)).toBeCloseTo((B + more) / B, 1); expect(more).toBeGreaterThan(0.5);
   });
   it('普攻, 冲锋, 坠盾 are others; every blow harder, his own skills wider, another branch\'s as it was; no shield before him', () => {
     const before = [heroUp(null, 'atk1'), rangeK('bash'), rangeK('dragonBreath'), frontK(h(), h().x + 50)]; turn();
@@ -86,11 +87,12 @@ describe('the box as the 夜罚者', () => {
     expect(h().move?.name ?? '').not.toMatch(/夜斩|反斩|夜劈/); expect(statusOf(h())).toBe('inv'); secs(C.night.back + 0.05); expect(statusOf(h())).toBe(null); until(free);
     expect([formNow(), frontK(h(), h().x + 9), h().cds.guard]).toEqual([null, D.moves.knight.front, 0]); inp.held.guard = true; key('guard'); steps(2); expect(h().state).toBe('guard');
   });
+  it('run out in the middle of a blow, the skill pressed next is no wider than his own', () => { const own = rangeK('bash'); turn(); expect(rangeK('bash')).toBeCloseTo(own * C.night.big, 9); key('atk'); until(() => h().state === 'move', 1); setBox(0.1); steps(2); expect(box()).toBe(0); expect([nightNow()!.on, rangeK('bash')]).toEqual([true, own]); });
   it('an unbroken chain of 普攻 does not keep him in it', () => { turn(); setBox(6); inp.held.atk = true; until(() => !nightNow()!.on, 2); });
   it('开匣: 举盾\'s key; it costs, cools for itself, is a 重击 that draws, and the last drop pays for it', () => {
     turn(); const K = D.moves.knight.nightOpen, m = foe(-70, 'golem'); m.km = 0; give(m, 1); setBox(60); key('guard'); until(() => h().mkey === 'nightOpen', 1); expect(h().cds.guard).toBeCloseTo(K.cd, 1); expect(box()).toBeLessThan(41); until(() => lost(m) > 0, 1); expect(countSins(m)).toBe(1); until(free); expect(runStats().branch.opens).toBe(1);
     key('guard'); steps(20); expect([h().state, runStats().branch.opens]).toEqual(['idle', 1]); h().cds.guard = 0; setBox(5); key('guard'); until(() => h().mkey === 'nightOpen', 1); expect(nightNow()!.on).toBe(true); until(() => !nightNow()!.on, 2); expect(runStats().branch.opens).toBe(2);
-    const b = foe(40, 'boss', 0, 'hawk'); turn(); go(b, 'wind'); b.mv = 'sweep'; expect(K.burst!.blast.heavy).toBe(true);
+    hall(); turn(); const b = foe(40, 'boss', 0, 'hawk'); b.mv = Object.entries(D.bosses.hawk.attacks).sort((x, y) => y[1].wind - x[1].wind)[0][0]; go(b, 'wind'); tick(STEP); expect(b.state).toBe('wind'); key('guard'); until(() => b.state === 'interrupted', 1);
   });
 });
 
