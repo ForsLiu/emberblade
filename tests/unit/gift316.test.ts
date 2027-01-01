@@ -51,7 +51,7 @@ afterEach(() => { endDojo(); overrideRandom(null); Object.assign(inp, { ax: 0, a
 
 describe('举盾 is 格挡, his from the start', () => {
   it('known at Lv1 and on the bar with 盾击; the others learn theirs at the 镜湖, by the old name and numbers', () => {
-    hall('knight', false); setHeroLv(1); expect([knows('guard'), knows('bash')]).toEqual([true, true]); expect(tidyLayout().slice(0, 3)).toEqual(['bash', 'guard', null]); expect(skillSpec('guard')).toMatchObject({ name: '举盾', lv: 1, mp: 0, cd: 0.8 });
+    hall('knight', false); setHeroLv(1); expect([knows('guard'), knows('bash')]).toEqual([true, true]); expect(tidyLayout().slice(0, 3)).toEqual(['guard', 'bash', null]); expect(skillSpec('guard')).toMatchObject({ name: '举盾', lv: 1, mp: 0, cd: 0.8 });
     for (const c of ['swordsman', 'gunner', 'mage', 'assassin']) { hall(c, false); setHeroLv(50); expect([learned('guard'), learned('bash')], c).toEqual([false, false]); expect(skillSpec('guard'), c).toBe(W.D.skills.guard); expect(giftNow(), c).toBeNull(); }
   });
   it('he walks with it, at `move` of his walk, up and down too; another stands', () => {

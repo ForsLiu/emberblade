@@ -4292,6 +4292,6 @@
   - 十一个首领每一招各接一次：`reports/316-接招表.md`，掐准全都不掉血；按住挡不住的三招都是脚下的圈。
   - `gift316` 单元和 e2e、`bosses316`、`shieldBot316` 模拟。`check` 过；`balance:same` 的结果写在 PR 里；整套模拟和 e2e 由 CI 跑。
   - 审查第一次没通过（机器人抽到“躲”从没躲开；链子弹不回去没有测试守着），两条和几条建议都改了。试玩 `reports/316-举盾和还礼.md`，必须改的一条改了。
-- 改了的旧测试：`status236`、`skillinfo`、`text`、`branch`、`classes201`、`digits`、`sword240`、`shield315`、`face281`、`saves189.spec`（多一个骑士技能、一个状态、版本 56）；没有放宽的。
+- 改了的旧测试：`status236`、`skillinfo`、`text`、`branch`、`classes201`、`digits`、`sword240`、`shield315`、`face281`、`armorAll`、`dojoAll`、`saves189.spec`（多一个骑士技能、一个状态、版本 56）；没有放宽的。
 - 玩家能看到的变化：没有。网址加 `?dev` 进修炼场能试。
 - 遗留问题 / 下一步：声音没人听过，0.2 秒人手掐不掐得住没人试过；其余写进 BACKLOG 317、320、321。下一步 317。
