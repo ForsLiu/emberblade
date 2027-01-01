@@ -14,8 +14,10 @@ export function drawGiftHud(x: number, y: number): { tier: number; left: number 
   const q = giftNow(); if (!q) return null; const on = q.blink && Math.floor(game.atime * 8) % 2 ? 0 : q.tier;
   const disc = (r: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.arc(x * S, y * S, r * S, 0, Math.PI * 2); cx.fill(); }, box = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
   disc(6.5, INK); disc(5.4, STEEL_LT); disc(4.6, STEEL);
-  box(-1, -4, 2, 1, GOLD_DK); box(-2, -3, 4, 5.5, FLAME[0]); box(-2, 2.5, 4, 0.8, GOLD_DK);
-  if (on) { const h = [0, 2, 3.8, 5.5][on]; box(-2, 2.5 - h, 4, h, FLAME[on === 1 ? 1 : 2]); box(-1, 2.5 - h * 0.7, 2, h * 0.7, FLAME[on]); if (on === 3) box(-0.5, -0.5, 1, 2.5, STAR); }
+  box(-0.5, -4.4, 1, 1, GOLD_DK); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[0]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK);
+  // a flame, not a level: it stands higher and wider the more there is
+  const flame = (w: number, h: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.moveTo(x * S, (y + 1.9 - h) * S); cx.quadraticCurveTo((x + w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9) * S); cx.quadraticCurveTo((x - w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9 - h) * S); cx.fill(); };
+  if (on === 3) { box(-2.3, -2.7, 4.6, 4.8, FLAME[1]); } if (on) { flame([0, 1.6, 2.6, 3.6][on], [0, 2.2, 3.6, 4.6][on], FLAME[on === 1 ? 2 : on]); if (on > 1) flame(1.4, 2, STAR); }
   if (q.v > 0) { cx.strokeStyle = on ? GOLD : GOLD_DK; cx.lineWidth = 0.9 * S; cx.beginPath(); cx.arc(x * S, y * S, 6.1 * S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (q.left / q.time)); cx.stroke(); }
   return { tier: q.tier, left: q.left };
 }

@@ -5,11 +5,11 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { addPost, endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
-import { resetRun, startDojo, tick } from '../../src/logic/flow';
+import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
-import { fixSeed, overrideRandom } from '../../src/logic/rng';
+import { overrideRandom } from '../../src/logic/rng';
 import { giftNow, giftStore, giftUp } from '../../src/logic/gift';
 import { guardNow } from '../../src/logic/guard';
 import { fireOrb } from '../../src/logic/mobs5';
@@ -19,10 +19,8 @@ import { tidyLayout } from '../../src/logic/skillbar';
 import { skillSpec } from '../../src/logic/branch';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { statusInfo } from '../../src/logic/statusInfo';
-import { resetGuardBot } from '../../src/logic/guardBot';
 import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
-import { setBot, bot } from '../../src/logic/bot';
 import type { DojoStats } from '../../src/logic/dojoStats';
 import type { AttackData, BossAttack } from '../../src/logic/data';
 import type { Hero, Mon } from '../../src/logic/types';
@@ -49,7 +47,7 @@ function use(k: string): void { const c = h().cast; h().cds[k] = 0; h().mp = h()
 function third(): void { for (const k of ['atk1', 'atk2', 'atk3']) { press('atk'); until(() => h().mkey === k); until(() => h().mt >= h().move!.cancel || h().state !== 'move'); } until(free); }
 
 beforeEach(() => { hall(); overrideRandom(() => 0.99); });
-afterEach(() => { setBot(false); bot.guard = true; resetGuardBot(); endDojo(); overrideRandom(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
+afterEach(() => { endDojo(); overrideRandom(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 describe('举盾 is 格挡, his from the start', () => {
   it('known at Lv1 and on the bar with 盾击; the others learn theirs at the 镜湖, by the old name and numbers', () => {
@@ -133,14 +131,8 @@ describe('what flies goes back', () => {
   it('a 剑士\'s 完美格挡 lets the bullet go by as ever', () => { hall('swordsman'); h().x = 480; overrideRandom(() => 0.5); const m = aim(foe('gunner', 150)), r = meet(m, () => fireShot(m, CASES[0][2]())); expect(r).toEqual({ lost: 0, taken: 0 }); expect(W.projs).toHaveLength(0); });
 });
 
-describe('the bots, the 修炼场', () => {
-  it.each(['walk', 'fast'] as const)('%s: of an elite\'s blows so many in time, so many held off, as `bot` says', (style) => {
-    endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { cls: 'knight', started: true, lv: 20 }); fixSave(); save.cls = 'knight'; save.bar = tidyLayout(); resetRun(); game.wave = 0; overrideRandom(null); fixSeed(7); // (the bots play in a dungeon, not in the 修炼场)
-    const E = D.skills.guard.byCls!.knight.bot; setBot(true, style); bot.guard = false; let n = 0; const how = { perfect: 0, block: 0 };
-    for (; n < 160; n++) { for (const e of W.ents) e.remove = true; W.ents = []; Object.assign(h(), { state: 'idle', move: null, mkey: null, hp: 1e6, x: 480, inv: 0, backCd: 9 }); h().cds.guard = 0; h().cds.bash = 9; const m = foe('golem', 34); m.face = -1; m.km = 0; resetGuardBot(); go(m, 'wind'); m.foe = undefined; m.mv = 'punch' in W.D.monsters.golem.attacks ? 'punch' : Object.keys(W.D.monsters.golem.attacks).find((k) => (W.D.monsters.golem.attacks as Record<string, AttackData>)[k].box)!; const p = B().perfects, b = B().blocks; for (let i = 0; i < 150 && m.state !== 'recover' && m.state !== 'idle'; i++) steps(1); if (B().perfects > p) how.perfect++; else if (B().blocks > b) how.block++; }
-    expect(how.perfect / n).toBeGreaterThan(E.perfect - 0.1); expect(how.perfect / n).toBeLessThan(E.perfect + 0.1); expect(how.block / n).toBeGreaterThan(E.block - 0.1); expect(how.block / n).toBeLessThan(E.block + 0.1);
-  });
-  it('a post that strikes back feeds the shield', () => { hall(); setBot(false); W.ents = []; hall(); addPost({ size: 'mob', hitBack: true }); const p = posts().at(-1)!; h().x = p.x - 34; h().y = p.y; p.cd = 0; until(() => p.state === 'swing' || (p.state === 'wind' && p.st > 0.5), 4); raise(); until(() => B().perfects > 0, 1); expect(giftNow()!.v).toBeCloseTo(1); drop(); third(); expect(B().gifts).toBe(1); });
+describe('the 修炼场', () => {
+  it('a post that strikes back feeds the shield', () => { hall(); addPost({ size: 'mob', hitBack: true }); const p = posts().at(-1)!; h().x = p.x - 34; h().y = p.y; p.cd = 0; until(() => p.state === 'swing' || (p.state === 'wind' && p.st > 0.5), 4); raise(); until(() => B().perfects > 0, 1); expect(giftNow()!.v).toBeCloseTo(1); drop(); third(); expect(B().gifts).toBe(1); });
   it('出招序列: a blow for the shield every `feed.every` s, in time and too late by turns; no other class is fed', () => {
     const go1 = (c: string, unfed = false): DojoStats => { hall(c); let out: DojoStats | null = null; startRun({ seq: ['atk', 'atk', 'atk'], seconds: 30, post: 'boss', unfed }, (s) => { out = s; }); until(() => !!out, 40); return out!; };
     const s = go1('knight'); expect([B().perfects, B().blocks]).toEqual([3, 2]); expect(B().gifts).toBe(5); expect(s.moves.gift.dmg).toBeGreaterThan(0); expect(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0)).toBeCloseTo(s.total, 0); go1('knight', true); expect(B().perfects).toBe(0); expect(B().gifts).toBe(0); go1('swordsman'); expect(runStats().guard).toEqual({ perfect: 0, held: 0 });

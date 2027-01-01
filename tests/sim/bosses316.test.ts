@@ -56,6 +56,6 @@ it('every move of every boss', () => {
     if (!k.blocks || k.n > k.blocks) by.push(at); else if (Math.abs(k.v - mult * KEEP * k.blocks) > 0.01 || k.lost / best.none.lost > 0.3) wrong.push(`${at} 按住 ${JSON.stringify(k)} ${best.none.lost}`);
     rows.push(`| ${D.name} | ${mv} | ${f(mult)} | 不掉血，${t.back ? `弹回去 ${t.back} 个` : `存 ${f(t.v)}`} | ${NOT[at] ? '照常掉血' : `掉 ${Math.round((100 * k.lost) / best.none.lost)}%，存 ${f(k.v)}`} | ${NOT[at] ?? ''} |`);
   }
-  if (process.env.WRITE_316) fs.writeFileSync('reports/316-接招表.md', `# 316 十一个首领每一招，举盾接一次\n\n\`WRITE_316=1 npx vitest run tests/unit/bosses316.test.ts\` 写的，和测试是同一次模拟。“掉”是和不举盾时（正面已经 ×0.85）比。\n\n| 首领 | 招（数据里的名字） | 倍率 | 完美举盾 | 按住 | 接不住的原因 |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n背后来的，按住一律挡不住；刚举起来的那 0.2 秒，不分前后。\n`);
+  if (process.env.WRITE_316) fs.writeFileSync('reports/316-接招表.md', `# 316 十一个首领每一招，举盾接一次\n\n\`WRITE_316=1 npx vitest run tests/sim/bosses316.test.ts\` 写的，和测试是同一次模拟。“掉”是和不举盾时（正面已经 ×0.85）比。\n\n| 首领 | 招（数据里的名字） | 倍率 | 完美举盾 | 按住 | 接不住的原因 |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n背后来的，按住一律挡不住；刚举起来的那 0.2 秒，不分前后。\n`);
   expect(wrong).toEqual([]); expect(never).toEqual(NONE); expect(by).toEqual(Object.keys(NOT));
 }, 60000);

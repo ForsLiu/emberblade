@@ -250,7 +250,7 @@
     "byCls": {"knight": {
       "name": "举盾", "desc": "按住挡正面的攻击，能慢慢走。", "from": {"start": true}, "lv": 1,
       "guard": {"move": 0.4, "slowFrom": "lake", "gift": {"keep": 0.35, "time": 8, "k": 2.4, "tiers": [0.8, 1.6], "blink": 2}, "throwBack": {"k": 1.6, "range": 900}},
-      "bot": {"perfect": 0.5, "block": 0.3, "lead": 0.1, "early": 0.36, "hold": 1.2}}}
+      "bot": {"perfect": 0.5, "block": 0.3, "lead": 0.1, "early": 0.36, "out": 0.15, "hold": 1.2}}}
   },
   "bash": {
     "name": "盾击", "desc": "盾沿往上一磕，把面前的敌人磕飞。", "school": "common", "cls": "knight", "cat": "shield", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],

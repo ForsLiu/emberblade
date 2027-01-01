@@ -4,7 +4,7 @@
 // most `bot.hold` s). A boss's wind-up while 后跳 is at hand takes `bot.bossChance` instead (SPEC M5 1a): guarded, the
 // bot stands and waits for the moment (an interrupt it tries comes first); not, the walking bot back-steps it as before. The
 // fast bot never guards. A 骑士's (BACKLOG 316; both bots, bosses and elites only) goes by `bot.perfect` and `bot.block`: so often in time, so often too soon (`early` s before), so that it
-// only holds the blow off, else as if he had no shield. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
+// only holds the blow off, else he is out of its way, `out` s before it lands. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
 import { inert } from './consts';
 import { W } from './state';
 import { inp, press } from './input';
@@ -19,8 +19,6 @@ import { mustBreak } from './walkBot';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
-/** A 骑士 who does not raise the shield to it is out of its way so many s before it lands. */
-const OUT = 0.15;
 const CLOSE = ['melee', 'sweep'];
 /** States in which a monster is not attacking. */
 const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'bent', 'yield'];
@@ -47,7 +45,7 @@ export function inReach(e: Mon, A: Near, h: Hero): boolean {
 export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && !!closeWind(b) && b.st >= mem.st; // that same close wind-up, not a later one
 
 /** He turns to it. */
-const look = (h: Hero, e: Mon): void => { const d = e.x >= h.x ? 1 : -1; h.face = d; };
+const look = (hero: Hero, at: Mon): void => { hero.face = at.x >= hero.x ? 1 : -1; };
 /** One step of the walking bot's guard: true while it guards (the rest of the bot waits). */
 export function guardBot(h: Hero, /** the fast bot, which does not get out of a boss's way by itself */ fast = false): boolean {
   const sk = skillSpec('guard'), B = sk?.bot, his = B?.perfect !== undefined;
@@ -72,7 +70,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
     if (mem.foe !== e || e.st < mem.st) { mem.foe = e; const r = random(); mem.yes = r < (his ? B.perfect + B.block : (back ? B.bossChance : B.chance) ?? 0); mem.early = his && r >= B.perfect; }
     mem.st = e.st;
     const own = his && (fast || e.kind !== 'boss'); // (before a boss the walking bot waits, and steps back, by its own rules)
-    if (!mem.yes) { if (own && w.left <= OUT && h.backCd <= 0 && h.state !== 'move') { look(h, e); press('back'); return true; } continue; }
+    if (!mem.yes) { if (own && w.left <= B.out && h.backCd <= 0 && h.state !== 'move') { look(h, e); press('back'); return true; } continue; }
     if (w.left > ((mem.early ? B.early : B.lead) ?? 0)) { if (!own) continue; inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); return true; } // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
     inp.ax = e.x >= h.x ? 1 : -1; press('guard'); inp.held.guard = true; mem.held = 0;
     return true;
