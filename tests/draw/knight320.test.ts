@@ -64,6 +64,15 @@ describe('the 骑士 on his 动作卡 (BACKLOG 320)', () => {
     for (const k of ALL) { const h = doing(k, 0); for (let t = 0; t < spec(k).dur; t += STEP) { h.mt = t; M.st.game.atime += STEP; const p = M.hp.heroPose(h); expect(JSON.stringify(M.hp.heroPose(h)), `${k} ${t}`).toBe(JSON.stringify(p)); } }
     const h = doing('atk2', 0), on: number[] = []; for (let t = 0; t < spec('atk2').dur; t += STEP) { h.mt = t; M.st.game.atime += STEP; if (M.hp.heroPose(h).rattle) on.push(t); } expect(on.length).toBeGreaterThan(3); expect(on[0]).toBeGreaterThan(0.17); expect(on.at(-1)! - on[0]).toBeLessThan(0.11);
   });
+  it('冲锋: his legs go all the way; stopped short by a boss, what comes after the blow begins there, and is over with the move', async () => {
+    const S = await import('../../src/logic/shieldman'), { makeMon } = await import('../../src/logic/combat'), d = spec('dash'), at = d.hits![0].t;
+    const go = (far: number | null): { t: number; stop: boolean; clock: number; leg: number }[] => {
+      const h = doing('dash', 0, { x: 200, y: 220, hitDone: new Set() as never, atk: 10 } as never); M.st.W.hero = h; M.st.W.ents = []; if (far) { const m = makeMon('boss', 200 + far, 220, 'hawk'); Object.assign(m, { hp: 1e6, maxHp: 1e6, state: 'idle', inv: 0 }); M.st.W.ents = [m]; }
+      const out: { t: number; stop: boolean; clock: number; leg: number }[] = []; S.ramStep(h); while (h.mt < d.dur - STEP) { h.mt += STEP; M.st.game.atime += STEP; if (h.mt <= d.lunge![1] && !S.ramNow()?.stop) h.x += d.lunge![2] * STEP; S.ramStep(h); out.push({ t: h.mt, stop: !!S.ramNow()?.stop, clock: M.P.clockOf(h, M.P.lineOf(h)!), leg: M.hp.heroPose(h).legA }); } M.st.W.hero = null; M.st.W.ents = []; return out;
+    };
+    const free = go(null); for (const q of free) expect(q.clock).toBe(q.t); const legs = free.filter((q) => q.t > 0.06 && q.t < at).map((q) => q.leg); expect(Math.min(...legs)).toBeLessThan(-3); expect(Math.max(...legs)).toBeGreaterThan(3);
+    const met = go(70), i = met.findIndex((q) => q.stop); expect(i).toBeGreaterThan(0); expect(met[i].t).toBeLessThan(at - 0.05); expect(met[i].clock).toBeCloseTo(at, 6); for (let k = i + 1; k < met.length; k++) expect(met[k].clock).toBeGreaterThan(met[k - 1].clock); expect(met.at(-1)!.clock).toBeGreaterThan(d.dur - 0.04);
+  });
   it('goes from one state into the next without the shield jumping', () => {
     const G = M.st.game, h = hero(), pt = (): number[] => { const s = M.hp.heroPose(h).shield!; return [s.x, s.y]; };
     const change = (over: Partial<Hero>, tick: (f: number) => Partial<Hero> = () => ({})): number => { let was = pt(), most = 0; Object.assign(h, over); for (let f = 0; f < 10; f++) { G.atime += STEP; Object.assign(h, tick(f)); const now = pt(); most = Math.max(most, Math.hypot(now[0] - was[0], now[1] - was[1])); was = now; } return most; };
@@ -83,7 +92,7 @@ describe('the 骑士 drawn (BACKLOG 320)', () => {
   it('standing, his own three: a round shield some 16 px wide before him, silver plate wider than the 剑士, the scarf round his neck with a short end; the mark is seen standing, walking and running', () => {
     const wide = (p: Pix, y0: number, y1: number): number => { const xs: number[] = []; p.data.forEach((v, i) => { const y = Math.floor(i / p.w) - p.oy; if (v && y >= y0 && y <= y1) xs.push(i % p.w); }); return Math.max(...xs) - Math.min(...xs); };
     const p = paint(hero()); expect(n(p, M.body.IRON, (x, y) => x > 1 && y > -23 && y < -5)).toBeGreaterThan(120); expect(n(p, ['#e6ebf2', '#b4bac8', '#7c8496'], (x) => x < 6)).toBeGreaterThan(120); expect(n(p, M.body.SCARF, (_x, y) => y < -24)).toBeGreaterThan(20);
-    M.st.save.cls = 'swordsman'; const s = paint(hero()); expect(wide(p, -30, -26)).toBeGreaterThan(wide(s, -30, -26) - 3); M.st.save.cls = 'knight';
+    M.st.save.cls = 'swordsman'; const s = paint(hero()); expect(wide(p, -30, -26)).toBeGreaterThan(wide(s, -30, -26) + 2); M.st.save.cls = 'knight';
     for (const [k, h] of poses().slice(0, 4)) expect(n(paint(h), [M.body.MARK, M.body.TIP], (_x, y) => y > -30), k).toBeGreaterThan(8);
   });
   it('a likeness of him, kneeling too, is drawn with the shield', () => { for (const pose of [M.hs.kneelPose(0), M.hs.kneelPose(1)]) { const of = {}; M.gfx.frame.n++; M.hs.drawHero(hero(), 0, 0, undefined, { pose, hand: 'great', of }); expect(n(M.fig.pictureOf(of)!, M.body.IRON)).toBeGreaterThan(80); } });

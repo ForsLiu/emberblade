@@ -62,9 +62,9 @@ describe('普攻', () => {
   });
 });
 
-it('普攻 on somebody who is not to be moved: he stays before them, all three land (BACKLOG 320)', () => {
-  addPost({ size: 'mob' }); const p = posts().at(-1)!; Object.assign(p, { x: h().x + 34, y: h().y }); p.post!.hx = p.x; p.post!.hy = p.y; let all = 0;
-  press('atk'); inp.held.atk = true; until(() => { all++; expect(h().x).toBeLessThan(p.x); return h().mkey === 'atk3' && h().mt > 0.3; }); inp.held.atk = false; expect(all).toBeGreaterThan(20); expect(h().hitDone.has(0)).toBe(true); until(free); expect(h().x).toBeLessThan(p.x);
+it.each([16, 20, 28])('普攻 on somebody who is not to be moved, from %i px: he stays before them, and all three are felt (BACKLOG 320)', (gap) => {
+  addPost({ size: 'mob' }); const p = posts().at(-1)!; Object.assign(p, { x: h().x + gap, y: h().y }); p.post!.hx = p.x; p.post!.hy = p.y; const felt: string[] = [];
+  const hits = (k: string): number => runStats().moves[k]?.dmg ?? 0; for (const k of ['atk1', 'atk2', 'atk3']) { const was = hits(k); press('atk'); until(() => h().mkey === k); until(() => h().state !== 'move' || h().mt >= h().move!.cancel); if (hits(k) > was) felt.push(k); expect(h().x, k).toBeLessThan(p.x - 8); } expect(felt).toEqual(['atk1', 'atk2', 'atk3']);
 });
 
 describe('冲锋', () => {
