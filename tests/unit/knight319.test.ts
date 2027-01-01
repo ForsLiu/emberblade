@@ -93,7 +93,7 @@ describe('审讯锁链', () => {
   it('ten of them at once: no two end up on one spot', () => {
     const l = Array.from({ length: 10 }, (_, i) => foe(150 + (i % 3) * 8, 'skeleton', undefined, (i % 2) * 3)); use('chains'); until(() => lost(l[0]) > 0); secs(0.3); const x = l.map(off).sort((a, b) => a - b); expect(x[0]).toBeGreaterThan(20); expect(x[9] - x[0]).toBeGreaterThan(60); for (let i = 1; i < 10; i++) expect(x[i] - x[i - 1], `${i}`).toBeGreaterThan(3);
   });
-  it.each([[20, -200, 0], [10, -100, 5], [5, -50, 9]])('one in the air (%i px up) is struck, not hauled, before or after it lands', (z, vz, juggle) => {
+  it.each([[20, -200, 0], [3, -50, 9], [1.5, -20, 9], [1, -20, 3]])('one in the air (%i px up) is struck, not hauled, before or after it lands', (z, vz, juggle) => {
     const m = foe(170), q = foe(150, 'skeleton', undefined, 20); use('chains'); until(() => h().mt > 0.16); Object.assign(m, { state: 'air', st: 0, z, vz, juggle }); let most = 0, x = m.x; for (let i = 0; i < 60; i++) { tick(STEP); most = Math.max(most, Math.abs(m.x - x)); x = m.x; } expect(lost(m)).toBeGreaterThan(0); expect(most).toBeLessThan(6); expect(off(m)).toBeGreaterThan(140); expect(held(m)).toBe(false); expect(off(q)).toBeLessThan(60);
   });
   it('thrown up on the way in, it is off the chain; another run: nobody on one', () => {
