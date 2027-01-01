@@ -3,7 +3,7 @@ import { boonKill } from './boonHits';
 import { takeMark, flawBreak } from './thunderFlaw';
 import { diffMon } from './difficulty';
 import { fmt, TXT } from './text';
-import { FIXED_KM, inert, type MobKind, type MonKind } from './consts';
+import { DOWN_TIME, FIXED_KM, inert, type MobKind, type MonKind } from './consts';
 import { game, W, save, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, flyLift, shake, stop, stoneChips } from './fx';
@@ -236,6 +236,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
     const left = soft && t.state === 'hurt' ? t.stun : 0, vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; // (`stun` counts down)
     t.state = 'hurt'; t.st = 0; t.stun = Math.max(left, h.stun || 0.3); if (!(left > 0 && Math.abs(t.vx) > Math.abs(vx) && vx !== 0)) t.vx = vx; t.vy = 0;
   }
+  if (fromHero && h.trip && t.state === 'hurt' && t.kind !== 'hero' && t.kind !== 'post' && !isElite(t)) { go(t, 'down'); t.st = DOWN_TIME - h.trip; } // 重锤's crack (BACKLOG 318)
   turnTo(t, -dir, extra || h.trap || h.shade ? 'other' : 'hit');
   return true;
 }

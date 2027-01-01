@@ -4,6 +4,8 @@
 export const VW = 480, VH = 270;
 /** Gravity in px/s². */
 export const G = 980;
+/** s a monster lies where it fell. */
+export const DOWN_TIME = 0.8;
 /** Room width and the walkable depth band (y from top to bot). */
 export const ROOM = { w: 1040, top: 186, bot: 258 };
 /** How close to a wall an actor's centre can get (logic/physics.ts roomX). */

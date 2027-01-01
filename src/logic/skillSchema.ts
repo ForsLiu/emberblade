@@ -6,8 +6,8 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS] as const;
-export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'shield', 'element', 'spirit', 'time', 'other'] as const;
+export const SCHOOLS = ['common', ...BRANCH_IDS, /* the 骑士's, before they are branches one can take (BACKLOG 318–325) */ 'paladin', 'judge', 'dragon'] as const;
+export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'shield', 'holy', 'element', 'spirit', 'time', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
  * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).
@@ -150,6 +150,18 @@ const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.pos
 const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.positive(), depth: num.positive(), turn: num.positive(), net: num.min(1), trail: z.object({ from: num.positive(), gap: num.positive(), row: num.positive(), /** the outer ones this much farther back; each row this much wider */ slant: num.min(0), widen: num.min(0), pull: num.positive() }).strict(),
   tread: BlastSpec.extend({ every: num.positive(), /** that many of them on one enemy are one number (BACKLOG 275) */ sum: num.int().positive() }).strict(), horn: z.object({ every: num.positive(), wind: num.positive(), /** s the antlers stay up after it */ up: num.positive(), hit: z.object({ box: Box, ...hitFields }).strict() }).strict() }).strict().refine((s) => s.horn.wind + s.horn.up < s.horn.every, '星灵要 wind + up < every');
 /**
+ * 重锤 (BACKLOG 318, logic/maul.ts): where he comes down a `blast` with what is on the shield in it; `after` s later the floor splits `from` to `to` px before him, `deep` px either side,
+ * and strikes whoever is no higher than `top` (`show` s it is seen).
+ */
+const Maul = z.object({ blast: BlastSpec.extend({ gift: z.literal(true).optional() }).strict(), crack: z.object({ after: num.positive(), from: num.min(0), to: num.positive(), deep: num.positive(), top: num.positive(), show: num.positive(), ...hitFields }).strict() }).strict().refine((m) => m.crack.from < m.crack.to, '重锤要 from < to');
+/**
+ * Held down (BACKLOG 318, logic/held.ts), `full` s at the most. `hammer` (审判之锤): over the nearest `from` to `to` px before him and `deep` px off his row (nobody: `plain` px off); let go it is
+ * down `fall` s later: `r` and `mult` from the first to the second with how long it was held; held `heavyAt` s, a 重击. `beat` (复苏): every `every` s, `n` at the most, `heal` of max HP.
+ */
+const Held = z.object({ full: num.positive() }).strict();
+const Hammer = z.object({ from: num.min(0), to: num.positive(), deep: num.positive(), plain: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
+const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob }).strict();
+/**
  * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).
  * `gift` (还礼): a blow held off stays on the shield, its multiplier whole when 完美, × `keep` when held; gone `time` s after the last; the next hit marked `gift` is so much
  * harder (`k` × it). `tiers`: from how much on the lantern burns one step higher; `blink`: it flickers for the last s. `throwBack`: what flies at him goes back, × `k`, `range` px at most.
@@ -165,6 +177,7 @@ export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** 元素师 (BACKLOG 252, logic/reaction.ts): the mark this skill leaves and sets reactions off with. */ mark: z.enum(['fire', 'ice', 'thunder']).optional(),
   /** 奇术师 (BACKLOG 254, logic/past.ts): it leaves a 旧我 behind. */ past: z.literal(true).optional(),
+  maul: Maul.optional(), held: Held.optional(), hammer: Hammer.optional(), beat: Beat.optional(),
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */

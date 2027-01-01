@@ -1,0 +1,36 @@
+// What both bots do with a 骑士's skills (BACKLOG 316, 318; numbers: each skill's `bot` in data/skills.json); 举盾 is logic/guardBot.ts.
+import { inert } from './consts';
+import { W } from './state';
+import { bot, inFront, ready } from './branchBot';
+import { aimHeld, dropHeld, heldNow } from './held';
+import { shieldman } from './shieldman';
+import { isElite } from './status';
+import type { SkillKey } from './data';
+import type { Hero, Mon } from './types';
+
+const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
+const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
+/** 盾击 whenever somebody is before the shield; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
+export function shieldPick(h: Hero): SkillKey | null {
+  if (ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length) return 'bash';
+  if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if (on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) return 'maul'; }
+  if (ready(h, 'swath') && inFront(h, -30, bot('swath', 'reach') ?? 0, 18).length) return 'swath';
+  return null;
+}
+/** 审判之锤, on the way in: at somebody in its reach, nobody nearer; held until it is a 重击. */
+export function hammerPick(h: Hero): SkillKey | null {
+  const K = W.D.skills.lightHammer?.hammer; if (!K || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'lightHammer')) return null;
+  const near = bot('lightHammer', 'near') ?? 0, deep = bot('lightHammer', 'deep') ?? 0; if (inFront(h, -near, near, deep).length || !inFront(h, near, K.to, deep).length) return null;
+  aimHeld(bot('lightHammer', 'hold') ?? 0); return 'lightHammer';
+}
+/** 复苏 with little life left and nobody near, no boss about to strike. */
+export function revivePick(h: Hero): SkillKey | null {
+  if (!shieldman() || !['idle', 'walk', 'run'].includes(h.state) || h.hp >= h.maxHp * (bot('revive', 'below') ?? 0) || !ready(h, 'revive')) return null;
+  const clear = bot('revive', 'clear') ?? 0; if (foes().some((e) => Math.abs(e.x - h.x) < clear || (e.kind === 'boss' && e.state === 'wind'))) return null;
+  aimHeld(Infinity); return 'revive';
+}
+/** While one is held: a boss's blow on its way, or (复苏) somebody come near, and he lets go. */
+export function heldBot(h: Hero): void {
+  const q = heldNow(); if (!q) return; const clear = (bot('revive', 'clear') ?? 0) * 0.6;
+  if (foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < 150) || (q.k === 'revive' && Math.abs(e.x - h.x) < clear))) dropHeld();
+}

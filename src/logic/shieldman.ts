@@ -71,11 +71,12 @@ function ramWall(e: Hero): void {
 }
 
 /** What his own blow with a box looks and sounds like as it lands; 直劈 and 反削 have the light of their blade (render/swordTrail.ts). */
-export function shieldFx(e: Hero, key: string | null, _h: MeleeHit): void {
+export function shieldFx(e: Hero, key: string | null, h: MeleeHit): void {
   const x = e.x + e.face * 24;
   if (key === 'atk1' || key === 'atk2') sfx('hew', { step: key === 'atk1' ? 0 : 1 });
   else if (key === 'atk3') { for (let i = 0; i < 9; i++) { const q = (i - 4) / 4; W.parts.push({ t: 'spark', x: x + e.face * (6 - 8 * q * q), y: e.y, z: e.z + 23 + q * 13, vx: e.face * (150 - 90 * q * q), vz: q * 60, life: 0.16, max: 0.16, size: 4 - Math.round(Math.abs(q) * 2), col: STAR, g: 0 }); } /* a flat white puff, broken as it meets */ dust(e.x - e.face * 8, e.y, 4); sfx('shieldBlow'); }
   else if (key === 'bash') { for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: x + e.face * (4 - i * 0.6), y: e.y, z: e.z + 8 + i * 5, vx: e.face * 20, vz: 120 + i * 14, life: 0.12 + i * 0.012, max: 0.24, size: i > 5 ? 3 : 2, col: STAR, g: 0 }); dust(x, e.y, 5); sfx('bashUp'); } // the rim's short light, upward
+  else if (key === 'swath') { const n = e.move?.hits?.findIndex((q) => q.t === h.t) ?? 0; for (let i = -2; i <= 2; i++) dust(e.x + i * (14 + 4 * n), e.y + 2, 1); sfx('swath', { step: n }); } // (its light: render/held.ts)
   else if (key === 'dash') { burst(x, e.y, 22, 8, STAR, 130, 0.2, 2); dust(x, e.y, 6); sfx('shieldBlow'); }
 }
 /** 冲锋's boots, each step of it: dust before the shield and under his feet. */

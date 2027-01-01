@@ -9,6 +9,7 @@ import { game } from '../logic/state';
 import { VH } from '../logic/consts';
 import { W } from '../logic/state';
 import { clamp } from '../logic/util';
+import { drawSplit } from './held';
 import type { CrackFx, Hero } from '../logic/types';
 import { g } from './gfx';
 import { cx, S } from './screen';
@@ -30,6 +31,7 @@ export function drawRageVignette(x0: number, w: number): void {
 /** A jagged blood-red crack across the floor, fading out; a `seam` (断头台, BACKLOG 94) is a straight cut across the floor's depth. */
 export function drawCrack(p: CrackFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y);
+  if (p.len) { drawSplit(p, cam); return; } // 重锤's (BACKLOG 318)
   if (p.seam) {
     g.globalAlpha = k; g.fillStyle = '#20141a'; g.fillRect(x - 2, y - 9, 4, 18); // the dark of the cut
     g.fillStyle = BLOOD; g.fillRect(x - 1, y - 10, 2, 20); g.fillRect(x - 2 * p.face, y - 3, 1, 6);

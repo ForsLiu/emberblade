@@ -258,6 +258,34 @@
     "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 2, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "daze": {"mob": 1, "elite": 0.4}}],
     "bot": {"reach": 44}
   },
+  "maul": {
+    "name": "重锤", "desc": "跳起来，把盾当锤子砸下去。", "school": "common", "cls": "knight", "cat": "shield", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 60, "cd": 9, "dur": 0.88, "cancel": 0.72, "hop": 232, "lunge": [0, 0.46, 0],
+    "maul": {
+      "blast": {"r": 62, "yScale": 0.4, "top": 40, "mult": 3.2, "lift": 220, "knock": 30, "stun": 0.5, "stop": 0.1, "heavy": true, "gift": true},
+      "crack": {"after": 0.08, "from": 40, "to": 200, "deep": 16, "top": 30, "mult": 1.2, "knock": 10, "stun": 0.4, "stop": 0.05, "trip": 0.6, "show": 1.1}},
+    "bot": {"reach": 150, "crowd": 2}
+  },
+  "swath": {
+    "name": "横扫", "desc": "抡圆了扫 {次数} 下，一下比一下宽。", "school": "common", "cls": "knight", "cat": "shield", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 55, "cd": 8, "dur": 1.24, "cancel": 1.06, "aspd": true, "move": 40,
+    "hits": [
+      {"t": 0.24, "box": [-40, 62, 22, 0, 46], "mult": 1.5, "knock": 15, "stun": 0.45, "stop": 0.05},
+      {"t": 0.56, "box": [-46, 70, 25, 0, 46], "mult": 1.6, "knock": 15, "stun": 0.45, "stop": 0.05},
+      {"t": 0.92, "box": [-50, 80, 28, 0, 46], "mult": 2.6, "knock": 150, "stun": 0.5, "stop": 0.09, "shake": 3}],
+    "bot": {"reach": 54}
+  },
+  "lightHammer": {
+    "name": "审判之锤", "abbr": "光锤", "desc": "按住凝出光锤，松手砸下去。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.36, "cancel": 0.22, "held": {"full": 1.2},
+    "hammer": {"from": 40, "to": 200, "deep": 40, "plain": 110, "fall": 0.16, "r": [30, 54], "yScale": 0.35, "top": 90, "mult": [1.6, 4], "heavyAt": 1, "hit": {"knock": 40, "stun": 0.5, "stop": 0.09}},
+    "bot": {"hold": 1.02, "near": 60, "deep": 24}
+  },
+  "revive": {
+    "name": "复苏", "desc": "按住祈祷，一拍一拍回血。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "harold"}, "lv": 9, "ways": [],
+    "armor": false, "inv": null, "mp": 45, "cd": 16, "dur": 0.16, "cancel": 0.16, "held": {"full": 2}, "beat": {"every": 0.4, "n": 5, "heal": 0.025},
+    "bot": {"below": 0.5, "clear": 130}
+  },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.1, "mp": 0, "cd": 45, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
