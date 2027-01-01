@@ -80,6 +80,8 @@ export function dojoHit(key: string, hp: number, way: Exclude<Way, 'cost'> = 'di
   // the combo counter is 0 when the chain broke (game.combo goes up right after this call)
   tally.combo = game.combo === 0 ? 1 : tally.combo + 1; tally.maxCombo = Math.max(tally.maxCombo, tally.combo);
 }
+/** So much of `from`'s damage is counted under `to` (还礼, BACKLOG 316): no other blow. */
+export function dojoMoved(from: string, to: string, hp: number): void { const m = tally.moves[from]; if (!game.dojo || tally.timer.state === 'done' || !m) return; m.dmg -= hp; (tally.moves[to] ??= { hits: 0, dmg: 0 }).dmg += hp; }
 /** A move used in the 修炼场 that deals no damage of its own (格挡, BACKLOG 121) still gets its row (0 hits, 0 damage); the timer is not started. */
 export function dojoRow(key: string): void { if (game.dojo && tally.timer.state !== 'done') tally.moves[key] ??= { hits: 0, dmg: 0 }; }
 /** The hero paid `hp` of their own HP for a skill in the 修炼场 (代价; stats.recordCost calls it): not damage, only the way. */

@@ -246,7 +246,17 @@
     "mp": 0, "cd": 0.8, "dur": 0, "cancel": 0, "armor": false, "inv": [0, 0.2],
     "guard": {"perfect": 0.2, "take": 0.2, "push": 0.5, "stun": 0.12, "slow": {"scale": 0.3, "time": 0.4}, "cdFrom": "release",
               "breakBy": ["back", "roll", "atk", "skill"]},
-    "bot": {"chance": 1, "bossChance": 1, "lead": 0.15, "hold": 1.2}
+    "bot": {"chance": 1, "bossChance": 1, "lead": 0.15, "hold": 1.2},
+    "byCls": {"knight": {
+      "name": "举盾", "desc": "按住挡正面的攻击，能慢慢走。", "from": {"start": true}, "lv": 1,
+      "guard": {"move": 0.4, "slowFrom": "lake", "gift": {"keep": 0.35, "time": 8, "k": 2.4, "tiers": [0.8, 1.6], "blink": 2}, "throwBack": {"k": 1.6, "range": 900}},
+      "bot": {"perfect": 0.5, "block": 0.3, "lead": 0.1, "early": 0.36, "hold": 1.2}}}
+  },
+  "bash": {
+    "name": "盾击", "desc": "盾沿往上一磕，把面前的敌人磕飞。", "school": "common", "cls": "knight", "cat": "shield", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 20, "cd": 4, "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.1, 160],
+    "hits": [{"t": 0.12, "box": [0, 48, 18, 0, 60], "mult": 2, "lift": 280, "knock": 30, "stun": 0.5, "stop": 0.09, "shake": 3, "heavy": true, "gift": true, "daze": {"mob": 1, "elite": 0.4}}],
+    "bot": {"reach": 44}
   },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],

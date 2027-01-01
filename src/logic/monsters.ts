@@ -10,7 +10,7 @@ import { clock, golem, scatterGears } from './clockGolem';
 import { bat, gargoyle, guard } from './mobs4';
 import { construct, echo } from './mobs5';
 import { inquisitor, wraith } from './mobs6';
-import { beetle, dazed } from './beetle';
+import { beetle, dazed, dizzy } from './beetle';
 import { inkPuddle, inkshade } from './mobs7';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
@@ -101,12 +101,12 @@ export function updateMon(e: Mon, dt: number): void {
       if (e.kind === 'boss') { if (e.z <= 0 && e.st > 0.2) { go(e, 'idle'); e.cd = 1.2; e.inv = 0; shake(8); sfx('slam'); dust(e.x, e.y, 16); W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 320, life: 0.35, max: 0.35, col: LAMP_ORANGE }); } }
       else if (e.st >= (W.D.monsters[e.kind as MobKind].spawnInv ?? 0)) go(e, 'idle');
       return;
-    case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
+    case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; dizzy(e); } return;
     case 'air': return;
     case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     // an interrupted elite (BACKLOG 32; a boss handles its own in logic/boss.ts): out of armor, it can be launched
     case 'interrupted': if (e.kind === 'boss') break; e.vx = 0; e.vy = 0; if (e.st > (W.D.monsters[e.kind as MobKind].brkStun ?? 0)) { go(e, 'idle'); e.cd = Math.max(e.cd, 0.3); } return;
-    case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
+    case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; dizzy(e); } return;
     case 'dead':
       if (e.kind === 'boss') { updateFallen(e, dt, (x, y) => makeMon('prop', x, y)); return; }
       if (isLiving(e)) { updateYield(e); return; }

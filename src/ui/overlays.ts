@@ -119,6 +119,7 @@ function syncHelp(): void {
     if (!helpWas.has(e)) helpWas.set(e, e.innerHTML);
     const k = e.dataset.own!; if (T) e.textContent = fillWords(k === 'break' ? T.break : ownMoves()![Number(k)]); else e.innerHTML = helpWas.get(e)!;
   });
+  document.querySelectorAll<HTMLElement>('[data-t="helpGuard"]').forEach((e) => { e.textContent = T?.guard ?? TXT.ui.helpGuard; });
   syncKeyWords(); syncSkillNames();
 }
 

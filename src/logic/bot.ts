@@ -16,6 +16,8 @@ import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 import { staffOnFloor, staffSpeaking } from './staff';
 import { armPick, windRoll } from './gunBot';
 import { botHolds } from './gatling';
+import { guardBot } from './guardBot';
+import { shieldman } from './shieldman';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
 import { kidBot } from './shadeKid';
@@ -83,6 +85,7 @@ export function botStep(): void {
     return;
   }
   if (standsLong() && alive.some((e) => e.kind === 'boss')) { inp.held.atk = false; inp.ax = 0; inp.run = false; inp.ay = wayOut(h, ROOM.top, ROOM.bot); return; } // out of the ring first (BACKLOG 312)
+  if (shieldman() && guardBot(h, true)) { inp.held.atk = false; inp.ay = 0; return; } // 骑士 (BACKLOG 316)
   inp.ay = 0;
   let t = alive[0];
   for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;

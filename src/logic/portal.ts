@@ -10,6 +10,7 @@ import { hitTarget } from './combat';
 import { strikable } from './props';
 import { striking } from './machines';
 import { corridorOpens } from './corridor';
+import { lobStep } from './gift';
 import { splitDone, splitNow } from './chronoGear';
 import type { MoveSpec, PortalSpec } from './data';
 import type { BackProj, BallProj, BoltProj, DartProj, Hero, Mon } from './types';
@@ -93,8 +94,8 @@ export function sendBack(x: number, y: number, z: number, vx: number, look: Back
 const foe = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m);
 /** It strikes the first of them it meets: a blow of the hero's, not of his own hand. */
 export function updateBack(p: BackProj, dt: number): void {
-  const B = p.B, h = W.hero, x0 = p.x; if (!h) return; p.x += p.vx * dt; const lo = Math.min(x0, p.x) - B.r, hi = Math.max(x0, p.x) + B.r; dbgPush(lo, hi, p.y, B.deep, 0, B.top, 0, 0.03);
+  const B = p.B, h = W.hero, x0 = p.x; if (!h) return; if (p.bomb) { lobStep(p, dt); return; } p.x += p.vx * dt; const lo = Math.min(x0, p.x) - B.r, hi = Math.max(x0, p.x) + B.r; dbgPush(lo, hi, p.y, B.deep, 0, B.top, 0, 0.03);
   const m = W.ents.filter((e) => foe(e) && e.x + e.w / 2 >= lo && e.x - e.w / 2 <= hi && Math.abs(e.y - p.y) < B.deep && e.z < B.top).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0))[0];
-  if (m) { striking(() => hitTarget(h, m, B.hit, p.x - p.face * 40, 'portal', p.cast)); burst(p.x, p.y, p.z, 9, TIME, 110, 0.3, 2); }
+  if (m) { striking(() => hitTarget(h, m, B.hit, p.x - p.face * 40, p.shield ? 'guard' : 'portal', p.cast)); burst(p.x, p.y, p.z, 9, p.shield ? '#ffd36b' : TIME, 110, 0.3, 2); }
   if (m || Math.abs(p.x - p.x0) >= B.range || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
 }

@@ -80,6 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
+import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -125,7 +126,7 @@ export const lastHit = { dmg: 0 };
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** follows on another: undoes neither its stagger nor its launch (影之牙, BACKLOG 300) */ trails?: true; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** a shadow of his strikes it (BACKLOG 294): nobody turns round for it */ shade?: true; /** ties them together (缚链) */ tie?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** 蓄力射击 (BACKLOG 296): into the 猎物 all that sticks in it goes in deep */ drive?: true; /** an arrow (BACKLOG 289) */ arrow?: true; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec & { /** 时停 settled (BACKLOG 254): this much, no crit, what it is made of counted already */ fix?: number; /** its 百分比掉血 × this, past the cap too (共鸣爆发, BACKLOG 260) */ pctK?: number; /** follows on another: undoes neither its stagger nor its launch (影之牙, BACKLOG 300) */ trails?: true; /** moves whom it strikes not at all (a 飞刀 drawn out, BACKLOG 282) */ still?: true; /** draws the 飞刀 out (BACKLOG 282) */ pull?: true; /** a 飞刀 drawn out: a 背刺 as the blow that drew it was, by then it may have turned round (BACKLOG 287) */ fromBack?: number; /** a trap's (BACKLOG 285): not his own hand's, nobody turns round for it or finds him by it */ trap?: true; /** a shadow of his strikes it (BACKLOG 294): nobody turns round for it */ shade?: true; /** ties them together (缚链) */ tie?: true; /** leaves so many in them (BACKLOG 284) */ stick?: number; /** 蓄力射击 (BACKLOG 296): into the 猎物 all that sticks in it goes in deep */ drive?: true; /** an arrow (BACKLOG 289) */ arrow?: true; /** a 毒牙's (BACKLOG 288): so much still to come of its 异常, dealt with it */ rest?: number; /** no crit, into no book of 时停's (时空回廊, BACKLOG 265) */ unbooked?: true; /** how much of its multiplier is what the shield had taken (还礼, BACKLOG 316) */ gave?: number; /** the colour it sets reactions off in, where that is not its skill's own (元素轮转, BACKLOG 262) */ mark?: OwnMark }, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
   // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
   if (t.kind === 'prop') { if (src && byPast(src)) return false; /* nor does a 旧我 choose for him: what lies there waits for a blow of his own (BACKLOG 265) */ const got = a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0); if (got && a === W.hero) crystalHit(W.hero!, src ?? W.hero!.mkey ?? '', cast ?? W.hero!.cast); return got; }
@@ -133,7 +134,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); twinGuard(a); nestGuard(a); chaseGuard(a); shakeOff(hero); } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); chamberGuard(a); cycleGuard(a); resonateGuard(a); corridorGuard(a); twinGuard(a); nestGuard(a); chaseGuard(a); shakeOff(hero); if (!('flies' in a)) giftStore(h.mult || 1, true); /* 还礼 (BACKLOG 316); what goes back is given already */ } else if (!fromHero && t === hero) graze(hero, a); return false; } // 擦过去 (BACKLOG 247)
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -165,6 +166,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   if (!book) addNum(t, lost, h.fix !== undefined ? 'settle' : fromHero ? (crit ? 'crit' : 'dmg') : 'hurt', fromHero && byPast(key) ? '#efe3c8' : undefined, back > 0); // a 旧我's in ivory (docs/ART.md)
+  if (h.gave !== undefined && fromHero) giftLands(t as Mon, key, h.gave, post ? 0 : endless ? dmg : Math.min(dmg, Math.max(0, hp0))); // 还礼 (BACKLOG 316)
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); const mine = foeStruck(t as Mon, extra) && !(h.shade && !skillSpec(key)?.kill) /* whom his shadow strikes is not whom he fights (BACKLOG 297) */; if (!post && !game.train && !game.yard && (mine || !game.focus || game.focus.dead)) { game.focus = t as Mon; if (mine) { const n = cast ?? hero?.cast ?? -1; if (heroFoe.cast !== n) heroFoe.all.clear(); heroFoe.m = t as Mon; heroFoe.cast = n; heroFoe.all.add(t as Mon); } } } // the 训练场's posts get no HP bar (BACKLOG 49); a machine's hit does not take the bar off the one the hero fights (BACKLOG 205)
   else {
     game.stats.dmgTaken += lost; sfx('hurt'); if (t === hero) eyedHit();
@@ -185,7 +187,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); boonFell(t as Mon, key); /* 散箭 (BACKLOG 303) */ handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)
-  if (block) { guardHit(hero!, h, dir); return true; } // no launch, no knockdown: guard stun and a short slide back
+  if (block) { guardHit(hero!, h, dir); giftStore(h.mult || 1, false); return true; } // no launch, no knockdown: guard stun and a short slide back
   if (fromHero && h.heavy && t.kind === 'beetle') crackCrystal(t as Mon); // 晶甲虫 (BACKLOG 118): the first heavy hit breaks its crystal
   if (fromHero && !extra && t.kind !== 'hero') lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, false); // before its own ailment (BACKLOG 262)
   const coated = a === hero && !extra && !h.trap && !!h.coat && t.kind !== 'hero' && coat(t as Mon, h.coat, key); // 淬毒 (BACKLOG 288): a 毒牙's blade in place of what it does for others
@@ -219,6 +221,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (h.heavy && !extra && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
   if (status === 'armor') return true;
   if (fromHero && t.kind === 'post' && t.post?.size === 'boss' && ((h.arrow && !h.heavy) || h.quick)) return true; // what holds no boss off (289, 293) holds no boss-size post off either: its wind-up is there to be broken (BACKLOG 305)
+  if (fromHero && h.daze && t.kind !== 'hero' && t.kind !== 'post') t.dazeUp = h.daze[isElite(t) ? 'elite' : 'mob']; // 盾击 (BACKLOG 316)
   const soft = fromHero && !mark && (!!h.trails /* 影之牙 (BACKLOG 300) */ || softHit(h, key, extra)); // a 枪手's follow-ups undo neither a stagger nor a launch (BACKLOG 242)
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;

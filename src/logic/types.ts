@@ -101,7 +101,7 @@ export interface Mon extends ActorBase {
   stare?: { left: number; gap: number; cast: number | null };
   /** The 刺客's smoke it has lost him in, and for how much longer (BACKLOG 282, logic/smoke.ts). */ lost?: { id: number; left: number };
   /** 晶甲虫 (BACKLOG 118): its crystal is broken (once a beetle); seconds (real time) it is still dazed. */
-  cracked?: boolean; daze?: number;
+  cracked?: boolean; daze?: number; /** s it will stand dizzy once it is back on its feet (盾击, BACKLOG 316) */ dazeUp?: number;
   /** Boss only (BACKLOG 118, `next`): the move it goes straight into once this recovery is over; '' or unset when none. */
   nextMv?: string;
   /** Boss only (BACKLOG 118, `land`): where it took off from for the dive under way, and when (`st`). */
@@ -170,15 +170,18 @@ export type Actor = Hero | Mon;
 /** `tag`: the boss move (`bossId.moveKey`) a projectile came from, for stats().bossMoves. */
 /** `lv` the attacker's level (defense, BACKLOG 62); `mag` a magic attack (a projectile from a `mag` boss move). */
 /** `hit`: its 命中 against the hero's evade (BACKLOG 69; a monster's own, else from its level). */
-export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
+/** `flies`: it can be sent back (BACKLOG 316). */
+export interface Attacker { team: number; flies?: true; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; /** 加特林's from 天降重装's arm (BACKLOG 218): a bolder line */ fat?: true; /** 散弹's balls (BACKLOG 211): harder on whoever is this near where the hero fired (`at`: the kick slides them back meanwhile) */ close?: { within: number; mult: number; heavy: boolean; at: number }; /** 双枪客's kind of bullet (BACKLOG 209), both of them in 双弹舱; `back`: 穿甲弹 with 跳弹, on its way back (BACKLOG 220) */ ammo?: readonly AmmoId[]; back?: true; /** 致命一枪 aimed full (BACKLOG 216): what its kind does is a size bigger */ full?: true; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean; boom?: BlastSpec }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon>; /** 合并的数字 (BACKLOG 126): the source its hits merge under (the 统领's waves) */ merge?: string; /** 黄铜 5 件 (BACKLOG 132): bursts at the first enemy and ends */ burst?: Burst; /** 枪手 (BACKLOG 202): where the shooter stood; the bullet's first step also strikes from there to the muzzle */ from?: number; /** 剑鸣 (BACKLOG 154): the 残光 its damage counts under */ boon?: string; /** one a set or a 史诗 added beside the skill's own (黄铜 5 件's fan, 千刃): never 天洞's last blow (BACKLOG 166b) */ extra?: true }
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 /** `ball` (BACKLOG 211): one of 散弹's three with 黄铜 5 件. */
 /** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's; `tracer` (BACKLOG 214): 加特林's; `snipe` (BACKLOG 216): 致命一枪's; `six`, `home` (BACKLOG 223): 六响's big one, 回头客's on its way back. */
 export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer' | 'snipe' | 'six' | 'home';
+/** What can be told of a thrown one as it goes back (`BackProj.bomb`, BACKLOG 316). */
+export type BombLook = Pick<BombProj, 'keg' | 'rock' | 'ball'>;
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean; /** 夜魇's ink pool (BACKLOG 110): drawn as ink welling up, splashes ink, not fire */ pool?: boolean }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** who threw it (BACKLOG 316) */ by?: Mon; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean; /** 夜魇's ink pool (BACKLOG 110): drawn as ink welling up, splashes ink, not fire */ pool?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; lv: number; t: number; dead?: boolean; A: BossAttack; tag: string; /** who sent it (夜潮's lamps, BACKLOG 166) */ owner?: Mon }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
@@ -216,7 +219,7 @@ export interface WallProj extends Arcane { k: 'wall'; A: WallSpec; n: number; se
 /** 火雨: its middle; `n` of them are down. */
 export interface RainProj extends Arcane { k: 'rain'; R: RainSpec; n: number }
 /** What an enemy shot into a 传送门, out of the other door (BACKLOG 261, logic/portal.ts): the hero's now. */
-export interface BackProj { isProj: true; k: 'back'; x: number; y: number; z: number; x0: number; face: number; vx: number; look: 'orb' | 'shot'; B: PortalSpec['back']; cast: number; t: number; dead?: boolean }
+export interface BackProj { isProj: true; k: 'back'; x: number; y: number; z: number; x0: number; face: number; vx: number; look: 'orb' | 'shot'; B: PortalSpec['back']; cast: number; t: number; dead?: boolean; /** off a 骑士's shield (BACKLOG 316, logic/gift.ts), not out of a door; a thrown one goes in an arc */ shield?: true; bomb?: BombLook & { T: number; /** the row it comes down on */ ty: number; vz: number; zone: AttackData } }
 /** 箭雨 (BACKLOG 285, logic/traps.ts): its middle; `from`: where he stood; `n` of them are down. */
 export interface ArrowsProj extends Arcane { k: 'arrows'; /** his shadow's (影缚, BACKLOG 297): they stick in nobody */ shade?: true; from: number; R: RainOfSpec; n: number; /** which of them struck somebody (the drawing) */ on: Set<number> }
 export type Proj = ArrowsProj | KnifeProj | BackProj | WallProj | RainProj | BallProj | DartProj | StarProj | PitProj | SlitProj | BoltProj | MortarProj | GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
@@ -249,7 +252,7 @@ export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' 
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */
 /** `gash`: 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创): larger, held before it floats, a gash on its left. */
-export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string; src?: string; n?: number; at?: number; pop?: number; gash?: true; /** a 背刺 (BACKLOG 287) */ back?: true }
+export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string; src?: string; n?: number; at?: number; pop?: number; gash?: true; /** a 背刺 (BACKLOG 287) */ back?: true; /** 还礼 is in it (BACKLOG 316): a size larger */ big?: true }
 
 /** A recorded attack box for the hitbox overlay. */
 export interface DbgBox { lo: number; hi: number; y: number; depth: number; z0: number; z1: number; team: number; life: number; max: number }

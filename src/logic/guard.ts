@@ -16,6 +16,10 @@ import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { awakeNow } from './awake';
 import { boonPerfect } from './boonMoves';
+import { lakeTaught } from './absorb';
+import { walked } from './eyed';
+import { heroSpeeds } from './pace';
+import { resetGift } from './gift';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -34,7 +38,7 @@ const FLASH = 2 / 60, SHARDS = 2;
 export function screenFlash(t = FLASH): void { G.flash = Math.max(G.flash, t); }
 
 /** A new run, room, branch or 一键复位: not guarding, no slow-down. */
-export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 }); }
+export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 }); resetGift(); }
 
 /** The guard numbers (data/skills.json `guard.guard`), or undefined with no such skill. */
 const spec = (): NonNullable<NonNullable<ReturnType<typeof skillSpec>>['guard']> | undefined => skillSpec('guard')?.guard;
@@ -45,7 +49,7 @@ export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
 /** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
 export function startGuard(h: Hero): void {
   h.state = 'guard'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
-  G.on = true; G.stun = 0; recordUse('guard'); dojoRow('guard'); sfx('skill');
+  G.on = true; G.stun = 0; recordUse('guard'); dojoRow('guard'); sfx(spec()?.gift ? 'shieldUp' : 'skill');
 }
 
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
@@ -67,11 +71,11 @@ export function guardBreaks(h: Hero, b: string | null, isSkill: boolean): boolea
 /** Each hero frame, before the state machine: a guard ended by anything but its own step (a hit from behind) still starts the cooldown. */
 export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') finish(h); }
 
-/** One frame of guarding: no walking, turn with the arrows; slide back through a guard stun; let go (after the stun) ends it. */
+/** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows; slide back through a guard stun; let go (after the stun) ends it. */
 export function guardStep(h: Hero, dt: number): void {
   h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
-  h.vx = 0;
+  const mv = spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
   if (!inp.held.guard) { h.state = 'idle'; h.st = 0; finish(h); }
 }
 
@@ -81,7 +85,7 @@ export function guardStep(h: Hero, dt: number): void {
  */
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
-  recordGuard(true); G.perfectAt = game.atime; G.slow = g.slow.time;
+  recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
   h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); // 回锋 (BACKLOG 153)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
@@ -89,7 +93,7 @@ export function guardPerfect(h: Hero): boolean {
   screenFlash();
   // awake, "格挡！" takes the branch's colour (血红, 幽蓝白, 星光白); the reactions themselves are bigger in their own modules
   const a = awakeNow(), col = a ? W.D.branches[skillSpec(a.key)?.school as BranchId]?.col : undefined;
-  addNum(h, TXT.guardPerfect, 'guard', col); shake(3); sfx('brk'); sfx('ding');
+  addNum(h, TXT.guardPerfect, 'guard', col); shake(3); if (g.gift) sfx('shieldRing'); else { sfx('brk'); sfx('ding'); }
   return true;
 }
 
@@ -104,6 +108,7 @@ export const guardTake = (dmg: number): number => Math.round(dmg * (spec()?.take
 export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
   const g = spec(); if (!g) return;
   recordGuard(false); G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
+  if (g.gift) sfx('shieldHold');
   h.vx = dir * (hit.knock || 40) * (h.km || 1) * g.push; h.vy = 0;
   burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 10, GOLD, 140, 0.3, 3); burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 4, STAR, 100, 0.25, 2);
 }

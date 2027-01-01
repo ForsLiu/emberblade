@@ -11,6 +11,7 @@ import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, makeMon } from '../../src/logic/combat';
+import { giftStore } from '../../src/logic/gift';
 import { endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { STEP } from '../../src/logic/consts';
@@ -54,6 +55,7 @@ const text = (id: StatusId, who?: string): string => { const s = statusInfo({ id
 
 /** How each status comes on. */
 const ON: Record<StatusId, () => void> = {
+  gift: () => { fresh('saint'); setClass('knight'); giftStore(1, true); }, // BACKLOG 316
   rage: () => { fresh('blood'); W.hero!.hp = W.hero!.maxHp * 0.2; },
   circles: () => { fresh('rune'); cast('iceCircle'); },
   chain: () => { fresh('saint'); for (const k of ['draw', 'slash', 'draw']) saintCast(W.hero!, k); },

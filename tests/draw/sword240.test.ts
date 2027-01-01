@@ -35,7 +35,7 @@ const as = (b: 'rune' | 'saint', w: WeaponId): void => { M.st.save.branch = b; M
 describe("灵阵师, 剑圣 and the four weapons on their 动作卡 (BACKLOG 240)", () => {
   it('no move of a 剑士 is without a card', () => {
     for (const [k, s] of Object.entries(M.st.W.D.skills as unknown as Record<string, SkillSpec & { cls?: string }>)) {
-      if (s.cls === 'gunner' || s.cls === 'mage' || s.cls === 'assassin' || !s.dur || k === 'guard' || (s.school as string) === 'common' && k === 'guard') continue; const b = s.school === 'common' ? 'saint' : (s.school as 'rune'); if (!['saint', 'rune', 'blood'].includes(b)) continue;
+      if (s.cls === 'gunner' || s.cls === 'mage' || s.cls === 'assassin' || s.cls === 'knight' || !s.dur || k === 'guard' || (s.school as string) === 'common' && k === 'guard') continue; const b = s.school === 'common' ? 'saint' : (s.school as 'rune'); if (!['saint', 'rune', 'blood'].includes(b)) continue;
       M.st.save.branch = b; expect(M.P.lineOf(doing(k, M.wh.turnsMove(s as unknown as MoveSpec))), k).toBeTruthy(); if (s.unleash) expect(M.P.lineOf(doing(k, free(k))), `${k} 解放`).toBeTruthy();
     }
   });

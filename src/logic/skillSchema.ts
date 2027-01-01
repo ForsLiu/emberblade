@@ -7,7 +7,7 @@ import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
 export const SCHOOLS = ['common', ...BRANCH_IDS] as const;
-export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'element', 'spirit', 'time', 'other'] as const;
+export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'arcane', 'body', 'dagger', 'thrown', 'shade', 'bow', 'trap', 'shield', 'element', 'spirit', 'time', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
  * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).
@@ -149,6 +149,14 @@ const Storm = z.object({ t: num.positive(), fall: num.positive(), every: num.pos
  */
 const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.positive(), depth: num.positive(), turn: num.positive(), net: num.min(1), trail: z.object({ from: num.positive(), gap: num.positive(), row: num.positive(), /** the outer ones this much farther back; each row this much wider */ slant: num.min(0), widen: num.min(0), pull: num.positive() }).strict(),
   tread: BlastSpec.extend({ every: num.positive(), /** that many of them on one enemy are one number (BACKLOG 275) */ sum: num.int().positive() }).strict(), horn: z.object({ every: num.positive(), wind: num.positive(), /** s the antlers stay up after it */ up: num.positive(), hit: z.object({ box: Box, ...hitFields }).strict() }).strict() }).strict().refine((s) => s.horn.wind + s.horn.up < s.horn.every, '星灵要 wind + up < every');
+/**
+ * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).
+ * `gift` (还礼): a blow held off stays on the shield, its multiplier whole when 完美, × `keep` when held; gone `time` s after the last; the next hit marked `gift` is so much
+ * harder (`k` × it). `tiers`: from how much on the lantern burns one step higher; `blink`: it flickers for the last s. `throwBack`: what flies at him goes back, × `k`, `range` px at most.
+ */
+const ShieldGuard = { move: prob.optional(), slowFrom: z.literal('lake').optional(),
+  gift: z.object({ keep: prob, time: num.positive(), k: num.positive(), tiers: z.tuple([num.positive(), num.positive()]), blink: num.positive() }).strict().optional(),
+  throwBack: z.object({ k: num.positive(), range: num.positive() }).strict().optional() };
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -186,7 +194,9 @@ export const Skill = SkillSpec.extend({
    * same frame, the cooldown from then (SPEC M5 1a).
    */
   guard: z.object({ perfect: num.positive(), take: prob, push: num.min(0), stun: num.min(0), slow: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(),
-    cdFrom: z.literal('release'), breakBy: z.array(z.enum(['back', 'roll', 'atk', 'skill'])) }).strict().optional(),
+    cdFrom: z.literal('release'), breakBy: z.array(z.enum(['back', 'roll', 'atk', 'skill'])), ...ShieldGuard }).strict().optional(),
+  /** What is another for a class (BACKLOG 316: the 骑士's 举盾 is this same skill): laid over the skill's own, `guard` field by field (logic/branch.ts skillSpec). */
+  byCls: z.record(z.string(), z.object({ name: z.string().min(1), desc: z.string().min(1), from: SkillFrom, lv: z.number().int().min(1), guard: z.object(ShieldGuard).strict(), bot: z.record(z.string(), num) }).strict()).optional(),
   /**
    * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
    * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the

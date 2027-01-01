@@ -50,11 +50,13 @@ import { boonLines, boonsOn } from './boons';
 import { boonMv } from './boonMoves';
 import { eyedUp } from './eyed';
 import { learned } from './absorb';
+import { giftNow, giftUp } from './gift';
+import { heroMoves } from './heroClass';
 import type { CircleKind } from './rune';
 import type { InfoLine } from './skillInfo';
 
 /** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
-export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'campfire', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon', 'eyed'] as const;
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'crystal', 'knives', 'imprint', 'decoy', 'venom', 'prey', 'campfire', 'smoke', 'dye', 'spirits', 'held', 'past', 'ledger', 'drift', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon', 'eyed', 'gift'] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 /** One status on the HUD. */
 export interface StatusRef { id: StatusId; who?: string }
@@ -156,7 +158,8 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
     const c = cellOf('epic'), b = save.bag[save.worn.weapon], fx = b && W.D.equipment[b.id]?.fx; if (!c || !fx) return null;
     return { name: c.name, lines: [...(c.dim ? [{ text: offText(c) }] : []), { text: epicEffect(fx), ...(c.dim ? { col: 'dim' as const } : {}) }] };
   },
-  eyed: () => { const up = eyedUp(), T = TXT.status.eyed; return up > 0 ? said(T.name, [fill(T.now, { 百分比: String(Math.round(up * 100)) })], [...T.how, ...(learned('guard') ? [T.guard] : [])]) : null; }, // 被看准 (BACKLOG 312)
+  eyed: () => { const up = eyedUp(), T = TXT.status.eyed; return up > 0 ? said(T.name, [fill(T.now, { 百分比: String(Math.round(up * 100)) })], [...T.how, ...(learned('guard') ? [giftNow() ? T.shield : T.guard] : [])]) : null; }, // 被看准 (BACKLOG 312)
+  gift: () => { const q = giftNow(), T = TXT.status.gift; return q && said(T.name, [q.v > 0 ? fill(T.now, { 百分比: pct(giftUp(heroMoves().atk3)), 秒: left(q.left) }) : T.none], [T.how]); }, // 还礼 (BACKLOG 316)
   boon: (who) => {
     const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;
     return said(s.name, [...boonLines(who!), who === 'shatter' && boonMv.shatter > 0 ? fill(T.shatter, { 秒: left(boonMv.shatter) }) : null], [T.how]);

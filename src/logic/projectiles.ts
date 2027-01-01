@@ -32,6 +32,8 @@ import { updateKnife } from './knives';
 import { updateArrows } from './traps';
 import { updateBall, updateDart } from './element';
 import { doorOn, sendBack, updateBack } from './portal';
+import { shieldman } from './shieldman';
+import { flungBack, lobbedBack, sendsBack } from './gift';
 import { driftShot } from './drift';
 import { hangs } from './still';
 import { updateRain, updateWall, wallStops } from './weather';
@@ -83,7 +85,7 @@ export function throwBomb(e: Mon, A: AttackData): void {
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
 function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { tag: string; ball?: boolean }): void {
   const T = A.delay ?? 0, tx = clamp(x, 20, ROOM.w - 20), ty = clamp(y, ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, by: e, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
 }
 /**
  * Boss `lob` (BACKLOG 29): `count` powder kegs thrown at once, their landing spots `spread` px apart in a row centred on the
@@ -123,7 +125,8 @@ function updateShot(p: ShotProj, dt: number): void {
   if (guardStops(x0, p.x, L.y, L.depth, 21) || wallStops(x0, p.x, L.y, 21)) { p.dead = true; return; } // 铁卫 (BACKLOG 215)
   const door = doorOn(out, p.x, L.y); if (door !== null) p.x = door; // 传送门 (BACKLOG 261): whoever stands at it is not struck
   if (!p.hitHero && hero && !hero.dead && (door === null || Math.abs(hero.x - door) > hero.w / 2) && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
-    p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
+    p.hitHero = true; if (sendsBack(hero)) { p.dead = true; flungBack(hero, p, 21, 'shot', { team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }); return; } // 举盾 (BACKLOG 316)
+    hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }
   if (door !== null) { p.dead = true; if (!p.hitHero) sendBack(door, L.y, 21, p.vx, 'shot'); }
   if (p.x <= L.x0 || p.x >= L.x1) p.dead = true;
@@ -147,6 +150,7 @@ function updateCart(p: CartProj, dt: number): void {
 }
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point
+  if (!p.fuse && hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0) && sendsBack(hero)) { lobbedBack(hero, p); return; } // 举盾 (BACKLOG 316)
   shake(3); sfx('boom');
   // 夜魇's ink pool (BACKLOG 110) splashes ink; 星骸魔像's rock bursts into grey-brown grit, not fire
   if (p.pool) inkSplash(p.x, p.y);
@@ -155,7 +159,7 @@ function explode(p: BombProj): void {
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: p.pool ? '#5fd0e0' : '#ffb347' });
   dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, p.A.top ?? 0, 1, 0.25);
-  if (hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0)) hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, p.A.hit, p.x);
+  if (hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0)) hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, p.A.hit, p.fuse || !shieldman() ? p.x : hero.x - Math.sign(p.vx) * hero.w * 2 /* wherever about him it comes down, it came from where it was thrown (BACKLOG 316) */);
 }
 /** The ring hits the hero once, where it crosses them (within `band` of its edge), unless they are `top` px up in a jump. */
 function updateRing(p: RingProj): void {

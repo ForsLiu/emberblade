@@ -43,7 +43,7 @@ export function learned(k: SkillKey): boolean {
   const f = s.from, all = !!game.dojo?.hero.learnAll;
   if ('start' in f) return true;
   // 格挡: entering the 镜湖 teaches it, kept once awake (BACKLOG 113); this branch's 觉醒技: the 镜湖's first 完美格挡
-  if ('lake' in f) return all || save.flags.awakened || !!game.lake;
+  if ('lake' in f) return lakeTaught();
   if ('awaken' in f) return s.school === save.branch && (all || save.flags.awakened || (!!game.lake && game.lake.phase !== 'fight'));
   // a level or a star core teaches it whatever the branch (SPEC M3.6 3.: no 转职 needed, any branch)
   if ('level' in f) return all || heroLv() >= f.level;
@@ -59,6 +59,8 @@ export function learned(k: SkillKey): boolean {
   if (s.school !== 'common' && s.school !== save.branch) return false;
   return all || 'master' in f;
 }
+/** What the 镜湖 teaches (格挡; of a 骑士's 举盾 only the slow-down, BACKLOG 316) is known: on entering it, and for good once awake. */
+export const lakeTaught = (): boolean => !!game.dojo?.hero.learnAll || save.flags.awakened || !!game.lake;
 /**
  * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
  * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
