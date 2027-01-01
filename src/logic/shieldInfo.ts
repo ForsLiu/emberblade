@@ -3,6 +3,9 @@ import { fill, TXT } from './text';
 import { giftUp } from './gift';
 import { lakeTaught } from './absorb';
 import { beatHeal, heldTime } from './held';
+import { W } from './state';
+import { heroStats } from './heroStats';
+import { faithPower, faithTime } from './damage';
 import type { MeleeHit, SkillSpec } from './data';
 
 const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
@@ -15,6 +18,11 @@ export function raisedLines(g: NonNullable<SkillSpec['guard']>, open: number, cd
 export function blowLines(hits: MeleeHit[] | undefined, mine: boolean): string[] {
   const S = TXT.tip.shield, d = hits?.find((h) => h.daze)?.daze, up = mine ? giftUp({ hits }) : 0;
   return [...(d ? [fill(S.daze, { 秒: [num(d.mob), num(d.elite)] })] : []), ...(hits?.some((h) => h.gift) ? [up ? fill(S.gift, { 百分比: num(up * 100, 0) }) : S.none] : [])];
+}
+/** 破甲斩's cut in their defenses, 审讯锁链's hold (as logic/afflict.ts has them, with the hero's 信仰), what 龙突 ends in (BACKLOG 319). */
+export function judgeLines(s: SkillSpec): string[] {
+  const S = TXT.tip.shield, K = W.D.status, fai = heroStats().fai, b = s.hits?.[0]; if (!b?.secs && !s.rush) return [];
+  const t = faithTime(b?.secs ?? 0, fai); return [...(b?.status === 'break' ? [fill(S.rend, { 百分比: num(Math.min(1, K.break.def * faithPower(fai)) * 100, 1), 秒: num(t) })] : []), ...(s.haul ? [S.haul, fill(S.lock, { 秒: [num(t), num(t * (K.bind.elite ?? 1))] }), S.fast] : []), ...(s.rush ? [S.last] : [])];
 }
 /** 重锤's crack; 审判之锤 and 复苏, held down. `k`: as the hero is now (his casting speed); null: by itself. */
 export function heldLines(s: SkillSpec, k: string | null): string[] {

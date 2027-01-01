@@ -286,6 +286,32 @@
     "armor": false, "inv": null, "mp": 45, "cd": 16, "dur": 0.16, "cancel": 0.16, "held": {"full": 2}, "beat": {"every": 0.4, "n": 5, "heal": 0.025},
     "bot": {"below": 0.5, "clear": 130, "up": 78, "wary": 150}
   },
+  "sunder": {
+    "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.56, "cancel": 0.4,
+    "hits": [{"t": 0.2, "box": [0, 62, 18, 0, 50], "mult": 2.4, "knock": 60, "stun": 0.5, "stop": 0.12, "shake": 3, "heavy": true, "status": "break", "secs": 6}],
+    "bot": {"reach": 54}
+  },
+  "chains": {
+    "name": "审讯锁链", "abbr": "锁链", "desc": "甩出三条铁链，锁住面前一片。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
+    "armor": [0.1, 0.3], "inv": null, "mp": 40, "cd": 9, "dur": 0.6, "cancel": 0.44,
+    "haul": {"to": 40, "gap": 9, "time": 0.16, "elite": 0.5},
+    "hits": [{"t": 0.18, "box": [0, 190, 44, 0, 60], "mult": 1.4, "knock": 10, "stun": 0.4, "stop": 0.07, "status": "bind", "secs": 1.5}],
+    "bot": {"reach": 180, "crowd": 2, "near": 60}
+  },
+  "dragonBreath": {
+    "name": "龙息", "desc": "盾上的龙鳞喷一口火。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct", "dot"],
+    "armor": false, "inv": null, "mp": 35, "cd": 7, "dur": 0.7, "cancel": 0.54,
+    "multi": {"from": 0.18, "to": 0.54, "every": 0.08, "box": [16, 116, 22, 0, 50], "mult": 0.45, "knock": 12, "stun": 0.3, "status": "burn"},
+    "bot": {"reach": 106}
+  },
+  "dragonRush": {
+    "name": "龙突", "desc": "拧着剑往前钻。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
+    "armor": [0.06, 0.42], "inv": null, "mp": 45, "cd": 9, "dur": 0.64, "cancel": 0.48, "lunge": [0.06, 0.42, 472], "rush": true,
+    "multi": {"from": 0.06, "to": 0.42, "every": 0.1, "box": [-40, 56, 18, 0, 50], "mult": 0.55, "knock": 20, "stun": 0.35},
+    "hits": [{"t": 0.44, "box": [-190, 56, 18, 0, 50], "mult": 1.4, "knock": 120, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true}],
+    "bot": {"reach": 150, "near": 50}
+  },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.1, "mp": 0, "cd": 45, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],

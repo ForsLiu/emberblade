@@ -184,11 +184,14 @@ it('v1.3.0\'s own (version 54): the four of them and the six pieces in 公会仓
   expect(roster.data.slots.map((s) => s && [s.name, s.cls, s.branch, s.lv, s.bag.length])).toEqual([['小铳', 'gunner', 'cannon', 43, 26], ['阿剑', 'swordsman', 'saint', 42, 14], ['小满', 'mage', null, 9, 14], ['小羽', 'assassin', null, 9, 14], null, null]);
   expect(roster.data.stash).toEqual(was.stash); expect(was.stash).toHaveLength(6); for (const i of [0, 1, 2, 3]) expect(roster.data.slots[i]).toEqual(was.slots[i]);
 });
-it('BACKLOG 317\'s own (version 57): the 骑士 through 灰烬林 at Lv15 has 重锤, 审判之锤, 横扫 and 复苏 taught, once, the new one nothing (BACKLOG 318)', () => {
+it('BACKLOG 317\'s own (version 57): the 骑士 through 灰烬林 at Lv15 has 重锤, 审判之锤, 横扫, 复苏 (BACKLOG 318), then 破甲斩 and 龙息 (319) taught, once, the new one nothing', () => {
   const text = JSON.parse(fs.readFileSync('tests/fixtures/saves/v57.json', 'utf8')).storage[ROSTER_KEY], was = JSON.parse(text); store[ROSTER_KEY] = text; loadSave(); expect([was.v, keepsCopy(57)]).toEqual([57, false]);
-  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared])).toEqual([['knight', 1, 0], ['knight', 15, 3], null, null, null, null]); const [a, b] = roster.data.slots, NEW = ['maul', 'lightHammer', 'swath', 'revive'];
+  expect(roster.data.slots.map((s) => s && [s.cls, s.lv, s.cleared])).toEqual([['knight', 1, 0], ['knight', 15, 3], null, null, null, null]); const [a, b] = roster.data.slots, NEW = ['maul', 'lightHammer', 'swath', 'revive', 'sunder', 'dragonBreath'];
   expect([a!.bar.filter(Boolean), a!.fresh]).toEqual([['guard', 'bash'], []]); expect([b!.bar.filter(Boolean), b!.fresh]).toEqual([['guard', 'bash', ...NEW], NEW]);
   for (const [i, s] of [a!, b!].entries()) expect({ ...s, bar: 0, fresh: 0 }).toEqual({ ...was.slots[i], bar: 0, fresh: 0 }); // the rest as it was
   const one = (o: object): unknown => { const s = { cls: 'knight', lv: 1, cleared: 0, bar: ['guard', 'bash', null, null, null, null], fresh: [], ...o }; return (upgrade({ slots: [s] }, 57).slots as { fresh: string[] }[])[0].fresh; };
   expect([one({ lv: 3 }), one({ lv: 2, cleared: 1 }), one({ lv: 5, cleared: 2 }), one({ cls: 'assassin', cleared: 5, lv: 20 })]).toEqual([['lightHammer'], ['maul'], ['maul', 'lightHammer', 'swath'], []]);
+  // of version 58 (BACKLOG 319): what he knew stays where it was, the four new ones by level and by 大工头 and 鲍尔, no copy kept
+  const two = (o: object): unknown => { const s = { cls: 'knight', lv: 1, cleared: 0, bar: ['guard', 'bash', 'maul', null, null, null], fresh: [], ...o }, r = (upgrade({ slots: [s] }, 58).slots as { fresh: string[]; bar: unknown[] }[])[0]; return [r.fresh, r.bar.slice(3).filter(Boolean)]; }; expect(keepsCopy(58)).toBe(false);
+  expect([two({ lv: 5, cleared: 3 }), two({ lv: 6 }), two({ lv: 20, cleared: 5 }), two({ cls: 'mage', cleared: 5, lv: 20 })]).toEqual([[[], []], [['sunder'], ['sunder']], [['sunder', 'dragonBreath', 'chains', 'dragonRush'], ['sunder', 'dragonBreath', 'chains']], [[], []]]);
 });

@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, raisedLines } from './shieldInfo';
+import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, raisedLines } from './shieldInfo';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -111,7 +111,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   if (s.overload) add('blast', s.overload.blast.mult); // 超载: each machine
   if (s.star) add('star', s.star.mult); if (s.pit) { add('pit', s.pit.hit.mult, pitTicks(s.pit)); add('pitShut', s.pit.blast.mult); } if (s.slit) add('slit', s.slit.mult); // 引星, 引力井, 空间切割 (BACKLOG 249)
   if (s.ball) add('fireball', s.ball.blast.mult); if (s.darts) add('icicle', s.darts.mult, s.darts.n); if (s.strike) add('strike', s.strike.mult); if (s.wall) { add('wall', s.wall.hit.mult); add('shards', s.wall.burst.mult); } if (s.cloud) add('cloud', s.cloud.hit.mult); if (s.rain) add('fireRain', s.rain.hit.mult, s.rain.n); /* BACKLOG 259 */ if (s.portal) add('door', s.portal.back.hit.mult); if (s.turn) add('hits', s.turn.mult); /* BACKLOG 261 */ if (s.trade) add('taut', s.trade.mult);  if (s.chord) add('snap', s.chord.mult); if (s.spirit) { add(({ wolf: 'pounce', salamander: 'spit', bird: 'swoop', golem: 'smash' } as const)[s.spirit.kind], s.spirit.hit.mult); if (s.spirit.land) add('drop', s.spirit.land.mult); } // BACKLOG 250
-  if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
+  if (s.multi) add(s.moveY ? 'ray' : s.multi.gun ? 'bullet' : s.cls === 'knight' ? (s.rush ? 'drill' : 'breath') : s.multi.status === 'burn' ? 'flame' : knives ? 'jab' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
   if (s.smoke) add('smoke', s.smoke.blast.mult); if (s.trap?.mult) add('trap', s.trap.mult); if (s.trap?.blast) add('blast', s.trap.blast.mult); /* 296 */ if (s.rainOf) add('arrow', s.rainOf.hit.mult, s.rainOf.n); /* BACKLOG 285 */ if (s.imprint) add('land', s.imprint.jump.blast.mult); /* BACKLOG 287 */ if (s.kill) add('hit', s.kill.mult); /* BACKLOG 294 */ if (s.acid) add('hit', s.acid.mult); if (s.rend) add('hit', s.rend.mult, s.rend.n); /* 295 */ if (s.snap) add('kinds', s.snap.mult); /* BACKLOG 288 */ if (s.brand) add('arrow', s.brand.mult); /* 289 */ if (s.hook) add('hook', s.hook.mult); /* 锁链钩 (BACKLOG 284) */ if (s.blink) add('blast', s.blink.blast.mult); // 烟雾弹 (BACKLOG 282), 闪现 (BACKLOG 247)
@@ -364,7 +364,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)
-  for (const l of [...heldLines(data, mine ? k : null), ...blowLines((s.maul ? [s.maul.blast] : s.hits) as MeleeHit[] | undefined, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
+  for (const l of [...heldLines(data, mine ? k : null), ...judgeLines(data), ...blowLines((s.maul ? [s.maul.blast] : s.hits) as MeleeHit[] | undefined, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

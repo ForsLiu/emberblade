@@ -3,7 +3,7 @@
 // 拔刀术's cut is logic/draw.ts (any branch). All numbers come from data/branches.json; other branches get none of this.
 import { resetThunderFlaw } from './thunderFlaw';
 import { game, save, W } from './state';
-import { resetDraw } from './draw'; import { resetHeld } from './held'; import { resetMaul } from './maul';
+import { resetDraw } from './draw'; import { resetHeld } from './held'; import { resetMaul } from './maul'; import { resetHaul } from './haul';
 import { resetDrain } from './drain';
 import { resetFrenzy } from './frenzy';
 import { resetLink } from './bloodLink';
@@ -80,7 +80,7 @@ export const sheathFlash = (): boolean => game.atime < S.flash;
 export function resetSaint(): void {
   Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
   // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92), 鲜血链接 reset at the same moments, whatever the branch
-  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetHeld(); resetMaul(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); resetThunderFlaw(); resetDrinker(); resetSaintGear(); resetPistolGear(); resetAmmo(); resetGunner(); resetCrystal(); resetBlink(); knivesLeave(); resetMachines(); resetSpirits(); resetBond(); resetPast(); resetPortal(); resetTurn(); resetDrift(); resetLedger(); resetStill(); resetReact(); resetElementGear(); resetSummonGear(); resetChronoGear(); resetOrbs(); resetResonate(); resetStrike(); resetWeather(); resetHeat(); resetHold(); resetSuit(); resetCannonGear(); resetMuster(); resetColossus(); resetChamber(); // 饮血者's count (BACKLOG 135); 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetHeld(); resetMaul(); resetHaul(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); resetThunderFlaw(); resetDrinker(); resetSaintGear(); resetPistolGear(); resetAmmo(); resetGunner(); resetCrystal(); resetBlink(); knivesLeave(); resetMachines(); resetSpirits(); resetBond(); resetPast(); resetPortal(); resetTurn(); resetDrift(); resetLedger(); resetStill(); resetReact(); resetElementGear(); resetSummonGear(); resetChronoGear(); resetOrbs(); resetResonate(); resetStrike(); resetWeather(); resetHeat(); resetHold(); resetSuit(); resetCannonGear(); resetMuster(); resetColossus(); resetChamber(); // 饮血者's count (BACKLOG 135); 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
 }
 /** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
 export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }

@@ -78,7 +78,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 316: the strap drawn tight; a blow held off; 完美举盾, upward and long; 还礼, a breath in and a crash lower the more there was; the rim upward
   'shieldUp', 'shieldHold', 'shieldRing', 'giftOut', 'bashUp',
   // BACKLOG 318: a drum as 重锤 lands, the crack running on; a wind for each round of 横扫; the hammer's long note rising, a bell as it is down; a knee on the floor, a note for each beat, three strings cut short
-  'maulDown', 'crackRun', 'swath', 'hammerUp', 'hammerDown', 'kneel', 'beat', 'beatOff'] as const;
+  'maulDown', 'crackRun', 'swath', 'hammerUp', 'hammerDown', 'kneel', 'beat', 'beatOff',
+  // BACKLOG 319: a blade stuck in plate and torn out; three chains rattling off, the locks all shut at once; fire out of the shield, a tick of it; a point that turns, and what it stops with
+  'sunder', 'chainsOut', 'lockOn', 'breath', 'rushTurn', 'rushEnd'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

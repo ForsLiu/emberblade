@@ -46,7 +46,7 @@ describe('the class', () => {
   it('grows by strength and faith, only ?dev picks him, every door of it is shut; it knows nobody\'s skills', () => {
     expect(classStats(20, 'knight', null)).toEqual({ str: 75, int: 25, agi: 27, fai: 75 }); expect(CLASSES.find((c) => c.id === 'knight')).toMatchObject({ open: 'dev' /* BACKLOG 317 */, branches: [] });
     for (const d of ['train', 'well', 'ch2', 'lake'] as const) expect(isShut('knight', d)).toBe(true);
-    expect(learnedSkills()).toEqual(['guard', 'bash', 'maul', 'swath', 'lightHammer', 'revive']); // (学会全部技能 is on: everyone's, and none of another class's)
+    expect(learnedSkills()).toEqual(['guard', 'bash', 'maul', 'swath', 'lightHammer', 'revive', 'sunder', 'chains', 'dragonBreath', 'dragonRush']); // (学会全部技能 is on: everyone's, and none of another class's)
   });
 });
 
