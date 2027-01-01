@@ -18,5 +18,5 @@ afterEach(() => { setBot(false); bot.guard = true; game.god = false; fixSeed(nul
 it.each(['walk', 'fast'] as const)('%s: all four of them through 黄铜大厅', (style) => {
   W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; Object.assign(save, newSave('knight'), { started: true, lv: 20, cleared: 5 }); fixSave(); botWear(); save.bar = tidyLayout(); fixSeed(319); resetRun();
   game.god = true; game.dungeon = 4; nextWave(); setBot(true, style); for (let i = 0; i < 60 * 600 && game.mode === 'play'; i++) tick(STEP);
-  expect(game.mode).toBe('result'); for (const k of ['sunder', 'chains', 'dragonBreath', 'dragonRush']) expect(uses(k), k).toBeGreaterThanOrEqual(k === 'chains' ? 1 : 3); // (two of them, one far off: seldom, for a bot that clears fast)
+  expect(game.mode).toBe('result'); for (const k of ['sunder', 'chains', 'dragonBreath', 'dragonRush']) expect(uses(k), k).toBeGreaterThanOrEqual(k === 'chains' && style === 'fast' ? 1 : 3); // (two of them, one far off: seldom, for a bot that clears fast)
 });
