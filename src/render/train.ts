@@ -16,6 +16,7 @@ import { T } from './hud';
 import { GUN_MASTERS } from './gunMasters';
 import { MAGE_MASTERS } from './mageMasters';
 import { drawHerShadow, KNIFE_MASTERS } from './knifeMasters';
+import { aside, drawOldDragon, KNIGHT_MASTERS, lampLit } from './knightMasters';
 
 /** Where on the fence 渡鸦夫人's shadow sits: clear of her and of her bubble. */
 const SHADOW = 198;
@@ -59,7 +60,7 @@ export function drawTrainSign(cam: number): void {
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
-export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); angry(cam); if (W.ents.some((e) => e.prop?.who === 'corva')) drawHerShadow(SHADOW - cam, ROOM.top); }
+export function drawTrainBG(cam: number): void { const old = W.ents.some((e) => e.prop?.who === 'roland'); drawYard(cam, old ? lampLit() : 1); if (old) drawOldDragon(cam); door(cam); sign(cam); angry(cam); if (W.ents.some((e) => e.prop?.who === 'corva')) drawHerShadow(SHADOW - cam, ROOM.top); }
 /** 伊莎贝拉 worked up (BACKLOG 272, docs/ART.md): while she speaks, one end of the straw bales behind her smokes and the other is white with frost. */
 function angry(cam: number): void {
   const b = game.talk[0], who = b && (b.ent as Mon).prop; if (who?.kind !== 'master' || who.who !== 'isabella') return; const x = BALES[0] - cam, y = ROOM.top, a = g.globalAlpha, t = game.atime;
@@ -133,15 +134,15 @@ function katherine(x: number, y: number): void {
   px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
-const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine }, masterOf = (who: string) => MASTERS[who] ?? GUN_MASTERS[who] ?? MAGE_MASTERS[who] ?? KNIFE_MASTERS[who]; // (looked up when asked: BACKLOG 265b)
-/** px a tall one stands below the 拜师 panel's card: 赛勒斯 (62) shows from the knees up. */
-const SUNK: Record<string, number> = { cyrus: 21 };
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine }, masterOf = (who: string) => MASTERS[who] ?? GUN_MASTERS[who] ?? MAGE_MASTERS[who] ?? KNIFE_MASTERS[who] ?? KNIGHT_MASTERS[who]; // (looked up when asked: BACKLOG 265b)
+/** px a tall one stands below the 拜师 panel's card: 赛勒斯 (62), 雷纳德 and 维克多 show from the knees up. */
+const SUNK: Record<string, number> = { cyrus: 21, reynard: 22, victor: 22 };
 
 /** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
 export function drawMaster(e: Mon, sx: number, sy: number): boolean {
   const d = e.prop?.kind === 'master' ? masterOf(e.prop.who) : undefined; if (!d) return false;
   const h = W.hero, hid = !!h && h.y < e.y && Math.abs(h.x - e.x) < e.w / 2 + 8; // the hero behind them shows through (BACKLOG 272: hidden from head to foot)
-  g.save(); if (hid) g.globalAlpha *= 0.45; g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
+  g.save(); if (hid) g.globalAlpha *= 0.45; const [dx, face] = e.prop!.who === 'roland' ? aside(e.face) : [0, e.face]; g.translate(sx + dx, 0); g.scale(face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
   return true;
 }
 

@@ -93,9 +93,10 @@ function arm(x0: number, y0: number, ex: number, ey: number, hx: number, hy: num
   limb(x0, y0, ex, ey, 7, 6, c); limb(ex, ey, hx, hy, 6, 5, c); px(ex - 3, ey - 2, 5, 4, c[0]); px(ex - 3, ey + 1, 5, 1, GOLD[1]);
 }
 
-/** 雷纳德 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
-export function drawReynard(e: Mon): void {
-  const q = pose(e), c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, sway = clamp(follow(e, e.vx * e.face, 0).x / 10, -4, 12) + Math.sin(e.anim * 1.8) * 1.2;
+/** 雷纳德 with his feet at (0, 0), facing right (the caller has translated and mirrored). `nod`: a master in the 训练场 (BACKLOG 326), the shield leaning by his feet, its lantern dark, his head so many px down. */
+export function drawReynard(e: Mon, nod?: number): void {
+  const q = pose(e); if (nod !== undefined) Object.assign(q, { sx: -27, sy: 0, standing: true });
+  const c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, sway = clamp(follow(e, e.vx * e.face, 0).x / 10, -4, 12) + Math.sin(e.anim * 1.8) * 1.2;
   const sx = Math.round(q.sx), sy = Math.round(q.sy), hx = bx + 2 + Math.round(q.lean * 0.3), hem = -5 - by;
   const lx = q.flat ? sx + LY : sx + 7, ly = q.flat ? -7 : -sy - SH + LY + 1, up = SH - LY - 1;
   const held = (): void => { if (!q.tilt) { shield(sx, sy); return; } g.save(); g.translate(sx + 7, -sy); g.rotate(q.tilt); shield(-7, 0); g.restore(); };
@@ -122,7 +123,7 @@ export function drawReynard(e: Mon): void {
     bitmap(bx - 2, by - 44, ['....g....', '..g.g.g..', '...ggg...', 'ggggggggg', '...ggg...', '..g.g.g..', '....g....', '....g....', '....g....'], { g: GOLD[1] });
     px(bx - 6, by - 49, 12, 2, GOLD[1]); px(bx - 6, by - 49, 8, 1, GOLD[0]);
     if (q.kneel) kneeling(bx + 3, hip, 8, true, PLATE, PLATE);
-    pix.cloth = false; bitmap(hx - 6, by - 64, HEAD, { a: HAIR[0], b: HAIR[1], c: HAIR[2], S: SKIN[0], s: SKIN[1], k: INK_LINE }); pix.cloth = true;
+    pix.cloth = false; bitmap(hx - 6 + (nod ? 1 : 0), by - 64 + (nod ?? 0), HEAD, { a: HAIR[0], b: HAIR[1], c: HAIR[2], S: SKIN[0], s: SKIN[1], k: INK_LINE }); pix.cloth = true;
     // the cape's clasped collar over the near shoulder
     hull([[-50, -10, -4], [-46, -13, -5], [-40, -14, -9]], CAPE, bx, by, 2, 0.3);
     // the long sword at his hip, in its scabbard all fight (docs/ART.md: 整场不出鞘)

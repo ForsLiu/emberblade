@@ -32,7 +32,7 @@ const BLADE = 58;
  * back hand holds it (the front one whirls the chain `spin` or is thrown out, `out`). Lean, crouch, a breath's rise, legs; the reliquary's
  * glow (0–1) and open; wing angles (back, front) and growth (0–1); kneeling with the blade planted; the change (0–1); `drop` (0–1) the greatsword knocked down out of a 处刑斩, flat on the floor.
  */
-interface Pose { hx: number; hy: number; a: number; one: boolean; spin: number; out: boolean; lean: number; crouch: number; up: number; legs: Steps; glow: number; open: boolean; wb: number; wf: number; wk: number; kneel: boolean; change: number; spread: boolean; raise: boolean; drop: number }
+interface Pose { hx: number; hy: number; a: number; one: boolean; spin: number; out: boolean; lean: number; crouch: number; up: number; legs: Steps; glow: number; open: boolean; wb: number; wf: number; wk: number; kneel: boolean; change: number; spread: boolean; raise: boolean; drop: number; /** a master in the 训练场 (BACKLOG 326): no sword, both hands behind his back, the box locked three times */ rest?: boolean }
 
 /** The angle that puts the blade's tip on the floor ahead of (or, `back`, behind) hands at (hx, hy). */
 const toFloor = (hy: number, back = false): number => { const a = Math.asin(clamp((-hy - 3) / BLADE, -1, 1)); return back ? Math.PI - a : a; };
@@ -140,7 +140,7 @@ function body(e: Mon, P: Pal, q: Pose, big: boolean, of: object = e, ink = 0): v
     hull([[Y(-27) - by, -11, 6], [q.kneel ? -17 : Y(-7) - by, -14 - sway, 2]], [P.cloth[1], P.cloth[2], P.cloth[2]], L, by, 1, 0.5); if (!q.kneel) tatters(L - 14 - sway, L + 2, Y(-7), big ? [6, 3, 7, 4] : [2, 4, 2, 3], sway * 0.4, [P.cloth[1], P.cloth[2], P.cloth[2]]);
     // the far arm to the grip, trailing the blade, or flung wide
     const grip = q.raise ? 10 : 5, bhx = q.hx - grip * Math.cos(q.a), bhy = q.hy - grip * Math.sin(q.a), far = (x: number, y: number, ex: number, ey: number): void => { arm(fs, S + 2, ex, ey, x, y, w - 1, P.ironD); fist(x, y, P.ironD); };
-    if (q.spread) far(L + q.hx, q.hy, fs + 12, S - 1); else if (q.raise) far(bhx, bhy, fs + 9, S - 15); else if (!q.one) far(bhx, bhy, (fs + bhx) / 2 + 4, (S + bhy) / 2 + 4);
+    if (q.rest) { /* (behind him) */ } else if (q.spread) far(L + q.hx, q.hy, fs + 12, S - 1); else if (q.raise) far(bhx, bhy, fs + 9, S - 15); else if (!q.one) far(bhx, bhy, (fs + bhx) / 2 + 4, (S + bhy) / 2 + 4);
     if (q.kneel) kneeling(L - 3, hip, w, false, P.ironD, P.ironD);
     else {
       for (const [bk, x, f, l] of [[true, L - 5, -7 * H + q.legs.legB, q.legs.liftB], [false, L + 4, 5 * H + q.legs.legA, q.legs.liftA]] as const) {
@@ -162,16 +162,17 @@ function body(e: Mon, P: Pal, q: Pose, big: boolean, of: object = e, ink = 0): v
     px(L - 7, S - 5, 15, 4, P.iron[1]); px(L - 7, S - 5, 10, 1, P.iron[0]); dome(fs + 2, S + 1, 6, 5, P.ironD);
     if (!q.raise) head(P, L + 2 + Math.round(q.lean * 0.15), S - 4, big);
     // the greatsword, then the near arm over its grip (or whirling the chain, thrown out, flung wide)
-    if (q.one) { arm(bs, S + 2, (bs + q.hx) / 2 - 4, (S + q.hy) / 2 + 2, q.hx, q.hy, w, P.ironD); sword(P, q.hx, q.hy, q.a); fist(q.hx, q.hy, P.ironD); }
+    if (q.rest) { const hx = L - 12, hy = Y(-25); arm(bs, S + 2, bs - 7, S + 11, hx, hy, w, P.iron); fist(hx - 1, hy, P.ironD); fist(hx - 3, hy + 2, P.iron); for (const v of [-6, 1, 8]) { px(rx - 3, ry + v - 3, 5, 1, P.link[0]); px(rx - 4, ry + v - 2, 7, 5, '#8a6a2a'); px(rx - 4, ry + v - 2, 7, 1, '#c9a24a'); px(rx - 1, ry + v, 1, 2, INK_LINE); } }
+    else if (q.one) { arm(bs, S + 2, (bs + q.hx) / 2 - 4, (S + q.hy) / 2 + 2, q.hx, q.hy, w, P.ironD); sword(P, q.hx, q.hy, q.a); fist(q.hx, q.hy, P.ironD); }
     else { pix.cloth = false; if (q.kneel && !q.drop) sword(P, q.hx, q.hy, q.a, -q.hy); else sword(P, q.spread ? L + q.hx : q.hx, q.hy, q.a); if (q.spread) fist(L + q.hx, q.hy, P.ironD); pix.cloth = true; }
     const near = (x: number, y: number, ex: number, ey: number): void => { arm(bs, S + 2, ex, ey, x, y, w, P.iron); fist(x, y, P.iron); }, X = fs + 2;
-    if (q.spin) { arm(X, S + 1, X + 5, S - 8, X + 2, S - 21, w - 1, P.iron); fist(X + 2, S - 22, P.iron); whirl(P, X + 2, S - 24, q.spin); }
+    if (q.rest) { /* done */ } else if (q.spin) { arm(X, S + 1, X + 5, S - 8, X + 2, S - 21, w - 1, P.iron); fist(X + 2, S - 22, P.iron); whirl(P, X + 2, S - 24, q.spin); }
     else if (q.out) { arm(X, S + 1, X + 8, S + 6, X + 17, S + 9, w - 1, P.iron); fist(X + 18, S + 9, P.iron); links(P, X + 21, S + 9, X + 29, S + 13, 2); }
     else if (q.spread) near(bs - 20, S - 14, bs - 12, S - 2); else if (q.raise) near(q.hx + 1, q.hy, bs - 8, S - 15); else if (!q.one) near(q.hx, q.hy, (bs + q.hx) / 2 - 2, (S + q.hy) / 2 + 5);
     if (q.raise) head(P, L + 2, S - 4, big);
     if (!q.spread) { dome(bs - 2, S + 1, big ? 9 : 8, 6, P.iron); px(bs - 10, S + 6, big ? 18 : 16, 1, P.link[1]); for (const x of [-7, -2, 3]) px(bs + x, S + 4, 1, 1, P.link[0]); if (big) for (const x of [-7, 0]) limb(bs + x, S - 4, bs + x - 3, S - 10, 3, 1, P.iron); }
   }, INK_LINE, of);
-  if (dark || tinted()) { core(e, rx - 3, ry - 3, 6, 6); return; }
+  if (q.rest) return; if (dark || tinted()) { core(e, rx - 3, ry - 3, 6, 6); return; }
   if (ink > 0) lightOn(e, 0, big ? -42 : -36, 36, big ? 52 : 44, INK, ink, of);
   if (q.glow > 0) { lightOn(e, rx, ry, 9 + 11 * q.glow, 12 + 12 * q.glow, CYAN, 0.12 + 0.38 * q.glow, of); lightOn(e, rx, ry, 5 + 6 * q.glow, 7 + 6 * q.glow, CYAN_L, 0.3 * q.glow, of); }
   core(e, rx - 3, ry - 3, 6, 6);
@@ -197,8 +198,8 @@ function changing(e: Mon, q: Pose): void {
 }
 
 /** 维克多 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
-export function drawVictor(e: Mon): void {
-  const q = pose(e);
+export function drawVictor(e: Mon, rest = false): void {
+  const q = pose(e); if (rest) q.rest = true;
   if (e.state === 'form' && !e.shade) { changing(e, q); return; }
   const big = !!e.form && e.state !== 'form'; body(e, big ? FORM : OWN, q, big);
 }
