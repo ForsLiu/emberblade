@@ -16,7 +16,7 @@ import { under } from '../../src/logic/burrow';
 import { giftNow, giftStore } from '../../src/logic/gift';
 import { heroMoves } from '../../src/logic/heroClass';
 import { petNow } from '../../src/logic/pet';
-import { heroShape, petName, setShape } from '../../src/logic/shapes';
+import { heroShape, petName, resetShapes, setShape } from '../../src/logic/shapes';
 import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
 import { tidyLayout } from '../../src/logic/skillbar';
@@ -101,6 +101,11 @@ describe('换形 by its way, as fingers do it', () => {
     setShape('ward'); still(foe(40)); key(from); until(() => h().state === 'move', 1); const end = h().move!.cancel; until(() => h().mt > end - 0.12, 1); const face = h().face; inp.pad = { x: 1, y: 0, run: false }; key('shape'); steps(4); inp.pad = null; until(() => heroShape() === 'drill' || swapOpen(), 1); expect([swapOpen(), heroShape(), h().face]).toEqual([false, 'drill', face]);
     hall(); setShape('ward'); inp.pad = { x: 1, y: 0, run: false }; steps(30); inp.pad = null; steps(5); key('shape'); until(swapOpen, 1); closeSwap(); // a way of before is none
   });
+});
+
+it('a new run begins its clock again: no way of the last one\'s, nor how he faced in it', () => {
+  const again = (): void => { game.atime = 0; resetShapes(); setShape('free'); }; again(); secs(0.35); inp.pad = { x: -1, y: 0, run: false }; key('shape'); until(() => heroShape() === 'ward', 1); inp.pad = null; until(free, 1); hall(); again(); secs(0.35); key('shape'); until(swapOpen, 1); expect(heroShape()).toBe('free'); closeSwap();
+  hall(); setShape('free'); h().face = -1; secs(2); inp.pad = { x: 1, y: 0, run: false }; secs(0.3); again(); secs(0.5); expect(h().face).toBe(1); key('shape'); until(() => heroShape() === 'drill', 1); expect(h().face).toBe(1); inp.pad = null;
 });
 
 describe('between', () => {
