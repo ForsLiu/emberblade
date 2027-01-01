@@ -648,6 +648,18 @@
     ] },
     "bow": { "gap": 0.1, "parts": [
       {"tone": [210, 92, 0.2, 0.34], "wave": "triangle", "at": 0}, {"noise": [0.1, 900, 2400, 0.22], "filter": "bandpass", "q": 1.2, "at": 0.01}
+    ] },
+    "hew": { "gap": 0.05, "scale": [1, 1.06], "parts": [
+      {"noise": [0.1, 1900, 600, 0.34], "filter": "bandpass", "q": 1.1, "at": 0}
+    ] },
+    "shieldBlow": { "gap": 0.05, "parts": [
+      {"noise": [0.1, 380, 90, 0.5], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [120, 52, 0.13, 0.28], "wave": "triangle", "at": 0}, {"tone": [622, 604, 0.3, 0.06], "wave": "triangle", "at": 0.02}, {"tone": [934, 910, 0.22, 0.03], "wave": "sine", "at": 0.02}
+    ] },
+    "boots": { "gap": 0.04, "scale": [1, 1.08, 1.17, 1.26, 1.36], "parts": [
+      {"noise": [0.04, 620, 200, 0.26], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [520, 470, 0.05, 0.04], "wave": "triangle", "at": 0.005}
+    ] },
+    "ramWall": { "gap": 0.1, "parts": [
+      {"noise": [0.24, 1300, 180, 0.46], "filter": "lowpass", "q": 0.9, "at": 0}, {"noise": [0.05, 3400, 1500, 0.2], "filter": "bandpass", "q": 1.6, "at": 0.03}, {"tone": [92, 44, 0.18, 0.26], "wave": "triangle", "at": 0}
     ] }
   }
 }

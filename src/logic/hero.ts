@@ -81,6 +81,7 @@ import { huntTick } from './hunt';
 import { chainStep, chainTick } from './chain'; import { decoyFollows, decoyStep, decoyTick, killStep } from './decoy';
 import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
 import { fangTick } from './ravenGear'; import { venomGearTick } from './venomGear'; import { hunterGearTick, starsStep } from './hunterGear'; import { hookStep, imprintJump, imprintStep, shadeTick, slipStep } from './shade';
+import { ramFx, ramStays, ramStep, shieldFx, shieldman } from './shieldman';
 import { diveStep, jabFx, knife, knifeFx, knifeKey, knifeTick, knivesOut, pullOut } from './knives';
 import { smokeOut, smokeTick } from './smoke';
 import { acidStep, acidTick, rendLoose, rendStep } from './venomArts';
@@ -193,7 +194,7 @@ function heroCancel(h: Hero): void {
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
   if (e.mkey === 'fang' && d.lunge && e.mt < d.lunge[1] && buttStays(e, d)) e.vx = 0; // 蛇吻 (BACKLOG 285): it stops in front of whom it reaches
-  const lu = chainStays(e.mkey) || buttStays(e, d) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  const lu = chainStays(e.mkey) || buttStays(e, d) || ramStays(e) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
@@ -209,7 +210,7 @@ function runMove(e: Hero, dt: number): void {
     for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
       const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
       e.mt += mdt;
-      const lunge = !!lu && e.mt >= lu[0] && e.mt <= lu[1];
+      const lunge = !!lu && !ramStays(e) && e.mt >= lu[0] && e.mt <= lu[1]; if (d.ram && ramStays(e)) v = 0; // (冲锋 stopped in the middle of the frame, BACKLOG 315)
       if (lunge) v = e.face * lu![2]; else if (e.z <= 0) v *= Math.pow(0.75, mdt / STEP);
       if (own) e.x = roomX(e.x + v * (lunge || e.z <= 0 ? mdt : step));
       moveStep(e, d, mdt);
@@ -229,7 +230,7 @@ function walkIn(e: Hero, d: MoveSpec): void {
 const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax || inp.ay);
 /** One step of the move clock (`mdt` s of move time, already sped up): windows, hits, multi-hit ticks, effects, cancels, the end. */
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
-  const t = e.mt;
+  const t = e.mt; if (d.ram) { ramStep(e); ramFx(e, t); if (e.move !== d) return; } // 冲锋 (BACKLOG 315)
   if (inSpan(d.inv, t)) { e.inv = Math.max(e.inv, 0.03); slipTick(e); }
   if (hoardHolds(e, d, t, mdt)) { const b = inp.buf; if ((b === 'back' || b === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) evade(e, b); return; } // 巡夜者 5 件 (BACKLOG 256): the star held; 后跳 and 前滚翻 let it go to nothing
   if (rendLoose(e, d) && (inp.buf === 'back' || inp.buf === 'roll') && game.atime - inp.bufT < BUF_T && e.backCd <= 0) { evade(e, inp.buf); return; } // 撕裂 (BACKLOG 308)
@@ -239,7 +240,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); holdStep(e, d, t, mdt); barrageMove(e, d, t); overloadMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207, 208, 214, 215)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
-  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); if (h.pull) pullOut(e); if (h.drive) deepOut(e); /* BACKLOG 296 */ if (knife() && e === W.hero) thunderBox(e.mkey, e, h.box); if (knife()) twinBlow(e, h); /* 影缚 (BACKLOG 297) */ /* 旱雷 (BACKLOG 292): after the blow, so its mark is for the next */ echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
+  if (d.hits && !d.dive) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isGunner()) gunFx(e, e.mkey, h); if (mage()) mageFx(e, e.mkey, h); if (knife()) knifeFx(e, e.mkey, h); if (shieldman()) shieldFx(e, e.mkey, h); /* the 剑士's light is his pose's (render/swordTrail.ts, BACKLOG 238) */ bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); if (h.pull) pullOut(e); if (h.drive) deepOut(e); /* BACKLOG 296 */ if (knife() && e === W.hero) thunderBox(e.mkey, e, h.box); if (knife()) twinBlow(e, h); /* 影缚 (BACKLOG 297) */ /* 旱雷 (BACKLOG 292): after the blow, so its mark is for the next */ echoBox(e, e.mkey, h, false); pastHit(e, h); if (e.mkey === 'starCannon') heatFire(e, e.mkey); /* after it struck: the one that fills the heat still has its bonus (BACKLOG 214) */ } } // 追光 (BACKLOG 152): a 重劈 landing
   if (d.chain && e.hitDone.has(0) && !e.hitDone.has(-1)) { e.hitDone.add(-1); chainStep(e); } // 缚链 (BACKLOG 294)
   plantStep(e, d, t); // 巡夜者 5 件 on a 刺客 (BACKLOG 291)
   hoverStep(e, d, t, false); // 滞空射击 (BACKLOG 204): the height first, then what it strikes from there

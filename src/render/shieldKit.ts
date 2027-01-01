@@ -1,0 +1,48 @@
+// What a 骑士 has in hand and how he strikes with it (BACKLOG 315, docs/ART.md M11 落地·骑士, 剑盾的动作): a one-handed sword half as wide as the 剑士's, a scratched round shield on the other arm.
+// His own body and the rest of his moves come with BACKLOG 320; until then he stands and walks as the 剑士 does. The words of a card: render/swordCards.ts.
+import { px } from './gfx';
+import { card, CARDS, pose, STILL, type Card } from './swordCards';
+import { ramNow } from '../logic/shieldman';
+import type { Hero } from '../logic/types';
+
+const STEEL = ['#d9dee8', '#9aa2b4', '#626a7e'] as const, HIDE = '#6b4f3a', BRASS = '#b08d57', SCRATCH = '#b4bac8';
+/** How long the sword is from the hand, px (the 剑士's: render/swordArm.ts). */
+export const SIDE_SWORD = 24;
+
+/** The sword along +x from the hand, where the 剑士's lies. */
+export function sideSword(): void {
+  px(5, -1, 4, 2, HIDE); px(9, -3, 2, 6, BRASS); px(11, -1, 17, 2, STEEL[0]); px(11, 1, 16, 1, STEEL[1]); px(28, -1, 2, 1, STEEL[0]);
+}
+const ROWS: readonly (readonly [number, number])[] = [[-7, 3], [-6, 5], [-5, 6], [-4, 7], [-3, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 7], [3, 7], [4, 6], [5, 5], [6, 3]];
+/** The round shield about its middle, `wide` of it seen (1: its face, 0.4: nearly its edge; the rim is the far side then). */
+export function roundShield(x: number, y: number, wide: number): void {
+  x = Math.round(x); y = Math.round(y);
+  for (const [dy, half] of ROWS) { const w = Math.max(2, Math.round(half * wide)); px(x - w, y + dy, w * 2, 1, STEEL[2]); if (w > 2 && dy > -7 && dy < 6) { px(x - w + 1, y + dy, w * 2 - 2, 1, STEEL[1]); } }
+  for (let i = -5; i <= 4; i++) px(x - Math.max(1, Math.round((6 - Math.abs(i) * 0.5) * wide)), y + i, 1, 1, STEEL[0]); // the light on its near rim
+  if (wide < 0.6) { px(x - 1, y - 2, 2, 4, BRASS); return; }
+  px(x - 1, y - 1, 3, 3, BRASS); px(x - 4, y - 4, 1, 3, SCRATCH); px(x - 3, y - 3, 1, 3, SCRATCH); px(x + 3, y + 1, 1, 3, STEEL[2]); px(x + 2, y + 3, 1, 2, STEEL[2]);
+}
+/** Where the shield is this moment beside the empty hand (`u`, `v`) and how much of its face shows: before him in 盾砸 and 冲锋, under his feet in 坠盾. */
+export function shieldAt(h: Hero, u: number, v: number): { x: number; y: number; wide: number; flat?: true } {
+  const k = h.state === 'move' ? h.mkey : null, t = h.mt;
+  if (k === 'air') return { x: 1, y: h.slammed ? -2 : 1, wide: 1, flat: true };
+  if (k === 'dash') return { x: u + 3, y: v, wide: ramNow()?.stop || t > h.move!.hits![0].t ? 0.9 : 0.55 };
+  if (k === 'atk3') return { x: u + 2, y: v, wide: t < h.move!.hits![0].t - 0.06 ? 0.8 : 0.5 };
+  return { x: u + 1, y: v + 1, wide: k === 'atk2' ? 0.7 : 0.9 };
+}
+/** … flat under his feet: seen from the side. */
+export function shieldFlat(x: number, y: number): void { px(x - 9, y - 1, 18, 1, STEEL[0]); px(x - 8, y, 16, 1, STEEL[1]); px(x - 5, y + 1, 10, 1, STEEL[2]); }
+
+const dark = (c: Card): Card => ({ ...c, light: [] });
+/** 直劈 short and straight down; 反削 out from behind the shield; 盾砸 and 冲锋 behind it, 坠盾 on it: no light of a blade in those. */
+export const SHIELD_CARDS: Record<string, Card> = {
+  ...CARDS,
+  atk1: card('0.05 竖3.9 伸8 倾-3 沉2 扭-0.6 腿5/-6 手12,-22', '0.11! 竖6.3 伸13 倾5 沉4 扭0.2 腿10/-8 手7,-21', '0.16 竖6.9 伸12 倾5 沉5 扭0.4 腿10/-8 手5,-20'),
+  atk2: card('0.06 斜挑2.5 伸7 倾2 沉5 扭-1 腿6/-6 手11,-20', '0.12! 平0 伸14 倾5 沉3 扭0.3 腿10/-8 手1,-21', '0.17 平-1.3 伸13 倾4 沉2 扭1 腿9/-8 手-6,-21'),
+  atk3: dark(card('0.12 竖3.0 伸7 倾-5 沉7 扭0.6 腿5/-6 手4,-21', '0.20! 竖2.8 伸9 倾10 沉4 扭-1 腿15/-11 手21,-23', '0.28 竖2.8 伸9 倾9 沉5 扭-1 腿15/-10 手20,-22', '0.42 竖2.6 伸9 倾4 沉4 扭-0.5 腿10/-8 手12,-20')),
+  dash: dark(card('0.04 竖2.9 伸8 倾9 沉7 扭-0.8 腿9/-10 手14,-22', '0.28! 竖2.9 伸8 倾11 沉6 扭-1 腿13/-12 手17,-22', '0.36 竖2.7 伸9 倾2 沉4 扭0 腿11/-9 手13,-27')),
+  air: { ...dark(card('0.05 竖-1.3 伸9 倾0 沉3 腿4/-3 提10/9 手-8,-32', '0.12! 竖-1.1 伸10 倾2 沉8 腿6/-6 手-9,-26', '0.30 竖0.5 伸9 倾3 沉4 腿7/-7 手8,-19')), air: true },
+};
+/** At rest: the shield before the left leg, the sword's point to the floor. */
+const IDLE = ['竖1.0 倾0 沉0 腿4/-4 手9,-18', '竖1.02 沉1 扭-0.2 腿4/-4 手9,-17', '竖1.04 沉1 扭-0.3 腿4/-4 手9,-17', '竖1.02 沉1 扭-0.2 腿4/-4 手9,-17'].map((l) => pose(l));
+export const SHIELD_STILL: typeof STILL = { ...STILL, idle: IDLE, run: pose('平2.6 高12 伸9 倾6 沉2 扭-0.6 手12,-23') };

@@ -8,7 +8,8 @@
     "gunner": { "base": { "str": 14, "int": 10, "agi": 20, "fai": 8 }, "perLv": { "str": 2, "int": 1, "agi": 4, "fai": 1 },
       "branch": { "cannon": { "str": 1 }, "clock": { "agi": 2 }, "pistol": { "agi": 2 } } },
     "mage": { "base": { "str": 8, "int": 20, "agi": 10, "fai": 12 }, "perLv": { "str": 1, "int": 4, "agi": 1, "fai": 2 }, "branch": { "element": { "int": 1 }, "summon": { "fai": 2 }, "chrono": { "agi": 2 } } },
-    "assassin": { "base": { "str": 14, "int": 8, "agi": 22, "fai": 8 }, "perLv": { "str": 2, "int": 1, "agi": 4, "fai": 1 }, "branch": { "raven": { "agi": 2 }, "venom": { "fai": 2 }, "hunter": { "str": 1 } } }
+    "assassin": { "base": { "str": 14, "int": 8, "agi": 22, "fai": 8 }, "perLv": { "str": 2, "int": 1, "agi": 4, "fai": 1 }, "branch": { "raven": { "agi": 2 }, "venom": { "fai": 2 }, "hunter": { "str": 1 } } },
+    "knight": { "base": { "str": 18, "int": 6, "agi": 8, "fai": 18 }, "perLv": { "str": 3, "int": 1, "agi": 1, "fai": 3 }, "branch": {} }
   },
   "derive": {
     "hp": { "base": 280, "perLv": 12, "str": 0.6 },
