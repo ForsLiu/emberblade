@@ -9,6 +9,7 @@ import type { WeaponId } from '../logic/data';
 import type { GashFx, StreakFx, WaveProj } from '../logic/types';
 import { g, px, shadeOf, tintColor } from './gfx';
 import { drawEpicBlade, epicTint } from './epicBlade';
+import { rimPrint } from './epicShields';
 import { cx, S } from './screen';
 import { INK_LINE, limb, tone, type Ramp } from './figure';
 import { HAIR, IRON, LAID, LAMP_EDGE, LEATHER, SKIN } from './heroBody';
@@ -136,6 +137,7 @@ export function drawGash(p: GashFx, cam: number): void {
     for (let i = 0; i < 3; i++) { const q = u * 1.5 - i * 0.22; if (q <= 0 || q > 1.1) continue; const s = 7 + 30 * q; g.globalAlpha = Math.max(0, 1 - q / 1.1); for (const [w, c] of [[5, '#10142a'], [3, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - s, y + s * 0.75); g.quadraticCurveTo(x - s * 0.62, y + s * 0.45, x - s * 0.58, y - s * 0.1); g.quadraticCurveTo(x - s * 0.5, y - s * 0.9, x, y - s * 0.95); g.quadraticCurveTo(x + s * 0.5, y - s * 0.9, x + s * 0.58, y - s * 0.1); g.quadraticCurveTo(x + s * 0.62, y + s * 0.45, x + s, y + s * 0.75); g.closePath(); g.stroke(); } }
     g.restore(); return;
   }
+  if (p.rim) { rimPrint(x, y, k); return; } // 缺口's (BACKLOG 328)
   if (p.cross) { // 袖里刀's (BACKLOG 292): two hair-thin cuts crossing, drawn one after the other, thinner and longer as they go
     const u = 1 - k; g.save(); g.lineCap = 'butt';
     for (const [i, s] of [1, -1].entries()) { const q = clamp((u - i * 0.12) / 0.12, 0, 1), L = 26 + 16 * u; if (q <= 0) continue; const X = x - s * L, Y = y - L * 0.8; g.globalAlpha = Math.min(1, k * 2.2); for (const [w, c] of [[4, '#10142a'], [u < 0.4 ? 2 : 1, STAR]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + 2 * s * L * q, Y + 1.6 * L * q); g.stroke(); } }

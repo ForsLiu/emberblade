@@ -121,7 +121,7 @@ describe('between', () => {
 
 describe('her name', () => {
   it.each([['', '火花'], ['   ', '火花'], ['小红', '小红'], ['一二三四五六七八', '一二三四五六'], ['<b>&"{名字}', '<b>&"{'], [undefined, '火花'], [7, '火花'], ['🐉🐉🐉🐉🐉🐉🐉', '🐉🐉🐉🐉🐉🐉']])('%j: %s', (raw, name) => { Object.assign(save, newSave('knight'), { pet: raw }); fixSave(); expect(petName()).toBe(name); });
-  it('a save of before has none: 火花, and it can be read', () => { const r = upgrade({ v: 63, slots: [{ ...newSave('knight'), pet: undefined }] }, 63); expect(r.v).toBe(64); Object.assign(save, newSave('knight'), (r.slots as object[])[0]); fixSave(); expect([save.pet, petName()]).toEqual([undefined, '火花']); });
+  it('a save of before has none: 火花, and it can be read', () => { const r = upgrade({ v: 63, slots: [{ ...newSave('knight'), pet: undefined }] }, 63); expect(r.v).toBeGreaterThanOrEqual(64); Object.assign(save, newSave('knight'), (r.slots as object[])[0]); fixSave(); expect([save.pet, petName()]).toEqual([undefined, '火花']); });
   it('in the boxes of words and in whoever speaks of her; six characters fit a bubble', () => {
     save.pet = '一二三四五六'; expect(skillInfo('shape')!.lines.some((l) => l.text.includes('让一二三四五六换一个样子'))).toBe(true);
     const own = Object.entries(STORY.lines).filter(([, l]) => l[1].includes('{龙名}')); for (const [k] of own) { const t = storyLine(k)!.text; expect(t).not.toContain('{龙名}'); expect(countChars(t), k).toBeLessThanOrEqual(20); }

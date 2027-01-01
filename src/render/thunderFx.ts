@@ -3,6 +3,7 @@
 // for a boss's weak spot blinking), and a ring of fine arcs in the same colour cracks out on the floor. It lands on an
 // enemy, so it is not the hero's white-gold. Drawn from logic/thunderFlaw.ts thunderFlawNow() (where the hit landed).
 import { thunderFlawNow } from '../logic/thunderFlaw';
+import { save } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g } from './gfx';
 
@@ -36,6 +37,7 @@ export function drawThunderFx(cam: number): void {
       g.beginPath(); g.moveTo(x + c * r * 0.4, b.y + s * r * 0.4 * 0.32);
       g.lineTo(x + c * r * 0.7 + s * 3, b.y + (s * r * 0.7 - c * 3) * 0.32); g.lineTo(x + c * r, b.y + s * r * 0.32); g.stroke();
     }
+    if (save.cls === 'knight') for (const o of [0, 0.35]) { const q = (k - o) / 0.65; if (q <= 0 || q > 1) continue; const R = 16 + 46 * q; g.globalAlpha = 1 - q; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, j = R * (1 + 0.1 * (hash(i % 24, seed) - 0.5) * 2); (i ? g.lineTo : g.moveTo).call(g, x + Math.cos(a) * j, b.y + Math.sin(a) * j * 0.4); } g.stroke(); } // 滚雷 (BACKLOG 328): its feet roll out twice
     g.globalAlpha = 1;
   }
 }

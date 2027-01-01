@@ -50,7 +50,7 @@ beforeEach(() => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; fresh(
 afterEach(() => { setBot(false); hooks.yardDone = () => {}; game.yard = null; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; });
 
 describe('剑盾', () => {
-  const mine = E.map((q, id) => ({ ...q, id })).filter((q) => q.cls === 'knight');
+  const mine = E.map((q, id) => ({ ...q, id })).filter((q) => q.cls === 'knight' && q.tier < 4 /* (the 史诗: BACKLOG 328) */);
   it('31 at the end of the list, named as docs/CLASS.md names them, a line of the 剑士\'s for a line: the same affixes, no others', () => {
     expect(mine.map((q) => q.id)).toEqual(Array.from({ length: 31 }, (_, i) => 528 + i)); expect(CLASSES[4].weapon).toBe(528);
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.slice(doc.indexOf('### 骑士的武器（M11）')), rows = [...at.slice(0, at.indexOf('\n### ', 5)).matchAll(/^\| Lv(\d+) \|([^|]*)\|([^|]*)\|([^|]*)\|$/gm)].flatMap((m) => [2, 3, 4].map((i) => [m[i].trim(), +m[1], i - 2] as const).filter(([n]) => n));
@@ -132,9 +132,10 @@ describe('「戈德温的盾」', () => {
 });
 
 it('doors not made for the 骑士 yet (SPEC M11 6.\'s table)', () => {
-  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([false, true]); expect(CLASSES[4]).toMatchObject({ open: 'dev', branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */, shut: ['well', 'ch2', 'lake'] }); // the 训练场: BACKLOG 326
+  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([false, true]); expect(CLASSES[4]).toMatchObject({ open: 'dev', branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */, shut: ['ch2', 'lake'] }); // the 训练场: BACKLOG 326, 百星井: 328
   fresh('knight', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([true, true, false, later, 'town.pick']);
-  expect([wellOpen('rogue'), wellLock('rogue')]).toEqual([false, later]); save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
+  expect([wellOpen('rogue'), wellLock('rogue') === later]).toEqual([false, false]); // (for want of a master only)
+  save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
 });
 
 describe('a 骑士\'s save', () => {

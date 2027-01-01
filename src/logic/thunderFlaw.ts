@@ -6,6 +6,7 @@
 //   A 枪手's 惊雷 (BACKLOG 212) is the same bolt and mark, where a 手雷 goes off (logic/grenade.ts; not 巡夜者's small ones); 冷枪 is 破绽.
 //   A 魔法师's 晴雷 (BACKLOG 257) comes down where 引星 lands (logic/arcane.ts; not his 旧我's); 哑钟 is 破绽.
 //   A 刺客's 旱雷 (BACKLOG 292) comes down where 甩刀 does (logic/hero.ts; not as its knives are called back); 袖里刀 is 破绽.
+//   A 骑士's 滚雷 (BACKLOG 328) comes down where he does with 重锤, once the floor has split (logic/maul.ts; not as 巡夜者's light goes along it); 缺口 is 破绽.
 // - 破绽: the attack chain deals × `atk` (combat's one formula, logic/damage.ts heroTerms); when a wind-up is interrupted
 //   (logic/combat.ts interrupt: a boss's, an elite's armored one, a boss-size post's; by any heavy hit that may interrupt,
 //   剑域's 巨剑 swords and a 雷印 hit included; the boss's interrupt cooldown holds as ever), the one interrupted takes a
@@ -94,8 +95,8 @@ export function takeMark(t: Mon): { lift: number } | { heavy: true } | null {
 /** The attack chain's multiplier with 破绽 worn (logic/damage.ts heroTerms): × `atk`; anything else × 1. */
 export const flawAtk = (key: string | null | undefined): number => (isAttack(key) && epicNow() === 'flaw' ? (W.D.epics.flaw as Flaw).atk : 1);
 
-/** How the 重创 marks its enemy by class: a gash, a 枪手's bullet hole; a 魔法师's (哑钟, BACKLOG 257) no mark on it but the ripples of a bell; a 刺客's (袖里刀, BACKLOG 292) a thin cross. */
-const MARKS: Record<string, (F: Flaw) => { hole?: true; bell?: true; cross?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }), mage: (F) => ({ bell: true, life: F.hole, max: F.hole }), assassin: (F) => ({ cross: true, life: F.hole, max: F.hole }), knight: () => ({}) /* his own: BACKLOG 328 */ };
+/** How the 重创 marks its enemy by class: a gash, a 枪手's bullet hole; a 魔法师's (哑钟, BACKLOG 257) no mark on it but the ripples of a bell; a 刺客's (袖里刀, BACKLOG 292) a thin cross; a 骑士's (缺口, BACKLOG 328) the print of a shield's rim. */
+const MARKS: Record<string, (F: Flaw) => { hole?: true; bell?: true; cross?: true; rim?: true; life?: number; max?: number }> = { swordsman: () => ({}), gunner: (F) => ({ hole: true, life: F.hole, max: F.hole }), mage: (F) => ({ bell: true, life: F.hole, max: F.hole }), assassin: (F) => ({ cross: true, life: F.hole, max: F.hole }), knight: (F) => ({ rim: true, life: F.hole, max: F.hole }) };
 /** What is heard of it. */
 const HEARD: Record<string, 'crit' | 'knell'> = { swordsman: 'crit', gunner: 'crit', mage: 'knell', assassin: 'crit', knight: 'crit' };
 /**

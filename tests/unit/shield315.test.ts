@@ -43,9 +43,9 @@ beforeEach(() => { hall(); overrideRandom(() => 0.99); });
 afterEach(() => { endDojo(); overrideRandom(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null }); inp.held.atk = false; game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 describe('the class', () => {
-  it('grows by strength and faith, only ?dev picks him, every door of it is shut; it knows nobody\'s skills', () => {
+  it('grows by strength and faith, only ?dev picks him, the doors of chapter two are shut; it knows nobody\'s skills', () => {
     expect(classStats(20, 'knight', null)).toEqual({ str: 75, int: 25, agi: 27, fai: 75 }); expect(CLASSES.find((c) => c.id === 'knight')).toMatchObject({ open: 'dev' /* BACKLOG 317 */, branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */ });
-    for (const d of ['well', 'ch2', 'lake'] as const) expect(isShut('knight', d)).toBe(true);
+    for (const d of ['ch2', 'lake'] as const) expect(isShut('knight', d)).toBe(true); expect(isShut('knight', 'well')).toBe(false); // (BACKLOG 328)
     expect(learnedSkills()).toEqual(['guard', 'bash', 'maul', 'swath', 'lightHammer', 'revive', 'sunder', 'chains', 'dragonBreath', 'dragonRush']); // (学会全部技能 is on: everyone's, and none of another class's)
   });
 });

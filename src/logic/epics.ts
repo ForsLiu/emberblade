@@ -9,7 +9,8 @@
 //   strikes each enemy it passes once. Several go round at once.
 // A 枪手's 礼花 and 流萤 (BACKLOG 212) are the same two, drawn as fireworks and as a bullet of light going round; a 魔法师's 星尘 and
 // 行星 (BACKLOG 257) as specks of stardust shaken off the staff and as a little stone with a ring; a 刺客's 星钉 and 燕子
-// (BACKLOG 292) as nails of light driven into the floor and as a small forked knife.
+// (BACKLOG 292) as nails of light driven into the floor and as a small forked knife; a 骑士's 星雹 and 回力盾 (BACKLOG 328)
+// as pitted hailstones of light and as a little shield thrown round him.
 // Both are 跟出来的伤害 (logic/extraHit.ts): their reach grows with 技能范围. Every number comes from data/epics.json.
 import { W, sfx } from './state';
 import { random, fxRandom } from './rng';
