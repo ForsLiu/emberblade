@@ -70,7 +70,7 @@ export function drawSwapPanel(cam: number): void {
     const r = c.s / 2, mine = c.id === inHand, lit = at ? c.id === at : ammo && mine;
     cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2);
     cx.fillStyle = INDIGO; cx.fill(); cx.lineWidth = Math.max(1, 0.8 * S); cx.strokeStyle = lit ? STAR : DARK_GOLD; if (lit) cx.lineWidth = 1.5 * S; cx.stroke();
-    if (isShape(c.id)) drawShapeIcon(c.id, c.x, c.y, 1, 1.15); else if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
+    if (isShape(c.id)) drawShapeIcon(c.id, c.x - 7.2, c.y - 7.2, 1, 1.1); else if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
     if (mine && !ammo) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
     T(c.name, c.x, c.y + r + 3.5, 4.5, c.off ? '#8f8a98' : mine && !ammo ? '#a8a2b4' : '#efe6d8', 'center', 800);
     T((c.off ? TXT.pick.shapes.off[c.id] : TXT.pick.short[c.id]) ?? '', c.x, c.y + r + 8.5, 4.5, c.off ? '#7a7484' : mine && !ammo ? '#9a94a8' : '#cbbfd6', 'center', 600);

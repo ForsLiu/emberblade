@@ -58,6 +58,7 @@ const text = (id: StatusId, who?: string): string => { const s = statusInfo({ id
 const ON: Record<StatusId, () => void> = {
   gift: () => { fresh('saint'); setClass('knight'); giftStore(1, true); }, // BACKLOG 316
   holy: () => { fresh('saint'); setClass('knight'); setBranch('paladin'); setStages(2); }, // BACKLOG 321
+  pet: () => { fresh('saint'); setClass('knight'); setBranch('dragon'); }, // BACKLOG 324
   reliquary: () => { fresh('saint'); setClass('knight'); setBranch('judge'); setBox(40); afflict(W.ents.find((e) => e.kind === 'post')!, 'break', 'test'); }, // BACKLOG 322
   rage: () => { fresh('blood'); W.hero!.hp = W.hero!.maxHp * 0.2; },
   circles: () => { fresh('rune'); cast('iceCircle'); },

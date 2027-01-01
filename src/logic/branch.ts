@@ -6,7 +6,7 @@ import { myClass } from './heroClass';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
 import { tidyAfterChange } from './skillbar';
-import { TXT } from './text'; import { nightOn } from './night'; import { heroShape, shapeSpec } from './shapes';
+import { TXT } from './text'; import { nightOn } from './night'; import { heroShape, shapeSpec } from './shapes'; import { atkMore } from './shapeInfo';
 import type { BranchData, BranchId, School, ShapeId, SkillKey, SkillSpec } from './data';
 
 /** Every skill id (data/skills.json, BACKLOG 83), in data order. */
@@ -68,4 +68,4 @@ export function setBranch(b: BranchId | null): void {
 }
 
 /** What the help and the skill page say of the class's own moves (text.json `byCls`), the first in the branch's own words where it has any (猎人, BACKLOG 289); undefined: the 剑士's, written in the page. */
-export function ownMoves(): string[] | undefined { const T = TXT.byCls[save.cls], own = save.branch && T?.first?.[save.branch]; return own ? [own, ...T.moves.slice(1)] : T?.moves; }
+export function ownMoves(): string[] | undefined { const T = TXT.byCls[save.cls], own = save.branch && T?.first?.[save.branch]; const more = atkMore(); return own ? [own, ...T.moves.slice(1)] : more ? [T.moves[0] + more, ...T.moves.slice(1)] /* (火花's with 盾砸, BACKLOG 324) */ : T?.moves; }

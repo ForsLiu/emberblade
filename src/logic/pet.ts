@@ -18,7 +18,9 @@ import type { Hero, Mon } from './types';
 /** Her row on the damage counts (data/moves.json `knight.pet`). */
 const KEY = 'pet';
 /** Where she flies: behind him and over his shoulder, px; how soon she is there, 1/s; farther off than this she is there at once. */
-const BEHIND = 24, UP = 30, SOON = 9, LOST = 320;
+const BEHIND = 24, UP = 38, SOON = 10, LOST = 320;
+/** He stands still so long, s, nobody to fight within `calm` px: she comes round before him, `ahead` px, `up` px high, to have her chin scratched; so long, and she is down on the floor there (docs/ART.md 火花落地). */
+const WAIT = { chin: 1.2, sit: 6, calm: 200, ahead: 27, up: 31, low: 7 };
 /** She stays over whom she bites or holds for so long, s. */
 const BITE_T = 0.16;
 type Fire = Extract<PetSpec, { kind: 'fire' }>; type Pounce = Extract<PetSpec, { kind: 'pounce' }>;
@@ -36,9 +38,9 @@ export function petLeaves(h: Hero): void { const r = P.rest; resetPet(); P.rest 
 export function petBack(h: Hero): void { Object.assign(P, { x: roomX(h.x - h.face * BEHIND), y: h.y, z: h.z + UP, face: h.face, here: true, held: null, leap: null, biting: null }); }
 
 /** Where she is and what she is about (the drawing, the tests); null: she is no 伙伴 now. */
-export function petNow(): { x: number; y: number; z: number; face: number; rest: number; act: 'fly' | 'fire' | 'leap' | 'hold' | 'bite'; fire: PetFire | null } | null {
+export function petNow(): { x: number; y: number; z: number; face: number; rest: number; act: 'fly' | 'chin' | 'sit' | 'fire' | 'leap' | 'hold' | 'bite'; fire: PetFire | null } | null {
   if (heroShape() !== 'free' || !P.here) return null; const f = fires.at(-1) ?? null;
-  return { x: P.x, y: P.y, z: P.z, face: P.face, rest: P.rest, act: P.leap && !P.leap.done ? 'leap' : P.held ? 'hold' : P.biting ? 'bite' : f ? 'fire' : 'fly', fire: f };
+  return { x: P.x, y: P.y, z: P.z, face: P.face, rest: P.rest, act: P.leap && !P.leap.done ? 'leap' : P.held ? 'hold' : P.biting ? 'bite' : f ? 'fire' : P.rest >= WAIT.sit ? 'sit' : P.rest >= WAIT.chin ? 'chin' : 'fly', fire: f };
 }
 export const petFires = (): readonly PetFire[] => fires;
 /** A blow being dealt is hers (stats().branch.petDmg). */
@@ -70,7 +72,7 @@ function bite(h: Hero, q: Bite): void {
   hers(() => hitTarget(h, q.m, { mult: K.mult, light: true, still: true, stop: 0, flash: 0.06, ...(K.status ? { status: K.status } : {}) }, h.x, KEY, q.cast)); P.bit = game.atime; biteFx(h, q.m, ward); sfx(ward ? 'breath' : 'petBite');
 }
 
-function fireStep(f: PetFire, h: Hero, dt: number): void {
+function fireStep(f: PetFire, dt: number): void {
   const K = f.K; f.t += dt; if (f.m && (f.m.dead || f.m.remove)) f.m = null;
   if (f.m) { const dx = f.m.x - f.x, dy = f.m.y - f.y, d = Math.hypot(dx, dy), go = f.t < K.wait ? d : Math.min(d, K.follow * dt); if (d > 0) { f.x += (dx / d) * go; f.y += (dy / d) * go; } f.high = f.m.h + f.m.z; } // (over its head till the fire comes, then only so fast)
   while (f.i < K.n && f.t >= K.wait + f.i * K.every - 1e-9) { f.i++; hers(() => blast(f, K.blast, { big: f.big, src: 'dragonBreath', cast: f.cast })); pillarFx(f, K.blast.r * f.big); sfx('petFire'); }
@@ -86,13 +88,13 @@ function leapStep(l: Leap, h: Hero, dt: number): void {
 /** Each step (logic/shapes.ts). */
 export function petTick(h: Hero, dt: number): void {
   if (h.dead) { fires = []; bites = []; P.leap = null; P.held = null; P.biting = null; }
-  for (const f of fires) fireStep(f, h, dt); if (fires.length) fires = fires.filter((f) => f.i < f.K.n);
+  for (const f of fires) fireStep(f, dt); if (fires.length) fires = fires.filter((f) => f.i < f.K.n);
   if (P.leap && !P.leap.done) leapStep(P.leap, h, dt); else P.leap = null;
   if (bites.length) { for (const q of bites) q.t -= dt; for (const q of bites) if (q.t <= 1e-9) { bite(h, q); if (heroShape() === 'free') P.biting = q; } else if (heroShape() === 'free' && !P.leap && !P.held) P.biting = q; bites = bites.filter((q) => q.t > 1e-9); }
   if (P.biting && game.atime - P.bit > BITE_T && !bites.includes(P.biting)) P.biting = null;
   if (P.held) { P.held.left -= dt; const m = P.held.m; if (P.held.left <= 0 || m.dead || m.remove || !has(m, 'bind')) P.held = null; }
   if (heroShape() !== 'free') return; if (!P.here || Math.abs(P.x - h.x) > LOST) petBack(h);
-  P.rest = h.state === 'idle' && !fires.length && !P.leap && !P.biting && !P.held ? P.rest + dt : 0; if (P.leap) return;
-  const f = fires.at(-1), at = P.held?.m ?? P.biting?.m, sit = P.rest > 4, tx = at ? at.x - P.face * 4 : f ? f.x - h.face * 10 : h.x - h.face * BEHIND, ty = at ? at.y : f ? f.y : h.y, tz = at ? at.z + at.h * 0.75 : f ? f.high + 26 : sit ? 0 : h.z + UP + Math.sin(game.atime * 3) * 3;
-  const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : h.face;
+  P.rest = h.state === 'idle' && h.z <= 0 && !W.ents.some((m) => !m.dead && !inert(m.kind) && m.kind !== 'post' && Math.abs(m.x - h.x) < WAIT.calm) && !fires.length && !P.leap && !P.biting && !P.held ? P.rest + dt : 0; if (P.leap) return;
+  const f = fires.at(-1), at = P.held?.m ?? P.biting?.m, chin = P.rest >= WAIT.chin, sit = P.rest >= WAIT.sit, off = chin ? WAIT.ahead : -BEHIND, tx = at ? at.x - P.face * 4 : f ? f.x - h.face * 10 : roomX(h.x + h.face * off), ty = at ? at.y : f ? f.y : h.y, tz = at ? at.z + at.h * 0.75 : f ? f.high + 26 : sit ? WAIT.low : chin ? WAIT.up : h.z + UP + Math.sin(game.atime * Math.PI) * 2;
+  const k = 1 - Math.exp(-(at || f ? SOON * 2.2 : SOON) * dt); P.x = roomX(P.x + (tx - P.x) * k); P.y += (ty - P.y) * k; P.z += (tz - P.z) * k; P.face = at || f ? ((at?.x ?? f!.x) >= P.x ? 1 : -1) : chin ? -h.face : h.face;
 }

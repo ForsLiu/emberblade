@@ -22,6 +22,11 @@ import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
 import { tidyLayout } from '../../src/logic/skillbar';
 import { shieldPick } from '../../src/logic/shieldBot';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { panelInfo } from '../../src/logic/optionInfo';
+import { passiveInfo } from '../../src/logic/passiveInfo';
+import { statusInfo } from '../../src/logic/statusInfo';
+import { ownMoves } from '../../src/logic/branch';
 import type { Hero, Mon } from '../../src/logic/types';
 
 const D = DEFAULT_DATA, C = D.branches.dragon.core!.shapes!, HP = 1e7, KEYS = ['shape', 'dragonBreath', 'dragonRush', 'bash', 'maul', 'swath'];
@@ -67,7 +72,7 @@ describe('换形', () => {
 
 describe('火花 at his shoulder', () => {
   it('behind him wherever he goes, off the row of nobody, never struck, nothing without a key', () => {
-    const m = still(foe(60)); steps(40); const p = petNow()!; expect(Math.abs(p.x - (h().x - 24))).toBeLessThan(3); expect(W.ents.some((e) => (e.kind as string) === 'pet')).toBe(false); secs(6); expect(lost(m)).toBe(0); expect(petNow()!.z).toBeLessThan(6); // (he has stood so long: she sits)
+    const m = still(foe(60)); steps(40); const p = petNow()!; expect(Math.abs(p.x - (h().x - 24))).toBeLessThan(3); expect(W.ents.some((e) => (e.kind as string) === 'pet')).toBe(false); secs(7); expect(lost(m)).toBe(0); expect(petNow()!.act).toBe('fly'); m.remove = true; secs(2); expect([petNow()!.act, petNow()!.x > h().x, petNow()!.face]).toEqual(['chin', true, -1]); secs(5); expect(petNow()!.act).toBe('sit'); expect(petNow()!.z).toBeLessThan(9); // (nobody to fight: round before him, then down on the floor)
     for (const x of [20, ROOM.w - 20]) { h().x = x; h().face = x < 99 ? 1 : -1; steps(60); const q = petNow()!; expect(q.x).toBeGreaterThanOrEqual(0); expect(q.x).toBeLessThanOrEqual(ROOM.w); expect(Math.abs(q.x - h().x)).toBeLessThan(30); }
   });
   it('another room: with him from the first step, and what was burning stays behind', () => { still(foe(60)); key('dragonBreath'); until(() => petFires().length > 0, 1); enterRoom(0); steps(1); expect(petFires().length).toBe(0); expect(Math.abs(petNow()!.x - h().x)).toBeLessThan(30); });
@@ -109,5 +114,13 @@ describe('what comes between', () => {
   it('another branch, a new run: as she begins; he falls: nothing of hers goes on', () => { to('ward'); setBranch('judge'); steps(1); setBranch('dragon'); steps(1); expect(heroShape()).toBe('free'); const m = still(foe(60)); key('dragonBreath'); until(() => petFires().length > 0, 1); Object.assign(h(), { dead: true, hp: 0, state: 'dead' }); steps(30); expect([petFires().length, lost(m)]).toEqual([0, 0]); });
   it('the bots: her fire and her leap as they are ready; the shield while a boss raises its hand, and let go of after it', () => {
     foe(120); expect(shieldPick(h())).toBe('dragonRush'); h().cds.dragonRush = 9; expect(shieldPick(h())).toBe('dragonBreath'); h().cds.dragonBreath = 9; const b = foe(60, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('ward'); to('ward'); go(b, 'recover'); expect(shieldPick(h())).not.toBe('shape'); secs(3.2); h().cds.shape = 0; h().cds.bash = 9; go(b, 'recover'); expect(shieldPick(h())).toBe('shape');
+  });
+  it('what the boxes of words say: the shape he has first and lit, the others grey; the cell pointed at; 普攻 and 举盾 with what she adds', () => {
+    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), info = (k: string): string => say(skillInfo(k)!.lines);
+    const b = skillInfo('dragonBreath')!; expect(b.lines.find((l) => l.text.startsWith('解放：喷火，40% × 8 段'))!.col).toBe(undefined); expect(b.lines.find((l) => l.text.startsWith('盾形：盾焰喷射，38% × 12 段'))!.col).toBe('dim'); expect(b.parts.map((p) => [p.mult, p.n])).toEqual([[0.4, 8]]); expect(info('dragonBreath')).toContain('火花喷火，样子不同，喷法不同。'); expect(skillInfo('dragonRush')!.armor).toBe(null);
+    for (const t of ['按住方向再按，直接换过去。', '现在会 2 种样子。', '解放（现在的样子）：它听你指挥', '剑形：后续版本', '翼形：打赢王道关的首领，它就会了。', '骑乘：打赢星塔的首领，它就会了。', '消耗魔力：8', '冷却：3 秒']) expect(info('shape')).toContain(t);
+    expect(say(panelInfo('free').lines)).toMatch(/小怪按住 1[.\d]* 秒，精英 0\.\d+ 秒。首领按不住。/); expect(say(panelInfo('wing').lines)).toBe('能飞，能停在空中\n打赢王道关的首领，它就会了。'); expect(ownMoves()![0]).toContain('盾砸打中，火花补一口：60%'); expect(info('guard')).toContain('只掉 20% 的血'); expect(say(passiveInfo('dragon', '火花')!.lines)).toContain('它一直跟着你，听你的键。');
+    to('ward'); expect(skillInfo('dragonRush')!.parts.map((p) => p.mult)).toEqual([2.2, 1.2]); expect(skillInfo('dragonRush')!.armor).not.toBe(null); const g = info('guard'); for (const t of ['只掉 12% 的血', '完美举盾时，龙头回喷一口：180%']) expect(g).toContain(t); const w = panelInfo('ward'); expect(w.name).toBe('盾形（现在的样子）'); for (const t of ['举盾时，正面挨打只掉 12% 的血。', '举着盾走路，只慢 35%。', '撞到墙上再挨 120%']) expect(say(w.lines)).toContain(t); h().cds.shape = 2.2; expect(say(statusInfo({ id: 'pet' })!.lines)).toBe('现在是盾形。\n换形还要 3 秒。\n龙息、龙突、龙威照这个样子放。');
+    for (const k of ['shape', 'dragonBreath', 'dragonRush', 'guard']) expect(info(k), k).not.toContain('{'); hall(null); expect(info('dragonBreath')).toContain('盾上的龙鳞喷一口火。'); expect(info('dragonBreath')).not.toContain('解放');
   });
 });

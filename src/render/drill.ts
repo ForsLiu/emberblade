@@ -69,7 +69,7 @@ export function breathBack(h: Hero): number { const M = h.move?.multi; if (h.sta
 function ember(h: Hero, cam: number, k: number): void { if (k <= 0) return; const r = Math.round(2 + 4 * k), x = Math.round(h.x - cam + h.face * 14), y = Math.round(h.y - h.z - 12); px(x - r, y - r, r * 2, r * 2, RED); px(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, FIRE); if (r > 3) px(x - 1, y - 1, 3, 3, STAR); }
 /** Lines turning about the line the sword goes along, closing on its point; rings of them left on the way. */
 function drill(cam: number): void {
-  const h = mine('dragonRush'), lu = h?.move!.lunge, end = h?.move!.hits?.[0].t; if (!h || !lu || end === undefined) return; const t = h.mt; if (t < lu[0] - 0.02 || t > end + 0.14) return;
+  const h = mine('dragonRush'), lu = h?.move!.lunge, end = h?.move!.hits?.[0].t; if (!h || !lu || end === undefined || !h.move!.rush /* (龙盾击: render/pet.ts, BACKLOG 324) */) return; const t = h.mt; if (t < lu[0] - 0.02 || t > end + 0.14) return;
   const fade = t > end ? 1 - (t - end) / 0.14 : 1, y = h.y - h.z - 21, tip = 48, back = -Math.min(64, (t - lu[0]) * lu[2]), spin = game.atime * 34;
   for (let s = 0; s < 3; s++) for (let d = back; d < tip; d += 2) {
     const q = (tip - d) / (tip - back || 1), r = 15 * Math.min(1, ((tip - d) / 44) ** 0.8), a = d * 0.16 - spin + (s * Math.PI * 2) / 3, near = Math.cos(a) > 0, w = near ? 3 : 2;

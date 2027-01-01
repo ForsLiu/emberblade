@@ -4,95 +4,97 @@ import { heldNow } from '../logic/held';
 import { petFires, petNow, type PetFire } from '../logic/pet';
 import { canShape, heroShape, shapeAge, sinceSpout } from '../logic/shapes';
 import { game, W } from '../logic/state';
+import { skillCd } from '../logic/sets';
 import { clamp } from '../logic/util';
 import type { ShapeId } from '../logic/data';
-import { dome, poly } from './bossFigure';
+import type { Hero } from '../logic/types';
+import { poly } from './bossFigure';
 import { bitmap, figure, limb, WARM_LINE, type Frame, type Ramp } from './figure';
-import { ell, g, px } from './gfx';
+import { BODY, EGG, GLYPHS, OPEN, SHUT } from './petArt';
+import { ell, g, px, setTint } from './gfx';
 import { cx, S } from './screen';
 
-export const RED_SCALE: Ramp = ['#e06a50', '#c8322a', '#7e1c22'];
-const FAR: Ramp = ['#a82a28', '#861f24', '#571620'], BELLY: Ramp = ['#ffb347', '#e0762a', '#9a4420'];
-export const HORN = ['#ecd9ae', '#b3935e'] as const;
-const FIRE = '#ff8a2a', LAMP = '#ffb347', CORE = '#fff6d8', RED = '#c8322a', EYE = '#1a0a0a', INK = '#14101c';
+export const RED_SCALE: Ramp = ['#e06a50', '#c8322a', '#7c1a24'];
+export const HORN = ['#f0c09a', '#b08d57'] as const;
+const FAR: Ramp = ['#a8323a', '#8a2028', '#561420'];
+const FIRE = '#ff8a2a', LAMP = '#ffc266', CORE = '#fff6d8', RED = '#c8322a', SKIN = '#ffb35c', SKIN_FAR = '#a8452a';
 const SIZE: Frame = { w: 72, h: 60, ox: 36, oy: 36 };
-/** Her head looking right, the near horn whole, the far one broken off short. */
-const HEAD = ['.hh....j....', 'h.hH..jJ....', 'h..H.ajJ....', '.hHaaabbaa..', '..aabbbbbba.', '.aabbekbbbba', '.abbbkkbbbbb', '.cbbbbbbbbnb', '..cobbbccc..', '...oocc.....'];
-const COLS = { a: RED_SCALE[0], b: RED_SCALE[1], c: RED_SCALE[2], h: HORN[0], H: HORN[1], j: HORN[1], J: HORN[1], e: CORE, k: EYE, o: LAMP, n: EYE };
-const her = {}; /** how wide her mouth is open, px */ const jaw = (act: string): number => (act === 'fire' || act === 'leap' ? 3 : act === 'bite' ? (Math.floor(game.atime * 24) % 2 ? 4 : 0) : 0);
-
-/** One wing from its root, `beat` 1 up, -1 down. */
-function wing(x: number, y: number, beat: number, c: Ramp, skin: string): void {
-  const up = (beat + 1) / 2, at = (a: readonly [number, number], b: readonly [number, number]): [number, number] => [x + b[0] + (a[0] - b[0]) * up, y + b[1] + (a[1] - b[1]) * up];
-  const el = at([-3, -14], [-8, 3]), tip = at([-15, -15], [-18, 9]), m = at([-11, -6], [-13, 7]), e = at([-7, 1], [-6, 6]);
-  poly([[x + 2, y], el, tip, m, e], skin); limb(x, y, el[0], el[1], 2, 2, c); limb(el[0], el[1], tip[0], tip[1], 2, 1, c); limb(el[0], el[1], m[0], m[1], 1, 1, c);
+export const PET_COLS = { a: RED_SCALE[0], b: RED_SCALE[1], c: RED_SCALE[2], h: HORN[0], i: HORN[1], k: WARM_LINE, w: CORE, e: FIRE, E: LAMP, y: '#e8b070' };
+const her = {};
+/** Her wings up and beaten down: root, elbow, tip, and back along the trailing edge. */
+const UP: Edge = [[-1, -3], [-5, -12], [-16, -14], [-12, -9], [-12, -4], [-7, -5], [-5, 0]], DOWN: Edge = [[-1, -3], [-8, -5], [-15, 5], [-10, 3], [-7, 8], [-4, 3], [1, 2]];
+type Edge = readonly (readonly [number, number])[];
+function wing(edge: Edge, far: boolean): void {
+  const e = edge.map(([x, y]): [number, number] => [x + (far ? 6 : 0), y]), c = far ? FAR : RED_SCALE, [r, el, tip, , mid] = e; poly(e, far ? SKIN_FAR : FIRE); if (!far) poly([r, el, e[5], e[6]], SKIN);
+  limb(r[0], r[1], el[0], el[1], 3, 2, c); limb(el[0], el[1], tip[0], tip[1], 2, 1, c); limb(el[0], el[1], mid[0], mid[1], 1, 1, c); px(el[0], el[1] - 2, 1, 2, far ? HORN[1] : HORN[0]);
 }
 /** Her middle at (0, 0), looking right. */
-function body(act: string, rest: number): void {
-  const t = game.atime, sit = rest > 4.4, beat = sit ? 0 : Math.sin(t * (act === 'leap' ? 26 : 13)), lift = sit ? 0 : Math.round(-beat), rear = act === 'fire' ? 2 : 0, lick = sit ? Math.round(Math.max(0, Math.sin(t * 5)) * 2) : 0;
-  if (!sit) wing(-1, -4 + lift, beat * 0.9, FAR, '#a84a22');
-  let x = -7, y = 1 + lift; for (let i = 0; i < 8; i++) { const a = (sit ? 0.1 : 0.45) - i * 0.12 + Math.sin(t * 4 - i * 0.6) * 0.14, u = x - Math.cos(a) * 1.9, v = y + Math.sin(a) * 1.9; limb(x, y, u, v, Math.max(1, 4 - i * 0.45), Math.max(1, 4 - i * 0.45), RED_SCALE); x = u; y = v; } const f = Math.floor(t * 12) % 2; px(x - 3, y - 2 - f, 3, 4 + f, FIRE); px(x - 2, y - 1, 2, 2, CORE); px(x - 4 - f, y - 1, 2, 2, RED); // a tuft of fire at the end of it
-  dome(-1, 1 + lift, 7, 4, RED_SCALE); for (let i = 0; i < 4; i++) px(-4 + i * 3, 3 + lift, 2, 2, BELLY[i % 2]); for (let i = 0; i < 4; i++) px(-6 + i * 3, -4 + lift, 1, 1, RED_SCALE[2]);
-  if (sit) { limb(4, 2, 5, 6, 3, 3, RED_SCALE); limb(-5, 3, -3, 6, 4, 3, RED_SCALE); px(4, 6, 3, 1, HORN[0]); } else { limb(3, 3 + lift, 5, 6 + lift, 2, 2, RED_SCALE); limb(-4, 3 + lift, -7, 6 + lift, 2, 2, RED_SCALE); px(5, 6 + lift, 2, 1, HORN[0]); px(-8, 6 + lift, 2, 1, HORN[0]); }
-  const nx = act === 'leap' ? 9 : 7 - rear, ny = act === 'leap' ? -3 : -7 - rear + lift + lick; limb(4, -1 + lift, nx, ny + 3, 5, 4, RED_SCALE); px(nx - 1, ny + 3, 3, 3, act === 'fire' ? CORE : LAMP); px(nx - 1, ny + 5, 2, 2, FIRE); // the throat
-  const open = jaw(act); bitmap(nx - 4, ny - 9, HEAD, COLS); if (open) { px(nx + 2, ny - 1, 6, open, '#571620'); px(nx + 2, ny - 1, 5, 1, CORE); px(nx + 1, ny - 1 + open, 6, 1, RED_SCALE[2]); px(nx + 3, ny - 2 + open, 4, 1, CORE); }
-  if (sit) { poly([[-1, -4], [-8, -9], [-13, 0], [-7, 1]], '#d0682a'); limb(-1, -4, -8, -9, 2, 1, RED_SCALE); limb(-8, -9, -13, 0, 1, 1, RED_SCALE); } else wing(-2, -4 + lift, beat, RED_SCALE, '#e8832e');
+function body(act: string, mouth: boolean): void {
+  const t = game.atime, sit = act === 'sit', quick = act === 'leap' || act === 'bite', edge = quick ? DOWN : sit ? UP : Math.floor(t / 0.16) % 2 ? DOWN : UP, lick = sit ? 3 - (Math.floor(t * 3) % 2) : act === 'chin' ? -(Math.floor(t * 2) % 2) : act === 'fire' ? -1 : 0, back = act === 'fire' ? -3 : 0;
+  if (!sit) wing(edge, true);
+  for (const [x, y, h] of [[-7, 0, 4], [-10, 1, 4], [-12, 1, 3], [-14, 0, 3], [-16, -2, 3]] as const) { const v = y + (sit ? 2 : Math.round(Math.sin(t * 4 + x * 0.3))); px(x, v, 3, h, RED_SCALE[1]); px(x, v, 3, 1, RED_SCALE[0]); px(x, v + h - 1, 3, 1, RED_SCALE[2]); }
+  const f = Math.floor(t * 10) % 2, ty = sit ? 0 : -2; px(-18, ty - 4 - f, 3, 5 + f, FIRE); px(-17, ty - 3, 2, 3, LAMP); px(-17, ty - 1, 1, 1, CORE); // a tuft of fire at the end of it
+  bitmap(-5, -4, BODY, PET_COLS); bitmap(2 + back, -13 + lick, mouth ? OPEN : SHUT, act === 'chin' && Math.floor(t) % 3 !== 2 ? { ...PET_COLS, w: RED_SCALE[1] } : PET_COLS); if (act === 'fire') px(6 + back, -5 + lick, 4, 3, LAMP);
+  if (sit) { poly([[-1, -3], [-7, -7], [-12, 2], [-6, 2]], FIRE); limb(-1, -3, -7, -7, 2, 1, RED_SCALE); limb(-7, -7, -12, 2, 1, 1, RED_SCALE); } else wing(edge, false);
 }
-/** Where a 伙伴 is drawn: before him while she only follows (`over` false), over everybody at her work. */
+/** Where a 伙伴 is drawn: before him while she only follows (`over` false), over everybody at her work and under his hand. */
 export function drawPet(cam: number, over: boolean): void {
-  const q = petNow(); if (over) { for (const f of petFires()) column(f, cam, q && q.fire === f ? q : null); if (!q) for (const f of petFires()) if (f.t > 0.02) head(f, cam); } if (!q || (q.act !== 'fly') !== over) { if (over) turning(cam); return; }
-  const t = shapeAge().t; if (t >= 0.14) { const x = Math.round(q.x - cam), y = Math.round(q.y - q.z); if (!over || q.z < 90) { g.globalAlpha = 0.28; ell(x, q.y, 7, 2, '#000'); g.globalAlpha = 1; } g.save(); g.translate(x, y - (q.rest > 4.4 ? 6 : 0)); g.scale(q.face, 1); if (q.act === 'fire') g.rotate(0.5); figure(her, () => body(q.act, q.rest), WARM_LINE, SIZE); g.restore(); }
+  const q = petNow(), work = !!q && q.act !== 'fly'; if (over) for (const f of petFires()) column(f, cam, q && q.fire === f && f.t > 0.1 ? q : null);
+  if (q && work === over && shapeAge().t >= 0.13) {
+    const x = Math.round(q.x - cam), y = Math.round(q.y - q.z), quick = q.act === 'leap' || q.act === 'bite', age = shapeAge().t, mouth = quick || (q.act === 'fire' && !!q.fire && q.fire.t > q.fire.K.wait - 0.04); if (q.act !== 'hold') { g.globalAlpha = 0.28; ell(x, q.y, 5, 1.5, '#000'); g.globalAlpha = 1; }
+    const at = (u: number, v: number, a: number): void => { g.save(); g.translate(u, v); g.scale(q.face, 1); if (q.act === 'fire') g.rotate(0.35); g.globalAlpha = a; figure(her, () => body(q.act, mouth), WARM_LINE, SIZE); g.restore(); g.globalAlpha = 1; };
+    if (quick) for (const [i, a] of [[3, 0.15], [2, 0.3], [1, 0.5]] as const) { setTint(RED); at(x - q.face * i * 8, y - i * (q.act === 'leap' ? 4 : 0), a); setTint(null); }
+    if (age < 0.17) setTint(age < 0.15 ? FIRE : RED_SCALE[0]); at(x, y, 1); setTint(null);
+  }
   if (over) turning(cam);
 }
-/** What she has left burning in the air as she became his shield: only a knot of fire. */
-function head(f: PetFire, cam: number): void { const x = Math.round(f.x - cam), y = Math.round(f.y - f.high - 24), r = 3 + Math.floor(game.atime * 16) % 2; px(x - r - 1, y - r, 2 * r + 2, 2 * r, RED); px(x - r, y - r - 1, 2 * r, 2 * r + 2, FIRE); px(x - 2, y - 2, 4, 4, CORE); }
 /** Fire from her mouth down to the floor, wider and wider; whoever stands in it is seen through it. */
 function column(f: PetFire, cam: number, q: { x: number; y: number; z: number; face: number } | null): void {
   const K = f.K, u = f.t - K.wait; if (u < -0.14) return; const end = K.n * K.every, x1 = f.x - cam, y1 = f.y, x0 = q ? q.x - cam + q.face * 9 : x1, y0 = q ? q.y - q.z + 6 : f.y - f.high - 22;
   if (u < 0) { const r = Math.round(2 + 4 * (1 + u / 0.14)); px(Math.round(x0) - r, Math.round(y0) - r, 2 * r, 2 * r, FIRE); px(Math.round(x0) - 1, Math.round(y0) - 1, 3, 3, CORE); return; } // drawn in, at her throat
+  if (!q) { px(Math.round(x0) - 3, Math.round(y0) - 2, 6, 5, FIRE); px(Math.round(x0) - 1, Math.round(y0) - 1, 2, 3, CORE); } // (she is his shield by now: a knot of fire goes on for her)
   const T = Math.floor(game.atime * 24), down = clamp(u / 0.08, 0, 1), over = clamp((u - end + K.every) / 0.1, 0, 1), n = Math.max(4, Math.round((y1 - y0) / 3)), wide = K.blast.r * f.big;
   for (const [c, w] of [[RED, 1], [FIRE, 0.74], [LAMP, 0.48], [CORE, 0.24]] as const) for (let i = Math.round(n * over); i <= n * down; i++) {
-    const p = i / n, half = (3 + (wide * 0.62 - 3) * p ** 1.6) * w * (1 + 0.2 * Math.sin(i * 1.1 - T * 1.9) + 0.1 * Math.sin(i * 2.7 + T)); g.globalAlpha = 0.75 - 0.4 * p; px(Math.round(x0 + (x1 - x0) * p - half), Math.round(y0 + (y1 - y0) * p), Math.max(1, Math.round(half * 2)), 3, c);
+    const p = i / n, half = (4 + 13 * p ** 1.4) * (wide / K.blast.r) * w * (1 + 0.2 * Math.sin(i * 1.1 - T * 1.9) + 0.1 * Math.sin(i * 2.7 + T)); g.globalAlpha = (0.74 - 0.4 * p) * (Math.abs(p - ((u / K.every) % 1)) < 0.12 ? 1.3 : 1); px(Math.round(x0 + (x1 - x0) * p - half), Math.round(y0 + (y1 - y0) * p), Math.max(1, Math.round(half * 2)), 3, c);
   }
   if (down >= 1) for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + T * 0.11, r = wide * (0.72 + 0.28 * ((i * 5 + T) % 7) / 6), h = 3 + ((i * 3 + T) % 5); g.globalAlpha = 0.8 * (1 - over); px(Math.round(x1 + Math.cos(a) * r) - 1, Math.round(y1 + Math.sin(a) * r * (K.blast.yScale ?? 0.4)) - h, 3, h, i % 3 ? FIRE : RED); px(Math.round(x1 + Math.cos(a) * r), Math.round(y1 + Math.sin(a) * r * (K.blast.yScale ?? 0.4)) - h + 2, 1, h - 2, LAMP); }
   g.globalAlpha = 1;
 }
 const was = { x: 0, y: 0 };
-/** 换形: what she was draws into a ball of fire, which runs over to where she will be. */
+/** 换形 (0.18 s): what she was draws into a ball of fire, which runs over to where she will be, four smaller ones behind it. */
 function turning(cam: number): void {
-  const h = W.hero, { t, from } = shapeAge(), s = heroShape(); if (!h || !s) return; const mine = (id: ShapeId): [number, number] => (id === 'free' ? [h.x - h.face * 24, h.y - h.z - 30] : [h.x + h.face * 13, h.y - h.z - 20]);
-  if (t > 0.24) { const q = petNow(); if (q) { was.x = q.x; was.y = q.y - q.z; } return; }
-  const a: [number, number] = from === 'free' && Math.abs(was.x - h.x) < 320 ? [was.x, was.y] : mine(from), b = mine(s), u = clamp(t / 0.18, 0, 1), e = u * u * (3 - 2 * u);
-  for (let i = 9; i >= 0; i--) { const v = Math.max(0, e - i * 0.06), x = Math.round(a[0] + (b[0] - a[0]) * v - cam), y = Math.round(a[1] + (b[1] - a[1]) * v - Math.sin(v * Math.PI) * 12), r = Math.max(1, Math.round((8 - i * 0.7) * (t > 0.18 ? 1 - (t - 0.18) / 0.06 : 1))); px(x - r, y - r + 1, r * 2, r * 2 - 2 || 1, i > 5 ? RED : FIRE); px(x - r + 1, y - r, r * 2 - 2 || 1, r * 2, i > 5 ? RED : i > 2 ? FIRE : LAMP); if (i < 3) px(x - 2, y - 2, 4, 4, CORE); }
+  const h = W.hero, { t, from } = shapeAge(), s = heroShape(); if (!h || !s) return; const mine = (id: ShapeId): [number, number] => (id === 'free' ? [h.x - h.face * 24, h.y - h.z - 38] : [h.x + h.face * 14, h.y - h.z - 17]);
+  if (t > 0.2) { const q = petNow(); if (q) { was.x = q.x; was.y = q.y - q.z; } return; } if (t >= 0.14) return;
+  const a: [number, number] = from === 'free' && Math.abs(was.x - h.x) < 320 ? [was.x, was.y] : mine(from), b = mine(s), on = (v: number): [number, number] => { const u = clamp((v - 0.04) / 0.09, 0, 1), e = u * u * (3 - 2 * u); return [Math.round(a[0] + (b[0] - a[0]) * e - cam), Math.round(a[1] + (b[1] - a[1]) * e - Math.sin(u * Math.PI) * 10)]; };
+  const ball = (x: number, y: number, r: number): void => { for (const [k, c] of [[1, RED], [0.75, FIRE], [0.28, CORE]] as const) ell(x, y, Math.max(1, r * k), Math.max(1, r * k), c); };
+  [6, 5, 3, 2].forEach((r, i) => { const v = t - 0.012 * (i + 1); if (v > 0.04) ball(...on(v), r); }); ball(...on(t), t < 0.04 ? 4 + 4 * (t / 0.04) : 8);
 }
 /** How hot the shield glows, 0 to 1: as 盾焰喷射 goes on, and for a moment after the fire of a 完美举盾. */
 export const shieldHeat = (): number => { const q = heldNow(); return q?.k === 'dragonBreath' ? 0.25 + 0.75 * q.p : clamp(1 - sinceSpout() / 0.35, 0, 1); };
+/** 龙盾击: a wall of hot air before the shield, two bright lines off its rim. */
+function heatWall(h: Hero, cam: number): void {
+  const [t0, t1] = h.move!.lunge!, t = h.mt; if (t < t0 || t > t1 + 0.06) return; const x = h.x - cam + h.face * 38, j = Math.floor(game.atime * 30) % 2;
+  for (let i = 0; i < 12; i++) { const y = Math.round(h.y - h.z - 3 - i * 3), u = Math.round(x + h.face * (((i * 5 + Math.floor(game.atime * 24)) % 3) - 1 + j)); g.globalAlpha = 0.4; px(u - 3, y - 3, 6, 3, FIRE); g.globalAlpha = 0.7; px(u + (h.face > 0 ? 2 : -3), y - 3, 1, 3, LAMP); }
+  g.globalAlpha = 0.7; for (const y of [-38, -12]) { const n = Math.round(Math.min(46, (t - t0) * h.move!.lunge![2])); px(Math.round(h.face > 0 ? x - 10 - n : x + 10), Math.round(h.y - h.z + y), n, 1, CORE); } g.globalAlpha = 1;
+}
 /** Fire out of her mouth on the shield's top, as far as it strikes: held, or the one after a 完美举盾. */
 export function drawSpout(cam: number): void {
-  const h = W.hero; if (!h || heroShape() !== 'ward') return; const q = heldNow(), on = q?.k === 'dragonBreath' ? clamp((q.t - 0.04) / 0.12, 0, 1) : 0, p = sinceSpout(), k = on || (p < 0.24 ? 1 : 0); if (!k) return;
-  const far = (on ? 110 * on : 96 * clamp(p / 0.06, 0.3, 1)), gone = on ? 0 : clamp((p - 0.1) / 0.14, 0, 1), x0 = 22, y = h.y - h.z - 30, T = Math.floor(game.atime * 24);
+  const h = W.hero; if (!h || heroShape() !== 'ward') return; if (h.state === 'move' && h.move?.ram && h.mkey === 'dragonRush') heatWall(h, cam); const q = heldNow(), on = q?.k === 'dragonBreath' ? clamp((q.t - 0.04) / 0.12, 0, 1) : 0, p = sinceSpout(), k = on || (p < 0.24 ? 1 : 0); if (!k) return;
+  const far = (on ? 110 * on : 96 * clamp(p / 0.06, 0.3, 1)), gone = on ? 0 : clamp((p - 0.1) / 0.14, 0, 1), x0 = 25, y = h.y - h.z - 26, T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [CORE, 0.26, 0.62]] as const) for (let d = x0 + (far - x0) * gone; d < x0 + (far - x0) * len; d += 3) {
-    const u = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (3 + 13 * u ** 0.8) * wide * (1 + 0.18 * n) * (u > 0.86 ? 1 - (u - 0.86) * 4.5 : 1); if (half < 1) continue; g.globalAlpha = 0.36 + 0.4 * (1 - u); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), Math.round(y + 7 * u - half), 3, Math.round(half * 2), c);
+    const u = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (3 + 12 * u ** 0.8) * wide * (1 + 0.18 * n) * (u > 0.86 ? 1 - (u - 0.86) * 4.5 : 1); if (half < 1) continue; g.globalAlpha = 0.34 + 0.4 * (1 - u); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), Math.round(y + 11 * u - half), 3, Math.round(half * 2), c);
   }
   g.globalAlpha = 1;
 }
 
-/** Her five outlines, 11 by 11: a head, a shield, a drill, a wing, a saddle. */
-const GLYPH: Record<ShapeId, readonly string[]> = {
-  free: ['#.....#....', '##...##....', '.##.##.....', '..######...', '.########..', '.###.#####.', '.##########', '.##########', '..####.....', '...###.....', '....##.....'],
-  ward: ['#.........#', '.#..###..#.', '..#######..', '.####.####.', '.#########.', '.#########.', '.#########.', '..#######..', '..#######..', '...#####...', '.....#.....'],
-  drill: ['..........#', '........##.', '......###..', '.....##.#..', '....#.##...', '...##.#....', '..#.###....', '.###.#.....', '####.......', '.###.......', '#..........'],
-  wing: ['.....#.....', '...###.....', '..####.....', '.######....', '.#######...', '#########..', '##.######..', '#...##.###.', '....#...##.', '.........##', '..........#'],
-  mount: ['#.........#', '##.......##', '.##.....##.', '.#########.', '..#######..', '..##...##..', '..#.....#..', '..#.....#..', '.##.....##.', '.#.......#.', '.##.....##.'],
-};
-/** One of them about (`x`, `y`), logical px, `k` of it lit from below (a 换形 still cooling), in `col`; not learned yet: a grey egg. */
+/** One of her five outlines with its left upper corner at (`x`, `y`), logical px, 13 by 13 times `size`; `k` of it lit from below (换形 still cooling); not learned yet: a grey egg, which rocks for a moment when it is tried. */
 export function drawShapeIcon(id: ShapeId, x: number, y: number, k = 1, size = 1, col = '#e06a50'): void {
-  const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u * size) * S, (y + v * size) * S, w * size * S, h * size * S); };
-  if (!canShape(id)) { for (const [dy, half] of [[-5, 1.5], [-4, 2.5], [-3, 3.3], [-2, 3.8], [-1, 4.2], [0, 4.4], [1, 4.4], [2, 4.2], [3, 3.6], [4, 2.4]] as const) r(-half, dy, half * 2, 1.05, '#6a6672'); r(-2, -3, 1.4, 2.4, '#8f8a98'); r(0.6, 0.4, 1.2, 1.2, '#514d5a'); return; }
-  GLYPH[id].forEach((row, i) => { for (let j = 0; j < row.length; j++) if (row[j] === '#') r(j - 5.5, i - 5.5, 1.05, 1.05, (10 - i) / 11 < k ? (i < 3 ? '#f39a80' : col) : '#4a3a42'); });
+  const off = !canShape(id), rows = off ? EGG : GLYPHS[id], cols: Record<string, string> = off ? { a: '#8d8f99', b: '#62646f', c: '#45474f' } : {};
+  rows.forEach((row, i) => { for (let j = 0; j < row.length;) { const c = row[j]; let n = 1; while (row[j + n] === c) n++; if (c !== '.') { cx.fillStyle = cols[c] ?? ((13 - i) / 13 <= k + 1e-6 ? col : '#6e4a48'); cx.fillRect((x + j * size) * S, (y + i * size) * S, n * size * S + 0.4, size * S + 0.4); } j += n; } });
 }
-/** The HUD's, its left upper corner at (`x`, `y`), 13 by 13. Null: no 龙骑士. */
+/** The HUD's, its left upper corner at (`x`, `y`), 13 by 13; the moment 换形 is ready again all of it flashes. Null: no 龙骑士. */
 export function drawPetHud(x: number, y: number): { id: ShapeId; end: number } | null {
-  const id = heroShape(), h = W.hero; if (!id || !h) return null; cx.fillStyle = INK; cx.fillRect((x - 0.5) * S, (y - 0.5) * S, 14 * S, 14 * S); cx.fillStyle = '#2a1c24'; cx.fillRect(x * S, y * S, 13 * S, 13 * S); cx.fillStyle = '#7e1c22'; cx.fillRect(x * S, (y + 12.3) * S, 13 * S, 0.7 * S);
-  const all = W.D.skills.shape.cd, cd = h.cds.shape ?? 0; drawShapeIcon(id, x + 6.5, y + 6.5, cd > 0 ? 1 - Math.min(1, cd / all) : 1); return { id, end: x + 13 };
+  const id = heroShape(), h = W.hero; if (!id || !h) return null; cx.fillStyle = '#12142a'; cx.fillRect((x - 1) * S, (y - 1) * S, 15 * S, 15 * S);
+  const cd = h.cds.shape ?? 0, k = cd > 0 ? 1 - Math.min(1, cd / skillCd('shape', W.D.skills.shape.cd)) : 1; if (cd > 0) lit.at = game.atime; drawShapeIcon(id, x, y, k, 1, cd <= 0 && game.atime - lit.at < 0.1 ? LAMP : undefined); return { id, end: x + 13 };
 }
+const lit = { at: -Infinity };

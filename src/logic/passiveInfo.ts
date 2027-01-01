@@ -11,6 +11,7 @@ import { faithPower, faithTime } from './damage';
 import { chainOf } from './optionInfo';
 import { holdOf, upEach } from './summonGear';
 import { selfK } from './chronoGear'; import { stabUp } from './ravenGear'; import { preyArrow, preyBite } from './hunterGear';
+import { petName } from './shapes';
 import type { BranchData, BranchId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -72,7 +73,7 @@ export function passiveInfo(b: BranchId, name: string): PassiveInfo | null {
   const take = (l: string): string => {
     const vars: Record<string, string[]> = {};
     for (const k of ['百分比', '秒', '数字', '个数', '层数', '倍数'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
-    return fill(l, vars);
+    return fill(l, { ...vars, 龙名: petName() });
   };
   // 五种子弹 (BACKLOG 209): the kind loaded now is marked
   const am = heroAmmo(), on = am && B.core?.ammo && name === B.passives[1] ? `${ammoSpec(am)!.name}：` : null;

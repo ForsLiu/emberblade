@@ -21,6 +21,8 @@ const S = { now: 'free' as ShapeId, from: 'free' as ShapeId, at: -Infinity, spou
 export const shapeCore = (): ShapeCore | null => branchData()?.core?.shapes ?? null;
 /** The data of shape `id`, whoever asks. */
 export const shapeSpec = (id: ShapeId): ShapeCore[ShapeId] => W.D.branches.dragon.core!.shapes![id];
+/** What she is called. */
+export const petName = (): string => W.D.moves.knight.pet.name;
 /** What she is now; null for anybody but a 龙骑士. */
 export const heroShape = (): ShapeId | null => (shapeCore() ? S.now : null);
 /** s since she changed, and what she was. */
@@ -54,5 +56,5 @@ export function shapesTick(h: Hero, dt: number): void {
   if (!shapeCore()) return; if (fighting()) branchTally.formT[S.now] += dt; petTick(h, dt);
   if (S.spout === null) return; if (h.dead) { S.spout = null; return; } if ((S.spout -= dt) > 1e-9) return;
   const K = shapeSpecWard().spout, cast = ++h.cast; S.spout = null; S.spoutAt = game.atime; sfx('breath'); shake(K.shake ?? 0); breathFx(h, K.box[1], 1.6);
-  for (const m of W.ents) if (!m.dead && boxHit(h, K.box, m)) hitTarget(h, m, K, h.x, 'guard', cast);
+  for (const m of W.ents) if (!m.dead && boxHit(h, K.box, m)) hitTarget(h, m, K, h.x, 'pet', cast);
 }
