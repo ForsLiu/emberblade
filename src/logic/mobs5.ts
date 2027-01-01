@@ -11,6 +11,7 @@ import { approach, cdOf, stepIn } from './walk';
 import { guardStops } from './ironGuard';
 import { wallStops } from './weather';
 import { doorOn, sendBack } from './portal';
+import { flungBack, sendsBack } from './gift';
 import { boxLane, inLane, orbPath } from './zones';
 import { aimOf, turnTo } from './face';
 import type { AttackData } from './data';
@@ -64,7 +65,8 @@ export function updateOrb(p: OrbProj, dt: number): void {
   if (guardStops(x0, p.x, p.y, r, p.z, r) || wallStops(x0, p.x, p.y, p.z, r)) { p.dead = true; burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return; } // 铁卫 (BACKLOG 215)
   const door = doorOn(out, p.x, p.y, r); if (door !== null) { p.dead = true; sendBack(door, p.y, p.z, p.vx, 'orb'); return; } // 传送门 (BACKLOG 261)
   if (h && !h.dead && orbTouches(p, h.x, h.y, h.z, h.w)) {
-    p.dead = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
+    p.dead = true; if (sendsBack(h)) { flungBack(h, p, p.z, 'orb', { team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }); return; } // 举盾 (BACKLOG 316)
+    hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
     burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return;
   }
   if (p.x === p.to) { p.dead = true; burst(p.x, p.y, p.z, 6, ARCANE, 60, 0.3, 1); }

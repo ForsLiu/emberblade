@@ -70,7 +70,9 @@ export function branchPick(h: Hero): SkillKey | null {
   return perClass(PICKS)(h);
 }
 /** Whose rules pick: the 枪手's are in logic/gunBot.ts (BACKLOG 204); the 魔法师's in logic/mageBot.ts (BACKLOG 247), the 刺客's in logic/knifeBot.ts (282). */
-const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: knifePick, knight: () => null /* with his skills: BACKLOG 316 on */ };
+const PICKS: Record<string, (h: Hero) => SkillKey | null> = { swordsman: swordPick, gunner: gunPick, mage: magePick, assassin: knifePick, knight: shieldPick };
+/** 骑士 (BACKLOG 316): 盾击 whenever somebody is before the shield. */
+function shieldPick(h: Hero): SkillKey | null { return ready(h, 'bash') && inFront(h, 0, bot('bash', 'reach') ?? 0, 16).length ? 'bash' : null; }
 function swordPick(h: Hero): SkillKey | null {
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach

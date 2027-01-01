@@ -33,6 +33,8 @@ import { booked } from './ledger';
 import { aimLob, lobOf } from './grenade';
 import { aimHold, botHolds, isHold } from './gatling';
 import { awakeNow, awakeOn } from './awake';
+import { giftNow } from './gift';
+import { hitTarget } from './combat';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel; `ammo:glue` (BACKLOG 209): 换弹, that kind. */
@@ -41,14 +43,15 @@ import { awakeNow, awakeOn } from './awake';
 /** `shoot` (BACKLOG 289): one arrow (or 飞刀) from there, and on to the next step. */
 export type SeqStep = 'atk' | 'kite' | 'shoot' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${PickId}`;
 /** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138), `gap` px apart (default the row's); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
-export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean }
+export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean; /** a 骑士 is not fed (below) */ unfed?: boolean }
+/** 骑士 (BACKLOG 316): a post that does not strike gives him nothing to give back, so every `feed.every` s one blow of `feed.mult` comes at his raised shield, `feed.at` s after it went up: in time and too late by turns. */
 
 const FREE = ['idle', 'walk', 'run'];
 /** Walk-up distances and the re-press delay (data/dojo.json `bot`). */
 const B = () => W.D.dojo.bot;
 
-type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; done?: (s: DojoStats) => void }
+type Phase = 'feed' | 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; /** s until the next blow for the shield, and how many there have been */ feed: number; fed: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
 /** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`) or 加特林 (`gatling:2`, BACKLOG 214), or 换剑 to a weapon (`swap:tachi`). */
@@ -72,10 +75,10 @@ export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
   clearPosts(); for (let n = 0; n < Math.max(1, o.posts ?? 1); n++) addPost({ size: o.post ?? 'mob', hitBack: !!o.hitBack }, o.gap); resetDojo();
   armTimer(o.seconds, true);
-  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, gap: null, done };
+  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, gap: null, feed: o.unfed || !giftNow() ? Infinity : W.D.dojo.feed.every / 2, fed: 0, done };
 }
 /** Stops the bot (leaving the 修炼场 does too); the inputs it held are let go. */
-export function stopRun(): void { if (!run) return; inp.held[run.act] = false; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
+export function stopRun(): void { if (!run) return; inp.held[run.act] = false; if (run.phase === 'feed') inp.held.guard = false; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
 export const running = (): boolean => !!run;
 
 const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a, e) => (!a || Math.abs(e.x - h.x) < Math.abs(a.x - h.x) ? e : a), undefined);
@@ -106,7 +109,7 @@ export function runStep(dt: number): void {
   const r = run, h = W.hero; if (!r || !h) return;
   // the timer runs on the 修炼场 clock (advanced just before this), so the run covers exactly `seconds`
   if (timerDone() || !game.dojo) { const done = r.done; stopRun(); done?.(dojoStats()); return; }
-  inp.ax = 0; inp.ay = 0; inp.run = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false; r.feed -= dt;
   const p = nearest(h); if (!p) return;
   if (rideBot(h, p)) { inp.held[r.act] = r.act === 'atk'; return; } // 星灵 (BACKLOG 264): to and fro over them
   const dir = p.x >= h.x ? 1 : -1; let s = r.seq[r.i % r.seq.length];
@@ -143,12 +146,18 @@ export function runStep(dt: number): void {
       if (h.state === 'jump' && h.z > 8 && !(heroMoves().air.plunge && h.vz > 0) /* 坠地 comes down at once: from the top, as a person would (BACKLOG 274) */) pressNow(r, h, 'atk', dir);
       else if (FREE.includes(h.state)) { r.pt += dt; if (r.pt > B().repress) { r.pt = 0; press('jump'); } }
       return;
+    case 'feed': { // up with it; the blow; down again
+      const F = W.D.dojo.feed, at = F.at[r.fed % F.at.length]; inp.held.guard = true; inp.ax = h.face === dir ? 0 : dir; r.pt += dt;
+      if (h.state !== 'guard') { if (r.pt > B().repress && ready(h)) { r.pt = 0; press('guard'); } return; }
+      if (h.st < at) return; hitTarget({ team: 1, atk: p.atk, lv: p.lv, hit: 1e9 }, h, { mult: F.mult, knock: 0 }, p.x); r.fed++; r.phase = 'ready'; inp.held.guard = false; return;
+    }
     case 'ready': break;
   }
   // the sets' follow-ups (SPEC M5 11., their `bot.presses`): 巡夜者 5 件's stomps after the landing, 剑术院 5 件's cut back
   const sp = stompPick(h) ?? backPick(h) ?? (shellReady('bigShot') && h.z <= 0 && (h.state !== 'move' || h.mt >= h.move!.cancel) ? 'bigShot' : null); if (sp) { press(sp as Action); return; }
   const on = dancePick(h); if (on) { aimSwap(on); press('ammo'); return; } // 荒野 5 件 (BACKLOG 223)
   if (!ready(h)) return;
+  if (r.feed <= 0 && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0) { r.feed += W.D.dojo.feed.every; r.phase = 'feed'; r.pt = 0; inp.ax = dir; inp.held.guard = true; press('guard'); return; }
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
   if (s === 'kite' || s === 'shoot') { kite(r, h, p, dir); return; }

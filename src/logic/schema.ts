@@ -55,6 +55,8 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   sizes: z.object({ mob: z.tuple([num, num]), elite: z.tuple([num, num]), boss: z.tuple([num, num]) }), weak: z.tuple([num, num]), walk: num.positive(), hp: num.int().min(1),
   // BACKLOG 55 放怪: put down `at` px in front of the hero, up to `max` at a time, `gap` px apart, kept `margin` px off the left and right walls
   foes: z.object({ at: num.min(0), max: z.number().int().min(1), gap: num.min(0), margin: z.tuple([num.min(0), num.min(0)]) }),
+  /** 出招序列 of a 骑士 (BACKLOG 316, logic/dojoRun.ts): a blow for the raised shield every so many s, so hard, so many s after it went up, by turns. */
+  feed: z.object({ every: num.positive(), mult: num.positive(), at: z.array(num.min(0)).min(1) }).strict(),
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive(), /** `kite` keeps that far off */ kite: num.positive(), /** … give or take, facing away from it and facing it */ kiteOff: z.tuple([num.positive(), num.positive()]) }),

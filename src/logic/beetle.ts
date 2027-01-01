@@ -37,3 +37,5 @@ export function crackCrystal(e: Mon): void {
 
 /** Still dazed (the time runs down in logic/monsters.ts updateMon): it does not act, hit reactions still run. */
 export const dazed = (e: Mon): boolean => (e.daze ?? 0) > 0;
+/** Back on its feet after a 盾击 (BACKLOG 316): it stands dizzy from here, by the same rule. */
+export function dizzy(e: Mon): void { if (e.dazeUp) { e.daze = Math.max(e.daze ?? 0, e.dazeUp); e.dazeUp = undefined; } }

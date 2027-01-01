@@ -25,13 +25,13 @@ import { VENOM_IDLE } from './venomOutfit';
 import { thrownBack, tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
-import { SHIELD_CARDS, SHIELD_STILL } from './shieldKit';
+import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_STILL } from './shieldKit';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => ({ cards: SHIELD_CARDS, still: SHIELD_STILL, guard: GUARD }) /* BACKLOG 315 */ };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => ({ cards: SHIELD_CARDS, still: SHIELD_STILL, guard: SHIELD_GUARD }) /* BACKLOG 315 */ };
 /** A 猎人's (BACKLOG 289), and every card a 刺客 of any branch may need; made when asked for, as the 魔法师's: they come with the class. */
 const hunts = (): boolean => save.cls === 'assassin' && lookBranch() === 'hunter'; let every: Record<string, Card> | null = null;
 const knifeCards = (): Record<string, Card> => (every ??= { ...KNIFE_CARDS, ...HUNT_CARDS }), huntDeck = (): Deck => ({ cards: knifeCards(), still: { ...KNIFE_STILL, idle: HUNT_IDLE, walk: HUNT_WALK, run: HUNT_RUN }, guard: HUNT_GUARD });
@@ -223,6 +223,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
     const c = chargeNow(), H = w ? HOLDS[w] : HELD, k = to(H[0], H[1], c?.p ?? 0), n = c?.stored ?? 0; if (n > (m.stored ?? 0)) m.storedAt = game.atime; m.stored = n;
     return into(game.atime - (m.storedAt ?? -1) < 0.1 ? { ...k, far: [0, k.far[1] + 2] } : k);
   }
+  if (s === 'guard' && save.cls === 'knight' && guardNow(h).stun <= 0 && Math.hypot(h.vx, h.vy) > 5 && t >= 0.1) { const q: Pose = { ...p }; stride(q, h.anim * 8, 5, 2); return { ...GUARD.hold, legA: q.legA, legB: q.legB, liftA: q.liftA!, liftB: q.liftB! }; } // 举盾, going slowly (BACKLOG 316)
   if (s === 'guard') return guardNow(h).sinceBlock < 0.12 ? to(GUARD.hit, GUARD.hold, smooth(guardNow(h).sinceBlock / 0.12)) : t < 0.04 ? to(from ?? breath(), GUARD.up, t / 0.04) : to(GUARD.up, GUARD.hold, smooth(clamp((t - 0.04) / 0.06, 0, 1)));
   if (h === W.hero && guardNow(h).sincePerfect < 0.15) return into(GUARD.perfect, 0.04); // 完美格挡 knocks it away
   if (h === W.hero && w && s === 'idle' && swapOpen()) { const at = pointed(); return into({ ...SWAP.wait, ...(at && at in SWAP.at ? { far: SWAP.at[at as WeaponId] } : {}) }); } // 换剑: the hand goes to the one pointed at

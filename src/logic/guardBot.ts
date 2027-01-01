@@ -3,7 +3,8 @@
 // with chance `bot.chance` (drawn once per wind-up, from the seeded stream), and holds it until that attack is over (at
 // most `bot.hold` s). A boss's wind-up while 后跳 is at hand takes `bot.bossChance` instead (SPEC M5 1a): guarded, the
 // bot stands and waits for the moment (an interrupt it tries comes first); not, the walking bot back-steps it as before. The
-// fast bot never guards. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
+// fast bot never guards. A 骑士's (BACKLOG 316; both bots, bosses and elites only) goes by `bot.perfect` and `bot.block`: so often in time, so often too soon (`early` s before), so that it
+// only holds the blow off, else he is out of its way, `out` s before it lands. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
 import { inert } from './consts';
 import { W } from './state';
 import { inp, press } from './input';
@@ -13,6 +14,8 @@ import { bossMove, windLeft } from './boss';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
+import { isElite } from './status';
+import { mustBreak } from './walkBot';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
@@ -20,8 +23,8 @@ const CLOSE = ['melee', 'sweep'];
 /** States in which a monster is not attacking. */
 const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'bent', 'yield'];
 /** The wind-up decided on (its monster and how far in it was), the decision, and how long the guard has been held. */
-const mem = { foe: null as Mon | null, st: 0, yes: false, held: 0 };
-export function resetGuardBot(): void { Object.assign(mem, { foe: null, st: 0, yes: false, held: 0 }); }
+const mem = { foe: null as Mon | null, st: 0, yes: false, /** 骑士: on purpose too soon, to hold it off */ early: false, held: 0 };
+export function resetGuardBot(): void { Object.assign(mem, { foe: null, st: 0, yes: false, early: false, held: 0 }); }
 
 interface Near { box?: readonly number[]; reach?: number; depth?: number; half?: number; hitDepth?: number; kind: string; wind: number }
 /** The close attack monster `e` is winding up and the seconds left before it lands, or null. */
@@ -41,9 +44,11 @@ export function inReach(e: Mon, A: Near, h: Hero): boolean {
 /** The bot has decided to guard boss `b`'s wind-up under way: logic/walkBot.ts does not back-step it, it stands. */
 export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && !!closeWind(b) && b.st >= mem.st; // that same close wind-up, not a later one
 
+/** He turns to it. */
+const look = (hero: Hero, at: Mon): void => { hero.face = at.x >= hero.x ? 1 : -1; };
 /** One step of the walking bot's guard: true while it guards (the rest of the bot waits). */
-export function guardBot(h: Hero): boolean {
-  const sk = skillSpec('guard'), B = sk?.bot;
+export function guardBot(h: Hero, /** the fast bot, which does not get out of a boss's way by itself */ fast = false): boolean {
+  const sk = skillSpec('guard'), B = sk?.bot, his = B?.perfect !== undefined;
   if (mem.foe && (mem.foe.dead || mem.foe.state !== 'wind')) mem.yes = false; // the wind-up decided on is over: no stale decision
   if (!sk?.guard || !B || !knows('guard') || !inBar('guard')) return false;
   if (h.state === 'guard') {
@@ -55,16 +60,18 @@ export function guardBot(h: Hero): boolean {
     return true;
   }
   inp.held.guard = false;
-  if (!FREE.includes(h.state) || (h.cds.guard ?? 0) > 0) return false;
+  if (!(FREE.includes(h.state) || (his && h.state === 'move' && h.z <= 0)) || (h.cds.guard ?? 0) > 0) return false; // (a 骑士 sees it coming in the middle of his own blow: he starts no other)
   for (const e of W.ents) {
     if (e.dead || inert(e.kind)) continue;
     const w = closeWind(e); if (!w || !inReach(e, w.A, h)) continue;
+    if (his && (!(e.kind === 'boss' || isElite(e)) || (e.kind === 'boss' && mustBreak(e)))) continue; // a 骑士 (below): what somebody small does he strikes through; one to be broken he breaks
     // a boss's wind-up with 后跳 at hand: guarded with chance `bossChance`, else back-stepped as before (SPEC M5 1a)
     const back = e.kind === 'boss' && h.backCd <= 0;
-    if (mem.foe !== e || e.st < mem.st) { mem.foe = e; mem.yes = random() < ((back ? B.bossChance : B.chance) ?? 0); }
+    if (mem.foe !== e || e.st < mem.st) { mem.foe = e; const r = random(); mem.yes = r < (his ? B.perfect + B.block : (back ? B.bossChance : B.chance) ?? 0); mem.early = his && r >= B.perfect; }
     mem.st = e.st;
-    if (!mem.yes) continue;
-    if (w.left > (B.lead ?? 0)) continue; // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
+    const own = his && (fast || e.kind !== 'boss'); // (before a boss the walking bot waits, and steps back, by its own rules)
+    if (!mem.yes) { if (!own || w.left > B.calm || h.backCd > 0) continue; /* (no new blow from here on, or his hands are full when it comes) */ inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); if (w.left <= B.out) press('back'); return true; }
+    if (w.left > ((mem.early ? B.early : B.lead) ?? 0)) { if (!own) continue; inp.ax = 0; inp.ay = 0; if (h.state !== 'move') look(h, e); return true; } // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
     inp.ax = e.x >= h.x ? 1 : -1; press('guard'); inp.held.guard = true; mem.held = 0;
     return true;
   }

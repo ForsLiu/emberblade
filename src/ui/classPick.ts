@@ -27,7 +27,7 @@ function sync(): void {
 
 /** Under an open class (BACKLOG 235): the skills it begins with, the branches it can take. */
 function classFx(c: ClassInfo): string[] {
-  const start = Object.values(W.D.skills).filter((s) => 'start' in s.from && (s.cls === undefined || s.cls === c.id)).map((s) => s.name);
+  const start = Object.values(W.D.skills).map((s) => ({ cls: s.cls, name: s.name, from: s.from, ...s.byCls?.[c.id] })).filter((s) => 'start' in s.from && (s.cls === undefined || s.cls === c.id)).map((s) => s.name);
   const own = fill(TXT.classStart, { 技能: start.join('、') });
   return !c.branches.length || isShut(c.id, 'train') /* no 拜师 there yet (BACKLOG 252) */ ? [own] : [own, fill(TXT.classMasters, { 分支: c.branches.map((b) => W.D.branches[b].name).join('、') })];
 }

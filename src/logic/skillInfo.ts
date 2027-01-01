@@ -45,10 +45,8 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { burns } from './cannonGear';
-import { springK } from './clockGear';
-import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
-import type { BranchId, Hoard, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
+import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, raisedLines } from './shieldInfo';
+import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
 export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' | 'head' }
@@ -90,7 +88,7 @@ export function multiHits(m: { from: number; to: number; every: number; once?: b
 /** Small blows of 引力井 before it shuts (logic/arcane.ts updatePit): the first at once. */
 export const pitTicks = (p: { time: number; every: number }): number => Math.ceil(p.time / p.every - 1e-6);
 /** The data of skill `k` (BACKLOG 83: by id, whatever the branch). */
-const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) ? (W.D.skills[k] as unknown as Spec) : undefined);
+const specOf = (k: SkillKey): Spec | undefined => skillSpec(k) as unknown as Spec | undefined;
 
 /** The damage parts of `s` as [text key, multiplier, hits], in the order the move deals them. */
 function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, number][] {
@@ -366,6 +364,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)
+  for (const l of blowLines(s.hits as MeleeHit[] | undefined, mine)) push(l); // 盾击, 还礼 (BACKLOG 316)
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
@@ -384,7 +383,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   };
   // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
   const gd = data.guard, byArm = mine && isArm(k), armor = byArm ? null : rel ? relSpan(rel.armor) : spanNow(s.armor), /* 天降重装's arm fires it, the hero is not in the move: no 霸体 (BACKLOG 217) */ inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
-  if (gd && inv) {
+  if (gd?.gift && inv) for (const l of raisedLines(gd, inv[1] - inv[0], cd)) push(l); // 举盾 (BACKLOG 316)
+  else if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
     push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));
   }

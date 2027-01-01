@@ -55,6 +55,7 @@ import { drawTrail } from './swordTrail';
 import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
+import { drawDizzy, drawFlung } from './gift';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -143,7 +144,7 @@ function drawEnt(e: Actor, cam: number): void {
   stilled(e, () => (e.kind === 'boss' && white === 1 && !e.dead && !e.ghost ? struckWhite(e, sx, sy, () => draw(sx, sy)) : draw(sx, sy)));
   if (white > 0 && white < 1) washed(solid * white, () => { setTint('#ffffff'); if (e.kind === 'boss' && !e.dead && !e.ghost) struckWhite(e, sx, sy, () => draw(sx, sy)); else draw(sx, sy); }); /* struck again at once (BACKLOG 273) */ if (white > 0 && white < 1 && e.kind === 'boss' && !e.dead && !e.ghost) spotOver(); if (pulled) g.restore();
   setTint(null); g.globalAlpha = 1; if (e.kind === 'hero') keepHead(); else if (e.coat && white === 0) drawCoat(e, sx, sy, () => draw(sx, sy)); /* 淬毒 (BACKLOG 288) */ drawWeakThrough(e, sx, sy);
-  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); if (knife() && !e.dead) { drawStuck(e, sx, sy); drawPinned(e, sx, sy); drawPrey(e, sx, sy); } /* 刺客 (BACKLOG 282, 289) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
+  if (e.kind !== 'hero') { drawStillDust(e, sx, sy); drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); drawDizzy(e, sx, sy); if (knife() && !e.dead) { drawStuck(e, sx, sy); drawPinned(e, sx, sy); drawPrey(e, sx, sy); } /* 刺客 (BACKLOG 282, 289) */ } else if (perClass(SWORD_LIGHT)) { drawTrail(e, sx, sy, false); drawGraze(e, sx, sy); } // the swing's light (BACKLOG 238); 擦过去 (BACKLOG 251)
   drawing.now = null; if (e.kind === 'boss' && !e.dead && !e.ghost) keepBoss(e, sx, sy);
 }
 /** The hero's own things among what flies (the rest is an enemy's). */
@@ -176,6 +177,7 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'slit') pale(p, () => drawSlit(p, cam));
   else if (p.k === 'ball') drawFireball(p, cam); // 火球, 冰锥 (BACKLOG 250)
   else if (p.k === 'dart') drawDart(p, cam);
+  else if (p.k === 'back' && p.shield) drawFlung(p, cam); // 举盾 (BACKLOG 316)
   else if (p.k === 'back') drawBack(p, cam); // 传送门 (BACKLOG 261)
   else if (p.k === 'grenade') drawGrenade(p, sx);
   else if (p.k === 'mortar') drawMortar(p, cam);

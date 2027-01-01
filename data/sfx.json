@@ -660,6 +660,21 @@
     ] },
     "ramWall": { "gap": 0.1, "parts": [
       {"noise": [0.24, 1300, 180, 0.46], "filter": "lowpass", "q": 0.9, "at": 0}, {"noise": [0.05, 3400, 1500, 0.2], "filter": "bandpass", "q": 1.6, "at": 0.03}, {"tone": [92, 44, 0.18, 0.26], "wave": "triangle", "at": 0}
+    ] },
+    "shieldUp": { "gap": 0.05, "parts": [
+      {"noise": [0.07, 700, 1600, 0.2], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [150, 110, 0.07, 0.2], "wave": "triangle", "at": 0.05}
+    ] },
+    "shieldHold": { "gap": 0.05, "parts": [
+      {"noise": [0.05, 2400, 700, 0.3], "filter": "bandpass", "q": 1.2, "at": 0}, {"tone": [440, 418, 0.2, 0.2], "wave": "triangle", "at": 0}, {"tone": [116, 70, 0.12, 0.26], "wave": "triangle", "at": 0}
+    ] },
+    "shieldRing": { "gap": 0.05, "parts": [
+      {"noise": [0.04, 3800, 1800, 0.24], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [988, 1480, 0.1, 0.2], "wave": "triangle", "at": 0}, {"tone": [1480, 1500, 0.62, 0.14], "wave": "sine", "at": 0.06}, {"tone": [2220, 2240, 0.4, 0.05], "wave": "sine", "at": 0.08}
+    ] },
+    "giftOut": { "gap": 0.1, "scale": [1, 0.84, 0.7], "parts": [
+      {"noise": [0.06, 500, 2200, 0.14], "filter": "bandpass", "q": 1, "at": 0}, {"noise": [0.2, 420, 70, 0.56], "filter": "lowpass", "q": 0.9, "at": 0.04}, {"tone": [96, 38, 0.26, 0.4], "wave": "triangle", "at": 0.04}, {"tone": [330, 300, 0.4, 0.08], "wave": "triangle", "at": 0.05}
+    ] },
+    "bashUp": { "gap": 0.05, "parts": [
+      {"noise": [0.09, 500, 2200, 0.34], "filter": "bandpass", "q": 1, "at": 0}, {"tone": [170, 300, 0.1, 0.26], "wave": "triangle", "at": 0}, {"tone": [740, 760, 0.22, 0.06], "wave": "triangle", "at": 0.02}
     ] }
   }
 }
