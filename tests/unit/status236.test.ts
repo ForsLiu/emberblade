@@ -12,7 +12,7 @@ import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, makeMon } from '../../src/logic/combat';
 import { setStages } from '../../src/logic/holy'; import { afflict } from '../../src/logic/afflict'; import { setBox } from '../../src/logic/sins';
-import { giftStore } from '../../src/logic/gift';
+import { giftStore } from '../../src/logic/gift'; import { wardStep } from '../../src/logic/aegis'; import { groundStep } from '../../src/logic/sanctum';
 import { endDojo, setClass, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { STEP } from '../../src/logic/consts';
@@ -59,6 +59,8 @@ const ON: Record<StatusId, () => void> = {
   gift: () => { fresh('saint'); setClass('knight'); giftStore(1, true); }, // BACKLOG 316
   holy: () => { fresh('saint'); setClass('knight'); setBranch('paladin'); setStages(2); }, // BACKLOG 321
   pet: () => { fresh('saint'); setClass('knight'); setBranch('dragon'); }, // BACKLOG 324
+  ward: () => { fresh('saint'); setClass('knight'); setBranch('paladin'); Object.assign(W.hero!, { mkey: 'aegis', hitDone: new Set() }); wardStep(W.hero!, DEFAULT_DATA.skills.aegis, 1); }, // BACKLOG 330
+  halo: () => { fresh('saint'); setClass('knight'); setBranch('paladin'); Object.assign(W.hero!, { mkey: 'sanctum', hitDone: new Set() }); groundStep(W.hero!, DEFAULT_DATA.skills.sanctum, 1); },
   reliquary: () => { fresh('saint'); setClass('knight'); setBranch('judge'); setBox(40); afflict(W.ents.find((e) => e.kind === 'post')!, 'break', 'test'); }, // BACKLOG 322
   rage: () => { fresh('blood'); W.hero!.hp = W.hero!.maxHp * 0.2; },
   circles: () => { fresh('rune'); cast('iceCircle'); },
@@ -96,7 +98,7 @@ describe('every status on the HUD', () => {
   it.each(STATUS_IDS.map((id) => [id]))('%s: says its name, what it does, with every number filled in', (id) => {
     ON[id](); const who = id === 'boon' ? 'shatter' : undefined;
     expect(statusesOn().map((s) => s.id)).toContain(id);
-    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' || id === 'held' || id === 'campfire' /* BACKLOG 296 */ /* its one line is all there is to it (BACKLOG 272) */ ? 0 : 1);
+    const s = statusInfo({ id, who })!; expect(s.name).toBeTruthy(); expect((s.lines.length + (s.blocks?.flat().length ?? 0))).toBeGreaterThan(id === 'epic' || id === 'held' || id === 'campfire' /* BACKLOG 296 */ || id === 'ward' || id === 'halo' /* 330 */ /* its one line is all there is to it (BACKLOG 272) */ ? 0 : 1);
     expect(text(id, who)).not.toMatch(/[{}]|NaN|undefined|Infinity/); for (const l of s.lines) expect(l.text).toBeTruthy();
   });
   it('one that is not on says nothing: no box', () => {

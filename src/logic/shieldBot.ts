@@ -9,7 +9,7 @@ import { isElite } from './status';
 import { has } from './afflict';
 import { giftNow } from './gift';
 import { skillCd } from './sets';
-import { holyNow } from './holy'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { heroShape } from './shapes'; import { petFoe } from './pet'; import { aimSwap, sinceSwap } from './swap';
+import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { heroShape } from './shapes'; import { petFoe } from './pet'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
@@ -49,6 +49,7 @@ export function shieldPick(h: Hero): SkillKey | null {
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
   if (!heroShape() && ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
   if (ready(h, 'maul')) { const on = inFront(h, -40, bot('maul', 'reach') ?? 0, 14); if ((on.some(big) || on.length >= (bot('maul', 'crowd') ?? Infinity)) && (!sinCore() || on.some((e) => countSins(e) >= (bot('maul', 'sins') ?? 0)))) return 'maul'; }
+  if (ready(h, 'lightRush') && inFront(h, 0, bot('lightRush', 'far') ?? 0, 16).length) return 'lightRush';
   if (ready(h, 'swath') && inFront(h, -30, bot('swath', 'reach') ?? 0, 18).length) return 'swath';
   return null;
 }
@@ -62,14 +63,18 @@ function hammerPick(h: Hero): SkillKey | null {
 export function farPick(h: Hero): SkillKey | null {
   if (!['idle', 'walk', 'run'].includes(h.state)) return null;
   if (ready(h, 'chains')) { const on = inFront(h, 0, bot('chains', 'reach') ?? 0, 38); if (on.length >= (bot('chains', 'crowd') ?? Infinity) && on.some((e) => Math.abs(e.x - h.x) > (bot('chains', 'near') ?? 0))) return 'chains'; }
-  const own = dragonPick(h); if (own) return own;
+  const own = dragonPick(h); if (own) return own; if (ready(h, 'lightRush') && inFront(h, bot('lightRush', 'near') ?? 0, bot('lightRush', 'far') ?? 0, 16).length) return 'lightRush'; // (BACKLOG 330)
   if (!heroShape() && ready(h, 'dragonRush') && inFront(h, bot('dragonRush', 'near') ?? 0, bot('dragonRush', 'reach') ?? 0, 14).length) return 'dragonRush';
   return hammerPick(h);
 }
+/** 圣光护盾 (BACKLOG 330) is on and lasts a while yet: he can hold something down in the face of them. */
+const sheltered = (): boolean => (wardNow()?.left ?? 0) > (bot('aegis', 'left') ?? 0);
+/** … and the floor he is on strikes two of them, or a boss, at each beat: worth another. */
+const glowing = (h: Hero): boolean => { const c = sheltered() ? groundsNow().find((q) => inEllipse(q, h.x, h.y)) : undefined, on = c ? foes().filter((e) => inEllipse(c, e.x, e.y)) : []; return on.length > 1 || on.some((e) => e.kind === 'boss'); };
 /** 复苏 with little life left and nobody near, no boss about to strike. */
 export function revivePick(h: Hero): SkillKey | null {
   if (!shieldman() || !['idle', 'walk', 'run'].includes(h.state) || h.hp >= h.maxHp * (bot('revive', 'below') ?? 0) || !ready(h, 'revive')) return null;
-  const clear = bot('revive', 'clear') ?? 0; if (foes().some((e) => Math.abs(e.x - h.x) < clear || (e.kind === 'boss' && e.state === 'wind'))) return null;
+  const clear = bot('revive', 'clear') ?? 0; if (!sheltered() && foes().some((e) => Math.abs(e.x - h.x) < clear || (e.kind === 'boss' && e.state === 'wind'))) return null;
   aimHeld(Infinity); return 'revive';
 }
 /** A boss with nothing in its hands for a while: getting up, its blow just over, knocked out of it. */
@@ -79,11 +84,15 @@ const inComing = (h: Hero): boolean => W.projs.some((p) => !p.dead && (p.k === '
 /** 圣骑士 (BACKLOG 321): 祈祷 when nobody near has his hands free, and a stage is lacking or the oldest nearly gone; till they are all on and fresh. */
 export function prayPick(h: Hero): SkillKey | null {
   const q = holyNow(); if (!q || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'pray')) return null; const on = foes(), clear = bot('pray', 'clear') ?? 0;
-  if (!on.length || (q.n >= q.max && q.left > (bot('pray', 'fresh') ?? 0)) || on.some((e) => Math.abs(e.x - h.x) < clear && !(e.kind === 'boss' && open(e))) || on.some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act')) || inComing(h)) return null;
+  if (!on.length) return null; const at = (k: SkillKey): boolean => on.some((e) => Math.abs(e.x - h.x) < (bot(k, 'reach') ?? 0) && Math.abs(e.y - h.y) < 30), safe = sheltered(), hand = on.some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act'));
+  if (!safe && !hand && ready(h, 'aegis') && at('aegis')) return 'aegis'; // (BACKLOG 330) first the light about him, then the floor under him, then on his knees
+  if ((safe || on.some((e) => e.kind === 'boss' && open(e))) && ready(h, 'sanctum') && at('sanctum')) return 'sanctum';
+  if (q.n >= q.max && q.left > (bot('pray', 'fresh') ?? 0) && !glowing(h)) return null;
+  if (!safe && (on.some((e) => Math.abs(e.x - h.x) < clear && !(e.kind === 'boss' && open(e))) || hand || inComing(h))) return null;
   aimHeld(Infinity); return 'pray';
 }
 /** While one is held: a boss's blow on its way, or (复苏) somebody come near, and he lets go. */
 export function heldBot(h: Hero): void {
-  const q = heldNow(); if (!q) return; if (q.k === 'dragonBreath') { if (!inFront(h, 0, (bot('dragonBreath', 'reach') ?? 0) + 10, 20).length) dropHeld(); return; } /* (the shield is up: on till nobody is left in it) */ const wary = bot(q.k, 'wary') ?? 0, up = bot(q.k, 'up') ?? 0, s = q.k === 'pray' ? holyNow() : null; if (s && s.n >= s.max && s.left > 2 * (bot('pray', 'fresh') ?? 0)) { dropHeld(); return; }
+  const q = heldNow(); if (!q) return; if (q.k === 'dragonBreath') { if (!inFront(h, 0, (bot('dragonBreath', 'reach') ?? 0) + 10, 20).length) dropHeld(); return; } /* (the shield is up: on till nobody is left in it) */ const wary = bot(q.k, 'wary') ?? 0, up = bot(q.k, 'up') ?? 0, s = q.k === 'pray' ? holyNow() : null; if (s && s.n >= s.max && s.left > 2 * (bot('pray', 'fresh') ?? 0) && !glowing(h)) { dropHeld(); return; } if (wardNow()) return; /* struck or not, he goes on (BACKLOG 330) */
   if ((s && inComing(h)) || foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < wary) || (up > 0 && !(s && e.kind === 'boss' && open(e)) && Math.abs(e.x - h.x) < up))) dropHeld();
 }

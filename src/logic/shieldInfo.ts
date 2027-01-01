@@ -6,7 +6,7 @@ import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { faithPower, faithTime, heroUp, plainDmg } from './damage';
-import { holyCore } from './holy'; import { sinCore, SINS } from './sins';
+import { holyCore } from './holy'; import { glowHeal } from './sanctum'; import { sinCore, SINS } from './sins';
 import { takesPassives } from './branch'; import { nightNow } from './night';
 import type { SkillInfo } from './skillInfo';
 import type { MeleeHit, MoveSpec, SkillSpec } from './data';
@@ -33,11 +33,16 @@ export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean)
   return [...(pun ? [fill(S.punish, { 百分比: num(C.more * 100) })] : []), ...(sin ? [fill(S.sin, { 罪状名: S.sins[sin], 秒: num(faithTime((pun ? undefined : sin === 'bind' || sin === 'fear' ? W.D.status[sin].count /* held or not (BACKLOG 329) */ : b?.secs) ?? W.D.status[sin].time, heroStats().fai), 1) })] : [])];
 }
 /** What 圣能 does with skill `k` of a 圣骑士's own, or everybody's: the ray after each blow of one that strikes (the last line). `b`: as that branch has it (BACKLOG 321). */
-export function rayLines(s: SkillSpec, k: string, mine: boolean): string[] { const C = mine && takesPassives(k) ? holyCore() : null; return C && s.type ? [fill(TXT.tip.shield.ray, { 百分比: num(C.ray.mult * 100) })] : []; }
+export function rayLines(s: SkillSpec, k: string, mine: boolean): string[] { const C = mine && takesPassives(k) ? holyCore() : null; return C && s.type && !s.ground /* (the floor's own light brings none) */ ? [fill(TXT.tip.shield.ray, { 百分比: num(C.ray.mult * 100) })] : []; }
 /** 重锤's crack; 审判之锤 and 复苏, held down; 祈祷. `k`: as the hero is now (his casting speed); null: by itself. */
 export function heldLines(s: SkillSpec, k: string | null): string[] {
   const S = TXT.tip.shield, B = s.beat, t = (k ? heldTime(s, k) : s.held?.full) ?? 0, his = !!k && !!holyCore() && takesPassives(k);
-  return [...(s.maul ? [S.split] : []), ...(s.hammer ? [fill(S.hold, { 秒: num(t) }), S.struck, S.full, ...(his ? [S.side] : [])] : []), ...(B ? [fill(S.beat, { 百分比: num(beatHeal(B) * 100), 次数: B.n }), S.beatEnd, ...(his ? [fill(S.beatMore, { 百分比: num(B.holy * faithPower(heroStats().fai) * 100) })] : [])] : []), ...(s.pray ? S.pray : [])];
+  return [...(s.maul ? [S.split] : []), ...(s.hammer ? [fill(S.hold, { 秒: num(t) }), S.struck, S.full, ...(his ? [S.side] : [])] : []), ...(B ? [fill(S.beat, { 百分比: num(beatHeal(B) * 100), 次数: B.n }), S.beatEnd, ...(his ? [fill(S.beatMore, { 百分比: num(B.holy * faithPower(heroStats().fai) * 100) })] : [])] : []), ...(s.pray ? S.pray : []), ...lightLines(s)];
+}
+/** 圣光护盾, 圣域, 光之冲锋 (BACKLOG 330). */
+function lightLines(s: SkillSpec): string[] {
+  const S = TXT.tip.shield, { ward: A, ground: G, trail: P } = s;
+  return [...(A ? [fill(S.ward[0], { 百分比: num(A.holy / A.hp * 100, 0) }), ...S.ward.slice(1), S.bursts] : []), ...(G ? S.ground.map((l) => fill(l, { 百分比: num(glowHeal(G) * 100) })) : []), ...(P ? S.trail.map((l) => fill(l, { 秒: num(P.time) })) : [])];
 }
 /** 化身 (BACKLOG 323): what it makes of him; 开匣 and any other burst that is a 重击. */
 export function nightLines(s: Pick<MoveSpec, 'burst'>): string[] {

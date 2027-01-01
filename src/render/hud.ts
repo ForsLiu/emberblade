@@ -41,7 +41,7 @@ import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow, gearRowInfo } from './gearHud';
 import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner'; import { drawBeltHud, drawSmokeHud } from './knives'; import { drawDecoyArrow, drawImprintArrow, drawImprintHud, type Edge } from './imprint'; import { drawDecoyHud } from './shadeArts'; import { drawVialsHud } from './venomFx'; import { drawPreyHud, drawQuiverHud } from './huntFx'; import { drawFireHud } from './hunterArts';
-import { drawGiftHud } from './gift'; import { drawHolyHud } from './holy'; import { drawBoxHud } from './sins'; import { nightOn, wholeCd } from '../logic/night'; import { drawPetHud } from './pet'; import { drawCrystalHud, freeMark } from './mage'; import { sandRing, watchDial } from './chronoGear'; import { undoLeft } from '../logic/turnBack';
+import { drawGiftHud } from './gift'; import { drawHolyHud } from './holy'; import { drawHaloHud, drawWardHud } from './holyGround'; import { drawBoxHud } from './sins'; import { nightOn, wholeCd } from '../logic/night'; import { drawPetHud } from './pet'; import { drawCrystalHud, freeMark } from './mage'; import { sandRing, watchDial } from './chronoGear'; import { undoLeft } from '../logic/turnBack';
 import { drawHeld, drawSpiritsHud } from './summonOutfit';
 import { heldShare, mpCap } from '../logic/bond';
 import { drawDyeHud } from './elementOutfit';
@@ -131,7 +131,7 @@ export function drawHUD(): void {
   if (mh || hudInfo.dye || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220; of the orbs, 262)
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); const w = 11 + cx.measureText(txt).width / S; mark('awake', bx - 5, 29, w, 10); bx += w + 3; }
   // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
-  const icons: [StatusId, (x: number, y: number) => number | null][] = [['smoke', drawSmokeHud], ['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
+  const icons: [StatusId, (x: number, y: number) => number | null][] = [['ward', drawWardHud], ['halo', drawHaloHud] /* BACKLOG 330 */, ['smoke', drawSmokeHud], ['drift', drawDriftHud], ['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
   for (const [id, icon] of icons) {
     const bs = icon(bx, 34), x0 = bx - 4.5; if (bs === null) continue;
     // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it

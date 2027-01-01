@@ -760,6 +760,24 @@
     ] },
     "beatOff": { "gap": 0.1, "parts": [
       {"tone": [392, 370, 0.07, 0.16], "wave": "triangle", "at": 0}, {"tone": [490, 460, 0.07, 0.14], "wave": "triangle", "at": 0.01}, {"tone": [588, 540, 0.08, 0.12], "wave": "triangle", "at": 0.02}, {"noise": [0.1, 2400, 600, 0.12], "filter": "bandpass", "q": 1, "at": 0.02}
+    ] },
+    "wardUp": { "gap": 0.1, "parts": [
+      {"noise": [0.1, 300, 90, 0.22], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [330, 660, 0.34, 0.12], "wave": "sine", "at": 0.02}, {"tone": [990, 1320, 0.3, 0.04], "wave": "triangle", "at": 0.08}
+    ] },
+    "wardHit": { "gap": 0.05, "parts": [
+      {"tone": [1180, 1120, 0.22, 0.1], "wave": "triangle", "at": 0}, {"noise": [0.05, 2800, 1400, 0.16], "filter": "bandpass", "q": 2, "at": 0}, {"tone": [150, 100, 0.08, 0.16], "wave": "triangle", "at": 0}
+    ] },
+    "wardBreak": { "gap": 0.1, "parts": [
+      {"noise": [0.08, 4200, 1800, 0.3], "filter": "bandpass", "q": 1.4, "at": 0}, {"noise": [0.3, 1400, 160, 0.4], "filter": "lowpass", "q": 0.9, "at": 0.02}, {"tone": [784, 392, 0.4, 0.14], "wave": "sine", "at": 0}, {"tone": [98, 46, 0.26, 0.34], "wave": "triangle", "at": 0.02}
+    ] },
+    "sanctum": { "gap": 0.1, "parts": [
+      {"noise": [0.12, 420, 100, 0.34], "filter": "lowpass", "q": 1, "at": 0}, {"tone": [196, 196, 0.9, 0.12], "wave": "sine", "at": 0.03}, {"tone": [294, 294, 0.8, 0.07], "wave": "sine", "at": 0.08}, {"tone": [392, 392, 0.7, 0.05], "wave": "sine", "at": 0.14}
+    ] },
+    "glow": { "gap": 0.05, "parts": [
+      {"noise": [0.3, 900, 1300, 0.08], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [392, 396, 0.42, 0.07], "wave": "sine", "at": 0}, {"tone": [494, 498, 0.4, 0.05], "wave": "sine", "at": 0.02}, {"tone": [588, 592, 0.38, 0.04], "wave": "sine", "at": 0.03}
+    ] },
+    "lightRush": { "gap": 0.05, "parts": [
+      {"noise": [0.12, 500, 1800, 0.28], "filter": "bandpass", "q": 1, "at": 0}, {"tone": [130, 90, 0.08, 0.16], "wave": "triangle", "at": 0}, {"tone": [523, 660, 0.14, 0.05], "wave": "sine", "at": 0}
     ] }
   }
 }

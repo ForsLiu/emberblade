@@ -238,8 +238,14 @@
     "fullrun5.spec.ts",
     "mage255.spec.ts",
     "ending167.spec.ts",
-    "eyed312.spec.ts", "old313b.spec.ts", "shield315.spec.ts",
-    "gift316.spec.ts", "shieldYard317.spec.ts", "shield318.spec.ts", "knight319.spec.ts", "fullrun11.spec.ts"
+    "eyed312.spec.ts",
+    "old313b.spec.ts",
+    "shield315.spec.ts",
+    "gift316.spec.ts",
+    "shieldYard317.spec.ts",
+    "shield318.spec.ts",
+    "knight319.spec.ts",
+    "fullrun11.spec.ts"
   ],
   "9": [
     "fullrun55.spec.ts",
@@ -251,8 +257,16 @@
     "swapBuffer.spec.ts",
     "mage269.spec.ts",
     "lake.spec.ts",
-    "sword240.spec.ts", "knight320.spec.ts", "holy321.spec.ts", "sins322.spec.ts", "night323.spec.ts", "dragon324.spec.ts", "drill325.spec.ts", "knight326.spec.ts",
+    "sword240.spec.ts",
+    "knight320.spec.ts",
+    "holy321.spec.ts",
+    "sins322.spec.ts",
+    "night323.spec.ts",
+    "dragon324.spec.ts",
+    "drill325.spec.ts",
+    "knight326.spec.ts",
     "shield327.spec.ts",
-    "epics328.spec.ts"
+    "epics328.spec.ts",
+    "aegis330.spec.ts"
   ]
 }
