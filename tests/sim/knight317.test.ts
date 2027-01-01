@@ -25,7 +25,7 @@ it('from 黑泥洼 to 第一章结尾', () => {
     for (let i = 0; i < 60 * 400 && game.mode === 'play'; i++) { tick(STEP); if (game.talk[0]) heard.add(game.talk[0].key); expect(game.train).toBeNull(); }
     expect(game.mode, `${d}`).toBe('result'); expect(save.cleared).toBe(d + 1); setBot(false);
     for (const k of [...learnedSkills(), ...save.fresh]) expect(mine(DEFAULT_DATA.skills[k].cls), k).toBe(true);
-    for (const b of save.bag) expect(mine(E[b.id].cls), E[b.id].name).toBe(true); expect(needsTraining()).toBe(false); // the 训练场: BACKLOG 326
+    for (const b of save.bag) expect(mine(E[b.id].cls), E[b.id].name).toBe(true); expect(needsTraining()).toBe(d >= 2); // from 灰烬林 on: BACKLOG 326
   }
   expect([...heard].filter((k) => /^(m3|m36|m8|m9|m10|m11|gun|wand|knife|shield)\.|\.gun|\.wand|Knife$|Gun$|Wand$/.test(k))).toEqual([]); expect(save.bag.some((b) => E[b.id].cls === 'knight' && E[b.id].lv > 1)).toBe(true);
   expect(gateWaits(save)).toBe(true); startGate(); for (let i = 0; i < 300; i++) tick(STEP); expect(game.gate).not.toBeNull(); expect(chapterEndLines().at(-1)).toBe(STORY.chapterEnd.at(-1));
