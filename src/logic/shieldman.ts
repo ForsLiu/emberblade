@@ -84,5 +84,5 @@ export function shieldFx(e: Hero, key: string | null, h: MeleeHit): void {
 /** 冲锋's boots, each step of it: dust before the shield and under his feet. */
 export function ramFx(e: Hero, t: number): void {
   const lu = e.move?.lunge; if (!e.move?.ram || !lu || t > lu[1] || !mine(e) || S.stop || t < S.boots * 0.07) return; const n = S.boots++;
-  dust(e.x + e.face * 22, e.y, 2); dust(e.x - e.face * 6, e.y, 1); sfx('boots', { step: n });
+  dust(e.x + e.face * 22, e.y, 2); dust(e.x - e.face * 6, e.y - 2, 3); dust(e.x - e.face * 14, e.y + 3, 2); sfx('boots', { step: n });
 }

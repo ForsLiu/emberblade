@@ -51,7 +51,7 @@ import { KNIFE } from './knifeCards';
 import { giftNow } from '../logic/gift';
 import { drawHeldHand, drawStuckSword } from './held';
 import { roundShield, shieldFlat, sideSword } from './shieldKit';
-import { cuirass, END, gauntlet, gorget, greaves, knightBall, KNIGHT_DRESS, scabbard, shoulder } from './shieldOutfit';
+import { cuirass, END, gauntlet, gorget, greaves, knightBall, KNIGHT_DRESS, scabbard, shieldArm, shoulder } from './shieldOutfit';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
 import { drawBlinking, drawShield, drawStaff, HEAD, staffLight } from './mage';
 import { ballHem, GLOVES, grains, HEM, highCollar, palmFire } from './elementOutfit';
@@ -187,7 +187,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (cut && wand) { const [u, v] = swap ? cut.hand : emptyHand(p, Math.round(x), by, cut); robeArm(Math.round(x) - 1 - 3 * tw, -26 + by, u, v, true, soft, adept ? GLOVES[swap ? 'near' : 'far'] : undefined, bond ? cordCol() : undefined); } else if (cut) emptyArm(p, Math.round(x), by, d, cut, look === 'rune', look === 'blood' ? lit : null);
     else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else { farArm(p, Math.round(x), by, d); if (knives && !p.kneel && !hunt && rifle !== 9) { pix.cloth = false; g.save(); g.translate(Math.round(x) - 7, -16 + by); g.rotate(rifle ? 2.5 : 1.8); offTooth(); g.restore(); pix.cloth = true; } }
     if (left && !inFront) { pix.cloth = false; left(); pix.cloth = true; }
-    if (plate && cut && shield.back) gauntlet(emptyHand(p, Math.round(x), by, cut));
+    if (plate && cut) shieldArm(Math.round(x) - 1 - 3 * tw, -26 + by, emptyHand(p, Math.round(x), by, cut)); if (plate && cut && shield.back) gauntlet(emptyHand(p, Math.round(x), by, cut));
     legs(p, by, d.legs, false); if (plate) greaves(p, by, false, jolt); legs(p, by, d.legs, true); if (plate) greaves(p, by, true, jolt); if (duo) spurs(p);
     torso(x, by, d, sway, !!p.kneel, as?.scar, !gun && !wand && !knives && !plate, tw * 2); if (plate) { cuirass(x, by, tw * 2, sway, !!p.kneel, !!as?.scar, jolt); if ((p.liftA ?? 0) > 8) { legs(p, by, d.legs, true); greaves(p, by, true, jolt); } }
     if (iron) { breastplate(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); tassets(x, by, sway, !!p.kneel); lantern(Math.round(x) - 5, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }

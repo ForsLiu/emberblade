@@ -26,6 +26,7 @@ import { thrownBack, tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
 import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldCards';
+import { breathBack } from './drill';
 import { ramNow } from '../logic/shieldman';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
@@ -306,7 +307,7 @@ function behind(h: Hero, L: Line | null, t: number, k: Key, p: Pose, m: Mem): vo
   if (!L) return; const blow = L.keys.find((o) => o.hit >= 0)?.t ?? 0;
   if (h.move!.ram && t > L.keys[0].t && t < blow) { const q: Pose = { ...p }; stride(q, h.mt * 42, 11, 5); p.legA = q.legA; p.legB = q.legB; p.liftA = q.liftA; p.liftB = q.liftB; }
   if (h.mkey === 'dragonRush' && k.rot > 0.25) { const a = (t - L.keys[0].t) * 34; p.twist = Math.cos(a); p.back = Math.sin(a) > AWAY; }
-  if (k.rot) p.pivot = 20;
+  if (k.rot) p.pivot = 20; const back = breathBack(h); if (back) p.slide = back;
 }
 /** The rush of air of the swing, which the cloth feels 0.05 s late (px/s, as `follow` gives). */
 function whip(L: Line, t: number, from: Key | null): number {
