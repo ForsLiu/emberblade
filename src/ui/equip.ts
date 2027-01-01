@@ -15,6 +15,9 @@ import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { fillWords, onPad } from '../logic/padKeys';
 import { showOv } from './overlays';
+import { ui } from './uiState';
+import { petName } from '../logic/story';
+import { petHead } from '../render/pet';
 
 /** Stats kept as fractions, written as percentages. */
 const PCT = new Set<StatKey>(['crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp']);
@@ -95,6 +98,11 @@ function renderStats(): void {
   box.append(main, res);
 }
 
+/** 火花's small picture with her name under the hero (BACKLOG 325): pressed, she can have another (ui/scenes.ts). */
+function petButton(): HTMLElement {
+  const b = el('button', '', 'pet'), cv = document.createElement('canvas'); b.dataset.pet = '1'; const [w, h] = petHead(null); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'); if (ctx) petHead(ctx);
+  b.append(cv, el('b', petName(), 'pn'), el('b', TXT.petRename, 're')); return b;
+}
 /** The nine slots around the hero: weapon, top, bottom, head, shoes on the left; the other four on the right. */
 function renderSlots(): void {
   const box = $('eqSlots'), left = el('div', '', 'col'), right = el('div', '', 'col');
@@ -111,7 +119,8 @@ function renderSlots(): void {
   });
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; cv.className = 'eqHero';
   const ctx = cv.getContext('2d'); if (ctx) drawClassCard(ctx, save.cls);
-  box.append(left, cv, right);
+  const mid = el('div', '', 'mid'); mid.append(cv); if (save.branch === 'dragon' && ui.panel?.back === 'town') mid.append(petButton());
+  box.append(left, mid, right);
 }
 
 /** The sort buttons and the filter. */

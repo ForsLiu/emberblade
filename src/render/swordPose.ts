@@ -3,7 +3,7 @@
 import { game, save, W } from '../logic/state';
 import { lookBranch, skillSpec } from '../logic/branch';
 import { clamp } from '../logic/util';
-import type { Box, MoveSpec, SkillSpec, WeaponId } from '../logic/data';
+import type { Box, MoveSpec, ShapeId, SkillSpec, WeaponId } from '../logic/data';
 import type { Hero } from '../logic/types';
 import { stride, type Pose } from './heroPose';
 import { aim, BALL, CARDS, FLAT, handOf, leftOf, mix, near, RUNE_REST, STILL, swordAt, type Card, type Key, type LightKind, type Reach } from './swordCards';
@@ -26,22 +26,22 @@ import { thrownBack, tumbles } from './chase';
 import { HUNT_CARDS, BOW_HELD, HUNT_GUARD, HUNT_IDLE, HUNT_RUN, HUNT_WALK, huntCard } from './hunterCards';
 import { perClass } from '../logic/heroClass';
 import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldCards';
-import { breathBack } from './drill';
+import { breathBack } from './drill'; import { under } from '../logic/burrow';
 import { PALADIN_IDLE } from './holyOutfit'; import { JUDGE_IDLE } from './judgeOutfit';
 import { ramNow } from '../logic/shieldman';
-import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { CHIN_IDLE, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
+import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
 import { AVATAR, NIGHT_CARDS, NIGHT_STILL } from './nightCards';
 import { booked } from '../logic/ledger';
 import { crossed, follows, HOLDS, HOME, HOME_TIME, inHands, STANDS, SWAP, WEAPON_CARDS } from './swordWeapons';
 
 /** What each class that is on 动作卡 stands, blocks and strikes by: the 剑士, and the 魔法师 with the 法杖 (BACKLOG 251). */
 interface Deck { cards: Record<string, Card>; still: typeof STILL; guard: typeof GUARD }
-const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => (nightOn() ? { cards: nightCards(), still: NIGHT_STILL, guard: SHIELD_GUARD } : { cards: lookBranch() === 'dragon' && heroShape() ? dragonCards(heroShape() === 'ward') : knightCards(), still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : lookBranch() === 'judge' ? { ...SHIELD_STILL, idle: JUDGE_IDLE } : lookBranch() === 'dragon' ? { ...SHIELD_STILL, ...(heroShape() === 'ward' ? { idle: WARD_IDLE } : petNow()?.act === 'chin' ? { idle: CHIN_IDLE } : {}) } : SHIELD_STILL, guard: lookBranch() === 'dragon' && heroShape() === 'ward' ? WARD_GUARD : SHIELD_GUARD }) /* BACKLOG 315 */ };
+const BLADE: Deck = { cards: { ...ARTS, ...SKILLS, ...CARDS }, still: STILL, guard: GUARD }, DECKS: Record<string, () => Deck> = { swordsman: () => BLADE, gunner: () => BLADE, mage: () => staffDeck(STAFF_STILL), assassin: () => (hunts() ? huntDeck() : { cards: knifeCards(), still: lookBranch() === 'raven' ? { ...KNIFE_STILL, idle: RAVEN_IDLE } : lookBranch() === 'venom' ? { ...KNIFE_STILL, idle: VENOM_IDLE } : KNIFE_STILL, guard: KNIFE_GUARD }), knight: () => (nightOn() ? { cards: nightCards(), still: NIGHT_STILL, guard: SHIELD_GUARD } : { cards: lookBranch() === 'dragon' && heroShape() ? dragonCards(heroShape()!) : knightCards(), still: lookBranch() === 'paladin' ? { ...SHIELD_STILL, idle: PALADIN_IDLE } : lookBranch() === 'judge' ? { ...SHIELD_STILL, idle: JUDGE_IDLE } : lookBranch() === 'dragon' ? { ...SHIELD_STILL, ...(heroShape() === 'ward' ? { idle: WARD_IDLE } : heroShape() === 'drill' ? DRILL_STILL : petNow()?.act === 'chin' ? { idle: CHIN_IDLE } : {}) } : SHIELD_STILL, guard: lookBranch() === 'dragon' && heroShape() === 'ward' ? WARD_GUARD : SHIELD_GUARD }) /* BACKLOG 315 */ };
 /** The 骑士's, and as the 夜罚者 (BACKLOG 323). */
 let knightsOwn: Record<string, Card> | null = null, nights: Record<string, Card> | null = null; // (made when asked for: they come with the class)
 const knightCards = (): Record<string, Card> => (knightsOwn ??= { ...SHIELD_CARDS, avatar: AVATAR, shape: FREE_CARDS.shape }), nightCards = (): Record<string, Card> => (nights ??= { ...knightCards(), ...NIGHT_CARDS });
 /** … a 龙骑士's, the 龙技 as 火花 is (BACKLOG 324). */
-let freed: Record<string, Card> | null = null, warded: Record<string, Card> | null = null; const dragonCards = (ward: boolean): Record<string, Card> => (ward ? (warded ??= { ...knightCards(), ...WARD_CARDS }) : (freed ??= { ...knightCards(), ...FREE_CARDS }));
+let freed: Record<string, Card> | null = null, warded: Record<string, Card> | null = null, drilled: Record<string, Card> | null = null; const dragonCards = (id: ShapeId): Record<string, Card> => (id === 'ward' ? (warded ??= { ...knightCards(), ...WARD_CARDS }) : id === 'drill' ? (drilled ??= { ...knightCards(), ...DRILL_CARDS }) /* BACKLOG 325 */ : (freed ??= { ...knightCards(), ...FREE_CARDS }));
 /** A 猎人's (BACKLOG 289), and every card a 刺客 of any branch may need; made when asked for, as the 魔法师's: they come with the class. */
 const hunts = (): boolean => save.cls === 'assassin' && lookBranch() === 'hunter'; let every: Record<string, Card> | null = null;
 const knifeCards = (): Record<string, Card> => (every ??= { ...KNIFE_CARDS, ...HUNT_CARDS }), huntDeck = (): Deck => ({ cards: knifeCards(), still: { ...KNIFE_STILL, idle: HUNT_IDLE, walk: HUNT_WALK, run: HUNT_RUN }, guard: HUNT_GUARD });
@@ -262,7 +262,7 @@ export function swordPose(h: Hero, p: Pose): void {
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: over !== null ? over : ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
   if ((k.kneel ?? 0) > 0.5) p.kneel = true;
-  if (k.shield) behind(h, L, t, k, p, m);
+  if (k.shield) { behind(h, L, t, k, p, m); if (under(h) === null) { if (k.up) p.hop = (p.hop ?? 0) + k.up; if (k.sink) p.sink = k.sink; } } // (钻地, BACKLOG 325)
   if (knives()) { const q = thrownBack(h); if (q) { p.slide = q.back; if (q.up) p.hop = q.up; } } // (BACKLOG 305c)
   if (knives()) { if (k.up) p.hop = (p.hop ?? 0) + k.up; if (k.sink) p.sink = k.sink; if (k.back) p.look = true; if (L && k.rot) p.pivot = 20; if (h.mkey === 'jabs' && L) p.nod = 2; if (h.mkey === 'sweep' && L?.whirl && t > L.whirl[0] && t < L.whirl[1]) p.legA *= Math.max(0.2, Math.abs(Math.cos((t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * Math.PI * 2))); /* the leg comes round past the camera */ const q = hunts() ? 0 : toss(h); if (q) p.toss = q; if (h.state === 'idle' && lookBranch() !== 'venom' /* he blows on the point: venomOutfit.ts */ && !hunts()) p.twirl = twirl(); }
   if (L?.whirl && t > L.whirl[0] && t < L.whirl[1]) { const q = (t - L.whirl[0]) / (L.whirl[1] - L.whirl[0]) * L.whirl[2] * Math.PI * 2; if (Math.cos(q) < 0) p.flip = true; if (Math.sin(q) > AWAY) p.back = true; }

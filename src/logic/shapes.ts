@@ -9,6 +9,8 @@ import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
+import { resetBurrow } from './burrow';
+import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
 import { branchTally, fighting, recordUse } from './stats';
@@ -22,7 +24,7 @@ export const shapeCore = (): ShapeCore | null => branchData()?.core?.shapes ?? n
 /** The data of shape `id`, whoever asks. */
 export const shapeSpec = (id: ShapeId): ShapeCore[ShapeId] => W.D.branches.dragon.core!.shapes![id];
 /** What she is called. */
-export const petName = (): string => W.D.moves.knight.pet.name;
+export { petName };
 /** What she is now; null for anybody but a 龙骑士. */
 export const heroShape = (): ShapeId | null => (shapeCore() ? S.now : null);
 /** s since she changed, and what she was. */
@@ -30,20 +32,32 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); resetPet(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
 /** He knows how to have her so. */
-export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('later' in s && s.later) && (!('needs' in s) || knows(s.needs)); }
+export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('needs' in s) || knows(s.needs); }
 export const shapesKnown = (): ShapeId[] => SHAPES.filter(canShape);
-/** The shape of the way held now, if he can have her so and she is not that already; else null: the panel opens. */
-export function wayShape(): ShapeId | null {
-  const d = inp.ax ? (inp.ax < 0 ? 'left' : 'right') : inp.ay ? (inp.ay < 0 ? 'up' : 'down') : null, id = d && SHAPES.find((q) => shapeSpec(q).dir === d); return id && id !== S.now && canShape(id) ? id : null;
+type Way = 'left' | 'right' | 'up' | 'down';
+const held = (): Way | null => (inp.ax ? (inp.ax < 0 ? 'left' : 'right') : inp.ay ? (inp.ay < 0 ? 'up' : 'down') : null);
+/** What his fingers did (BACKLOG 325): the way held as 换形 was pressed, kept as long as the press waits for him to be free; which way is held along the row, since when, and how he faced as it went down. */
+const K = { bufT: -Infinity, way: null as Way | null, ax: 0, axAt: -Infinity, looks: 1 as number };
+/** A way so fresh, s, was pressed for 换形: it has turned him for nothing. */
+const FRESH = 0.2;
+function fingers(h: Hero): void {
+  const ax = Math.sign(inp.ax); if (ax !== K.ax) { K.ax = ax; if (ax) { K.axAt = game.atime; K.looks = h.face; } }
+  if (inp.buf === 'shape' && inp.bufT !== K.bufT) { K.bufT = inp.bufT; K.way = held(); }
 }
+/** The shape of the way held now, or as 换形 was pressed, if he can have her so and she is not that already; else null: the panel opens. */
+export function wayShape(): ShapeId | null {
+  const d = held() ?? (inp.bufT === K.bufT ? K.way : null), id = d && SHAPES.find((q) => shapeSpec(q).dir === d); return id && id !== S.now && canShape(id) ? id : null;
+}
+/** How he faced before the way pressed for 换形 turned him; a way held for longer is the one he walks. */
+export const faceBefore = (h: Hero): number => (game.atime - K.axAt < FRESH ? K.looks : h.face);
 /** She turns into `id`: paid for now, and only now; the way he looks stays his. */
-export function takeShape(h: Hero, id: ShapeId): void {
-  const K = skillSpec('shape')!, f = h.face; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
+export function takeShape(h: Hero, id: ShapeId, f = h.face): void {
+  const K = skillSpec('shape')!; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
   if (!trialFree('shape')) h.mp = Math.max(0, h.mp - mpCost('shape')); h.cds.shape = skillCd('shape', K.cd); recordUse('shape'); branchTally.swaps++; sfx('shape'); if (id === 'free') petBack(h);
   startMove(h, K, 'shape', true); h.face = f;
 }
@@ -53,7 +67,7 @@ export function shapePerfect(): void { if (heroShape() === 'ward') S.spout = sha
 const shapeSpecWard = (): ShapeCore['ward'] => shapeCore()!.ward;
 /** Each step. */
 export function shapesTick(h: Hero, dt: number): void {
-  if (!shapeCore()) return; if (fighting()) branchTally.formT[S.now] += dt; petTick(h, dt);
+  if (!shapeCore()) return; fingers(h); if (fighting()) branchTally.formT[S.now] += dt; petTick(h, dt);
   if (S.spout === null) return; if (h.dead) { S.spout = null; return; } if ((S.spout -= dt) > 1e-9) return;
   const K = shapeSpecWard().spout, cast = ++h.cast; S.spout = null; S.spoutAt = game.atime; sfx('breath'); shake(K.shake ?? 0); breathFx(h, K.box[1], 1.6);
   for (const m of W.ents) if (!m.dead && boxHit(h, K.box, m)) hitTarget(h, m, K, h.x, 'pet', cast);

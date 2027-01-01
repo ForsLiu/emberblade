@@ -102,13 +102,13 @@ export const HolyCore = z.object({ n: num.int().positive(), up: num.positive(), 
 export const SinCore = z.object({ up: num.positive(), more: num.positive(), box: z.object({ max: num.positive(), each: num.positive(), rest: prob }).strict(),
   /** 夜罚者 (BACKLOG 323, logic/night.ts): `leak` runs out of the box a second; `up` more dealt; his skills × `big` as wide; `back` s of nothing touching him as he changes back. */ night: z.object({ leak: num.positive(), up: num.positive(), big: num.min(1), back: num.min(0) }).strict() }).strict();
 /**
- * 火花's shapes (BACKLOG 324, logic/shapes.ts, logic/pet.ts), each run from `start`; `dir`, `key` its cell on 换形's panel and the way held for it. `needs`: the skill that teaches it; `later`: not made yet. `bite`: what 盾砸 brings
+ * 火花's shapes (BACKLOG 324, logic/shapes.ts, logic/pet.ts), each run from `start`; `dir`, `key` its cell on 换形's panel and the way held for it. `needs`: the skill that teaches it. `bite`: what 盾砸 brings
  * with it, `after` s later: `free` she bites the nearest it struck, `ward` all of them take a mouthful of fire. `guard`: 举盾's own two numbers while she is the shield; `spout`: fire out of her mouth after a 完美举盾.
  */
 const bite = z.object({ after: num.min(0), mult: num.positive(), status: AIL.optional() }).strict(), cell = { name: z.string().min(1), dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1) };
 export const ShapeCore = z.object({ start: z.enum(SHAPES), free: z.object({ name: z.string().min(1), dir: z.literal('mid'), bite }).strict(),
   ward: z.object({ ...cell, guard: z.object({ take: prob, move: prob }).strict(), bite, spout: z.object({ after: num.min(0), box: Box, ...hitFields }).strict() }).strict(),
-  drill: z.object({ ...cell, later: z.literal(true).optional() }).strict(), wing: z.object({ ...cell, needs: z.string().min(1) }).strict(), mount: z.object({ ...cell, needs: z.string().min(1) }).strict() }).strict();
+  drill: z.object(cell).strict(), wing: z.object({ ...cell, needs: z.string().min(1) }).strict(), mount: z.object({ ...cell, needs: z.string().min(1) }).strict() }).strict();
 export const BranchCore = z.object({ shapes: ShapeCore.optional(), sins: SinCore.optional(), holy: HolyCore.optional(), hunt: HuntCore.optional(), venom: VenomCore.optional(), back: BackCore.optional(), react: ReactCore.optional(), bond: BondCore.optional(), past: PastCore.optional(), rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**

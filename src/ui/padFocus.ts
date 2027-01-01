@@ -1,6 +1,7 @@
 // The gamepad's focus on the menus (BACKLOG 175, SPEC M6 15., docs/ART.md 手柄的焦点框): four ivory corners round one button of
 // the panel shown; the stick or the cross moves it (logic/padNav.ts), A presses it, B goes back. It is a class on the
 // element, not the browser's focus: panels are rebuilt after every press, and the frame has to find its place again.
+import { nameBack } from './naming';
 import { nextBox, type NavBox } from '../logic/padNav';
 import { game } from '../logic/state';
 import { onPad } from '../logic/padKeys';
@@ -147,6 +148,6 @@ function toBar(p: HTMLElement): void { const s = p.querySelector<HTMLElement>('#
 export function backFocus(): void {
   const p = panel(); if (!p) return;
   if (p.id === 'ovSkills' && padHold()) { padDrop(undefined); return; }
-  if (p.id === 'ovSettings' && stopWaiting()) return;
+  if (p.id === 'ovSettings' && stopWaiting()) return; if (p.id === 'ovName') { nameBack(); return; } // (BACKLOG 325)
   for (const s of BACK) { const b = [...p.querySelectorAll<HTMLButtonElement>(s)].find((e) => shows(e) && !e.disabled); if (b) { b.click(); return; } }
 }

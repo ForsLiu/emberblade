@@ -1,5 +1,6 @@
 // The 剑士's two arms and where the sword is in the picture (BACKLOG 238, docs/ART.md 动作卡): the hand goes where the swing's
 // plane puts it, the arm follows on two bones, and a sword pointing at the camera is drawn shorter.
+import { DRILL, drillOn } from './dragonDrill';
 import { SIDE_SWORD } from './shieldKit';
 import type { WeaponId } from '../logic/data';
 import { perClass } from '../logic/heroClass';
@@ -20,7 +21,7 @@ import { inside, leftOf, swordAt } from './swordCards';
 const LEN: Record<WeaponId, number> = { great: 33, tachi: 25, dual: 25, light: 20 };
 /** 双刀's 短剑, in the other hand. */
 export const SHORT = 19;
-const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => (lookBranch() === 'hunter' ? BOW : KNIFE), knight: () => (nightOn() ? NIGHT_SWORD : SIDE_SWORD) };
+const OWN: Record<string, () => number> = { swordsman: () => 30, gunner: () => 30, mage: () => STAFF.head, assassin: () => (lookBranch() === 'hunter' ? BOW : KNIFE), knight: () => (nightOn() ? NIGHT_SWORD : drillOn() ? DRILL : SIDE_SWORD) };
 export const swordLen = (w: WeaponId | null): number => (w ? LEN[w] : perClass(OWN)());
 /** Never drawn shorter than this, however it points. */
 const SHORTEST = 10;

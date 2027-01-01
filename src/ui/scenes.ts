@@ -15,14 +15,15 @@ import { showOv, startGame, startWellRun, syncSkillNames } from './overlays';
 import { showWell, wellButton } from './well';
 import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, showStash } from './town';
-import { closePanel, openPanelHere } from './panels';
+import { closePanel, openPanel, openPanelHere } from './panels';
+import { askName, installNaming, nameChosen } from './naming';
 import { shown, unlocked } from '../logic/rooms';
 import { ch2Shown, chapterDungeons, gateWaits } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { stashShown } from '../logic/stash';
-import { cleanName, PEOPLE, STORY } from '../logic/story';
+import { PEOPLE, petName, STORY } from '../logic/story';
 import { settleChoice, startGate, startLake, startTrain, startYard } from '../logic/flow';
 import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
@@ -73,19 +74,14 @@ export function skipStory(): boolean { if (ui.curOv !== 'ovStory' || !story.skip
 /** 新建角色 on slot `i` (BACKLOG 60): a fresh save there (the mute setting stays), and a name first (BACKLOG 36). */
 function startNew(i: number): void {
   newInSlot(i); writeSave();
-  $('nmTitle').textContent = TXT.nameTitle; $('nmHint').textContent = TXT.nameHint; $('nmOk').textContent = TXT.nameOk;
-  const box = $<HTMLInputElement>('nmInput'); box.value = PEOPLE.hero.name;
-  menu('ovName');
-  try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
+  askName(TXT.nameTitle, PEOPLE.hero.name, menu, { done: (name) => { save.name = name; writeSave(); showClassPick((id) => menu(id), () => playStory(TXT.intro, () => perClass(FIRST)(), 'town')); }, back: null }); // (empty: 诺瓦, stored as ''; then the class panel, then the opening lines)
 }
 /** Where a new character goes after the opening lines: the 枪手 to 玛格 in the guild's yard, the 魔法师 to 温蒂 (BACKLOG 248), the 刺客 to 独眼凯 (283), the 骑士 to 戈德温 (317). */
 const FIRST: Record<string, () => void> = { swordsman: () => toTown(), gunner: () => toYard(), mage: () => toYard(), assassin: () => toYard(), knight: () => toYard() };
-/** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the class panel, then the opening lines. */
-function nameChosen(): void {
-  if (ui.curOv !== 'ovName') return;
-  const box = $<HTMLInputElement>('nmInput'); box.blur();
-  save.name = cleanName(box.value); writeSave();
-  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => perClass(FIRST)(), 'town'));
+/** 火花's small picture in the equipment panel of 落星镇 pressed (BACKLOG 325): another name for her, and the panel again. */
+function renamePet(): void {
+  ui.panel = null; const again = (): void => openPanel('equip', 'town');
+  askName(TXT.petTitle, petName(), showOv, { done: (name) => { save.pet = name || undefined; writeSave(); again(); }, back: again });
 }
 
 /** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */
@@ -242,7 +238,7 @@ export function installScenes(): void {
   installRoster(playSlot, startNew, (id) => menu(id));
   // Enter in the name box confirms (key handling skips inputs, so typing X or Space there stays typing); it stops here,
   // or the window's key handler would see the same Enter, with the box no longer focused, and skip the first opening line
-  $('nmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); nameChosen(); } });
+  installNaming(); $('ovEquip').addEventListener('click', (e) => { if ((e.target as Element).closest('[data-pet]')) renamePet(); });
   $('dgList').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-dg]');
     if (b && unlocked(Number(b.dataset.dg))) startGame(Number(b.dataset.dg));

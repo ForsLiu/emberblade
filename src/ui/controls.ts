@@ -35,6 +35,7 @@ import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
 import { pointer, used } from './pad';
+import { nameBack } from './naming';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
@@ -75,7 +76,7 @@ function onKeyDown(e: KeyboardEvent): void {
 }
 /** The pause key (a gamepad's too, ui/pad.ts): a page over a menu closes, else the game pauses or goes on. */
 export function pauseOrBack(): void {
-  if (ui.curOv === 'ovHelp' || ui.curOv === 'ovSettings' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else pauseKey();
+  if (ui.curOv === 'ovHelp' || ui.curOv === 'ovSettings' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else if (ui.curOv === 'ovName') nameBack(); else pauseKey();
 }
 function onKeyUp(e: KeyboardEvent): void {
   guardMods(e);

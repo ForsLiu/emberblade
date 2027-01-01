@@ -737,6 +737,15 @@
     "petBite": { "gap": 0.06, "parts": [
       {"noise": [0.03, 2800, 1300, 0.34], "filter": "bandpass", "q": 3, "at": 0}, {"tone": [150, 80, 0.07, 0.26], "wave": "square", "at": 0}, {"noise": [0.02, 3600, 2000, 0.2], "filter": "bandpass", "q": 4, "at": 0.03}
     ] },
+    "drill": { "gap": 0.03, "scale": [1, 1.0595, 1.1225, 1.1892, 1.2599, 1.1554, 1.2241, 1.2969], "parts": [
+      {"tone": [420, 560, 0.045, 0.1], "wave": "sawtooth", "at": 0}, {"noise": [0.04, 2600, 3600, 0.2], "filter": "bandpass", "q": 4, "at": 0}
+    ] },
+    "digIn": { "gap": 0.1, "parts": [
+      {"noise": [0.24, 900, 220, 0.34], "filter": "lowpass", "q": 0.8, "at": 0}, {"tone": [150, 70, 0.2, 0.16], "wave": "sawtooth", "at": 0.02}
+    ] },
+    "digOut": { "gap": 0.1, "parts": [
+      {"noise": [0.05, 1800, 700, 0.36], "filter": "bandpass", "q": 1.4, "at": 0}, {"noise": [0.28, 500, 160, 0.4], "filter": "lowpass", "q": 0.7, "at": 0.01}, {"tone": [90, 46, 0.2, 0.3], "wave": "square", "at": 0}
+    ] },
     "petLeap": { "gap": 0.1, "parts": [
       {"tone": [330, 520, 0.1, 0.14], "wave": "sawtooth", "at": 0}, {"noise": [0.2, 600, 1800, 0.22], "filter": "bandpass", "q": 1, "at": 0.04}
     ] },

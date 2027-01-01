@@ -23,7 +23,7 @@ function run(style: 'walk' | 'fast', d: number, seed: number, branch: 'dragon' |
 afterEach(() => { setBot(false); setBranch(null); fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 it.each([['walk', 4], ['fast', 4]] as const)('%s: dungeon %i to its end, in both shapes, never stood before an open panel for long', (style, d) => {
-  const r = run(style, d, 324); expect(r.swaps).toBeGreaterThanOrEqual(2); /* there and back */ expect(r.ward).toBeGreaterThan(0.005); expect(r.ward).toBeLessThan(0.9); expect(r.pet).toBeGreaterThan(0.05); expect(r.panel * STEP).toBeLessThan(3);
+  const r = run(style, d, 324); expect(r.swaps).toBeGreaterThanOrEqual(2); /* there and back */ expect(r.ward).toBeGreaterThan(0.005); expect(r.ward).toBeLessThan(0.9); expect(r.pet).toBeGreaterThan(0.03); /* (0.05 while there were two shapes: with a third she flies for less of it, BACKLOG 325) */ expect(r.panel * STEP).toBeLessThan(3);
 });
 it.skipIf(!env)('beside the 骑士 of no branch', () => {
   for (const b of ['dragon', null] as const) for (const s of ['walk', 'fast'] as const) for (const d of [3, 4]) { const all = Array.from({ length: 4 }, (_, i) => run(s, d, i + 1, b)), m = (f: keyof (typeof all)[0]): string => (all.reduce((a, r) => a + r[f], 0) / all.length).toFixed(2); console.log(`${b} ${s} ${d}: swaps ${m('swaps')} ward ${m('ward')} pet ${m('pet')} panel ${m('panel')} fight ${m('t')}s taken ${m('taken')}`); }

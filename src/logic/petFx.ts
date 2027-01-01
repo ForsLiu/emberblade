@@ -21,5 +21,10 @@ export function biteFx(h: Hero, m: Mon, fire: boolean): void {
   for (const s of [1, -1]) for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x: m.x + (i - 1.5) * 4, y: m.y, z: z + s * (9 - Math.abs(i - 1.5) * 2), vx: 0, vz: -s * 90, life: 0.12, max: 0.12, size: 3, col: i % 2 ? CORE : LAMP, g: 0 }); // (two rows of them, shut)
   burst(m.x, m.y, z, 5, RED, 90, 0.25, 2);
 }
+/** A drill's blow (BACKLOG 325): sparks thrown back off the point, as high as this one is held; the one that ends the three, a burst of fire. */
+export function drillFx(h: Hero, K: { box: readonly number[]; heavy?: boolean }): void {
+  const up = h.mkey === 'atk2', x = h.x + h.face * (up ? 46 : 56), z = h.z + (up ? 44 : h.mkey === 'atk3' ? 24 : 15); for (let i = 0; i < 5; i++) W.parts.push({ t: 'ember', x, y: h.y, z, vx: -h.face * rnd(30, 120), vz: rnd(30, 130), life: 0.28, max: 0.28, size: i % 3 ? 2 : 3, col: MIX[i % 4] });
+  if (h.mkey === 'atk3') dust(h.x - h.face * 14, h.y, 1); if (K.heavy) { burst(x + h.face * 14, h.y, z, 14, FIRE, 160, 0.35, 3); burst(x + h.face * 14, h.y, z, 8, CORE, 120, 0.25, 2); dust(h.x, h.y, 5); }
+}
 /** She has come down on somebody. */
 export function landFx(m: Mon): void { dust(m.x, m.y, 7); burst(m.x, m.y, m.z + m.h * 0.5, 9, CORE, 140, 0.25, 2); burst(m.x, m.y, m.z + m.h * 0.5, 9, FIRE, 110, 0.35, 3); W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z: 0, r: 6, vr: 170, life: 0.2, max: 0.2, col: RED }); }
