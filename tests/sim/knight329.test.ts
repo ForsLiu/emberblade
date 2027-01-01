@@ -41,11 +41,12 @@ function fight(how: How, branch: BranchId | null, foe: (typeof FOES)[number], lv
   }
   setBot(false); inp.held.atk = false; inp.held.guard = false; const s = runStats(); game.god = false; return { dmg: s.dmgDealt, hurt: s.dmgTaken / W.hero!.maxHp, healed: s.branch.healed / W.hero!.maxHp, gifts: s.branch.gifts };
 }
-const over = (how: How, branch: BranchId | null, foe: (typeof FOES)[number], lv: number): Got => { const l = SEEDS.map((q) => fight(how, branch, foe, lv, q)); return { dmg: mean(l.map((x) => x.dmg)), hurt: mean(l.map((x) => x.hurt)), healed: mean(l.map((x) => x.healed)), gifts: mean(l.map((x) => x.gifts)) }; };
+const known = new Map<string, Got>();
+const over = (how: How, branch: BranchId | null, foe: (typeof FOES)[number], lv: number): Got => { const id = [how, branch, foe, lv].join(), had = known.get(id); if (had) return had; const l = SEEDS.map((q) => fight(how, branch, foe, lv, q)), r = { dmg: mean(l.map((x) => x.dmg)), hurt: mean(l.map((x) => x.hurt)), healed: mean(l.map((x) => x.healed)), gifts: mean(l.map((x) => x.gifts)) }; known.set(id, r); return r; };
 const KINDS: [number, BranchId | null][] = [[10, null], [20, 'paladin'], [20, 'judge'], [20, 'dragon']];
 
 describe('what does not pay', () => {
-  it.each(KINDS)('Lv%i %s: 普攻 held, standing: struck for eight tenths of his HP a minute', (lv, b) => { turned(); for (const foe of FOES) { const r = over('stand', b, foe, lv); console.log(`[329] stand Lv${lv} ${b} ${foe}: ${r.hurt.toFixed(2)}`); expect.soft(r.hurt, foe).toBeGreaterThanOrEqual(foe === 'pack' ? 0.7 : 0.8); } /* (a pack: as BACKLOG 293 has it for the 刺客) */ expect(turned()).toBeGreaterThan(0); });
+  it.each(KINDS)('Lv%i %s: 普攻 held, standing: struck for eight tenths of his HP a minute by a boss, seven by a pack', (lv, b) => { turned(); for (const foe of FOES) { const r = over('stand', b, foe, lv); console.log(`[329] stand Lv${lv} ${b} ${foe}: ${r.hurt.toFixed(2)}`); expect.soft(r.hurt, foe).toBeGreaterThanOrEqual(foe === 'pack' ? 0.7 : 0.8); if (foe === 'pack') expect.soft(r.hurt, 'twice what one who plays is').toBeGreaterThanOrEqual(2 * over('play', b, foe, lv).hurt); } /* (a pack: as BACKLOG 312b has it for the 刺客, and QUESTIONS Q232) */ expect(turned()).toBeGreaterThan(0); });
   it.each(KINDS)('Lv%i %s: behind his shield, out only to give back what is on it: half the damage at the most, a boss still has six tenths of his HP', (lv, b) => {
     for (const foe of FOES) { const r = over('turtle', b, foe, lv), p = over('play', b, foe, lv); console.log(`[329] turtle Lv${lv} ${b} ${foe}: ${(r.dmg / p.dmg).toFixed(2)} of the damage, struck ${r.hurt.toFixed(2)} (plays: ${p.hurt.toFixed(2)}), gives ${r.gifts.toFixed(1)}`); if (foe !== 'buck') expect(r.gifts, foe).toBeGreaterThan(1); expect.soft(r.dmg / p.dmg, foe).toBeLessThanOrEqual(0.5); if (foe !== 'pack') expect.soft(r.hurt, foe).toBeGreaterThanOrEqual(0.6); }
   });

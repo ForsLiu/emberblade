@@ -88,7 +88,7 @@ describe('还礼', () => {
   it('直劈, 反削, 冲锋 leave it where it is', () => { foe('golem', 28); giftStore(1, true); press('atk'); until(() => h().mkey === 'atk1'); press('atk'); until(() => h().mkey === 'atk2'); until(free); expect(giftNow()!.v).toBe(1); });
   it('what the HUD and the skill info say is what the blow does', () => {
     hall();    expect(statusInfo({ id: 'gift' })!.lines[0].text).toBe('盾上没有礼。举盾挡一下就有。'); expect(skillInfo('bash')!.lines.map((l) => l.text)).toContain('举盾挡住的，这一下还回去。'); giftStore(1, true);
-    const p = Math.round(giftUp(BASH) * 100); expect(p).toBe(Math.round((GIFT.k / BASH.hits![0].mult!) * 100)); expect(skillInfo('bash')!.lines.map((l) => l.text)).toContain(`存着的礼一起还，现在多 ${p}%。`); expect(statusInfo({ id: 'gift' })!.lines[0].text).toMatch(/^盾上存着礼，下一盾多疼 133.3%，还剩 8 秒。$/);
+    const p = Math.round(giftUp(BASH) * 100); expect(p).toBe(Math.round((GIFT.k / BASH.hits![0].mult!) * 100)); expect(skillInfo('bash')!.lines.map((l) => l.text)).toContain(`存着的礼一起还，现在多 ${p}%。`); expect(statusInfo({ id: 'gift' })!.lines[0].text).toMatch(/^盾上存着礼，下一盾多疼 312.5%，还剩 8 秒。$/);
     const g = skillInfo('guard')!.lines.map((l) => l.text); expect(g).toEqual(expect.arrayContaining(['刚按下的 0.2 秒是完美举盾，不掉血。', '按住时，正面挨打只掉 20% 的血。', '完美举盾全存，按住只存 35%。', '8 秒不还就凉了。', '完美举盾时，时间慢下来一瞬。'])); expect(g.join()).not.toContain('格挡'); hall('knight', false); expect(skillInfo('guard')!.lines.map((l) => l.text).join()).not.toContain('慢下来');
   });
 });

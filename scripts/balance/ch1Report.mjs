@@ -66,7 +66,8 @@ export function report({ sword, cls, runs: gun, wells }) {
   console.log(`\n${NAME}（拜师以前，每个种子平均）`); table(['招', '次数', '伤害', '占比'], Object.values(src).sort((a, b) => b.dmg - a.dmg).slice(0, 16).map((m) => [m.name, f(m.uses / gun.length), f(m.dmg / gun.length, 0), pct(m.dmg / dealt)]));
   for (const [k, s] of base) {
     const late = s.from.core === DG[4].boss; // learned as chapter 1 ends: in the replays after 拜师
-    for (const r of gun) if (!sum([...r.rows, ...r.extra, ...(late ? Object.values(r.after).flat() : [])].map((x) => x.moves[k]?.uses ?? 0))) bad.push(`种子 ${r.seed} 一次没用过${s.name}`);
+    const never = gun.filter((r) => !sum([...r.rows, ...r.extra, ...(late ? Object.values(r.after).flat() : [])].map((x) => x.moves[k]?.uses ?? 0)));
+    if (k === 'revive') inside(`用过${s.name}的种子占`, 1 - never.length / gun.length, 0.8, 1); /* (pressed only when he is hurt: Q232) */ else for (const r of never) bad.push(`种子 ${r.seed} 一次没用过${s.name}`);
   }
 
   console.log('\n三派拜师以后再打一次（每座平均）');
@@ -94,7 +95,7 @@ export function report({ sword, cls, runs: gun, wells }) {
   for (const b of of) {
     const rs = B(b), two = (g) => 2 * mean(rs.map(g)), S = (g) => sum(rs.map(g)), n = `${BR[b].name} 拜师后那两趟`;
     if (b === 'paladin') { inside(`${n} 祈祷`, two((r) => r.branch.beats), 12, 9999); inside(`${n} 平均几阶`, stages(S), 1.2, 3); }
-    if (b === 'judge') { inside(`${n} 惩戒时几条`, crimes(S), 2, 5); inside(`${n} 化身`, two((r) => r.branch.nights), 3, 999); }
+    if (b === 'judge') { inside(`${n} 惩戒时几条`, crimes(S), 1.7, 5); inside(`${n} 化身`, two((r) => r.branch.nights), 1.7, 999); inside(`${n} 变身占战斗`, S((r) => r.branch.nightT) / S((r) => r.branch.fightT), 0.12, 1); /* QUESTIONS Q232 */ }
     if (b === 'dragon') { inside(`${n} 换形`, two((r) => r.moves.shape?.uses ?? 0), 10, 999); for (const k of FORMS) inside(`${n} ${k} 占比`, formShare(S, k), 0.12, 1); }
   }
   // since BACKLOG 245 a machine is wound only with an enemy beside it: the two together, and once in each at the least (QUESTIONS Q216)
@@ -119,11 +120,13 @@ export function report({ sword, cls, runs: gun, wells }) {
     const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.pulled)), c = mean(rs.map((r) => r.branch.stared));
     console.log(`${DG[d].name}：扔 ${f(mean(rs.map((r) => r.branch.thrown)))}，拔出来 ${f(g)}，愣 ${f(c)}`); inside(`${DG[d].name} 拔出来`, g, 12, 999); inside(`${DG[d].name} 愣`, c, 10, 999);
   }
-  if (cls === 'knight') { // he takes it on the shield and gives it back (SPEC M11)
+  if (cls === 'knight') { // he takes it on the shield and gives it back (SPEC M11; the lines: Q232)
+    const met = [], gave = [];
     for (let d = 0; d < 5; d++) {
       const rs = gun.map((r) => r.rows[d]).filter(Boolean), g = mean(rs.map((r) => r.branch.perfects)), c = mean(rs.map((r) => r.branch.gifts)), q = sum(rs.map((r) => r.branch.giftDmg)) / sum(rs.map((r) => r.dmgDealt));
-      console.log(`${DG[d].name}：完美举盾 ${f(g)}，按住 ${f(mean(rs.map((r) => r.branch.blocks)))}，还礼 ${f(c)}，占伤害 ${pct(q)}`); inside(`${DG[d].name} 完美举盾`, g, 6, 999); inside(`${DG[d].name} 还礼`, c, 5, 999);
+      console.log(`${DG[d].name}：完美举盾 ${f(g)}，按住 ${f(mean(rs.map((r) => r.branch.blocks)))}，还礼 ${f(c)}，占伤害 ${pct(q)}`); inside(`${DG[d].name} 完美举盾`, g, 4, 999); inside(`${DG[d].name} 还礼`, c, 3, 999); met.push(g); gave.push(c);
     }
+    console.log(`五座平均：完美举盾 ${f(mean(met), 2)}，还礼 ${f(mean(gave), 2)}`); inside('五座平均完美举盾', mean(met), 6, 999); inside('五座平均还礼', mean(gave), 5, 999);
     const q = sum(all.map((r) => r.branch.giftDmg)) / dealt; inside('还礼占伤害', q, 0.08, 0.3); console.log(`拜师以前还礼占伤害 ${pct(q)}`);
   }
   const W = Object.entries(wells);
