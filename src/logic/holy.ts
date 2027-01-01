@@ -51,7 +51,8 @@ export function setWard(v: number): void { S.ward = v; }
 export function wardOff(v: number): number { const q = Math.min(v, S.ward); S.ward -= q; return v - q; }
 /** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out. */
 export function holyStruck(lost: number): void {
-  if (lost <= 0 || heldNow()?.k !== 'pray') return; branchTally.snuffed++; S.out = S.left.length; S.outAt = game.atime; S.left = []; sfx('beatOff');
+  if (lost <= 0 || heldNow()?.k !== 'pray' || W.hero?.state !== 'charge' /* (a second blow in the same step: he is out of it already) */) return; sfx('beatOff'); if (!S.left.length) return;
+  branchTally.snuffed++; S.out = S.left.length; S.outAt = game.atime; S.left = [];
 }
 
 /** A blow of his own has landed on `m` (logic/combat.ts): with all the stages on, a ray to come. It brings no other, and another branch's skill none. */
@@ -71,7 +72,7 @@ export function holyTick(h: Hero, dt: number): void {
   if (seen.length) seen = seen.filter((q) => game.atime - q.at < 0.3);
   if (!rays.length) return; for (const q of rays) q.t -= dt; const due = rays.filter((q) => q.t <= 1e-9); if (!due.length) return; rays = rays.filter((q) => q.t > 1e-9);
   for (const { m, cast } of due) {
-    if (m.dead || m.remove) continue; seen.push({ x: m.x, y: m.y, h: m.z + m.h, at: game.atime });
+    if (m.dead || m.remove || !W.ents.includes(m)) continue; seen.push({ x: m.x, y: m.y, h: m.z + m.h, at: game.atime });
     hitTarget(h, m, { mult: C.ray.mult, light: true, still: true, stop: 0, flash: 0.05 }, h.x, RAY, cast); burst(m.x, m.y, m.z + m.h * 0.5, 4, STAR, 90, 0.25, 2);
   }
 }

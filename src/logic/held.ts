@@ -55,6 +55,9 @@ export const beatHeal = (B: NonNullable<SkillSpec['beat']>, stages = 0): number 
 /** s it takes to hold skill data `s` to its end, at his casting speed. */
 export const heldTime = (s: Pick<SkillSpec, 'held'>, key: string): number => (s.held?.full ?? 0) / (1 + heroSpeeds(key).cspd);
 
+/** s from one stage of 祈祷 to the next, at his casting speed (the skill info). */
+export const stageEvery = (s: Pick<SkillSpec, 'pray'>, key: string | null): number => (s.pray?.every ?? 0) / (1 + (key ? heroSpeeds(key).cspd : 0));
+
 /** A bot: the next is held for `s` s (at his casting speed). */
 export function aimHeld(s: number): void { wish = { s, at: game.atime }; }
 /** A bot lets go of it now. */
@@ -103,7 +106,7 @@ export function breakHeld(h: Hero, struck: boolean): void {
 /** The hammer comes down where it hung. */
 function send(K: Hammer, k: SkillKey, t: number, cast: number, big: number): void {
   const full = skillSpec(k)?.held?.full ?? 1; falls.push({ x: H.x, y: H.y, high: H.high, p: Math.min(1, t / full), t: 0, T: K.fall, k, cast, big, heavy: t >= K.heavyAt - 1e-9 });
-  const D = K.side, f = W.hero?.face ?? 1; for (let i = 0; i < Math.min(stagesFor(k) && holyNow()!.n, D.at.length); i++) falls.push({ x: H.x + f * D.at[i] * big, y: H.y, high: H.high, p: 0, t: -D.gap * (i + 1), T: K.fall, k, cast, big, heavy: false, side: true }); // (one after another)
+  const D = K.side, f = W.hero?.face ?? 1; for (let i = 0; i < Math.min(stagesFor(k) && holyNow()!.n, D.at.length); i++) falls.push({ x: roomX(H.x + f * D.at[i] * big), y: H.y, high: H.high, p: 0, t: -D.gap * (i + 1), T: K.fall, k, cast, big, heavy: false, side: true }); // (one after another)
 }
 /** The move he lets go of it with (logic/hero.ts, as it starts). */
 export function heldMove(h: Hero, d: MoveSpec): void { const K = (d as SkillSpec).hammer; if (!K || !H.go || !h.mkey) return; send(K, h.mkey, H.go.t, h.cast, (d as { big?: number }).big ?? 1); H.go = null; }

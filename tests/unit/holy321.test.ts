@@ -65,6 +65,9 @@ describe('what puts them out', () => {
   it('HP lost to a blow in the middle of it: all of them; the same blow when he is not praying: none', () => {
     const m = foe(200); pray(3); blow(m); expect(n()).toBe(3); until(free); start('pray'); secs(0.2); expect(blow(m)).toBe(true); expect([n(), holyNow()!.out, runStats().branch.snuffed]).toEqual([0, 3, 1]); secs(0.2); expect(heldNow()).toBeNull();
   });
+  it('two blows in one step put them out once; with none on there is nothing to put out', () => {
+    const a = foe(200), b = foe(-200); setStages(3); start('pray'); secs(0.2); blow(a); blow(b); expect([n(), holyNow()!.out, runStats().branch.snuffed]).toEqual([0, 3, 1]); drop('pray'); until(free); start('pray'); secs(0.2); blow(a); expect([holyNow()!.out, runStats().branch.snuffed]).toEqual([3, 1]); secs(0.2); expect(heldNow()).toBeNull();
+  });
   it('missed, or through his 无敌: he goes on', () => {
     const m = foe(200); start('pray'); until(() => n() === 2); m.hit = -1e9; overrideRandom(() => 0.999999); W.D.growth.dodge.min = 0; expect(blow(m)).toBe(false); m.hit = 1e9; h().inv = 1; expect(blow(m)).toBe(false); steps(3); expect([n(), h().state]).toEqual([2, 'charge']);
   });
@@ -105,8 +108,9 @@ describe('圣能', () => {
 describe('what is said of it', () => {
   const text = (k: string): string[] => skillInfo(k)!.lines.map((l) => l.text);
   it('祈祷, 审判之锤, 复苏, the ray as the last line of what strikes; another branch\'s has none', () => {
-    expect(text('pray')).toEqual(expect.arrayContaining(['圣骑士 · 圣光', '来源：拜师时雷纳德教', '按住，每 0.5 秒圣能升一阶，最多三阶。', '挨打掉了血，圣能全灭。', '举盾能接住，圣能不灭。', '松手就停，升上去的留着。']));
+    expect(text('pray')).toEqual(expect.arrayContaining(['圣骑士 · 圣光', '来源：拜师时雷纳德教', '按住，每 0.5 秒圣能升一阶，最多三阶。', '挨打掉了血，圣能全灭。', '举盾能接住，圣能不灭。', '松手就停，升上去的留着。', '每一拍都花一次魔力，不够就站起来。']));
     expect(text('lightHammer')).toEqual(expect.arrayContaining(['圣能每一阶，多落一柄小锤。', '圣能三阶，每一下多一道光：25%。'])); expect(text('revive').some((l) => l.startsWith('圣能每一阶，每拍多回 '))).toBe(true); expect(text('revive').join()).not.toContain('多一道光'); expect(text('swath')).toContain('圣能三阶，每一下多一道光：25%。'); expect(text('sunder').join()).not.toContain('圣能');
+    setAttrs({ patk: 1000, cspd: 1 }); expect(text('pray')).toContain('按住，每 0.25 秒圣能升一阶，最多三阶。');
     hall(null); for (const k of ['lightHammer', 'revive', 'swath']) expect(text(k).join(), k).not.toContain('圣能');
   });
   it('the HUD\'s box and the passive\'s: the fight\'s own numbers', () => {
