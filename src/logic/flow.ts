@@ -229,6 +229,11 @@ export function startTrain(then: 'town' | 'gate' = 'town'): void {
   setupTrain((kind, x, y) => makeMon(kind, x, y), then);
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
+/** 重新开始 in the gate scene or the 训练场: from its beginning; a one-time line that had not come up yet has not been said (BACKLOG 326). False: in neither. */
+export function sceneAgain(): boolean {
+  if (!game.gate && !game.train) return false;
+  hushAll(); if (game.gate) startGate(); else startTrain(game.train!.then); return true;
+}
 /** The opening's lesson of each class that has one: where the hero starts, who is there. */
 const YARDS: Record<string, { start: () => readonly number[]; set: () => void }> = {
   gunner: { start: () => yardData().start, set: () => setupYard((kind, x, y) => makeMon(kind, x, y)) },

@@ -51,8 +51,8 @@ export const TrainSchema = z.object({
   turn: z.object({ lag: pos, swing: pos }).strict(), sick: z.array(z.enum(['poison', 'blind', 'burn', 'numb', 'bleed'])).min(1),
   /** 艾薇's one post, px along from her: from `at` to `to`; its HP; s until one that fell is up again, s it rests at home; where the two 捕兽夹 lie. */
   prey: z.object({ at: pos, to: pos, hp: pos, up: pos, rest: pos, traps: z.array(xy).min(1) }).strict(),
-  /** BACKLOG 326 (logic/trainKnight.ts): 雷纳德's posts swing an arm in turn, the `first` s after he walks up, then `every` s; what is against 维克多's; where 火花 sits on the wall (x, px `up`), s she flies down or back, in how many shapes 罗兰 wants to see her. */
-  strike: z.object({ first: pos, every: pos }).strict(), charged: z.array(z.enum(['feeble', 'break', 'bind', 'burn', 'fear'])).min(1), pet: z.object({ wall: pos, up: pos, fly: pos, shapes: z.number().int().min(2) }).strict(),
+  /** BACKLOG 326 (logic/trainKnight.ts): 雷纳德's posts, the second `left` px to the left of him, swing an arm in turn, the `first` s after he walks up, then `every` s; what is against 维克多's; where 火花 sits on the wall (x, px `up`), s she flies down or back, in how many shapes 罗兰 wants to see her. */
+  strike: z.object({ left: pos, first: pos, every: pos }).strict(), charged: z.array(z.enum(['feeble', 'break', 'bind', 'burn', 'fear'])).min(1), pet: z.object({ wall: pos, up: pos, fly: pos, shapes: z.number().int().min(2) }).strict(),
   /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
   pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });

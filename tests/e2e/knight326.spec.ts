@@ -23,7 +23,7 @@ for (const [tag, pick, boss, line] of [['d', 'paladin', 'reynard', 'd6.paladin']
     await expect.poll(() => shown(page)).toBe('m11.wait'); expect((await train(page)).sign).toBe(true); await page.waitForTimeout(300); await pic('yard');
     for (const [who, branch, skill] of WHO) {
       const m = (await train(page)).masters.find((x: E) => x.who === who);
-      await walkTo(page, m.x + (who === 'reynard' ? -36 : 12), m.y + 14); await expect.poll(async () => (await train(page)).near).toBe(who); expect((await train(page)).branch).toBe(branch);
+      await walkTo(page, m.x + (who === 'reynard' ? 0 : 12), m.y + 14); await expect.poll(async () => (await train(page)).near).toBe(who); expect((await train(page)).branch).toBe(branch);
       await expect.poll(() => shown(page), { timeout: 15_000 }).toBe(`m11.${who}`); await page.waitForTimeout(150); await pic(who); expect(await lentOnBar(page)).toBe(skill); await idle(page);
       const key = await page.evaluate((s) => window.__game.D.skillbar.keys[(window.__game.bar() as (string | null)[]).indexOf(s)][0] as string, skill);
       if (who === 'reynard') { await page.keyboard.down(key); await expect.poll(() => seen(page), { timeout: 15_000 }).toContain('m11.reynard.why'); await pic('reynard_done'); await page.keyboard.up(key); }
@@ -43,7 +43,8 @@ for (const [tag, pick, boss, line] of [['d', 'paladin', 'reynard', 'd6.paladin']
       for (const w of words) await expect(page.locator(`#pkCards .pcard[data-branch="${b}"]`)).toContainText(w);
     await expect(page.locator('#pkCards button')).toHaveText(['拜雷纳德为师', '拜维克多为师', '拜罗兰为师']); await pic('panel'); await go('#pkBack');
     await pickMaster(page, pick, false, `326_${tag}`, 'town', pick !== 'dragon' ? undefined : async () => {
-      await expect(page.locator('#ovName')).toHaveClass(/show/, { timeout: 15_000 }); await expect(page.locator('#nmTitle')).toHaveText('给你的龙起个名字'); await expect(page.locator('#nmInput')).toHaveValue('火花'); expect(await seen(page)).not.toContain('m3.reply'); await pic('name');
+      for (let i = 0; i < 200 && !(await page.evaluate(() => document.querySelector('#ovName')!.classList.contains('show'))); i++) await page.keyboard.press('KeyX', { delay: 30 }); // still at it when the panel comes up
+      for (let i = 0; i < 3; i++) await page.keyboard.press('KeyX', { delay: 30 }); await expect(page.locator('#ovName')).toHaveClass(/show/); await expect(page.locator('#nmTitle')).toHaveText('给你的龙起个名字'); await expect(page.locator('#nmInput')).toHaveValue('火花'); expect(await seen(page)).not.toContain('m3.reply'); await pic('name'); await page.waitForTimeout(1300);
       await page.keyboard.type('小红'); await go('#nmOk'); await expect(page.locator('#ovName')).not.toHaveClass(/show/); await expect.poll(() => shown(page)).toBe('m3.reply'); await page.waitForTimeout(150); await pic('reply'); expect(await page.evaluate(() => window.__game.stored().pet)).toBe('小红');
     });
     const s = await seen(page); expect(s).toContain(`m11.pick.${WHO.find((w) => w[1] === pick)![0]}`); expect(s.filter((k) => /^m(3|36|8|9|10)\./.test(k))).toEqual(['m3.reply']);

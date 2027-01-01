@@ -39,6 +39,17 @@ describe('the 骑士\'s masters', () => {
   it('each keeps moving', () => { for (const w of ['reynard', 'victor', 'roland']) expect(new Set([1, 1.3, 1.8, 2.4, 7].map((t) => paint(w, t).data.join())).size, w).toBeGreaterThan(1); });
 });
 
+describe('what they lend him', () => {
+  it('shows on him in his own clothes: the 夜罚者 whole, 火花 as a shield and as a drill', async () => {
+    const hs = await import('../../src/render/heroSprite'), fig = await import('../../src/render/figure'), night = await import('../../src/logic/night'), sins = await import('../../src/logic/sins'), sh = await import('../../src/logic/shapes'), S = M.st.save, G = M.st.game; S.cls = 'knight'; G.train = { near: 'victor', real: null } as never;
+    const look = (set: (h: never) => void): Pix => { const h = { kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, mt: 0, stun: 0, cast: 1, airAtk: false, move: null, mkey: null, inv: 0, hp: 100, maxHp: 100, cds: {} }; M.st.W.hero = h as never; G.atime += 5; set(h as never); G.atime += 5; M.gfx.frame.n++; hs.drawHero(h as never, 0, 0); return fig.pictureOf(h)!; };
+    const all = (p: Pix, cols: string[]): number => { const c = cols.map(pixel); return p.data.reduce((a, v) => a + (v && c.includes(v) ? 1 : 0), 0); }, RED = ['#e06a50', '#c8322a', '#7c1a24'];
+    S.branch = null; const plain = look(() => {}); S.branch = 'judge'; const dark = look((h) => { sins.setBox(100); Object.assign(h, { mkey: 'avatar', move: M.data.DEFAULT_DATA.skills.avatar, state: 'move', waved: false }); night.burstStep(h, (h as { move: never }).move, 0.3); Object.assign(h, { mkey: null, move: null, state: 'idle' }); }); sins.resetSins();
+    expect(all(dark, ['#46506f', '#262d47', '#161b30'])).toBeGreaterThan(700); S.branch = 'dragon'; const ward = look(() => { sh.setShape('ward'); }), drill = look(() => { sh.setShape('drill'); }); sh.resetShapes(); expect(all(plain, RED)).toBeLessThan(10); for (const p of [ward, drill]) { expect(all(p, RED)).toBeGreaterThan(60); expect(all(p, ['#a4563c'])).toBeLessThan(20); } expect(ward.data.join()).not.toBe(drill.data.join());
+    S.branch = null; G.train = null; M.st.W.hero = null;
+  });
+});
+
 describe('古斯塔夫', () => {
   const at = (t: number): Pix => { shift = [0, FOOT - 24 - FOOT]; try { M.st.game.train = null; return paint('dragon', t); } finally { shift = [0, 0]; } };
   it('about 46 by 90 and a tail: pale red scales half off the grey hide, a long ivory beard with grass in it, one eye open', () => {

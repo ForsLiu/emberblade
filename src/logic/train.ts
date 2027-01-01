@@ -25,6 +25,7 @@ import { plainPost } from './dojo';
 import { resetRune } from './rune';
 import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
+import { setBox } from './sins';
 import { resetBlood } from './blood';
 import { heatNow, setHeat } from './heat';
 import { standTurrets } from './machines';
@@ -93,10 +94,11 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
     W.ents.push(m);
     const b = masterBranch(who), C = b ? W.D.branches[b]?.core : undefined, post = (px: number, py: number, hp: number | null = null): Mon => { const e = plainPost(make('post', px, py), id++, px, py, hp); W.ents.push(e); return e; };
     if (C?.hunt) { setPrey(post(x + T.prey.at, y, T.prey.hp), x); continue; } // 艾薇 has one, that comes walking (BACKLOG 290)
-    const two = [post(x + T.post, y)]; if (C?.react || C?.back || C?.venom || C?.holy || C?.sins) two.push(post(x + T.post + T.two.post[0], y + T.two.post[1])); if (C?.back) for (const e of two) e.post!.face = true; // 伊莎贝拉 has two: one reaction sets off the next; 渡鸦夫人 and 多萝西 too, 雷纳德 and 维克多
+    const two = [post(x + T.post, y)]; if (C?.react || C?.back || C?.venom || C?.sins) two.push(post(x + T.post + T.two.post[0], y + T.two.post[1])); if (C?.holy) post(x - T.strike.left, y); if (C?.back) for (const e of two) e.post!.face = true; // 伊莎贝拉 has two: one reaction sets off the next; 渡鸦夫人, 多萝西 and 维克多 too; 雷纳德's are on either side of him: whoever kneels down beside him is in reach of one
   }
   const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then, hot: false, seen: 0, cold: 0, naming: false };
   game.train = run;
+  run.naming = !!W.D.branches[run.real ?? 'blood']?.core?.shapes && save.flags.seen.includes(`${M?.keys}.pick.roland`) && !save.flags.seen.includes('m3.reply'); // started over before she had her name (BACKLOG 326)
   banner(TXT.bannerTrain);
   if (!save.branch && M) { const k = canPick() ? M.ready : M.wait, m = masterEnt(STORY.lines[k]?.[0]); if (m) sayOnce(k, m); }
   return run;
@@ -122,7 +124,7 @@ function keepCold(r: TrainRun, dt: number): void {
   for (const e of herPosts()) if (!marked(e, 'ice')) afflict(e, 'slow', 'strike');
 }
 /** The posts of the master being tried. */
-const herPosts = (): Mon[] => { const T = trainData(), m = masterEnt(game.train?.near ?? ''); return m ? W.ents.filter((e) => e.kind === 'post' && e.post!.hx > m.x && e.post!.hx <= m.x + T.post + T.two.post[0]) : []; };
+const herPosts = (): Mon[] => { const T = trainData(), m = masterEnt(game.train?.near ?? ''); return m ? W.ents.filter((e) => e.kind === 'post' && e.post!.hx >= m.x - T.strike.left && e.post!.hx <= m.x + T.post + T.two.post[0]) : []; };
 
 /** Stops trying a master: back to the real branch, full HP, circles gone, the plain sword in hand, the lent skills' cooldowns cleared. */
 function leave(r: TrainRun): void {
@@ -227,6 +229,7 @@ export function pickMaster(b: BranchId): boolean {
   game.talk = game.talk.filter((x) => (x.ent as Mon).prop?.kind !== 'master');
   r.real = b; save.branch = b; save.uses = {}; tidyAfterChange(); resetRune(); resetSaint(); resetBlood(); syncHero();
   h.hp = h.maxHp; for (const k of masterKeys(b)) h.cds[k] = 0;
+  if (B.core?.sins) setBox(B.core.sins.box.max); // the card says to try it: full, or the key would do nothing (BACKLOG 326)
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
   h.flash = 0.2;

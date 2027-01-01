@@ -565,7 +565,7 @@ ccbbbbcee...
 - 配色：红铜、焦黑的皮、白发；一点龙红的内衬。
 - EN：`white-haired dragon knight commander with hair singed on one side, worn red-bronze scale armor, a scorched leather pad on the shoulder, holding a small bucket of jerky`
 
-**雷纳德、维克多在训练场**（照他们的首领卡画，雷纳德约 58、维克多约 60，不战斗）
+**雷纳德、维克多在训练场**（照他们当首领时的图画，雷纳德约 62、维克多约 64，不战斗）
 - 雷纳德：塔盾靠在脚边，圣灯灭着；站得端正，有人看他就点头。
 - 维克多：双手背在身后，罪匣关着、三道锁都扣上；脚边放着一只小一号的空匣子，是给你的。离雷纳德远远的，中间那块地谁也不踩。
 

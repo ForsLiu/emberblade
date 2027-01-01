@@ -371,5 +371,5 @@ export function render(): void {
   drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes) drawFrameData();
-  drawGearTags(); drawRead(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawRead(); drawNums(); if (game.train) drawTrainSign(cam); drawLampName(cam); drawBubble(cam); drawSwapPanel(cam); /* over somebody's words: it is open for a moment only (BACKLOG 326) */ drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

@@ -12,7 +12,7 @@ import { boxNow, countSins } from '../../src/logic/sins';
 import { nightOn } from '../../src/logic/night';
 import { petNow } from '../../src/logic/pet';
 import { heroShape, takeShape } from '../../src/logic/shapes';
-import { resetRun, skipToRoom, startGate, startTrain, tick } from '../../src/logic/flow';
+import { resetRun, sceneAgain, skipToRoom, startGate, startTrain, tick } from '../../src/logic/flow';
 import { bossRoom, rooms } from '../../src/logic/rooms';
 import { fixSeed } from '../../src/logic/rng';
 import { fixSave } from '../../src/logic/gear';
@@ -73,8 +73,11 @@ describe('trying one', () => {
     yard(); game.talk = []; by('reynard', 20); const two = posts().slice(0, 2), when: [number, number][] = []; let t = 0, was = ['', '']; inp.held.pray = true; cast('pray'); let hurt = 0, most = 0, least = h().maxHp, out = false;
     run(8, () => { t += STEP; two.forEach((e, i) => { if (e.state === 'wind' && was[i] !== 'wind') when.push([i, t]); }); was = two.map((e) => e.state); if (h().state === 'hurt') hurt++; const n = holyNow()!.n; if (n < most && h().state === 'hurt') out = true; most = Math.max(most, n); least = Math.min(least, h().hp); });
     expect(when.map((q) => q[0])).toEqual([0, 1, 0, 1]); expect(when[1][1] - when[0][1]).toBeCloseTo(T.strike.every, 0) /* (a blow holds the clock a moment) */; expect(hurt).toBeGreaterThan(0); expect(out).toBe(true); expect(least).toBe(h().maxHp); inp.held.pray = false; run(0.5); save.flags.seen = seen().filter((k) => k !== 'm11.reynard.why'); /* (between two arms there is just time for three) */ away();
-    by('reynard', -40); inp.held.pray = true; cast('pray'); run(1.3); expect(seen()).not.toContain('m11.reynard.why'); run(0.6); expect(holyNow()!.n).toBe(3); expect(seen()).toContain('m11.reynard.why'); inp.held.pray = false; run(0.2);
+    by('reynard', 0); inp.held.pray = true; cast('pray'); run(1.3); expect(seen()).not.toContain('m11.reynard.why'); run(0.6); expect(holyNow()!.n).toBe(3); expect(seen()).toContain('m11.reynard.why'); inp.held.pray = false; run(0.2);
     away(); expect(two.every((e) => !e.post!.soft && e.state === 'idle')).toBe(true); run(4, () => { expect(two.every((e) => e.state === 'idle')).toBe(true); });
+  });
+  it('雷纳德: on either side of him one is in reach, right beside him none', () => {
+    for (const [dx, hit] of [[-40, true], [-20, true], [0, false], [20, true], [40, true]] as const) { yard(); by('reynard', dx); let hurt = false; run(5, () => { hurt ||= h().state === 'hurt'; if (h().state === 'idle') h().x = master('reynard').x + dx; }); expect(hurt, String(dx)).toBe(hit); }
   });
   it('雷纳德: behind the shield an arm is held off like any other, and goes back into the next blow', () => {
     yard(); by('reynard', 20); inp.held.guard = true; let held = false; cast('guard'); run(3, () => { held ||= h().state === 'guard' && posts()[0].state === 'recover'; }); expect(held).toBe(true); expect(h().hp).toBe(h().maxHp); inp.held.guard = false;
@@ -85,7 +88,7 @@ describe('trying one', () => {
   });
   it('罗兰: she sits on the wall, comes down to the hero and goes back; in all three shapes, and he says why', () => {
     yard(); game.talk = []; const home = petAtHome()!; expect(home).toMatchObject({ sits: true, x: T.pet.wall, y: ROOM.top }); by('reynard'); run(0.5); expect(petAtHome()!.sits).toBe(true);
-    by('roland', -20); expect(petAtHome()).toBeNull(); const q = petNow()!; expect(Math.hypot(q.x - home.x, q.z - home.z)).toBeLessThan(40); run(1); expect(Math.abs(petNow()!.x - h().x)).toBeLessThan(40);
+    by('roland', -20); expect(petAtHome()).toBeNull(); const q = petNow()!; expect(Math.hypot(q.x - home.x, q.z - home.z)).toBeLessThan(40); run(0.12); expect(Math.hypot(petNow()!.x - h().x, petNow()!.z - 38)).toBeGreaterThan(35); /* (in no hurry) */ run(1); expect(Math.abs(petNow()!.x - h().x)).toBeLessThan(40);
     turn('ward'); expect(seen()).not.toContain('m11.roland.why'); turn('free'); turn('ward'); expect(seen()).not.toContain('m11.roland.why'); turn('drill'); expect(seen()).toContain('m11.roland.why');
     away(); expect(petAtHome()!.sits).toBe(false); run(T.pet.fly + 0.1); expect(petAtHome()).toEqual(home); by('roland'); expect(heroShape()).toBe('free');
   });
@@ -96,14 +99,24 @@ describe('拜师', () => {
   it('each teaches one skill and says their word, then the hero; with 罗兰 a name for her comes in between; saved; the door leads on', () => {
     for (const [who, br, k] of WHO) {
       yard({ lv: 20, cleared: 5 }); by(who); expect(pickKeys(br).map((x) => x.k)).toEqual([k]); game.talk = []; game.mode = 'pick'; expect(pickMaster('blood')).toBe(false); expect(pickMaster(br)).toBe(true); let asked = 0, done: (() => void) | null = null; hooks.namePet = (d) => { asked++; done = d; };
-      expect([save.branch, game.card?.keys]).toEqual([br, [k]]); expect(save.bar).toContain(k); expect(said()).toEqual(br === 'dragon' ? ['m11.pick.roland'] : [`m11.pick.${who}`, 'm3.reply']); let to = ''; hooks.trainDone = (t) => { to = t; };
+      const full = boxNow()?.full; expect([save.branch, game.card?.keys]).toEqual([br, [k]]); expect(save.bar).toContain(k); expect(said()).toEqual(br === 'dragon' ? ['m11.pick.roland'] : [`m11.pick.${who}`, 'm3.reply']); let to = ''; hooks.trainDone = (t) => { to = t; };
       inp.pad = { x: 1, y: 0, run: true }; run(12); // straight to the door
       if (br === 'dragon') { expect([asked, game.mode, to]).toEqual([1, 'pick', '']); expect(seen()).not.toContain('m3.reply'); expect(petAtHome()).toBeNull(); save.pet = '小红'; done!(); expect([game.mode, said()]).toEqual(['play', ['m3.reply']]); inp.pad = { x: 1, y: 0, run: true }; run(8); expect(petName()).toBe('小红'); }
-      else expect(asked).toBe(0);
+      else { expect(asked).toBe(0); if (br === 'judge') expect(full).toBe(true); }
       inp.pad = null; expect(to).toBe('town'); expect(save.branch).toBe(br); expect(seen().filter((x) => /^m(3|36|8|9|10)\./.test(x))).toEqual(['m3.reply']);
     }
   });
   it('no name given: 火花; what 罗兰 says afterwards to nobody: a yard come into again after 拜师 has no panel', () => { fresh('knight', { lv: 20, cleared: 5, branch: 'dragon' }); let asked = 0; hooks.namePet = () => { asked++; }; startTrain(); run(2); expect([asked, petName(), petAtHome()]).toEqual([0, '火花', null]); });
+});
+
+describe('started over', () => {
+  it('镇门 before 雷纳德 got his word in: he says it the next time', () => {
+    fresh('knight', { lv: 20, cleared: 5, branch: 'paladin' }); startGate(); const up = (): void => { Object.assign(h(), { x: STORY.gate.pole.x - 60, y: 216 }); tick(STEP); }; up(); expect(said()).toContain('gate.shield'); expect(sceneAgain()).toBe(true); expect(said()).toEqual(['gate.reynard']); up(); expect(said()).toContain('gate.shield');
+  });
+  it('the yard before she had her name: the panel comes all the same, then the answer; nothing to start over elsewhere', () => {
+    yard({ lv: 20, cleared: 5 }); game.talk = []; game.mode = 'pick'; pickMaster('dragon'); run(0.5); let asked = 0; hooks.namePet = (d) => { asked++; d(); }; sceneAgain(); expect(asked).toBe(0); run(1); expect(asked).toBe(1); expect(said()).toEqual(['m3.reply']); run(6); sceneAgain(); run(1); expect(asked).toBe(1); game.train = null; expect(sceneAgain()).toBe(false);
+  });
+  it('at the door she is not named yet: he stays', () => { yard({ lv: 20, cleared: 5 }); game.talk = []; game.mode = 'pick'; pickMaster('dragon'); let to = '', ok = false; hooks.trainDone = (t) => { to = t; }; hooks.namePet = () => { ok = true; }; game.talk = []; game.train!.lock = 0; Object.assign(h(), { x: ROOM.w - 50 }); tick(STEP); expect([ok, to]).toEqual([true, '']); });
 });
 
 describe('what the bosses say to a 骑士', () => {
