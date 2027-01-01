@@ -58,9 +58,13 @@ export function openPaid(h: Hero): void { const K = W.D.moves.knight.nightOpen; 
 /** The whole cooldown of the key of skill `k`, as its cell shows it: 开匣's own. */
 export const wholeCd = (k: SkillKey, cd: number): number => (N.on && k === 'guard' ? W.D.moves.knight.nightOpen.cd : cdOf(cd));
 
+/** Before the change: the long night out of the box, up and round him, closer and closer (`q`: how far on). */
+function gather(h: Hero, q: number): void {
+  for (let i = 0; i < 2; i++) { const a = q * 17 + i * Math.PI, r = 30 * (1 - q) + 6; W.parts.push({ t: 'smoke', x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * 4, z: h.z + 4 + q * 44, vx: -Math.cos(a) * 60, vz: 40, life: 0.3, max: 0.3, size: 3 + Math.round(3 * q), col: i ? INK : NIGHT }); }
+}
 /** Each step of a move with `burst`, `t` s in. */
 export function burstStep(h: Hero, d: MoveSpec, t: number): void {
-  const K = d.burst; if (!K || t < K.t || h.waved || !h.mkey) return; h.waved = true; const big = (d as { big?: number }).big ?? 1, B = gifted(K.blast as never) as typeof K.blast & { gave?: number }, key = h.mkey;
+  const K = d.burst; if (!K || h.waved || !h.mkey) return; if (t < K.t) { if (K.night) gather(h, t / K.t); return; } h.waved = true; const big = (d as { big?: number }).big ?? 1, B = gifted(K.blast as never) as typeof K.blast & { gave?: number }, key = h.mkey;
   const more: Pick<HitSpec, 'punish'> & { gave?: number } = { ...(B.gave ? { gave: B.gave } : {}), ...(B.punish ? { punish: B.punish } : {}) };
   blast(h, B, { big, src: key, cast: h.cast, by: (m, s, x) => hitTarget(h, m, { ...s, ...more }, x, key, h.cast) });
   if (K.blast.gift) { giftGone(h); resetGift(); } // (struck anybody or not, he has no shield to keep it on)

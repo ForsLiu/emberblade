@@ -112,7 +112,7 @@ describe('what comes between', () => {
     setBox(50); expect(shieldPick(h())).toBe(null); setBox(14); expect(shieldPick(h())).toBe('guard');
   });
   it('what the boxes of words say, and the cell of the key', () => {
-    const lines = (k: string): string => skillInfo(k)!.lines.map((l) => l.text).join('\n'); const own = lines('avatar'); for (const s of ['伤害 +35%', '没有盾：不能举盾。', '花 20 点长夜', '算惩戒：每条罪状再多 10%', '无敌']) expect(own).toContain(s); expect(own).not.toContain('记上虚弱');
+    const lines = (k: string): string => skillInfo(k)!.lines.map((l) => l.text).join('\n'); const own = lines('avatar'); for (const s of ['伤害 +35%', '没有盾：不能举盾。', '每秒漏 9 点', '范围大 30%', '花 20 点长夜', '算惩戒：每条罪状再多 10%', '无敌']) expect(own).toContain(s); expect(own).not.toContain('记上虚弱');
     expect([barName('guard'), skillInfo('guard')!.name]).toEqual(['举盾', '举盾']); turn(); expect([barName('guard'), skillInfo('guard')!.name]).toEqual(['开匣', '开匣']); for (const s of ['开匣：220%', '炸开算重击', '花 20 点长夜', '冷却：3 秒']) expect(lines('guard')).toContain(s);
     setBox(45); expect(statusInfo({ id: 'reliquary' })!.lines.map((l) => l.text).join('')).toContain('夜罚者，还能撑 5 秒。没有盾。'); expect(statusInfo({ id: 'gift' })).toBe(null);
   });

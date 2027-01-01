@@ -24,7 +24,7 @@ const top = (p: Pix): number => { let a = 0; p.data.forEach((v, i) => { if (v) a
 describe('the 夜罚者 as he looks (BACKLOG 323)', () => {
   it('nearly black from head to foot, a thin gold on his wings, taller and wider; the red scarf, the light on his chest, a lock of his hair; cold only in two eyes', () => {
     M.st.save.branch = 'judge'; const plain = hero(); M.st.W.hero = plain; M.sins.setBox(0); const a = paint(plain), b = paint(turned(hero())); M.sins.resetSins();
-    expect(n(b, DARK)).toBeGreaterThan(900); expect(n(b, GOLD)).toBeGreaterThan(60); expect(n(b, M.body.SCARF)).toBeGreaterThan(8); expect(n(b, [M.body.MARK, M.body.TIP])).toBeGreaterThan(n(a, [M.body.MARK])); expect(n(b, [M.body.HAIR[0], M.body.HAIR[1]])).toBeGreaterThan(4); const eyes = n(b, COLD); expect(eyes).toBeGreaterThan(5); expect(eyes).toBeLessThan(20); expect(n(b, ['#747b90'])).toBe(0);
+    expect(n(b, DARK)).toBeGreaterThan(700); expect(n(b, GOLD)).toBeGreaterThan(60); expect(n(b, M.body.SCARF)).toBeGreaterThan(8); expect(n(b, [M.body.MARK, M.body.TIP])).toBeGreaterThan(n(a, [M.body.MARK])); expect(n(b, [M.body.HAIR[0], M.body.HAIR[1]])).toBeGreaterThan(4); const eyes = n(b, COLD); expect(eyes).toBeGreaterThan(5); expect(eyes).toBeLessThan(20); expect(n(b, ['#747b90'])).toBe(0);
     expect(top(b) - top(a)).toBeGreaterThan(5); expect(span(b)).toBeGreaterThan(55);
   });
   it('every blow has at least three poses, and no two after one another go the same way; the wings lie otherwise running and striking', () => {

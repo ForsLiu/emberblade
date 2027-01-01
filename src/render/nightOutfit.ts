@@ -33,8 +33,8 @@ function spread(h: Hero): { open: number; sweep: number; up: number } {
   const beat = k === 'atk3' ? (t < 0.25 ? t / 0.25 : Math.max(-0.6, 1 - (t - 0.25) * 16)) : k === 'nightOpen' ? (t < 0.1 ? -0.8 : 0.8) : k === 'air' ? (h.slammed ? -0.5 : 1) : h.state === 'jump' || h.state === 'air' ? Math.max(-0.3, Math.min(1, h.vz / -160)) : 0.06 * Math.sin(game.atime * 2.2);
   return { open, sweep: fast ? 0.55 : 0, up: beat };
 }
-/** Both wings, behind the body: [angle at rest, length, how wide, how far down the back it is hinged] of each leaf; the far wing stands out on the other side of his head. */
-const NEAR = [[-2.2, 27, 11, 0], [-2.58, 31, 11, 1], [-2.96, 26, 10, 3]] as const, FAR = [[-1.0, 25, 10, 0], [-0.62, 21, 9, 1]] as const;
+/** Both wings, behind the body: [angle at rest, length, how wide, how far down the back it is hinged] of each leaf; the far wing stands nearly upright past his head, clear of whoever is before him (playtest 323: an enemy a little up the room was hidden, its wind-up with it). */
+const NEAR = [[-2.05, 25, 10, 0], [-2.4, 26, 10, 1], [-2.75, 21, 9, 3]] as const, FAR = [[-1.62, 24, 8, 0], [-1.3, 19, 7, 1]] as const;
 export function nightWings(h: Hero, x: number, by: number): void {
   const { open, sweep, up } = spread(h), X = Math.round(x), one = (list: readonly (readonly [number, number, number, number])[], far: boolean): void => {
     list.forEach(([a, n, w, d], i) => {

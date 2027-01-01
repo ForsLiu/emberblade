@@ -4,9 +4,9 @@ import { card, pose, type Card, type STILL } from './swordCards';
 
 const own = (c: Card, more: Partial<Card> = {}): Card => ({ ...c, own: true, ...more });
 export const NIGHT_CARDS: Record<string, Card> = {
-  // 夜斩: dragged from behind him right across. 反斩: back again the other way. 夜劈: up over his head, held, and down; it stays in the floor a beat
+  // 夜斩: dragged from behind him right across. 反斩: the back of the hand, from over his shoulder aslant down the other way (playtest 323: two flat ones looked the same). 夜劈: up over his head, held, and down; it stays in the floor a beat
   atk1: own(card('0.08 平2.7 高15 伸9 倾-3 沉6 扭-1 腿7/-8 双', '0.14! 平0 高20 伸15 倾8 沉4 扭0 腿16/-11 双', '0.21 平-2.7 高24 伸13 倾6 沉3 扭1 腿15/-10 双')),
-  atk2: own(card('0.07 平-2.9 高27 伸9 倾-4 沉2 扭1 腿8/-8 双', '0.14! 平0 高20 伸15 倾8 沉4 扭0 腿16/-11 双', '0.22 平2.6 高15 伸13 倾6 沉6 扭-1 腿15/-9 双')),
+  atk2: own(card('0.07 斜落-2.5 伸11 倾-7 沉-2 扭1 腿8/-7 提4/0 双', '0.14! 斜落0.1 伸15 倾9 沉6 扭0 腿17/-11 提0/0 双', '0.22 斜落1.7 伸13 倾7 沉8 扭-1 腿16/-9 双')),
   atk3: own(card('0.13 竖3.7 伸9 倾-8 沉-3 扭-0.5 腿9/-5 提7/0 双', '0.23 竖3.9 伸10 倾-10 沉-4 扭-0.5 腿10/-5 提8/2 双', '0.30! 竖6.45 伸15 倾12 沉7 扭0 腿18/-12 提0/0 双', '0.42 竖6.6 伸14 倾13 沉9 扭0.3 腿18/-12 双', '0.50 竖6.3 伸12 倾7 沉6 腿13/-10 双')),
   // 掠过: low, the wings laid back, the blade going round once as he passes
   dash: own(card('0.04 平2.4 高13 伸10 倾13 沉8 扭-1 腿12/-14 提0/5 双', '0.12! 平0 高16 伸15 倾15 沉8 扭0 腿17/-15 提3/7 双', '0.24 平-2.5 高20 伸13 倾13 沉7 扭1 腿15/-13 提0/3 双', '0.32 平-2.8 高20 伸11 倾-3 沉7 扭1 腿16/-7 双'), { heavy: true }),

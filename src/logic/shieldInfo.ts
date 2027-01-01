@@ -42,11 +42,11 @@ export function heldLines(s: SkillSpec, k: string | null): string[] {
 /** 化身 (BACKLOG 323): what it makes of him; 开匣 and any other burst that is a 重击. */
 export function nightLines(s: Pick<MoveSpec, 'burst'>): string[] {
   const C = sinCore()?.night ?? W.D.branches.judge.core!.sins!.night, T = TXT.tip.shield, K = s.burst; if (!K) return [];
-  return [...(K.night ? T.night.map((l) => fill(l, { 百分比: num(C.up * 100), 个数: W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
+  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(C.leak) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
 }
 /** 举盾's key while he is the 夜罚者: what 开匣 says of itself, in place of 举盾's words; null: he has his shield. */
 export function openInfo(): SkillInfo | null {
   if (!nightNow()?.on) return null; const K = W.D.moves.knight.nightOpen, T = TXT.tip, key = 'nightOpen', mult = K.burst!.blast.mult!, dmg = plainDmg(mult, 'phys', heroUp(null, key)), part = T.parts.openBox;
-  const say = [fill(T.head, { 派别: W.D.branches.judge.name, 类别: T.cats.punish, 类型: T.phys }), fill(T.one, { 部分: part, 倍率: num(mult * 100, 1), 数字: dmg }), ...nightLines(K), ...sinLines([K.burst!.blast as never], key, true), fill(T.shield.night[4], { 个数: K.cost }), fill(T.cd, { 秒: num(K.cd) })];
+  const say = [fill(T.head, { 派别: W.D.branches.judge.name, 类别: T.cats.punish, 类型: T.phys }), fill(T.one, { 部分: part, 倍率: num(mult * 100, 1), 数字: dmg }), ...nightLines(K), ...sinLines([K.burst!.blast as never], key, true), fill(T.shield.night[5], { 个数: K.cost }), fill(T.cd, { 秒: num(K.cd) })];
   return { name: K.name, lines: say.map((text) => ({ text })), parts: [{ part, mult, n: 1, dmg }], mp: 0, hp: 0, cd: K.cd, armor: null, inv: null };
 }
