@@ -95,7 +95,7 @@ describe('光之冲锋', () => {
     inp.pad = { x: 0, y: 1, run: false }; until(() => !heldNow()!.walks, 2); const y = h().y; secs(0.3); expect(h().y).toBeCloseTo(y, 3); expect(h().state).toBe('charge'); expect(n()).toBeGreaterThanOrEqual(1); inp.pad = null; drop('pray');
   });
   it.each([['lightRush', 0.05], ['lightRush', 0.12], ['sanctum', 0.02], ['aegis', 0.02]])('祈祷 pressed %s s early into it and kept down: he prays as soon as his hands are free; let go again: not (%s)', (k, at) => {
-    for (const kept of [true, false]) { hall(); h().cds[k] = 0; press(k as never); until(() => h().mkey === k && h().mt >= (at as number)); inp.held['pray' as 'atk'] = true; press('pray'); if (!kept) { secs(0.05); drop('pray'); } until(() => h().mkey !== k, 1); steps(2); expect(h().state === 'charge', `${kept}`).toBe(kept || k === 'aegis' /* (within the buffer) */ && h().state === 'charge'); drop('pray'); until(free); }
+    for (const kept of k === 'aegis' ? [true] /* (so short that a tap is still in the buffer) */ : [true, false]) { hall(); h().cds[k] = 0; press(k as never); until(() => h().mkey === k && h().mt >= (at as number)); inp.held['pray' as 'atk'] = true; press('pray'); if (!kept) { secs(0.05); drop('pray'); } until(() => h().mkey !== k, 1); steps(2); expect(h().state === 'charge', `${kept}`).toBe(kept); drop('pray'); until(free); }
   });
   it('the light is gone in its time', () => { cast('lightRush'); secs(R.trail!.time); expect([pathsNow().length, prayWalk(h())]).toEqual([0, 0]); });
 });
