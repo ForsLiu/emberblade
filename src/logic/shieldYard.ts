@@ -7,6 +7,7 @@ import { STORY, type ShieldYard } from './story';
 import { sayOnce } from './bubbles';
 import { banner, burst, dust } from './fx';
 import { clamp } from './util';
+import { inp } from './input';
 import { TXT } from './text';
 import { plainPost, postDown, standUp, strawPost } from './dojo';
 import { hitTarget } from './combat';
@@ -70,10 +71,15 @@ function swing(r: ShieldRun, q: Mon, dt: number): void {
   if (r.swing >= S.come * r.k + S.rest) r.swing = -1;
 }
 
-/** On foot, in the air or behind his shield: nobody goes through the wall; round its near end. */
-function solid(r: ShieldRun): void {
-  const h = W.hero!, A = shieldData().wall, lo = A.x - h.w / 2, hi = A.x + A.w + h.w / 2, inside = (x: number, y: number): boolean => x > lo && x < hi && y < A.y;
-  if (inside(h.x, h.y)) { if (inside(r.x, h.y) || r.y >= A.y) h.y = A.y; else h.x = r.x <= lo ? lo : hi; }
+/**
+ * On foot, in the air or behind his shield: nobody goes through the wall; round its near end, and who walks straight on into it is led there. Nor through the 转靶, or a lunge of 普攻 would carry him past
+ * it: rolled, jumped or walked round, where his feet take him by themselves.
+ */
+function solid(r: ShieldRun, dt: number): void {
+  const h = W.hero!, on = (h.state === 'walk' || h.state === 'run') && !!inp.ax && !inp.ay, side = W.D.hero.depthWalk * dt, A = shieldData().wall, lo = A.x - h.w / 2, hi = A.x + A.w + h.w / 2, inside = (x: number, y: number): boolean => x > lo && x < hi && y < A.y;
+  if (inside(h.x, h.y)) { if (inside(r.x, h.y) || r.y >= A.y) h.y = A.y; else { h.x = r.x <= lo ? lo : hi; if (on) h.y = Math.min(A.y, h.y + side); } }
+  const q = quintain(), w = shieldData().wide;
+  if (q && h.z <= 0 && h.mkey !== 'roll' && h.mkey !== 'back' && Math.abs(h.y - q.y) < 10 && Math.abs(h.x - q.x) < w) { const s = Math.sign(r.x - q.x) || -h.face; if (Math.abs(r.y - q.y) >= 10) h.y = q.y + Math.sign(r.y - q.y) * 10; else { h.x = q.x + s * w; if (on) h.y += h.y <= q.y ? -side : side; /* (up: the 草人 are that way) */ } }
   r.x = h.x; r.y = h.y;
 }
 /** Where the shield can push `m` to: as far as the wall lets it (logic/shieldman.ts). */
@@ -87,15 +93,15 @@ export function updateShieldYard(dt: number): void {
   const r = run(), h = W.hero, m = godwin(), q = quintain(), Y = shieldData(); if (!r || !h || !m || !q) return;
   if (Math.abs(h.x - m.x) > 4) m.face = h.x > m.x ? 1 : -1;
   if (q.state === 'hurt' && q.st <= dt * 1.5) strike(r, q);
-  swing(r, q, dt); solid(r);
+  swing(r, q, dt); solid(r, dt);
   if (!r.walls && branchTally.walls > r.from.walls) r.walls = true;
   for (const e of straws()) {
     const to = wallStop(e, e.x); if (to < e.x) { e.x = to; e.vx = 0; }
-    if (!e.dead && e.state === 'hurt' && e.y < Y.wall.y && e.x >= Y.wall.x - e.w / 2 - 1) postDown(e, 0); // flat against it: down it slides
+    if (!e.dead && e.state === 'hurt' && e.y < Y.wall.y && e.x >= Y.wall.x - e.w / 2 - 0.01) postDown(e, 0); // flat against it: down it slides
     if (e.dead && e.st >= Y.up) { standUp(e); dust(e.x, e.y, 6); }
   }
   if (!r.held && heldNow() > r.from.held) { r.held = true; past('shield.start'); sayOnce('shield.lit', m); }
-  if (r.done) { if (!r.lamp && !game.talk.some((b) => b.key.startsWith('shield.'))) paint(r); return; }
+  if (r.done) { const b = game.talk.find((t) => t.key.startsWith('shield.')); if (!r.lamp && (!b || (b.key === 'shield.reply' && b === game.talk[0]))) paint(r); return; } // as he says it
   if (!r.gave && branchTally.gifts > r.from.gifts) { r.gave = true; past('shield.start', 'shield.lit'); sayOnce('shield.back', m); if (!r.walls) { sayOnce('shield.push', m); r.push = 0; } }
   if (r.walls && r.push < 0) r.push = 0; // run into the wall before he was asked: nothing to ask for
   if (r.push >= 0) r.push += dt;
@@ -105,7 +111,7 @@ function go(r: ShieldRun, m: Mon): void {
   r.done = true; past('shield.start', 'shield.lit', 'shield.push'); sayOnce('shield.go', m); if (W.hero) sayOnce('shield.reply', W.hero);
 }
 /** The lantern is on the shield. */
-function paint(r: ShieldRun): void { const h = W.hero!; r.lamp = true; r.lampAt = game.atime; burst(h.x + h.face * 8, h.y, h.z + 18, 12, '#ffb347', 60, 0.5, 2); sfx('lamp', { step: 0 }); }
+function paint(r: ShieldRun): void { const h = W.hero!; r.lamp = true; r.lampAt = game.atime; burst(h.x + h.face * 8, h.y, h.z + 18, 16, '#ffb347', 90, 0.6, 3); burst(h.x + h.face * 8, h.y, h.z + 18, 8, '#ffe2a0', 60, 0.5, 2); W.parts.push({ t: 'ringfx', x: h.x + h.face * 8, y: h.y, z: 18, r: 3, vr: 70, life: 0.4, max: 0.4, col: '#ffb347' }); sfx('lamp', { step: 0 }); }
 
 /** The hero's shield has its lantern: always but in the yard, before he has painted it. */
 export const lampOn = (): boolean => run()?.lamp ?? true;

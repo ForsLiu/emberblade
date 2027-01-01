@@ -49,7 +49,7 @@ export function breakBottle(e: Mon): void {
 /** One step (flow.update calls it). */
 export function updateYard(make: Make): void {
   const r = game.yard, h = W.hero, Y = yardData(); if (!r || !h) return;
-  if (h.x >= ROOM.w - 60) { endYard(); hooks.yardDone(); return; }
+  if (h.x >= ROOM.w - 60 && !(r.shield && h.state === 'move') /* (walked out of, not lunged out of: BACKLOG 317) */) { endYard(); hooks.yardDone(); return; }
   if (r.wand || r.knife || r.shield) return;
   const m = mag(); if (m) m.face = h.x >= m.x ? 1 : -1;
   if (magEmpty()) say('gun.dry');

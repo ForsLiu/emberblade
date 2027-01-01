@@ -109,12 +109,12 @@ export const KnifeYardSchema = z.object({
 /**
  * 「戈德温的盾」 (BACKLOG 317, docs/STORY.md 开场): where the hero starts, 戈德温 (`body` [w, h]) and the 转靶 (`size` [w, h]) stand; the 草人 ([x, y] each, body `dummy`, `hp`), down against the wall up again after
  * `up` s; the end of the `wall`: its left side, its foot (nobody passes above it), its size. `sack`: it draws back for `back` s, is at the hero `come` s after the blow, at rest again `rest` s later; it reaches `reach` px from
- * the post, `deep` px in depth, under `top` px; `hit`. Not held off `try` times it goes `slow` times slower, as often again and he lets it be. `idle` s after he has asked for the 草人 he does too.
+ * the post, `deep` px in depth, under `top` px; `hit`. Not held off `try` times it goes `slow` times slower, as often again and he lets it be. On foot nobody gets nearer the post than `wide` px. `idle` s after he has asked for the 草人 he does too.
  */
 export const ShieldYardSchema = z.object({
   start: xy, godwin: xy, body: z.tuple([pos, pos]), post: xy, size: z.tuple([pos, pos]),
   sack: z.object({ come: z.number().min(0.5), back: pos, rest: pos, reach: pos, deep: pos, top: pos, hit: z.object({ mult: pos, knock: pos, stun: pos, stop: pos }).strict(), try: z.number().int().positive(), slow: z.number().min(1) }).strict(),
-  dummies: z.array(xy).min(1), dummy: z.tuple([pos, pos]), hp: pos, up: pos, wall: z.object({ x: pos, y: pos, w: pos, h: pos }).strict(), idle: pos,
+  dummies: z.array(xy).min(1), dummy: z.tuple([pos, pos]), hp: pos, up: pos, wall: z.object({ x: pos, y: pos, w: pos, h: pos }).strict(), wide: pos, idle: pos,
 }).strict();
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),

@@ -35,6 +35,7 @@ const fresh = (cls = 'knight', o: object = {}): void => { Object.assign(save, ne
 const steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
 const until = (f: () => boolean, s = 5): void => { let n = 0; while (!f()) { if (n++ > s / STEP) throw new Error('never came'); tick(STEP); } };
 const h = () => W.hero!, yd = () => yardInfo()!.shield!, said = (): string[] => save.flags.seen.filter((k) => k.startsWith('shield.'));
+const yardState = () => game.yard!.shield!;
 const free = (): boolean => ['idle', 'walk', 'run'].includes(h().state);
 const hit = (): void => { until(free); h().x = Y.post[0] - 36; h().y = Y.post[1]; h().face = 1; press('atk'); until(() => yd().swing >= 0); };
 /** The sack held off: the shield up at once (held), or as it comes (`perfect`). */
@@ -42,8 +43,8 @@ function hold(perfect = false): void {
   until(free); h().x = Y.post[0] - 36; h().face = 1; if (perfect) until(() => yd().swing > Y.sack.come - 0.1); inp.held.guard = true; press('guard'); const n = yd().turns; until(() => yd().turns > n); steps(2); inp.held.guard = false; until(free);
 }
 function third(): void { h().x = Y.post[0] - 36; h().face = 1; for (const k of ['atk1', 'atk2', 'atk3']) { press('atk'); until(() => h().mkey === k); until(() => h().mt >= h().move!.cancel || h().state !== 'move'); } until(free); }
-/** 冲锋 into the 草人 from `dx` px off. */
-function ram(y = 214): void { until(free); Object.assign(h(), { x: Y.dummies[0][0] - 50, y, face: 1 }); inp.pad = { x: 1, y: 0, run: true }; until(() => h().state === 'run'); press('atk'); until(() => h().mkey === 'dash'); inp.pad = null; until(() => h().mkey !== 'dash'); }
+/** 冲锋 into the 草人 from about `dx` px off. */
+function ram(y = 214, dx = 50): void { until(free); Object.assign(h(), { x: Y.dummies[0][0] - dx, y, face: 1 }); inp.pad = { x: 1, y: 0, run: true }; until(() => h().state === 'run'); press('atk'); until(() => h().mkey === 'dash'); inp.pad = null; until(() => h().mkey !== 'dash'); }
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; fresh(); });
 afterEach(() => { setBot(false); hooks.yardDone = () => {}; game.yard = null; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; });
@@ -77,14 +78,14 @@ describe('「戈德温的盾」', () => {
     startYard(); expect(said()).toEqual(LINES.slice(0, 1)); expect(game.talk[0].text).toBe('打那个转靶。它会还手。别躲，举盾。'); expect(lampOn()).toBe(false);
     hit(); hold(true); expect(runStats().branch.perfects).toBe(1); expect(giftNow()!.v).toBeCloseTo(Y.sack.hit.mult); expect(said()).toEqual(LINES.slice(0, 2)); expect(game.talk[0].key).toBe('shield.lit');
     until(() => yd().swing < 0); third(); expect(runStats().branch.gifts).toBe(1); expect(said()).toEqual(LINES.slice(0, 4)); expect(game.talk.map((b) => b.key)).toEqual(['shield.back', 'shield.push']);
-    until(() => yd().swing < 0 || yd().turns > 1); ram(); expect(yd().walls).toBe(true); expect(said()).toEqual(LINES); expect(lampOn()).toBe(false); until(() => lampOn(), 15); expect(game.talk).toEqual([]);
+    until(() => yd().swing < 0 || yd().turns > 1); ram(); expect(yd().walls).toBe(true); expect(said()).toEqual(LINES); expect(lampOn()).toBe(false); until(() => lampOn(), 15); expect(game.talk.map((b) => b.key)).toEqual(['shield.reply']); until(() => !game.talk.length);
     const s = runStats(); expect(s.maxLock).toBe(0); expect(s.dmgTaken).toBe(0); expect(h().hp).toBe(h().maxHp); steps(600); expect(said()).toEqual(LINES);
   });
   it('the sack: back first, at him 0.7 s after the blow, as far as it looks; a step back and no HP', () => {
     startYard(); hit(); let low = 0; until(() => { low = Math.min(low, sackNow().a); return yd().swing > Y.sack.back; }); expect(low).toBeLessThan(-0.1);
     until(free); h().x = Y.post[0] - 40; const x = h().x; until(() => yd().turns === 1); expect(yd().swing).toBeGreaterThanOrEqual(Y.sack.come); expect(yd().swing).toBeLessThan(Y.sack.come + 2 * STEP); expect(sackNow().out).toBeGreaterThan(0.9);
     expect(h().state).toBe('hurt'); until(free); expect(x - h().x).toBeGreaterThan(4); expect(x - h().x).toBeLessThan(40); expect(h().hp).toBe(h().maxHp); expect(said()).toEqual(['shield.start']); expect(giftNow()!.v).toBe(0);
-    for (const [dx, dy] of [[-62, 0], [-36, 20], [40, 0]]) { until(() => yd().swing < 0); hit(); until(free); h().x = Y.post[0] + dx; h().y = Y.post[1] + dy; const n = yd().turns; until(() => yd().turns > n); steps(1); expect(h().state, `${dx},${dy}`).not.toBe('hurt'); }
+    for (const [dx, dy] of [[-62, 0], [-36, 20], [40, 0]]) { until(() => yd().swing < 0); hit(); until(free); Object.assign(yardState(), { x: Y.post[0] + dx }); h().x = Y.post[0] + dx; h().y = Y.post[1] + dy; const n = yd().turns; until(() => yd().turns > n); steps(1); expect(h().state, `${dx},${dy}`).not.toBe('hurt'); }
     // he may stand on the other side as well
     until(() => yd().swing < 0); until(free); Object.assign(h(), { x: Y.post[0] + 36, y: Y.post[1], face: -1 }); steps(30); press('atk'); until(() => yd().swing >= 0); until(free); h().x = Y.post[0] + 38; const n = yd().turns; until(() => yd().turns > n); steps(1); expect(h().state).toBe('hurt'); expect(h().vx).toBeGreaterThan(0);
   });
@@ -103,10 +104,17 @@ describe('「戈德温的盾」', () => {
   });
   it('asked for the 草人 and left alone: twenty seconds', () => { startYard(); hit(); hold(true); until(() => yd().swing < 0); third(); expect(yd().gave).toBe(true); steps(Math.round((Y.idle - 2) / STEP)); expect(said()).not.toContain('shield.go'); steps(Math.round(3 / STEP)); expect(said()).toEqual(LINES); });
   it('the wall stops him and them, whatever the row; the way to the door is clear of it, and of 戈德温', () => {
-    const A = Y.wall; startYard(); for (const y of [190, 205, 214]) { Object.assign(h(), { x: A.x - 60, y, face: 1 }); steps(1); inp.pad = { x: 1, y: 0, run: true }; steps(60); expect(h().x, `${y}`).toBeLessThanOrEqual(A.x); h().x = A.x + A.w + 60; h().y = y; steps(1); inp.pad = { x: -1, y: 0, run: true }; steps(60); expect(h().x, `${y}`).toBeGreaterThanOrEqual(A.x + A.w); inp.pad = null; until(free); }
+    const A = Y.wall; startYard(); for (const y of [190, 205, 214]) { Object.assign(h(), { x: A.x - 60, y, face: 1 }); steps(1); inp.pad = { x: 1, y: 0, run: true }; steps(60); if (h().y < A.y) expect(h().x, `${y}`).toBeLessThanOrEqual(A.x); expect(h().y).toBeGreaterThan(y); inp.pad = null; until(free); } /* (led down along it) */
     Object.assign(h(), { x: A.x + 10, y: 230 }); steps(1); inp.pad = { x: 0, y: -1, run: false }; steps(60); expect(h().y).toBeGreaterThanOrEqual(A.y); inp.pad = null;
-    for (const y of [200, 214, 224]) { ram(y); for (const e of yd().straw) expect(e.x, `${y}`).toBeLessThanOrEqual(A.x); }
+    for (const run of [1, -1]) for (const y of [190, 210]) { fresh(); startYard(); Object.assign(h(), { x: A.x + (run > 0 ? -40 : A.w + 40), y }); steps(1); for (let i = 0; i < 120; i++) { inp.pad = { x: run, y: 0, run: true }; tick(STEP); if (!game.yard) break; expect(h().y >= A.y || h().x <= A.x || h().x >= A.x + A.w, `${run} ${y} ${i} at ${h().x},${h().y} ${h().state}`).toBe(true); } inp.pad = null; until(free); }
+    for (const y of [200, 214, 224]) { fresh(); startYard(); ram(y); for (const e of yd().straw) expect(e.x, `${y}`).toBeLessThanOrEqual(A.x); }
   });
+  it('from anywhere a 冲锋 reaches them they get to the wall, and each time it counts', () => { for (let dx = 24; dx <= 76; dx += 4) { fresh(); startYard(); ram(214, dx); expect([dx, yd().walls, yd().straw.some((e) => e.down)]).toEqual([dx, true, true]); } });
+  it('普攻 held down from the start does not carry him past the 转靶, from either side, nor out of the door', () => {
+    for (const [x, face] of [[Y.start[0], 1], [Y.post[0] - 50, 1], [Y.post[0] + 50, -1]]) { fresh(); startYard(); let out = 0; hooks.yardDone = () => { out++; }; Object.assign(h(), { x, face }); inp.held.atk = true; for (let i = 0; i < 40 * 60; i++) { tick(STEP); expect((h().x - Y.post[0]) * face).toBeLessThan(0); } inp.held.atk = false; expect(out).toBe(0); expect(game.yard).not.toBeNull(); }
+    startYard(); until(free); Object.assign(h(), { x: Y.post[0] - 30, y: Y.post[1], face: 1 }); steps(1); press('roll'); until(() => h().mkey === 'roll'); until(free); expect(h().x).toBeGreaterThan(Y.post[0]); // rolled past
+  });
+  it('straight on into the wall he is led round its end', () => { startYard(); Object.assign(h(), { x: Y.wall.x - 40, y: 200 }); let out = 0; hooks.yardDone = () => { out++; }; inp.pad = { x: 1, y: 0, run: false }; until(() => out === 1, 12); });
   it('nothing done: straight out of the door to 落星镇; the auto-fighter stays off; from there on the lantern is there', () => {
     let out = 0; hooks.yardDone = () => { out++; }; setBot(true); startYard(); expect(bot.on).toBe(false); inp.pad = { x: 1, y: 0, run: true };
     until(() => out === 1, 12); expect(game.yard).toBeNull(); expect(lampOn()).toBe(true); expect(said()).toEqual(['shield.start']); expect(runStats().maxLock).toBe(0); inp.pad = null; resetRun(); expect(lampOn()).toBe(true);

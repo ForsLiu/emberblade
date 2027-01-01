@@ -11,12 +11,13 @@ import { addNum, burst, shake } from './fx';
 import { TXT } from './text';
 import { skillSpec } from './branch';
 import { skillCd } from './sets';
-import { guardInv } from './status';
+import { guardInv, moveSpan } from './status';
 import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { awakeNow } from './awake';
 import { boonPerfect } from './boonMoves';
-import { lakeTaught } from './absorb';
+import { knows, lakeTaught } from './absorb';
+import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
 import { resetGift } from './gift';
@@ -47,9 +48,15 @@ export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
 
 
 /** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
-export function startGuard(h: Hero): void {
-  h.state = 'guard'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
-  G.on = true; G.stun = 0; recordUse('guard'); dojoRow('guard'); sfx(spec()?.gift ? 'shieldUp' : 'skill');
+export function startGuard(h: Hero, again = false): void {
+  h.state = 'guard'; h.st = again ? (moveSpan(W.D.skills.guard.inv, Infinity)?.[1] ?? 0) + 1e-3 : 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  G.on = true; G.stun = 0; if (!again) { recordUse('guard'); dojoRow('guard'); } sfx(spec()?.gift ? 'shieldUp' : 'skill');
+}
+
+/** 骑士 (BACKLOG 317): the key still down, his hands free and the cooldown over, the shield goes up again by itself, past its 完美 moments: those are a fresh press's. */
+export function guardAgain(h: Hero): boolean {
+  if (!inp.held.guard || inp.held.atk || inp.buf || !spec()?.again || (h.cds.guard ?? 0) > 0 || h.z > 0 || !knows('guard') || !inBar('guard')) return false;
+  startGuard(h, true); return true;
 }
 
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
@@ -71,9 +78,9 @@ export function guardBreaks(h: Hero, b: string | null, isSkill: boolean): boolea
 /** Each hero frame, before the state machine: a guard ended by anything but its own step (a hit from behind) still starts the cooldown. */
 export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') finish(h); }
 
-/** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows; slide back through a guard stun; let go (after the stun) ends it. */
+/** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows (he backs away behind his shield, a double tap turns him: 317); slide back through a guard stun; let go (after the stun) ends it. */
 export function guardStep(h: Hero, dt: number): void {
-  h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  h.vy = 0; if (inp.ax && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
   const mv = spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
   if (!inp.held.guard) { h.state = 'idle'; h.st = 0; finish(h); }

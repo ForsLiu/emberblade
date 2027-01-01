@@ -43,7 +43,7 @@ import { knightMove, knightTick } from './knight';
 import { guillotineLand } from './guillotine';
 import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
-import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
+import { guardAgain, guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
 import { fanWaves } from './setForms';
 import { finishOf, afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
@@ -286,7 +286,7 @@ export function updateHero(h: Hero, dt: number): void {
       if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
       h.state = (inp.ax || inp.ay) ? (inp.run && inp.ax ? 'run' : 'walk') : 'idle';
       if (h.state === 'run' && random() < 0.15) dust(h.x - h.face * 6, h.y, 1);
-      if (heroAct(h)) break;
+      if (heroAct(h) || guardAgain(h)) break;
       if (magEmpty()) startReload(h); else if (inp.held.atk && !inp.buf) startAtk(h);
       break;
     }

@@ -1,5 +1,6 @@
 // 「戈德温的盾」 (BACKLOG 317, docs/ART.md 戈德温, 物件·转靶, 墙头): 戈德温 upright behind a wooden sword; the 转靶, its beam turning about the post with a target at one end and a sack with a cross face at the other;
 // the end of a wall the 草人 are pushed against. The yard itself: render/yard.ts, the door: render/train.ts, the 草人: render/knifeYard.ts.
+import { ROOM } from '../logic/consts';
 import { game } from '../logic/state';
 import { sackNow } from '../logic/shieldYard';
 import type { Mon } from '../logic/types';
@@ -24,8 +25,8 @@ export function godwin(bow = 0, ear = false): void {
   bitmap(hx - 4, hy + 1, ['..aaaaaa', '.aaaaaab', '.aaaaabb', 'aaaabaab', 'aaabaaab', '.aabaabb', '...aabb.', '....ab..'], { a: BEARD[0], b: BEARD[1] }); px(hx + 1, hy + 2, 2, 1, '#8a5a4a');
   for (const s of [-1, 1]) { const x = s * 7 + (lean >> 1); ell(x, -28 + b + dip, 4, 3.5, PLATE[1]); ell(x - 1, -29 + b + dip, 3, 2, PLATE[0]); px(x - 3, -26 + b + dip, 7, 1, PLATE[2]); } // pauldrons
   // the wooden sword upright before him, both hands on it
-  px(8, -18, 2, 17, WOOD[1]); px(8, -18, 1, 17, WOOD[0]); px(5, -18, 8, 2, WOOD[1]); px(5, -18, 8, 1, WOOD[0]); px(8, -22, 2, 4, WOOD[2]); ell(9, -22, 1.5, 1.5, WOOD[0]);
-  limb(-7 + (lean >> 1), -26 + b + dip, -7, -18 + b, 4, 4, PLATE); limb(-7, -18 + b, 7, -21, 4, 3, PLATE); bitmap(-4 + (lean >> 1), -25 + b + dip, ['ppppp', 'ppppp', '.ppp.', '..p..'], { p: PALE }); /* where an emblem was */ limb(7 + (lean >> 1), -26 + b + dip, 9, -22, 4, 3, PLATE); px(7, -24, 5, 3, SKIN); px(7, -22, 5, 1, SKIN_D);
+  px(8, -16, 4, 15, WOOD[1]); px(8, -16, 2, 15, '#c49a64'); px(9, -1, 2, 1, WOOD[1]); px(4, -18, 12, 3, WOOD[1]); px(4, -18, 12, 1, '#c49a64'); px(9, -25, 2, 7, WOOD[2]);
+  limb(-7 + (lean >> 1), -26 + b + dip, -7, -18 + b, 4, 4, PLATE); limb(-7, -18 + b, 7, -20, 4, 3, PLATE); bitmap(-4 + (lean >> 1), -25 + b + dip, ['ppppp', 'ppppp', '.ppp.', '..p..'], { p: PALE }); /* where an emblem was */ limb(7 + (lean >> 1), -26 + b + dip, 9, -23, 4, 3, PLATE); px(7, -25, 6, 3, SKIN); px(7, -23, 6, 1, SKIN_D); px(8, -22, 5, 3, SKIN); px(8, -20, 5, 1, SKIN_D); /* one hand over the other on the hilt */
 }
 const him = {}, post = {}, end = {};
 
@@ -49,9 +50,9 @@ export function quintain(a: number, out: number): void {
   const beam = (): void => limb(sx, top + sy, tx, top + ty, 4, 4, WOOD);
   if (s >= 0) { drawSack(); beam(); stake(); drawTarget(); } else { drawTarget(); stake(); beam(); drawSack(); }
 }
-/** The end of a wall, its foot at the origin, `w` × `h`: courses of stone, a coping, moss at the foot, pale where things have been run into it. */
-export function wallEnd(w: number, h: number): void {
-  const S: Ramp = ['#777386', '#55526a', '#37344a'], x = -w / 2; tone(x, -h, w, h, S);
+/** The end of a wall, its foot at the origin, `w` × `h`, and the top of it running `back` px to the fence behind: courses of stone, a coping, moss at the foot, pale where things have been run into it. */
+export function wallEnd(w: number, h: number, back = 30): void {
+  const S: Ramp = ['#777386', '#55526a', '#37344a'], x = -w / 2; px(x - 2, -h - 3 - back, w + 4, back, '#6a667c'); px(x - 2, -h - 3 - back, 2, back, '#8c889c'); px(x + w, -h - 3 - back, 2, back, S[2]); for (let r = 0; r < 3; r++) { px(x, -h - 12 - r * 10, w, 1, S[1]); px(x + (r % 2 ? 11 : 22), -h - 11 - r * 10, 1, 8, S[1]); } tone(x, -h, w, h, S);
   for (let r = 0; r * 8 < h - 6; r++) { const y = -8 * r; px(x, y - 1, w, 1, S[2]); for (let q = r % 2 ? 6 : 12; q < w; q += 13) px(x + q, y - 8, 1, 7, S[2]); for (let q = r % 2 ? 7 : 1; q < w - 3; q += 13) px(x + q, y - 8, 4, 1, S[0]); }
   px(x - 2, -h - 3, w + 4, 5, S[1]); px(x - 2, -h - 3, w + 4, 1, '#8c889c'); px(x - 2, -h + 2, w + 4, 1, S[2]); for (const [q, k] of [[1, -24], [2, -17], [0, -12], [3, -28]]) px(x + q, k, 3, 2, '#9a96a6'); for (let q = 0; q < w; q += 5) px(x + q, -2 - ((q * 7) % 3), 4, 2, '#46563c');
 }
@@ -60,7 +61,7 @@ export function wallEnd(w: number, h: number): void {
 export function drawGodwinProp(e: Mon, sx: number, sy: number): boolean {
   const p = e.prop; if (p?.kind !== 'wall' && p?.who !== 'godwin') return false;
   g.save(); g.translate(sx, sy);
-  if (p.kind === 'wall') figure(end, () => wallEnd(e.w, e.h), WARM_LINE);
+  if (p.kind === 'wall') figure(end, () => wallEnd(e.w, e.h, e.y - ROOM.top), WARM_LINE);
   else { const b = game.talk[0], own = b?.ent === e, bow = own ? Math.max(0, Math.sin(Math.min(1, b.t / 0.7) * Math.PI)) : 0; figure(him, () => { g.save(); g.scale(e.face, 1); godwin(bow, !own && now() % 7 > 5.6); g.restore(); }, WARM_LINE); }
   g.restore(); return true;
 }

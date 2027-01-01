@@ -350,10 +350,10 @@
     "purse": { "back": 9, "reach": 7, "row": 9, "top": 80, "fly": 0.45 }
   },
   "shieldYard": {
-    "start": [250, 224], "godwin": [330, 204], "body": [18, 40],
+    "start": [250, 224], "godwin": [302, 204], "body": [18, 40],
     "post": [420, 224], "size": [12, 44],
     "sack": { "come": 0.7, "back": 0.3, "rest": 0.7, "reach": 48, "deep": 16, "top": 48, "hit": { "mult": 1.2, "knock": 110, "stun": 0.25, "stop": 0.05 }, "try": 8, "slow": 2 },
-    "dummies": [[752, 204], [775, 211]], "dummy": [18, 34], "hp": 240, "up": 1.1, "wall": { "x": 800, "y": 216, "w": 34, "h": 46 }, "idle": 20
+    "dummies": [[770, 204], [781, 211]], "dummy": [18, 34], "hp": 240, "up": 1.1, "wall": { "x": 800, "y": 216, "w": 34, "h": 40 }, "wide": 12, "idle": 20
   },
   "guide2": {
     "steps": [
