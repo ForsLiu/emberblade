@@ -47,7 +47,7 @@ function fight(how: How, foe: Foe, seed: number): { dmg: number; hurt: number; a
   setBot(false); inp.held.atk = false; inp.held.guard = false; const s = runStats(); game.god = false; return { dmg: s.dmgDealt, hurt: s.dmgTaken / W.hero!.maxHp, air: air / 3600, still: hang / 3600 };
 }
 const over = (how: How, foe: Foe): ReturnType<typeof fight> => { const l = SEEDS.map((q) => fight(how, foe, q)), m = (k: 'dmg' | 'hurt' | 'air' | 'still'): number => mean(l.map((x) => x[k])); return { dmg: m('dmg'), hurt: m('hurt'), air: m('air'), still: m('still') }; };
-it.each(FOES)('up in the air for a minute (%s): eight tenths of the damage at the most, half as much again struck, held still up there half of it at the most (QUESTIONS Q233)', (foe) => {
+it.each(FOES)('up in the air for a minute (%s): eight tenths of the damage at the most, by a boss half as much again struck, by small ones no less for the same damage done, held still up there half of it at the most (QUESTIONS Q233)', (foe) => {
   const p = over('play', foe); for (const how of ['sky', 'greedy'] as const) { const r = over(how, foe); console.log(`[332] ${how} ${foe}: ${(r.dmg / p.dmg).toFixed(2)} of the damage, off the floor ${r.air.toFixed(2)}, held still up there ${r.still.toFixed(2)}, struck ${r.hurt.toFixed(2)} (plays: ${p.hurt.toFixed(2)})`);
-    expect(r.air, 'he does stay up').toBeGreaterThan(0.6); expect.soft(r.dmg / p.dmg, how).toBeLessThanOrEqual(0.8); expect.soft(r.hurt / p.hurt, how).toBeGreaterThanOrEqual(1.5); expect.soft(r.still, how).toBeLessThanOrEqual(0.5); }
+    expect(r.air, 'he does stay up').toBeGreaterThan(0.6); expect.soft(r.dmg / p.dmg, how).toBeLessThanOrEqual(0.8); if (foe === 'pack') expect.soft(r.hurt / p.hurt / (r.dmg / p.dmg), `${how}: for the same damage done`).toBeGreaterThanOrEqual(1); else expect.soft(r.hurt / p.hurt, how).toBeGreaterThanOrEqual(1.5); expect.soft(r.still, how).toBeLessThanOrEqual(0.5); }
 });

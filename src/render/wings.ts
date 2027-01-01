@@ -59,7 +59,7 @@ export function drawWingFire(cam: number): void {
   for (const [i, a] of [[2, 0.15], [1, 0.35]] as const) { g.globalAlpha = a0 * a; setTint(RED); drawHero(h, Math.round(h.x - cam - h.face * 15 * i), Math.round(h.y - h.z - (S ? 7 * i : 0)), undefined, undefined, true); setTint(null); } g.globalAlpha = a0;
 }
 function dive(m: WingMark, v: number, cam: number): void {
-  const u = m.r > 1 ? Math.min(1, Math.abs(m.x - m.x0) / m.r) : 1, n = Math.hypot(m.r, m.z), far = Math.min(90, n * u), fade = 1 - clamp(v / 0.3, 0, 1); if (!fade || far < 2) return; const dx = -m.face * m.r / (n || 1), dz = m.z / (n || 1), up = m.z * (1 - u), T = Math.floor(game.atime * 24), x = m.x - cam, y = m.y - Math.max(0, up) - 20;
+  const u = m.u, n = Math.hypot(m.r, m.z), far = Math.min(90, n * u), fade = 1 - clamp(v / 0.3, 0, 1); if (!fade || far < 2) return; const dx = -m.face * m.r / (n || 1), dz = m.z / (n || 1), up = m.z * (1 - u), T = Math.floor(game.atime * 24), x = m.x - cam, y = m.y - Math.max(0, up) - 20;
   for (const [c, wide] of [[RED, 1], [FIRE, 0.66], [CORE, 0.26]] as const) for (let d = 0; d < far; d += 3) { const q = d / far, half = (7 - 6 * q) * wide * (1 + 0.2 * Math.sin(d * 0.5 - T * 1.7)); if (half < 0.6) continue; g.globalAlpha = fade * (0.66 - 0.4 * q); px(Math.round(x + dx * d), Math.round(y - dz * d - half), 4, Math.max(1, Math.round(half * 2)), c); }
   for (const s of [-1, 1]) for (let d = 0; d < far; d += 2) { g.globalAlpha = fade * 0.7 * (1 - d / far); px(Math.round(x + dx * d), Math.round(y - dz * d + s * 13), 2, 1, LAMP); }
 }

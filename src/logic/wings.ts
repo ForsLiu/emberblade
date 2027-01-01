@@ -2,7 +2,7 @@
 // one more jump; 举盾's key holds him up, the shield before him. 俯冲 (龙息) comes aslant down from as high as he is, 空中冲刺 (龙突) goes level through everybody and gives him his three cuts again. Any other skill waits for
 // the floor. How long he stays up is counted from one landing to the next. Numbers: `dragon.core.shapes.wing.air` in data/branches.json, `knight.wing` in data/moves.json, `forms.wing` of the two 龙技. The drawing: render/wings.ts.
 import { game, sfx, W } from './state';
-import { G, inert, STEP } from './consts';
+import { G, STEP } from './consts';
 import { strikable } from './props';
 import { boonLand } from './boonHits';
 import { blast } from './blast';
@@ -19,24 +19,24 @@ import type { Hero, Mon } from './types';
 
 /** Since he left the floor: cuts made, s hung by them, s held up by the shield, whether he has jumped again; `hang`: s of it still to come. `cast`: the 俯冲 under way, how far along, from how high. */
 /** What is left to be seen of them for a moment (the drawing): where, which way, when; `z`, `x0`: from how high, from where. */
-export interface WingMark { kind: 'dive' | 'dash' | 'land'; x: number; y: number; z: number; x0: number; face: number; at: number; r: number }
+export interface WingMark { kind: 'dive' | 'dash' | 'land'; x: number; y: number; z: number; x0: number; face: number; at: number; r: number; /** how far along it is, 0 to 1 */ u: number }
 let marks: WingMark[] = []; const SEEN = { dive: 0.5, dash: 0.45, land: 0.8 };
 /** `r`: how far 俯冲 goes, the radius where it lands. */
-const mark = (h: Hero, kind: WingMark['kind'], r = 0): void => { marks.push({ kind, x: h.x, y: h.y, z: h.z, x0: h.x, face: h.face, at: game.atime, r }); };
+const mark = (h: Hero, kind: WingMark['kind'], r = 0): void => { marks.push({ kind, x: h.x, y: h.y, z: h.z, x0: h.x, face: h.face, at: game.atime, r, u: 0 }); };
 export const wingMarks = (): readonly WingMark[] => marks;
 /** The one this move of his is making: as far as he has come. */
-const going = (h: Hero, kind: WingMark['kind']): void => { const m = marks.at(-1); if (m?.kind !== kind) return; m.x = h.x; m.at = game.atime; if (kind === 'dash') m.z = h.z; };
+const going = (h: Hero, kind: WingMark['kind']): void => { const m = marks.at(-1); if (m?.kind !== kind) return; m.x = h.x; m.at = game.atime; m.u = A.u; if (kind === 'dash') m.z = h.z; };
 /** When he last beat them for a jump, came down, and how long a stop in the air has still to go (the drawing). */
 const T = { jump: -Infinity, land: -Infinity, up: false };
 export const wingTimes = (h: Hero): { jump: number; land: number; stop: number } => ({ jump: game.atime - T.jump, land: game.atime - T.land, stop: h.state === 'guard' ? spec().guard - A.up : A.hang });
-const A = { n: 0, hung: 0, up: 0, again: false, hang: 0, cast: -1, u: 0, z0: 0, dist: 0 };
+const A = { n: 0, hung: 0, up: 0, again: false, hang: 0, cast: -1, u: 0, z0: 0, dist: 0, /** 俯冲 is past its top */ down: false };
 /** A cut never takes him down onto the floor itself, px. */
 const OFF = 8;
 /** How steep the 俯冲 under way comes down, radians (the drawing). */
 export const diveSlope = (): number => { const m = marks.at(-1); return m?.kind === 'dive' ? Math.atan2(m.z, Math.max(1, m.r)) : 0; };
 /** Whoever is nearest before him within `far` px and `deep` off his row; the one he overlaps too. */
 function ahead(h: Hero, far: number, deep: number): Mon | null {
-  let best: Mon | null = null, d = far; for (const m of W.ents) { if (m.dead || m.remove || inert(m.kind) || m.state === 'spawn' || !strikable(m) || Math.abs(m.y - h.y) > deep) continue; const dx = (m.x - h.x) * h.face; if (dx >= -m.w / 2 && Math.max(0, dx - m.w / 2) < d) { best = m; d = Math.max(0, dx - m.w / 2); } } return best;
+  let best: Mon | null = null, d = far; for (const m of W.ents) { if (m.dead || m.remove || m.kind === 'prop' /* (the training post counts: a new shape is tried on it) */ || m.state === 'spawn' || !strikable(m) || Math.abs(m.y - h.y) > deep) continue; const dx = (m.x - h.x) * h.face; if (dx >= -m.w / 2 && Math.max(0, dx - m.w / 2) < d) { best = m; d = Math.max(0, dx - m.w / 2); } } return best;
 }
 export function resetWings(): void { Object.assign(A, { n: 0, hung: 0, up: 0, again: false, hang: 0, cast: -1, u: 0, z0: 0 }); Object.assign(T, { jump: -Infinity, land: -Infinity, up: false }); marks = []; }
 /** Another room: what was seen of them stays behind. */
@@ -85,9 +85,9 @@ export function wingStep(h: Hero, d: MoveSpec, t: number): void {
   }
   const H = d.hits?.[0]; if (h.mkey === 'air' && H && winged() && h.z > 0 && t < H.t) { const m = ahead(h, H.box[1], H.box[2]), to = m ? m.z + (m.state === 'down' ? 10 : m.h) + spec().low : Infinity; if (h.z > Math.max(OFF, to)) { h.z = Math.max(OFF, to, h.z - (h.z - to) * Math.min(1, STEP / Math.max(STEP, H.t - t))); h.vz = 0; } } // down after his sword
   if (!S || h.slammed) return; const big = (d as { big?: number }).big ?? 1;
-  if (A.cast !== h.cast) { Object.assign(A, { cast: h.cast, u: 0, z0: h.z, hang: 0 }); if (h.z > 0) h.mt = t = Math.max(t, S.from - S.quick); flapFx(h, 1); }
+  if (A.cast !== h.cast) { Object.assign(A, { cast: h.cast, u: 0, z0: h.z, hang: 0, down: false }); if (h.z > 0) h.mt = t = Math.max(t, S.from - S.quick); flapFx(h, 1); }
   if (t < S.from) { if (A.z0 <= 0) { const q = t / S.from; h.z = Math.max(0.01, S.high * q * (2 - q)); } float(h, STEP); return; }
-  if (A.u === 0) { A.z0 = h.z; const m = ahead(h, S.dist + S.blast.r, S.body.box[2] * big); A.dist = m ? Math.min(S.dist, Math.max(0, (m.x - h.x) * h.face - spec().short)) : S.dist; mark(h, 'dive', A.dist); sfx('swoop'); } const u = Math.min(1, (t - S.from) / (S.to - S.from)); h.x = roomX(h.x + h.face * A.dist * (u - A.u)); A.u = u; h.vx = 0; h.vy = 0; h.z = A.z0 * (1 - u); float(h, STEP); diveFx(h); going(h, 'dive');
+  if (!A.down) { A.down = true; A.z0 = h.z; const m = ahead(h, S.dist + S.blast.r, S.body.box[2] * big); A.dist = m ? Math.min(S.dist, Math.max(0, (m.x - h.x) * h.face - spec().short)) : S.dist; mark(h, 'dive', A.dist); sfx('swoop'); } const u = Math.min(1, (t - S.from) / (S.to - S.from)); h.x = roomX(h.x + h.face * A.dist * (u - A.u)); A.u = u; h.vx = 0; h.vy = 0; h.z = A.z0 * (1 - u); float(h, STEP); diveFx(h); going(h, 'dive');
   meleeHits(h, { ...S.body, box: bigBox(S.body.box, big) }, true, h.once); if (u < 1) return;
   h.slammed = true; h.z = 0; h.vz = 0; boonLand(h); blast(h, S.blast, { big, src: h.mkey!, cast: h.cast }); landRing(h, S.blast.r * big); mark(h, 'land', S.blast.r * big); dust(h.x, h.y, 10); shake(4); sfx('petFire'); sfx('slam');
 }

@@ -21,7 +21,7 @@ import { heroSpeeds, realTime } from '../../src/logic/pace';
 import type { Stats } from '../../src/logic/heroStats';
 import type { Mon } from '../../src/logic/types';
 
-const SKILLS = Object.keys(DEFAULT_DATA.skills) as SkillKey[];
+const SKILLS = (Object.keys(DEFAULT_DATA.skills) as SkillKey[]).filter((k) => !DEFAULT_DATA.skills[k].teaches); // (翼形 is no move of its own: it is had through 换形, BACKLOG 332)
 /** The lingering invincibility a window leaves (logic/hero.ts sets 0.03 s each step) and a margin past it, in move time. */
 const PAST = 0.1;
 
@@ -102,7 +102,7 @@ function samples(k: SkillKey): { t: number; inside: boolean }[] {
 }
 
 /** Skills that start a move (换剑 only opens its panel: no move, nothing to time; 格挡 is held, tests/sim/guard.test.ts). */
-const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0 && !DEFAULT_DATA.skills[k].teaches /* no move of its own: had through 换形 (BACKLOG 332) */);
+const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {

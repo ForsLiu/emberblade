@@ -25,7 +25,7 @@ import { coreSkill } from '../../src/logic/chapter';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { panelInfo } from '../../src/logic/optionInfo';
 import { statusOf } from '../../src/logic/status';
-import { aloft } from '../../src/logic/wings';
+import { aloft, wingMarks } from '../../src/logic/wings';
 import type { Hero, Mon } from '../../src/logic/types';
 
 const D = DEFAULT_DATA, K = D.moves.knight.wing, AIR = D.branches.dragon.core!.shapes!.wing.air, DIVE = D.skills.dragonBreath.forms!.wing!, DASH = D.skills.dragonRush.forms!.wing!, HP = 1e7, KEYS = ['shape', 'dragonBreath', 'dragonRush', 'guard', 'bash'];
@@ -139,6 +139,11 @@ describe('what the playtest found', () => {
   it.each([0, 20, 50, 80, 120, 165])('俯冲 at somebody %i px off: on the way and where it lands, both; nobody: 150 px', (dx) => {
     const m = still(foe(dx)), x = h().x; key('dragonBreath'); until(() => h().mkey === 'dragonBreath', 0.3); until(free, 2); expect(h().x - x).toBeLessThanOrEqual(151); const one = lost(m); hall(); const q = still(foe(30)); until(free); cut2(q); expect(one / lost(q)).toBeGreaterThan(dx > 150 ? 2 : 3);
   });
+  it.each([20, 40])('the training post a new shape is tried on, %i px off: a cut after a second jump, 俯冲 before it', (dx) => {
+    const post = (): Mon => { const m = makeMon('dummy', h().x + dx, h().y); W.ents.push(m); return m; }, hits = (): number => W.nums.filter((n) => n.kind === 'dmg').length; post(); key('jump'); until(() => h().vz < 0, 1); key('jump'); steps(8); W.nums = []; cut(); expect(hits()).toBeGreaterThan(0);
+    hall(); post(); const x = h().x; W.nums = []; key('dragonBreath'); until(() => h().mkey === 'dragonBreath', 0.3); until(() => h().z <= 0 && h().mt > 0.2, 1); expect(h().x - x).toBeLessThan(60); expect(wingMarks().filter((m) => m.kind === 'dive').length).toBe(1); expect(hits()).toBeGreaterThan(0);
+  });
+  it('俯冲 from the air leaves one tail of fire', () => { jump(50); key('dragonBreath'); until(() => h().mkey === 'dragonBreath', 0.3); until(() => h().z <= 0, 1); expect(wingMarks().filter((m) => m.kind === 'dive').length).toBe(1); });
   /** What a multiplier of 1 takes: 直劈's 0.95. */
   const cut2 = (_m: Mon): void => { key('atk'); until(() => h().mkey === 'atk1', 0.5); until(free, 2); };
 });
