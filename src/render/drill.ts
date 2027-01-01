@@ -41,11 +41,11 @@ export function drawChains(cam: number): void {
   }
   g.globalAlpha = 1;
 }
-/** Two turns of chain about whoever they hold, a lock on the chest. */
+/** A turn of chain about whoever they hold, a lock on the chest. */
 export function drawLocks(cam: number): void {
   for (const m of W.ents) {
-    if (m.dead || m.remove || !chained(m)) continue; const X = m.x - cam, Y = m.y - m.z - flyLift(m), w = m.w / 2 + 3, f = m.fx!.bind!, a = clamp((f.time - f.age) / 0.2, 0, 1);
-    g.globalAlpha = a; links(X - w, Y - m.h * 0.68, X + w, Y - m.h * 0.5, 1); links(X - w, Y - m.h * 0.3, X + w, Y - m.h * 0.46, 1); lock(X, Y - m.h * 0.46);
+    if (m.dead || m.remove || !chained(m)) continue; const X = m.x - cam, Y = m.y - m.z - flyLift(m), w = m.w / 2, f = m.fx!.bind!, a = clamp((f.time - f.age) / 0.2, 0, 1);
+    g.globalAlpha = a; const low = m.state === 'down' ? 7 : m.h * 0.46; links(X - w, Y - low - 3, X + w, Y - low + 2, 1); lock(X, Y - low);
   }
   g.globalAlpha = 1;
 }
@@ -55,15 +55,15 @@ export function drawDragon(cam: number): void { breath(cam); drill(cam); }
 /** Out of the shield's face, wider and wider; the tongues at its end come and go. */
 function breath(cam: number): void {
   const h = mine('dragonBreath'), M = h?.move!.multi; if (!h || !M) return; const t = h.mt - M.from + 0.03, over = h.mt - M.to; if (t <= 0) { ember(h, cam, clamp(1 + t / 0.12, 0, 1)); return; } if (over > 0.1) return;
-  const x0 = 20, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 24), T = Math.floor(game.atime * 24);
+  const x0 = 15, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 19), T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [STAR, 0.26, 0.66]] as const) for (let d = from; d < x0 + (far - x0) * len; d += 3) {
-    const q = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (4 + 17 * bigOf(h) * q ** 0.8) * wide * (1 + 0.18 * n) * (q > 0.86 ? 1 - (q - 0.86) * 4.5 : 1), lift = -3 * q * q; if (half < 1) continue;
-    const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);
+    const q = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (4 + 12 * bigOf(h) * q ** 0.8) * wide * (1 + 0.18 * n) * (q > 0.86 ? 1 - (q - 0.86) * 4.5 : 1), lift = -3 * q * q; if (half < 1) continue;
+    g.globalAlpha = 0.5 + 0.35 * (1 - q); /* whoever stands in it, and a wind-up, is seen through it */ const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);
   }
-  for (let i = 0; i < 5; i++) { const q = (T * 0.13 + i * 0.37) % 1, s = i % 2 ? 1 : -1; px(Math.round(h.x - cam + h.face * (x0 + q * (far - x0))), Math.round(y + s * (7 + 17 * q)), 3, 2, i % 3 ? FIRE : LAMP); } // what it throws off
+  g.globalAlpha = 1; for (let i = 0; i < 5; i++) { const q = (T * 0.13 + i * 0.37) % 1, s = i % 2 ? 1 : -1; px(Math.round(h.x - cam + h.face * (x0 + q * (far - x0))), Math.round(y + s * (6 + 13 * q)), 3, 2, i % 3 ? FIRE : LAMP); } // what it throws off
 }
 /** Before it: the scale in the shield begins to burn. */
-function ember(h: Hero, cam: number, k: number): void { if (k <= 0) return; const r = Math.round(2 + 4 * k), x = Math.round(h.x - cam + h.face * 14), y = Math.round(h.y - h.z - 21); px(x - r, y - r, r * 2, r * 2, RED); px(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, FIRE); if (r > 3) px(x - 1, y - 1, 3, 3, STAR); }
+function ember(h: Hero, cam: number, k: number): void { if (k <= 0) return; const r = Math.round(2 + 4 * k), x = Math.round(h.x - cam + h.face * 14), y = Math.round(h.y - h.z - 12); px(x - r, y - r, r * 2, r * 2, RED); px(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, FIRE); if (r > 3) px(x - 1, y - 1, 3, 3, STAR); }
 /** Lines turning about the line the sword goes along, closing on its point; rings of them left on the way. */
 function drill(cam: number): void {
   const h = mine('dragonRush'), lu = h?.move!.lunge, end = h?.move!.hits?.[0].t; if (!h || !lu || end === undefined) return; const t = h.mt; if (t < lu[0] - 0.02 || t > end + 0.14) return;
