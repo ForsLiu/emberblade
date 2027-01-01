@@ -50,7 +50,10 @@
       "chrono":  ["oldDebt", "early", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "raven": ["slipPast", "leftShade", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "venom": ["dirtyTrick", "aftertaste", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "hunter": ["linkedTraps", "looseArrows", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "hunter": ["linkedTraps", "looseArrows", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "paladin": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "judge": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "dragon": ["burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,

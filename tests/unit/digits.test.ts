@@ -168,6 +168,17 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     console.log(`biggest 魔法师 hit: ${worst}`); expect(worst).toBeGreaterThan(5000); expect(worst).toBeLessThan(CAP);
   });
 
+  it('a 骑士 too (BACKLOG 328; the branches\' own gear and the 觉醒: 349): Lv50, each 史诗 剑盾 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, with a boss\'s hardest, 完美, on the shield as well, against five 罪状 (ten of them on it come to six digits: SPEC has that with 349)', () => {
+    const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), arms = D.equipment.flatMap((e, i) => (e.cls === 'knight' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])); expect(arms).toHaveLength(5);
+    const K = D.moves.knight, own = Object.values(D.skills).filter((s) => s.cls === 'knight'), top = Math.max(...mults(own), ...mults(K), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.knight ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
+    const G = D.skills.guard.byCls!.knight.guard.gift!, foes = Math.max(...Object.values(D.bosses).flatMap((b) => mults(b.attacks))), gift = foes * G.k, C = D.branches.judge.core!.sins!; expect(gift).toBeGreaterThan(1); let worst = 0, back = 0, ten = 0;
+    for (const arm of arms) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) for (const branch of ['paladin', 'judge', 'dragon', null] as const) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? arm : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
+      const s = heroStats({ lv: LV, cls: 'knight', branch, gear: g }), up = branch === 'judge' ? C.up * 5 + C.more * 5 + C.night.up : 0.3, hit = (mult: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up, def: 0, lv: LV }); worst = Math.max(worst, hit(top)); back = Math.max(back, hit(top + gift)); ten = Math.max(ten, hit(top + gift * 10));
+    }
+    console.log(`biggest 骑士 hit: ${worst}, with 还礼: ${back}, with ten: ${ten}`); expect(worst).toBeGreaterThan(5000); expect(back).toBeLessThan(CAP);
+  });
+
   it('a 刺客 too (BACKLOG 292; 影舞者\'s own: 300, 毒牙\'s 301, 猎人\'s 302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {
     const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), knives = D.equipment.flatMap((e, i) => (e.cls === 'assassin' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])), A = D.moves.assassin; expect(knives).toHaveLength(5);
     const own = Object.values(D.skills).filter((s) => s.cls === 'assassin'), top = Math.max(...mults(own), ...mults(A), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.assassin ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);

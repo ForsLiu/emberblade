@@ -10,6 +10,7 @@ import { lerp } from '../logic/blade';
 import type { CrackFx, Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { sideSword } from './shieldKit';
+import { epicSword } from './epicShields';
 
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#c98a4a', DARK = '#1c1620', SLAB = '#4c4452', SLAB_LT = '#6f6675', GRASS = '#7d8a5a';
 /** The way the crack goes: px off the row at each 13 px of it. */
@@ -84,4 +85,4 @@ export function drawHeldHand(): void {
 }
 
 /** His sword standing in the floor while his hands are elsewhere (in his own frame). */
-export function drawStuckSword(): void { const back = heldNow()?.k === 'revive'; g.save(); g.translate(back ? -13 : -12, -33); g.rotate(Math.PI / 2 - 0.06); sideSword(); g.restore(); }
+export function drawStuckSword(): void { const back = heldNow()?.k === 'revive'; g.save(); g.translate(back ? -13 : -12, -33); g.rotate(Math.PI / 2 - 0.06); (epicSword() ?? sideSword)(); g.restore(); }
