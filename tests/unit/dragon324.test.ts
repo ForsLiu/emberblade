@@ -91,6 +91,11 @@ describe('火花 at his shoulder', () => {
   });
 });
 
+it('the nearest felled by 盾砸 itself: she bites the one who still stands', () => { const a = still(foe(30)), b = still(foe(38)); a.hp = 1; h().cast++; for (const m of [a, b]) hitTarget(h(), m, D.moves.knight.atk3.hits![0], h().x, 'atk3', h().cast); const y = lost(b); secs(0.5); expect(a.dead).toBe(true); expect(lost(b)).toBeGreaterThan(y); });
+it.each(['hurt', 'air', 'dead'] as const)('the panel open and he is struck (%s): let go of a cell, nothing comes of it, and it is free of charge', (state) => {
+  key('shape'); until(swapOpen, 1); pointKey('KeyA'); Object.assign(h(), { state, stun: 0.3, ...(state === 'air' ? { z: 4, vz: 200 } : {}), ...(state === 'dead' ? { dead: true, hp: 0 } : {}) }); const mp = h().mp; letGo('KeyA'); expect([h().state, h().mkey, heroShape(), h().mp, h().cds.shape, swapOpen()]).toEqual([state, null, 'free', mp, 0, false]);
+});
+
 describe('火花 his shield', () => {
   beforeEach(() => to('ward'));
   it('举盾 loses him 0.12 in place of 0.2, and he goes faster behind it; 盾砸 brings fire on each it strikes', () => {

@@ -63,7 +63,7 @@ export function petStep(h: Hero, d: MoveSpec, t: number): void {
 
 /** 盾砸 has landed on `m` (logic/combat.ts): what comes with it. */
 export function petHit(m: Mon, key: string, cast: number): void {
-  const C = shapeCore(), s = heroShape(), h = W.hero; if (!C || !h || key !== 'atk3' || (s !== 'free' && s !== 'ward')) return;
+  const C = shapeCore(), s = heroShape(), h = W.hero; if (!C || !h || key !== 'atk3' || (s !== 'free' && s !== 'ward') || (m.hp <= 0 && m.kind !== 'post') /* (felled by it: her teeth are for the next) */) return;
   const q: Bite = { m, t: C[s].bite.after, cast, d: Math.abs(m.x - h.x), x0: P.x, y0: P.y, z0: P.z }; if (s === 'ward') { bites.push(q); return; }
   const was = bites.find((o) => o.cast === cast); if (!was) bites.push(q); else if (q.d < was.d) Object.assign(was, q); // (one mouth: the nearest)
 }

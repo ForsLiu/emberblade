@@ -141,7 +141,7 @@ function pickAmmo(id: AmmoId): boolean {
 }
 /** 换形: 火花 turns into `id` (BACKLOG 324); a grey cell: nothing, the panel stays as it is. */
 function pickShape(id: ShapeId): boolean {
-  const h = W.hero, now = heroShape(); if (!P.open || !h || !now || !canShape(id)) return false; shut(); if (id === now) return false; P.at = game.atime; takeShape(h, id); return true;
+  const h = W.hero, now = heroShape(); if (!P.open || !h || !now || !canShape(id)) return false; shut(); if (id === now || h.dead || !['idle', 'walk', 'run'].includes(h.state) /* struck with it open: 换形 is no way out of that */) return false; P.at = game.atime; takeShape(h, id); return true;
 }
 /** The shape a bot wants with the next 换形: no panel for it. */
 export function swapWish(): ShapeId | null { const w = P.want; if (!w || !isShape(w) || w === heroShape() || !canShape(w)) return null; P.want = null; P.at = game.atime; return w; }
