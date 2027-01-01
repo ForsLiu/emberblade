@@ -124,9 +124,9 @@
         { "t": 0.1, "up": 4, "speed": 520, "range": 200, "depth": 12, "top": 42, "mult": 0.45, "knock": 15, "stun": 0.26, "flash": 0.05, "light": true, "coat": 1 },
         { "t": 0.1, "up": -4, "speed": 520, "range": 200, "depth": 12, "top": 42, "mult": 0.45, "knock": 15, "stun": 0.26, "flash": 0.05, "light": true, "coat": 1 }
       ] },
-    "bow1": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.55, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
-    "bow2": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.55, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
-    "bow3": { "name": "满弓", "type": "phys", "ways": ["direct"], "dur": 0.54, "cancel": 0.38, "knives": [{ "t": 0.22, "speed": 640, "range": 280, "depth": 12, "top": 42, "mult": 1.2, "knock": 90, "stun": 0.4, "shake": 2, "arrow": true }] },
+    "bow1": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.9, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
+    "bow2": { "name": "射箭", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.17, "knives": [{ "t": 0.08, "speed": 640, "range": 250, "depth": 12, "top": 42, "mult": 0.9, "knock": 15, "stun": 0.24, "flash": 0.05, "light": true, "arrow": true }] },
+    "bow3": { "name": "满弓", "type": "phys", "ways": ["direct"], "dur": 0.54, "cancel": 0.38, "knives": [{ "t": 0.22, "speed": 640, "range": 280, "depth": 12, "top": 42, "mult": 2.15, "knock": 90, "stun": 0.4, "shake": 2, "arrow": true }] },
     "dash": { "name": "突袭", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0, 0.2, 300],
       "hits": [{ "t": 0.1, "box": [-24, 44, 15, 0, 40], "mult": 1.4, "knock": 20, "stun": 0.42 }] },
     "air": { "name": "坠刺", "type": "phys", "ways": ["direct"], "dur": 0.4, "cancel": 0.4,

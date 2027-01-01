@@ -2,7 +2,7 @@
 // (tests/fixtures/ch2end.json: Lv40, the Lv40 rares worn, weapon +8) each branch gets its own two sets (防具 5 + 首饰 3) and
 // both of its own 史诗 (at the fixture weapon's +), dresses by the bots' rule (logic/botGear: the higher 史诗, the sets), and
 // the walking bot with the HP guard OFF (real falls; a fall means 再来, counted) plays 星阶 and 观星台 on 冒险 and 王者,
-// FARM_TRIPS times each (default 20, fixed seeds). Nothing it picks up is worn: the bag goes back after every trip; the
+// FARM_TRIPS times each (default 20, the 剑士 60, fixed seeds). Nothing it picks up is worn: the bag goes back after every trip; the
 // 保底 count carries on from trip to trip (save.pity, per 难度).
 // BACKLOG 144 (Q147): 王者 星阶, 血誓部 5 件 ≥ 2.0 and 狼牙 3 件 ≥ 1.5 a minute, 剑术院 5 件's cut back ≥ half the 拔刀术 casts.
 // BACKLOG 146 (SPEC M5.5 2., Q151): two outfits, 满装 (as above) and 稀有 (ch2end.json as it is), and 格挡 like a person
@@ -27,7 +27,8 @@ import { play, type Row } from './playthrough';
 import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
 import { BRANCHES, CLS } from '../cls';
 
-const TRIPS = Number(process.env.FARM_TRIPS || 20);
+/** The 剑士 60 (BACKLOG 314): 血刃 in 稀有 goes along the line, and the mean of 20 trips swings across it. */
+const TRIPS = Number(process.env.FARM_TRIPS || (CLS === 'swordsman' ? 60 : 20));
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
 const DIFFS: DiffId[] = ['adventure', 'king'];
 /** SPEC M5 验收·平衡: the mean seconds per trip, falls included. */

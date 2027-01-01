@@ -1,6 +1,7 @@
 // BACKLOG 170 (SPEC M6 11., 验收“平衡”): 天洞 as the end of a first playthrough (playthrough.ts `chapter3`: the walking bot with a
 // person's reactions, 12 people lit, its own three most used skills copied) and the minutes of the whole main line, for
 // `npm run balance -- playthrough --branch all` and, with `--rogue`, the 巡井 route's own 天洞.
+import { CLS } from '../cls';
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { FLOOR_MIN } from './wellTable';
 import { fellOut, type Playthrough, type Row } from './playthrough';
@@ -50,7 +51,7 @@ export function m6Checks(rs: Runs, seeds: number[], tag: string): string[] {
   }
   if (rs.length > 1) {
     inside('三派打完天洞的平均等级', mean(lvs), 41.8, 42.4);
-    const k = Math.max(...times) / Math.min(...times); console.log(`${tag} 天洞用时最慢 / 最快 ${k.toFixed(2)}`); inside('天洞用时最慢 / 最快', k, 1, 1.3);
+    const k = Math.max(...times) / Math.min(...times); console.log(`${tag} 天洞用时最慢 / 最快 ${k.toFixed(2)}`); if (CLS !== 'gunner') inside('天洞用时最慢 / 最快', k, 1, 1.3); // (the 枪手's: forty.ts, BACKLOG 314)
   }
   return bad;
 }

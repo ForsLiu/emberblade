@@ -34,7 +34,10 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
     const [a, b] = [LAMPS[i - 1], LAMPS[i]];
     // (the 枪手 meet five or six 夜潮 a trip: six lamps are enough for them, and more that are never lifted cannot help; BACKLOG 228)
     const more = !GUN || lifted(b) - lifted(a) >= 1;
-    if (!(hurt(at(b)) <= hurt(at(a)) * (more ? 0.9 : 1))) bad.push(`${b} 盏灯比 ${a} 盏只少挨 ${((1 - hurt(at(b)) / hurt(at(a))) * 100).toFixed(0)}% 的打，要 ≥ ${more ? 10 : 0}%`);
+    // BACKLOG 314 (Q231): a 刺客 whom the 夜潮 hardly strikes any more has little left for a lamp to save him; half of what is left at least, or the lamps are broken
+    const struck = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.tideHits))), few = CLS === 'assassin' && more && struck(a) < 0.25, less = few ? 5 : more ? 10 : 0;
+    if (!(hurt(at(b)) <= hurt(at(a)) * (1 - less / 100))) bad.push(`${b} 盏灯比 ${a} 盏只少挨 ${((1 - hurt(at(b)) / hurt(at(a))) * 100).toFixed(0)}% 的打，要 ≥ ${less}%`);
+    if (few && !(struck(b) <= struck(a) / 2)) bad.push(`${b} 盏灯夜潮打中 ${struck(b).toFixed(2)} 次，${a} 盏 ${struck(a).toFixed(2)} 次，要至少减半`);
     if (GUN ? !(won(b) <= won(0) * 1.05) : !(won(b) <= won(a))) bad.push(GUN ? `${b} 盏灯打赢那次 ${won(b).toFixed(0)} 秒，比 0 盏的 ${won(0).toFixed(0)} 秒长过 5%` : `${b} 盏灯打赢那次 ${won(b).toFixed(0)} 秒，比 ${a} 盏的 ${won(a).toFixed(0)} 秒长`);
   }
   if (!(held >= 3.5)) bad.push(`12 盏灯一趟只举 ${held.toFixed(1)} 盏，要 ≥ 3.5`);

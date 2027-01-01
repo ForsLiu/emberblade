@@ -41,7 +41,7 @@ afterEach(() => { endDojo(); overrideRandom(null); game.freeSkills = false; Obje
 describe('长弓', () => {
   it('from afar an arrow, farther than a 飞刀 goes, by real keys; it sticks, ten to the quiver; the third is a 满弓', () => {
     const m = foe(230); expect(beltNow()).toMatchObject({ left: 10, n: 10 }); inp.held.atk = true; press('atk'); until(() => stuckIn(m) === 3); inp.held.atk = false; expect(arrowsIn(m)).toEqual([true, true, true]); expect(beltNow()!.left).toBeLessThanOrEqual(7);
-    expect(lost(m)).toBeGreaterThanOrEqual(2 * blow(m, 0.55, 'atk1') + blow(m, 1.2, 'atk3') - 2); hall(null); expect(beltNow()!.n).toBe(6); const far = foe(230); press('atk'); run(1); expect(lost(far)).toBe(0);
+    expect(lost(m)).toBeGreaterThanOrEqual(2 * blow(m, 0.9, 'atk1') + blow(m, 2.15, 'atk3') - 2); hall(null); expect(beltNow()!.n).toBe(6); const far = foe(230); press('atk'); run(1); expect(lost(far)).toBe(0);
   });
   it('close by the blades at its ends: 拧刀 draws every arrow out, and they are back in the quiver', () => {
     const m = foe(100); for (let i = 0; i < 4; i++) { until(free); press('atk'); until(() => stuckIn(m) === i + 1); } until(free); expect(beltNow()!.left).toBe(6); m.x = h().x + 30; const was = lost(m); hitTarget(h(), m, A.atk3.hits![0], h().x, 'atk3', h().cast); pullOut(h()); expect(stuckIn(m)).toBe(0); expect(beltNow()!.left).toBe(10);
@@ -58,7 +58,7 @@ describe('狩猎标记', () => {
   });
   it('it falls, of whatever: 标记箭 is back at once; it leaves the room\'s other enemies unmarked', () => { const m = foe(100); foe(150); m.hp = 50000; cast('brand'); until(() => isPrey(m)); h().cds.brand = 3; m.hp = 1; until(free); m.x = h().x + 30; press('atk'); until(() => !!m.dead); run(0.2); expect(h().cds.brand).toBe(0); expect(preyNow()).toBeNull(); const w = foe(80); w.hp = 1; cast('brand'); h().cds.brand = 3; until(() => !!w.dead); run(0.2); expect(h().cds.brand).toBe(0); });
   it('arrows deal it 30 % more, added to the rest; a blow with the blades, somebody else, another class\'s way: nothing', () => {
-    const m = foe(100), o = foe(140); mark(m); const D = A.bow1.knives![0]; hitTarget(h(), m, D, h().x, 'atk1', h().cast); hitTarget(h(), o, D, h().x, 'atk1', h().cast); expect(lost(m)).toBe(blow(m, 0.55, 'atk1', 1, C.arrow)); expect(lost(o)).toBe(blow(o, 0.55, 'atk1'));
+    const m = foe(100), o = foe(140); mark(m); const D = A.bow1.knives![0]; hitTarget(h(), m, D, h().x, 'atk1', h().cast); hitTarget(h(), o, D, h().x, 'atk1', h().cast); expect(lost(m)).toBe(blow(m, 0.9, 'atk1', 1, C.arrow)); expect(lost(o)).toBe(blow(o, 0.9, 'atk1'));
     const was = lost(m); hitTarget(h(), m, A.atk1.hits![0], h().x, 'atk1', h().cast); expect(lost(m) - was).toBe(blow(m, 0.7, 'atk1')); expect(arrowUp(m, 'fang')).toBe(0); expect(arrowUp(m, 'arrowRain')).toBe(C.arrow); setBranch('raven'); expect([arrowUp(m, 'atk1'), trapK(m, 'beartrap'), roused(m), isPrey(m)]).toEqual([0, 1, 1, false]);
   });
   it('treading on a trap: twice as hard, and every arrow in it goes in deep; anybody else once, the arrows stay', () => {

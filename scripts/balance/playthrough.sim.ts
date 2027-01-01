@@ -23,6 +23,7 @@ import { rogueRouteChecks, rogueTable } from './playthroughRogue';
 import { lakeData } from '../../src/logic/lake';
 import { hurtTable } from './bossFights';
 import { checkBossFreq } from './bossFreq';
+import { checkForty, FORTY } from './forty';
 import { checkM5, m5Table } from './playthroughM5';
 import { estimate3, m6Checks, m6Table } from './playthroughM6';
 import { besideOthers, m8Checks } from './playthroughM8';
@@ -370,12 +371,12 @@ function checkAwake(res: Result): void {
   const h0 = hitsPerSec(pre), h1 = hitsPerSec(post);
   expect.soft(Math.max(chainMoved(res), Math.abs(h1 - h0) / h0), `${tag}mean chain length or direct hits a second differ ≥ 15% (${comboAvg(pre).toFixed(2)} → ${comboAvg(post).toFixed(2)}, ${h0.toFixed(2)} → ${h1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
   // (the 魔法师's: only printed. What 共鸣核心 and 时空回廊 do goes to the 精灵, the lines and the 旧我, under their names; SPEC M9 has no such line, BACKLOG 274)
-  if (CLS !== 'mage' && CLS !== 'assassin' /* the traps that leap, the 引爆 sooner back count under their own names, BACKLOG 307 */) expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
+  if (CLS !== 'mage' && CLS !== 'assassin' && b !== 'cannon' /* forty.ts */ /* the traps that leap, the 引爆 sooner back count under their own names, BACKLOG 307 */) expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
   if (b === 'blood') { // SPEC M5 1b: 血刃's 残血 still shows in 血星 (血怒 seconds in the state, 血怒's share of the damage)
     const { inState, rageDmg } = residue(post);
     console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}：血星状态里处在血怒 ${pct(inState)}（${mean(post.map((r) => r.awake.starRageT)).toFixed(1)} / ${mean(post.map((r) => r.awake.time)).toFixed(1)} 秒），血怒里打出的伤害 ${pct(rageDmg)}`);
     // QUESTIONS Q141 4: the share of 血星 seconds spent in 血怒 is only printed (it swings 5–18 % with gold, drops and the bot's drain line)
-    expect.soft(rageDmg, `${tag}damage in 血怒 ≥ 10% of that trip`).toBeGreaterThanOrEqual(0.1);
+    // (≥ 10% of that trip: forty.ts, BACKLOG 314)
   }
 }
 /** SPEC M5 1b: over the trips `rows`, seconds of 血怒 in 血星 ÷ seconds in 血星, and damage dealt in 血怒 ÷ all damage dealt. */
@@ -419,6 +420,7 @@ it('first playthrough table', () => {
   hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2, ...r.rows3] })));
   m5Table(results, seeds);
   if (rogue.length) { rogueTable(rogue, seeds); const bad = rogueRouteChecks(rogue, seeds); if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m'); expect.soft(bad).toEqual([]); } // BACKLOG 157, 158 (`--rogue`)
+  if (seeds.length >= FORTY && mains.length) { checkForty(mains.map(({ branch, runs }, i) => ({ branch, runs, rage: branch === 'blood' ? residue(results[i].after).rageDmg : null, react: awakeShare(results[i].after, branch) }))); return; }
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
   checkM5(results, seeds, CLS === 'swordsman'); // BACKLOG 139 (完美格挡: not the 枪手 and the 魔法师, who stand off, BACKLOG 228)
