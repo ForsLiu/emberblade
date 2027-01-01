@@ -45,7 +45,7 @@ export function sinStep(h: Hero, d: object, t: number): void {
   const K = (d as SkillSpec).sinFire;
   if (K && t >= K.t && !h.hitDone.has(-1)) { h.hitDone.add(-1); burnSins(h, K); }
   if (h.mkey !== 'verdict') return; if (S.cast !== h.cast) Object.assign(S, { cast: h.cast, lit: 0 });
-  const hit = h.move?.hits?.[0]; if (hit && t >= UP && t < hit.t) { const n = Math.min(facing(h), 1 + Math.floor((t - UP) / NOTCH)); if (n > S.lit) sfx('verdictUp', { step: n - 1 }); S.lit = n; }
+  const hit = h.move?.hits?.[0]; if (hit && t >= UP && t < hit.t) S.lit = Math.min(facing(h), 1 + Math.floor((t - UP) / NOTCH));
 }
 function burnSins(h: Hero, K: SinFire): void {
   const big = bigOf(h), rx = K.r * big, z = { x: h.x, y: h.y, rx, ry: rx * K.yScale }, key = h.mkey!; dbgPush(h.x - rx, h.x + rx, h.y, z.ry, 0, K.top * big, 0, 0.25); let any = false;

@@ -162,7 +162,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
   if (isHeld(k)) { startHeld(h, k); epicCast(k, true); return true; } // 审判之锤, 复苏 (BACKLOG 318)
-  startMove(h, imprintJump(h, sk) ?? fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); twinReact(k); nestReact(k); chaseReact(k); if (!sk.kill) sfx(sk.burst ? 'avatar' : 'skill'); /* 影杀: not a sound before it (docs/ART.md, BACKLOG 294) */
+  startMove(h, imprintJump(h, sk) ?? fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); twinReact(k); nestReact(k); chaseReact(k); if (!sk.kill && !sk.fells /* 处刑: not a sound till it is down (BACKLOG 331) */) sfx(sk.burst?.night ? 'avatar' : 'skill'); /* 影杀: not a sound before it (docs/ART.md, BACKLOG 294) */
   if (sk.awaken) { awakeOpen(k); starStore(paid); nestOpen(h); /* 298 */ chaseOpen(h); /* 299 */ h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }

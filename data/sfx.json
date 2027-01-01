@@ -767,9 +767,6 @@
     "dread": { "gap": 0.1, "parts": [
       {"noise": [0.24, 260, 45, 0.6], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [70, 30, 0.5, 0.5], "wave": "sine", "at": 0}, {"tone": [420, 400, 0.08, 0.1], "wave": "square", "at": 0.03}, {"tone": [98, 92, 0.6, 0.1], "wave": "triangle", "at": 0.06}
     ] },
-    "verdictUp": { "gap": 0.02, "parts": [
-      {"noise": [0.02, 5200, 3600, 0.26], "filter": "bandpass", "q": 5, "at": 0}, {"tone": [620, 600, 0.09, 0.1], "wave": "square", "at": 0.008}
-    ] },
     "verdict": { "gap": 0.1, "parts": [
       {"noise": [0.06, 4600, 1400, 0.36], "filter": "bandpass", "q": 1.2, "at": 0}, {"noise": [0.3, 420, 50, 0.6], "filter": "lowpass", "q": 0.9, "at": 0.01}, {"tone": [104, 34, 0.34, 0.5], "wave": "sine", "at": 0.01}, {"tone": [1240, 1180, 0.3, 0.05], "wave": "triangle", "at": 0.02}
     ] },

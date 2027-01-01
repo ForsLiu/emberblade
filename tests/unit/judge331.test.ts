@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, newSave, save, W } from '../../src/logic/state';
+import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
@@ -88,6 +88,11 @@ it('as the 夜罚者 each of the three reaches three tenths farther', () => {
   for (const [k, near, wide] of [['burnSin', 170, 221], ['dread', 130, 169], ['verdict', 86, 111]] as const) {
     hall(); const at = (near + wide) / 2 + 8 /* half its body */; let m = foe(at); give(m, 1); cast(k); expect(lost(m), k).toBe(0); m.remove = true; setBox(100); cast('avatar'); expect(nightOn()).toBe(true); setBox(100); m = foe(at); give(m, 1); cast(k); expect(nightOn()).toBe(true); expect(lost(m), k).toBeGreaterThan(0);
   }
+});
+
+it('威压 starts with no 化身 and is heard as the boot comes down; 处刑 makes no sound till the blade is down', () => {
+  const heard: string[] = [], was = hooks.sfx; hooks.sfx = (n) => { heard.push(n); }; const m = foe(40, 'golem'); m.km = 0; give(m, 3); start('dread'); expect(heard).not.toContain('avatar'); until(free); expect(heard).toContain('dread');
+  heard.length = 0; start('verdict'); until(() => notches(h()) === 3); steps(3); expect(heard).toEqual([]); until(free); expect(heard).toContain('verdict'); hooks.sfx = was;
 });
 
 it('what the boxes say', () => {

@@ -75,7 +75,7 @@ import { drawing } from './figure';
 import { hop, puzzled, rowOf } from './rows';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
-import { drawAilOver, drawAilUnder } from './ailments'; import { has } from '../logic/afflict';
+import { drawAilOver, drawAilUnder } from './ailments'; import { has, held } from '../logic/afflict';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
@@ -125,7 +125,7 @@ const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' &
 /** Where an actor's feet are drawn. */
 const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e) - hop(e))];
 /** 虚弱 (BACKLOG 322, docs/ART.md): what it has in hand is heavy; it sinks a little before it gets it up. 恐惧: it stands shaking. */
-const weighed = (e: Mon): boolean => e.state === 'wind' && e.st < 0.16 && has(e, 'feeble'), shakes = (e: Actor): number => (e.kind !== 'hero' && has(e, 'fear') ? (Math.floor(game.atime * 22) % 2 ? 1 : -1) : 0);
+const weighed = (e: Mon): boolean => e.state === 'wind' && e.st < 0.16 && has(e, 'feeble'), shakes = (e: Actor): number => (e.kind !== 'hero' && has(e, 'fear') && held(e) ? (Math.floor(game.atime * 22) % 2 ? 1 : -1) : 0);
 function drawEnt(e: Actor, cam: number): void {
   const at = feet(e, cam), sx = at[0] + shiver(e) + jolt(e) + shakes(e) + (e.kind !== 'hero' && blinded(e) ? reels(e) : 0) /* 致盲 (BACKLOG 285) */, sy = at[1]; // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
