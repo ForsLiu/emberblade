@@ -9,6 +9,8 @@ import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
+import { resetBurrow } from './burrow';
+import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
 import { branchTally, fighting, recordUse } from './stats';
@@ -22,7 +24,7 @@ export const shapeCore = (): ShapeCore | null => branchData()?.core?.shapes ?? n
 /** The data of shape `id`, whoever asks. */
 export const shapeSpec = (id: ShapeId): ShapeCore[ShapeId] => W.D.branches.dragon.core!.shapes![id];
 /** What she is called. */
-export const petName = (): string => W.D.moves.knight.pet.name;
+export { petName };
 /** What she is now; null for anybody but a 龙骑士. */
 export const heroShape = (): ShapeId | null => (shapeCore() ? S.now : null);
 /** s since she changed, and what she was. */
@@ -30,12 +32,12 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); resetPet(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); resetPet(); resetBurrow(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
 /** He knows how to have her so. */
-export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('later' in s && s.later) && (!('needs' in s) || knows(s.needs)); }
+export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('needs' in s) || knows(s.needs); }
 export const shapesKnown = (): ShapeId[] => SHAPES.filter(canShape);
 /** The shape of the way held now, if he can have her so and she is not that already; else null: the panel opens. */
 export function wayShape(): ShapeId | null {

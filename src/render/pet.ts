@@ -102,3 +102,8 @@ export function drawPetHud(x: number, y: number): { id: ShapeId; end: number } |
   const cd = h.cds.shape ?? 0, k = cd > 0 ? 1 - Math.min(1, cd / skillCd('shape', W.D.skills.shape.cd)) : 1; if (cd > 0) lit.at = game.atime; drawShapeIcon(id, x, y, k, 1, cd <= 0 && game.atime - lit.at < 0.1 ? LAMP : undefined); return { id, end: x + 13 };
 }
 const lit = { at: -Infinity };
+
+/** Her head alone, for a panel (BACKLOG 325): how large it is; drawn, if there is anything to draw on. */
+export function petHead(c: CanvasRenderingContext2D | null): [number, number] {
+  if (c) SHUT.forEach((row, y) => [...row].forEach((q, x) => { const col = (PET_COLS as Record<string, string>)[q]; if (col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); } })); return [SHUT[0].length, SHUT.length];
+}

@@ -85,7 +85,7 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   'sinShut', 'drawNight', 'boxFull',
   // BACKLOG 323: 化身, 开匣, the iron falling off him again
   'avatar', 'openBox', 'nightGone',
-  /** 龙骑士 (BACKLOG 324): she turns into another; a breath before her fire, the fire, her teeth, a leap */ 'shape', 'petIn', 'petFire', 'petBite', 'petLeap'] as const;
+  /** 龙骑士 (BACKLOG 324): she turns into another; a breath before her fire, the fire, her teeth, a leap */ 'shape', 'petIn', 'petFire', 'petBite', 'petLeap', /** a drill (BACKLOG 325): its teeth going round; down into the floor, up out of it */ 'drill', 'digIn', 'digOut'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

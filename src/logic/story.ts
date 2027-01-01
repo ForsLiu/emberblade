@@ -180,6 +180,8 @@ export function cleanName(raw: unknown): string {
 }
 /** The hero's name (lines' {名字}, the recap, the HUD): the name in the save, or people.json's default (诺瓦) when empty. */
 export const heroName = (): string => cleanName(save.name) || PEOPLE.hero.name;
+/** 火花's (lines' {龙名}, every box of words): the one he gave her, or 火花 (BACKLOG 325). */
+export const petName = (): string => cleanName(save.pet) || W.D.moves.knight.pet.name;
 
 /** What this hero hears besides, right behind line `key` (story.json `more`): their class's or branch's; [] for none. */
 export const moreLines = (key: string): string[] => STORY.more.filter((m) => m.after.includes(key) && (m.for === save.cls || m.for === save.branch)).flatMap((m) => m.lines);
@@ -187,7 +189,7 @@ export const moreLines = (key: string): string[] => STORY.more.filter((m) => m.a
 /** Line `key` as this hero's class hears it (`byCls`), with {名字} filled in, and its speaker; null for an unknown key. */
 export function storyLine(key: string): { who: string; text: string } | null {
   const l = STORY.lines[STORY.byCls[save.cls]?.[key] ?? key]; if (!l) return null;
-  return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName()) };
+  return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName()).replace(/\{龙名\}/g, petName()) };
 }
 
 /** Characters that count toward a bubble's length: letters and digits, not punctuation. */

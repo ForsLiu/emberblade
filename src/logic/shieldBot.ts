@@ -22,15 +22,15 @@ function sinPick(h: Hero): SkillKey | null {
   if (ready(h, 'chains') && inFront(h, 0, bot('chains', 'reach') ?? 0, 38).some((e) => !sinOn(e, 'bind'))) return 'chains';
   return null;
 }
-/** A 龙骑士 (BACKLOG 324): 火花 is his shield while a boss raises its hand near him, or with a few before him and her fire ready; else she flies. Not oftener than `every` s, but for a boss's blow. */
+/** A 龙骑士 (BACKLOG 324): 火花 is his shield while a boss raises its hand near him, or with a few before him and her fire ready; a drill in his hand for the one or two right before him, and for what the shield has taken; else she flies. Not oftener than `every` s, but for a boss's blow. */
 function shapePick(h: Hero): SkillKey | null {
-  const s = heroShape(); if (!s || !ready(h, 'shape') || (h.state === 'move' && h.mt < (h.move?.cancel ?? 0)) /* (not before he can: kept waiting, the press would open the panel) */) return null; const due = foes().some((e) => e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < (bot('shape', 'near') ?? 0)), crowd = inFront(h, 0, bot('shape', 'reach') ?? 0, 18).length >= (bot('shape', 'crowd') ?? Infinity) && ready(h, 'dragonBreath'), want = due || crowd ? 'ward' : 'free';
+  const s = heroShape(); if (!s || !ready(h, 'shape') || (h.state === 'move' && h.mt < (h.move?.cancel ?? 0)) /* (not before he can: kept waiting, the press would open the panel) */) return null; const due = foes().some((e) => e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < (bot('shape', 'due') ?? 0)), crowd = inFront(h, 0, bot('shape', 'row') ?? 0, 18).length >= (bot('shape', 'crowd') ?? Infinity) && ready(h, 'dragonBreath'), close = inFront(h, 0, bot('shape', 'drill') ?? 0, 16).length > 0, want = due || crowd ? 'ward' : close ? 'drill' : 'free';
   if (want === s || (!due && sinceSwap() < (bot('shape', 'every') ?? 0))) return null; aimSwap(want); return 'shape';
 }
 /** … and the 龙技 as she is now: whoever she can reach; as the shield, the row before it. */
 function dragonPick(h: Hero): SkillKey | null {
   const s = heroShape(); if (!s) return null; const far = (k: SkillKey): number => bot(k, 'far') ?? 0;
-  for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' ? far(k) : bot(k, 'reach') ?? 0, 16).length) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
+  for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' || (s === 'drill' && k === 'dragonBreath') ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' ? far(k) : bot(k, 'reach') ?? 0, 16).length) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
   return null;
 }
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */

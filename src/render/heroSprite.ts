@@ -53,7 +53,7 @@ import { drawHeldHand, drawStuckSword } from './held';
 import { roundShield, shieldFlat, sideSword } from './shieldKit';
 import { IVORY, PALADIN_DRESS, paladinBall, tabard, towerFlat, towerShield } from './holyOutfit'; import { drawCandles } from './holy';
 import { BLACK_IRON, brokenFlat, brokenShield, chainAcross, chainTail, judgeBall, JUDGE_DRESS, reliquary } from './judgeOutfit';
-import { nightOn } from '../logic/night'; import { heroShape, shapeAge } from '../logic/shapes'; import { BRONZE, dragonBall, DRAGON_DRESS, kiteFlat, kiteShield, reins, scaledShield, scales, spearBack } from './dragonOutfit';
+import { nightOn } from '../logic/night'; import { heroShape, shapeAge } from '../logic/shapes'; import { under } from '../logic/burrow'; import { drillBlade, mound } from './dragonDrill'; import { BRONZE, dragonBall, DRAGON_DRESS, kiteFlat, kiteShield, reins, scaledShield, scales, spearBack } from './dragonOutfit';
 import { NIGHT_BIG, NIGHT_DRESS, NIGHT_IRON, nightBall, nightBlade, nightBox, nightCrack, nightFlat, nightHelm, nightPanel, nightWings } from './nightOutfit';
 import { cuirass, END, gauntlet, gorget, greaves, knightBall, KNIGHT_DRESS, scabbard, shieldArm, shoulder, wearPlates } from './shieldOutfit';
 import { bones, emptyArm, emptyHand, heldAt, inHand, leftHeld, swordArm, swordLen } from './swordArm';
@@ -89,7 +89,7 @@ const tooth = (far = false): void => { const b = lookBranch(); if (b === 'hunter
 const offTooth = (): void => (rifle >= 10 && rifle <= 12 ? inkOff() : tooth(true));
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
   if (rifle) { if (rifle >= 9) inkKnife(rifle); else if (rifle > 4) inkStaff(rifle); else inkRifle(rifle); return; }
-  const arms = perClass(ARMS); if (arms === 'shield') { if (h && h === W.hero && nightOn()) nightBlade(); else sideSword(); return; } if (arms === 'knives') { g.save(); g.translate(9, 0); tooth(); g.restore(); return; } if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
+  const arms = perClass(ARMS); if (arms === 'shield') { if (h && h === W.hero && nightOn()) nightBlade(); else if (h && h === W.hero && heroShape() === 'drill' && shapeAge().t >= 0.13) drillBlade(h); else sideSword(); return; } if (arms === 'knives') { g.save(); g.translate(9, 0); tooth(); g.restore(); return; } if (arms === 'staff') { if (lookBranch() === 'summon' && !epicHeld()) forkRing(HEAD); /* a 史诗 has a head of its own (BACKLOG 267) */ drawStaff(); return; }
   if (arms === 'gun') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -166,6 +166,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   // 骑士 (BACKLOG 320): the shield where his card has it, or beside the empty hand of a likeness; his sword stuck in the floor while his hands are at something else; the plates falling back
   const shield = p.shield ?? { x: Math.round(x) + (p.kneel ? 12 : 10), y: (p.kneel ? -19 : -16) + by, wide: 0.9, tilt: 0 }, jolt = p.rattle ?? 0, stuck = h.state === 'charge' || (swing && (h.mkey === 'lightHammer' || h.mkey === 'revive' || h.mkey === 'pray'));
   figure(own, (pix: Pix) => {
+    if (hero && !as && under(h) !== null) { mound(h); return; } // 钻地 (BACKLOG 325)
     const shielded = (): void => { if (!plate) return; pix.cloth = false; if (night) { if (p.shield && !shield.back) (shield.flat ? nightFlat(shield.x, shield.y) : nightPanel(shield.x, shield.y + Math.round(p.bob), shield.wide, shield.tilt)); return; } const y = shield.y + Math.round(p.bob); const lamp = hero && !as ? giftNow() : null; if (shield.flat) (holy ? towerFlat : ward ? kiteFlat : judge ? brokenFlat : shieldFlat)(shield.x, y); else if (holy) towerShield(shield.x, y, shield.wide, lamp, shield.tilt, hero && !as ? undefined : 0); else if (judge) brokenShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (ward) kiteShield(shield.x, y, shield.wide, lamp, shield.tilt); else if (drake) scaledShield(shield.x, y, shield.wide, lamp, shield.tilt); else roundShield(shield.x, y, shield.wide, lamp, shield.tilt); };
     robeCloth(chrono ? CLOAK : bond ? MOSS : undefined);
     const swap = (p.cut?.swap ?? 0) > 0.5, soft = (on: boolean): void => { pix.cloth = on; }; // 换 (BACKLOG 251): the staff in the other hand

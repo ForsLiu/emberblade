@@ -122,7 +122,7 @@ export const TextSchema = z.object({
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s, /** 导出、导入存档 (BACKLOG 195) */ out: s, in: s, gave: s, took: s, notSave: s, noRoom: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
-  nameTitle: s, nameHint: s, nameOk: s,
+  nameTitle: s, petTitle: s, nameHint: s, nameOk: s,
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
   classTitle: s, /** its first skills, its branches (BACKLOG 235) */ classStart: s, classMasters: s, classLocked: s, classOk: s,
   townName: s, selectTitle: s,

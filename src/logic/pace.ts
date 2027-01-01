@@ -43,7 +43,7 @@ type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?
  */
 export function castAt(d: Timed): number {
   if (d.hop) return 0;
-  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.smoke?.t, d.trap?.t, d.rainOf?.t, d.slip?.t, d.decoy?.t, d.kill?.t, d.acid?.t, d.rend?.from, d.fire?.t, d.hook?.t, d.star?.t, d.pit?.t, d.slit?.t, d.ball?.t, d.darts?.t, d.strike?.t, d.trade?.t, d.chord?.t, d.halt?.t, d.wall?.t, d.cloud?.t, d.rain?.t, d.portal?.t, d.turn?.t, d.drift?.t, d.spirit?.t, d.burst?.t, d.pet?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.ring?.t, d.rally?.t, d.machine?.t, d.hold?.from, d.barrage?.t, d.overload?.t, d.blink?.t, d.smoke?.t, d.trap?.t, d.rainOf?.t, d.slip?.t, d.decoy?.t, d.kill?.t, d.acid?.t, d.rend?.from, d.fire?.t, d.hook?.t, d.star?.t, d.pit?.t, d.slit?.t, d.ball?.t, d.darts?.t, d.strike?.t, d.trade?.t, d.chord?.t, d.halt?.t, d.wall?.t, d.cloud?.t, d.rain?.t, d.portal?.t, d.turn?.t, d.drift?.t, d.spirit?.t, d.burst?.t, d.pet?.t, d.burrow?.up, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
   const ok = ts.filter((t): t is number => t !== undefined);
   return ok.length ? Math.min(...ok) : 0;
 }

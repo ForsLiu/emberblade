@@ -79,7 +79,7 @@
       "free": { "name": "解放", "dir": "mid", "bite": { "after": 0.16, "mult": 0.6 } },
       "ward": { "name": "盾形", "dir": "left", "key": "KeyA", "guard": { "take": 0.12, "move": 0.65 }, "bite": { "after": 0.04, "mult": 0.6, "status": "burn" },
         "spout": { "after": 0.06, "box": [0, 96, 20, 0, 50], "mult": 1.8, "knock": 90, "stun": 0.45, "stop": 0.07, "shake": 2, "status": "burn" } },
-      "drill": { "name": "剑形", "dir": "right", "key": "KeyD", "later": true },
+      "drill": { "name": "剑形", "dir": "right", "key": "KeyD" },
       "wing": { "name": "翼形", "dir": "up", "key": "KeyW", "needs": "wingForm" },
       "mount": { "name": "骑乘", "dir": "down", "key": "KeyS", "needs": "mountForm" } } } }
 }

@@ -55,7 +55,7 @@ import { drawTrail } from './swordTrail';
 import { drawGearTags, drawRead } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
 import { drawGuardSlow } from './guard';
-import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawWisps } from './sins'; import { drawPet, drawSpout } from './pet'; import { drawChains, drawDragon, drawLocks } from './drill';
+import { drawDizzy, drawFlung } from './gift'; import { drawHammers, drawHeldFloor } from './held'; import { drawRays } from './holy'; import { drawWisps } from './sins'; import { drawPet, drawSpout } from './pet'; import { drawFurrow } from './dragonDrill'; import { drawChains, drawDragon, drawLocks } from './drill';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -326,7 +326,7 @@ export function render(): void {
   let arc = true; // 总动员's arcs (BACKLOG 219): under the hero
   let before = true; /* the hero is not drawn yet */ const covers = (o: Actor | Item | Proj): void => { if (o === hero) before = false; else if ('isProj' in o ? OWN.has(o.k) || o.k === 'rewind' || (o.k === 'bomb' && o.pool) : 'kind' in o && blinked(o)) return; /* the hero's own, on the floor, or not drawn */ else if (!before && !(bigs as unknown[]).includes(o)) overHead(o, hero!); /* (the big ones after drawBehind) */ if (!('kind' in o && o.kind === 'boss')) overBoss(o); };
   let shade = knife() ? decoyRow() : null, twin = knife() ? twinRow() : null; const paper = (y: number): void => { if (shade !== null && y >= shade) { shade = null; drawDecoy(cam); } if (twin !== null && y >= twin) { twin = null; drawTwin(cam); } }; // 影分身 (BACKLOG 294), 影缚's (297): each in its row
-  for (const o of list) { machines(o.y); paper(o.y); if (o === hero) { drawPet(cam, false); drawArcs(cam); arc = false; drawOrbs(cam, false); drawStag(cam, false); } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) hung(o, () => drawProj(o, cam)); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === hero) { drawOrbs(cam, true); drawStag(cam, true); } covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
+  for (const o of list) { machines(o.y); paper(o.y); if (o === hero) { drawFurrow(cam); drawPet(cam, false); drawArcs(cam); arc = false; drawOrbs(cam, false); drawStag(cam, false); } if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) hung(o, () => drawProj(o, cam)); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === hero) { drawOrbs(cam, true); drawStag(cam, true); } covers(o); if (o === last) { drawBehind(hero!, ...feet(hero!, cam), bigs); for (const b of bigs) overHead(b, hero!); overBoss(hero!); } }
   machines(Infinity); paper(Infinity); if (knife()) drawDecoyOver(cam); drawMites(cam, true); if (arc) drawArcs(cam); drawColossusFist(cam); drawGlue(cam); drawRain(cam); /* 双弹舱 (BACKLOG 220) */ drawFlame(cam); drawGunFire(cam); /* BACKLOG 227 */ drawMachineKeys(cam); drawBeats(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   gunHover(cam); // 你的影子's 滞空射击 (BACKLOG 225)
