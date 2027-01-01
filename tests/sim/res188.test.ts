@@ -71,7 +71,7 @@ it('the built page: at most 707 KB zipped before the title is up, 858 KB with ev
   const text = out.output.map((f) => [f.fileName, f.type === 'chunk' ? f.code! : typeof f.source === 'string' ? f.source : Buffer.from(f.source!).toString('latin1')] as const);
   const size = (keep: (name: string) => boolean): number => text.reduce((n, [f, t]) => n + (keep(f) ? gzipSync(t).length : 0), 0);
   const entry = out.output.find((f) => f.isEntry)!, later = entry.dynamicImports!;
-  expect(later.map((f) => f.replace(/-.{8}\.js$/, '') /* (the hash may have a - in it) */).sort()).toEqual(['assets/kit_assassin' /* BACKLOG 282 */, 'assets/kit_gunner', 'assets/kit_late', 'assets/kit_mage']); expect(entry.imports).toEqual([]);
+  expect(later.map((f) => f.replace(/-.{8}\.js$/, '') /* (the hash may have a - in it) */).sort()).toEqual(['assets/kit_assassin' /* BACKLOG 282 */, 'assets/kit_gunner', 'assets/kit_knight' /* BACKLOG 317 */, 'assets/kit_late', 'assets/kit_mage']); expect(entry.imports).toEqual([]);
   const first = size((f) => !later.includes(f)); expect(first).toBeGreaterThan(200_000); expect(first).toBeLessThanOrEqual(707 * 1024);
   expect(size(() => true)).toBeLessThanOrEqual(858 * 1024);
   const html = text.find(([n]) => n === 'index.html')![1];

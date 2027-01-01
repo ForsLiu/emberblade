@@ -11,12 +11,13 @@ import { addNum, burst, shake } from './fx';
 import { TXT } from './text';
 import { skillSpec } from './branch';
 import { skillCd } from './sets';
-import { guardInv } from './status';
+import { guardInv, moveSpan } from './status';
 import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { awakeNow } from './awake';
 import { boonPerfect } from './boonMoves';
-import { lakeTaught } from './absorb';
+import { knows, lakeTaught } from './absorb';
+import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
 import { resetGift } from './gift';
@@ -30,7 +31,7 @@ const STAR = '#fff6d8', GOLD = '#e8c872';
  * `on`: guarding (the hero's state is 'guard'); `stun`: guard stun left (game s); `slow`: real seconds of the 完美格挡
  * slow-down left; `perfectAt` / `blockAt`: game time of the last 完美格挡 and the last held block (the drawing).
  */
-const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 };
+const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0, /** the way he faced in the last 完美, till the next: up again, he faces it still (BACKLOG 317) */ keep: 0 };
 /** 完美格挡 (docs/ART.md 格挡, M5): the whole screen flashes star white for this long (real s: 2 frames); the shards twice as many and as far. */
 const FLASH = 2 / 60, SHARDS = 2;
 
@@ -38,7 +39,7 @@ const FLASH = 2 / 60, SHARDS = 2;
 export function screenFlash(t = FLASH): void { G.flash = Math.max(G.flash, t); }
 
 /** A new run, room, branch or 一键复位: not guarding, no slow-down. */
-export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 }); resetGift(); }
+export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0, keep: 0 }); resetGift(); }
 
 /** The guard numbers (data/skills.json `guard.guard`), or undefined with no such skill. */
 const spec = (): NonNullable<NonNullable<ReturnType<typeof skillSpec>>['guard']> | undefined => skillSpec('guard')?.guard;
@@ -47,9 +48,16 @@ export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
 
 
 /** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
-export function startGuard(h: Hero): void {
-  h.state = 'guard'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
-  G.on = true; G.stun = 0; recordUse('guard'); dojoRow('guard'); sfx(spec()?.gift ? 'shieldUp' : 'skill');
+export function startGuard(h: Hero, again = false): void {
+  h.state = 'guard'; h.st = again ? (moveSpan(W.D.skills.guard.inv, Infinity)?.[1] ?? 0) + 1e-3 : 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  G.on = true; G.stun = 0; G.keep = 0; if (!again) { recordUse('guard'); dojoRow('guard'); } sfx(spec()?.gift ? 'shieldUp' : 'skill');
+}
+
+/** 骑士 (BACKLOG 317): the key still down, his hands free and the cooldown over, the shield goes up again by itself, past its 完美 moments: those are a fresh press's. */
+export function guardAgain(h: Hero): boolean {
+  if (!inp.held.guard) { G.keep = 0; return false; }
+  if (inp.held.atk || inp.buf || !spec()?.again || (h.cds.guard ?? 0) > 0 || h.z > 0 || !knows('guard') || !inBar('guard')) return false;
+  const to = inp.run ? 0 : G.keep; startGuard(h, true); if (to) h.face = to; return true;
 }
 
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
@@ -71,9 +79,9 @@ export function guardBreaks(h: Hero, b: string | null, isSkill: boolean): boolea
 /** Each hero frame, before the state machine: a guard ended by anything but its own step (a hit from behind) still starts the cooldown. */
 export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') finish(h); }
 
-/** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows; slide back through a guard stun; let go (after the stun) ends it. */
+/** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows (he backs away behind his shield, a double tap turns him: 317); slide back through a guard stun; let go (after the stun) ends it. */
 export function guardStep(h: Hero, dt: number): void {
-  h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  h.vy = 0; if (inp.ax && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
   const mv = spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
   if (!inp.held.guard) { h.state = 'idle'; h.st = 0; finish(h); }
@@ -86,7 +94,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
-  h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); // 回锋 (BACKLOG 153)
+  G.keep = h.face; h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); // 回锋 (BACKLOG 153)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });

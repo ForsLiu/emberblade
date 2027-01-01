@@ -147,7 +147,7 @@ export function runStep(dt: number): void {
       else if (FREE.includes(h.state)) { r.pt += dt; if (r.pt > B().repress) { r.pt = 0; press('jump'); } }
       return;
     case 'feed': { // up with it; the blow; down again
-      const F = W.D.dojo.feed, at = F.at[r.fed % F.at.length]; inp.held.guard = true; inp.ax = h.face === dir ? 0 : dir; r.pt += dt;
+      const F = W.D.dojo.feed, at = F.at[r.fed % F.at.length]; inp.held.guard = true; inp.ax = h.face === dir ? 0 : dir; inp.run = inp.ax !== 0; r.pt += dt;
       if (h.state !== 'guard') { if (r.pt > B().repress && ready(h)) { r.pt = 0; press('guard'); } return; }
       if (h.st < at) return; hitTarget({ team: 1, atk: p.atk, lv: p.lv, hit: 1e9 }, h, { mult: F.mult, knock: 0 }, p.x); r.fed++; r.phase = 'ready'; inp.held.guard = false; return;
     }

@@ -10,10 +10,10 @@ import { TXT } from '../../src/logic/text';
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); });
 
 describe('classes.json', () => {
-  it('is valid: five classes in the STORY order, all but the 骑士 open to everybody (BACKLOG 213, 258, 293)', () => {
+  it('is valid: five classes in the STORY order, all but the 骑士 open to everybody, he only with ?dev (BACKLOG 213, 258, 293, 317)', () => {
     expect(classIssues(CLASSES)).toEqual([]);
     expect(CLASSES.map((c) => c.id)).toEqual(['swordsman', 'gunner', 'mage', 'assassin', 'knight']);
-    expect(CLASSES.map((c) => c.open)).toEqual([true, true, true, true, false]); // the 刺客: BACKLOG 293
+    expect(CLASSES.map((c) => c.open)).toEqual([true, true, true, true, 'dev']); // the 刺客: BACKLOG 293
   });
   it('names, lines and panel words are word for word from docs/STORY.md M3 用的文案·新游戏选职业', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8');
@@ -36,8 +36,8 @@ describe('canPick', () => {
     for (const id of ['swordsman', 'gunner', 'mage', 'assassin']) expect(canPick(id), id).toBe(true);
     const shut = CLASSES.map((c) => (c.id === 'gunner' ? { ...c, open: 'dev' as const } : c)); expect([canPick('gunner', false, shut), canPick('gunner', true, shut)]).toEqual([false, true]); // one only ?dev opens
     expect(canPick('knight')).toBe(false);
-    for (const id of ['swordsman', 'gunner', 'mage', 'assassin']) expect(canPick(id, true), id).toBe(true); // ?dev
-    for (const id of ['knight', 'nobody']) expect(canPick(id, true), id).toBe(false);
+    for (const id of ['swordsman', 'gunner', 'mage', 'assassin', 'knight']) expect(canPick(id, true), id).toBe(true); // ?dev (the 骑士: BACKLOG 317)
+    expect(canPick('nobody', true)).toBe(false);
     expect(canPick('nobody')).toBe(false);
     expect(canPick('')).toBe(false);
   });

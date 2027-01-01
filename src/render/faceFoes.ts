@@ -166,6 +166,18 @@ function kai(): void {
   bitmap(2, 11, ['..a....', '.aab...', '.abbb..', '.abbbc.', 'aabbbc.', 'aabbbbc', 'abbbbbc', 'abbbbbc'], abc(C)); bitmap(16, 11, ['....a..', '...abb.', '..abbc.', '..abbc.', '.abbbcc', '.abbbbc', 'abbbbbc', 'abbbbbc'], abc(C));
 }
 
+/** 戈德温 (BACKLOG 317, docs/ART.md): a great white beard over the gorget, an ear turned to you, dull silver-grey shoulders. */
+function godwin(): void {
+  const P: Ramp = ['#9a9ca6', '#6c6e7a', '#444652'], B: Ramp = ['#f0ead8', '#d4ccb6', '#a49a84'], S: Ramp = ['#dcae8a', '#b4826a', '#7e5646'];
+  bust(P, 18); skull(S, 'long', 4);
+  bitmap(6, 2, ['...aaaab....', '..aaaaabb...', '.aabbaaabb..', '.ab....abbb.', '.b.......bb.', '.b........b.'], abc(B)); // thin, cropped
+  bitmap(4, 9, ['.ss.', 'sSSs', 'sSds', 'sSds', '.sSs', '..s.'], { s: S[1], S: S[0], d: S[2] }); // the ear he hears with, turned to you
+  px(10, 8, 4, 1, B[0]); px(15, 8, 3, 1, B[0]); px(9, 9, 2, 1, B[1]); eyes(10, DARK); nose(11, S[1]); // brows like snow
+  bitmap(2, 16, ['..aabbbbbbbbbbbbcc.', '.aabbbbbbbbbbbbbbcc', '.abccccccccccccccbc', 'aabbbbbbbbbbbbbbbcc', 'aabbbbbbbbbbbbbbbcc', 'abbbbbbbbbbbbbbbbcc'], abc(P)); // the gorget
+  bitmap(7, 12, ['.aaaa.aaab.', 'aaaaaaaaabb', 'aaab...aabb', 'aaaabbaaabb', 'aaaaaabaabb', '.aabaaabab.', '.aabaaabbb.', '..aabaabb..', '..aabaabb..', '...aaabb...'], abc(B)); px(11, 14, 3, 1, '#8a5a4a');
+  for (const [x, w] of [[1, 5], [18, 4]] as const) { px(x, 17, w, 1, P[0]); px(x, 20, w, 1, P[2]); }
+}
+
 /** 渡鸦夫人 (BACKLOG 287, docs/ART.md): half a raven's mask down to the nose, a dark mouth under it, a collar of black feathers higher than her head, a crow at its edge. */
 function corva(): void {
   const F: Ramp = ['#4a4468', '#2b2844', '#1a1830'], P = '#8a4f7c', M: Ramp = ['#5c5a78', '#35334e', '#201e36'];
@@ -197,4 +209,4 @@ function ivy(): void {
   bitmap(4, 17, ['.aab.aab.aab.aa.', 'aabbaabbabbaabbb', 'abbcabbcbbcabbcb', '.bc..bc.bc..bc..'], abc(F)); bitmap(15, 20, ['i.i.i', 'iiiii', '.i.i.'], { i: '#b9c0cc' }); // fur; the teeth of a trap at the shoulder strap
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, corva, dorothy, ivy };
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse, wendy, isabella, luen, kai, godwin, corva, dorothy, ivy };

@@ -154,7 +154,7 @@ const Stag = z.object({ mount: num.positive(), time: num.positive(), speed: num.
  * `gift` (还礼): a blow held off stays on the shield, its multiplier whole when 完美, × `keep` when held; gone `time` s after the last; the next hit marked `gift` is so much
  * harder (`k` × it). `tiers`: from how much on the lantern burns one step higher; `blink`: it flickers for the last s. `throwBack`: what flies at him goes back, × `k`, `range` px at most.
  */
-const ShieldGuard = { move: prob.optional(), slowFrom: z.literal('lake').optional(),
+const ShieldGuard = { move: prob.optional(), /** the key kept down, it goes up again by itself, never 完美 (BACKLOG 317) */ again: z.literal(true).optional(), /** he backs away behind it; a double tap turns him */ faces: z.literal(true).optional(), slowFrom: z.literal('lake').optional(),
   gift: z.object({ keep: prob, time: num.positive(), k: num.positive(), tiers: z.tuple([num.positive(), num.positive()]), blink: num.positive(), /** s of hit-stop as it is given, by how high the lantern burned */ stop: z.tuple([num.min(0), num.min(0), num.min(0)]) }).strict().optional(),
   throwBack: z.object({ k: num.positive(), range: num.positive() }).strict().optional() };
 export const Skill = SkillSpec.extend({

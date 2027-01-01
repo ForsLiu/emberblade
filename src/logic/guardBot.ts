@@ -56,7 +56,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
     mem.held += 1 / 60;
     // each kind names its attack states its own way (slash, club, bite…): anything but resting or being hit counts (playtest 112)
     const f = mem.foe, busy = !!f && !f.dead && !REST.includes(f.state);
-    inp.held.guard = busy && mem.held < (B.hold ?? 0); if (f) inp.ax = f.x >= h.x ? 1 : -1;
+    inp.held.guard = busy && mem.held < (B.hold ?? 0); if (f) { inp.ax = f.x >= h.x ? 1 : -1; if (sk.guard.faces) inp.run = inp.ax !== h.face; /* (turns by a double tap) */ }
     return true;
   }
   inp.held.guard = false;

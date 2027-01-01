@@ -4,6 +4,7 @@ import { px } from './gfx';
 import { game } from '../logic/state';
 import { card, CARDS, pose, STILL, type Card } from './swordCards';
 import { ramNow } from '../logic/shieldman';
+import { lampFresh, lampOn } from '../logic/shieldYard';
 import { GUARD } from './swordSkills';
 import type { Hero } from '../logic/types';
 
@@ -21,13 +22,17 @@ export function roundShield(x: number, y: number, wide: number, lamp: Lamp | nul
   x = Math.round(x); y = Math.round(y);
   for (const [dy, half] of ROWS) { const w = Math.max(2, Math.round(half * wide)); px(x - w, y + dy, w * 2, 1, STEEL[2]); if (w > 2 && dy > -7 && dy < 6) { px(x - w + 1, y + dy, w * 2 - 2, 1, STEEL[1]); } }
   for (let i = -5; i <= 4; i++) px(x - Math.max(1, Math.round((6 - Math.abs(i) * 0.5) * wide)), y + i, 1, 1, STEEL[0]); // the light on its near rim
-  const lit = lamp && !(lamp.blink && Math.floor(game.atime * 8) % 2) ? lamp.tier : 0;
+  const own = lampOn(), fresh = lampFresh(), lit = fresh < 1.6 ? 3 : lamp && !(lamp.blink && Math.floor(game.atime * 8) % 2) ? lamp.tier : 0; // (just painted, it burns a moment)
   if (wide < 0.6) { px(x - 1, y - 2, 2, 4, lit ? FLAME[lit] : BRASS); return; }
-  px(x - 5, y - 3, 1, 3, SCRATCH); px(x - 4, y - 2, 1, 3, SCRATCH); lantern(x, y, lit); px(x + 3, y + 1, 1, 3, STEEL[2]); px(x + 2, y + 3, 1, 2, STEEL[2]);
+  px(x - 5, y - 3, 1, 3, SCRATCH); px(x - 4, y - 2, 1, 3, SCRATCH); if (own) lantern(x, y, lit); else glowScratch(x, y, lit); if (fresh < 0.8) { const q = fresh / 0.8; px(x - 2, y - 6 - Math.round(q * 6), 1, 2, FLAME[2]); px(x + 3, y - 3 - Math.round(q * 9), 1, 2, FLAME[3]); } px(x + 3, y + 1, 1, 3, STEEL[2]); px(x + 2, y + 3, 1, 2, STEEL[2]);
 }
 /** What is on the shield (logic/gift.ts giftNow), as it is drawn. */
 export interface Lamp { tier: 0 | 1 | 2 | 3; blink: boolean }
 const FLAME = ['#3c3a46', '#e07a2a', '#ffb347', '#ffe2a0'] as const;
+/** Before it has its lantern (「戈德温的盾」, BACKLOG 317): a rivet where the emblem was scraped off; what the shield has taken glows in the scratches. */
+function glowScratch(x: number, y: number, lit: 0 | 1 | 2 | 3): void {
+  const c = lit ? FLAME[lit] : SCRATCH; if (lit) { const r = 2 + lit; px(x - r, y - r + 1, r * 2, r * 2 - 2, FLAME[1]); } for (let i = -3; i <= 3; i++) { px(x + i, y + i, 1, 1, c); px(x + i, y - i + 1, 1, 1, c); } px(x - 1, y, 2, 2, lit > 1 ? '#fff6d8' : BRASS);
+}
 /** The little lantern on its face: dark, or burning one step higher with what the shield has taken (docs/ART.md 还礼). */
 function lantern(x: number, y: number, lit: 0 | 1 | 2 | 3): void {
   px(x - 1, y - 5, 2, 1, BRASS); px(x - 2, y - 4, 5, 1, BRASS); px(x - 2, y - 3, 5, 6, FLAME[0]); px(x - 2, y + 3, 5, 1, BRASS);

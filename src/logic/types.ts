@@ -144,7 +144,7 @@ export interface FoeCfg { kind: string; act: boolean; repeat: string | null }
 /** A spawned foe: its settings, its number and the spot it was put down on (一键复位 puts it back there). */
 export interface FoeState extends FoeCfg { id: number; hx: number; hy: number }
 /** A post: its settings, its number (the panel lists posts by it) and the spot (`hx`, `hy`) it stands on and walks back to. */
-export interface PostState extends PostCfg { id: number; hx: number; hy: number; /** a 草人 (BACKLOG 283, logic/knifeYard.ts) */ straw?: true; /** a face painted on its front (渡鸦夫人's, BACKLOG 290) */ face?: true }
+export interface PostState extends PostCfg { id: number; hx: number; hy: number; /** a 草人 (BACKLOG 283, logic/knifeYard.ts) */ straw?: true; /** the 转靶 (BACKLOG 317, logic/shieldYard.ts) */ sack?: true; /** a face painted on its front (渡鸦夫人's, BACKLOG 290) */ face?: true }
 
 /** One spot of a boss `marks` move: where (x, y), when it takes effect (`at` s into the attack), whether it has. */
 export interface Mark { x: number; y: number; at: number; done: boolean }
@@ -156,7 +156,7 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
  * in the 训练场 (BACKLOG 49, logic/train.ts) a 'master' stands (玛格 too, by the 'plank' with its 'bottle's: logic/gunYard.ts; 温蒂 and her 'bubble's, `who` their number: logic/wandYard.ts); at the gate (BACKLOG 37, logic/gate.ts) 'folk' stand (the paladins: 'leave'), the letter is 'idle', 'fall' or 'kept'; `t` the time in the seat
  * (a pilot: the height it climbs down from).
  */
-export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter' | 'master' | 'ona' | 'staff' | 'boon' | 'chest' | 'shade' | 'bottle' | 'plank' | 'bubble'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
+export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter' | 'master' | 'ona' | 'staff' | 'boon' | 'chest' | 'shade' | 'bottle' | 'plank' | 'bubble' | /** the end of a wall (BACKLOG 317) */ 'wall'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
   /** Lines still to say once the hero is within props.json `sayNear` px (托比, BACKLOG 34). */
   queue?: string[];
   /** 审判庭地牢 (BACKLOG 111): lines said in order when lit (the king), sits on a throne, bound on the scaffold (玛格). */

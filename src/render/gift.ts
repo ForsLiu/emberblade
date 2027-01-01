@@ -1,6 +1,7 @@
 // 还礼 on the HUD, what goes back off the shield, and who stands dizzy after a 盾击 (BACKLOG 316, docs/ART.md 盾（M11，骑士）, 举盾、弹回去, 盾击; the rules: logic/gift.ts). The lantern on the
 // shield itself: render/shieldKit.ts.
 import { giftNow } from '../logic/gift';
+import { lampOn } from '../logic/shieldYard';
 import { dazed } from '../logic/beetle';
 import { game } from '../logic/state';
 import { ell, px, setTint, tinted } from './gfx';
@@ -17,10 +18,10 @@ export function drawGiftHud(x: number, y: number): { tier: number; left: number 
   const q = giftNow(); if (!q) return null; const on = q.blink && Math.floor(game.atime * 8) % 2 ? 0 : q.tier;
   const disc = (r: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.arc(x * S, y * S, r * S, 0, Math.PI * 2); cx.fill(); }, box = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
   disc(6.5, INK); disc(5.4, STEEL_LT); disc(4.6, STEEL);
-  box(-0.5, -4.4, 1, 1, GOLD_DK); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[0]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK);
+  const own = lampOn(); if (own) { box(-0.5, -4.4, 1, 1, GOLD_DK); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[0]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK); } else box(-0.8, -0.8, 1.6, 1.6, GOLD_DK);
   // a flame, not a level: it stands higher and wider the more there is
   const flame = (w: number, h: number, c: string): void => { cx.fillStyle = c; cx.beginPath(); cx.moveTo(x * S, (y + 1.9 - h) * S); cx.quadraticCurveTo((x + w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9) * S); cx.quadraticCurveTo((x - w) * S, (y + 1.9 - h * 0.35) * S, x * S, (y + 1.9 - h) * S); cx.fill(); };
-  if (on === 3) { disc(4.6, FLAME[1]); box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[2]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK); } if (on) { flame([0, 1.6, 2.6, 3.6][on], [0, 2.2, 3.6, 4.6][on], FLAME[on === 1 ? 2 : on]); if (on > 1) flame(1.4, 2, STAR); }
+  if (on === 3) disc(4.6, FLAME[1]); if (on === 3 && own) { box(-1.6, -3.5, 3.2, 0.8, GOLD_DK); box(-2.3, -2.7, 4.6, 4.8, FLAME[2]); box(-1.6, 2.1, 3.2, 0.8, GOLD_DK); } if (on) { flame([0, 1.6, 2.6, 3.6][on], [0, 2.2, 3.6, 4.6][on], FLAME[on === 1 ? 2 : on]); if (on > 1) flame(1.4, 2, STAR); }
   if (q.v > 0) { cx.strokeStyle = on ? GOLD : GOLD_DK; cx.lineWidth = 0.9 * S; cx.beginPath(); cx.arc(x * S, y * S, 6.1 * S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (q.left / q.time)); cx.stroke(); }
   return { tier: q.tier, left: q.left };
 }

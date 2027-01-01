@@ -706,6 +706,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 营火（M10） | 18×20 | 三根柴搭成的小火堆，火苗随着剩下的时间变矮；火边的草地映出一圈暖色 | 火是灯火橙；半径 70 的那一圈只有很淡的暖光，和敌人的预警红分得开 | `small campfire of three crossed logs, warm glow on the grass` |
 | 毒雾、毒沼（M10） | 半径 70（蛇医 3 件 95）／ 95 | 雾：毒黄绿的薄烟贴地翻卷，三成不透明；沼：地上一滩冒泡的深绿，边上一圈亮的毒黄绿 | 压在人物和预警下面；雾里的敌人看得见轮廓 | `low rolling sickly green mist` ／ `bubbling dark green puddle with a bright toxic rim` |
 | 转靶（M11） | 约 44 高，横臂 50 长 | 一根柱子顶着一条横臂，一头钉着一面破圆靶，一头吊着一只打补丁的沙袋；沙袋上画着一张气鼓鼓的脸 | 骑士开场的训练场；打一下靶子，沙袋转过来还你一下，转来以前横臂先往后荡 | `quintain training post with a spinning crossbeam, a cracked round target on one end and a patched sandbag with an angry painted face on the other` |
+| 墙头（M11） | 宽 34、高 40（朝左的这一头） | 院子右边伸出来的一截矮石墙，后面接到栅栏，不是孤零零立着一块：几层旧石头，顶上一块压顶石，墙脚有青苔，左边磕白了几块 | 骑士开场里把草人推上去的墙；人和草人都穿不过去，从下面绕；去门口的直路不挨着它 | `short end of an old low stone wall running back into a wooden yard fence, a coping stone on top, moss at the foot, pale scuffs on one side` |
 | 圣域（M11） | 半径 90 的扁圆 | 地上一圈手画似的烛纹，十二支小蜡烛的影子围成一圈；平时很淡，每亮一下从中心往外推一道晨曦杏的光 | 圣骑士铺的地；画在所有预警下面 | `faint circle of twelve candle silhouettes drawn in light on the floor, a ring of apricot light pulsing outward` |
 | 地上的裂缝（M11） | 宽 14、长 160 | 一道曲曲折折的缝，两边的石板翘起来；缝里一线星光金，很快凉掉 | 重锤 | `jagged floor crack with tilted slabs and a cooling gold glow inside` |
 | 光路（M11） | 宽 26、长到冲过的地方 | 地上一条晨曦杏的带子，边上毛毛的，走在上面脚印会亮 | 光之冲锋身后，四秒 | `soft-edged ribbon of apricot light along the floor` |

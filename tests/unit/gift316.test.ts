@@ -140,3 +140,24 @@ describe('the 修炼场', () => {
     const s = go1('knight'); expect([B().perfects, B().blocks]).toEqual([3, 2]); expect(B().gifts).toBe(5); expect(s.moves.gift.dmg).toBeGreaterThan(0); expect(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0)).toBeCloseTo(s.total, 0); go1('knight', true); expect(B().perfects).toBe(0); expect(B().gifts).toBe(0); go1('swordsman'); expect(runStats().guard).toEqual({ perfect: 0, held: 0 });
   });
 });
+
+describe('the key kept down; behind it backwards (BACKLOG 317)', () => {
+  it('after a 完美, a blow from behind or a press too early the shield goes up again by itself, and that one is never 完美', () => {
+    const m = foe('skeleton', 40); raise(PERFECT); hitTarget(m, h(), { mult: 1, knock: 0, stun: 0.2 }, m.x); expect(B().perfects).toBe(1); expect(h().state).not.toBe('guard'); expect(inp.held.guard).toBe(true);
+    let low = 0; until(() => { low += STEP; return h().state === 'guard'; }); expect(low).toBeGreaterThan(D.skills.guard.cd - 0.05); expect(low).toBeLessThan(D.skills.guard.cd + 0.5); /* (the hit-stop and the flash run on in it) */ expect(statusOf(h())).toBeNull();
+    hitTarget(m, h(), { mult: 1, knock: 0, stun: 0.2 }, m.x); expect([B().perfects, B().blocks]).toEqual([1, 1]); steps(30);
+    hitTarget(m, h(), { mult: 1, knock: 0, stun: 0.2 }, h().x - 40); expect(h().state).toBe('hurt'); until(() => h().state === 'guard'); expect(statusOf(h())).toBeNull(); drop();
+    h().cds.guard = 0.6; inp.held.guard = true; press('guard'); steps(20); expect(h().state).toBe('idle'); until(() => h().state === 'guard'); expect(statusOf(h())).toBeNull(); drop(); // (pressed in the cooldown)
+    h().cds.guard = 0; inp.held.guard = true; steps(3); expect(h().state).toBe('guard'); const g = makeMon('gunner', h().x + 60, h().y); fireShot(g, { ...(D.monsters.gunner.attacks as unknown as Record<string, AttackData>)[Object.keys(D.monsters.gunner.attacks)[0]] }); steps(30); expect(B().thrownBack).toBe(0); drop();
+    raise(); expect(statusOf(h())).toBe('inv'); drop();
+  });
+  it('普攻 held or a move under way comes first; the others keep theirs: nothing by itself', () => {
+    inp.held.guard = true; inp.held.atk = true; steps(40); expect(h().state).toBe('move'); inp.held.atk = false; until(() => h().state === 'guard'); drop();
+    hall('swordsman'); h().cds.guard = 0; inp.held.guard = true; steps(60); expect(h().state).toBe('idle');
+  });
+  it('he backs away without turning, a double tap turns him; the 剑士 turns at once', () => {
+    raise(HELD); const x = h().x; inp.pad = { x: -1, y: 0, run: false }; steps(20); expect(h().face).toBe(1); expect(h().x).toBeLessThan(x - 5); inp.pad = { x: -1, y: 0, run: true }; steps(1); expect(h().face).toBe(-1); inp.pad = null; drop();
+    const m = foe('skeleton', 40); h().face = 1; raise(PERFECT); hitTarget(m, h(), { mult: 1, knock: 0, stun: 0.2 }, m.x); inp.pad = { x: -1, y: 0, run: false }; until(() => h().state === 'guard'); expect(h().face).toBe(1); inp.pad = null; drop(); // … after a 完美 too
+    hall('swordsman'); raise(HELD); inp.pad = { x: -1, y: 0, run: false }; steps(2); expect(h().face).toBe(-1);
+  });
+});

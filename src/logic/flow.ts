@@ -1,7 +1,6 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, and the fixed-step tick.
 import { mpCap } from './bond';
-import { foldTime } from './playTime';
-import { inOneStep } from './stepMemo';
+import { foldTime } from './playTime'; import { inOneStep } from './stepMemo';
 import { resetThunderFlaw } from './thunderFlaw';
 import { cam, camStep, followAim, lookAtEnter, lookingFree, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
@@ -62,7 +61,7 @@ import { endDojo, setupDojo, updateDojo } from './dojo';
 import { dojoClock } from './dojoStats';
 import { runStep, stopRun } from './dojoRun';
 import { endTrain, setupTrain, trainData, updateTrain } from './train';
-import { setupYard, updateYard, yardData } from './gunYard'; import { setupWand, updateWand, wandData } from './wandYard'; import { knifeData, setupKnifeYard, updateKnifeYard } from './knifeYard';
+import { setupYard, updateYard, yardData } from './gunYard'; import { setupWand, updateWand, wandData } from './wandYard'; import { knifeData, setupKnifeYard, updateKnifeYard } from './knifeYard'; import { setupShieldYard, shieldData, updateShieldYard } from './shieldYard';
 import { perClass } from './heroClass';
 import { endLake, lakeBot, lakeData, setupLake, updateLake } from './lake';
 import { awakeTick, resetAwake } from './awake';
@@ -235,8 +234,9 @@ const YARDS: Record<string, { start: () => readonly number[]; set: () => void }>
   gunner: { start: () => yardData().start, set: () => setupYard((kind, x, y) => makeMon(kind, x, y)) },
   mage: { start: () => wandData().start, set: () => setupWand((kind, x, y) => makeMon(kind, x, y)) },
   assassin: { start: () => knifeData().start, set: () => setupKnifeYard((kind, x, y) => makeMon(kind, x, y)) },
+  knight: { start: () => shieldData().start, set: () => setupShieldYard((kind, x, y) => makeMon(kind, x, y)) },
 };
-/** 「玛格教开枪」 (BACKLOG 203), 「温蒂的课」 (248), 「独眼凯的活儿」 (283): a fresh room with 玛格 and the bottles, 温蒂 and the bubbles, 独眼凯 and the 草人, no monsters (counts as clear: no wave, no clock); the door on the right goes to 落星镇. */
+/** 「玛格教开枪」 (BACKLOG 203), 「温蒂的课」 (248), 「独眼凯的活儿」 (283), 「戈德温的盾」 (317): a fresh room with 玛格 and the bottles, 温蒂 and the bubbles, 独眼凯 and the 草人, no monsters (counts as clear: no wave, no clock); the door on the right goes to 落星镇. */
 export function startYard(): void {
   resetRun(); setBot(false);
   const h = W.hero!, Y = perClass(YARDS); [h.x, h.y] = Y.start();
@@ -358,7 +358,7 @@ export function update(dt: number): void {
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee' && !halted(e)) phys(e, dt, e.state === 'walk' || e.state === 'idle' ? moveK(e) * roused(e) : moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, DOOR_STOP); if (hero.move?.ram) ramStep(hero); /* 冲锋 (BACKLOG 315): after everybody has gone where they go */ eyedStep(hero, dt); trapTick(dt); // 捕兽夹 (BACKLOG 285): everybody has gone where they go
-  updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
+  updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateWand(dt); updateKnifeYard(dt); updateShieldYard(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;

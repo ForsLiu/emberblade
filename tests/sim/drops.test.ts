@@ -13,7 +13,7 @@ import { runStats } from '../../src/logic/stats';
 import type { MonKind } from '../../src/logic/consts';
 
 const E = DEFAULT_DATA.equipment, G = DEFAULT_DATA.growth, DG = DEFAULT_DATA.dungeons, R = DEFAULT_DATA.drops.equip.normal; // 普通's table (SPEC M5 4.: one per difficulty)
-const NOGUN = E.filter((q) => q.cls !== 'gunner' && q.cls !== 'mage' && q.cls !== 'assassin'); // the 枪手's guns and the 魔法师's 法杖 are counted on their own (BACKLOG 203, gunner203.test.ts; 248, mage248.test.ts)
+const NOGUN = E.filter((q) => q.cls !== 'gunner' && q.cls !== 'mage' && q.cls !== 'assassin' && q.cls !== 'knight' /* 剑盾: shieldYard317.test.ts */); // the 枪手's guns and the 魔法师's 法杖 are counted on their own (BACKLOG 203, gunner203.test.ts; 248, mage248.test.ts)
 const GRADES = ['普通', '高级', '稀有', '神器', '史诗'];
 
 beforeEach(() => { fixSeed(65); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });

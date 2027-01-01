@@ -8,7 +8,7 @@ const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
 /** 举盾: `open` s of it are 完美, `cd` its cooldown. */
 export function raisedLines(g: NonNullable<SkillSpec['guard']>, open: number, cd: number): string[] {
   const T = TXT.tip, S = T.shield;
-  return [fill(S.perfect, { 秒: num(open, 1) }), ...(g.throwBack ? [S.back] : []), fill(T.guardTake, { 百分比: num(g.take * 100, 1) }), S.give, fill(S.keep, { 百分比: num(g.gift!.keep * 100, 1) }), fill(S.cold, { 秒: num(g.gift!.time) }), T.guardBack, ...(lakeTaught() ? [S.slow] : []), fill(S.cd, { 秒: num(cd, 1) })];
+  return [fill(S.perfect, { 秒: num(open, 1) }), ...(g.throwBack ? [S.back] : []), fill(T.guardTake, { 百分比: num(g.take * 100, 1) }), S.give, fill(S.keep, { 百分比: num(g.gift!.keep * 100, 1) }), fill(S.cold, { 秒: num(g.gift!.time) }), T.guardBack, ...(g.faces ? [S.turn] : []), ...(lakeTaught() ? [S.slow] : []), fill(S.cd, { 秒: num(cd, 1) })];
 }
 /** A blow's: how long it leaves them dizzy; what goes out with it. `mine`: as the hero is now. */
 export function blowLines(hits: MeleeHit[] | undefined, mine: boolean): string[] {
