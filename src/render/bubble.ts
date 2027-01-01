@@ -110,7 +110,7 @@ export function drawBubble(cam: number): void {
   if (b.low) { drawBox(b.key, b.who, b.text, 0, 0, fade, 0, cam); return; } // from 落星镇 far below (BACKLOG 166)
   const e = b.ent;
   // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
-  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - (e === W.hero ? rideSeat(W.hero) : 0) - HEAD_GAP;
+  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - (e === W.hero ? rideSeat(W.hero) || 0 : 0) - HEAD_GAP;
   const side = e !== W.hero ? (ax < 0 ? -1 : ax > view.w ? 1 : 0) : 0;
   drawBox(b.key, b.who, b.text, ax, ay, fade, side);
 }

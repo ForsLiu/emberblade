@@ -274,7 +274,7 @@ export function drawNums(): void {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
-    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - (n.ref === W.hero && W.hero ? rideSeat(W.hero) : 0) - 8 - numRise(n) - overIcons(n) - (moved.get(n)?.up ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0) + (moved.get(n)?.side ?? 0);
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - (n.ref === W.hero && W.hero ? rideSeat(W.hero) || 0 : 0) - 8 - numRise(n) - overIcons(n) - (moved.get(n)?.up ?? 0), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0) + (moved.get(n)?.side ?? 0);
     const half = n.kind === 'copy' ? n.v.length * L.size / 2 + 4 : 0, xx = half ? clamp(x0, half, view.w - half) : x0; // 你的影子's skill name stays on screen when it is off it (playtest 165)
     cx.globalAlpha = yields(n) || n.kind === 'hurt' || n.kind === 'cost' ? a * underWords(yy, size, view.top) : a; // the boss's big words (BACKLOG 182)
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');

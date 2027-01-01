@@ -154,7 +154,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball ? Math.max(0, LIFT - h.z) : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
   const buried = hero && !as && under(h) !== null; // 钻地 (BACKLOG 325)
-  g.save(); const back = ride ? rideBack(h, sx) + (h.mkey === 'dragonBreath' && h.mt > 0.3 && h.mt < 0.5 ? 4 : 0) : 0; g.translate(sx - h.face * (Math.round(p.slide ?? 0) + back), sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h) + rideSeat(h))); if (p.sink) { g.beginPath(); g.rect(-70, -90, 140, 92); g.clip(); g.translate(0, p.sink * 48); } // 影步 (BACKLOG 284)
+  g.save(); const back = ride ? rideBack(h, sx) + (h.mkey === 'dragonBreath' && h.mt > 0.3 && h.mt < 0.5 ? 4 : 0) : 0; g.translate(sx - h.face * (Math.round(p.slide ?? 0) + back), sy - up - (p.hop ?? 0) - (as ? 0 : seatOf(h) + (rideSeat(h) || 0) /* (none till the class's pictures are in) */)); if (p.sink) { g.beginPath(); g.rect(-70, -90, 140, 92); g.clip(); g.translate(0, p.sink * 48); } // 影步 (BACKLOG 284)
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
