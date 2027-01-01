@@ -95,7 +95,7 @@ describe('虚弱, 恐惧 and whom nothing holds', () => {
 describe('罪匣', () => {
   it('a mouthful for each; of several the one with the most in full, the others three tenths; none for somebody with nothing against him', () => {
     expect(drawnBy(C, [3])).toBe(9) /* (3 for each since BACKLOG 323) */; expect(drawnBy(C, [1, 3, 2])).toBeCloseTo(3 * (3 + 0.3 * 3), 6); expect(drawnBy(C, [0])).toBe(0);
-    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(0); expect(wispsNow()).toHaveLength(0); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 10, 6);
+    const a = foe(30, 'golem'), b = foe(34, 'golem'), c = foe(38, 'golem'); smash([a]); expect(box()).toBe(0); expect(wispsNow()).toHaveLength(0); give(a, 1); give(b, 5); give(c, 3); smash([a, b, c]); expect(box()).toBeCloseTo(drawnBy(C, [1, 5, 3]), 6); expect(wispsNow()).toHaveLength(3); const v = box(); steps(1); smash([b]); expect(box()).toBeCloseTo(v + 15, 6);
     const s = runStats().branch; expect([s.punishes, s.sins]).toEqual([5, 0 + 1 + 5 + 3 + 5]); expect(s.drawn).toBeCloseTo(box(), 6);
   });
   it('直劈, 反削, 横扫, 破甲斩, 重锤\'s crack draw none; 重锤 as it lands does', () => {

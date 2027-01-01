@@ -1,4 +1,4 @@
-// BACKLOG 316: how often the two bots meet an elite's blow with the 骑士's shield in time, how often they only hold it off, as `guard.byCls.knight.bot` has it. The rules: tests/unit/gift316.test.ts.
+// BACKLOG 316: how often the two bots meet an elite's blow with the 骑士's shield in time, how often they only hold it off, as `guard.byCls.knight.bot` has it. The rules: tests/sim/gift316.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
