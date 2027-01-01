@@ -16,7 +16,6 @@ export function drawHolyFloor(cam: number): void {
   for (const p of pathsNow()) {
     const k = clamp((p.K.time - p.t) / 0.8, 0, 1), y = Math.round(p.y), x0 = Math.round(p.x0 - cam) - 8, x1 = Math.round(p.x1 - cam) + 8;
     for (let v = -p.half; v < p.half; v += 2) { const u = Math.abs(v + 1) / p.half, rag = (i: number): number => Math.round((3 + 7 * u) * (0.5 + 0.5 * Math.sin(v * 2.3 + i))); g.globalAlpha = a0 * k * (0.3 - 0.2 * u); px(x0 + rag(1), y + v, Math.max(1, x1 - x0 - rag(1) - rag(4)), 2, DAWN); }
-    g.globalAlpha = a0 * k * 0.5; for (let i = 0, x = x0 + 6; x < x1 - 6; i++, x += 9) { const w = 4 + ((i * 7) % 5); px(x, y - p.half + ((i * 5) % 3), w, 1, DAWN); px(x + 3, y + p.half - 2 - ((i * 3) % 3), w, 1, DAWN); }
     for (let i = 0; i < (x1 - x0) / 16; i++) { const q = (t * 0.7 + i * 0.37) % 1; g.globalAlpha = a0 * k * 0.7 * (1 - q); px(x0 + 8 + i * 16 + ((i * 5) % 7), y - Math.round(q * 12) + ((i * 11) % 17) - 8, 1, 2, i % 3 ? GOLD : STAR); }
     const h = W.hero; if (h && Math.abs(h.y - p.y) <= p.half && h.x > p.x0 - 8 && h.x < p.x1 + 8 && h.z <= 0) { g.globalAlpha = a0 * k * 0.45; ell(Math.round(h.x - cam), Math.round(h.y), 15, 5, GOLD); }
   }
@@ -33,8 +32,8 @@ export function drawHolyFloor(cam: number): void {
   g.globalAlpha = a0;
 }
 
-/** The plates of the skin of light: middle, from the middle of him. The ones in front last, so that they are the last to go. */
-const PLATES: readonly (readonly [number, number])[] = [[-7, -25], [7, -25], [-14, 20], [0, 24], [14, 20], [-20, -12], [-20, 9], [0, -14], [-9, 4], [8, 7], [-8, -5], [20, 9], [13, -16], [20, -5]];
+/** The plates of the skin of light: middle, from the middle of him. Those over his head and behind it last, so that they are the last to go: clear of his own shield. */
+const PLATES: readonly (readonly [number, number])[] = [[0, -14], [-9, 4], [8, 7], [-8, -5], [0, 24], [14, 20], [-14, 20], [-20, 9], [20, 9], [20, -5], [7, -25], [-20, -12], [13, -16], [-7, -25]];
 function plate(x: number, y: number, r: number, fill: number, edge: string, line: number): void {
   const a = g.globalAlpha; g.beginPath(); for (let i = 0; i < 6; i++) { const w = (i / 6) * Math.PI * 2 + Math.PI / 6; if (i) g.lineTo(x + Math.cos(w) * r, y + Math.sin(w) * r); else g.moveTo(x + Math.cos(w) * r, y + Math.sin(w) * r); } g.closePath();
   g.globalAlpha = a * fill; g.fillStyle = DAWN; g.fill(); g.globalAlpha = a * line; g.strokeStyle = edge; g.lineWidth = 1; g.stroke(); g.globalAlpha = a;
@@ -44,7 +43,7 @@ export function drawHolyLight(cam: number): void {
   const h = W.hero; if (!h) return; const x = Math.round(h.x - cam), y = Math.round(h.y - h.z - 24), q = wardNow(), f = h.face, a0 = g.globalAlpha;
   if (q) {
     const n = Math.max(3, Math.ceil(PLATES.length * (q.v / q.max))), up = clamp(q.since / 0.18, 0, 1), dying = q.left < 1.5 && Math.floor(game.atime * 8) % 2 ? 0.45 : 1, hit = clamp(1 - q.sinceHit / 0.2, 0, 1);
-    PLATES.slice(-n).forEach(([u, v], i) => { const rise = clamp(up * 1.8 - (24 - v) / 60, 0, 1); if (!rise) return; const front = i >= n - 2, glint = Math.sin(game.atime * 2.6 + i * 1.9) > 0.86; g.globalAlpha = a0 * dying * rise; plate(x + f * u, y + v, 8, (Math.abs(u) > 11 || Math.abs(v) > 18 ? 0.17 : 0.07) + (front ? 0.6 * hit : 0), front && hit ? STAR : glint ? GOLD : DAWN, (Math.abs(u) > 11 || Math.abs(v) > 18 ? 0.75 : 0.3) + 0.25 * hit); });
+    PLATES.slice(-n).forEach(([u, v], i) => { const rise = clamp(up * 1.8 - (24 - v) / 60, 0, 1); if (!rise) return; const front = u > 12, few = q.v / q.max < 0.35, glint = Math.sin(game.atime * 2.6 + i * 1.9) > 0.86; g.globalAlpha = a0 * dying * rise; plate(x + f * u, y + v, 8, (Math.abs(u) > 11 || Math.abs(v) > 18 ? 0.17 : 0.07) + (front ? 0.6 * hit : 0), front && hit ? STAR : glint ? GOLD : DAWN, (Math.abs(u) > 11 || Math.abs(v) > 18 ? 0.75 : 0.3) + 0.25 * hit); if (few && Math.floor(game.atime * 6) % 2) plate(x + f * u, y + v, 6, 0.3, STAR, 1); });
     g.globalAlpha = a0;
   }
   const s = wardGone(); if (s < 0.32) PLATES.forEach(([u, v], i) => { const e = 1 - (1 - s / 0.32) ** 2, d = Math.hypot(u, v) || 1; g.globalAlpha = a0 * (1 - s / 0.32); plate(x + (u / d) * (22 + 54 * e), y + (v / d) * (22 + 26 * e), 7 - 4 * e, 0.45, i % 2 ? STAR : DAWN, 1); });
@@ -60,8 +59,8 @@ export function drawHolyLight(cam: number): void {
 const hud = (x: number, y: number, rows: readonly string[], cols: Record<string, string>): void => rows.forEach((row, v) => [...row].forEach((c, u) => { if (c !== '.') { cx.fillStyle = cols[c]; cx.fillRect((x + u) * S, (y + v) * S, S + 0.4, S + 0.4); } }));
 /** On the HUD, its middle at (`x`, `y`): a six-cornered plate, and the seconds it lasts; a candle in a ring, and the seconds of what he stands in. Null: none. */
 export function drawWardHud(x: number, y: number): number | null {
-  const q = wardNow(); if (!q) return null; hud(x - 4, y - 4, ['...i...', '.iiaii.', 'iaabbai', 'iabbbai', 'iabbbai', 'iaabbai', '.iiaii.', '...i...'], { i: INK, a: DAWN, b: q.v / q.max > 0.5 ? STAR : GOLD }); return Math.ceil(q.left);
+  const q = wardNow(); if (!q) return null; hud(x - 4, y - 4, ['...i...', '.iiaii.', 'iaabbai', 'iabbbai', 'iabbbai', 'iaabbai', '.iiaii.', '...i...'], { i: INK, a: '#5c4a3e', b: '#5c4a3e' }); const ROWS = ['..aa...', '.abba..', '.bbba..', '.bbba..', '.abba..', '..aa...'], k = Math.ceil((q.v / q.max) * 6); hud(x - 4, y - 3, ROWS.map((r, j) => (6 - j <= k ? r : '')), { a: DAWN, b: STAR }); /* (emptied from above as it is used up) */ return Math.ceil(q.left);
 }
 export function drawHaloHud(x: number, y: number): number | null {
-  const q = haloNow(W.hero); if (!q) return null; hud(x - 4, y - 5, ['....g....', '...gsg...', '...iwi...', '...iwi...', '.aaiwiaa.', 'a..iwi..a', 'a.......a', '.aaaaaaa.'], { g: GOLD, s: STAR, w: '#f4ead4', i: INK, a: DAWN }); return Math.ceil(q.left);
+  const q = haloNow(W.hero); if (!q) return null; hud(x - 5.5, y - 3, ['....s....', '.s..g..s.', '.g..a..g.', '.a..a..a.', '.a..a..a.', 'aaaaaaaaa'], { g: GOLD, s: STAR, a: DAWN }); return Math.ceil(q.left);
 }

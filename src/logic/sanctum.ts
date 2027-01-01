@@ -48,6 +48,8 @@ export function rushFx(h: Hero): void {
   W.parts.push({ t: 'spark', x: h.x + h.face * rnd(-6, 20), y: h.y, z: h.z + rnd(4, 44), vx: -h.face * rnd(60, 170), vz: rnd(-10, 30), life: 0.28, max: 0.28, size: n % 3 ? 2 : 3, col: n % 2 ? STAR : GOLD, g: 0 });
 }
 
+/** The moves 祈祷 follows on by itself when its key is down. */
+export const prayNext = (d: object | null): boolean => { const s = d as SkillSpec | null; return !!s && !!(s.ward || s.ground || s.trail); };
 const inside = (h: Hero): Holy[] => grounds.filter((c) => inEllipse(c, h.x, h.y));
 /** s left of what he stands in, and of which skill: the one that stays longest. Null: nothing. */
 export function haloNow(h: Hero | null): { k: 'sanctum' | 'lightRush'; left: number } | null {
