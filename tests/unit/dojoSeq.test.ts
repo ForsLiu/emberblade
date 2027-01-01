@@ -9,9 +9,10 @@ import { inp, keys } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
 import { isSkillKey, setBranch, skillSpec } from '../../src/logic/branch';
-import { setHeroLv } from '../../src/logic/dojo';
+import { setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { parseStep, startRun } from '../../src/logic/dojoRun';
 import type { DojoStats } from '../../src/logic/dojoStats';
+import { heroShape } from '../../src/logic/shapes';
 import { awakeStats } from '../../src/logic/awake';
 
 const seqOf = (b: string, awake = false): string[] => (DEFAULT_DATA.dojo[awake ? 'seqAwake' : 'seq'] as Record<string, string>)[b].split(',').map((s) => s.trim());
@@ -45,6 +46,11 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
       // 传送门 (BACKLOG 261) strikes only with what enemies shoot into it: against a post it would be time standing still
       expect(own.filter((k) => !skills.includes(k) && k !== 'portal' && !DEFAULT_DATA.skills[k].teaches /* (had through 换形, BACKLOG 332) */ && k !== 'revive' /* nor does 复苏 strike at all (BACKLOG 321) */), `${b}: every own skill in the sequence`).toEqual([]);
     }
+  });
+
+  it('a 龙骑士 goes through all five shapes in one round of his (BACKLOG 333)', () => {
+    setClass('knight'); setHeroLv(DEFAULT_DATA.dojo.seqLv); setBranch('dragon'); setHeroSw({ learnAll: true }); const seen: string[] = []; let out: DojoStats | null = null;
+    startRun({ seq: seqOf('dragon'), seconds: 45, post: 'boss' }, (r) => { out = r; }); for (let i = 0; i < 3000 && !out; i++) { tick(STEP); const s = heroShape()!; if (seen.at(-1) !== s) seen.push(s); } expect(seen.slice(0, 6)).toEqual(['free', 'drill', 'wing', 'mount', 'ward', 'free']);
   });
 
   it('断头台 is pressed from inside its bot window and hits the post (the bot stands back first)', () => {

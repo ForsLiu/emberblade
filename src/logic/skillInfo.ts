@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardMore, formWords, shapeLines } from './shapeInfo'; import { petName } from './shapes';
+import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardFirst, guardMore, formWords, shapeLines } from './shapeInfo'; import { petName } from './shapes';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -305,7 +305,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
-  if (data.teaches) for (const l of formWords()) push(l); /* 翼形 (BACKLOG 332) */ if (s.panel?.way) lines.push(...shapeLines()); else if (s.panel) { push(T.swapSlow); if (s.panel.first) { push(T.ammoFull); push(fill(T.ammoFirst, { 倍数: num(s.panel.first) })); } else push(T.swapChain); } // 换剑 (BACKLOG 92), 换弹 (BACKLOG 209)
+  if (data.teaches) for (const l of formWords(k)) push(l); /* 翼形 (BACKLOG 332) */ if (s.panel?.way) lines.push(...shapeLines()); else if (s.panel) { push(T.swapSlow); if (s.panel.first) { push(T.ammoFull); push(fill(T.ammoFirst, { 倍数: num(s.panel.first) })); } else push(T.swapChain); } // 换剑 (BACKLOG 92), 换弹 (BACKLOG 209)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
   if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link, linksOf()) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
@@ -383,7 +383,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   };
   // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
   const gd = data.guard, byArm = mine && isArm(k), armor = byArm ? null : rel ? relSpan(rel.armor) : spanNow(s.armor), /* 天降重装's arm fires it, the hero is not in the move: no 霸体 (BACKLOG 217) */ inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
-  if (gd?.gift && inv) { for (const l of raisedLines(gd, inv[1] - inv[0], cd)) push(l); if (mine) push(guardMore()); } // 举盾 (BACKLOG 316; 324)
+  if (gd?.gift && inv) { if (mine && guardFirst()) push(guardFirst()); for (const l of raisedLines(gd, inv[1] - inv[0], cd)) push(l); if (mine) push(guardMore()); } // 举盾 (BACKLOG 316; 324)
   else if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
     push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));

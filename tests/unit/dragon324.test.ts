@@ -47,14 +47,17 @@ const struckBy = (m: Mon, mult = 1, from = 40): void => { hitTarget({ team: 1, a
 beforeEach(() => { hall(); overrideRandom(() => 0.99); });
 afterEach(() => { closeSwap(); endDojo(); overrideRandom(null); setBranch(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
+/** 骑乘 not his yet (BACKLOG 333): 星塔 still before him. */
+const unlearned = (): void => { setHeroSw({ learnAll: false }); save.cleared = 6; };
 describe('换形', () => {
   it('pressed again with a way held: the cell pointed at, not the middle; a grey one, the panel stays (BACKLOG 329)', () => {
+    unlearned();
     const own = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'][save.bar.indexOf('shape')]; expect(own).toBeTruthy();
     key('shape'); until(swapOpen, 1); pointKey('ArrowLeft'); expect(pointKey(own)).toBe(true); expect([swapOpen(), heroShape()]).toEqual([false, 'ward']); letGo('ArrowLeft'); expect(heroShape()).toBe('ward'); until(free, 2); h().cds.shape = 0;
     key('shape'); until(swapOpen, 1); pointKey('ArrowDown'); pointKey(own); expect([swapOpen(), heroShape()]).toEqual([true, 'ward']); letGo('ArrowDown'); pointKey(own); letGo(own); expect([swapOpen(), heroShape()]).toEqual([false, 'free']);
   });
   it('no way held: the panel, five cells, two of them not his yet; a pick costs then, and only then', () => {
-    const mp = h().mp; key('shape'); until(swapOpen, 1); expect(h().mp).toBeCloseTo(mp, 0); expect(h().cds.shape).toBe(0); expect(pickCells().map((c) => [c.name, c.dir, !!c.off])).toEqual([['解放', 'mid', false], ['盾形', 'left', false], ['剑形', 'right', false], ['翼形', 'up', false] /* (332) */, ['骑乘', 'down', true]]);
+    unlearned(); const mp = h().mp; key('shape'); until(swapOpen, 1); expect(h().mp).toBeCloseTo(mp, 0); expect(h().cds.shape).toBe(0); expect(pickCells().map((c) => [c.name, c.dir, !!c.off])).toEqual([['解放', 'mid', false], ['盾形', 'left', false], ['剑形', 'right', false], ['翼形', 'up', false] /* (332) */, ['骑乘', 'down', true]]);
     for (const k of ['KeyS']) { expect(pointKey(k)).toBe(true); letGo(k); expect([swapOpen(), heroShape()]).toEqual([true, 'free']); }
     pointKey('KeyA'); letGo('KeyA'); expect([swapOpen(), heroShape(), h().state, h().mkey]).toEqual([false, 'ward', 'move', 'shape']); expect(h().cds.shape).toBeCloseTo(3, 1); expect(mp - h().mp).toBeCloseTo(8, 0); until(free, 0.25); expect(runStats().moves.shape.uses).toBe(1); expect(runStats().branch.swaps).toBe(1);
     fresh(); key('shape'); until(swapOpen, 1); key('shape'); until(() => !swapOpen(), 1); expect(heroShape()).toBe('free'); // again: the middle one
@@ -62,14 +65,14 @@ describe('换形', () => {
   });
   it('a way held: at once, no panel, and he looks the way he did; a way that is none of his opens it', () => {
     inp.pad = { x: -1, y: 0, run: false }; h().face = 1; key('shape'); tick(STEP); expect([swapOpen(), heroShape(), h().mkey]).toEqual([false, 'ward', 'shape']); until(free, 0.3); inp.pad = null;
-    fresh(); inp.pad = { x: 0, y: 1, run: false }; key('shape'); until(swapOpen, 1); inp.pad = null; expect(heroShape()).toBe('ward');
+    fresh(); unlearned(); inp.pad = { x: 0, y: 1, run: false }; key('shape'); until(swapOpen, 1); inp.pad = null; expect(heroShape()).toBe('ward');
   });
   it.each(['atk1', 'dragonBreath', 'guard'] as const)('with a way held it goes on from %s', (from) => {
     still(foe(40)); if (from === 'guard') { inp.held.guard = true; key('guard'); until(() => h().state === 'guard', 1); } else { key(from === 'atk1' ? 'atk' : from); until(() => h().mkey === from, 1); }
     const face = h().face; inp.pad = { x: -1, y: 0, run: false }; key('shape'); until(() => h().mkey === 'shape', 0.5); inp.pad = null; expect([heroShape(), h().face]).toEqual(['ward', face]); if (from === 'guard') expect(guardNow(h()).on).toBe(false); inp.held.guard = false; until(free, 1);
   });
-  it('the four there are, and no other branch has any of it', () => {
-    expect(shapesKnown()).toEqual(['free', 'ward', 'drill', 'wing']); /* (325, 332) */ expect(canShape('mount')).toBe(false); const own = skillSpec('dragonBreath')!; expect([!!own.pet, !!own.multi]).toEqual([true, false]);
+  it('the five there are, and no other branch has any of it', () => {
+    expect(shapesKnown()).toEqual(['free', 'ward', 'drill', 'wing', 'mount']); /* (325, 332, 333) */ unlearned(); expect(canShape('mount')).toBe(false); setHeroSw({ learnAll: true }); const own = skillSpec('dragonBreath')!; expect([!!own.pet, !!own.multi]).toEqual([true, false]);
     for (const b of ['judge', null] as const) { hall(b); expect([heroShape(), petNow(), !!skillSpec('dragonBreath')!.multi, !!skillSpec('dragonRush')!.rush, skillSpec('guard')!.guard!.take]).toEqual([null, null, true, true, 0.2]); }
   });
   it('another shape leaves the other cooldowns be, and the 龙技 have one for all of them', () => { key('dragonBreath'); until(() => h().mkey === 'dragonBreath'); until(free); const cd = h().cds.dragonBreath; expect(cd).toBeGreaterThan(6); to('ward'); key('dragonBreath'); steps(5); expect(h().state).toBe('idle'); expect(h().cds.dragonBreath).toBeLessThan(cd); });
@@ -134,7 +137,7 @@ describe('what comes between', () => {
     foe(120); expect(shieldPick(h())).toBe('dragonRush'); h().cds.dragonRush = 9; expect(shieldPick(h())).toBe('dragonBreath'); h().cds.dragonBreath = 9; const b = foe(60, 'boss', 0, 'hawk'); go(b, 'wind'); expect(shieldPick(h())).toBe('shape'); expect(swapWish()).toBe('ward'); to('ward'); go(b, 'recover'); expect(shieldPick(h())).not.toBe('shape'); secs(3.2); h().cds.shape = 0; h().cds.bash = 9; go(b, 'recover'); expect(shieldPick(h())).toBe('shape');
   });
   it('what the boxes of words say: the shape he has first and lit, the others grey; the cell pointed at; 普攻 and 举盾 with what she adds', () => {
-    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), info = (k: string): string => say(skillInfo(k)!.lines);
+    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'), info = (k: string): string => say(skillInfo(k)!.lines); unlearned();
     const b = skillInfo('dragonBreath')!; expect(b.lines.find((l) => l.text.startsWith('解放：喷火，34% × 8 段'))!.col).toBe(undefined); expect(b.lines.find((l) => l.text.startsWith('盾形：盾焰喷射，34% × 12 段'))!.col).toBe('dim'); expect(b.parts.map((p) => [p.mult, p.n])).toEqual([[0.34, 8]]); expect(info('dragonBreath')).toContain('放出龙火，一烧一片。'); expect(skillInfo('dragonRush')!.armor).toBe(null);
     for (const t of ['按住方向再按，直接换过去。', '不按方向，连按两下，换回解放。', '现在会 4 种样子。', '解放（现在的样子）：它听你指挥', '剑形：全是钻，一下好几段', '翼形：能飞，能停在空中', '骑乘：打赢星塔的首领，它就会了。', '消耗魔力：8', '冷却：3 秒']) expect(info('shape')).toContain(t);
     expect(say(panelInfo('free').lines)).toMatch(/小怪按住 1[.\d]* 秒，精英 0\.\d+ 秒。首领按不住。/); expect(say(panelInfo('mount').lines)).toBe('跑得快，打不断\n打赢星塔的首领，它就会了。'); expect(ownMoves()![0]).toContain('盾砸打中，火花补一口：60%'); expect(info('guard')).toContain('只掉 20% 的血'); expect(say(passiveInfo('dragon', '火花')!.lines)).toContain('它一直跟着你，听你的键。');
