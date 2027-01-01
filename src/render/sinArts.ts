@@ -40,7 +40,7 @@ export function drawSinLight(cam: number): void {
     }
     g.globalAlpha = a0 * thin; for (let i = 0; i < 2 + q.n; i++) { const p = (s * 2.2 + i * 0.31) % 1; px(x + Math.round(Math.sin(i * 2.7 + q.x) * wide), y - Math.round(tall * (0.4 + 0.8 * p)), 2, 2, i % 2 ? LAMP : FIRE); }
   }
-  const h = W.hero; if (h?.state === 'move' && h.mkey === 'burnSin' && h.mt >= 0.22 && h.mt < 0.4) { const x = Math.round(h.x + h.face * (nightOn() ? 23 : 19) - cam), y = Math.round(h.y); px(x - 7, y + 1, 14, 5, INK); px(x - 5, y, 10, 1, '#4a3f4a'); px(x - 9, y + 2, 3, 2, '#4a3f4a'); px(x + 6, y + 2, 4, 2, '#4a3f4a'); if (h.mt < 0.28) px(x - 2, y - 3, 4, 3, CORE); } // the slab broken where the blade went in, over its point
+  const h = W.hero, at = W.D.skills.burnSin.sinFire!.t; if (h?.state === 'move' && h.mkey === 'burnSin' && h.mt >= at && h.mt < at + 0.18) { const x = Math.round(h.x + h.face * (nightOn() ? 23 : 19) - cam), y = Math.round(h.y); px(x - 7, y + 1, 14, 5, INK); px(x - 5, y, 10, 1, '#4a3f4a'); px(x - 9, y + 2, 3, 2, '#4a3f4a'); px(x + 6, y + 2, 4, 2, '#4a3f4a'); if (h.mt < at + 0.06) px(x - 2, y - 3, 4, 3, CORE); } // the slab broken where the blade went in, over its point
   const c = cutNow(), v = c ? (t - c.at) / 0.2 : 1;
   if (c && v < 1) { const x = Math.round(c.x + c.face * c.r * 0.55 - cam), y = Math.round(c.y), tall = nightOn() ? 104 : 80; for (const [w, o, col] of [[8, 0.3, IRON], [4, 0.7, PALE], [2, 1, CORE]] as const) { const n = Math.max(1, Math.round(w * (1 - v))); g.globalAlpha = a0 * o * (1 - v * v); px(x - Math.floor(n / 2), y - tall, n, tall, col); } } // straight, from over his head to the floor
   g.globalAlpha = a0;
