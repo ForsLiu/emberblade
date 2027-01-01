@@ -25,14 +25,14 @@ import type { Hero, Mon } from './types';
 type Hammer = NonNullable<SkillSpec['hammer']>;
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** `t`: s held, at his casting speed; `n`: beats so far; `x`, `y`, `high`: where the light hangs, and how high the one under it stands; `go`: the last move let go of, its hammer still to be sent down. */
-const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, brokeAt: -Infinity, go: null as { t: number } | null };
+const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, go: null as { t: number } | null };
 /** One on its way down, `t` of `T` s. */
 export interface Falling { x: number; y: number; high: number; p: number; t: number; T: number; k: SkillKey; cast: number; big: number; heavy: boolean }
 let falls: Falling[] = [];
 /** A bot's wish: how long the next is held, s. */
 let wish: { s: number; at: number } | null = null;
 /** A new run, 一键复位, another branch: nothing held, nothing coming down. */
-export function resetHeld(): void { Object.assign(H, { on: false, k: '', t: 0, cd: 0, n: 0, goal: null, go: null, beatAt: -Infinity, brokeAt: -Infinity }); falls = []; wish = null; }
+export function resetHeld(): void { Object.assign(H, { on: false, k: '', t: 0, cd: 0, n: 0, goal: null, go: null, beatAt: -Infinity }); falls = []; wish = null; }
 /** Another room: what was coming down stays behind, and so does whoever the light hung over. */
 export function heldLeaves(h: Hero): void { falls = []; if (H.on && skillSpec(H.k)?.hammer) hang(h, skillSpec(H.k)!.hammer!, 1); }
 
@@ -43,8 +43,6 @@ export function heldNow(): { k: SkillKey; t: number; p: number; n: number; x: nu
   return { k: H.k, t: H.t, p: Math.min(1, H.t / K.held.full), n: H.n, x: H.x, y: H.y, high: H.high, heavy: !!K.hammer && H.t >= K.hammer.heavyAt - 1e-9, sinceBeat: game.atime - H.beatAt };
 }
 export const fallsNow = (): readonly Falling[] => falls;
-/** s since a blow last put an end to one. */
-export const sinceBroken = (): number => game.atime - H.brokeAt;
 /** The hammer held for `p` of its time: its radius and how hard it is (the blow, the drawing, the skill info). */
 export const hammerAt = (K: Hammer, p: number): { r: number; mult: number } => ({ r: lerp(K.r, p), mult: lerp(K.mult, p) });
 /** Share of his life one beat gives back: 信仰 makes it more. */
@@ -77,7 +75,7 @@ function hang(h: Hero, K: Hammer, q: number): void {
 export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } | null {
   const K = skillSpec(H.k); if (!H.on || !K?.held) { H.on = false; h.state = 'idle'; return null; }
   h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
-  if (K.hammer) hang(h, K.hammer, 1 - Math.pow(0.7, dt * 60));
+  if (K.hammer) hang(h, K.hammer, 1 - Math.exp(-K.hammer.follow * dt));
   if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || H.t >= K.held.full - 1e-9) { H.on = false; H.go = { t: H.t }; skillCast(H.k); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
   const was = H.t; H.t = Math.min(K.held.full, H.t + dt * (1 + heroSpeeds(H.k).cspd));
   if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
@@ -91,14 +89,14 @@ export function heldOut(h: Hero): boolean {
 }
 /** It is over without having been let go of. */
 export function breakHeld(h: Hero, struck: boolean): void {
-  if (!H.on) return; H.on = false; const K = skillSpec(H.k); if (struck) H.brokeAt = game.atime; if (h.dead) return;
+  if (!H.on) return; H.on = false; const K = skillSpec(H.k); if (h.dead) return;
   skillCast(H.k); if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck) sfx('beatOff');
 }
 /** The hammer comes down where it hung. */
 function send(K: Hammer, k: SkillKey, t: number, cast: number, big: number): void {
   const full = skillSpec(k)?.held?.full ?? 1; falls.push({ x: H.x, y: H.y, high: H.high, p: Math.min(1, t / full), t: 0, T: K.fall, k, cast, big, heavy: t >= K.heavyAt - 1e-9 });
 }
-/** The move he lets go of it with (logic/hero.ts moveStep). */
+/** The move he lets go of it with (logic/hero.ts, as it starts). */
 export function heldMove(h: Hero, d: MoveSpec): void { const K = (d as SkillSpec).hammer; if (!K || !H.go || !h.mkey) return; send(K, h.mkey, H.go.t, h.cast, (d as { big?: number }).big ?? 1); H.go = null; }
 
 /** Each step: struck while he held it, it is over; what is coming down comes down. */

@@ -108,7 +108,7 @@ describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'linkChain', 'meteor', 'muster', 'nest', 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['bigShot', 'blink', 'bloodRush', 'bloodStar', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'linkChain', 'maul', 'meteor', 'muster', 'nest', 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swath', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'wheel']);
   });
 });
 

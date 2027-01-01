@@ -114,6 +114,9 @@ describe('审判之锤', () => {
     const m = foe(110, 'golem'); m.km = 0; start('lightHammer'); until(() => h().state === 'charge'); secs(0.6); const c = h().cast; hurt(m); until(() => fallsNow().length > 0, 0.3); expect(h().state).toBe('hurt'); expect(fallsNow()[0].p).toBeCloseTo(0.5, 1); until(() => lost(m) > 0); expect([h().cast, runStats().moves.lightHammer.uses]).toEqual([c + 1, 1]); expect(h().cds.lightHammer).toBeGreaterThan(5); inp.held['lightHammer' as 'atk'] = false;
     for (const [b, want] of [['back', 'move'], ['roll', 'move'], ['guard', 'guard']] as const) { hall(); start('lightHammer'); until(() => h().state === 'charge'); secs(0.3); inp.held.guard = b === 'guard'; press(b); steps(2); expect([h().state, fallsNow().length], b).toEqual([want, 1]); inp.held.guard = false; }
   });
+  it('struck in the very frame after he let go, it comes down all the same', () => {
+    const m = foe(110, 'golem'); m.km = 0; hold('lightHammer', 0.6); until(() => h().state === 'move'); expect(fallsNow()).toHaveLength(1); hurt(m); until(() => h().state === 'hurt', 0.3); until(() => lost(m) > 0, 0.5); expect(lost(m)).toBeGreaterThan(0); expect(runStats().moves.lightHammer.uses).toBe(1);
+  });
   it('a blow he takes no harm from leaves it be: 无敌 and a miss; another room: nothing comes down', () => {
     const m = foe(200); start('lightHammer'); until(() => h().state === 'charge'); secs(0.3); h().inv = 1; hurt(m); steps(1); expect(heldNow()).not.toBeNull(); inp.held['lightHammer' as 'atk'] = false; until(() => fallsNow().length > 0); heldLeaves(h()); expect(fallsNow()).toEqual([]); until(free); expect(lost(m)).toBe(0);
   });

@@ -159,7 +159,7 @@ const Maul = z.object({ blast: BlastSpec.extend({ gift: z.literal(true).optional
  * down `fall` s later: `r` and `mult` from the first to the second with how long it was held; held `heavyAt` s, a 重击. `beat` (复苏): every `every` s, `n` at the most, `heal` of max HP.
  */
 const Held = z.object({ full: num.positive() }).strict();
-const Hammer = z.object({ from: num.min(0), to: num.positive(), deep: num.positive(), plain: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
+const Hammer = z.object({ from: num.min(0), to: num.positive(), deep: num.positive(), plain: num.positive(), /** how soon it is over another, 1/s */ follow: num.positive(), fall: num.positive(), r: z.tuple([num.positive(), num.positive()]), yScale: num.positive(), top: num.positive(), mult: z.tuple([num.positive(), num.positive()]), heavyAt: num.positive(), hit: z.object(hitFields).strict() }).strict().refine((h) => h.from < h.to, '审判之锤要 from < to');
 const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob }).strict();
 /**
  * 举盾 (BACKLOG 316, SPEC M11 5., docs/CLASS.md 举盾和还礼), what a 骑士's 格挡 has on top: he walks at `move` of his speed; the slow-down comes with the 镜湖 (`slowFrom`).

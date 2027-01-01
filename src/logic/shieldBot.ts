@@ -31,6 +31,6 @@ export function revivePick(h: Hero): SkillKey | null {
 }
 /** While one is held: a boss's blow on its way, or (复苏) somebody come near, and he lets go. */
 export function heldBot(h: Hero): void {
-  const q = heldNow(); if (!q) return; const clear = (bot('revive', 'clear') ?? 0) * 0.6;
-  if (foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < 150) || (q.k === 'revive' && Math.abs(e.x - h.x) < clear))) dropHeld();
+  const q = heldNow(); if (!q) return; const wary = bot(q.k, 'wary') ?? 0, up = bot('revive', 'up') ?? 0;
+  if (foes().some((e) => (e.kind === 'boss' && e.state === 'wind' && Math.abs(e.x - h.x) < wary) || (q.k === 'revive' && Math.abs(e.x - h.x) < up))) dropHeld();
 }
