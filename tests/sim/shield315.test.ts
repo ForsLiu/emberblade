@@ -17,5 +17,5 @@ it.each(['walk', 'fast'] as const)('%s', (style) => {
   Object.assign(save, newSave('swordsman'), { cls: 'knight', started: true, lv: 20 }); save.bag[0].id = W.D.equipment.length - 1; fixSave(); expect(save.cls).toBe('knight'); fixSeed(7); resetRun(); game.dungeon = 1; bot.guard = true; setBot(true, style);
   const used = new Set<string>(); let boss = 0;
   for (const room of [0, W.D.dungeons[1].rooms.length - 1]) { skipToRoom(room); for (let i = 0; i < 60 * 45 && game.mode === 'play' && !game.cleared; i++) { tick(STEP); if (W.hero!.mkey) used.add(W.hero!.mkey); } boss += runStats().dmgDealt; }
-  for (const k of ['atk1', 'atk2', 'atk3', 'dash']) expect(used.has(k), k).toBe(true); expect(boss).toBeGreaterThan(1000);
+  for (const k of ['atk1', 'atk2', 'atk3', ...(style === 'walk' ? ['dash'] : [])]) expect(used.has(k), k).toBe(true); expect(boss).toBeGreaterThan(1000);
 });

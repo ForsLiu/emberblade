@@ -21,8 +21,9 @@ test('d: 骑士, three blows, a post pushed into the wall, down on the shield, t
   expect(await page.evaluate(() => { const m = window.__game.stats().moves; return ['atk1', 'atk2', 'atk3'].map((k) => [m[k].name, m[k].dmg > 0]); })).toEqual([['直劈', true], ['反削', true], ['盾砸', true]]);
   // one that can be moved, near the right end of the room
   await page.evaluate(() => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'), h = E.hero; E.game.doorOpen = false; p.post.juggle = true; p.km = p.lm = 1; h.x = 800; h.y = p.y; h.face = 1; p.x = p.post.hx = 850; p.state = 'idle'; });
-  const wall = await page.evaluate(() => { const E = window.__game; for (let i = 0; i < 1; i++) E.hero.x = 1e6; return new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(E.hero.x))))); });
-  await page.evaluate((w) => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); p.x = p.post.hx = w - 20; E.hero.x = w - 90; E.hero.face = 1; }, wall);
+  const wall = await page.evaluate(() => { const E = window.__game; E.hero.x = 1e6; return new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(E.hero.x))))); });
+  await page.evaluate((w) => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); p.x = p.post.hx = w - 20; E.hero.x = w - 62; E.hero.face = 1; }, wall);
+  await expect.poll(() => page.evaluate(() => { const E = window.__game, was = (window as any).camWas; (window as any).camWas = E.game.camX; return Math.abs(E.game.camX - (was ?? 1e9)) < 0.5; }), { intervals: [200] }).toBe(true); // the view has come after him
   await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(50); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'dash' && ${post}.state === 'hurt'`, 'push'); await shot(page, `E.stats().branch.walls > 0`, 'wall'); await page.keyboard.up('ArrowRight'); await idle(page);
   expect(await page.evaluate(() => window.__game.stats().branch.walls)).toBe(1);
   await page.evaluate(() => { const E = window.__game, p = E.ents.find((e: any) => e.kind === 'post'); p.x = p.post.hx = 500; }); await stand(page, 20); await page.keyboard.press('Space'); await page.waitForTimeout(220); await page.keyboard.press('KeyX'); await shot(page, `h.mkey === 'air' && h.z > 4`, 'down'); await shot(page, `h.mkey === 'air' && h.slammed`, 'land'); await idle(page);
@@ -30,6 +31,6 @@ test('d: 骑士, three blows, a post pushed into the wall, down on the shield, t
   await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/);
   await expect(page.locator('#skFixed .ds')).toHaveText([/^普攻三连，第三下是盾砸，存着的礼一起还。跑动中按 .+ 是冲锋，推着小怪一起走。$/, /^空中再按 .+ 是坠盾。$/, '向前翻滚，滚的时候无敌。', '起跳一瞬间无敌，和前滚翻共用冷却。']); await page.screenshot({ path: `${SHOTS}/315_d_skills.png` }); await page.keyboard.press('KeyK');
   await page.keyboard.press('KeyP'); await page.click('#ovPause [data-act="help"]'); const help = page.locator('#ovHelp');
-  await expect(help).toContainText('用盾砸、盾击或重锤打中它就能打断'); await expect(help).toContainText('坠盾'); await expect(help).not.toContainText('斩'); await page.screenshot({ path: `${SHOTS}/315_d_help.png` });
+  await expect(help).toContainText('用盾砸、盾击或重锤打中它就能打断'); await expect(help).toContainText('坠盾'); /* (盾击 in place of 挑天斩 there: with BACKLOG 316) */ await page.screenshot({ path: `${SHOTS}/315_d_help.png` });
   expect(errors).toEqual([]); await ctx.close();
 });
