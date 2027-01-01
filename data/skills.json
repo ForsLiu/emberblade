@@ -278,13 +278,19 @@
   "lightHammer": {
     "name": "审判之锤", "abbr": "光锤", "desc": "按住凝出光锤，松手砸下去。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.36, "cancel": 0.22, "held": {"full": 1.2},
-    "hammer": {"from": -10, "to": 200, "deep": 40, "plain": 110, "follow": 21, "fall": 0.16, "r": [30, 54], "yScale": 0.35, "top": 90, "mult": [1.6, 4], "heavyAt": 1, "hit": {"knock": 40, "stun": 0.5, "stop": 0.09}},
+    "hammer": {"from": -10, "to": 200, "deep": 40, "plain": 110, "follow": 21, "fall": 0.16, "r": [30, 54], "yScale": 0.35, "top": 90, "mult": [1.6, 4], "heavyAt": 1, "hit": {"knock": 40, "stun": 0.5, "stop": 0.09},
+      "side": {"at": [42, -42, 84], "gap": 0.07, "r": 26, "mult": 0.7}},
     "bot": {"hold": 1.02, "near": 60, "deep": 24, "wary": 150}
   },
   "revive": {
     "name": "复苏", "desc": "按住祈祷，一拍一拍回血。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "harold"}, "lv": 9, "ways": [],
-    "armor": false, "inv": null, "mp": 45, "cd": 16, "dur": 0.16, "cancel": 0.16, "held": {"full": 2}, "beat": {"every": 0.4, "n": 5, "heal": 0.025},
+    "armor": false, "inv": null, "mp": 45, "cd": 16, "dur": 0.16, "cancel": 0.16, "held": {"full": 2}, "beat": {"every": 0.4, "n": 5, "heal": 0.025, "holy": 0.006},
     "bot": {"below": 0.5, "clear": 130, "up": 78, "wary": 150}
+  },
+  "pray": {
+    "name": "祈祷", "desc": "按住，每 {秒} 秒圣能升一阶，最多三阶。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"master": "reynard"}, "lv": 20, "ways": [],
+    "armor": false, "inv": null, "mp": 8, "cd": 1, "dur": 0.12, "cancel": 0.12, "held": {"full": 1.62, "stays": true}, "pray": {"wind": 0.12, "every": 0.5},
+    "bot": {"clear": 150, "up": 78, "wary": 150, "fresh": 3}
   },
   "sunder": {
     "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],

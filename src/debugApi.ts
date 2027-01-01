@@ -56,6 +56,7 @@ import { suitLook } from './logic/exosuit';
 import { arcAge, arcs } from './logic/muster';
 import { colossusNow } from './logic/colossus';
 import { knightsAll } from './logic/knight';
+import { holyNow } from './logic/holy';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
 import { requiemNow } from './logic/runeEpics';
@@ -161,7 +162,7 @@ function state() {
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
-    guard: guardNow(W.hero), /* BACKLOG 316 */ gift: giftNow(), /* BACKLOG 318 */ pressed: heldNow(), falls: fallsNow().length,
+    guard: guardNow(W.hero), /* BACKLOG 316 */ gift: giftNow(), /* BACKLOG 321 */ holy: holyNow(), /* BACKLOG 318 */ pressed: heldNow(), falls: fallsNow().length,
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
     awake: awakeInfo(), /* 影缚, 影葬 (BACKLOG 297) */ twin: ((t) => t && { x: t.x, y: t.y, face: t.face, on: t.on })(twinNow()), burial: ((q) => q && { n: q.n, i: q.i, t: q.t })(burialNow()), /* 毒巢, 瘟疫之潮 (BACKLOG 298) */ nest: nestSpec() && { drops: nestDrops().length, u: (nestDrops()[0]?.t ?? 0) / (nestDrops()[0]?.fly ?? 1), puffs: nestPuffs().length }, tide: ((q) => q && { i: q.i, t: q.t, u: (q.waves.at(-1)?.t ?? 0) / q.R.cross })(tideNow()), nextSnap: nextSnap(), bogs: bogsNow().length, pearls: pearlsNow().length, stung: tailReady(), /* 猎人's own gear (BACKLOG 302) */ small: smallNow().length, stars: starsNow().length, nets: netsNow().length, kicked: trapsNow().filter((q) => q.slide).length, snapped: ((q) => q && { done: q.done === null ? null : game.atime - q.done, more: q.more })(snapped()), /* 围猎, 终猎 (BACKLOG 299) */ chase: chaseSpec() && { flying: trapsNow().filter((q) => q.leap).map((q) => q.leap!.t / q.leap!.fly), next: !!chaseNext(), traps: lastTraps() }, lastShot: ((q) => q && { t: game.atime - q.at, n: q.n })(lastShot()), suit: suitLook() /* 天降重装 (BACKLOG 217) */, arcs: { n: arcs().length, lit: arcAge() < 1 }, colossus: colossusNow() && { n: colossusNow()!.n, t: colossusNow()!.t, hit: game.atime - (colossusNow()!.hit?.at ?? -Infinity) } /* 总动员 (BACKLOG 219) */, kinds: kindsNow(), used: [...kindsUsed()], glue: bubblesNow().length, rain: rainNow() && { n: rainNow()!.n, i: rainNow()!.i } /* 双弹舱 (BACKLOG 220) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
     choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen

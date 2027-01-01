@@ -28,7 +28,7 @@ export function roundShield(x: number, y: number, wide: number, lamp: Lamp | nul
 }
 /** What is on the shield (logic/gift.ts giftNow), as it is drawn. */
 export interface Lamp { tier: 0 | 1 | 2 | 3; blink: boolean }
-const FLAME = [LEATHER[1], '#e07a2a', '#ffb347', '#ffe2a0'] as const;
+export const FLAME = [LEATHER[1], '#e07a2a', '#ffb347', '#ffe2a0'] as const;
 /** Before it has its lantern (「戈德温的盾」, BACKLOG 317): a rivet where the emblem was scraped off; what the shield has taken glows in the scratches. */
 function glowScratch(x: number, y: number, lit: 0 | 1 | 2 | 3): void {
   const c = lit ? FLAME[lit] : SCRATCH; if (lit) { const r = 2 + lit; px(x - r, y - r + 1, r * 2, r * 2 - 2, FLAME[1]); } for (let i = -3; i <= 3; i++) { px(x + i, y + i, 1, 1, c); px(x + i, y - i + 1, 1, 1, c); } px(x - 1, y, 2, 2, lit > 1 ? '#fff6d8' : BRASS);

@@ -15,30 +15,33 @@ export const SILVER: Ramp = ['#e6ebf2', '#b4bac8', '#7c8496'];
 const MAIL: Ramp = [SILVER[2], '#3a4468', INK_LINE];
 export const KNIGHT_DRESS: Dress = { coat: SILVER, sleeve: [SILVER[1], SILVER[2], MAIL[1]], legs: MAIL, trim: SILVER[2] };
 
+/** What the plates are made of: silver, or a 圣骑士's ivory (render/holyOutfit.ts, BACKLOG 321). */
+let plates: Ramp = SILVER;
+export function wearPlates(r: Ramp | null): void { plates = r ?? SILVER; }
 /** Breastplate, belt, the plates hanging from it. `f`: the front moved so far as the shoulders turn. */
 export function cuirass(x: number, by: number, f: number, sway: number, kneel: boolean, scar: boolean, up: number): void {
   x = Math.round(x); f = Math.round(f);
-  tone(x - 6, -29 + by, 13, 9, SILVER); tone(x - 5, -20 + by, 11, 4, SILVER); px(x - 5, -20 + by, 11, 1, MAIL[1]); px(x + 3 + f, -28 + by, 1, 8, SILVER[2]); px(x + 2 + f, -28 + by, 1, 8, SILVER[0]);
+  tone(x - 6, -29 + by, 13, 9, plates); tone(x - 5, -20 + by, 11, 4, plates); px(x - 5, -20 + by, 11, 1, MAIL[1]); px(x + 3 + f, -28 + by, 1, 8, plates[2]); px(x + 2 + f, -28 + by, 1, 8, plates[0]);
   const [mx, my] = markAt(kneel, x + f, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else markOver(mx, my, MAIL[1]);
   px(x - 5, -16 + by, 11, 2, LEATHER[1]); px(x - 5, -16 + by, 8, 1, LEATHER[0]); px(x + 2, -16 + by, 2, 2, LAMP_EDGE);
-  if (!kneel) { const s = Math.round(sway * 0.3), y = -14 + by - up; tone(x - 7 - s, y, 6, 5, SILVER); px(x - 7 - s, y + 4, 6, 1, MAIL[1]); tone(x + 1, y, 6, 5, SILVER); px(x + 1, y + 4, 6, 1, MAIL[1]); px(x - 1, y, 2, 4, MAIL[2]); }
+  if (!kneel) { const s = Math.round(sway * 0.3), y = -14 + by - up; tone(x - 7 - s, y, 6, 5, plates); px(x - 7 - s, y + 4, 6, 1, MAIL[1]); tone(x + 1, y, 6, 5, plates); px(x + 1, y + 4, 6, 1, MAIL[1]); px(x - 1, y, 2, 4, MAIL[2]); }
   lantern(x - 6, Math.min(by, 9), sway);
 }
 /** A round piece on the shoulder whose middle is at `x`; `far`: the other one, in the shade. */
 export function shoulder(x: number, by: number, far: boolean): void {
-  const c = far ? { a: SILVER[1], b: SILVER[2], c: MAIL[1] } : { a: SILVER[0], b: SILVER[1], c: SILVER[2] };
+  const c = far ? { a: plates[1], b: plates[2], c: MAIL[1] } : { a: plates[0], b: plates[1], c: plates[2] };
   bitmap(Math.round(x) - 4, -31 + by, ['..aaaa..', '.aaabbb.', 'aaabbbbc', 'aabbbbcc', '.bbbbcc.', '..cccc..'], c); if (!far) px(Math.round(x) - 3, -27 + by, 6, 1, MAIL[1]);
 }
 /** Over one leg: the knee, the shin, the foot in plate. */
 export function greaves(p: Pose, by: number, near: boolean, up: number): void {
-  const c: Ramp = near ? SILVER : [SILVER[1], SILVER[2], MAIL[1]];
+  const c: Ramp = near ? plates : [plates[1], plates[2], MAIL[1]];
   if (p.kneel) { if (near) { limb(7, -9, 7, -4, 4, 4, c); tone(5, -2, 6, 2, c); knee(7, -11 - up, c); } else knee(-3, -3, c); return; }
   const lift = (near ? p.liftA : p.liftB) ?? 0, foot = near ? 2 + p.legA * 0.9 : -3 + p.legB * 0.9, [kx, ky] = kneeOf(near ? 1 : -2, Math.min(-6, -15 + by), foot, lift);
   limb(kx, ky, foot, -4 - lift, 4, 4, c); tone(foot - 2, -3 - lift, 6, 3, c); knee(kx, ky - up, c);
 }
 function knee(x: number, y: number, [a, b, d]: Ramp): void { bitmap(Math.round(x) - 2, Math.round(y) - 2, ['.aab.', 'aabbd', 'abbbd', '.bdd.'], { a, b, d }); }
 /** The iron back of a hand. */
-export function gauntlet([x, y]: readonly [number, number]): void { x = Math.round(x); y = Math.round(y); px(x - 2, y - 2, 4, 4, SILVER[1]); px(x - 2, y - 2, 3, 1, SILVER[0]); px(x - 1, y + 1, 3, 1, SILVER[2]); }
+export function gauntlet([x, y]: readonly [number, number]): void { x = Math.round(x); y = Math.round(y); px(x - 2, y - 2, 4, 4, plates[1]); px(x - 2, y - 2, 3, 1, plates[0]); px(x - 1, y + 1, 3, 1, plates[2]); }
 /** The scarf, twice round. */
 export function gorget(hx: number, hy: number): void {
   bitmap(hx - 3, hy + 6, ['..aaaaaab...', '.aabbbbbbbc.', '.cccccccccc.', 'aaaaaabbbbbc', 'abbbbbbbbbcc', '.cccc.cccc..'], { a: SCARF[0], b: SCARF[1], c: SCARF[2] });
@@ -50,8 +53,8 @@ export const END = 8;
 /** The sword put away: its hilt and sheath at the far hip. */
 export function scabbard(x: number, by: number): void { x = Math.round(x); limb(x - 5, -16 + by, x - 11, Math.min(-1, -3 + by), 3, 2, LEATHER); px(x - 5, -18 + by, 3, 1, LAMP_EDGE); limb(x - 3, -19 + by, x - 1, -22 + by, 2, 2, LEATHER); }
 /** A 前滚翻: tucked up round the shield, its face out. */
-export function knightBall(lamp: Lamp | null): void {
-  ball(null, false, KNIGHT_DRESS); tone(-9, -3, 5, 5, SILVER); tone(-4, 6, 5, 4, SILVER); g.save(); g.translate(5, 4); roundShield(0, 0, 1, lamp); g.restore();
+export function knightBall(lamp: Lamp | null, own?: () => void): void {
+  ball(null, false, KNIGHT_DRESS); tone(-9, -3, 5, 5, plates); tone(-4, 6, 5, 4, plates); if (own) { own(); return; } g.save(); g.translate(5, 4); roundShield(0, 0, 1, lamp); g.restore();
 }
 
 /** The 对话头像 and the HUD's: half the shield out behind the shoulder, the plates; over the chin the scarf's second turn. */

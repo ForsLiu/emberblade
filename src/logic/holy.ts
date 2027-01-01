@@ -1,0 +1,77 @@
+// 圣能 (BACKLOG 321, SPEC M11 9., docs/CLASS.md 圣骑士): 祈祷 held (logic/held.ts) puts on one stage after another, each of which runs out on its own, the oldest first. For each he deals more
+// and takes less; with all of them every blow of his is followed a moment later by a ray of light on whoever it struck. HP lost to a blow while he prays, and they all go out at once;
+// what misses him, what he holds off behind his shield, what a ward takes and what eats at him by itself (poison, fire) leave them be. Numbers: `paladin.core.holy` in data/branches.json.
+import { game, sfx, W } from './state';
+import { branchData, takesPassives } from './branch';
+import { heroStats } from './heroStats';
+import { faithTime } from './damage';
+import { hitTarget } from './combat';
+import { branchTally, fighting } from './stats';
+import { burst } from './fx';
+import { heldNow } from './held';
+import { isExtra } from './sets';
+import type { BranchData } from './data';
+import type { Hero, Mon } from './types';
+
+const STAR = '#fff6d8', DAWN = '#f2b48a', RAY = 'holy';
+type Core = NonNullable<NonNullable<BranchData['core']>['holy']>;
+/** What a 圣骑士 has; null for anybody else. */
+export const holyCore = (): Core | null => branchData()?.core?.holy ?? null;
+/** `left`: s left of each stage, the oldest first; `litAt`, `outAt`, `out`: when one was last put on, when they were last blown out and how many (the drawing); `ward`: HP of blows something about him still takes in his place (圣光护盾, BACKLOG 330). */
+const S = { left: [] as number[], litAt: -Infinity, outAt: -Infinity, out: 0, ward: 0 };
+/** Rays on their way, and those just come down (the drawing). */
+interface Ray { m: Mon; t: number; cast: number }
+let rays: Ray[] = [], seen: { x: number; y: number; h: number; at: number }[] = [];
+/** A new run, another branch, 一键复位: none. */
+export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0, ward: 0 }); rays = []; seen = []; }
+
+/** How long a stage stays: 信仰 makes it longer. */
+export const stageTime = (C: Core): number => faithTime(C.time, heroStats().fai);
+/** How many of `max` are on; s left of the next to go out and what share of its time that is; s since one was put on, since they were blown out and how many were. Null: no 圣骑士. */
+export function holyNow(): { n: number; max: number; left: number; share: number; sinceLit: number; sinceOut: number; out: number } | null {
+  const C = holyCore(); if (!C) return null; const left = S.left[0] ?? 0;
+  return { n: S.left.length, max: C.n, left, share: Math.min(1, left / stageTime(C)), sinceLit: game.atime - S.litAt, sinceOut: game.atime - S.outAt, out: S.out };
+}
+/** Stages that move `key` has the good of: none where it is another branch's skill. */
+export const stagesFor = (key?: string | null): number => (holyCore() && takesPassives(key) ? S.left.length : 0);
+/** What he deals more; what comes off a blow he takes. */
+export const holyUp = (): number => (holyCore()?.up ?? 0) * S.left.length;
+export const holyTaken = (): number => (holyCore()?.taken ?? 0) * S.left.length;
+
+/** One beat of 祈祷: a stage more; with all of them on, the oldest as good as new. */
+export function holyBeat(h: Hero): void {
+  const C = holyCore(); if (!C) return; if (S.left.length >= C.n) S.left.shift(); S.left.push(stageTime(C)); S.litAt = game.atime; branchTally.beats++;
+  sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN });
+}
+/** The stages as they would be after `n` beats (tests, scripts/balance). */
+export function setStages(n: number): void { const C = holyCore(); S.left = C ? Array.from({ length: Math.min(n, C.n) }, () => stageTime(C)) : []; }
+/** Something about him takes the next `v` HP of blows in his place. */
+export function setWard(v: number): void { S.ward = v; }
+/** … what is left of a blow for `v`. */
+export function wardOff(v: number): number { const q = Math.min(v, S.ward); S.ward -= q; return v - q; }
+/** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out. */
+export function holyStruck(lost: number): void {
+  if (lost <= 0 || heldNow()?.k !== 'pray') return; branchTally.snuffed++; S.out = S.left.length; S.outAt = game.atime; S.left = []; sfx('beatOff');
+}
+
+/** A blow of his own has landed on `m` (logic/combat.ts): with all the stages on, a ray to come. It brings no other, and another branch's skill none. */
+export function holyHit(m: Mon, key: string, cast: number): void {
+  const C = holyCore(); if (!C || S.left.length < C.n || m.dead || isRay(key) || isExtra(key) || !takesPassives(key)) return; rays.push({ m, t: C.ray.after, cast });
+}
+/** A ray's own hit: part of the blow before it, no blow of its own. */
+export const isRay = (key: string): boolean => key === RAY;
+/** Where rays have just come down, s ago. */
+export const raysNow = (): { x: number; y: number; h: number; t: number }[] => seen.map((q) => ({ ...q, t: game.atime - q.at }));
+
+/** Each step: the stages run out, the rays come down. */
+export function holyTick(h: Hero, dt: number): void {
+  const C = holyCore(); if (!C) { if (S.left.length || rays.length) resetHoly(); return; }
+  if (fighting()) branchTally.stageT += dt * S.left.length;
+  if (S.left.length) S.left = S.left.map((v) => v - dt).filter((v) => v > 1e-9);
+  if (seen.length) seen = seen.filter((q) => game.atime - q.at < 0.3);
+  if (!rays.length) return; for (const q of rays) q.t -= dt; const due = rays.filter((q) => q.t <= 1e-9); if (!due.length) return; rays = rays.filter((q) => q.t > 1e-9);
+  for (const { m, cast } of due) {
+    if (m.dead || m.remove) continue; seen.push({ x: m.x, y: m.y, h: m.z + m.h, at: game.atime });
+    hitTarget(h, m, { mult: C.ray.mult, light: true, still: true, stop: 0, flash: 0.05 }, h.x, RAY, cast); burst(m.x, m.y, m.z + m.h * 0.5, 4, STAR, 90, 0.25, 2);
+  }
+}

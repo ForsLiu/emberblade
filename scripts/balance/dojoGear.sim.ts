@@ -30,7 +30,7 @@ import { placeNew } from '../../src/logic/skillbar';
 import { BRANCHES, CLS } from '../cls';
 
 type SeqKey = 'seq' | 'seqAwake' | 'seqDraw' | 'seqBreak' | 'seqCrowd';
-const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师', pistol: '双枪客', element: '元素师', summon: '召唤师', chrono: '奇术师', raven: '影舞者', venom: '毒牙', hunter: '猎人' };
+const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师', pistol: '双枪客', element: '元素师', summon: '召唤师', chrono: '奇术师', raven: '影舞者', venom: '毒牙', hunter: '猎人', paladin: '圣骑士' };
 const seqOf = (k: SeqKey, b: BranchId): string[] => ((DEFAULT_DATA.dojo[k] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 /** The branches with that sequence and a class whose 史诗 and sets work: 重炮手's come with BACKLOG 212, 214, 217 and 221. */
 const withSeq = (k: SeqKey): BranchId[] => BRANCHES.filter((b) => seqOf(k, b).length > 0);

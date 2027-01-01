@@ -6,6 +6,8 @@ import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { faithPower, faithTime } from './damage';
+import { holyCore } from './holy';
+import { takesPassives } from './branch';
 import type { MeleeHit, SkillSpec } from './data';
 
 const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
@@ -24,8 +26,10 @@ export function judgeLines(s: SkillSpec): string[] {
   const S = TXT.tip.shield, K = W.D.status, fai = heroStats().fai, b = s.hits?.[0]; if (!b?.secs && !s.rush) return [];
   const t = faithTime(b?.secs ?? 0, fai); return [...(b?.status === 'break' ? [fill(S.rend, { 百分比: num(Math.min(1, K.break.def * faithPower(fai)) * 100, 1), 秒: num(t) })] : []), ...(s.haul ? [S.haul, fill(S.lock, { 秒: [num(t), num(t * (K.bind.elite ?? 1))] }), S.fast] : []), ...(s.rush ? [S.last] : [])];
 }
-/** 重锤's crack; 审判之锤 and 复苏, held down. `k`: as the hero is now (his casting speed); null: by itself. */
+/** What 圣能 does with skill `k` of a 圣骑士's own, or everybody's: the ray after each blow of one that strikes (the last line). `b`: as that branch has it (BACKLOG 321). */
+export function rayLines(s: SkillSpec, k: string, mine: boolean): string[] { const C = mine && takesPassives(k) ? holyCore() : null; return C && s.type ? [fill(TXT.tip.shield.ray, { 百分比: num(C.ray.mult * 100) })] : []; }
+/** 重锤's crack; 审判之锤 and 复苏, held down; 祈祷. `k`: as the hero is now (his casting speed); null: by itself. */
 export function heldLines(s: SkillSpec, k: string | null): string[] {
-  const S = TXT.tip.shield, B = s.beat, t = (k ? heldTime(s, k) : s.held?.full) ?? 0;
-  return [...(s.maul ? [S.split] : []), ...(s.hammer ? [fill(S.hold, { 秒: num(t) }), S.struck, S.full] : []), ...(B ? [fill(S.beat, { 百分比: num(beatHeal(B) * 100), 次数: B.n }), S.beatEnd] : [])];
+  const S = TXT.tip.shield, B = s.beat, t = (k ? heldTime(s, k) : s.held?.full) ?? 0, his = !!k && !!holyCore() && takesPassives(k);
+  return [...(s.maul ? [S.split] : []), ...(s.hammer ? [fill(S.hold, { 秒: num(t) }), S.struck, S.full, ...(his ? [S.side] : [])] : []), ...(B ? [fill(S.beat, { 百分比: num(beatHeal(B) * 100), 次数: B.n }), S.beatEnd, ...(his ? [fill(S.beatMore, { 百分比: num(B.holy * faithPower(heroStats().fai) * 100) })] : [])] : []), ...(s.pray ? S.pray : [])];
 }

@@ -135,6 +135,7 @@
   },
   "knight": {
     "keep": 0.5, "front": 0.85,
+    "holy": { "name": "圣能", "type": "phys", "ways": ["direct"] },
     "atk1": { "name": "直劈", "type": "phys", "ways": ["direct"], "dur": 0.38, "cancel": 0.2, "lunge": [0.02, 0.12, 70], "stopNear": 12,
       "hits": [{ "t": 0.11, "box": [0, 50, 15, 0, 48], "mult": 1.1, "knock": 40, "stun": 0.32 }] },
     "atk2": { "name": "反削", "type": "phys", "ways": ["direct"], "dur": 0.4, "cancel": 0.22,

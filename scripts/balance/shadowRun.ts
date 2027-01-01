@@ -35,6 +35,8 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   raven: { usual: ['slipBehind', 'hookChain', 'sweep'], far: ['shadowKill', 'hookChain', 'knifeFan'], near: ['linkChain', 'jabs', 'slipBehind'] },
   venom: { usual: ['fang', 'sand', 'knifeFan'], far: ['acid', 'numbDart', 'fang'], near: ['rend', 'sand', 'jabs'] },
   hunter: { usual: ['beartrap', 'arrowRain', 'sweep'], far: ['brand', 'fullDraw', 'arrowRain'], near: ['blastTrap', 'beartrap', 'jabs'] },
+  // the 骑士's: BACKLOG 342
+  paladin: { usual: [], far: [], near: [] },
 };
 /** Its HP times this. The 枪手 never stops shooting and beats it in a third of the 剑士's time: its lamps and moves are measured in a fight as long as his (BACKLOG 228), and in the 魔法师's (270); `--hp 1` for the real one. */
 export const HP = Number(process.env.HP || (CLS === 'swordsman' ? 1 : 2.8));
