@@ -4553,7 +4553,7 @@
   - `check`（26.9 秒）、`check:draw`、`check:sim`（4 分 1 秒）全过；`balance:same` 四个职业十六张表逐行相同。整套 e2e 由 CI 跑。
   - 试玩 `reports/330-圣骑士第二章三招.md`：必须改的一条改了，没有请试玩员再打一遍；建议里改了三样，两样写进 343，护盾厚薄写进 347。
   - 审查第一次没通过（`armorAll` 没跟着改），已改。
-- 改了的旧测试：名单多了三招的有 `classes201`、`branch`、`barName`、`reynard`、`cyrus`、`victor`、`armorAll`、`saves189.spec`；`status236` 里两个新状态只有一行字；`armorAll` 里护盾那一招改成“护盾替他挨，照样硬直”；`res188` 全部职业的网页包上限 858 → 941 KB，这一条是放宽，理由在 DECISIONS。`shieldYard317`、`knight326` 原样挪到 `check:sim`。
+- 改了的旧测试：名单多了三招的有 `classes201`、`branch`、`barName`、`reynard`、`cyrus`、`victor`、`armorAll`、`saves189.spec`，音效总数 `sfx172.spec`（219 → 225）；`status236` 里两个新状态只有一行字；`armorAll` 里护盾那一招改成“护盾替他挨，照样硬直”；`res188` 全部职业的网页包上限 858 → 941 KB，这一条是放宽，理由在 DECISIONS。`shieldYard317`、`knight326` 原样挪到 `check:sim`。
 - 玩家能看到的变化：没有。网址加 `?dev&dojo`，圣骑士 Lv30 能试这三招。
 - 遗留问题 / 下一步：
   - 圣骑士打星塔比惩戒骑士慢近一倍（机器人量的），写进 347。声音没人听过。
