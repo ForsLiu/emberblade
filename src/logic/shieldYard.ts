@@ -56,6 +56,7 @@ function toward(r: ShieldRun, s: number): void { if (s !== r.side) { r.side = s;
 /** The 转靶 was struck just now: it sets off. One more blow of the same chain while it draws back or comes sets it off anew, so that three in a row get through before it is there. */
 function strike(r: ShieldRun, q: Mon): void {
   const h = W.hero!, S = shieldData().sack, chain = h.mkey === 'atk2' || h.mkey === 'atk3';
+  if (!r.gave && r.push >= 0) r.push = 0; // (the 草人 first: he is at it after all)
   if (r.swing >= 0 && !r.met && !chain) return;
   toward(r, h.x >= q.x ? 1 : -1); r.swing = 0; r.met = false; r.k = !r.held && r.turns >= S.try ? S.slow : 1;
 }
@@ -100,7 +101,7 @@ export function updateShieldYard(dt: number): void {
     if (!e.dead && e.state === 'hurt' && e.y < Y.wall.y && e.x >= Y.wall.x - e.w / 2 - 0.01) postDown(e, 0); // flat against it: down it slides
     if (e.dead && e.st >= Y.up) { standUp(e); dust(e.x, e.y, 6); }
   }
-  if (!r.held && heldNow() > r.from.held) { r.held = true; past('shield.start'); sayOnce('shield.lit', m); }
+  if (!r.held && heldNow() > r.from.held) { r.held = true; if (!r.done) { past('shield.start'); sayOnce('shield.lit', m); } } // (after the last word there are no more)
   if (r.done) { const b = game.talk.find((t) => t.key.startsWith('shield.')); if (!r.lamp && (!b || (b.key === 'shield.reply' && b === game.talk[0]))) paint(r); return; } // as he says it
   if (!r.gave && branchTally.gifts > r.from.gifts) { r.gave = true; past('shield.start', 'shield.lit'); sayOnce('shield.back', m); if (!r.walls) { sayOnce('shield.push', m); r.push = 0; } }
   if (r.walls && r.push < 0) r.push = 0; // run into the wall before he was asked: nothing to ask for

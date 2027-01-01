@@ -102,6 +102,11 @@ describe('「戈德温的盾」', () => {
     hit(); hold(true); until(() => yd().swing < 0); third(); expect(said()).toEqual(LINES.filter((k) => k !== 'shield.push'));
     fresh(); startYard(); ram(); steps(Math.round((Y.idle - 3) / STEP)); expect(said()).toEqual(['shield.start']); steps(Math.round(4 / STEP)); expect(said()).toEqual(['shield.start', 'shield.go', 'shield.reply']);
   });
+  it('the 草人 first, then at the 转靶 late: nobody hurries him, no line is lost; after the last word there are no more', () => {
+    startYard(); ram(); steps(Math.round((Y.idle - 3) / STEP)); hit(); hold(true); until(() => yd().swing < 0); steps(120); expect(said()).toEqual(['shield.start', 'shield.lit']); third(); expect(said()).toEqual(LINES.filter((k) => k !== 'shield.push')); expect(game.talk.map((b) => b.key)).toEqual(['shield.back', 'shield.go', 'shield.reply']);
+    fresh(); startYard(); ram(); for (let i = 0; i < 12; i++) { until(() => yd().swing < 0); hit(); const n = yd().turns; until(() => yd().turns > n); steps(60); } expect(said()).toEqual(['shield.start']);
+    fresh(); startYard(); for (let i = 0; i < 16; i++) { until(() => yd().swing < 0); hit(); const n = yd().turns; until(() => yd().turns > n); } steps(2); const was = ['shield.start', 'shield.go', 'shield.reply']; expect(said()).toEqual(was); until(() => yd().swing < 0); hit(); hold(true); until(() => yd().swing < 0); third(); expect(yd()).toMatchObject({ held: true }); expect(said()).toEqual(was);
+  });
   it('asked for the 草人 and left alone: twenty seconds', () => { startYard(); hit(); hold(true); until(() => yd().swing < 0); third(); expect(yd().gave).toBe(true); steps(Math.round((Y.idle - 2) / STEP)); expect(said()).not.toContain('shield.go'); steps(Math.round(3 / STEP)); expect(said()).toEqual(LINES); });
   it('the wall stops him and them, whatever the row; the way to the door is clear of it, and of 戈德温', () => {
     const A = Y.wall; startYard(); for (const y of [190, 205, 214]) { Object.assign(h(), { x: A.x - 60, y, face: 1 }); steps(1); inp.pad = { x: 1, y: 0, run: true }; steps(60); if (h().y < A.y) expect(h().x, `${y}`).toBeLessThanOrEqual(A.x); expect(h().y).toBeGreaterThan(y); inp.pad = null; until(free); } /* (led down along it) */

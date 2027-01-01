@@ -157,6 +157,7 @@ describe('the key kept down; behind it backwards (BACKLOG 317)', () => {
   });
   it('he backs away without turning, a double tap turns him; the 剑士 turns at once', () => {
     raise(HELD); const x = h().x; inp.pad = { x: -1, y: 0, run: false }; steps(20); expect(h().face).toBe(1); expect(h().x).toBeLessThan(x - 5); inp.pad = { x: -1, y: 0, run: true }; steps(1); expect(h().face).toBe(-1); inp.pad = null; drop();
+    const m = foe('skeleton', 40); h().face = 1; raise(PERFECT); hitTarget(m, h(), { mult: 1, knock: 0, stun: 0.2 }, m.x); inp.pad = { x: -1, y: 0, run: false }; until(() => h().state === 'guard'); expect(h().face).toBe(1); inp.pad = null; drop(); // … after a 完美 too
     hall('swordsman'); raise(HELD); inp.pad = { x: -1, y: 0, run: false }; steps(2); expect(h().face).toBe(-1);
   });
 });
