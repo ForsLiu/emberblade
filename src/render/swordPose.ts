@@ -28,7 +28,7 @@ import { perClass } from '../logic/heroClass';
 import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldCards';
 import { breathBack } from './drill'; import { under } from '../logic/burrow';
 import { PALADIN_IDLE } from './holyOutfit'; import { JUDGE_IDLE } from './judgeOutfit';
-import { ramNow } from '../logic/shieldman';
+import { ramNow } from '../logic/shieldman'; import { kegNow, midCharge } from '../logic/shieldSets';
 import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
 import { AVATAR, NIGHT_CARDS, NIGHT_STILL } from './nightCards';
 import { booked } from '../logic/ledger';
@@ -77,7 +77,7 @@ const UNLEASHED: Record<string, string> = { bloodStar: 'starFall', commander: 'l
 function cardOf(k: string, d: MoveSpec, w: WeaponId | null, h: Hero): string | null {
   if (knives()) { const f = (hunts() && huntCard(k, h.move)) || knifeCard(h, k); return f === 'jabs' || f === 'rend' || deck().cards[f] ? f : null; } // (BACKLOG 286)
   if (staff()) { const f = setFxOf(d)?.kind === 'finish' ? 'finish' : (d as MageMove).sweep ? 'sweep' : d.name === skillSpec(k)?.unleash?.name ? `${k}Out` : k; return STAFF_CARDS[f] ? f : null; } // 灰烬 5 件 (BACKLOG 256)
-  if (save.cls === 'knight') return deck().cards[k] ? k : null; // (BACKLOG 315)
+  if (save.cls === 'knight') { const x = setFxOf(d), f = !x ? k : x.kind === 'stomp' ? (x.i ? 'stompDeep' : 'stomp') : x.kind === 'keg' ? (midCharge(h) ? 'keg' : 'kegLast') : x.kind; return deck().cards[f] ? f : null; } // (BACKLOG 315; the sets': 327)
   const s = skillSpec(k), fx = setFxOf(d); if (fx) return fx.kind !== 'stomp' ? 'finish' : fx.i ? 'stompDeep' : 'stomp';
   if (s?.unleash && d.name === s.unleash.name) return UNLEASHED[k] ?? null;
   if (k === 'drain' && s?.grab && d.dur <= s.grab.whiff.dur) return 'drainMiss';
@@ -151,7 +151,7 @@ const landings = new WeakMap<Hero, { cast: number; at: number }>();
 /** The time on the card: the move's clock, but in 坠星斩 and 断头台 how far through its leap the hero is, and from the landing on the clock again. */
 export function clockOf(h: Hero, L: Line): number {
   if (knives()) return overClock(h) ?? hookClock(h)?.t ?? h.mt; // over somebody in a 坠刺, the hook has caught (BACKLOG 286)
-  if (h.move!.ram && save.cls === 'knight') { // 冲锋 stopped short of its time: what comes after the blow begins there (BACKLOG 320)
+  if (h.move!.ram && save.cls === 'knight' && kegNow(h) === null) { // 冲锋 stopped short of its time: what comes after the blow begins there (BACKLOG 320)
     if (!ramNow()?.stop) return h.mt; const at = L.keys.find((q) => q.hit >= 0)!.t; let l = landings.get(h); if (l?.cast !== h.cast || h.mt < l.at) landings.set(h, l = { cast: h.cast, at: h.mt });
     return at + (h.mt - l.at) * (L.dur - at) / Math.max(0.05, L.dur - l.at);
   }
@@ -257,7 +257,7 @@ const AWAY = 0.6;
 /** Fills `p` for the 剑士. */
 export function swordPose(h: Hero, p: Pose): void {
   const L = lineOf(h); if (h.state === 'move' && !L) return; // a move of no card (none of the 剑士's: tests/draw/sword240.test.ts)
-  const m = enter(h), t = L ? clockOf(h, L) : 0, w = heroWeapon(), k1 = L ? keyAt(L, t, m.from) : bare(h, still(h, m, p), w), k0 = steps(h, k1, p), k = L && h.mkey === 'spin' && !setFxOf(h.move) ? facing(L, t, k0, p) : L && h.mkey === 'swath' ? swath(L, t, k0, p) : k0, r = L?.r ?? FLAT; m.last = k0; if (h.state === 'idle') p.bob = 0; // the breath is in the card
+  const m = enter(h), t = L ? clockOf(h, L) : 0, w = heroWeapon(), k1 = L ? keyAt(L, t, m.from) : bare(h, still(h, m, p), w), k0 = steps(h, k1, p), k = L && h.mkey === 'spin' && !setFxOf(h.move) ? facing(L, t, k0, p) : L && h.mkey === 'swath' && !setFxOf(h.move) ? swath(L, t, k0, p) : k0, r = L?.r ?? FLAT; m.last = k0; if (h.state === 'idle') p.bob = 0; // the breath is in the card
   const over = knives() ? tumbles(h) ?? null : null /* 终猎 (BACKLOG 299) */, ball = L && ((h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1]) || over !== null), [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: over !== null ? over : ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (k.left) { const [x, y] = handOf(leftOf(k), r); p.far = [x - Math.round(k.lean * 0.5), y - Math.round(k.crouch)]; } // that arm goes where its sword is
@@ -312,7 +312,7 @@ const LATE = 0.05, FALL = 0.1;
 function behind(h: Hero, L: Line | null, t: number, k: Key, p: Pose, m: Mem): void {
   const s = k.shield!; p.shield = s; if (!s.back && !s.flat) p.far = [s.x - 2 - Math.round(k.lean * 0.5), s.y - Math.round(k.crouch)];
   const stop = L ? L.keys[L.keys.length - 1].t : h.state === 'idle' && (m.was === 'run' || m.was === 'jump') ? 0.06 : null, on = (L ? t : game.atime - m.at) - (stop ?? Infinity) - LATE; if (on > 0 && on < FALL) p.rattle = on < FALL / 2 ? 2 : 1;
-  if (!L) return; const blow = L.keys.find((o) => o.hit >= 0)?.t ?? 0;
+  if (!L) return; const blow = kegNow(h) !== null ? h.move!.lunge![1] : L.keys.find((o) => o.hit >= 0)?.t ?? 0;
   if (h.move!.ram && h.mkey === 'dash' /* (龙盾击: it is 火花 that drags him, BACKLOG 324) */ && t > L.keys[0].t && t < blow) { const q: Pose = { ...p }; stride(q, h.mt * 42, 11, 5); p.legA = q.legA; p.legB = q.legB; p.liftA = q.liftA; p.liftB = q.liftB; }
   if (h.mkey === 'dragonRush' && k.rot > 0.25) { const a = (t - L.keys[0].t) * 34; p.twist = Math.cos(a); p.back = Math.sin(a) > AWAY; }
   if (k.rot) p.pivot = 20; const back = breathBack(h); if (back) p.slide = back;

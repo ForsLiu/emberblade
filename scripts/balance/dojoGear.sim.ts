@@ -94,7 +94,7 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCr
   console.log('| 套装 | 分支 | 那一招 | 3 件每次施放 | 5 件每次施放 | 5 件 / 3 件 | 不穿每秒 | 5 件每秒 | 5 件 / 不穿 |\n|---|---|---|---|---|---|---|---|---|');
   for (const [id, s] of Object.entries(DEFAULT_DATA.sets)) {
     if (s.kind !== 'armor' || (s.branch && !BRANCHES.includes(s.branch))) continue;
-    const skill = s.byCls?.[CLS]?.skill ?? s.skill; // on the 枪手 another skill (BACKLOG 211)
+    const skill = s.byCls?.[CLS]?.skill ?? s.byCls?.[CLS]?.move ?? s.skill; // on the 枪手 another skill (BACKLOG 211)
     const pieces = setPieces(id), slots = SET_SLOTS.armor as readonly Slot[];
     expect(pieces.length, id).toBe(5);
     const three = pieces.filter((i) => slots.indexOf(EQ[i].slot) < 3);

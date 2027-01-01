@@ -38,11 +38,11 @@ export const SET_TIERS = { armor: [2, 3, 5], acc: [2, 3] } as const;
 const pos = num.positive(), span = z.tuple([num.min(0), num.min(0)]).nullable();
 /** 巡夜者 5 件 (BACKLOG 131): after 坠星斩 lands, up to `times` stomps within `within` s, each a ring growing to `rings[i].r` over `grow` s from `at` s in. */
 export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur: pos, cancel: pos, armor: span, inv: span, at: num.min(0), bot: z.object({ presses: z.number().int().min(0) }),
-  rings: z.array(z.object({ r: pos, mult: pos })).min(1), grow: pos, depth: pos, knock: num, lift: num, stun: num.min(0) })
+  rings: z.array(z.object({ r: pos, mult: pos })).min(1), grow: pos, depth: pos, knock: num, lift: num, stun: num.min(0), /** a 骑士's (BACKLOG 327): no ring but a light along 重锤's crack, from `from` px on as far as `r` */ seam: z.object({ from: num.min(0), top: pos }).strict().optional() })
   .refine((s) => s.rings.length >= s.times, { message: '每一下要有一圈（rings 至少 times 个）' }).refine((s) => s.at + s.grow <= s.dur + 1e-9 && s.cancel <= s.dur, { message: 'at + grow、cancel 不超过 dur' });
 /** 灰烬 5 件 (BACKLOG 131): when 旋刃 ends, a pull (`pull.time` s) and then one cut (`box`, at `pull.time`). */
 export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
-  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0), /** how long it holds the game, how hard it shakes it, instead of the last blow's (BACKLOG 309) */ stop: pos.optional(), shake: pos.optional() }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
+  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0), /** how long it holds the game, how hard it shakes it, instead of the last blow's (BACKLOG 309) */ stop: pos.optional(), shake: pos.optional(), /** a 重击 (BACKLOG 327) */ heavy: z.literal(true).optional() }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
 /** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
 export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
 export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst, /** px/s of the balls 散弹 sends (BACKLOG 211) and how far off its row each strikes; a wave has its own */ speed: pos.optional(), depth: pos.optional() });
@@ -160,14 +160,20 @@ const VenomBonus = { bog: Bog.optional(), settle: pos.optional(), relapse: Relap
 export const SmallTrap = z.object({ set: num.min(0), time: pos, reach: pos, hold: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() }).strict();
 export const Kick = z.object({ near: pos, dist: pos, fly: pos, bot: z.object({ at: pos, from: num.min(0) }).strict() }).strict();
 const HunterBonus = { prey: pos.optional(), small: SmallTrap.optional(), arrow: pos.optional(), kick: Kick.optional() };
+/**
+ * 骑士's (BACKLOG 327, logic/shieldSets.ts): `crack` (巡夜者 3 件: 重锤's crack × it); `push`, `ramWall` (黄铜 2, 3 件: how far 冲锋 goes, how hard it is into the wall, × it), `kegs` (5 件: `n` go off on the
+ * shield, `at` px before him, one each `time` s and `dist` px; as he comes to a stop behind the last whoever is on the shield is thrown off it: `last`).
+ */
+export const Kegs = z.object({ n: z.number().int().min(2), time: pos, dist: pos, at: num.min(0), last: z.object({ knock: num.min(0), stun: pos }).strict(), blast: BlastSpec }).strict();
+const ShieldBonus = { crack: pos.optional(), push: pos.optional(), ramWall: pos.optional(), kegs: Kegs.optional() };
 const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus, ...HunterBonus };
-const Bonus = z.looseObject({ ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+const Bonus = z.looseObject({ ...ShieldBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
   mark: z.string().regex(/^#[0-9a-f]{6}$/i), /** a point of this in the middle of the mark (BACKLOG 222: 发条工坊's ivory is 晨曦's too) */ pip: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), bonus: Bonuses,
   /** What a 通用 set changes when another class wears it (classes.json id, BACKLOG 201); left out: `skill` and `bonus`. */
-  byCls: z.record(z.string(), z.object({ skill: z.string().min(1), bonus: Bonuses }).strict()).optional() })
+  byCls: z.record(z.string(), z.object({ skill: z.string().min(1).optional(), /** in place of `skill`: a move of the class's own that is none (BACKLOG 327) */ move: z.enum(['dash']).optional(), bonus: Bonuses }).strict().refine((x) => (x.skill === undefined) !== (x.move === undefined), { message: 'skill 和 move 要正好写一个' })).optional() })
   .superRefine((s, ctx) => {
     const want = SET_TIERS[s.kind].map(String);
     for (const [at, b] of [[[], s.bonus], ...Object.entries(s.byCls ?? {}).map(([c, x]) => [['byCls', c], x.bonus])] as [string[], object][]) if (Object.keys(b).sort().join() !== want.join()) ctx.addIssue({ code: 'custom', path: [...at, 'bonus'], message: `要按件数写 ${want.join('、')}（${s.kind === 'armor' ? '防具套' : '首饰套'}）` });
@@ -267,6 +273,7 @@ export type Trail = z.infer<typeof Trail>;
 export type Plant = z.infer<typeof Plant>; export type Round = z.infer<typeof Round>; export type Rolls = z.infer<typeof Rolls>;
 export type Burst = z.infer<typeof Burst>;
 export type Pillar = z.infer<typeof Pillar>;
+export type Kegs = z.infer<typeof Kegs>;
 export type EpicData = z.infer<typeof EpicData>;
 export type Rain = z.infer<typeof Rain>;
 export type Orbit = z.infer<typeof Orbit>;
@@ -331,7 +338,7 @@ export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData
     if (!Object.hasOwn(d.skills, sk)) ctx.addIssue({ code: 'custom', path: ['epics', k], message: `技能 ${JSON.stringify(sk)} 不在 skills 里` });
   for (const [k, s] of Object.entries(d.sets)) {
     if (!Object.hasOwn(d.skills, s.skill)) ctx.addIssue({ code: 'custom', path: ['sets', k, 'skill'], message: `技能 ${JSON.stringify(s.skill)} 不在 skills 里` });
-    for (const [c, x] of Object.entries(s.byCls ?? {})) if ((d.skills[x.skill] as { cls?: string } | undefined)?.cls !== c) ctx.addIssue({ code: 'custom', path: ['sets', k, 'byCls', c, 'skill'], message: `技能 ${JSON.stringify(x.skill)} 不是这个职业的` });
+    for (const [c, x] of Object.entries(s.byCls ?? {})) if (x.skill !== undefined && (d.skills[x.skill] as { cls?: string } | undefined)?.cls !== c) ctx.addIssue({ code: 'custom', path: ['sets', k, 'byCls', c, 'skill'], message: `技能 ${JSON.stringify(x.skill)} 不是这个职业的` });
     const want = [...SET_SLOTS[s.kind]].sort().join(), have = [...(by.get(k) ?? [])].sort().join();
     if (want !== have) ctx.addIssue({ code: 'custom', path: ['sets', k], message: `要正好一件一个部位：${SET_SLOTS[s.kind].join('、')}` });
   }

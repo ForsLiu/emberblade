@@ -36,6 +36,7 @@ import { colossusFollow } from './colossus';
 import { pickup, updateItems } from './loot';
 import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
 import { firstClear } from './level';
+import { resetShieldSets } from './shieldSets';
 import { endMove, updateHero } from './hero';
 import { stagLeaves } from './stag';
 import { separate, updateMon } from './monsters'; import { backStep } from './back'; import { ramStep } from './shieldman';
@@ -145,7 +146,7 @@ export function settleChoice(): void { if (game.choice && W.hero && game.mode !=
  */
 export function enterRoom(n: number): void {
   collectLeftovers(); kidLeft(); resetGunner(); // the 弹巢 is full in every new room (BACKLOG 202)
-  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); outFlames(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true); resetBoonGun(true); resetBoonMage(true); resetBoonKnife();
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); outFlames(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true); resetBoonGun(true); resetBoonMage(true); resetBoonKnife(); resetShieldSets();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();

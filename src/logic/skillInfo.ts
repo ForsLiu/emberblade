@@ -364,7 +364,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
   if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)
-  const bl = (s.maul ? [s.maul.blast] : s.burst ? [s.burst.blast] : s.hits) as MeleeHit[] | undefined; for (const l of [...heldLines(data, mine ? k : null), ...judgeLines(data), ...nightLines(data), ...(s.burst ? [] : blowLines(bl, mine)), ...sinLines(bl, k, mine), ...rayLines(data, k, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
+  const bl = (s.maul ? [s.maul.blast] : s.burst ? [s.burst.blast] : s.hits) as MeleeHit[] | undefined; for (const l of [...heldLines(data, mine ? k : null), ...judgeLines(data), ...nightLines(data), ...(s.burst ? [] : blowLines(mine && pillarOf(k) ? bl?.map((q) => ({ ...q, mult: pillarOf(k)!.mult })) /* 晨曦 5 件 (BACKLOG 327) */ : bl, mine)), ...sinLines(bl, k, mine), ...rayLines(data, k, mine)]) push(l); // 盾击, 还礼 (BACKLOG 316)
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

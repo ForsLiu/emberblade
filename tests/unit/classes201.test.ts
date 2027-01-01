@@ -64,6 +64,7 @@ describe('the data says whose it is', () => {
     expect(bad((d) => { d.equipment[0].cls = 'pirate'; })).toMatch(/equipment\[0\]\.cls 只有武器写 cls/);
     expect(bad((d) => { d.sets.nightwatch.byCls = { gunner: { skill: 'meteor', bonus: d.sets.nightwatch.bonus } }; })).toMatch(/nightwatch\.byCls\.gunner\.skill .*不是这个职业的/);
     expect(bad((d) => { d.sets.nightwatch.byCls = { swordsman: { skill: 'meteor', bonus: { 2: {} } } }; })).toMatch(/nightwatch\.byCls\.swordsman\.bonus 要按件数写/);
+    expect(bad((d) => { delete d.sets.brass.byCls!.knight.move; })).toMatch(/brass\.byCls\.knight .*正好写一个/); expect(bad((d) => { d.sets.brass.byCls!.knight.skill = 'bash'; })).toMatch(/正好写一个/); // (冲锋 is no skill, BACKLOG 327)
     const c = clone(CLASSES), S = c[0];
     expect(classIssues(c)).toEqual([]);
     expect(classIssues([S, { ...c[1], branches: ['blood'] }]).join()).toMatch(/一个分支只能属于一个职业/);

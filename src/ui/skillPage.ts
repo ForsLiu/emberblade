@@ -7,6 +7,7 @@ import { SCHOOLS } from '../logic/skillSchema';
 import type { BranchId, School, SkillKey } from '../logic/data';
 import { classSkill, myBranches } from '../logic/heroClass';
 import { ownMoves } from '../logic/branch';
+import { gearSkillLines } from '../logic/gearInfo';
 import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
 import { barName, schoolName, skillIds, skillSpec } from '../logic/branch';
@@ -89,7 +90,7 @@ export function renderSkillPage(): void {
   renderBar(); renderList();
   const fixed = $('skFixed'); fixed.textContent = '';
   const own = ownMoves(); // another class's words for the same keys (BACKLOG 202)
-  T.moves.forEach((m, i) => { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(own?.[i] ?? m.desc), 'ds')); fixed.append(li); });
+  T.moves.forEach((m, i) => { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(own?.[i] ?? m.desc), 'ds')); if (!i) for (const l of gearSkillLines('dash')) li.append(el('span', l, 'ds')); /* 黄铜 on a 骑士 (BACKLOG 327) */ fixed.append(li); });
 }
 
 /** A drag: the skill, the slot it came from (-1: the list), where the pointer went down, and whether it is picked up yet. */

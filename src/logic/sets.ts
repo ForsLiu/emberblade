@@ -25,7 +25,7 @@ import { SET_TIERS, type BranchId, type EpicData, type Equip, type SetData } fro
  */
 export const ownPiece = (q: Equip, b: string | null = save.branch, cls: string = save.cls): boolean => (q.branch === undefined || q.branch === b) && ofClass(q, cls);
 /** The skill set `id` changes and what each piece count gives, for the hero's class (sets.json `byCls`, else its own). */
-export const setSpec = (id: string): Pick<SetData, 'skill' | 'bonus'> | undefined => { const s = W.D.sets[id]; return s?.byCls?.[save.cls] ?? s; };
+export const setSpec = (id: string): { skill?: string; move?: string; bonus: SetData['bonus'] } | undefined => { const s = W.D.sets[id]; return s?.byCls?.[save.cls] ?? s; };
 /**
  * Pieces of each set among `gear` (default: what the hero wears) that count: of the hero's level (`lv`) and their branch
  * (`b`). A piece of another branch, worn since a test-stage 转职, still gives its stats (heroStats) but no set count.
@@ -54,10 +54,12 @@ export function setBonus(id: string, counts?: Record<string, number>): Record<st
   for (const c of SET_TIERS[s.kind]) if (c <= on) Object.assign(out, B[String(c) as '2']);
   return out;
 }
+/** What set `id` changes for the hero's class: a skill, or 冲锋 (`move`, BACKLOG 327). */
+export const changes = (id: string): string => { const s = setSpec(id)!; return s.skill ?? s.move!; };
 /** What the sets that change skill `k` give now (the sets whose `skill` is `k`, merged): BACKLOG 131–137 read their fields here. */
 export function skillBonus(k: string, counts?: Record<string, number>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const id of Object.keys(W.D.sets)) if (setSpec(id)!.skill === k) Object.assign(out, setBonus(id, counts));
+  for (const id of Object.keys(W.D.sets)) if (changes(id) === k) Object.assign(out, setBonus(id, counts));
   return out;
 }
 /** state().sets: every set the hero wears a piece of, with the pieces that count (`n`) and the count it works at (`on`). */

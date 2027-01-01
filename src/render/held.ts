@@ -3,6 +3,7 @@
 import { fallsNow, hammerAt, heldNow } from '../logic/held';
 import { skillSpec } from '../logic/branch';
 import { rangeK } from '../logic/pace';
+import { setFxOf } from '../logic/setMoves';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { lerp } from '../logic/blade';
@@ -59,7 +60,7 @@ export function drawHammers(cam: number): void {
 
 /** 横扫: each blow's light goes once round him, the head of it bright, as wide as it strikes. */
 function sweepArcs(cam: number, near: boolean): void {
-  const h: Hero | null = W.hero; if (!h || h.state !== 'move' || h.mkey !== 'swath' || !h.move?.hits) return;
+  const h: Hero | null = W.hero; if (!h || h.state !== 'move' || h.mkey !== 'swath' || !h.move?.hits || setFxOf(h.move)) return;
   const half = near ? 1 : -1, x = h.x - cam;
   h.move.hits.forEach((b, i) => {
     const u = (h.mt - b.t + 0.1) / 0.2; if (u <= 0 || u >= 1.7 || !b.box) return; const [back, front, deep] = b.box, rx = (front - back) / 2, cx = x + h.face * (front + back) / 2, y = h.y - 10 - 11 * i, ry = deep * 0.62, head = -Math.PI * 0.9 + Math.min(1, u) * Math.PI * 2, tail = Math.PI * (1.15 - 0.6 * Math.max(0, u - 1)), fade = u > 1 ? 1 - (u - 1) / 0.7 : 1, N = 30;

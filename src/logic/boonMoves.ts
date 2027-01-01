@@ -13,6 +13,7 @@ import { heroMoves } from './heroClass';
 import { inp } from './input';
 import { STEP, inert } from './consts';
 import { heroSpeeds, topRate } from './pace';
+import { midCharge } from './shieldSets';
 import type { HitSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -47,7 +48,7 @@ export function dashStarted(): void { boonMv.chain = 0; boonMv.chainCast = -1; }
  */
 export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
   const b = chainData();
-  if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9) return null;
+  if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9 || midCharge(h)) return null;
   const d = heroMoves().dash;
   boonMv.chain++; boonTally('dashChain');
   return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult, ...(b.coat ? { coat: b.coat } : {}) })), ...(d.shots ? { shots: d.shots.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })) } : {}), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
@@ -59,7 +60,7 @@ export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
 export function chainWay(h: Hero): 1 | -1 | 0 {
   const b = chainData();
   if (h.mkey !== 'dash' || !h.move || h.state !== 'move' || !boonOn('dashChain') || boonMv.chain >= b.times) return 0;
-  if (h.mt > b.within || h.mt + 2 * STEP * topRate(h.mkey, h.move, heroSpeeds(h.mkey)) < h.move.cancel) return 0;
+  if (midCharge(h) || h.mt > b.within || h.mt + 2 * STEP * topRate(h.mkey, h.move, heroSpeeds(h.mkey)) < h.move.cancel) return 0;
   let behind = false;
   for (const m of W.ents) {
     const dx = (m.x - h.x) * h.face;
