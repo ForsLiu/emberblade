@@ -7,7 +7,7 @@ import type { Hero } from '../logic/types';
 import { perClass } from '../logic/heroClass';
 import { gunPose } from './gunner';
 import { inSuit } from './exosuit';
-import type { Key, Reach } from './swordCards';
+import type { Key, Reach, Shield } from './swordCards';
 import { swordPose } from './swordPose';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
@@ -18,7 +18,8 @@ export interface Pose { lean: number; bob: number; crouch: number; legA: number;
   /** The 剑士's 动作卡 (BACKLOG 238, swordPose.ts): the key pose now and the swing's reach; nothing stops the point (`off` the floor); shoulders and hips turned, -1 to 1. */ cut?: Key; reach?: Reach; off?: boolean; twist?: number;
   /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; /** Drawn this far back from where he stands (px): thrown there by his own bow (BACKLOG 305c). */ slide?: number; drop?: number; /** The head moved this far forward. */ nod?: number; /** So far into the floor, 0 to 1 (影步, BACKLOG 284). */ sink?: number;
   /** 刺客 (BACKLOG 286): `rot` is about this high up; the head looks back; the left 匕首 in the air, 0 to 1; the near one round a finger, radians. */ pivot?: number; look?: boolean; toss?: number; twirl?: number;
-  /** 剑圣 (BACKLOG 240): 太刀 is home in its sheath; 光剑's light this much longer than it stands (below 0: dim). */ home?: boolean; ext?: number }
+  /** 剑圣 (BACKLOG 240): 太刀 is home in its sheath; 光剑's light this much longer than it stands (below 0: dim). */ home?: boolean; ext?: number;
+  /** 骑士 (BACKLOG 320): where the shield is; the plates so far (px) off where they lie, just fallen back. */ shield?: Shield; rattle?: number }
 /** Sword arm angle [wind-up, follow-through] per move: the 枪手's base (the 剑士's are on 动作卡, BACKLOG 238). */
 const SW: Record<string, [number, number]> = { atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 

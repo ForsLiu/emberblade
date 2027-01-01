@@ -135,14 +135,14 @@
   },
   "knight": {
     "keep": 0.5, "front": 0.85,
-    "atk1": { "name": "直劈", "type": "phys", "ways": ["direct"], "dur": 0.38, "cancel": 0.2, "lunge": [0.02, 0.12, 70],
+    "atk1": { "name": "直劈", "type": "phys", "ways": ["direct"], "dur": 0.38, "cancel": 0.2, "lunge": [0.02, 0.12, 70], "stopNear": 12,
       "hits": [{ "t": 0.11, "box": [0, 50, 15, 0, 48], "mult": 1.1, "knock": 40, "stun": 0.32 }] },
     "atk2": { "name": "反削", "type": "phys", "ways": ["direct"], "dur": 0.4, "cancel": 0.22,
       "hits": [{ "t": 0.12, "box": [0, 54, 17, 0, 42], "mult": 1.15, "knock": 45, "stun": 0.34 }] },
-    "atk3": { "name": "盾砸", "type": "phys", "ways": ["direct"], "dur": 0.6, "cancel": 0.42, "lunge": [0.04, 0.18, 120],
+    "atk3": { "name": "盾砸", "type": "phys", "ways": ["direct"], "dur": 0.6, "cancel": 0.42, "lunge": [0.04, 0.18, 120], "stopNear": 12,
       "hits": [{ "t": 0.2, "box": [0, 44, 17, 0, 50], "mult": 1.8, "knock": 180, "stun": 0.5, "shake": 3, "stop": 0.09, "heavy": true, "gift": true }] },
     "dash": { "name": "冲锋", "type": "phys", "ways": ["direct"], "dur": 0.54, "cancel": 0.36, "lunge": [0, 0.28, 280], "armor": [0, 0.28],
-      "ram": { "at": 14, "deep": 16, "top": 40, "elite": 0.5, "hold": 0.15, "wall": { "mult": 1, "stun": 0.45, "shake": 3, "stop": 0.05 } },
+      "ram": { "at": 14, "deep": 16, "top": 40, "gap": [6, 3], "elite": 0.5, "hold": 0.15, "wall": { "mult": 1, "stun": 0.45, "shake": 3, "stop": 0.05 } },
       "hits": [{ "t": 0.28, "box": [0, 46, 16, 0, 44], "mult": 1.4, "knock": 90, "stun": 0.45, "shake": 2, "stop": 0.07 }] },
     "air": { "name": "坠盾", "type": "phys", "ways": ["direct"], "dur": 0.42, "cancel": 0.42,
       "plunge": { "body": [-12, 14, 16, 0, 48], "speed": 460, "blast": { "r": 40, "yScale": 0.35, "top": 40, "mult": 1.4, "knock": 40, "lift": 110, "stun": 0.4, "stop": 0.05 } } }

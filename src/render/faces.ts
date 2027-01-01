@@ -47,7 +47,7 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
 }
 
 /** Each class's face before 转职. */
-const BARE: Record<string, HeroLook> = { swordsman: 'none', gunner: 'gunner', mage: 'mage', assassin: 'assassin', knight: 'none' /* his own: BACKLOG 320 */ };
+const BARE: Record<string, HeroLook> = { swordsman: 'none', gunner: 'gunner', mage: 'mage', assassin: 'assassin', knight: 'knight' };
 /** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
 const lookNow = (): HeroLook => save.branch ?? perClass(BARE);
 const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;

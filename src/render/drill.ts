@@ -55,7 +55,7 @@ export function drawDragon(cam: number): void { breath(cam); drill(cam); }
 /** Out of the shield's face, wider and wider; the tongues at its end come and go. */
 function breath(cam: number): void {
   const h = mine('dragonBreath'), M = h?.move!.multi; if (!h || !M) return; const t = h.mt - M.from + 0.03, over = h.mt - M.to; if (t <= 0) { ember(h, cam, clamp(1 + t / 0.12, 0, 1)); return; } if (over > 0.1) return;
-  const x0 = 15, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 19), T = Math.floor(game.atime * 24);
+  const x0 = 21, wall = h.face > 0 ? ROOM.w - h.x : h.x, far = Math.min(M.box[1], wall) * clamp(t / 0.09, 0.25, 1), from = over > 0 ? x0 + (far - x0) * (over / 0.1) : x0, y = Math.round(h.y - h.z - 23), T = Math.floor(game.atime * 24);
   for (const [c, wide, len] of [[RED, 1, 1], [FIRE, 0.76, 0.95], [LAMP, 0.5, 0.84], [STAR, 0.26, 0.66]] as const) for (let d = from; d < x0 + (far - x0) * len; d += 3) {
     const q = (d - x0) / (far - x0), n = Math.sin(d * 0.21 - T * 1.7) * 0.6 + Math.sin(d * 0.47 + T * 2.3) * 0.4, half = (4 + 12 * bigOf(h) * q ** 0.8) * wide * (1 + 0.18 * n) * (q > 0.86 ? 1 - (q - 0.86) * 4.5 : 1), lift = -3 * q * q; if (half < 1) continue;
     g.globalAlpha = 0.34 + 0.4 * (1 - q); /* whoever stands in it, and a wind-up, is seen through it */ const top = Math.round(y + lift - half), deep = Math.round(half * 2); px(Math.round(h.x - cam + h.face * d) - (h.face > 0 ? 0 : 3), top, 3, deep, c);

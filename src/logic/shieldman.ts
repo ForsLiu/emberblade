@@ -46,7 +46,7 @@ export function ramStep(e: Hero): void {
   const d = e.move, R = d?.ram, lu = d?.lunge; if (!d || !R || !lu || e.state !== 'move') return;
   if (!mine(e)) Object.assign(S, { h: e, cast: e.cast, x: e.x, on: new Set<Mon>(), stop: null, boots: 0 });
   if (S.stop || e.mt > lu[1] || (e.x - S.x) * e.face < 0) { S.x = e.x; return; }
-  const f = e.face, x0 = S.x, off = (m: Mon): number => R.at + m.w / 2, ahead = (m: Mon): number => (m.x - x0) * f;
+  const f = e.face, x0 = S.x, rank = (m: Mon): number => { let i = 0; for (const q of S.on) { if (q === m) return i; if (!isElite(q)) i++; } return i; }, off = (m: Mon): number => R.at + m.w / 2 + (isElite(m) || stands(m) ? 0 : Math.min(rank(m), R.gap[1]) * R.gap[0]), ahead = (m: Mon): number => (m.x - x0) * f;
   const met = W.ents.filter((m) => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && strikable(m) && statusOf(m) !== 'inv' && Math.abs(m.y - e.y) <= R.deep && m.z < R.top && (S.on.has(m) || ahead(m) >= 0));
   let go1 = (e.x - x0) * f; const meets = (m: Mon): boolean => ahead(m) - off(m) < go1;
   for (const m of met) if (stands(m) && meets(m)) { go1 = Math.max(0, ahead(m) - off(m)); S.stop = 'foe'; }
