@@ -94,7 +94,7 @@ const OFF = -7;
 /** He has come to a stop behind the last one: whoever is on the shield (`on`) is thrown off it, or he would stand among them with nothing between. */
 export function kegThrows(h: Hero, on: Iterable<Mon>, stopped: boolean): boolean {
   const Q = (h.move as KegMove | null)?.kegs; if (!Q || kegNow(h) !== Q.n - 1 || h.hitDone.has(OFF) || (!stopped && h.mt <= Q.time)) return false; h.hitDone.add(OFF);
-  for (const m of on) { if (m.dead || m.remove || statusOf(m) === 'armor' || m.state === 'air' || m.state === 'down') continue; if (m.state !== 'hurt') go(m, 'hurt'); m.stun = Math.max(m.stun, Q.last.stun); m.vx = h.face * Q.last.knock; }
+  for (const m of on) { if (m.dead || m.remove || statusOf(m) === 'armor' || m.state === 'air' || m.state === 'down') continue; if (m.state !== 'hurt') go(m, 'hurt'); m.stun = Math.max(m.stun, Q.last.stun); m.vx = h.face * Q.last.knock * (m.km ?? 1); }
   return true;
 }
 /** Once in a whole 冲锋. */
