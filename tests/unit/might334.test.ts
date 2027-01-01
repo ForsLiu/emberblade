@@ -79,6 +79,7 @@ describe('盾形 · 龙盾格挡', () => {
   it('the key again: shoved there and then, a 重击; held down from the first it is not', () => {
     hall('ward'); const s = foe(40, 'boss', 0, 'hawk'); inp.held[K] = true; down(); steps(20); expect(h().state).toBe('guard'); s.mv = Object.entries(D.bosses.hawk.attacks).sort((x, y) => y[1].wind - x[1].wind)[0][0]; go(s, 'wind'); key(K); until(() => s.state === 'interrupted', 0.4); expect(h().mkey).toBe(K); until(free, 1); expect(h().cds[K]).toBeGreaterThan(11); expect(h().cds.guard ?? 0).toBe(0);
   });
+  it('pressed again before it stands: kept, and shoved the moment it does; no 冷却中', () => { for (const n of [2, 4, 6]) { hall('ward'); key(K); steps(n); W.nums = []; key(K); steps(1); expect([plantNow()!.rising, inp.buf], String(n)).toEqual([true, K]); until(() => h().mkey === K, 0.15); expect(W.nums).toEqual([]); } });
   it('out of it by 后跳, 前滚翻, 普攻, another skill or another shape; the cooldown runs from then', () => { for (const k of ['back', 'roll', 'atk', 'bash']) { hall('ward'); down(); steps(20); expect(h().cds[K]).toBe(12); key(k); steps(2); expect([plantNow(), h().mkey], k).toEqual([null, k === 'atk' ? 'atk1' : k]); expect(h().cds[K]).toBeLessThan(12); } hall('ward'); down(); inp.ax = 1; takeShape(h(), 'free'); steps(2); expect([plantNow(), guardNow(h()).on]).toEqual([null, false]); });
 });
 
@@ -117,6 +118,6 @@ describe('all five', () => {
   });
   it('what the boxes say', () => {
     const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'); for (const s of SHAPES) { hall(s); const i = skillInfo(K)!; expect(say(i.lines), s).not.toMatch(/\{(?!普攻)/); expect(i.parts.length, s).toBeGreaterThan(0); expect(say(panelInfo(s).lines), s).toContain('龙威：'); expect(panelInfo(s).lines.length, s).toBeLessThanOrEqual(15); }
-    hall('mount'); expect(skillInfo(K)!.parts.map((p) => [p.mult, p.n])).toEqual([[F.mount!.hits![0].mult, 1]]); setShape('wing'); expect(skillInfo(K)!.parts[0].n).toBe(2); setShape('drill'); expect(skillInfo(K)!.parts.map((p) => p.mult)).toEqual([0.42, 1.8]); setHeroSw({ learnAll: false }); save.cleared = 7; for (const s of SHAPES) { expect(say(panelInfo(s).lines), s).not.toContain('龙威'); }
+    hall('mount'); expect(skillInfo(K)!.parts.map((p) => [p.mult, p.n])).toEqual([[F.mount!.hits![0].mult, 1]]); setShape('wing'); expect(skillInfo(K)!.parts[0].n).toBe(2); setShape('drill'); expect(skillInfo(K)!.parts.map((p) => p.mult)).toEqual([0.42, 1.8]); setHeroSw({ learnAll: false }); save.cleared = 7; for (const s of SHAPES) { expect(say(panelInfo(s).lines), s).not.toContain('龙威'); } expect(say(panelInfo('mount').lines)).toContain('走路、奔跑快 40%。');
   });
 });

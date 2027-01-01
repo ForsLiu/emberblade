@@ -59,7 +59,7 @@ it.each(['tower', 'pack'] as const)('a few small ones (%s): a charge and off aga
   expect.soft(r.dmg / d.dmg).toBeLessThanOrEqual(0.97); expect.soft(d.dmg / q.dmg).toBeGreaterThanOrEqual(1.2); if (foe === 'tower') expect.soft(r.falls).toBeGreaterThanOrEqual(d.falls);
 });
 it('审判庭地牢\'s two 审判官 and two 晨曦卫兵: off her again and at them with all he has, he deals about as much as one who stays up there, and that one is not spared much (BACKLOG 334)', () => {
-  const r = all('ride', 'court'), a = all('arts', 'court'), q = all('drill', 'court'); console.log(`[334] court: of his damage ride ${(r.dmg / a.dmg).toFixed(2)} drill ${(q.dmg / a.dmg).toFixed(2)}; falls ride ${r.falls.toFixed(2)} arts ${a.falls.toFixed(2)} drill ${q.falls.toFixed(2)}`);
+  const r = all('ride', 'court'), a = all('arts', 'court'), q = all('drill', 'court'), d = all('dip', 'court'), p = all('play', 'court'); console.log(`[334] court: of his damage ride ${(r.dmg / a.dmg).toFixed(2)} drill ${(q.dmg / a.dmg).toFixed(2)}; falls ride ${r.falls.toFixed(2)} arts ${a.falls.toFixed(2)} drill ${q.falls.toFixed(2)}; 普攻 alone when off her ${(r.dmg / d.dmg).toFixed(2)}, falls ${d.falls.toFixed(2)}; the walking bot ${(r.dmg / p.dmg).toFixed(2)}, falls ${p.falls.toFixed(2)}`);
   expect.soft(r.dmg / a.dmg).toBeLessThanOrEqual(1.05); expect.soft(r.falls).toBeGreaterThanOrEqual(0.7 * a.falls);
 });
 /** A dungeon as it is, to its boss's door, its small ones with a fifth of their HP (he wears little): s with somebody to fight. */

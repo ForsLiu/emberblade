@@ -323,7 +323,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'guard': { // 格挡 held (BACKLOG 112); a 后跳, 前滚翻, 普攻 or skill pressed starts at once and ends it (SPEC M5 1a)
       if (planted() && shoveStep(h, dt)) { guardTick(h); break; } // 龙盾格挡 (BACKLOG 334)
       const b = inp.buf, fresh = !!b && game.atime - inp.bufT <= BUF_T;
-      if (fresh && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
+      if (fresh && !(planted() && b === 'dragonMight') /* (pressed before it stands: kept till it does) */ && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
       guardStep(h, dt); break;
     }
     case 'charge': { if (heldNow()) { if (shieldWaits() && guardAgain(h)) { breakHeld(h, false); break; } /* pressed while it was cooling and kept down (BACKLOG 321) */ if (heldOut(h)) { breakHeld(h, false); h.state = 'idle'; heroAct(h); break; } const q = heldStep(h, dt); if (q) { const f = h.face; startMove(h, q.move, q.k); if (skillSpec(q.k)?.spout) h.face = f; /* (letting go of 盾焰喷射 does not turn him, BACKLOG 324) */ if (h.move) heldMove(h, h.move); /* there and then: a blow in this very frame takes nothing from it */ } break; } /* BACKLOG 318 */ if (chargeBreaks(h)) { h.state = 'idle'; heroAct(h); break; } const r = chargeStep(h, dt); if (r) { startMove(h, r.move, r.k); chaseReact(r.k); /* 围猎 (BACKLOG 299) */ } break; } // 拔刀术 held (BACKLOG 87)
