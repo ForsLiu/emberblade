@@ -36,7 +36,7 @@ function stuckArrow(): HTMLCanvasElement {
 }
 /** Every 飞刀 that sticks in `e`: grip and cloth out, plain to count; past six the number of them by its head (docs/ART.md). */
 export function drawStuck(e: Mon, sx: number, sy: number): void {
-  const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e), toxic = save.branch === 'venom'; // (a 毒牙's: green cloth round the grip, a drop running out)
+  stuckArrow(); /* painted with the first enemy seen, not in the middle of a fight (BACKLOG 188) */ const all = stuckIn(e), n = Math.min(all, SEAT.length); if (!n) return; const h = e.state === 'down' ? 12 : e.h, sway = Math.sin(game.atime * 5) * 0.6, shot = arrowsIn(e), toxic = save.branch === 'venom'; // (a 毒牙's: green cloth round the grip, a drop running out)
   for (let i = 0; i < n; i++) {
     const [u, v, a] = SEAT[i]; g.save(); g.translate(Math.round(sx + u * e.w * 0.5), Math.round(sy - v * h)); g.rotate(a);
     if (shot[i]) { g.rotate(Math.PI / 2 - 0.5 * e.face); g.drawImage(stuckArrow(), -13, -2); g.restore(); continue; } // 箭雨's (BACKLOG 285)
