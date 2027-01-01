@@ -43,10 +43,10 @@ beforeEach(() => fresh());
 afterEach(() => { game.train = null; game.gate = null; game.mode = 'title'; hooks.trainDone = () => {}; hooks.showPick = () => {}; hooks.namePet = (d) => { d(); }; fixSeed(null); fresh('swordsman'); });
 
 describe('the way there', () => {
-  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; chapter two is still shut after 拜师', () => {
+  it('open: after 灰烬林 the yard, after 黄铜大厅 at Lv 20 the yard and then the gate, at 19 the gate; the guide says so; after 拜师 on to 王道关 (BACKLOG 334)', () => {
     game.first = true; game.dungeon = 2; expect([needsTraining(), resultNext(), guideKey(save)]).toEqual([true, 'train', 'town.masters']);
     for (const [lv, next, key] of [[19, 'gate', 'town.lv'], [20, 'trainGate', 'town.pick']] as const) { fresh('knight', { lv, cleared: 5 }); game.first = true; game.dungeon = 4; expect(resultNext()).toBe(next); save.finished = true; expect(guideKey(save)).toBe(key); }
-    save.branch = 'judge'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.done']);
+    save.branch = 'judge'; expect([needsTraining(), guideKey(save)]).toEqual([false, 'town.ch2']);
   });
   it('雷纳德 left, 维克多 in the middle, 罗兰 right; coming in, 罗兰 says to wait, 雷纳德 that it is time, each once; the other classes\' yards are as they were', () => {
     yard(); expect(Object.keys(myMasters()!.at)).toEqual(['reynard', 'victor', 'roland']); for (const [who, br] of WHO) expect(masterBranch(who)).toBe(br);

@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { sanctumGlow } from './sanctum';
+import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { planted, plantOver } from './might'; import { sanctumGlow } from './sanctum';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -48,9 +48,9 @@ export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
 
 
 /** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
-export function startGuard(h: Hero, again = false): void {
+export function startGuard(h: Hero, again = false, /** 龙盾格挡 (BACKLOG 334): another skill, counted there */ plant = false): void {
   h.state = 'guard'; h.st = again ? (moveSpan(W.D.skills.guard.inv, Infinity)?.[1] ?? 0) + 1e-3 : 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
-  G.on = true; G.stun = 0; G.keep = 0; if (!again) { recordUse('guard'); dojoRow('guard'); } sfx(spec()?.gift ? 'shieldUp' : 'skill');
+  G.on = true; G.stun = 0; G.keep = 0; if (!again && !plant) { recordUse('guard'); dojoRow('guard'); } sfx(spec()?.gift ? 'shieldUp' : 'skill');
 }
 
 /** 骑士 (BACKLOG 317): the key still down, his hands free and the cooldown over, the shield goes up again by itself, past its 完美 moments: those are a fresh press's. */
@@ -65,7 +65,7 @@ const aloft = (h: Hero): boolean => h.z > 0 && winged();
 function rest(h: Hero): void { const up = aloft(h); h.state = up ? 'jump' : 'idle'; h.st = 0; if (up) { h.jvx = 0; h.jvy = 0; } }
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
 function finish(h: Hero): void {
-  G.on = false; G.stun = 0;
+  G.on = false; G.stun = 0; if (plantOver()) return; // (龙盾格挡: its own cooldown, BACKLOG 334)
   const sk = skillSpec('guard'); if (sk) h.cds.guard = skillCd('guard', sk.cd);
 }
 
@@ -84,9 +84,9 @@ export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') fini
 
 /** One frame of guarding: no walking (a 骑士 goes at `move` of his walk, BACKLOG 316), turn with the arrows (he backs away behind his shield, a double tap turns him: 317); slide back through a guard stun; let go (after the stun) ends it. */
 export function guardStep(h: Hero, dt: number): void {
-  h.vy = 0; if (inp.ax && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
+  h.vy = 0; if (inp.ax && !planted() && (inp.run || !spec()?.faces)) h.face = inp.ax > 0 ? 1 : -1;
   if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
-  const mv = aloft(h) ? 0 /* (held up by his wings, BACKLOG 332) */ : spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
+  if (planted()) { h.vx = 0; return; } const mv = aloft(h) ? 0 /* (held up by his wings, BACKLOG 332) */ : spec()?.move; h.vx = 0; if (mv) { const H = W.D.hero, k = mv * (1 + heroSpeeds().ms); h.vx = inp.ax * H.walk * k; h.vy = inp.ay * H.depthWalk * k; walked(h, h.vx, h.vy); }
   if (!inp.held.guard) { rest(h); finish(h); }
 }
 
@@ -97,7 +97,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
-  G.keep = h.face; rest(h); h.vx = 0; finish(h); boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
+  G.keep = h.face; if (!planted()) { rest(h); h.vx = 0; finish(h); } /* (in the floor it stands on, BACKLOG 334) */ boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });
@@ -110,7 +110,7 @@ export function guardPerfect(h: Hero): boolean {
 
 /** A hit from an enemy at `srcX` is blocked by the held guard: guarding past the window, the attacker in front. */
 export function guardBlocks(h: Hero, srcX: number): boolean {
-  return ((G.on && h.state === 'guard' && !guardInv(h)) || spouting(h)) && (srcX - h.x) * h.face >= 0; // (盾焰喷射: the shield is up before him, BACKLOG 324)
+  return ((G.on && h.state === 'guard' && h.st >= 0 /* (below: 龙盾格挡 not down yet, BACKLOG 334) */ && !guardInv(h)) || spouting(h)) && (srcX - h.x) * h.face >= 0; // (盾焰喷射: the shield is up before him, BACKLOG 324)
 }
 /** The HP a blocked hit takes off: `take` of `dmg` (the one damage formula's number). */
 export const guardTake = (dmg: number): number => Math.round(dmg * (spec()?.take ?? 1));
@@ -120,7 +120,7 @@ export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
   const g = spec(); if (!g) return;
   recordGuard(false); G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
   if (g.gift) sfx('shieldHold');
-  h.vx = dir * (hit.knock || 40) * (h.km || 1) * g.push; h.vy = 0;
+  h.vx = dir * (hit.knock || 40) * (h.km || 1) * (planted() ? 0 : g.push); h.vy = 0;
   burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 10, GOLD, 140, 0.3, 3); burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 4, STAR, 100, 0.25, 2);
 }
 

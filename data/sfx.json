@@ -755,6 +755,16 @@
     "maw": { "gap": 0.1, "parts": [
       {"noise": [0.05, 1800, 500, 0.4], "filter": "bandpass", "q": 1.4, "at": 0}, {"tone": [170, 60, 0.12, 0.24], "wave": "square", "at": 0}
     ] },
+    "mightPlant": { "gap": 0.1, "parts": [
+      {"noise": [0.18, 340, 70, 0.5], "filter": "lowpass", "q": 0.9, "at": 0}, {"tone": [86, 44, 0.24, 0.36], "wave": "sine", "at": 0}, {"noise": [0.4, 700, 320, 0.2], "filter": "bandpass", "q": 0.7, "at": 0.06}
+    ] },
+    "mightTurn": { "gap": 0.2, "parts": [
+      {"noise": [1.06, 240, 1700, 0.24], "filter": "bandpass", "q": 1.1, "at": 0}, {"tone": [70, 190, 1.04, 0.1], "wave": "triangle", "at": 0},
+      {"noise": [0.14, 500, 260, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.05}, {"noise": [0.12, 600, 300, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.36}, {"noise": [0.1, 720, 360, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.62}, {"noise": [0.08, 840, 420, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.83}
+    ] },
+    "mightGust": { "gap": 0.1, "scale": [1, 0.8909], "parts": [
+      {"noise": [0.36, 380, 1500, 0.4], "filter": "bandpass", "q": 0.7, "at": 0}, {"noise": [0.3, 2600, 900, 0.1], "filter": "highpass", "q": 0.6, "at": 0.04}
+    ] },
     "beastRoar": { "gap": 0.2, "parts": [
       {"tone": [110, 62, 0.5, 0.2], "wave": "sawtooth", "at": 0}, {"noise": [0.5, 500, 180, 0.3], "filter": "bandpass", "q": 0.8, "at": 0}
     ] },

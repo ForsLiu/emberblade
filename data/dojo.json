@@ -19,7 +19,7 @@
     "hunter": "brand,shoot,shoot,shoot,shoot,shoot,shoot,arrowRain,fullDraw:1,blastTrap,beartrap,atk,atk,atk,knifeFan,jabs,atk,atk,atk,campfire,sweep,atk,atk,atk,beartrap,atk,atk,atk",
     "paladin": "aegis,sanctum,pray:1.62,bash,atk,atk,atk,maul,atk,atk,atk,lightHammer:1.02,atk,atk,atk,lightRush,pray:0.62,swath,atk,atk,atk,bash,atk,atk,atk,lightHammer:1.02,atk,atk,atk",
     "judge": "sunder,chains,dread,burnSin,verdict,atk,atk,atk,avatar,bash,atk,atk,atk,maul,atk,atk,atk,avatar,swath,atk,atk,atk,sunder,bash,atk,atk,atk,avatar,chains,burnSin,atk,atk,atk,verdict",
-    "dragon": "dragonBreath,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:drill,atk,atk,atk,maul,atk,atk,atk,dragonBreath,shape:wing,atk,atk,atk,atk,atk,atk,dragonRush,wait:0.8,shape:mount,atk,atk,atk,atk,atk,atk,wait:0.6,shape:ward,swath,atk,atk,atk,dragonBreath:1.8,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:free"
+    "dragon": "dragonBreath,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:drill,atk,atk,atk,maul,atk,atk,atk,dragonBreath,shape:wing,atk,atk,atk,atk,atk,atk,dragonRush,wait:0.8,shape:mount,atk,atk,atk,dragonMight,atk,atk,atk,wait:0.6,shape:ward,swath,atk,atk,atk,dragonBreath:1.8,bash,atk,atk,atk,dragonRush,atk,atk,atk,shape:free"
   },
   "seqPray": { "paladin": "sanctum,pray:1.62,revive:2" },
   "seqLeash": { "dragon": "dragonBreath,dragonRush" },

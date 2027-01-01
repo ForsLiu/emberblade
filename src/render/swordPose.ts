@@ -29,7 +29,7 @@ import { SHIELD_CARDS, SHIELD_GUARD, SHIELD_HELD, SHIELD_STILL } from './shieldC
 import { breathBack } from './drill'; import { under } from '../logic/burrow';
 import { PALADIN_IDLE } from './holyOutfit'; import { JUDGE_IDLE } from './judgeOutfit';
 import { ramNow } from '../logic/shieldman'; import { kegNow, midCharge } from '../logic/shieldSets';
-import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { cutCard, diveSlope, winged } from '../logic/wings'; import { WING_CARDS, WING_GUARD, CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
+import { planted } from '../logic/might'; import { PLANT } from './dragonCards'; import { nightOn } from '../logic/night'; import { heroShape } from '../logic/shapes'; import { petNow } from '../logic/pet'; import { cutCard, diveSlope, winged } from '../logic/wings'; import { WING_CARDS, WING_GUARD, CHIN_IDLE, DRILL_CARDS, DRILL_STILL, FREE_CARDS, WARD_CARDS, WARD_GUARD, WARD_HELD, WARD_IDLE } from './dragonCards';
 import { MOUNT_CARDS, MOUNT_OFF, MOUNT_STILL, MOUNT_STOP } from './mountCards'; import { mounted, mountSeen } from '../logic/mount';
 import { AVATAR, NIGHT_CARDS, NIGHT_STILL } from './nightCards';
 import { booked } from '../logic/ledger';
@@ -242,6 +242,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
     return into(game.atime - (m.storedAt ?? -1) < 0.1 ? { ...k, far: [0, k.far[1] + 2] } : k);
   }
   if (s === 'guard' && save.cls === 'knight' && guardNow(h).stun <= 0 && Math.hypot(h.vx, h.vy) > 5 && t >= 0.1) { const q: Pose = { ...p }; stride(q, h.anim * 8, 5, 2); return { ...GUARD.hold, legA: q.legA, legB: q.legB, liftA: q.liftA!, liftB: q.liftB! }; } // 举盾, going slowly (BACKLOG 316)
+  if (s === 'guard' && planted()) return h.st < 0 ? (h.st < -0.05 ? to(from ?? breath(), PLANT.up, smooth(clamp(1 + (h.st + 0.05) / 0.07, 0, 1))) : to(PLANT.up, PLANT.hold, smooth(1 + h.st / 0.05))) : guardNow(h).sincePerfect < 0.15 ? PLANT.perfect : guardNow(h).sinceBlock < 0.12 ? to(PLANT.hit, PLANT.hold, smooth(guardNow(h).sinceBlock / 0.12)) : PLANT.hold;
   if (s === 'guard') return guardNow(h).sinceBlock < 0.12 ? to(GUARD.hit, GUARD.hold, smooth(guardNow(h).sinceBlock / 0.12)) : t < 0.04 ? to(from ?? breath(), GUARD.up, t / 0.04) : to(GUARD.up, GUARD.hold, smooth(clamp((t - 0.04) / 0.06, 0, 1)));
   if (h === W.hero && guardNow(h).sincePerfect < 0.15) return into(GUARD.perfect, 0.04); // 完美格挡 knocks it away
   if (h === W.hero && w && s === 'idle' && swapOpen()) { const at = pointed(); return into({ ...SWAP.wait, ...(at && at in SWAP.at ? { far: SWAP.at[at as WeaponId] } : {}) }); } // 换剑: the hand goes to the one pointed at

@@ -191,10 +191,20 @@ export const PetSpec = z.union([z.object({ kind: z.literal('fire'), ...near, wai
   z.object({ kind: z.literal('pounce'), ...near, fly: num.positive(), pin: num.positive(), hit: z.object(hitFields).strict() }).strict()]);
 /** Fire out of the shield for as long as the key is down (BACKLOG 324, logic/held.ts): every `every` s all in `box`; he walks at `move` of his speed, the shield held up before him. */
 export const SpoutSpec = z.object({ every: num.positive(), move: prob, box: Box, ...hitFields }).strict();
+/**
+ * 龙威 (BACKLOG 334, logic/might.ts). `orbit` (守护): from `t` s, for `time` s, a ring of `r` px about him burns up what flies at him, and strikes whoever is in it with `hit`, each once every `every` s. `plant` (龙盾格挡):
+ * the shield's foot is down `rise` s after the press and stands `full` s at the most; every `every` s `hit` on all in `box`. `suck` (螺旋绞杀): between `from` and `to` what is small within `r` px and `deep` of his row
+ * comes to him at `speed` px/s, no nearer than `near`. `gust` (振翼): at each of `at` `hit` on all in `box`, × `back.k` on those in `back.box`.
+ */
+const Orbit = z.object({ t: num.min(0), time: num.positive(), r: num.positive(), yScale: num.positive(), top: num.positive(), every: num.positive(), hit: z.object(hitFields).strict() }).strict();
+const Plant = z.object({ rise: num.positive(), full: num.positive(), every: num.positive(), box: Box, hit: z.object(hitFields).strict() }).strict();
+const Suck = z.object({ from: num.min(0), to: num.positive(), r: num.positive(), deep: num.positive(), near: num.min(0), speed: num.positive() }).strict().refine((s) => s.from < s.to, '绞杀要 from < to');
+const Gust = z.object({ at: z.array(num.positive()).min(1), box: Box, back: z.object({ box: Box, k: num.positive() }).strict(), hit: z.object(hitFields).strict() }).strict();
+const MIGHT = { orbit: Orbit.optional(), plant: Plant.optional(), suck: Suck.optional(), gust: Gust.optional() };
 /** A 龙技 as 火花 is now (BACKLOG 324, logic/branch.ts skillSpec): in the place of the skill's own blows, which are what anybody else does. */
-const Form = z.object({ desc: z.string().min(1).optional(), dur: num.positive(), cancel: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).optional(), lunge: z.tuple([num, num, num]).optional(), ram: RamSpec.optional(), rush: z.literal(true).optional(), one: z.literal(true).optional(), multi: MultiSpec.optional(), burrow: BurrowSpec.optional(), glide: GlideSpec.optional(), swoop: SwoopSpec.optional(), aloft: z.literal(true).optional(), hits: z.array(MeleeHit).optional(), held: Held.optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional() }).strict();
+const Form = z.object({ desc: z.string().min(1).optional(), dur: num.positive(), cancel: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).optional(), lunge: z.tuple([num, num, num]).optional(), ram: RamSpec.optional(), rush: z.literal(true).optional(), one: z.literal(true).optional(), multi: MultiSpec.optional(), burrow: BurrowSpec.optional(), glide: GlideSpec.optional(), swoop: SwoopSpec.optional(), aloft: z.literal(true).optional(), hits: z.array(MeleeHit).optional(), held: Held.optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional(), ...MIGHT }).strict();
 export const Skill = SkillSpec.extend({
-  forms: z.partialRecord(z.enum(SHAPES), Form).optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional(),
+  forms: z.partialRecord(z.enum(SHAPES), Form).optional(), spout: SpoutSpec.optional(), pet: PetSpec.optional(), ...MIGHT,
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
   /** The class it belongs to (classes.json id, BACKLOG 201); 格挡, everyone's, writes none. */

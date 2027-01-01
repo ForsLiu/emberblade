@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardFirst, guardMore, formWords, shapeLines } from './shapeInfo'; import { petName } from './shapes';
+import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardFirst, guardMore, formWords, perfectPlant, shapeLines } from './shapeInfo'; import { petName } from './shapes';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -68,7 +68,7 @@ type Spec = MoveSpec & {
   name: string; cls?: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus']; rain?: NonNullable<SkillSpec['unleash']>['rain']; storm?: NonNullable<SkillSpec['unleash']>['storm']; stag?: NonNullable<SkillSpec['unleash']>['stag']; burial?: NonNullable<SkillSpec['unleash']>['burial']; tide?: NonNullable<SkillSpec['unleash']>['tide']; last?: NonNullable<SkillSpec['unleash']>['last'] };
   awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } }; chamber?: NonNullable<SkillSpec['awaken']>['chamber']; cycle?: NonNullable<SkillSpec['awaken']>['cycle']; resonate?: NonNullable<SkillSpec['awaken']>['resonate']; corridor?: NonNullable<SkillSpec['awaken']>['corridor']; twin?: NonNullable<SkillSpec['awaken']>['twin'] };
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number; way?: true }; spout?: SkillSpec['spout']; pet?: SkillSpec['pet']; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number }; maul?: SkillSpec['maul']; ward?: SkillSpec['ward']; ground?: SkillSpec['ground']; trail?: SkillSpec['trail']; burst?: SkillSpec['burst']; sinFire?: SkillSpec['sinFire']; hammer?: SkillSpec['hammer'];
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number; way?: true }; spout?: SkillSpec['spout']; pet?: SkillSpec['pet']; orbit?: SkillSpec['orbit']; plant?: SkillSpec['plant']; gust?: SkillSpec['gust']; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number }; maul?: SkillSpec['maul']; ward?: SkillSpec['ward']; ground?: SkillSpec['ground']; trail?: SkillSpec['trail']; burst?: SkillSpec['burst']; sinFire?: SkillSpec['sinFire']; hammer?: SkillSpec['hammer'];
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -165,7 +165,7 @@ export function fromLine(s: SkillSpec): string | null {
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
   // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
-  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.spout?.status, s.pet?.kind === 'fire' ? s.pet.blast.status : undefined, s.rend && 'bleed', s.sinFire?.hit.status, s.fire && 'burn', s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
+  const sts = new Set([s.ball?.blast.status, s.darts?.status, s.wall?.chill, s.rain?.hit.status, s.spirit?.hit.status, s.acid?.status, s.spout?.status, s.pet?.kind === 'fire' ? s.pet.blast.status : undefined, s.rend && 'bleed', s.sinFire?.hit.status, s.fire && 'burn', s.orbit?.hit.status, s.plant?.hit.status, s.gust?.hit.status, s.circle?.status, s.multi?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind, s.sinFire?.hit.secs) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -393,7 +393,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // the 解放's 霸体 (BACKLOG 126): the whole move (a data test keeps every 解放's window the whole move)
   if (data.unleash?.armor) push(T.unleashArmor);
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
-  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : data.awaken ? T.invOpen /* or it reads as the 解放's (BACKLOG 305c) */ : T.inv, T.invAll));
+  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : data.awaken ? T.invOpen /* or it reads as the 解放's (BACKLOG 305c) */ : T.inv, T.invAll)); if (mine && s.plant) push(perfectPlant()); // 龙盾格挡 (BACKLOG 334)
   const blocks = s.panel ? optionBlocks(k, mine) : [];
   return { name: s.name, lines, ...(blocks.length ? { blocks } : {}), parts, mp, hp, cd, armor, inv };
 }

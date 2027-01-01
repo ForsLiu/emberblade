@@ -132,8 +132,8 @@ describe('「戈德温的盾」', () => {
 });
 
 it('doors not made for the 骑士 yet (SPEC M11 6.\'s table)', () => {
-  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([true, true]); expect(CLASSES[4]).toMatchObject({ open: true, branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */, shut: ['ch2', 'lake'] }); // the 训练场: BACKLOG 326, 百星井: 328
-  fresh('knight', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([true, true, false, later, 'town.pick']);
+  const D6 = chapterDungeons(2)[0], later = '后续版本'; expect(TXT.classLocked).toBe(later); expect([canPick('knight'), canPick('knight', true)]).toEqual([true, true]); expect(CLASSES[4]).toMatchObject({ open: true, branches: ['paladin', 'judge', 'dragon'] /* BACKLOG 321, 322, 324 */, shut: ['lake'] }); // the 训练场: BACKLOG 326, 百星井: 328, chapter two: 334
+  fresh('knight', { lv: 40, cleared: 5, finished: true }); expect([needsTraining(), unlocked(4), unlocked(D6), lockNote(D6), guideKey(save)]).toEqual([true, true, false, '先去训练场拜师', 'town.pick']); save.branch = 'judge'; expect([unlocked(D6), guideKey(save)]).toEqual([true, 'town.ch2']); save.branch = null; // (王道关: BACKLOG 334, for want of a master only)
   expect([wellOpen('rogue'), wellLock('rogue') === later]).toEqual([false, false]); // (for want of a master only)
   save.cleared = 8; save.flags.rescued.mag = true; expect(lakeOpen()).toBe(false);
 });

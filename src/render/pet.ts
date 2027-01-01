@@ -1,5 +1,6 @@
 // 火花 as she is drawn (BACKLOG 324, docs/ART.md 龙「火花」; the rules: logic/pet.ts, logic/shapes.ts): a small red dragon with a head too large for her, curled horns, the left one short of its tip, lamp orange at the throat
 // and through the wings, a tuft of fire on the tail; the fire she breathes down; the ball of fire she is from one shape to another; her five outlines for the HUD and 换形's panel. As his shield: render/dragonOutfit.ts.
+import { petRests } from './might'; import { plantNow } from '../logic/might';
 import { heldNow } from '../logic/held';
 import { petFires, petNow, type PetFire } from '../logic/pet';
 import { mounted, mountSeen } from '../logic/mount';
@@ -43,7 +44,7 @@ export function petAt(x: number, y: number, face: number, act: string): void { g
 /** Where a 伙伴 is drawn: before him while she only follows (`over` false), over everybody at her work and under his hand. */
 export function drawPet(cam: number, over: boolean): void {
   const q = petNow(), work = !!q && q.act !== 'fly'; if (over) for (const f of petFires()) column(f, cam, q && q.fire === f && f.t > 0.1 ? q : null);
-  if (q && work === over && shapeAge().t >= 0.13) {
+  if (q && work === over && shapeAge().t >= 0.13 && !petRests()) {
     const x = Math.round(q.x - cam), y = Math.round(q.y - q.z), quick = q.act === 'leap' || q.act === 'bite', age = shapeAge().t, mouth = quick || (q.act === 'fire' && !!q.fire && q.fire.t > q.fire.K.wait - 0.04); if (q.act !== 'hold') { g.globalAlpha = 0.28; ell(x, q.y, 5, 1.5, '#000'); g.globalAlpha = 1; }
     const at = (u: number, v: number, a: number): void => { g.save(); g.translate(u, v); g.scale(q.face, 1); if (q.act === 'fire') g.rotate(0.35); g.globalAlpha = a; figure(her, () => body(q.act, mouth), WARM_LINE, SIZE); g.restore(); g.globalAlpha = 1; };
     if (quick) for (const [i, a] of [[3, 0.15], [2, 0.3], [1, 0.5]] as const) { setTint(RED); at(x - q.face * i * 8, y - i * (q.act === 'leap' ? 4 : 0), a); setTint(null); }
@@ -73,7 +74,7 @@ function turning(cam: number): void {
   [6, 5, 3, 2].forEach((r, i) => { const v = t - 0.012 * (i + 1); if (v > 0.04) ball(...on(v), r); }); ball(...on(t), t < 0.04 ? 4 + 4 * (t / 0.04) : 8);
 }
 /** How hot the shield glows, 0 to 1: as 盾焰喷射 goes on, and for a moment after the fire of a 完美举盾. */
-export const shieldHeat = (): number => { const q = heldNow(); return q?.k === 'dragonBreath' ? 0.25 + 0.75 * q.p : clamp(1 - sinceSpout() / 0.35, 0, 1); };
+export const shieldHeat = (): number => { const q = heldNow(), pl = plantNow(); if (pl && !pl.rising) return 0.25 + 0.75 * pl.t / pl.full; return q?.k === 'dragonBreath' ? 0.25 + 0.75 * q.p : clamp(1 - sinceSpout() / 0.35, 0, 1); };
 /** 龙盾击: the fire she drags him along by: a bow of it bent round before the shield, its two ends blown back past him in long tongues, red after-images of her behind. */
 function heatWall(h: Hero, cam: number): void {
   const [t0, t1, v] = h.move!.lunge!, t = h.mt; if (t < t0 || t > t1 + 0.1) return; const fade = t > t1 ? 1 - (t - t1) / 0.1 : 1, x = h.x - cam, y = h.y - h.z - 23, T = game.atime * 26, back = Math.min(74, (t - t0) * v), at = (u: number, w: number): number => Math.round(h.face > 0 ? x + u : x - u - w);

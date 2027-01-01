@@ -80,8 +80,8 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     if (!first) { await clear(4, '黄铜大厅'); await home(); lvPick = (await st(page)).lv; await go('#bTrain'); await pickMaster(page, branch, tap, `${tag}_full11`, 'town', () => leg('训练场')); }
     expect(lvPick).toBeGreaterThanOrEqual(20); expect(lvPick, `after ${back} trips back to 发条矿场, each worth up to a level`).toBeLessThanOrEqual(21 + back); await wearBest(page, tap);
 
-    // 王道关 (BACKLOG 334) and the 镜湖 (342) are not made for him yet
-    await go('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本');
+    // 王道关 is open with a master (BACKLOG 334); the 镜湖 (342) is not made for him yet
+    await go('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeEnabled();
     await go('#ovSelect button[data-act="town"]'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await expect(page.locator('#bLake')).toBeHidden();
 
     // 巡井: the real buttons; floor 1's 残光 by a real blow, the rest by the auto-fighter; home by the lamp

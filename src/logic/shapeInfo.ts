@@ -11,6 +11,7 @@ import { heroStats } from './heroStats';
 import { heldTime } from './held';
 import { heroSpeeds } from './pace';
 import { classMoves } from './heroClass';
+import { knows } from './absorb';
 import { canShape, heroShape, petName, shapesKnown, shapeSpec } from './shapes';
 import { SHAPES, type ShapeId, type SkillKey, type SkillSpec } from './data';
 import { multiHits, type InfoLine, type InfoPart } from './skillInfo';
@@ -31,6 +32,11 @@ function formOf(k: SkillKey, id: ShapeId): { name: string; part: InfoPart; more:
   if (s.glide && s.multi) return { name, part: made(parts.hits, s.multi.mult ?? 1), more: null, notes: [t.through, t.wing.anew, fill(t.heavy, { 招名: name })] };
   if (s.burrow) return { name, part: made(parts.drill, s.burrow.blast.mult ?? 1), more: null, notes: t.dig }; // (BACKLOG 325)
   if (id === 'mount' && s.multi) return { name, part: made(parts.ride, s.multi.mult ?? 1), more: null, notes: [t.through, fill(t.heavy, { 招名: name })] }; // (BACKLOG 333)
+  if (s.orbit) return { name, part: made(parts.breath, s.orbit.hit.mult ?? 1), more: null, notes: [fill(t.might.round, { 秒: num(s.orbit.time) }), t.might.ash] }; // 龙威 (BACKLOG 334)
+  if (s.plant) { const q = s.hits?.[0].mult ?? 1; return { name, part: made(parts.breath, s.plant.hit.mult ?? 1, Math.floor(s.plant.full / s.plant.every + 1e-9)), more: made(parts.ram, q), notes: [fill(t.might.planted, { 秒: num(s.plant.full) }), fill(t.might.takes, { 百分比: pct(core().ward.guard.take) }), fill(t.might.shove, blow(q, k))] }; }
+  if (s.suck && s.multi) { const end = s.hits?.at(-1)?.mult ?? 1; return { name, part: made(parts.wring, s.multi.mult ?? 1, multiHits(s.multi)), more: made(parts.finish, end), notes: [t.might.draws, fill(t.might.last, blow(end, k))] }; }
+  if (s.gust) return { name, part: made(parts.wind, s.gust.hit.mult ?? 1, s.gust.at.length), more: null, notes: [t.might.blows] };
+  if (k === 'dragonMight') return { name, part: made(parts.ride, s.hits?.[0].mult ?? 1), more: null, notes: [t.might.ups, fill(t.heavy, { 招名: name })] };
   if (s.multi) { const end = s.hits?.at(-1)?.mult ?? 1; return { name, part: made(parts.drill, s.multi.mult ?? 1, multiHits(s.multi)), more: made(parts.finish, end), notes: [t.through, fill(t.stopHit, blow(end, k))] }; }
   if (id === 'mount') return { name, part: made(parts.breath, s.hits?.[0].mult ?? 1), more: null, notes: [t.mount.rolls] }; // (BACKLOG 333)
   const wall = s.ram?.wall.mult; return { name, part: made(parts.ram, s.hits?.[0].mult ?? 1), more: wall ? made(parts.ramWall, wall) : null, notes: wall ? [fill(t.intoWall, blow(wall, k))] : [] };
@@ -77,13 +83,19 @@ export const tryShape = (k: SkillKey): string => (inBar('shape') ? keysIn(words(
 export const formWords = (k: SkillKey): string[] => words(k).form.map((l, i) => (i === 1 && !inBar('shape') ? T().wing.noBar : keysIn(l)));
 
 const where = (id: ShapeId): string => { const s = shapeSpec(id), b = 'needs' in s ? T().boss[id] : undefined; return fill(T().learn, { 地下城: W.D.dungeons.find((d) => d.boss === b)?.name ?? '' }); };
+/** 龙盾格挡's first moments (BACKLOG 334): in the place of 无敌. */
+export const perfectPlant = (): string => { const v = W.D.skills.guard.inv!; return fill(T().might.perfect, { 秒: num(v[1] - v[0]) }); };
+/** 龙威's line in a cell's box (BACKLOG 334); null while he has not learned it: then the box is as it was. */
+const might = (id: ShapeId): { name: string; line: string; f: NonNullable<ReturnType<typeof formOf>> } | null => { const f = knows('dragonMight') ? formOf('dragonMight', id) : null; return f && { name: f.name, line: fill(T().might.line, { 招名: f.name }) + said(f.part) + '。', f }; };
+/** Which of her fires burn. */
+const burning = (...names: (string | undefined)[]): string => fill(T().burns, { 招名: names.filter(Boolean).join(T().and), ...burns() });
 /** 翼形's (BACKLOG 332). */
 function wingBox(): string[] {
-  const t = T(), w = t.wing, a = formOf('dragonBreath', 'wing')!, b = formOf('dragonRush', 'wing')!; return [chain('wing'), w.up, cutsLine(), w.stay, w.again, upThere(w.hold), fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', t.through, fill(t.heavy, { 招名: w.heavies }), fill(w.burn, burns())];
+  const t = T(), w = t.wing, a = formOf('dragonBreath', 'wing')!, b = formOf('dragonRush', 'wing')!; const q = might('wing'); return [chain('wing'), w.up, cutsLine(), w.stay, ...(q ? [t.might.three] : [w.again, upThere(w.hold)]), fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...(q ? [q.line, t.might.blows] : [t.through]), fill(t.heavy, { 招名: w.heavies }), burning(a.name, q?.name)];
 }
 /** 骑乘's (BACKLOG 333). */
 function mountBox(): string[] {
-  const t = T(), m = t.mount, a = formOf('dragonBreath', 'mount')!, b = formOf('dragonRush', 'mount')!; return [chain('mount'), m.bite, m.firm, fill(m.fast, { 百分比: pct(core().mount.speed - 1) }), stampLine(), m.cannot, m.off, fill(t.breath, { 招名: a.name }) + said(a.part) + '。', fill(t.rush, { 招名: b.name }) + said(b.part) + '。', t.through, fill(t.heavy, { 招名: m.heavies }), fill(m.burn, burns())];
+  const t = T(), m = t.mount, a = formOf('dragonBreath', 'mount')!, b = formOf('dragonRush', 'mount')!; const q = might('mount'); return [chain('mount'), m.bite, m.firm, ...(q ? [] : [fill(m.fast, { 百分比: pct(core().mount.speed - 1) })]), stampLine(), m.cannot, m.off, fill(t.breath, { 招名: a.name }) + said(a.part) + '。', fill(t.rush, { 招名: b.name }) + said(b.part) + '。', t.through, ...(q ? [q.line] : []), fill(t.heavy, { 招名: q ? m.heavies + t.and + q.name : m.heavies }), burning(W.D.skills.dragonBreath.name)];
 }
 /** The box for cell `id` of the panel. */
 export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
@@ -92,8 +104,10 @@ export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: b
   if (id === 'mount') return { name, off, lines: mountBox().map((text) => ({ text })) };
   const a = formOf('dragonBreath', id), b = formOf('dragonRush', id), L: string[] = [chain(id)], g = core().ward.guard; if (!a || !b) return { name, off, lines: [] };
   if (id === 'free') L.push(biteLine('free')); else if (id === 'ward') L.push(biteLine('ward'), fill(t.take, { 百分比: pct(g.take) }), fill(t.walks, { 百分比: pct(1 - g.move) }), spoutLine()); else if (id === 'drill') L.push(t.reach, t.stillGuard, longLast());
-  L.push(fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...a.notes, fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...b.notes, ...(id === 'drill' ? [] /* (said already) */ : [fill(t.heavy, { 招名: b.name })]));
-  L.push(fill(id === 'free' ? t.burnFree : id === 'drill' ? t.burnDrill : t.burnWard, burns())); if (id === 'free') L.push(t.burnsOn); return { name, off, lines: L.map((text) => ({ text })) };
+  const q = might(id), fewer = (notes: string[], ...out: string[]): string[] => (q ? notes.filter((l) => !out.includes(l)) : notes), hit = q?.f.more?.mult ?? 1; // (with 龙威 on it a box gives up what the 龙技's own say too: twelve lines, docs/STORY.md 龙威（334）)
+  L.push(fill(t.breath, { 招名: a.name }) + said(a.part) + '。', ...(q && id === 'ward' ? [] : fewer(a.notes, t.dig[1])), fill(t.rush, { 招名: b.name }) + said(b.part) + '。', ...(q && id === 'ward' ? [] : fewer(b.notes, t.through)));
+  const last = id === 'drill' ? [] /* (said already) */ : [fill(t.heavy, { 招名: b.name })], own = !q ? [] : [q.line, ...(id === 'free' ? q.f.notes : id === 'ward' ? [q.f.notes[0], q.f.notes[2]] : [fill(t.might.drawsLast, blow(hit, 'dragonMight'))])]; if (id === 'free') L.push(...last, ...own); else L.push(...own, ...last);
+  L.push(id === 'ward' ? fill(t.burnWard, burns()) : burning(a.name, id === 'free' ? q?.name : undefined)); if (id === 'free') L.push(q ? t.might.goesOn : t.burnsOn); return { name, off, lines: L.map((text) => ({ text })) };
 }
 /** 换形 itself: what it does, and a line for each cell. */
 export function shapeLines(): InfoLine[] {
