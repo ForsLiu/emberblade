@@ -1,4 +1,4 @@
-// BACKLOG 325: both bots of a 龙骑士 through a dungeon of the first chapter, all three shapes of 火花's in use; standing far off and letting her do the work alone is a poor way to fight. The rules: tests/unit/drill325.test.ts.
+// BACKLOG 325: both bots of a 龙骑士 through a dungeon of the first chapter, all three shapes of 火花's in use; standing far off and letting her do the work alone is a poor way to fight. The rules: tests/sim/drill325rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

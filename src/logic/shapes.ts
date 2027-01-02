@@ -9,7 +9,7 @@ import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
-import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount';
+import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount'; import { mightTick, resetMight } from './might';
 import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
@@ -32,7 +32,7 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); resetMight(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
@@ -74,7 +74,7 @@ export function shapePerfect(): void { if (heroShape() === 'ward') S.spout = sha
 const shapeSpecWard = (): ShapeCore['ward'] => shapeCore()!.ward;
 /** Each step. */
 export function shapesTick(h: Hero, dt: number): void {
-  if (!shapeCore()) return; fingers(h); if (fighting()) branchTally.formT[S.now] += dt; petTick(h, dt);
+  if (!shapeCore()) return; fingers(h); if (fighting()) branchTally.formT[S.now] += dt; petTick(h, dt); mightTick(h, dt);
   if (S.spout === null) return; if (h.dead) { S.spout = null; return; } if ((S.spout -= dt) > 1e-9) return;
   const K = shapeSpecWard().spout, cast = ++h.cast; S.spout = null; S.spoutAt = game.atime; sfx('breath'); shake(K.shake ?? 0); breathFx(h, K.box[1], 1.6);
   for (const m of W.ents) if (!m.dead && boxHit(h, K.box, m)) hitTarget(h, m, K, h.x, 'pet', cast);

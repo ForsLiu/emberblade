@@ -171,10 +171,10 @@
       "air3": {"name": "空斩", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.3, "aloft": true, "hits": [{"t": 0.16, "box": [0, 54, 16, -30, 40], "mult": 1.6, "knock": 40, "slap": 340, "stun": 0.45, "stop": 0.07, "shake": 2}]}
     },
     "mount": {
-      "atk1": {"name": "龙爪", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0.04, 0.14, 90], "stopNear": 20, "hits": [{"t": 0.14, "box": [0, 72, 20, 0, 54], "mult": 1.4, "knock": 40, "stun": 0.2}]},
-      "atk2": {"name": "龙尾", "type": "phys", "ways": ["direct"], "dur": 0.48, "cancel": 0.3, "hits": [{"t": 0.16, "box": [-80, 40, 24, 0, 50], "mult": 1.5, "knock": 50, "stun": 0.22}]},
+      "atk1": {"name": "龙爪", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0.04, 0.14, 90], "stopNear": 20, "hits": [{"t": 0.14, "box": [0, 72, 20, 0, 54], "mult": 1.1, "knock": 40, "stun": 0.1}]},
+      "atk2": {"name": "龙尾", "type": "phys", "ways": ["direct"], "dur": 0.48, "cancel": 0.3, "hits": [{"t": 0.16, "box": [-80, 40, 24, 0, 50], "mult": 1.2, "knock": 50, "stun": 0.11}]},
       "atk3": {"name": "咬", "type": "phys", "ways": ["direct"], "dur": 0.7, "cancel": 0.5, "lunge": [0.14, 0.26, 110], "stopNear": 24, "hits": [{"t": 0.26, "box": [10, 84, 18, 0, 64], "mult": 2.6, "knock": 110, "lift": 120, "stun": 0.5, "stop": 0.1, "shake": 3, "heavy": true, "gift": true}]},
-      "dash": {"name": "龙爪", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0, 0.16, 280], "stopNear": 20, "hits": [{"t": 0.14, "box": [0, 72, 20, 0, 54], "mult": 1.4, "knock": 70, "stun": 0.25}]},
+      "dash": {"name": "龙爪", "type": "phys", "ways": ["direct"], "dur": 0.44, "cancel": 0.28, "lunge": [0, 0.16, 280], "stopNear": 20, "hits": [{"t": 0.14, "box": [0, 72, 20, 0, 54], "mult": 1.1, "knock": 70, "stun": 0.12}]},
       "air": {"name": "落地", "type": "phys", "ways": ["direct"], "dur": 0.2, "cancel": 0.2, "hits": [{"t": 0.01, "box": [-40, 40, 16, 0, 40], "mult": 1.2, "knock": 40, "lift": 110, "stun": 0.4, "stop": 0.04, "shake": 2}]},
       "back": {"name": "下龙", "ways": [], "cd": 0.5, "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.26, -230], "inv": [0, 0.24], "hop": 150}
     },

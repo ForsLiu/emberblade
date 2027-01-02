@@ -19,8 +19,8 @@ const at = (k: string, t: number): Hero => { const W = M.st.W.D.moves.knight.mou
 const outline = (p: Pix): Set<number> => { const s = new Set<number>(); p.data.forEach((v, i) => { if (v) s.add(i); }); return s; };
 
 describe('火花 his mount (BACKLOG 333)', () => {
-  it('nineteen poses, every foot on the floor or over it; the beats in order; the blows of the cards on the data\'s', () => {
-    const all = Object.entries(M.mk.BEASTS); expect(all).toHaveLength(19); for (const [k, b] of all) { expect(b.feet.every(([, y]) => y <= 0) && b.tail.every(([, y]) => y <= 0), k).toBe(true); expect(b.seat, k).toBeGreaterThan(8); } for (const [k, b] of Object.entries(M.mk.RIDE_BEATS)) { const t = b.map((q) => q[0]); expect(t, k).toEqual([...t].sort((x, y) => x - y)); for (const q of b) expect(M.mk.BEASTS[q[1]], q[1]).toBeTruthy(); }
+  it('twenty-one poses (two of 龙威, BACKLOG 334), every foot on the floor or over it; the beats in order; the blows of the cards on the data\'s', () => {
+    const all = Object.entries(M.mk.BEASTS); expect(all).toHaveLength(21); for (const [k, b] of all) { expect(b.feet.every(([, y]) => y <= 0) && b.tail.every(([, y]) => y <= 0), k).toBe(true); expect(b.seat, k).toBeGreaterThan(8); } for (const [k, b] of Object.entries(M.mk.RIDE_BEATS)) { const t = b.map((q) => q[0]); expect(t, k).toEqual([...t].sort((x, y) => x - y)); for (const q of b) expect(M.mk.BEASTS[q[1]], q[1]).toBeTruthy(); }
     const W = M.st.W.D.moves.knight.mount; for (const k of ['atk1', 'atk2', 'atk3', 'dash', 'air'] as const) expect(M.mc.MOUNT_CARDS[k].keys.filter((q) => q.hit).map((q) => q.t), k).toEqual(W[k].hits!.map((q) => q.t)); expect(M.mc.MOUNT_CARDS.dragonBreath.keys.filter((q) => q.hit).map((q) => q.t)).toEqual([M.st.W.D.skills.dragonBreath.forms!.mount!.hits![0].t]);
   });
   it('standing: as large as a horse under him, the scarf and the mark seen; 24 colours at the most; nothing under the floor', () => {

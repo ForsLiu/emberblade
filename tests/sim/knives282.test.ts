@@ -1,4 +1,4 @@
-// BACKLOG 282 (SPEC M10 5., 自动战斗): both bots throw, go in and draw them out; the walking one rolls through a boss's blows to his back. The rest: tests/unit/knives282.test.ts.
+// BACKLOG 282 (SPEC M10 5., 自动战斗): both bots throw, go in and draw them out; the walking one rolls through a boss's blows to his back. The rest: tests/sim/knives282rules.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

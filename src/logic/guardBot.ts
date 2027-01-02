@@ -16,7 +16,7 @@ import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { isElite } from './status';
 import { guardKey } from './forms';
-import { mustBreak } from './walkBot';
+import { mustBreak } from './walkBot'; import { plantBot } from './shieldBot';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
@@ -55,6 +55,7 @@ export function guardBot(h: Hero, /** the fast bot, which does not get out of a 
   const sk = skillSpec('guard'), B = sk?.bot, his = B?.perfect !== undefined, bare = !!guardKey(); // (`bare`: no shield to hold up, the 夜罚者, BACKLOG 323: out of its way each time)
   if (mem.foe && (mem.foe.dead || mem.foe.state !== 'wind')) mem.yes = false; // the wind-up decided on is over: no stale decision
   if (!sk?.guard || !B || !knows('guard') || !inBar('guard')) return false;
+  if (plantBot(h)) return true; // 龙盾格挡 (BACKLOG 334)
   if (h.state === 'guard') {
     // hold on while the attack decided on is still winding up or striking
     mem.held += 1 / 60;

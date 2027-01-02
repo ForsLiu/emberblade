@@ -28,7 +28,7 @@ const poses = (): [string, Hero][] => [
 
 describe('the 骑士 on his 动作卡 (BACKLOG 320)', () => {
   it('every action he has, every skill of the data too, is on a card of three key poses or more, the shield in each', () => {
-    const own = Object.entries(M.st.W.D.skills as unknown as Record<string, { cls?: string; dur?: number; teaches?: string }>).filter(([, s]) => s.cls === 'knight' && s.dur && !s.teaches /* no move of its own (BACKLOG 332) */).map(([k]) => k);
+    const own = Object.entries(M.st.W.D.skills as unknown as Record<string, { cls?: string; dur?: number; teaches?: string }>).filter(([, s]) => s.cls === 'knight' && s.dur && !s.teaches /* no move of its own (BACKLOG 332) */).map(([k]) => k).filter((k) => k !== 'dragonMight' /* a 龙骑士's alone, as 火花 is: might334 (BACKLOG 334) */);
     for (const k of new Set([...ALL, ...own])) { const L = M.P.lineOf(doing(k, 0)); expect(L, k).not.toBeNull(); expect(new Set(L!.keys.map((q) => JSON.stringify(q.key))).size, k).toBeGreaterThanOrEqual(3); for (let i = 1; i < L!.keys.length; i++) expect(L!.keys[i].t, `${k} ${i}`).toBeGreaterThan(L!.keys[i - 1].t); expect(L!.keys.at(-1)!.t, k).toBeLessThanOrEqual(spec(k).dur); for (const q of L!.keys) expect(q.key.shield, k).toBeDefined(); }
     const S = M.K.SHIELD_STILL; for (const l of [[S.jump.up, S.jump.top, S.jump.fall, S.jump.land], S.hurt, S.air, [S.down, ...S.getup], Object.values(M.K.SHIELD_GUARD)]) { expect(new Set(l.map((q) => JSON.stringify(q))).size).toBeGreaterThanOrEqual(3); for (const q of l) expect(q.shield).toBeDefined(); }
   });

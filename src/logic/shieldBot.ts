@@ -9,7 +9,7 @@ import { isElite } from './status';
 import { has } from './afflict';
 import { giftNow } from './gift';
 import { skillCd } from './sets';
-import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
+import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { plantNow } from './might'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
 import type { ShapeId, SkillKey } from './data';
 import type { Hero, Mon } from './types';
@@ -45,8 +45,15 @@ export const wardFirst = (h: Hero): boolean => heroShape() !== null && heroShape
 function dragonPick(h: Hero): SkillKey | null {
   const s = heroShape(); if (!s) return null; const far = (k: SkillKey): number => bot(k, 'far') ?? 0;
   for (const k of ['dragonRush', 'dragonBreath'] as const) { if (!ready(h, k)) continue; if (s === 'free' || (s === 'drill' && k === 'dragonBreath') ? petFoe(h, { reach: far(k), deep: 40 }) : inFront(h, k === 'dragonRush' ? 30 : 0, k === 'dragonRush' || s === 'wing' || s === 'mount' ? far(k) : bot(k, 'reach') ?? 0, 16).length) { if (s === 'ward' && k === 'dragonBreath') aimHeld(Infinity); return k; } }
-  return null;
+  return mightPick(h, s);
 }
+/** 龙威 (BACKLOG 334): 守护 with a few about him or something on its way to him, 龙盾格挡 with somebody against the shield, 绞杀 and 践踏 on a few or on one that is big, 振翼 along the row. */
+function mightPick(h: Hero, s: ShapeId): SkillKey | null {
+  const k = 'dragonMight'; if (!ready(h, k)) return null; const r = bot(k, s) ?? 0, on = inFront(h, s === 'ward' || s === 'wing' ? 0 : -r, r, s === 'wing' ? 40 : 20), few = on.length >= (bot(k, 'crowd') ?? Infinity);
+  return few || on.some(big) || (s === 'free' && inComing(h)) ? k : null;
+}
+/** The shield in the floor (龙盾格挡): shoved once nobody stands in its fire; its time over, it goes by itself. True: it is there. */
+export function plantBot(h: Hero): boolean { const p = plantNow(h); if (!p) return false; if (!p.rising && !inFront(h, -10, p.far + 10, 22).length) press('dragonMight'); return true; }
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
   const due = sinPick(h) ?? shapePick(h) ?? dragonPick(h); if (due || mounted()) return due; // (any other skill would take him off her back, BACKLOG 333)

@@ -26,6 +26,7 @@ const LINES: Record<string, RegExp[]> = {
   back: [/^if \(inp\.ax\) \{ if \(inp\.ax === began\.ax\) owed = .* h\.face = Math\.sign\(m\.x - h\.x\);$/, /^export function facePast\(h: Hero\)/], // he himself, turned to whom he has gone past (BACKLOG 282, 287)
   pet: [/^export function petBack\(/, /^P\.face = l\.x >= /, /^const k = 1 - Math\.exp\(.*P\.face = at \|\| f \?/], // 火花, whom nobody strikes (BACKLOG 324)
   mount: [/^Object\.assign\(S, \{ x: h\.x, y: h\.y, face: h\.face \}\);/], // which way he looked when last on her: for the drawing (BACKLOG 333)
+  might: [/^if \(again\) inp\.buf = null; const f = h\.face; startMove\(/], // he himself: the shield shoved the way it stood (BACKLOG 334)
   shapes: [/^startMove\(h, K, 'shape', true\); h\.face = f;$/], // he himself: 换形 does not turn him
   knives: [/^if \(u >= 1\) \{ if \(Math\.abs\(m\.x - e\.x\) > 1\) e\.face = /], // he himself, down from 坠刺
   knifeSets: [/^e\.vx = 0; e\.vy = 0; e\.x = Math\.min\(roomX\(O\.x0 .*e\.face = Math\.sign\(O\.x - e\.x\);$/], // he himself, going round somebody (BACKLOG 291)
