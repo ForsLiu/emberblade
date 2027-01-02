@@ -92,7 +92,7 @@ describe('the others', () => {
   it('直劈: 虚弱; before the state, nothing', () => { const a = foe(36); inp.held.atk = true; until(() => lost(a) > 0); inp.held.atk = false; expect(sinsOn(a)).toEqual([]); until(free); open(); a.fx = {}; inp.held.atk = true; const was = a.hp; until(() => a.hp < was); inp.held.atk = false; expect(sinsOn(a)).toEqual(['feeble']); });
   it('破甲斩: a wave out of the cut, 破甲 on all in its way', () => { const far = foe(200), back = foe(-60); cast('sunder'); secs(0.6); expect(sinsOn(far)).toEqual([]); open(); cast('sunder'); secs(0.6); expect(sinsOn(far)).toContain('break'); expect(lost(back)).toBe(0); });
   it('审讯锁链: all round him, those behind are hauled past him to where he strikes', () => {
-    const b0 = foe(-120); cast('chains'); expect(lost(b0)).toBe(0); b0.remove = true; open(); const a = foe(120, 'skeleton'), b = foe(-120, 'skeleton'), c = foe(-90, 'skeleton'); a.km = b.km = c.km = 1; cast('chains'); for (const m of [a, b, c]) expect(sinOn(m, 'bind')).toBe(true);
+    const b0 = foe(-120); cast('chains'); expect(lost(b0)).toBe(0); b0.remove = true; open(); const a = foe(120, 'skeleton'), b = foe(-120, 'skeleton'), c = foe(-90, 'skeleton'); a.km = b.km = c.km = 1; begin('chains'); until(() => h().mt > 0.36); for (const m of [a, b, c]) expect(sinOn(m, 'bind')).toBe(true);
     const K = S.chains.haul!; for (const m of [a, b, c]) { expect(m.x - h().x).toBeGreaterThan(K.to - 6); expect(m.x - h().x).toBeLessThan(K.to + 2 * K.gap + 10); }
   });
   it('焚罪 takes those with nothing against them', () => { const a = foe(60); cast('burnSin'); expect(lost(a)).toBe(0); open(); cast('burnSin'); expect(lost(a)).toBeGreaterThan(0); expect(sinsOn(a)).toContain('burn'); });
