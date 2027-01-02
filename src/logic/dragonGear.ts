@@ -100,7 +100,7 @@ export function backStep(h: Hero, d: MoveSpec, t: number): void {
   }
   const back = T.turnAt === undefined && T.x0 !== undefined ? d.lunge! : null; if (back && t < back[0]) d.lunge = [back[0], back[1], Math.sign(back[2]) * Math.abs(h.x - T.x0!) / (back[1] - back[0])]; // (he may have slid on as he turned: as fast as it takes to be where he set out)
   if (back && t >= back[1] && !T.stood) { T.stood = true; halt(h); }
-  if (T.home && !T.home.done && t >= T.home.at) { T.home.done = true; h.jvx = 0; h.face = inp.ax ? (inp.ax > 0 ? 1 : -1) : T.home.face; }
+  if (T.home && !T.home.done && t >= T.home.at) { T.home.done = true; h.jvx = 0; h.face = inp.ax && inp.buf !== 'shape' /* (that way is for her) */ ? (inp.ax > 0 ? 1 : -1) : T.home.face; }
   if (T.drag === undefined) return; const go = h.x - S.x; S.x = h.x; if (!go || S.had.cast !== h.cast || t > d.lunge![1] + 0.06) return;
   for (const m of S.had.on) { if (m.dead || m.remove || m.km === 0 || tierOf(m) === 'boss' || m.z > 0 || has(m, 'bind') || m.state === 'air') continue; m.x = roomX(m.x + go * (tierOf(m) === 'elite' ? T.drag : 1)); m.vx = 0; }
 }
