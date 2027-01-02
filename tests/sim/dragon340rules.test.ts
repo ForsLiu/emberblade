@@ -11,7 +11,7 @@ import { fixSave } from '../../src/logic/gear';
 import { inp, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { afflict, has, tickDmg } from '../../src/logic/afflict';
-import { bellLit, dragonGearNow, popsNow, rushReady, teethNow } from '../../src/logic/dragonGear';
+import { bellLit, dragonGearNow, popsNow, reinsFree, rushReady, teethNow } from '../../src/logic/dragonGear';
 import { rideK } from '../../src/logic/mount';
 import { bodySwaps } from '../../src/logic/oneBody';
 import { petNow } from '../../src/logic/pet';
@@ -104,7 +104,8 @@ describe('龙牙', () => {
     hall(['火种']); const c = foe(60); swap('drill'); secs(0.5); expect(lost(c)).toBe(0);
   });
   it('it goes to whom it is meant for off his row, and behind him if nobody is before him', () => { hall(['龙牙']); const a = foe(120, 40); takeShape(h(), 'drill'); secs(0.5); expect(lost(a)).toBeGreaterThan(0); hall(['龙牙']); const b = foe(-120); takeShape(h(), 'drill'); secs(0.5); expect(lost(b)).toBeGreaterThan(0); expect(h().face).toBe(1); });
-  it('in 人龙一体 one in 0.6 s however fast he changes; getting off her back sends none', () => { hall(['龙牙']); foe(200); const t0 = game.atime; let n = 0, was = 0; for (let i = 0; i < 12; i++) { takeShape(h(), SHAPES[i % 4]); if (teethNow().length > was) n++; secs(0.2); was = teethNow().length; } expect(n).toBe(Math.ceil((game.atime - t0) / 0.6 - 1e-6)); hall(['龙牙'], 'mount'); cast('bash'); expect(heroShape()).toBe('free'); expect(teethNow()).toHaveLength(0); });
+  it('in 人龙一体 one in 0.6 s however fast he changes; getting off her back sends none', () => { hall(['龙牙']); foe(200); const t0 = game.atime; let n = 0, was = 0; for (let i = 0; i < 12; i++) { reinsFree('dragonBreath'); takeShape(h(), SHAPES[i % 4]); if (teethNow().length > was) n++; secs(0.2); was = teethNow().length; } expect(n).toBe(Math.ceil((game.atime - t0) / 0.6 - 1e-6)); hall(['龙牙'], 'mount'); cast('bash'); expect(heroShape()).toBe('free'); expect(teethNow()).toHaveLength(0); });
+  it('the next only once he has used a 龙技; 普攻 and 盾击 are none', () => { hall(['龙牙']); foe(60); swap('drill'); secs(0.7); const n = went('龙牙'); expect(n).toBeGreaterThan(0); cast('atk'); cast('bash'); takeShape(h(), 'free'); expect(teethNow()).toHaveLength(0); until(free); cast('dragonRush'); secs(0.5); takeShape(h(), 'drill'); expect(teethNow()).toHaveLength(1); });
   it('no 龙技: it sets no 火种 off, is no blow of his; another room: gone', () => { hall(['龙牙']); const b = foe(100, 0, 'boss', 'reynard'); Object.assign(b, { state: 'pause', st: 5, pz: true, pc: h().cast, struck: false }); takeShape(h(), 'drill'); secs(0.3); expect(lost(b)).toBeGreaterThan(0); expect(b.struck).toBe(false); hall(['龙牙']); takeShape(h(), 'drill'); game.dojo = null; game.dungeon = 0; enterRoom(0); expect(teethNow()).toHaveLength(0); });
 });
 
@@ -126,7 +127,7 @@ describe('together, another branch, the words', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), cls = fs.readFileSync('docs/CLASS.md', 'utf8'), own = E.filter((q) => q.branch === 'dragon'); expect(own).toHaveLength(10); expect(E.slice(583, 593)).toEqual(own); expect([RED.length, REINS.length]).toEqual([5, 3]);
     for (const q of own) { expect(cls, q.name).toContain(q.name); expect(cls, q.name).toContain(q.desc!); expect(q.lv).toBe(40); expect(q.affix).toEqual(q.set === 'redScales' ? { str: 14 } : q.set ? { ms: 0.01 } : q.fx === 'dragonTooth' ? { str: 20, crit: 0.04 } : { str: 16, fai: 10 }); } expect(E.find((q) => q.name === '缰绳的扣戒')!.ring).toBe('range');
     for (const l of [TXT.gear.sets.redScales, TXT.gear.sets.reins]) for (const r of Object.values(l)) for (const t of r as string[]) expect(story).toContain(t); for (const fx of ['dragonTooth', 'kindling']) for (const t of TXT.gear.epics[fx]) expect(story).toContain(t);
-    expect([2, 3, 5].map((c) => setEffect('redScales', c))).toEqual(['换形冷却 -30%。', '龙火的灼烧 +35%。', '完美举盾后，换形当场转好。下一次龙突钻个来回，伤害 ×2。']); expect([2, 3].map((c) => setEffect('reins', c))).toEqual(['骑乘、翼形走得快 15%。坠落、践踏大一圈。', '换形后 2 秒里，第一个龙技不进冷却。6 秒一次。']); expect([epicEffect('dragonTooth'), epicEffect('kindling')]).toEqual(['每次换形，射出一枚燃烧的龙牙。', '龙技打中灼烧的敌人，它身上的火炸开。同一个敌人，1 秒一次。']);
+    expect([2, 3, 5].map((c) => setEffect('redScales', c))).toEqual(['换形冷却 -30%。', '龙火的灼烧 +35%。', '完美举盾后，换形当场转好。下一次龙突钻个来回，伤害 ×2。']); expect([2, 3].map((c) => setEffect('reins', c))).toEqual(['骑乘、翼形走得快 15%。坠落、践踏大一圈。', '换形后 2 秒里，第一个龙技不进冷却。6 秒一次。']); expect([epicEffect('dragonTooth'), epicEffect('kindling')]).toEqual(['每次换形，射出一枚燃烧的龙牙。放过龙技，才有下一枚。', '龙技打中灼烧的敌人，它身上的火炸开。同一个敌人，1 秒一次。']);
   });
   it('where they say so: each skill\'s lines', () => { hall([...RED, ...REINS, '龙牙']); const pg = (k: string): string => gearSkillLines(k).join(); expect(pg('shape')).toMatch(/「红鳞」2 件.*「缰绳」3 件.*「龙牙」/); expect(pg('dragonBreath')).toContain('「红鳞」3 件'); expect(pg('dragonRush')).toContain('「红鳞」5 件'); expect(pg('dragonMight')).toContain('「缰绳」2 件'); hall(['火种']); for (const k of ['dragonBreath', 'dragonRush', 'dragonMight']) expect(pg(k)).toContain('「火种」'); });
   it('she is at his shoulder again after her second leap', () => { hall(RED, 'ward'); perfect(); setShape('free'); foe(100); cast('dragonRush'); until(() => petNow()?.act === 'leap', 1); secs(2.5); expect(petNow()!.act).not.toBe('leap'); expect(Math.abs(petNow()!.x - h().x)).toBeLessThan(40); });

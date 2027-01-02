@@ -2,6 +2,7 @@
 // lines of wind behind him and the bell at his wrist, lit while the next 龙技 is free, ringing as it goes; 龙牙, a tooth turning over and over with a tail of fire; 火种, the fire on somebody swelling to a ball and flying apart. Ember, lamp and 龙红; the
 // flames on whom she has set alight stand higher with 红鳞 3 件 (render/ailments.ts). No random number is asked for.
 import { bellLit, bellRang, carries, POP_SEEN, popsNow, reinK, rushReady, teethNow } from '../logic/dragonGear';
+import { under } from '../logic/burrow';
 import { petNow } from '../logic/pet';
 import { heroShape } from '../logic/shapes';
 import { game, W } from '../logic/state';
@@ -18,7 +19,7 @@ function lump(x: number, y: number, r: number, way: number): void {
   for (const [c, k] of [[RED, 1], [FIRE, 0.75], [LAMP, 0.48], [CORE, 0.24]] as const) { const q = Math.max(1, Math.round(r * k)); rect(c, x - q, y - Math.round(q * 0.7), q * 2, Math.round(q * 1.4)); rect(c, x - Math.round(q * 0.7), y - q, Math.round(q * 1.4), q * 2); }
 }
 /** Where her teeth are as she is now, off his feet, px. */
-const TEETH = { ward: [18, -28], drill: [15, -20], wing: [4, -50], mount: [45, -42] } as const;
+const TEETH = { ward: [19, -22], drill: [15, -20], wing: [-3, -47], mount: [45, -42] } as const;
 
 /** Behind everybody, on the floor: the light of a fire that goes off, the wind of 缰绳. */
 export function drawDragonFloor(cam: number): void {
@@ -45,13 +46,13 @@ export function drawDragonGear(cam: number): void {
     const t = now - q.at, u = t / POP_SEEN; if (u >= 1) continue; const x = Math.round(q.x - cam), y = Math.round(q.y) - 26, grow = clamp(t / 0.09, 0, 1); if (u < 0.45) { g.globalAlpha = a0 * 0.6; lump(x, y, Math.round(5 + 7 * grow * (q.r / 50)), 0); flush(g); } // (whoever is in it is to be seen, and what he is about)
     g.globalAlpha = a0 * clamp((1 - u) * 1.8, 0, 1); if (t > 0.07) for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * Math.PI * 2, e = 1 - (1 - u) ** 2, d = q.r * e * (0.75 + 0.25 * ((i * 7) % 4) / 3), w = Math.max(2, Math.round(5 * (1 - u))); rect(RED, Math.round(x + Math.cos(a) * d - w / 2) - 1, Math.round(y + Math.sin(a) * d * 0.7 - w / 2) - 1, w + 2, w + 2); rect(i % 2 ? FIRE : LAMP, Math.round(x + Math.cos(a) * d - w / 2), Math.round(y + Math.sin(a) * d * 0.7 - w / 2), w, w); } flush(g);
   }
-  if (!h || h.dead) { g.globalAlpha = a0; return; } g.globalAlpha = a0;
+  if (!h || h.dead || under(h) !== null /* (nobody is to be seen: 钻地) */) { g.globalAlpha = a0; return; } g.globalAlpha = a0;
   const id = heroShape(), left = rushReady(), C = carries(h), p = petNow(), X = h.x - cam, Y = h.y - h.z;
   if (C.way) lump(Math.round(X + h.face * (id === 'mount' ? 66 : C.way < 0 ? 28 : 46)), Math.round(Y - (id === 'mount' ? 34 : 23)), 7, -h.face * C.way); // it goes before him
   else if (p && p.act === 'leap' && C.her) lump(Math.round(p.x - cam + p.face * 9), Math.round(p.y - p.z), 6, -p.face);
   else if (left > 0 && (left > 2 || Math.floor(now * 8) % 2)) { if (p) lump(Math.round(p.x - cam + p.face * 13), Math.round(p.y - p.z - 4), 4, 0); else if (id && id !== 'free') lump(Math.round(X + h.face * TEETH[id][0]), Math.round(Y + TEETH[id][1]), 5, 0); } flush(g); // in her teeth, going out towards the end
   const lit = bellLit(), rang = bellRang(); if (lit > 0 || rang < 0.35) { // the bell at his wrist
-    const on = id === 'mount', s = rang < 0.35 ? Math.round(Math.sin(rang * 50) * 2) : 0, x = Math.round(X + h.face * (on ? 12 : 9)) + s, y = Math.round(Y - (on ? 36 : 17)); rect(INK, x - 4, y - 4, 8, 9); rect(GOLD_DK, x - 3, y - 1, 6, 4); rect(GOLD, x - 2, y - 3, 4, 5); rect(CORE, x - 1, y - 2, 1, 3); rect(LAMP, x - 3, y + 2, 6, 1); rect(CORE, x - s, y + 3, 2, 1);
+    const on = id === 'mount', s = rang < 0.35 ? Math.round(Math.sin(rang * 50) * 2) : 0, x = Math.round(X + h.face * (on ? 12 : 9)) + s, y = Math.round(Y - (on ? 36 : 17)); for (const [u, v, w, n] of [[-1, -6, 3, 2], [-2, -4, 5, 2], [-3, -2, 7, 3], [-5, 1, 11, 3], [-2, 4, 5, 3]] as const) rect(INK, x + u - 1, y + v - 1, w + 1, n + 1); rect(GOLD_DK, x - 1, y - 6, 2, 1); rect(GOLD, x - 2, y - 4, 4, 2); rect(GOLD, x - 3, y - 2, 6, 3); rect(LAMP, x - 5, y + 1, 9, 1); rect(GOLD_DK, x - 5, y + 2, 9, 1); rect(CORE, x - 2, y - 3, 1, 4); rect(CORE, x - 1 - s, y + 4, 2, 2); // a crown, a waist, a wide lip, the clapper under it
     if (rang < 0.35) { const d = 7 + Math.round(rang * 40); g.globalAlpha = a0 * (1 - rang / 0.35); for (const [u, v] of [[-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7], [0, -1]] as const) rect(CORE, Math.round(x + u * d) - 1, Math.round(y + v * d) - 1, u && v ? 2 : v ? 2 : 4, u && !v ? 2 : 3); } else { const b = Math.floor(now * 6) % 3; rect(CORE, x + [5, -7, 1][b], y + [-5, -3, -8][b], 2, 2); }
     flush(g);
   }

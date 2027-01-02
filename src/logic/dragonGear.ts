@@ -3,7 +3,7 @@
 //   she leaps through him and at him again; as his shield her head takes hold of whom he has run into and he backs off with them; as a drill, as his wings, on her back he turns round at the end of it and comes back the way he went. One press,
 //   one cooldown, one 龙技.
 // - 缰绳: 2 件 with wings and on her back he goes faster (logic/mount.ts rideK), 俯冲's ring and 践踏 reach farther; 3 件 the first 龙技 soon after a 换形 does not cool down, once in a while. With both sets on, one 龙突 uses both up.
-// - 龙牙: each 换形 a burning tooth flies at whoever is nearest, through all in its way. - 火种: a 龙技 that strikes one on fire has the fire on it go off.
+// - 龙牙: each 换形 a burning tooth flies at whoever is nearest, through all in its way; the next only once he has used a 龙技. - 火种: a 龙技 that strikes one on fire has the fire on it go off.
 // Only a 换形 paid for counts (logic/shapes.ts takeShape). 龙牙 and 火种 are 跟出来的伤害 (logic/extraHit.ts): no 龙技, so neither sets 火种 off. Numbers: data/sets.json, data/epics.json. The drawing: render/dragonGear.ts.
 import { game, sfx, W } from './state';
 import { ROOM } from './consts';
@@ -36,14 +36,14 @@ export const fallK = (): number => reins().fall ?? 1;
 
 /** A tooth on its way: where, which way (px/s), how far yet; whom it has gone through. */
 export interface Tooth { x: number; y: number; z: number; vx: number; vy: number; vz: number; left: number; at: number; cast: number; hit: Set<Mon> }
-const S = { /** the 完美举盾 that makes the next 龙突 go twice */ guardAt: -Infinity, /** the last 换形; whether its first 龙技 is still to come; the last that did not cool down */ swapAt: -Infinity, first: false, freeAt: -Infinity, rang: -Infinity, toothAt: -Infinity, teeth: [] as Tooth[], lit: new Map<Mon, number>(), due: [] as { m: Mon; at: number; cast: number }[], pops: [] as Burst[],
+const S = { /** the 完美举盾 that makes the next 龙突 go twice */ guardAt: -Infinity, /** the last 换形; whether its first 龙技 is still to come; the last that did not cool down */ swapAt: -Infinity, first: false, freeAt: -Infinity, rang: -Infinity, toothAt: -Infinity, /** a 龙技 has been used since the last tooth */ fed: true, teeth: [] as Tooth[], lit: new Map<Mon, number>(), due: [] as { m: Mon; at: number; cast: number }[], pops: [] as Burst[],
   /** the last 龙突 that goes there and back (the drawing) */ tripAt: -Infinity, /** whom the blow of this cast struck (her jaws have them) */ had: { cast: -1, on: new Set<Mon>() }, x: 0, halt: false };
 /** How long a fire that has gone off is seen, s. */
 export const POP_SEEN = 0.4;
 /** Another room: what was on its way stays behind. */
 export function dragonGearLeaves(): void { Object.assign(S, { teeth: [], lit: new Map(), due: [], pops: [], had: { cast: -1, on: new Set() } }); }
 /** A new run, another branch, 一键复位. */
-export function resetDragonGear(): void { dragonGearLeaves(); Object.assign(S, { guardAt: -Infinity, swapAt: -Infinity, first: false, freeAt: -Infinity, rang: -Infinity, toothAt: -Infinity, tripAt: -Infinity }); }
+export function resetDragonGear(): void { dragonGearLeaves(); Object.assign(S, { guardAt: -Infinity, swapAt: -Infinity, first: false, freeAt: -Infinity, rang: -Infinity, toothAt: -Infinity, fed: true, tripAt: -Infinity }); }
 export const teethNow = (): readonly Tooth[] => S.teeth;
 export const popsNow = (): readonly Burst[] => S.pops;
 /** s left in which a 龙突 goes there and back; 0: it does not. */
@@ -58,13 +58,13 @@ export const dragonGearNow = (): { ready: number; bell: number; teeth: number; p
 export function scalesGuard(h: Hero): void { if (!scales().rushBack || !heroShape()) return; h.cds.shape = 0; S.guardAt = game.atime; }
 /** 换形, paid for (logic/shapes.ts). */
 export function gearSwap(h: Hero): void {
-  S.swapAt = game.atime; S.first = true; const E = tooth(); if (!E || game.atime - S.toothAt < E.every - 1e-9) return; S.toothAt = game.atime;
+  S.swapAt = game.atime; S.first = true; const E = tooth(); if (!E || !S.fed || game.atime - S.toothAt < E.every - 1e-9) return; S.toothAt = game.atime; S.fed = false; // (without a 龙技 in between 换形 and 普攻 alone, standing, would bring a boss down)
   const far = E.range * extraBig(), m = petFoe(h, { reach: far, deep: E.deep }), x = h.x + h.face * 10, z = h.z + E.high, dx = m ? m.x - x : h.face * far, dy = m ? m.y - h.y : 0, d = Math.max(1, Math.hypot(dx, dy)), t = d / E.speed;
   const vx = Math.abs(dx) < 1 ? h.face * E.speed : (dx / d) * E.speed; S.teeth.push({ x, y: h.y, z, vx, vy: (dy / d) * E.speed, vz: m ? Math.max(E.steep[0], Math.min(E.steep[1], (m.z + m.h * 0.5 - z) / Math.max(0.05, t))) : 0, left: far, at: game.atime, cast: h.cast, hit: new Set() }); sfx('petLeap');
 }
 /** 龙技 `k` is being paid for: it does not cool down. Asked once a press. */
 export function reinsFree(k: string): boolean {
-  if (!ARTS.includes(k)) return false; const on = bellLit() > 0; S.first = false; if (!on) return false; S.freeAt = S.rang = game.atime; recordSetFx('reins', 3); sfx('ting'); return true;
+  if (!ARTS.includes(k)) return false; S.fed = true; const on = bellLit() > 0; S.first = false; if (!on) return false; S.freeAt = S.rang = game.atime; recordSetFx('reins', 3); sfx('ting'); return true;
 }
 
 // ---- 红鳞 5 件
