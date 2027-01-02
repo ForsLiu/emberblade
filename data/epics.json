@@ -30,5 +30,5 @@
   "daybreak":     { "skills": ["pray"], "most": 3, "near": 160, "gap": 0.12, "side": 30, "r": 34, "yScale": 0.5, "top": 120, "hit": { "mult": 1.6, "knock": 6, "stun": 0.2, "stop": 0, "flash": 0.05 } },
   "matinBell":    { "skills": ["guard"], "r": 100, "yScale": 0.5, "top": 90, "hit": { "mult": 1.4, "knock": 20, "stun": 0.3, "stop": 0, "flash": 0.05 } },
   "condemn":      { "per": 0.25, "after": 0.07, "flash": 0.04 },
-  "emptyBox":     { "skills": ["avatar"], "least": 50, "r": 110, "yScale": 0.35, "top": 90, "hit": { "mult": 3.6, "knock": 90, "stun": 0.4, "stop": 0.05, "flash": 0.05 } }
+  "emptyBox":     { "skills": ["avatar"], "least": 50, "leak": 1.6, "r": 110, "yScale": 0.35, "top": 90, "hit": { "mult": 3.6, "knock": 90, "stun": 0.4, "stop": 0.05, "flash": 0.05 } }
 }

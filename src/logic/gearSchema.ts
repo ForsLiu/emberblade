@@ -267,7 +267,7 @@ export const MatinBell = EpicData.extend({ r: pos, yScale: pos.max(1), top: pos,
 /** 判罪 (BACKLOG 339): each blow of the 普攻 is followed, `after` s later, by `per` for every 罪状 the one struck has against him. */
 export const Condemn = EpicData.extend({ per: pos, after: num.min(0), flash: num.min(0) });
 /** 空匣子 (BACKLOG 339): 化身 needs no more than `least` in the box; as he changes back `hit` within `r` px. */
-export const EmptyBox = EpicData.extend({ least: pos, r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
+export const EmptyBox = EpicData.extend({ least: pos, /** … the 夜罚者's box runs out so many times as fast */ leak: pos, r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
 export type Cleft = z.infer<typeof Cleft>; export type SealStamp = z.infer<typeof SealStamp>; export type Condemn = z.infer<typeof Condemn>; export type EmptyBox = z.infer<typeof EmptyBox>;
 export type Spill = z.infer<typeof Spill>; export type Daybreak = z.infer<typeof Daybreak>; export type MatinBell = z.infer<typeof MatinBell>;
 export type SmallTrap = z.infer<typeof SmallTrap>; export type Kick = z.infer<typeof Kick>; export type StarChaser = z.infer<typeof StarChaser>; export type CastNet = z.infer<typeof CastNet>;

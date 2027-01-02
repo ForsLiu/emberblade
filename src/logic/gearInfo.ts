@@ -78,6 +78,7 @@ export function epicVars(fx: string): Vars {
   const e = obj(W.D.epics[fx]);
   switch (fx) {
     case 'starChaser': case 'meteorRain': return { 个数: n(e.n) };
+    case 'emptyBox': return { 百分比: pct(n(e.leak) - 1) };
     case 'daybreak': return { 个数: n(e.most) };
     case 'flaw': return { 百分比: pct(1 - n(e.atk)) };
     case 'scorpion': case 'bloodDrinker': return { 次数: n(e.every) };

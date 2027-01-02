@@ -32,6 +32,8 @@ export const ironClad = (): boolean => law().sinUp !== undefined;
 export const emberK = (): number => seal().burnK ?? 1;
 /** What must be in the box for 化身 with 空匣子 in hand; null: another 剑盾. */
 export const boxLeast = (): number | null => box()?.least ?? null;
+/** How many times as fast the 夜罚者's box runs out with it. */
+export const boxLeak = (): number => box()?.leak ?? 1;
 
 /** The floor split open: from where, which way, how far it will run and has, when; whom it is not to strike (again). */
 export interface Split { x: number; y: number; face: number; len: number; ran: number; at: number; deep: number; top: number; speed: number; cast: number; k: number; struck: HitSpec; own: HitSpec; had: Set<Mon> }

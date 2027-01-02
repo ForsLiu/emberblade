@@ -6,7 +6,7 @@ import { inert } from './consts';
 import { afflict, has } from './afflict';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
-import { fellsFill, resetJudgeGear, sinWorth } from './judgeGear'; import { resetSinArts } from './sinArts'; import { resetSentence } from './sentence'; import { nightOn, nightTick, resetNight } from './night';
+import { fellsFill, resetJudgeGear, sinWorth } from './judgeGear'; import { resetSinArts } from './sinArts'; import { resetSentence } from './sentence'; import { leaks, nightOn, nightTick, resetNight } from './night';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -59,7 +59,7 @@ function putIn(C: Core, v: number): void {
   if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; if (!nightOn()) sfx('boxFull'); }
 }
 /** 宣判 (BACKLOG 336): so many s more of the 夜罚者. */
-export function feedNight(secs: number): void { const C = sinCore(); if (C && nightOn()) putIn(C, secs * C.night.leak); }
+export function feedNight(secs: number): void { const C = sinCore(); if (C && nightOn()) putIn(C, secs * leaks(C.night)); }
 /** Move `key`, number `cast`, has felled somebody: 处刑 puts a mouthful more into it (BACKLOG 331), with 铁律 half of it (BACKLOG 339). */
 export function sinFells(key: string, cast: number): void { const C = sinCore(), f = isSkillKey(key) ? skillSpec(key)?.fells : undefined; if (C && f && takesPassives(key)) putIn(C, fellsFill(f.box, cast)); }
 /** … and it is the worse for it: 虚弱. */

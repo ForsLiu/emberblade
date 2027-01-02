@@ -8,7 +8,7 @@ import { W } from './state';
 import { heroStats } from './heroStats';
 import { faithPower, faithTime, heroUp, plainDmg } from './damage';
 import { holyCore } from './holy'; import { glowHeal } from './sanctum'; import { sinCore, SINS } from './sins';
-import { takesPassives } from './branch'; import { nightNow } from './night';
+import { takesPassives } from './branch'; import { leaks, nightNow } from './night';
 import type { SkillInfo } from './skillInfo';
 import type { MeleeHit, MoveSpec, SkillSpec } from './data';
 
@@ -53,7 +53,7 @@ function lightLines(s: SkillSpec): string[] {
 /** 化身 (BACKLOG 323): what it makes of him; 开匣 and any other burst that is a 重击. */
 export function nightLines(s: Pick<MoveSpec, 'burst'>): string[] {
   const C = sinCore()?.night ?? W.D.branches.judge.core!.sins!.night, T = TXT.tip.shield, K = s.burst; if (!K) return [];
-  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(C.leak) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
+  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(leaks(C), 1) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
 }
 /** 举盾's key while he is the 夜罚者: what 开匣 says of itself, in place of 举盾's words; null: he has his shield. */
 export function openInfo(): SkillInfo | null {
