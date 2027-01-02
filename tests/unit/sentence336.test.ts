@@ -133,7 +133,7 @@ describe('末日审判', () => {
 
 describe('the words', () => {
   it('the skill page and the HUD: the numbers the fight has', () => {
-    const q = skillInfo('sentence')!, t = q.lines.map((l) => l.text); for (const s of ['惩戒打中谁，把它的罪状抄给旁边的。', `长夜有 ${A.least} 点就能化身，不用装满。`, '每抄出一条，化身多撑 0.25 秒。', '威压冷却只剩 50%，处刑 40%。', '处刑劈完，旁边有罪状的也挨 40%。', '末日审判：全场每条罪状，伤害加 6%。', '它自己身上的，每条再加 100%。']) expect(t, s).toContain(s); expect(q.parts.map((p) => p.part)).toEqual(['剑气', '行刑剑', '余波']); expect(t.join()).not.toMatch(/[{}]|NaN|undefined/);
+    const q = skillInfo('sentence')!, t = q.lines.map((l) => l.text); for (const s of ['惩戒打中谁，把它的罪状抄给旁边的。', `长夜有 ${A.least} 点就能化身，不用装满。`, '每抄出一条，化身多撑 0.25 秒。', '威压冷却只剩 50%，处刑 40%。', '处刑劈完，旁边有罪状的也挨 40%。', '末日审判：全场每条罪状，伤害加 6%。', '它自己身上的，每条再加 100%。']) expect(t, s).toContain(s); expect(q.parts.map((p) => p.part)).toEqual(['剑光', '行刑剑', '余波']); expect(t.join()).not.toMatch(/[{}]|NaN|undefined/);
     expect(skillInfo('burnSin')!.lines.map((l) => l.text)).toContain('身上没有罪状的，不烧。'); open(); put(foe(60), ...SINS); expect(statusInfo({ id: 'awake' })!.lines.map((l) => l.text)).toContain('全场一共 5 条罪状，伤害加 30%。'); expect(skillInfo('burnSin')!.lines.map((l) => l.text)).toContain('宣判里，没有罪状的也烧。');
     setBox(30); expect(statusInfo({ id: 'reliquary' })!.lines.map((l) => l.text)).toContain('长夜够了，按化身。'); setBox(5); expect(statusInfo({ id: 'reliquary' })!.lines.map((l) => l.text)).not.toContain('长夜够了，按化身。');
   });
