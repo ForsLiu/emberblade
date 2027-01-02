@@ -39,7 +39,8 @@
     "raven": "twinShade,imprint,atk,atk,atk,shadowKill,slipBehind,atk,atk,atk,knifeFan,sweep,atk,atk,atk,imprint,jabs,decoy,shadowKill,atk,atk,atk,slipBehind,linkChain,hookChain,atk,atk,atk,smoke,twinShade",
     "venom": "nest,fang,atk,atk,atk,detonate,rend,atk,atk,detonate,jabs,sweep,atk,detonate,atk,atk,atk,acid,numbDart,detonate,nest,detonate,atk,atk,fang,sand,detonate,knifeFan,atk,atk,atk,smoke",
     "hunter": "hunt,brand,campfire,beartrap,blastTrap,shoot,shoot,shoot,arrowRain,beartrap,shoot,shoot,shoot,blastTrap,fullDraw:1,beartrap,shoot,shoot,shoot,sweep,beartrap,blastTrap,hunt,atk,atk,atk,beartrap,shoot,shoot,shoot,jabs,atk,atk,atk",
-    "paladin": "altar,aegis,sanctum,pray,lightRush,atk,atk,atk,lightHammer,bash,atk,atk,atk,revive:1.2,atk,atk,atk,maul,sanctum,atk,atk,atk,swath,pray,atk,atk,atk,lightRush,lightHammer,bash,atk,atk,atk,sanctum,aegis,atk,atk,atk,pray,altar,atk,atk,atk"
+    "paladin": "altar,aegis,sanctum,pray,lightRush,atk,atk,atk,lightHammer,bash,atk,atk,atk,revive:1.2,atk,atk,atk,maul,sanctum,atk,atk,atk,swath,pray,atk,atk,atk,lightRush,lightHammer,bash,atk,atk,atk,sanctum,aegis,atk,atk,atk,pray,altar,atk,atk,atk",
+    "judge": "sentence,sunder,chains,dread,atk,atk,atk,verdict,bash,avatar,atk,atk,atk,maul,burnSin,verdict,atk,atk,atk,swath,dread,atk,atk,atk,verdict,bash,atk,atk,atk,sunder,chains,atk,atk,atk,verdict,sentence,atk,atk,atk,avatar,maul"
   },
   "seqAwakeLv": 40,
   "seqDraw": {

@@ -359,6 +359,16 @@
     "burst": {"t": 0.28, "night": true, "blast": {"r": 80, "yScale": 0.35, "top": 70, "mult": 2, "knock": 120, "lift": 150, "stun": 0.5, "stop": 0.1, "gift": true, "punish": "draws"}},
     "bot": {"reach": 130, "low": 15, "open": 90}
   },
+  "sentence": {
+    "name": "宣判", "desc": "铁链从地里升起来，织成一张网。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "sentence": {"r": 130, "yScale": 0.35, "gap": 0.5, "least": 10, "secs": 0.25, "round": true, "guard": ["feeble", "break", "fear"], "cd": {"dread": 0.5, "verdict": 0.4},
+      "wave": {"t": 0, "mult": 1.2, "speed": 480, "range": 240, "depth": 18, "top": 50, "knock": 40, "stun": 0.3, "stop": 0, "status": "break", "secs": 8},
+      "rest": {"at": 50, "r": 130, "k": 0.4}}},
+    "unleash": {"name": "末日审判", "abbr": "末日", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "doom": {
+      "t": 1.3, "per": 0.7, "stop": 0.14, "hit": {"mult": 14, "knock": 60, "lift": 160, "stun": 0.6, "flash": 0.08, "status": "burn", "secs": 5}}},
+    "bot": {"near": 200, "crowd": 3, "sins": 12, "left": 4}
+  },
   "shape": {
     "name": "换形", "desc": "让{龙名}换一个样子。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"master": "roland"}, "lv": 20, "ways": [],
     "armor": false, "inv": null, "mp": 8, "cd": 3, "dur": 0.18, "cancel": 0.18, "panel": {"slow": 0.25, "open": 1.2, "way": true},

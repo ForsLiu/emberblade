@@ -6,7 +6,7 @@ import { inert } from './consts';
 import { afflict, has } from './afflict';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
-import { resetSinArts } from './sinArts'; import { nightOn, nightTick, resetNight } from './night';
+import { resetSinArts } from './sinArts'; import { resetSentence } from './sentence'; import { nightOn, nightTick, resetNight } from './night';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -37,7 +37,7 @@ export interface Wisp { x: number; y: number; n: number; at: number }
 const S = { v: 0, on: '', ns: [] as number[], drew: 0, gainAt: -Infinity, fullAt: -Infinity };
 let wisps: Wisp[] = [];
 /** A new run (陨落, back to 落星镇), another branch, 一键复位: an empty box. Another room leaves it be. */
-export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); resetSinArts(); }
+export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); resetSinArts(); resetSentence(); }
 /** What is in the box, of how much; s since something last went in, and since it was full. Null: no 惩戒骑士. */
 export function boxNow(): { v: number; max: number; full: boolean; sinceGain: number; sinceFull: number } | null {
   const C = sinCore(); return C && { v: S.v, max: C.box.max, full: S.v >= C.box.max - 1e-9, sinceGain: game.atime - S.gainAt, sinceFull: game.atime - S.fullAt };
@@ -58,6 +58,8 @@ function putIn(C: Core, v: number): void {
   const was = S.v; S.v = Math.min(C.box.max, S.v + v); branchTally.drawn += S.v - was; S.gainAt = game.atime;
   if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; if (!nightOn()) sfx('boxFull'); }
 }
+/** 宣判 (BACKLOG 336): so many s more of the 夜罚者. */
+export function feedNight(secs: number): void { const C = sinCore(); if (C && nightOn()) putIn(C, secs * C.night.leak); }
 /** Move `key` has felled somebody: 处刑 puts a mouthful more into it (BACKLOG 331). */
 export function sinFells(key: string): void { const C = sinCore(), f = isSkillKey(key) ? skillSpec(key)?.fells : undefined; if (C && f && takesPassives(key)) putIn(C, f.box); }
 /** … and it is the worse for it: 虚弱. */

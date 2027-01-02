@@ -1,0 +1,122 @@
+// BACKLOG 336 (SPEC M11 三个觉醒, docs/CLASS.md 惩戒骑士的觉醒技): 宣判 by real presses, a line of its reaction table each: what is handed on, to whom and never twice, what it does for the 夜罚者; 末日审判: what it counts and when,
+// whom it strikes, 灼罪 on them; 霸体 and 无敌 as statusOf has them; the words.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { STEP, type MonKind } from '../../src/logic/consts';
+import { clone, DEFAULT_DATA } from '../../src/logic/data';
+import { game, newSave, save, W } from '../../src/logic/state';
+import { endDojo, posts, resetDojo, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { enterRoom, startDojo, tick } from '../../src/logic/flow';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
+import { fixSave } from '../../src/logic/gear';
+import { inp, press } from '../../src/logic/input';
+import { overrideRandom } from '../../src/logic/rng';
+import { afflict, has } from '../../src/logic/afflict';
+import { awakeNow, awakeStats } from '../../src/logic/awake';
+import { setBranch } from '../../src/logic/branch';
+import { allSins, doomedNow, doomMult, sentenceSpec } from '../../src/logic/sentence';
+import { boxNow, countSins, setBox, sinOn, SINS, sinsOn, type Sin } from '../../src/logic/sins';
+import { nightNow, nightOn } from '../../src/logic/night';
+import { skillCd } from '../../src/logic/sets';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { statusInfo } from '../../src/logic/statusInfo';
+import { statusOf } from '../../src/logic/status';
+import { dojoStats } from '../../src/logic/dojoStats';
+import type { Hero, Mon } from '../../src/logic/types';
+
+const S = DEFAULT_DATA.skills, A = S.sentence.awaken!.sentence!, U = S.sentence.unleash!, R = U.doom!, N = DEFAULT_DATA.branches.judge.core!.sins!.night, HP = 1e7;
+const steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
+const secs = (s: number): void => steps(Math.round(s / STEP));
+const until = (f: () => boolean, s = 3): number => { let n = 0; while (!f()) { if (n++ > s / STEP) throw new Error('never came'); tick(STEP); } return n * STEP; };
+const h = (): Hero => W.hero!, free = (): boolean => ['idle', 'walk', 'run'].includes(h().state), lost = (m: Mon): number => HP - m.hp;
+function hall(): void {
+  endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); setClass('knight'); setHeroLv(40); setBranch('judge'); setAttrs({ patk: 1000 }); setHeroSw({ learnAll: true, infMp: true });
+  save.bar = ['sentence', 'sunder', 'chains', 'burnSin', 'dread', 'verdict', 'avatar', 'bash', 'maul', 'swath', 'guard', 'lightHammer', 'dragonBreath', 'dragonRush'] as typeof save.bar; for (const e of posts()) e.remove = true; steps(1); Object.assign(h(), { x: 400, y: 222, face: 1, inv: 0, maxHp: 1e6, hp: 1e6 }); setBox(0);
+}
+function foe(dx: number, kind: MonKind = 'golem', dy = 0, bid?: string): Mon { const m = makeMon(kind, h().x + dx, h().y + dy, bid); go(m, 'idle'); Object.assign(m, { inv: 0, cd: 99, hp: HP, maxHp: HP, atk: 1000, hit: 1e9, pdef: 0, km: 0, lm: 0 }); m.foe = { act: false } as Mon['foe']; W.ents.push(m); return m; }
+const begin = (k: string): void => { until(free, 5); h().cds[k] = 0; const c = h().cast; press(k as never); until(() => h().cast > c && h().mkey === k); };
+const cast = (k: string): void => { begin(k); until(free, 5); };
+const open = (): void => { cast('sentence'); expect(sentenceSpec()).not.toBeNull(); };
+/** A blow of 惩戒 that brings nothing of its own, by hand. */
+const punish = (m: Mon): boolean => hitTarget(h(), m, { mult: 1, punish: 'draws', stop: 0 }, h().x, 'verdict', ++h().cast);
+const put = (m: Mon, ...l: Sin[]): void => { for (const s of l) afflict(m, s, 'test', 60); };
+beforeEach(() => { overrideRandom(() => 0.999); hall(); });
+afterEach(() => { overrideRandom(null); endDojo(); resetDojo(); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, held: {} }); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.mode = 'title'; });
+
+describe('the state', () => {
+  it('open: untouchable as the white outline says; 25 s; the same price as every 觉醒技', () => {
+    begin('sentence'); steps(1); expect(statusOf(h())).toBe('inv'); until(free); expect(awakeNow()).toMatchObject({ key: 'sentence', released: false }); expect([S.sentence.mp, S.sentence.cd, S.sentence.awaken!.time]).toEqual([100, 60, 25]);
+  });
+  it('nothing of it before, nor after', () => { const a = foe(40), b = foe(90); put(a, 'break', 'burn'); punish(a); expect(sinsOn(b)).toEqual([]); open(); awakeNow()!.left = 0.001; steps(2); punish(a); expect(sinsOn(b)).toEqual([]); });
+  it('another room: nothing on its way, a blade not down yet never comes', () => { open(); begin('sentence'); enterRoom(0); secs(2); expect(doomedNow()).toBeNull(); });
+});
+
+describe('惩戒 hands on', () => {
+  it('all five, to all within reach and nobody farther; what they have already is left as it was', () => {
+    open(); const a = foe(40), b = foe(40 + A.r - 10), c = foe(40 + A.r + 40), d = foe(-30); put(a, ...SINS); put(d, 'feeble'); const was = d.fx!.feeble; punish(a);
+    for (const s of SINS) { expect(sinOn(b, s), s).toBe(true); expect(sinOn(d, s), s).toBe(true); } expect(sinsOn(c)).toEqual([]); expect(d.fx!.feeble).toBe(was);
+  });
+  it('what was handed on is not handed on again; laid down by his own hand it is his own', () => {
+    open(); const a = foe(40), b = foe(150), c = foe(260); put(a, 'break'); punish(a); expect(sinsOn(b)).toEqual(['break']); expect(sinsOn(c)).toEqual([]); punish(b); expect(sinsOn(c)).toEqual([]);
+    afflict(b, 'break', 'sunder'); punish(b); expect(sinsOn(c)).toEqual(['break']);
+  });
+  it('the same one once in half a second', () => {
+    open(); const a = foe(40), b = foe(90); put(a, 'break'); punish(a); expect(sinsOn(b)).toEqual(['break']); put(a, 'burn'); punish(a); expect(sinsOn(b)).toEqual(['break']); secs(A.gap + 0.02); punish(a); expect(sinsOn(b)).toEqual(['break', 'burn']);
+  });
+  it('the one it fells hands on too', () => { open(); const a = foe(40), b = foe(90); put(a, 'break'); a.hp = 1; punish(a); expect(a.dead).toBe(true); expect(sinsOn(b)).toEqual(['break']); });
+  it.each(['bash', 'maul'])('%s: its own 虚弱 goes with the rest', (k) => { open(); const a = foe(36), b = foe(150); put(a, 'break'); cast(k); expect(sinsOn(b)).toEqual(expect.arrayContaining(['feeble', 'break'])); });
+  it('盾砸 too', () => { open(); const a = foe(36), b = foe(150); inp.held.atk = true; until(() => countSins(b) > 0, 5); inp.held.atk = false; expect(sinsOn(b)).toEqual(['feeble']); expect(has(a, 'feeble')).toBe(true); });
+  it('a boss: 禁锢 and 恐惧 do not hold him, they count', () => { open(); const a = foe(40), b = foe(110, 'boss', 0, 'foreman'); put(a, 'bind', 'fear'); punish(a); expect([has(b, 'bind'), has(b, 'fear'), countSins(b)]).toEqual([false, false, 2]); });
+  it('fifty of them in a heap, each with five: it ends, and nobody has more than five', () => { open(); const l = Array.from({ length: 50 }, (_, i) => foe(30 + (i % 10), 'golem', (i % 5) - 2)); for (const m of l) put(m, ...SINS); const t = performance.now(); cast('verdict'); cast('maul'); expect(performance.now() - t).toBeLessThan(3000); expect(allSins()).toBe(250); });
+  it('fifty in a heap, five against one: one blow and all have them', () => { open(); const l = Array.from({ length: 50 }, (_, i) => foe(30 + (i % 10), 'golem', (i % 5) - 2)); put(l[0], ...SINS); punish(l[0]); expect(allSins()).toBe(250); });
+});
+
+describe('the 夜罚者', () => {
+  it('化身 with ten in the box, not with less; before the state it must be full', () => {
+    setBox(99); press('avatar'); steps(20); expect(nightOn()).toBe(false); open(); setBox(A.least - 0.5); press('avatar'); steps(20); expect(nightOn()).toBe(false); setBox(A.least); cast('avatar'); expect(nightOn()).toBe(true);
+  });
+  it('each one handed on: a quarter of a second more of it', () => {
+    open(); setBox(60); cast('avatar'); const a = foe(40), b = foe(90), c = foe(100); put(a, 'break', 'burn'); setBox(50); hitTarget(h(), a, { mult: 1, punish: 'draws', stop: 0 }, h().x, 'verdict', ++h().cast); const drew = DEFAULT_DATA.branches.judge.core!.sins!.box.each * 2;
+    expect([countSins(b), countSins(c)]).toEqual([2, 2]); expect(boxNow()!.v).toBeCloseTo(50 + drew + 4 * A.secs * N.leak, 5); expect(nightNow()!.left).toBeCloseTo((50 + drew) / N.leak + 4 * A.secs, 5);
+  });
+  it('himself: handing on puts nothing into the box', () => { open(); const a = foe(40); foe(90); put(a, 'break'); setBox(20); punish(a); expect(boxNow()!.v).toBeCloseTo(20 + DEFAULT_DATA.branches.judge.core!.sins!.box.each); });
+});
+
+describe('the others', () => {
+  it.each(['swath', 'lightHammer', 'dragonBreath'])('%s on somebody with nothing against him: 虚弱; with something: only that', (k) => {
+    open(); const a = foe(50), had = k === 'dragonBreath' ? 'burn' : 'feeble'; begin(k); until(() => lost(a) > 0, 4); steps(1); expect(sinsOn(a)).toContain(had); until(free, 5); hall(); open(); const b = foe(50); put(b, 'break'); cast(k); expect(sinOn(b, 'feeble')).toBe(false);
+  });
+  it('直劈: 虚弱; before the state, nothing', () => { const a = foe(36); inp.held.atk = true; until(() => lost(a) > 0); inp.held.atk = false; expect(sinsOn(a)).toEqual([]); until(free); open(); a.fx = {}; inp.held.atk = true; const was = a.hp; until(() => a.hp < was); inp.held.atk = false; expect(sinsOn(a)).toEqual(['feeble']); });
+  it('破甲斩: a wave out of the cut, 破甲 on all in its way', () => { const far = foe(200), back = foe(-60); cast('sunder'); secs(0.6); expect(sinsOn(far)).toEqual([]); open(); cast('sunder'); secs(0.6); expect(sinsOn(far)).toContain('break'); expect(lost(back)).toBe(0); });
+  it('审讯锁链: all round him, those behind come in behind him', () => {
+    const b0 = foe(-120); cast('chains'); expect(lost(b0)).toBe(0); b0.remove = true; open(); const a = foe(120, 'skeleton'), b = foe(-120, 'skeleton'), c = foe(-90, 'skeleton'); a.km = b.km = c.km = 1; cast('chains'); for (const m of [a, b, c]) expect(sinOn(m, 'bind')).toBe(true);
+    const K = S.chains.haul!; expect(a.x - h().x).toBeCloseTo(K.to, 0); for (const m of [b, c]) { expect(h().x - m.x).toBeGreaterThan(K.to - 6); expect(h().x - m.x).toBeLessThan(K.to + K.gap + 6); }
+  });
+  it('焚罪 takes those with nothing against them', () => { const a = foe(60); cast('burnSin'); expect(lost(a)).toBe(0); open(); cast('burnSin'); expect(lost(a)).toBeGreaterThan(0); expect(sinsOn(a)).toContain('burn'); });
+  it('威压 and 处刑 are ready sooner', () => { const was = [skillCd('dread', 14), skillCd('verdict', 12)]; open(); expect(skillCd('dread', 14)).toBeCloseTo(was[0] * 0.5); expect(skillCd('verdict', 12)).toBeCloseTo(was[1] * 0.4); expect(skillCd('sunder', 5)).toBeCloseTo(5); });
+  it('处刑: who stands near and was not under it has a share for what is against him; with nothing, none', () => {
+    open(); const a = foe(40), b = foe(-60), c = foe(-50), far = foe(300); put(b, 'feeble', 'bind'); put(far, 'feeble'); cast('verdict'); const V = S.verdict.hits![0], C = DEFAULT_DATA.branches.judge.core!.sins!;
+    const unit = (m: Mon, mult: number): number => lost(m) / mult / (1 + C.up * 2); expect(lost(b)).toBeGreaterThan(0); expect(lost(c)).toBe(0); expect(lost(far)).toBe(0); expect(unit(b, (V.mult! + V.sin! * 2) * A.rest.k)).toBeCloseTo(lost(a) / V.mult!, -1);
+  });
+  it('a 完美举盾: three against whoever struck, there and then', () => {
+    open(); const a = foe(40), b = foe(90); until(free); h().cds.guard = 0; inp.held.guard = true; press('guard'); until(() => h().state === 'guard'); hitTarget(a, h(), { mult: 1 }, a.x); inp.held.guard = false; expect(sinsOn(a)).toEqual(['feeble', 'break', 'fear']); expect(sinsOn(b)).toEqual([]); expect(awakeStats().reacts.guard).toBe(1);
+  });
+  it('held off later than that: nothing', () => { open(); const a = foe(40); h().cds.guard = 0; inp.held.guard = true; press('guard'); until(() => h().state === 'guard'); secs(0.5); hitTarget(a, h(), { mult: 1 }, a.x); inp.held.guard = false; expect(sinsOn(a)).toEqual([]); });
+});
+
+describe('末日审判', () => {
+  const doom = (): void => { begin('sentence'); };
+  it('霸体 to its end, 无敌 the first moments, as the outline says; the state goes on; once a state', () => {
+    open(); const left = awakeNow()!.left; doom(); expect(h().move!.name).toBe('末日审判'); steps(1); expect(statusOf(h())).toBe('inv'); until(() => h().mt > 0.3); expect(statusOf(h())).toBe('armor'); until(() => h().mt > U.dur - 0.05); expect(statusOf(h())).toBe('armor'); until(free); expect(awakeNow()!.left).toBeGreaterThan(left - U.dur - 0.3); const c = h().cast; press('sentence'); steps(20); expect(h().cast).toBe(c);
+  });
+  it('counts what there is as it comes down, all of it, those outside the picture too; strikes those in it', () => {
+    open(); const a = foe(60), b = foe(100), out = foe(0); out.x = game.camX - 100; put(a, 'feeble'); put(out, 'feeble', 'break'); doom(); until(() => h().mt > 1); put(b, 'burn', 'break', 'bind'); expect(doomedNow()).toBeNull(); until(() => !!doomedNow()); expect(h().mt).toBeCloseTo(R.t, 1); expect(doomedNow()!.n).toBe(6); steps(1);
+    expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBeGreaterThan(0); expect(lost(out)).toBe(0); expect([sinOn(a, 'burn'), sinOn(b, 'burn'), sinOn(out, 'burn')]).toEqual([true, true, false]);
+  });
+  it('heavier for each of them: 0, 5, 25', () => {
+    const one = (k: number): number => { hall(); open(); const a = foe(60); for (let i = 0; i < k; i++) put(foe(100 + i), ...SINS); doom(); until(() => !!doomedNow()); return lost(a); }, z = one(0); expect(one(1) / z).toBeCloseTo(doomMult(R, 5) / doomMult(R, 0), 2); expect(one(5) / z).toBeCloseTo(doomMult(R, 25) / doomMult(R, 0), 2);
+  });
+  it('a 重击: a boss about to strike is broken off it', () => { open(); const b = foe(90, 'boss', 0, 'hawk'); doom(); until(() => h().mt > R.t - 0.05); go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.brkCd = 0; until(() => !!doomedNow()); expect(b.state).toBe('interrupted'); });
+  it('a row of its own in the 修炼场', () => { open(); foe(60); doom(); until(free, 4); expect(dojoStats()!.moves['sentence.unleash'].dmg).toBeGreaterThan(0); });
+  it('the 夜罚者 does it too', () => { open(); setBox(100); cast('avatar'); setBox(100); const a = foe(60); doom(); until(() => !!doomedNow()); expect(nightOn()).toBe(true); expect(lost(a)).toBeGreaterThan(0); });
+  it('the state over before it is down: it comes down all the same', () => { open(); foe(60); doom(); awakeNow()!.left = 0.2; until(() => !!doomedNow()); expect(awakeNow()).toBeNull(); });
+});
