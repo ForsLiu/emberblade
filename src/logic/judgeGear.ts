@@ -79,7 +79,7 @@ export function sealFalls(h: Hero): void {
   const K = seal().stamp; if (!K) return; const on: Mon[] = []; S.stamps.push(strike(h, h.x, h.y, K, { ...K.hit, trails: true } as HitSpec, W.D.sets.waxSeal.name, on)); for (const m of on) if (!m.dead) for (const s of K.marks) afflict(m, s, 'avatar'); shake(4); sfx('sinShut');
 }
 /** He has changed back. */
-export function boxBursts(h: Hero): void { const E = box(), name = epicName('emptyBox'); if (!E || !name) return; S.bursts.push(strike(h, h.x, h.y, E, E.hit, name)); shake(5); sfx('openBox'); }
+export function boxBursts(h: Hero): void { const E = box(), name = epicName('emptyBox'); if (!E || !name) return; S.bursts.push(strike(h, h.x, h.y, E, { ...E.hit, trails: true } /* it goes off by itself: one who has stopped to speak has not been struck by him */ as HitSpec, name)); shake(5); sfx('openBox'); }
 
 /** Each step (game time), whatever he is at (logic/hero.ts). */
 export function judgeGearTick(h: Hero): void {

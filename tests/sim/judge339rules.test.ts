@@ -58,6 +58,7 @@ describe('铁律', () => {
     expect([lost(a), lost(past), lost(off), lost(back)]).toEqual([own, 0, 0, 0]); const up = sinsUp(five); expect(lost(none) / (V.mult! * K.k)).toBeCloseTo(own / ((V.mult! + V.sin!) * (1 + sinsUp(a) + C.more)), -2); expect(lost(five) / lost(none)).toBeCloseTo(((V.mult! + V.sin! * 5) / V.mult!) * (1 + up), 1); expect(splitsNow()).toHaveLength(0); expect(dojoStats().moves.verdict.dmg).toBe(own + lost(none) + lost(five));
   });
   it('5 件: what the split fells fills nothing, draws nothing, breaks no boss off', () => { hall(LAW); const m = foe(200); give(m, 5); m.hp = 1; const b = foe(240, 0, 'boss', 'hawk'); go(b, 'wind'); b.brkCd = 0; b.mv = Object.keys(D0.bosses.hawk.attacks)[0]; cast('verdict'); expect(m.dead || m.remove).toBe(true); expect(lost(b)).toBeGreaterThan(0); expect(boxNow()!.v).toBe(0); expect(b.state).not.toBe('interrupted'); });
+  it('5 件 in 宣判: what is left of the 处刑 and the split strike each for itself, whether the sword had somebody or not', () => { const far = (sword: boolean): number => { hall(LAW); cast('sentence'); if (sword) give(foe(50), 3); const m = foe(130); give(m, 3); cast('verdict'); secs(0.5); return lost(m); }; const a = far(true); expect(a).toBeGreaterThan(0); expect(far(false)).toBe(a); });
   it('4 件: no split; it ends at the wall; another room: gone', () => { hall(LAW.slice(0, 4)); const m = foe(200); cast('verdict'); expect(lost(m)).toBe(0); hall(LAW); h().x = 60; h().face = -1; start('verdict'); until(() => splitsNow().length > 0); expect(splitsNow()[0].len).toBeLessThanOrEqual(60); game.dojo = null; game.dungeon = 0; enterRoom(0); expect(splitsNow()).toHaveLength(0); });
 });
 
@@ -98,6 +99,7 @@ describe('空匣子', () => {
     hall(['空匣子']); const a = foe(60), b = foe(-100), far = foe(150); setBox(50); cast('avatar'); const was = [a, b, far].map(lost); expect(went('空匣子')).toBe(0); setBox(0.05); until(() => !nightOn()); steps(1); expect(lost(a) - was[0]).toBeGreaterThan(0); expect(lost(b) - was[1]).toBe(lost(a) - was[0]); expect(lost(far)).toBe(was[2]); expect(burstsNow()).toHaveLength(1); expect(gear('空匣子')).toBe(2 * (lost(a) - was[0])); expect(dojoStats().moves['空匣子'].hits).toBe(2); secs(2); expect(went('空匣子')).toBe(2); expect([boxNow()!.v, burstsNow().length]).toEqual([0, 0]);
     hall(['判罪']); const m = foe(60); setBox(100); cast('avatar'); const w = lost(m); setBox(0.05); until(() => !nightOn()); steps(2); expect(lost(m)).toBe(w);
   });
+  it('雷纳德 with his hand out is not struck by it: it takes its HP, he asks on', () => { hall(['空匣子']); setBox(50); cast('avatar'); const b = foe(60, 0, 'boss', 'reynard'); setBox(0.05); until(() => boxNow()!.v <= 0.05); Object.assign(b, { state: 'pause', st: 5, pz: true, pc: h().cast - 1, struck: false }); setBox(0); until(() => !nightOn()); steps(1); expect(lost(b)).toBeGreaterThan(0); expect(b.struck).toBe(false); });
   it('fallen, another branch, a new run: no burst', () => { hall(['空匣子']); const m = foe(60); setBox(50); cast('avatar'); const w = lost(m); h().dead = true; steps(2); expect(nightOn()).toBe(false); expect([lost(m), burstsNow().length]).toEqual([w, 0]); });
 });
 

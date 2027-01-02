@@ -73,7 +73,7 @@ export function sentenceGuard(by: Attacker): void { const C = sentenceSpec(), m 
 
 /** 破甲斩's cut is made: a wave goes out of it, past those the sword had. 处刑's: in a moment whoever near has something against him and was not under it has a share of it. */
 export function sentenceBlow(h: Hero, struck: HitSpec): void {
-  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = S.had.cast === h.cast ? S.had.on : new Set<Mon>();
+  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = new Set<Mon>(S.had.cast === h.cast ? S.had.on : []); // (as it is now: whom 铁律's split strikes after is not added, BACKLOG 339)
   if (h.mkey === 'sunder') { spawnWaveP(h, C.wave, 'sinCut', 'sunder'); const p = W.projs.at(-1); if (p?.k === 'wave') for (const m of had) p.hit.add(m); return; }
   const big = bigOf(h); S.rests.push({ x: h.x + h.face * C.rest.at * big, y: h.y, r: C.rest.r * big, face: h.face, at: game.atime + C.rest.t, cast: h.cast, hit: struck, own: C.rest.hit, k: C.rest.k, yScale: C.yScale, had });
 }
