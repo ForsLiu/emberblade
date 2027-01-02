@@ -1,5 +1,5 @@
 // BACKLOG 335: the 圣骑士's 觉醒 sequence in the 修炼场 (data/dojo.json `seqAwake`): every step deals damage, 黎明降临 has a row of its own and is worth pressing; both bots open the state and bring the light down, on a pack
-// and against a boss; the bosses that stop to speak go on in their time; nobody gets through a boss in it behind his shield or only praying. The rules: tests/unit/altar335.test.ts.
+// and against a boss; the bosses that stop to speak go on in their time; nobody gets through a boss in it behind his shield or only praying. The rules: tests/sim/altar335rules.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

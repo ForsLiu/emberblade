@@ -1,4 +1,4 @@
-// BACKLOG 331: both bots of a 惩戒骑士 through the first three of chapter two (still shut for the player): what is lacking against them first, then 处刑. The rules: tests/unit/judge331.test.ts.
+// BACKLOG 331: both bots of a 惩戒骑士 through the first three of chapter two (still shut for the player): what is lacking against them first, then 处刑. The rules: tests/sim/judge331rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

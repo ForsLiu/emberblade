@@ -126,7 +126,7 @@ describe('what is said of it', () => {
 });
 
 it('the bots: first what is not against him yet, then the shield', () => {
-  const m = foe(30, 'golem'); h().cds = { dread: 99, burnSin: 99, verdict: 99 }; /* (chapter two's: tests/unit/judge331.test.ts) */ expect(shieldPick(h())).toBe('sunder'); afflict(m, 'break', 'test'); expect(shieldPick(h())).toBe('chains'); afflict(m, 'bind', 'test'); expect(shieldPick(h())).toBe('bash'); hall('paladin'); foe(30, 'golem'); h().cds = {}; expect(shieldPick(h())).toBe('bash');
+  const m = foe(30, 'golem'); h().cds = { dread: 99, burnSin: 99, verdict: 99 }; /* (chapter two's: tests/sim/judge331rules.test.ts) */ expect(shieldPick(h())).toBe('sunder'); afflict(m, 'break', 'test'); expect(shieldPick(h())).toBe('chains'); afflict(m, 'bind', 'test'); expect(shieldPick(h())).toBe('bash'); hall('paladin'); foe(30, 'golem'); h().cds = {}; expect(shieldPick(h())).toBe('bash');
 });
 it('fifty of them with all five against each: a step of the game well under 4 ms', () => {
   for (let i = 0; i < 50; i++) { const m = foe(-250 + i * 12, 'skeleton', (i % 5) * 6 - 12); give(m, 5); } steps(20); const t = performance.now(), n = 60; for (let i = 0; i < n; i++) { if (i % 20 === 0) smash(W.ents.filter((e) => e.kind === 'skeleton').slice(0, 20)); steps(1); } expect((performance.now() - t) / n).toBeLessThan(4);
