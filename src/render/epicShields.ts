@@ -41,7 +41,7 @@ const SWORDS: Record<string, () => void> = {
   daybreak: () => blade(IVORY[0], '#f4cf9c', GOLD_DK, () => { px(27, -1, 3, 1, STAR); px(27, 0, 2, 1, GOLD); px(8, -5, 3, 2, GOLD); px(8, 3, 3, 2, GOLD); px(9, -1, 1, 2, DAWN); }), // a guard like a ray up and a ray down
   matinBell: () => blade(BRONZE[0], BRONZE[1], BRONZE[2], () => { px(27, -1, 2, 1, BRONZE[0]); px(7, -4, 2, 8, BRONZE[0]); px(14, 0, 2, 1, PATINA); px(21, 0, 3, 1, PATINA); }),
   condemn: () => { px(10, -3, 19, 6, INK_LINE); px(5, -1, 4, 2, HILT); px(8, -4, 3, 8, CHAIN); px(11, -2, 17, 2, IRONS[0]); px(11, 0, 17, 2, IRONS[1]); px(27, -2, 1, 4, CHAIN_LT); for (const [x, y, w] of [[13, -1, 3], [18, -1, 4], [24, -1, 2], [14, 1, 4], [20, 1, 3]] as const) px(x, y, w, 1, CHAIN_LT); px(12, 0, 15, 1, WAX); }, // broad, its end cut off flat; names in it, one line through them
-  emptyBox: () => { blade(SILVER[1], IRONS[0], CHAIN, () => { px(27, -1, 2, 1, SILVER[0]); }); px(0, -4, 6, 7, INK_LINE); px(1, -2, 4, 4, IRONS[0]); px(2, -1, 2, 2, '#0e0c14'); px(0, -5, 2, 3, CHAIN_LT); }, // the pommel a small iron box, its lid up
+  emptyBox: () => { blade(SILVER[1], IRONS[0], CHAIN, () => { px(27, -1, 2, 1, SILVER[0]); }); px(-3, -4, 9, 8, INK_LINE); px(-2, -3, 7, 6, CHAIN); px(-1, -2, 5, 4, '#0e0c14'); px(-3, -7, 2, 5, INK_LINE); px(-2, -7, 2, 5, CHAIN_LT); }, // the pommel a small iron box, its lid up
 };
 
 /** What a shield's face is made on: half its width in row `v` (from -1 at the top to 1). */

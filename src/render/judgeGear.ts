@@ -1,4 +1,4 @@
-// What a 惩戒骑士's own gear looks like at work (BACKLOG 339, docs/ART.md 套装和史诗的特效·骑士的; the rules: logic/judgeGear.ts): 铁律's long split, lit cell by cell as it runs; 判词's great seal of wax slapped on the floor; the
+// What a 惩戒骑士's own gear looks like at work (BACKLOG 339, docs/ART.md 套装和史诗的特效·骑士的; the rules: logic/judgeGear.ts): 铁律's long split, lit cell by cell as it runs; 判词's seal of wax slapped down under his feet, a broken line of iron as far as it reaches; the
 // iron feathers and broken bars flung out as 空匣子 bursts. 判罪's strokes and 铁律's iron rims are on the locks (render/sins.ts). Iron, wax and pale star: none of the long night's cold. No random number is asked for.
 import { BURST_SEEN, burstsNow, SPLIT_SEEN, splitsNow, STAMP_SEEN, stampsNow } from '../logic/judgeGear';
 import { game } from '../logic/state';
@@ -8,6 +8,8 @@ import { ell, g, px } from './gfx';
 
 const INK = '#14101c', STAR = '#fff6d8', PALE = '#b8c6e6', IRON = '#7d92c4', IRON_DK = '#3a3f52', GREY = '#6c7387', WAX = '#8a2436', WAX_LT = '#b8405a', WAX_DK = '#5c1626';
 const ring = (x: number, y: number, rx: number, ry: number, col: string, w: number): void => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.stroke(); };
+/** Half the width of 判词's seal under his feet, px. */
+const SEAL = 32;
 /** One cell of the split, px; how far up or down of its row it wanders, cell by cell. */
 const CELL = 13, WAY = [0, 1, -1, 2, 0, -2, 1, -1, 0, 2, -1, 1] as const;
 
@@ -22,12 +24,12 @@ export function drawJudgeFloor(cam: number): void {
     } flush(g);
   }
   for (const q of stampsNow()) {
-    const t = now - q.at, k = clamp((STAMP_SEEN - t) / 0.35, 0, 1), s = t < 0.08 ? 1.25 - 3.1 * t : 1, x = Math.round(q.x - cam), y = Math.round(q.y), rx = q.r * s, ry = q.ry * s; if (k <= 0) continue;
-    // how far it reaches in iron, a broken line; the wax itself no wider than half of that: a red field as wide as the blow would be a warning of an enemy's
+    const t = now - q.at, k = clamp((STAMP_SEEN - t) / 0.35, 0, 1), s = t < 0.08 ? 1.25 - 3.1 * t : 1, x = Math.round(q.x - cam), y = Math.round(q.y); if (k <= 0) continue;
+    // how far it reaches in iron, a broken line; the seal itself a small one under his feet, the floor and every warning to be seen through it: a red field would be a warning of an enemy's
     g.globalAlpha = a0 * k; for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; rect(i % 3 ? IRON : PALE, Math.round(x + Math.cos(a) * q.r) - 3, Math.round(y + Math.sin(a) * q.ry), i % 3 ? 5 : 7, i % 3 ? 1 : 2); } flush(g);
-    g.globalAlpha = a0 * k * 0.85; ell(x, y, rx * 0.5, ry * 0.5, WAX_DK); ell(x, y, rx * 0.44, ry * 0.42, WAX); g.globalAlpha = a0 * k; ring(x, y, rx * 0.36, ry * 0.34, WAX_LT, 1);
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.2; rect(WAX_DK, Math.round(x + Math.cos(a) * rx * 0.5) - 4, Math.round(y + Math.sin(a) * ry * 0.5) - 1, 6 + (i % 3) * 2, 3); } // the wax pressed out at its edge
-    const u = Math.round(rx * 0.2), v = Math.round(ry * 0.2); rect(WAX_LT, x - u, y - v, u * 2, 3); rect(WAX_LT, x - 2, y - v, 5, v * 2); rect(WAX_LT, x - u, y - v, 3, v); rect(WAX_LT, x + u - 3, y - v, 3, v); rect(WAX_LT, x - Math.round(u * 0.5), y + v - 2, u, 3); // a pair of scales cut into it
+    const rx = SEAL * s, ry = rx * 0.35, u = Math.round(rx * 0.5); g.globalAlpha = a0 * k * 0.5; ell(x, y, rx, ry, WAX_DK); ell(x, y, rx * 0.86, ry * 0.82, WAX); g.globalAlpha = a0 * k * 0.8; ring(x, y, rx * 0.72, ry * 0.68, WAX_LT, 1);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.2; rect(WAX_DK, Math.round(x + Math.cos(a) * rx) - 3, Math.round(y + Math.sin(a) * ry) - 1, 5 + (i % 3), 2); } // the wax pressed out at its edge
+    rect(WAX_LT, x - u, y - 4, u * 2, 2); rect(WAX_LT, x - 1, y - 4, 3, 8); rect(WAX_LT, x - (u >> 1), y + 3, u, 2); // a pair of scales cut into it
     flush(g);
   }
   for (const q of burstsNow()) { const t = (now - q.at) / BURST_SEEN; if (t >= 1) continue; const e = 1 - (1 - Math.min(1, t * 1.8)) ** 2, x = Math.round(q.x - cam), y = Math.round(q.y); g.globalAlpha = a0 * 0.35 * (1 - t); ell(x, y, q.r * e, q.ry * e, INK); g.globalAlpha = a0 * (1 - t); ring(x, y, q.r * e, q.ry * e, GREY, 3); ring(x, y, q.r * e, q.ry * e, PALE, 1); }
@@ -36,7 +38,6 @@ export function drawJudgeFloor(cam: number): void {
 /** Over everybody: the iron feathers and the bars. */
 export function drawJudgeGear(cam: number): void {
   const now = game.atime, a0 = g.globalAlpha;
-  for (const q of stampsNow()) { const t = (now - q.at) / 0.1; if (t >= 1) continue; g.globalAlpha = a0 * (1 - t) * 0.9; px(Math.round(q.x - cam - q.r * 0.8), Math.round(q.y - 2), Math.round(q.r * 1.6), 3, STAR); } // the slap of it
   for (const q of burstsNow()) {
     const t = (now - q.at) / BURST_SEEN; if (t >= 1) continue; const e = 1 - (1 - t) ** 2; g.globalAlpha = a0 * clamp((1 - t) * 2, 0, 1);
     for (let i = 0; i < 20; i++) {
