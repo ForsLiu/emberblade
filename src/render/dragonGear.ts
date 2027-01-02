@@ -18,12 +18,12 @@ function lump(x: number, y: number, r: number, way: number): void {
   for (const [c, k] of [[RED, 1], [FIRE, 0.75], [LAMP, 0.48], [CORE, 0.24]] as const) { const q = Math.max(1, Math.round(r * k)); rect(c, x - q, y - Math.round(q * 0.7), q * 2, Math.round(q * 1.4)); rect(c, x - Math.round(q * 0.7), y - q, Math.round(q * 1.4), q * 2); }
 }
 /** Where her teeth are as she is now, off his feet, px. */
-const TEETH = { ward: [13, -37], drill: [15, -20], wing: [4, -50], mount: [45, -42] } as const;
+const TEETH = { ward: [18, -28], drill: [15, -20], wing: [4, -50], mount: [45, -42] } as const;
 
 /** Behind everybody, on the floor: the light of a fire that goes off, the wind of 缰绳. */
 export function drawDragonFloor(cam: number): void {
   const now = game.atime, a0 = g.globalAlpha, h = W.hero;
-  for (const q of popsNow()) { const u = (now - q.at) / POP_SEEN; if (u >= 1) continue; const e = 1 - (1 - Math.min(1, u * 2.2)) ** 2; g.globalAlpha = a0 * 0.4 * (1 - u); ell(Math.round(q.x - cam), Math.round(q.y), q.r * e, q.ry * e, RED); g.globalAlpha = a0 * 0.5 * (1 - u); ell(Math.round(q.x - cam), Math.round(q.y), q.r * 0.7 * e, q.ry * 0.7 * e, FIRE); }
+  for (const q of popsNow()) { const u = (now - q.at) / POP_SEEN; if (u >= 1) continue; const e = 1 - (1 - Math.min(1, u * 2.2)) ** 2; g.globalAlpha = a0 * 0.28 * (1 - u); ell(Math.round(q.x - cam), Math.round(q.y), q.r * e, q.ry * e, LAMP); } // (lamp light, never red: a red field is an enemy's warning)
   const id = heroShape(), v = h ? Math.abs(h.vx) : 0; if (h && reinK() > 1 && (id === 'wing' || id === 'mount') && v > 90 && ['run', 'walk', 'jump'].includes(h.state)) {
     const f = Math.sign(h.vx), on = id === 'mount', T = (now * 5) % 1, long = Math.round(on ? 46 : 34); // two lines, slipping back, broken where they end
     [on ? 46 : 34, on ? 24 : 15].forEach((z, i) => { const s = (T + i * 0.5) % 1, back = (on ? 40 : 16) + 14 * s, x = h.x - cam - f * back, y = Math.round(h.y - h.z - z); g.globalAlpha = a0 * 0.75 * (1 - s * 0.7); rect(WIND, Math.round(f > 0 ? x - long : x), y, long, 1); rect(WIND, Math.round(f > 0 ? x - long - 9 : x + long + 4), y, 5, 1); flush(g); });
@@ -42,8 +42,8 @@ export function drawDragonGear(cam: number): void {
     const s = Math.hypot(q.vx, q.vy) || 1, x = q.x - cam, y = q.y - q.z, t = now - q.at, far = Math.min(54, t * s); for (let d = Math.floor(far / 6); d > 0; d--) { const k = 1 - d / 10, w = Math.max(2, Math.round(9 * k)), u = x - (q.vx / s) * d * 6, v = y - (q.vy / s) * d * 6 + Math.round(Math.sin(d * 1.7 - now * 40) * 2); rect(RED, Math.round(u - w / 2) - 1, Math.round(v - w / 2), w + 2, w); rect(d > 4 ? FIRE : LAMP, Math.round(u - w / 2) + 1, Math.round(v - w / 4), Math.max(1, w - 2), Math.max(1, w >> 1)); } tooth(x, y, t * 26 * (q.vx < 0 ? -1 : 1)); flush(g);
   }
   for (const q of popsNow()) {
-    const t = now - q.at, u = t / POP_SEEN; if (u >= 1) continue; const x = Math.round(q.x - cam), y = Math.round(q.y) - 26, grow = clamp(t / 0.09, 0, 1); if (u < 0.45) { g.globalAlpha = a0 * 0.85; lump(x, y, Math.round(7 + 13 * grow * (q.r / 50)), 0); flush(g); }
-    g.globalAlpha = a0 * clamp((1 - u) * 1.8, 0, 1); if (t > 0.07) for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * Math.PI * 2, e = 1 - (1 - u) ** 2, d = q.r * e * (0.75 + 0.25 * ((i * 7) % 4) / 3), w = Math.max(2, Math.round(7 * (1 - u))); rect(RED, Math.round(x + Math.cos(a) * d - w / 2) - 1, Math.round(y + Math.sin(a) * d * 0.7 - w / 2) - 1, w + 2, w + 2); rect(i % 2 ? FIRE : LAMP, Math.round(x + Math.cos(a) * d - w / 2), Math.round(y + Math.sin(a) * d * 0.7 - w / 2), w, w); } flush(g);
+    const t = now - q.at, u = t / POP_SEEN; if (u >= 1) continue; const x = Math.round(q.x - cam), y = Math.round(q.y) - 26, grow = clamp(t / 0.09, 0, 1); if (u < 0.45) { g.globalAlpha = a0 * 0.6; lump(x, y, Math.round(5 + 7 * grow * (q.r / 50)), 0); flush(g); } // (whoever is in it is to be seen, and what he is about)
+    g.globalAlpha = a0 * clamp((1 - u) * 1.8, 0, 1); if (t > 0.07) for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * Math.PI * 2, e = 1 - (1 - u) ** 2, d = q.r * e * (0.75 + 0.25 * ((i * 7) % 4) / 3), w = Math.max(2, Math.round(5 * (1 - u))); rect(RED, Math.round(x + Math.cos(a) * d - w / 2) - 1, Math.round(y + Math.sin(a) * d * 0.7 - w / 2) - 1, w + 2, w + 2); rect(i % 2 ? FIRE : LAMP, Math.round(x + Math.cos(a) * d - w / 2), Math.round(y + Math.sin(a) * d * 0.7 - w / 2), w, w); } flush(g);
   }
   if (!h || h.dead) { g.globalAlpha = a0; return; } g.globalAlpha = a0;
   const id = heroShape(), left = rushReady(), C = carries(h), p = petNow(), X = h.x - cam, Y = h.y - h.z;
