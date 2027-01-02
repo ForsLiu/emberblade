@@ -45,7 +45,7 @@ import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './tw
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
-import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardFirst, guardMore, formWords, perfectPlant, shapeLines } from './shapeInfo'; import { petName } from './shapes';
+import { wardBlow, wardHp } from './aegis'; import { stagesFor } from './holy'; import { burns } from './cannonGear'; import { springK } from './clockGear'; import { blowLines, heldLines, judgeLines, sinArtLines, nightLines, openInfo, raisedLines, rayLines, sinLines } from './shieldInfo'; import { holyCore } from './holy'; import { stageEvery } from './held'; import { formLines, guardFirst, guardMore, formWords, shapeLines } from './shapeInfo'; import { petName } from './shapes';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat'; import type { BranchId, Hoard, MeleeHit, MoveSpec, SkillKey, SkillSpec, Sweep, Trail } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
@@ -393,7 +393,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // the 解放's 霸体 (BACKLOG 126): the whole move (a data test keeps every 解放's window the whole move)
   if (data.unleash?.armor) push(T.unleashArmor);
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
-  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : data.awaken ? T.invOpen /* or it reads as the 解放's (BACKLOG 305c) */ : T.inv, T.invAll)); if (mine && s.plant) push(perfectPlant()); // 龙盾格挡 (BACKLOG 334)
+  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : data.awaken ? T.invOpen /* or it reads as the 解放's (BACKLOG 305c) */ : T.inv, T.invAll));
   const blocks = s.panel ? optionBlocks(k, mine) : [];
   return { name: s.name, lines, ...(blocks.length ? { blocks } : {}), parts, mp, hp, cd, armor, inv };
 }

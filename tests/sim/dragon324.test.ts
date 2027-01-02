@@ -1,4 +1,4 @@
-// BACKLOG 324: both bots of a 龙骑士 through a dungeon of the first chapter: 换形 both ways, what 火花 deals herself, a 完美举盾 or two behind her. The rules: tests/unit/dragon324.test.ts.
+// BACKLOG 324: both bots of a 龙骑士 through a dungeon of the first chapter: 换形 both ways, what 火花 deals herself, a 完美举盾 or two behind her. The rules: tests/sim/dragon324rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

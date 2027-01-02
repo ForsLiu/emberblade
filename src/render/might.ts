@@ -19,13 +19,13 @@ function tongue(x: number, y: number, w: number, k: number, lean: number, a: num
 const FLAMES = { ...PET_COLS, a: FIRE, b: RED, c: '#7c1a24', h: LAMP, i: FIRE, w: CORE, y: LAMP };
 /** 守护: the back half before he is drawn, the front half after. */
 export function drawOrbit(cam: number, front: boolean): void {
-  const q = orbitNow(), h = W.hero; if (!q || !h) return; const a0 = g.globalAlpha, grow = clamp(q.t / 0.25, 0, 1), rx = q.r * (0.4 + 0.6 * grow), ry = rx * q.yScale, long = 4.9 * grow * clamp(q.left / 1, 0.1, 1), head = orbitAt(q.t), x = h.x - cam, y = h.y - h.z - (mounted() ? 22 : 12), n = 44, T = Math.floor(game.atime * 20);
+  const q = orbitNow(), h = W.hero; if (!q || !h) return; const a0 = g.globalAlpha * (h.mkey === 'dragonMight' && h.state === 'move' && heroShape() === 'drill' ? 0.4 : 1) /* (the strands of 螺旋绞杀 are the same fire: it gives way) */, a1 = g.globalAlpha, grow = clamp(q.t / 0.25, 0, 1), rx = q.r * (0.4 + 0.6 * grow), ry = rx * q.yScale, long = 4.9 * grow * clamp(q.left / 1, 0.1, 1), head = orbitAt(q.t), x = h.x - cam, y = h.y - h.z - (mounted() ? 22 : 12), n = 44, T = Math.floor(game.atime * 20);
   for (let i = n; i >= 1; i--) {
     const u = i / n, a = head - u * long, s = Math.sin(a); if ((s > 0) !== front) continue; const k = 1 - u, X = Math.round(x + Math.cos(a) * rx), Y = Math.round(y + s * ry), tall = Math.round((3 + 7 * k) * (0.7 + 0.15 * ((i * 5 + T) % 5))), wide = 4 + Math.round(3 * k);
     g.globalAlpha = a0 * (front ? 0.8 : 0.5) * (0.3 + 0.7 * k); px(X - (wide >> 1), Y - (tall >> 1), wide, tall, RED); px(X - (wide >> 1), Y - (tall >> 2), wide, tall >> 1, FIRE); if (k > 0.3) px(X - 1, Y - 1, 3, 2, LAMP); if (i % 4 === T % 4 && k > 0.3) { px(X, Y - (tall >> 1) - 4, 2, 4, FIRE); px(X - 1, Y - (tall >> 1) - 1, 4, 1, RED); }
   }
   const s = Math.sin(head); if ((s > 0) === front) { const fx = Math.sin(head) <= 0 ? 1 : -1; g.globalAlpha = a0 * (front ? 1 : 0.8); g.save(); g.translate(Math.round(x + Math.cos(head) * rx), Math.round(y + s * ry)); g.scale(fx, 1); bitmap(-5, -6, OPEN, petRests() ? PET_COLS : FLAMES); g.restore(); }
-  g.globalAlpha = a0;
+  g.globalAlpha = a1;
 }
 /** She is the ring: not at his shoulder. */
 export const petRests = (): boolean => { const p = petNow(); return !!orbitNow() && !!p && (p.act === 'fly' || p.act === 'chin' || p.act === 'sit'); };

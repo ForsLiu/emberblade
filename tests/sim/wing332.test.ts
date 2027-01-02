@@ -1,4 +1,4 @@
-// BACKLOG 332: both bots of a 龙骑士 who has her wings too, through 王道关 (the fast one) and 灰烬林; and whoever stays up in the air for as long as he can: a poor way to fight. The rules: tests/unit/wing332.test.ts.
+// BACKLOG 332: both bots of a 龙骑士 who has her wings too, through 王道关 (the fast one) and 灰烬林; and whoever stays up in the air for as long as he can: a poor way to fight. The rules: tests/sim/wing332rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

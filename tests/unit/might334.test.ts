@@ -117,7 +117,7 @@ describe('all five', () => {
     hall('ward'); const a = foe(30); key(K); until(() => !!plantNow() && !plantNow()!.rising, 1); expect(plantBot(h())).toBe(true); expect(inp.buf).toBe(null); a.x += 200; plantBot(h()); steps(2); expect(h().state).toBe('move'); expect(plantBot(h())).toBe(false);
   });
   it('what the boxes say', () => {
-    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'); for (const s of SHAPES) { hall(s); const i = skillInfo(K)!; expect(say(i.lines), s).not.toMatch(/\{(?!普攻)/); expect(i.parts.length, s).toBeGreaterThan(0); expect(say(panelInfo(s).lines), s).toContain('龙威：'); expect(panelInfo(s).lines.length, s).toBeLessThanOrEqual(15); }
+    const say = (ls: { text: string }[]): string => ls.map((l) => l.text).join('\n'); for (const s of SHAPES) { hall(s); const i = skillInfo(K)!; expect(say(i.lines), s).not.toMatch(/\{(?!普攻)/); expect(i.parts.length, s).toBeGreaterThan(0); expect(say(panelInfo(s).lines), s).toContain('龙威：'); expect(panelInfo(s).lines.length, s).toBeLessThanOrEqual(15); expect(say(i.lines), s).toContain('刚插下的 0.2 秒算完美举盾，不掉血。'); }
     hall('mount'); expect(skillInfo(K)!.parts.map((p) => [p.mult, p.n])).toEqual([[F.mount!.hits![0].mult, 1]]); setShape('wing'); expect(skillInfo(K)!.parts[0].n).toBe(2); setShape('drill'); expect(skillInfo(K)!.parts.map((p) => p.mult)).toEqual([0.42, 1.8]); setHeroSw({ learnAll: false }); save.cleared = 7; for (const s of SHAPES) { expect(say(panelInfo(s).lines), s).not.toContain('龙威'); } expect(say(panelInfo('mount').lines)).toContain('走路、奔跑快 40%。');
   });
 });

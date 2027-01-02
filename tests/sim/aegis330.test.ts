@@ -1,4 +1,4 @@
-// BACKLOG 330: both bots of a 圣骑士 through the first three of chapter two (still shut for the player): the light about him before he kneels, the floor under him, 光之冲锋 on whoever is ahead. The rules: tests/unit/aegis330.test.ts.
+// BACKLOG 330: both bots of a 圣骑士 through the first three of chapter two (still shut for the player): the light about him before he kneels, the floor under him, 光之冲锋 on whoever is ahead. The rules: tests/sim/aegis330rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

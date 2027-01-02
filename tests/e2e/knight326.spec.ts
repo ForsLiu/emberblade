@@ -48,7 +48,7 @@ for (const [tag, pick, boss, line] of [['d', 'paladin', 'reynard', 'd6.paladin']
       await page.keyboard.type('小红'); await go('#nmOk'); await expect(page.locator('#ovName')).not.toHaveClass(/show/); await expect.poll(() => shown(page)).toBe('m3.reply'); await page.waitForTimeout(150); await pic('reply'); expect(await page.evaluate(() => window.__game.stored().pet)).toBe('小红');
     });
     const s = await seen(page); expect(s).toContain(`m11.pick.${WHO.find((w) => w[1] === pick)![0]}`); expect(s.filter((k) => /^m(3|36|8|9|10)\./.test(k))).toEqual(['m3.reply']);
-    expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick); await expect(page.locator('#bTrain')).toBeHidden(); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done'); // 王道关 is shut till BACKLOG 334
+    expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick); await expect(page.locator('#bTrain')).toBeHidden(); await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.ch2'); // 王道关, open from BACKLOG 334 on
     // 镇门, for one 雷纳德 has taught
     if (pick === 'paladin') { await page.evaluate(() => { const G = window.__game; G.save.finished = false; G.gate(); }); await expect.poll(() => page.evaluate(() => !!window.__game.state().gate)).toBe(true); await walkTo(page, 300, 226); await expect.poll(() => shown(page), { timeout: 20_000 }).toBe('gate.shield'); await page.waitForTimeout(150); await pic('gate'); }
     // 鲍尔, on a first clear, struck by a real press
