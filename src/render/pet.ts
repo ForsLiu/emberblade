@@ -4,7 +4,7 @@ import { petRests } from './might'; import { plantNow } from '../logic/might';
 import { heldNow } from '../logic/held';
 import { petFires, petNow, type PetFire } from '../logic/pet';
 import { mounted, mountSeen } from '../logic/mount';
-import { canShape, heroShape, shapeAge, sinceSpout } from '../logic/shapes';
+import { canShape, heroShape, shapeAge, sinceSpout } from '../logic/shapes'; import { bodyBusy } from '../logic/oneBody';
 import { game, W } from '../logic/state';
 import { skillCd } from '../logic/sets';
 import { clamp } from '../logic/util';
@@ -44,7 +44,7 @@ export function petAt(x: number, y: number, face: number, act: string): void { g
 /** Where a 伙伴 is drawn: before him while she only follows (`over` false), over everybody at her work and under his hand. */
 export function drawPet(cam: number, over: boolean): void {
   const q = petNow(), work = !!q && q.act !== 'fly'; if (over) for (const f of petFires()) column(f, cam, q && q.fire === f && f.t > 0.1 ? q : null);
-  if (q && work === over && shapeAge().t >= 0.13 && !petRests()) {
+  if (q && work === over && shapeAge().t >= 0.13 && !petRests() && !bodyBusy() /* (BACKLOG 337) */) {
     const x = Math.round(q.x - cam), y = Math.round(q.y - q.z), quick = q.act === 'leap' || q.act === 'bite', age = shapeAge().t, mouth = quick || (q.act === 'fire' && !!q.fire && q.fire.t > q.fire.K.wait - 0.04); if (q.act !== 'hold') { g.globalAlpha = 0.28; ell(x, q.y, 5, 1.5, '#000'); g.globalAlpha = 1; }
     const at = (u: number, v: number, a: number): void => { g.save(); g.translate(u, v); g.scale(q.face, 1); if (q.act === 'fire') g.rotate(0.35); g.globalAlpha = a; figure(her, () => body(q.act, mouth), WARM_LINE, SIZE); g.restore(); g.globalAlpha = 1; };
     if (quick) for (const [i, a] of [[3, 0.15], [2, 0.3], [1, 0.5]] as const) { setTint(RED); at(x - q.face * i * 8, y - i * (q.act === 'leap' ? 4 : 0), a); setTint(null); }

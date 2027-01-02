@@ -9,7 +9,7 @@ import { awakeNow } from './awake';
 import { awakenLines } from './awakeInfo';
 import { burialWaves } from './twinShade';
 import { nextSnap } from './nest';
-import { lastTraps } from './chase'; import { altarBeats } from './altar'; import { allSins, leastBox } from './sentence';
+import { lastTraps } from './chase'; import { altarBeats } from './altar'; import { allSins, leastBox } from './sentence'; import { bodyArts, bodySpec, bodySwaps } from './oneBody';
 import { rageSpd, rageTier, rageUp } from './blood';
 import { circles, runeUp } from './rune';
 import { chainStacks, heroWeapon, weaponSpec } from './saint';
@@ -141,7 +141,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   awake: () => {
     const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
-    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null, s.unleash?.dawn && !a.released ? fill(T.dawn, { 个数: altarBeats(), 百分比: num(s.unleash.dawn.per * altarBeats() * 100, 0) }) : null, s.unleash?.doom && !a.released ? fill(T.doom, { 个数: allSins(), 百分比: num(s.unleash.doom.per * allSins() * 100, 0) }) : null]);
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null, s.unleash?.dawn && !a.released ? fill(T.dawn, { 个数: altarBeats(), 百分比: num(s.unleash.dawn.per * altarBeats() * 100, 0) }) : null, s.unleash?.doom && !a.released ? fill(T.doom, { 个数: allSins(), 百分比: num(s.unleash.doom.per * allSins() * 100, 0) }) : null, bodySpec() ? (bodyArts() ? fill(T.arts, { 个数: bodyArts(), 百分比: num(bodySpec()!.per * bodyArts() * 100, 0) }) : T.artsNone) : null, s.unleash?.wall && !a.released ? fill(T.wall, { 个数: bodySwaps(), 百分比: num((s.unleash.wall.per / (s.unleash.wall.hit.mult ?? 1)) * bodySwaps() * 100, 0) }) : null]);
   },
   frenzy: () => {
     const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;

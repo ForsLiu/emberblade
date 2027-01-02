@@ -13,6 +13,7 @@ import { heroSpeeds } from './pace';
 import { classMoves } from './heroClass';
 import { knows } from './absorb';
 import { canShape, heroShape, petName, shapesKnown, shapeSpec } from './shapes';
+import { bodyArts, bodySpec, leaveMult } from './oneBody';
 import { SHAPES, type ShapeId, type SkillKey, type SkillSpec } from './data';
 import { multiHits, type InfoLine, type InfoPart } from './skillInfo';
 
@@ -97,8 +98,15 @@ function wingBox(): string[] {
 function mountBox(): string[] {
   const t = T(), m = t.mount, a = formOf('dragonBreath', 'mount')!, b = formOf('dragonRush', 'mount')!; const q = might('mount'); return [chain('mount'), m.bite, m.firm, ...(q ? [] : [fill(m.fast, { 百分比: pct(core().mount.speed - 1) })]), stampLine(), m.cannot, m.off, fill(t.breath, { 招名: a.name }) + said(a.part) + '。', fill(t.rush, { 招名: b.name }) + said(b.part) + '。', t.through, ...(q ? [q.line] : []), fill(t.heavy, { 招名: q ? m.heavies + t.and + q.name : m.heavies }), burning(W.D.skills.dragonBreath.name)];
 }
+/** What she goes off with as she leaves shape `id` in 人龙一体 (BACKLOG 337), for whoever has learned it; as she is now, with what has been used in it. */
+const leaves = (id: ShapeId): InfoLine | null => { const C = W.D.skills.oneBody.awaken!.oneBody!; return knows('oneBody') ? { text: fill(T().leave[id], blow(leaveMult(C.leave[id], id === heroShape() ? bodyArts() : 0), 'oneBody')), ...(bodySpec() ? {} : { col: 'dim' as const }) } : null; };
+/** The line each box gives up for it: the 龙技's own say it too, or it is there to be seen. */
+const given = (id: ShapeId): string => { const t = T(); return { free: t.follows, ward: fill(t.might.planted, { 秒: num(shaped(W.D.skills.dragonMight as unknown as SkillSpec, 'ward').plant!.full) }), drill: t.reach, wing: t.might.blows, mount: t.through }[id]; };
 /** The box for cell `id` of the panel. */
 export function shapeBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
+  const q = plainBox(id), last = q.off ? null : leaves(id); if (!last) return q; return { ...q, lines: [...q.lines.filter((l) => !(knows('dragonMight') && l.text === given(id))), last] };
+}
+function plainBox(id: ShapeId): { name: string; lines: InfoLine[]; off: boolean } {
   const t = T(), s = shapeSpec(id), off = !canShape(id), name = id === heroShape() ? fill(t.now, { 名字: s.name }) : s.name; if (off) return { name, off, lines: [{ text: where(id) }] };
   if (id === 'wing') return { name, off, lines: wingBox().map((text) => ({ text })) };
   if (id === 'mount') return { name, off, lines: mountBox().map((text) => ({ text })) };

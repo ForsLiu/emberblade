@@ -45,6 +45,8 @@ export const planted = (): boolean => !!S.plant;
 export function startPlant(h: Hero): void {
   const K = skillSpec(KEY)?.plant; if (!K) return; h.cast++; recordUse(KEY); S.plant = { K, t: 0, n: 0, cast: h.cast, cd: h.cds[KEY] ?? skillCd(KEY, skillSpec(KEY)!.cd) }; h.st = -K.rise / (1 + heroSpeeds(KEY).cspd); S.downAt = -Infinity;
 }
+/** 人龙一体 (BACKLOG 337): its cooldown, which waits while it stands, is `s` s shorter. */
+export function plantSooner(s: number): void { if (S.plant) S.plant.cd = Math.max(0, S.plant.cd - s); }
 /** It is over (logic/guard.ts): shoved, broken off, or struck out of it. */
 export function plantOver(): boolean { if (!S.plant) return false; S.plant = null; skillCast(KEY); return true; }
 /** One frame of it, before anything else a press could do (logic/hero.ts). True: it was shoved forward. */

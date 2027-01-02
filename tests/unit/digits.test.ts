@@ -19,7 +19,7 @@ import { W, save, newSave } from '../../src/logic/state';
 import { heroStats } from '../../src/logic/heroStats';
 import { directDmg, mainK, monTerms, faithPower, faithTime } from '../../src/logic/damage';
 import { dawnMult } from '../../src/logic/altar';
-import { doomMult } from '../../src/logic/sentence';
+import { doomMult } from '../../src/logic/sentence'; import { leaveMult, wallMult } from '../../src/logic/oneBody';
 import { frenzyOf } from '../../src/logic/frenzy';
 import { buffOf } from '../../src/logic/drain';
 import { lightMult } from '../../src/logic/bloodStar';
@@ -173,14 +173,15 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
   it('a 骑士 too (BACKLOG 328; the branches\' own gear and the 觉醒: 349): Lv50, each 史诗 剑盾 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, with a boss\'s hardest, 完美, on the shield as well, against five 罪状 (ten of them on it come to six digits: SPEC has that with 349)', () => {
     const D = W.D, at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), arms = D.equipment.flatMap((e, i) => (e.cls === 'knight' && !e.branch && (e.tier === EPIC || (e.lv === LV && e.tier === 2)) ? [i] : [])); expect(arms).toHaveLength(5);
     const K = D.moves.knight, own = Object.values(D.skills).filter((s) => s.cls === 'knight'), top = Math.max(...mults(own), ...mults(K), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls?.knight ?? {})), ...mults(D.well.boons)); expect(top).toBeGreaterThanOrEqual(4.5);
-    const G = D.skills.guard.byCls!.knight.guard.gift!, foes = Math.max(...Object.values(D.bosses).flatMap((b) => mults(b.attacks))), gift = foes * G.k, C = D.branches.judge.core!.sins!; expect(gift).toBeGreaterThan(1); let worst = 0, back = 0, ten = 0, dawn = 0, doom = 0; const L = D.skills.altar, R = L.unleash!.dawn!, H = D.branches.paladin.core!.holy!;
+    const G = D.skills.guard.byCls!.knight.guard.gift!, foes = Math.max(...Object.values(D.bosses).flatMap((b) => mults(b.attacks))), gift = foes * G.k, C = D.branches.judge.core!.sins!; expect(gift).toBeGreaterThan(1); let worst = 0, back = 0, ten = 0, dawn = 0, doom = 0, wall = 0; const L = D.skills.altar, R = L.unleash!.dawn!, H = D.branches.paladin.core!.holy!;
     for (const arm of arms) for (const k of ['nightwatch', 'ash', 'brass', 'dawn']) for (const branch of ['paladin', 'judge', 'dragon', null] as const) {
       const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? arm : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true);
       const s = heroStats({ lv: LV, cls: 'knight', branch, gear: g }), up = branch === 'judge' ? C.up * 5 + C.more * 5 + C.night.up : 0.3, hit = (mult: number): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up, def: 0, lv: LV }); worst = Math.max(worst, hit(top)); back = Math.max(back, hit(top + gift)); ten = Math.max(ten, hit(top + gift * 10));
       if (branch === 'judge') doom = Math.max(doom, directDmg({ mult: doomMult(D.skills.sentence.unleash!.doom!, 250, 5) /* 末日审判 (BACKLOG 336) on fifty with five each */, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: C.up * 5 + C.night.up, def: 0, lv: LV }));
+      if (branch === 'dragon') { const B = D.skills.oneBody; wall = Math.max(wall, directDmg({ mult: Math.max(wallMult(B.unleash!.wall!, 30) /* 真龙降临 (BACKLOG 337) after thirty 换形 */, leaveMult(B.awaken!.oneBody!.leave.drill, 12)), atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: 0.3, def: 0, lv: LV })); }
       if (branch === 'paladin') dawn = Math.max(dawn, directDmg({ mult: dawnMult(R, Math.floor(faithTime(L.awaken!.time, s.fai) / L.awaken!.altar!.gap)) /* 黎明降临 (BACKLOG 335) after a beat every 0.25 s from the first to the last */, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: H.up * H.n, def: 0, lv: LV }));
     }
-    console.log(`biggest 骑士 hit: ${worst}, with 还礼: ${back}, with ten: ${ten}, 黎明降临: ${dawn}, 末日审判: ${doom}`); expect(doom).toBeGreaterThan(5000); expect(doom).toBeLessThan(CAP * 0.8); expect(dawn).toBeGreaterThan(5000); expect(dawn).toBeLessThan(CAP); expect(worst).toBeGreaterThan(5000); expect(back).toBeLessThan(CAP);
+    console.log(`biggest 骑士 hit: ${worst}, with 还礼: ${back}, with ten: ${ten}, 黎明降临: ${dawn}, 末日审判: ${doom}, 真龙降临: ${wall}`); expect(wall).toBeGreaterThan(5000); expect(wall).toBeLessThan(CAP); expect(doom).toBeGreaterThan(5000); expect(doom).toBeLessThan(CAP * 0.8); expect(dawn).toBeGreaterThan(5000); expect(dawn).toBeLessThan(CAP); expect(worst).toBeGreaterThan(5000); expect(back).toBeLessThan(CAP);
   });
 
   it('a 刺客 too (BACKLOG 292; 影舞者\'s own: 300, 毒牙\'s 301, 猎人\'s 302): Lv50, each 史诗 匕首 and the best plain one +12 with each 通用防具套 grown to 50; the hardest blow, all that can stick in one enemy drawn out at once, fifty layers of poison settled at once', () => {

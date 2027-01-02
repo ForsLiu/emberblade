@@ -11,7 +11,7 @@ import { dust, shake } from './fx';
 import { heroMoves } from './heroClass';
 import { bigBox } from './pace';
 import { roomX } from './physics';
-import { heroShape, shapeSpec } from './shapes';
+import { heroShape, shapeSpec, wayShape } from './shapes'; import { bodySpec } from './oneBody';
 import { skillSpec } from './branch';
 import { diveFx, flapFx, landRing, wakeFx } from './wingFx';
 import type { MoveSpec, ShapeCore } from './data';
@@ -56,7 +56,7 @@ export function jumpAgain(h: Hero): boolean { if (!winged() || h.z <= 0 || A.aga
 /** 举盾 off the floor: there is some of its time left. */
 export const shieldAloft = (h: Hero): boolean => winged() && h.z > 0 && A.up < spec().guard - 1e-9;
 /** Skill `k` can start off the floor as he is now. */
-export const flies = (k: string): boolean => winged() && (!!skillSpec(k)?.aloft || (!!skillSpec(k)?.guard && A.up < spec().guard - 1e-9));
+export const flies = (k: string): boolean => winged() && (!!skillSpec(k)?.aloft || (!!skillSpec(k)?.guard && A.up < spec().guard - 1e-9) || (!!skillSpec(k)?.panel?.way && !!bodySpec() && !!wayShape()) /* 人龙一体 (BACKLOG 337): out of the sky as another */);
 
 /** A blow with a box has gone out, `got`: it struck somebody. A cut in the air that did keeps him there. */
 export function wingHit(h: Hero, got: boolean): boolean {

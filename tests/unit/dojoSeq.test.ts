@@ -69,13 +69,13 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
 
   // BACKLOG 117 (SPEC M4 17.): `seqAwake` at `seqAwakeLv`: open the 觉醒技, a round in its state, the 解放
   it('seqAwake: every step parses; this branch\'s or common skills learned by seqAwakeLv; every own skill and the 觉醒技 twice (open, 解放)', () => {
-    const none = BRANCH_IDS.filter((b) => !Object.values(DEFAULT_DATA.skills).some((s) => s.school === b && s.awaken && s.unleash)); expect(none).toEqual(['dragon' /* BACKLOG 337 */]); // (the 刺客's: BACKLOG 297 to 299)
+    const none = BRANCH_IDS.filter((b) => !Object.values(DEFAULT_DATA.skills).some((s) => s.school === b && s.awaken && s.unleash)); expect(none).toEqual([]); // (the 刺客's: BACKLOG 297 to 299)
     for (const b of BRANCH_IDS) if (!none.includes(b)) {
       const seq = seqOf(b, true), skills = seq.map((x) => x.split(':')[0]).filter(isSkillKey);
       for (const x of seq) expect(() => parseStep(x), `${b}: ${x}`).not.toThrow();
       for (const k of skills) { expect(['common', b], `${b}: ${k}`).toContain(skillSpec(k)!.school); expect(skillSpec(k)!.lv).toBeLessThanOrEqual(DEFAULT_DATA.dojo.seqAwakeLv); }
       const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b);
-      expect(own.filter((k) => !skills.includes(k) && k !== 'portal' /* as above: it takes him off the post */), `${b}: every own skill`).toEqual([]);
+      expect(own.filter((k) => !skills.includes(k) && !DEFAULT_DATA.skills[k].teaches && k !== 'portal' /* as above: it takes him off the post */), `${b}: every own skill`).toEqual([]);
       const ak = own.find((k) => DEFAULT_DATA.skills[k].awaken)!;
       expect(seq.filter((x) => x === ak).length, `${b}: ${ak} opened and let go`).toBe(2);
     }

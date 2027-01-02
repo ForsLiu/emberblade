@@ -95,6 +95,7 @@ function moments(d: MoveSpec, k: string, mkey: string): number[] {
   if (s.grab) return [s.grab.t, s.grab.inv[1]];
   if (k === 'spin' && d.multi) return [d.multi.from]; if (k === 'starFall') { const f = skillSpec('bloodStar')?.unleash?.fall; return f ? [f.blast.t] : []; }
   if (k === 'sentenceOut') return [skillSpec(mkey)!.unleash!.doom!.t]; // 末日审判 (BACKLOG 336)
+  if (k === 'oneBodyOut') return [skillSpec(mkey)!.unleash!.wall!.from]; // 真龙降临 (BACKLOG 337)
   if (k === 'altarOut') return [skillSpec(mkey)!.unleash!.dawn!.t]; // 黎明降临 (BACKLOG 335)
   const t = s.wave?.t ?? s.circle?.t ?? s.cut?.t ?? s.pull?.t ?? s.link?.t ?? s.absorb?.t ?? s.summon?.t ?? s.star?.t ?? s.pit?.t ?? s.slit?.t ?? s.ball?.t ?? s.darts?.t ?? s.strike?.t ?? s.trade?.t ?? s.chord?.t ?? s.halt?.t ?? s.wall?.t ?? s.cloud?.t ?? s.rain?.t ?? s.portal?.t ?? s.turn?.t ?? s.drift?.t ?? s.spirit?.t ?? s.blink?.t ?? (k === 'cycleOut' ? skillSpec(mkey)?.unleash?.storm?.t : k === 'corridorOut' ? skillSpec(mkey)?.unleash?.still?.t : undefined) ?? (staff() ? s.multi?.from : undefined); return t === undefined ? [] : [t];
 }
