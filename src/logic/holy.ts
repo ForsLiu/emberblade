@@ -11,7 +11,7 @@ import { branchTally, fighting } from './stats';
 import { burst } from './fx';
 import { heldNow } from './held';
 import { isExtra } from './sets';
-import { resetWard } from './aegis'; import { resetSanctum, sanctumGlow } from './sanctum';
+import { stageSpan, stagesRise, resetPaladinGear, veil } from './paladinGear'; import { resetWard } from './aegis'; import { resetSanctum, sanctumGlow } from './sanctum';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -25,10 +25,10 @@ const S = { left: [] as number[], litAt: -Infinity, outAt: -Infinity, out: 0 };
 interface Ray { m: Mon; t: number; cast: number }
 let rays: Ray[] = [], seen: { x: number; y: number; h: number; at: number }[] = [];
 /** A new run, another branch, 一键复位: none. */
-export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0 }); rays = []; seen = []; resetWard(); resetSanctum(); resetAltar(); }
+export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0 }); rays = []; seen = []; resetWard(); resetSanctum(); resetAltar(); resetPaladinGear(); }
 
-/** How long a stage stays: 信仰 makes it longer. */
-export const stageTime = (C: Core): number => faithTime(C.time, heroStats().fai);
+/** How long a stage stays: 信仰 makes it longer, 烛台 too (BACKLOG 338). */
+export const stageTime = (C: Core): number => faithTime(stageSpan(C.time), heroStats().fai);
 /** How many of `max` are on; s left of the next to go out and what share of its time that is; s since one was put on, since they were blown out and how many were. Null: no 圣骑士. */
 export function holyNow(): { n: number; max: number; left: number; share: number; sinceLit: number; sinceOut: number; out: number } | null {
   const C = holyCore(); if (!C) return null; const left = S.left[0] ?? 0;
@@ -42,13 +42,13 @@ export const holyTaken = (): number => (holyCore()?.taken ?? 0) * S.left.length;
 
 /** So many as they are just after a beat: the last has its whole time, each before it a little less, so that they go out one by one. */
 const fresh = (C: Core, n: number): number[] => Array.from({ length: n }, (_, i) => stageTime(C) - C.gap * (n - 1 - i));
-/** One beat of 祈祷: a stage more, unless all of them are on, and those there were as good as new. */
-export function holyBeat(h: Hero): void {
-  const C = holyCore(); if (!C) return; S.left = fresh(C, Math.min(C.n, S.left.length + 1)); S.litAt = game.atime; branchTally.beats++;
-  sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN }); sanctumGlow(h);
+/** One beat of 祈祷: a stage more, unless all of them are on, and those there were as good as new. `prayed`: he is praying indeed (晨祷 5 件, BACKLOG 338). */
+export function holyBeat(h: Hero, prayed = false): void {
+  const C = holyCore(); if (!C) return; const was = S.left.length; S.left = fresh(C, Math.min(C.n, S.left.length + 1)); S.litAt = game.atime; branchTally.beats++;
+  sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN }); sanctumGlow(h); stagesRise(S.left.length - was); if (prayed && S.left.length >= C.n) veil(h);
 }
 /** All of them at once (祈祷 in 行走圣坛, BACKLOG 335). */
-export function holyFull(): void { const C = holyCore(); if (!C) return; S.left = fresh(C, C.n); S.litAt = game.atime; }
+export function holyFull(): void { const C = holyCore(); if (!C) return; const was = S.left.length; S.left = fresh(C, C.n); S.litAt = game.atime; stagesRise(C.n - was); if (W.hero) veil(W.hero); }
 /** The stages as they would be after `n` beats (tests, scripts/balance). */
 export function setStages(n: number): void { const C = holyCore(); S.left = C ? fresh(C, Math.min(n, C.n)) : []; }
 /** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out; in 行走圣坛, where he is always at it, one (BACKLOG 335). */

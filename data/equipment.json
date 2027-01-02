@@ -561,5 +561,15 @@
   {"name": "星雹", "slot": "weapon", "cls": "knight", "lv": 20, "tier": 4, "fx": "meteorRain", "affix": {"str": 10, "crit": 0.03}, "desc": "盾举高点。这回是往下砸的。"},
   {"name": "滚雷", "slot": "weapon", "cls": "knight", "lv": 25, "tier": 4, "fx": "thunder", "affix": {"agi": 12, "crit": 0.03}, "desc": "雷关在盾里，敲一下，滚出去老远。"},
   {"name": "回力盾", "slot": "weapon", "cls": "knight", "lv": 30, "tier": 4, "fx": "orbit", "affix": {"str": 12, "aspd": 0.03}, "desc": "扔得出去，也回得来。"},
-  {"name": "缺口", "slot": "weapon", "cls": "knight", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"str": 16, "critDmg": 0.1}, "desc": "盾上少了一角。谁都想往那儿打。"}
+  {"name": "缺口", "slot": "weapon", "cls": "knight", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"str": 16, "critDmg": 0.1}, "desc": "盾上少了一角。谁都想往那儿打。"},
+  {"name": "晨祷的白甲", "slot": "top", "lv": 40, "tier": 3, "set": "matins", "branch": "paladin", "affix": {"fai": 14}, "desc": "膝盖那一块，磨得最亮。"},
+  {"name": "晨祷的护膝", "slot": "bottom", "lv": 40, "tier": 3, "set": "matins", "branch": "paladin", "affix": {"fai": 14}, "desc": "膝盖那一块，磨得最亮。"},
+  {"name": "晨祷的白翎盔", "slot": "head", "lv": 40, "tier": 3, "set": "matins", "branch": "paladin", "affix": {"fai": 14}, "desc": "膝盖那一块，磨得最亮。"},
+  {"name": "晨祷的铁靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "matins", "branch": "paladin", "affix": {"fai": 14}, "desc": "膝盖那一块，磨得最亮。"},
+  {"name": "晨祷的白手甲", "slot": "gloves", "lv": 40, "tier": 3, "set": "matins", "branch": "paladin", "affix": {"fai": 14}, "desc": "膝盖那一块，磨得最亮。"},
+  {"name": "烛台的蜡泪镯", "slot": "bracelet", "lv": 40, "tier": 3, "set": "candlestick", "branch": "paladin", "affix": {"fai": 10}, "desc": "点完一支，再点一支。"},
+  {"name": "烛台的灯芯坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "candlestick", "branch": "paladin", "affix": {"fai": 10}, "desc": "点完一支，再点一支。"},
+  {"name": "烛台的铜托戒", "slot": "ring", "lv": 40, "tier": 3, "set": "candlestick", "branch": "paladin", "ring": "cdr", "affix": {"fai": 10}, "desc": "点完一支，再点一支。"},
+  {"name": "曙光", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "daybreak", "branch": "paladin", "affix": {"str": 16, "fai": 10}, "desc": "夜里举着它，鸡会叫。"},
+  {"name": "晨钟", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "matinBell", "branch": "paladin", "affix": {"str": 20}, "desc": "挡一下，响一声。镇上的人都醒了。"}
 ]

@@ -1,4 +1,4 @@
-// BACKLOG 321: both bots of a 圣骑士 find the time for 祈祷: far from everybody, or when a boss has just struck; they are up before a blow comes. The rules: tests/unit/holy321.test.ts.
+// BACKLOG 321: both bots of a 圣骑士 find the time for 祈祷: far from everybody, or when a boss has just struck; they are up before a blow comes. The rules: tests/sim/holy321rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

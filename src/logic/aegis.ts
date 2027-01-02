@@ -9,7 +9,7 @@ import { faithPower } from './damage';
 import { heroStats } from './heroStats';
 import { heldNow } from './held';
 import { stagesFor } from './holy'; import { altarShard } from './altar';
-import { bigOf } from './pace';
+import { bigOf, rangeK } from './pace'; import { skillSpec } from './branch';
 import type { SkillSpec } from './data';
 import type { Hero } from './types';
 
@@ -32,10 +32,15 @@ export const wardGone = (): number => game.atime - A.overAt;
 
 /** The moment of the move it comes up at. */
 export function wardStep(h: Hero, d: object, t: number): void {
-  const K = (d as SkillSpec).ward; if (!K || t < K.t || h.hitDone.has(-1)) return; h.hitDone.add(-1);
-  const n = stagesFor('aegis'), v = wardHp(K, h.maxHp, n); Object.assign(A, { K, v, max: v, left: K.time, n, big: bigOf(h), cast: h.cast, broke: false, at: game.atime, hitAt: -Infinity }); sfx('wardUp');
+  const K = (d as SkillSpec).ward; if (!K || t < K.t || h.hitDone.has(-1)) return; h.hitDone.add(-1); wardUp(h, K, bigOf(h));
+}
+/** It comes up, as thick as there are stages. */
+function wardUp(h: Hero, K: Ward, big: number): void {
+  const n = stagesFor('aegis'), v = wardHp(K, h.maxHp, n); Object.assign(A, { K, v, max: v, left: K.time, n, big, cast: h.cast, broke: false, at: game.atime, hitAt: -Infinity }); sfx('wardUp');
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; W.parts.push({ t: 'spark', x: h.x + Math.cos(a) * 20, y: h.y + Math.sin(a) * 7, z: 2, vx: -Math.cos(a) * 10, vz: 120 + 20 * (i % 3), life: 0.32, max: 0.32, size: i % 3 ? 2 : 3, col: i % 2 ? STAR : DAWN, g: 0 }); }
 }
+/** One by itself, no cast of the skill's, its cooldown as it was (晨祷 5 件, BACKLOG 338). */
+export function wardFree(h: Hero): void { const K = skillSpec('aegis')?.ward; if (K) wardUp(h, K, rangeK('aegis')); }
 /** Something takes the next `v` HP of blows in his place, and is no skin of light (tests). */
 export function setWard(v: number): void { resetWard(); A.v = v; }
 /** What is left of a blow for `v`. */

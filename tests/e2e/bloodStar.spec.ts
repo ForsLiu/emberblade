@@ -6,7 +6,7 @@ import { collectErrors, press, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // over the head, blood-red steam); 裂骨斩 drops a 血光 on the one being fought; after five of them the star holds over
 // half the max HP, so the 解放 血星坠 drags them in, bursts and sends out two rings of blood. The game is frozen and stepped
 // one frame at a time (the N key's stepper) so each screenshot catches its moment. The rules are in
-// tests/unit/bloodStar.test.ts; the screenshots are for looking at.
+// tests/sim/bloodStarrules.test.ts; the screenshots are for looking at.
 
 const step = async (page: Page, n = 1): Promise<void> => {
   for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }

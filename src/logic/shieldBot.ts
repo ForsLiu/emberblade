@@ -9,7 +9,7 @@ import { isElite } from './status';
 import { has } from './afflict';
 import { giftNow } from './gift'; import { openPick } from './gunBot'; import { awakeNow } from './awake'; import { altarBeats, altarSpec } from './altar'; import { allSins, sentenceSpec } from './sentence'; import { ARTS, bodyArts, bodySpec, bodySwaps, outAt } from './oneBody'; import { inBar } from './skillbar';
 import { skillCd } from './sets';
-import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { plantNow } from './might'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
+import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { spillReach } from './paladinGear'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { plantNow } from './might'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
 import type { ShapeId, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -110,9 +110,11 @@ export function farPick(h: Hero): SkillKey | null {
 const sheltered = (): boolean => (wardNow()?.left ?? 0) > (bot('aegis', 'left') ?? 0);
 /** … and the floor he is on strikes two of them, or a boss, at each beat: worth another. */
 const glowing = (h: Hero): boolean => { const c = sheltered() ? groundsNow().find((q) => inEllipse(q, h.x, h.y)) : undefined, on = c ? foes().filter((e) => inEllipse(c, e.x, e.y)) : []; return on.length > 1 || on.some((e) => e.kind === 'boss'); };
+/** 烛台 3 件 (BACKLOG 338), the light about him: what 复苏 gives over a full bar is a blow, for two of them or a boss. */
+const spills = (h: Hero): boolean => { const r = sheltered() ? spillReach() : 0, on = r ? foes().filter((e) => Math.abs(e.x - h.x) < r && Math.abs(e.y - h.y) < r / 2) : []; return on.length > 1 || on.some((e) => e.kind === 'boss'); };
 /** 复苏 with little life left and nobody near, no boss about to strike. */
 export function revivePick(h: Hero): SkillKey | null {
-  if (!shieldman() || !['idle', 'walk', 'run'].includes(h.state) || h.hp >= h.maxHp * (bot('revive', 'below') ?? 0) || !ready(h, 'revive')) return null;
+  if (!shieldman() || !['idle', 'walk', 'run'].includes(h.state) || (h.hp >= h.maxHp * (bot('revive', 'below') ?? 0) && !spills(h)) || !ready(h, 'revive')) return null;
   const clear = bot('revive', 'clear') ?? 0; if (!sheltered() && foes().some((e) => Math.abs(e.x - h.x) < clear || (e.kind === 'boss' && e.state === 'wind'))) return null;
   aimHeld(Infinity); return 'revive';
 }

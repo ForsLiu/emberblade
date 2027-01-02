@@ -3,6 +3,8 @@
 // (render/gearIcons.ts), and what 星雹 and 回力盾 leave in the air (render/epicFx.ts).
 import { game, save, W } from '../logic/state';
 import { epicsNow } from '../logic/epics';
+import { bellAge } from '../logic/paladinGear';
+import { holyNow } from '../logic/holy';
 import { epicHeld } from '../logic/sets';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { lampOn } from '../logic/shieldYard';
@@ -14,6 +16,10 @@ import { g, px } from './gfx';
 
 const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', SILVER = ['#e6ebf2', '#b4bac8', '#7c8496'] as const, WOOD = ['#9a7044', '#6e4a2c', '#4a2f1c'] as const, HIDE = ['#fbf5e6', '#e9dfca', '#b8a98c'] as const, SCORCH = '#4a2414', IRON = '#8a90a0';
 const INDIGO = ['#4a5a9a', '#33417a', '#232a4a'] as const, DULL = ['#3a4060', '#262c48', '#1a1f34'] as const, HILT = '#6e4a2c';
+// 圣骑士's own (BACKLOG 338)
+const IVORY = ['#fbf5e6', '#dcd2bc', '#a2967e'] as const, DAWN = '#f2b48a', BRONZE = ['#d8b878', '#a8844e', '#735832'] as const, PATINA = '#6f8f6a', GLASS = ['#5c4a3e', '#c07a44', '#f2b48a', '#fff6d8'] as const;
+/** How long the clapper of 晨钟 swings (s). */
+const SWING = 0.5;
 /** How long 缺口's broken edge flares when an interrupt lands, how long the skin of 滚雷 shakes after a bolt (s). */
 const FLARE = 0.18, SHAKE = 0.35;
 const flares = (): boolean => { const f = thunderFlawNow().flare; return f >= 0 && f < FLARE; };
@@ -28,11 +34,13 @@ const SWORDS: Record<string, () => void> = {
   thunder: () => blade(SILVER[1], SILVER[2], WOOD[0], () => { px(27, -1, 2, 2, SILVER[0]); for (const x of [14, 19, 24]) px(x, -1, 2, 1, SCORCH); }),
   orbit: () => blade(SILVER[0], INDIGO[0], SILVER[0], () => { px(27, -1, 3, 1, SILVER[0]); px(27, 0, 2, 1, SILVER[1]); px(12, 0, 14, 1, INDIGO[1]); }),
   flaw: () => { const on = flares(); blade(on ? STAR : DULL[0], DULL[1], DULL[0], () => { px(27, -1, 2, 1, on ? STAR : DULL[0]); px(20, -1, 2, 1, INK_LINE); }); },
+  daybreak: () => blade(IVORY[0], '#f4cf9c', GOLD_DK, () => { px(27, -1, 3, 1, STAR); px(27, 0, 2, 1, GOLD); px(8, -5, 3, 2, GOLD); px(8, 3, 3, 2, GOLD); px(9, -1, 1, 2, DAWN); }), // a guard like a ray up and a ray down
+  matinBell: () => blade(BRONZE[0], BRONZE[1], BRONZE[2], () => { px(27, -1, 2, 1, BRONZE[0]); px(7, -4, 2, 8, BRONZE[0]); px(14, 0, 2, 1, PATINA); px(21, 0, 3, 1, PATINA); }),
 };
 
 /** What a shield's face is made on: half its width in row `v` (from -1 at the top to 1). */
 const half = (v: number): number => 8 * Math.pow(Math.max(0, 1 - Math.abs(v) ** 2.6), 0.45);
-interface Face { rim: string; /** How wide the rim is, px (1). */ thick?: number; col: readonly [string, string, string]; /** What is on it: `at` squeezes across, `up` stretches upright. */ on: (at: (u: number) => number, up: (v: number) => number, wide: number, tall: boolean) => void; /** A bite out of it: this far in from its right edge in row `v`. */ bite?: (v: number) => number }
+interface Face { rim: string; /** How wide the rim is, px (1). */ thick?: number; col: readonly [string, string, string]; /** What is on it: `at` squeezes across, `up` stretches upright. */ on: (at: (u: number) => number, up: (v: number) => number, wide: number, tall: boolean) => void; /** A bite out of it: this far in from its right edge in row `v`. */ bite?: (v: number) => number; /** Its own outline: half its width in row `v`. */ half?: (v: number) => number }
 const FACES: Record<string, Face> = {
   // 星雹: pit beside pit, a grain of star in each
   meteorRain: { rim: SILVER[2], col: SILVER, on: (at, up) => { for (const [u, v] of [[-4, -4], [0, -5], [4, -4], [-5, 0], [5, 0], [-3, 4], [3, 4]] as const) { px(at(u) - 1, up(v) - 1, 3, 3, SILVER[2]); px(at(u), up(v), 2, 2, GOLD); px(at(u), up(v), 1, 1, STAR); } } },
@@ -48,6 +56,18 @@ const FACES: Record<string, Face> = {
   } },
   // 缺口: no shine on it anywhere, and the upper right corner gone, as if bitten; an interrupt lights the edge where it broke
   flaw: { rim: DULL[0], col: DULL, bite: (v) => (v < -0.85 ? 5 : v < -0.55 ? 8 : v < -0.35 ? 9 : v < -0.15 ? 6 : v < 0 ? 3 : 0), on: (at, up) => { px(at(-4), up(-1), 1, 3, DULL[2]); px(at(-5), up(2), 2, 1, DULL[2]); px(at(1), up(4), 3, 1, DULL[2]); } },
+  // 曙光: the sun half up over a line, seven straight rays out of it; in the middle the lamp, brighter with each stage of 圣能, as on his own
+  daybreak: { rim: GOLD_DK, col: IVORY, on: (at, up, _w, tall) => {
+    const y = up(1), lit = holyNow()?.n ?? 0, k = tall ? 1.5 : 1; for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; for (let r = 5; r < 8; r += 0.5) { const u = Math.cos(a) * Math.min(r, 6.4), v = Math.sin(a) * r * k; if (Math.abs(u) < 6.5) px(at(u) - (u < -0.5 ? 1 : 0), Math.round(y - 1 - v), 1, 1, lit > 2 ? '#e8963a' : '#c07a34'); } }
+    [5, 5, 4, 4, 2].forEach((w, i) => px(at(-w), y - 1 - i, Math.max(1, at(w) - at(-w)), 1, i < 2 ? '#e8a03a' : GOLD)); px(at(-6), y, at(6) - at(-6), 1, GOLD_DK); for (const [v, w] of [[2, 5], [4, 4]] as const) px(at(-w), y + Math.round(v * (k > 1 ? 1.3 : 1)), at(w) - at(-w), 1, DAWN);
+    px(at(-1), y - 3, 2, 3, GLASS[lit]); if (lit) px(at(-1), y - 3, 1, 1, STAR); // the lamp: a small pane in the sun, clear of his own lantern under the line
+  } },
+  // 晨钟: a bell beaten flat, narrow above, wide at its lip, green where the rain has been; the clapper hangs in a slot in the middle and swings when it has rung
+  matinBell: { rim: BRONZE[2], col: BRONZE, half: (v) => (v < -0.85 ? 2 : v < -0.6 ? 4 : v < -0.3 ? 5 : v < 0.3 ? 5 : v < 0.55 ? 6 : 8), on: (at, up, _w, tall) => {
+    const t = bellAge(), way = t < SWING ? Math.round(Math.sin(t * 34) * 2.4 * (1 - t / SWING)) : 0, top = up(-4), low = up(1);
+    for (const [u, v, w, h] of [[-5, 3, 2, 1], [3, -3, 2, 1], [3, 1, 1, 2], [-4, -1, 1, 1], [-6, 5, 3, 1], [3, 5, 4, 1]] as const) px(at(u), up(v), w, h, PATINA); px(at(-6), up(5) + 1, at(6) - at(-6), 1, BRONZE[2]); px(at(-3), up(-5), at(3) - at(-3), 1, BRONZE[2]);
+    px(at(-2), top, at(3) - at(-2), low - top, '#3a2a18'); for (let y = top; y < low - 2; y++) px(at(0) + Math.round((way * (y - top)) / Math.max(1, low - top)), y, 1, 1, BRONZE[0]); px(at(0) - 1 + way, low - 3, 3, 3, t < SWING ? STAR : BRONZE[0]); if (tall) px(at(-1), up(-7), at(1) - at(-1), 2, BRONZE[0]);
+  } },
 };
 /** His own little lantern, painted on by hand, as on every shield of his (docs/ART.md 还礼), low on the face. */
 function lampOnIt(x: number, y: number, lamp: Lamp | null): void {
@@ -56,7 +76,7 @@ function lampOnIt(x: number, y: number, lamp: Lamp | null): void {
 }
 function face(F: Face, wide: number, tall: boolean, lamp: Lamp | null): void {
   const ry = tall ? 14 : 8, k = ry / 8, rows: [number, number, number][] = [];
-  for (let y = -ry; y < ry; y++) { const v = (y + 0.5) / ry, w = Math.max(2, Math.round(half(v) * wide)); const r = w - Math.round((F.bite?.(v) ?? 0) * wide); if (r > -w) rows.push([y, -w, r]); }
+  for (let y = -ry; y < ry; y++) { const v = (y + 0.5) / ry, w = Math.max(2, Math.round((F.half ?? half)(v) * wide)); const r = w - Math.round((F.bite?.(v) ?? 0) * wide); if (r > -w) rows.push([y, -w, r]); }
   for (const [y, l, r] of rows) px(l - 1, y - 1, r - l + 2, 3, INK_LINE);
   rows.forEach(([y, l, r], i) => { const n = r - l, t = Math.min(F.thick ?? 1, n > 9 ? 9 : 1), edge = i < (F.thick ?? 1) || i >= rows.length - (F.thick ?? 1); px(l, y, n, 1, F.rim); if (edge || n < 4) return; px(l + t, y, n - 2 * t, 1, F.col[1]); px(l + t, y, Math.max(1, Math.round((n - 2 * t) * 0.3)), 1, F.col[0]); if (n > 7) px(r - t - 2, y, 2, 1, F.col[2]); });
   if (F.bite) for (const [y, , r] of rows) { const v = (y + 0.5) / ry; if (F.bite(v) > 0) px(r - 1, y, flares() ? 2 : 1, 1, flares() ? '#ffffff' : IRON); }
@@ -84,6 +104,8 @@ export const SHIELD_LOOK: Record<string, { rows: readonly string[]; col: Record<
   thunder: { rows: ['..........LL', '.........LLs', '...WDWD.LLs.', '..WhhhhWLs..', '.DhhhhhhDs..', '.WhhkkhhHW..', '.DhhhkkhHD..', '.WhhkkhHHW..', '.DhhhhHHHD..', '..WhhHHHW...', '.WWDWDWD....', 'WDW.........'], col: { L: SILVER[0], s: SILVER[2], h: HIDE[0], H: HIDE[2], k: SCORCH, W: WOOD[0], D: WOOD[2] } },
   orbit: { rows: ['..........LL', '.........LLs', '...LLLL.LLs.', '..LiiiiLLs..', '.LiiLLiiLs..', '.LiLbbLiIL..', '.LiLbGbLIL..', '.LiLbbbLIL..', '.LiiLLLIIL..', '..LiiIIIL...', '.LLLLLLL....', 'WDL.........'], col: { L: SILVER[0], s: SILVER[2], i: INDIGO[1], I: INDIGO[2], b: INDIGO[0], G: GOLD, W: WOOD[0], D: WOOD[1] } },
   flaw: { rows: ['..........aa', '.........aab', '...aaa..aab.', '..abbbr..b..', '.abbbr......', '.abbbbr.r...', '.abbbbbrbr..', '.abbbbbbca..', '.abbbbbcca..', '..abbccca...', '.aaaaaaa....', 'WDa.........'], col: { a: DULL[0], b: DULL[1], c: DULL[2], r: IRON, W: WOOD[1], D: WOOD[2] } },
+  daybreak: { rows: ['..RRRRRR..LL', '.RiiGiiiRLLs', '.RgiGigiRLs.', '.RigiigiRs..', '.RiiGGiiR...', '.RGGSSGGR...', '.RGGSSGGR...', '.RRRRRRRR...', '.RddddddR...', '.RiiiiiIR...', '.YRiiiIR....', 'WD.RRRR.....'], col: { L: '#ffffff', s: IVORY[2], R: GOLD_DK, i: IVORY[0], I: IVORY[1], g: '#d99a52', G: GOLD, S: STAR, d: DAWN, Y: GOLD_DK, W: WOOD[0], D: WOOD[1] } },
+  matinBell: { rows: ['....RR....LL', '...RggR..LLs', '..RLggGR.Ls.', '..RLgggR.s..', '..RLgggR....', '.RLgkkgGR...', '.RLgkLkGR...', '.RvgkLkGR...', '.RvgkLkGR...', 'RLggkSkgGvR.', 'RRRRRSRRRRR.', 'WD..........'], col: { L: BRONZE[0], s: BRONZE[2], R: BRONZE[2], g: BRONZE[1], G: '#8a6b3e', k: '#3a2a18', S: STAR, v: PATINA, W: WOOD[0], D: WOOD[1] } },
 };
 
 /** How long a hailstone falls, and from how high; how long it bounces and lies broken (s). */

@@ -10,7 +10,7 @@ import { BUF_T, inp } from './input';
 import { burst, dbgBox, dust, note, shake } from './fx';
 import { blast } from './blast';
 import { healHero, mpCost } from './blood';
-import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum'; import { altarOwe, altarSpec } from './altar'; import { bodySpec } from './oneBody';
+import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum'; import { altarOwe, altarSpec } from './altar'; import { bodySpec } from './oneBody'; import { prayGap, spillMore, spillNone, spillOut } from './paladinGear';
 import { trialFree } from './train';
 import { TXT } from './text';
 import { faithPower } from './damage';
@@ -29,7 +29,7 @@ import type { Hero, Mon } from './types';
 type Hammer = NonNullable<SkillSpec['hammer']>;
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** `t`: s held, at his casting speed; `n`: beats so far; `x`, `y`, `high`: where the light hangs, and how high the one under it stands; `go`: the last move let go of, its hammer still to be sent down. */
-const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, /** 举盾 pressed since he began, too early, and the key still down */ shield: false, go: null as { t: number } | null };
+const H = { /** of 祈祷's time, what has gone into beats */ beaten: 0, on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, /** 举盾 pressed since he began, too early, and the key still down */ shield: false, go: null as { t: number } | null };
 /** One on its way down, `t` of `T` s. */
 export interface Falling { x: number; y: number; high: number; p: number; t: number; T: number; k: SkillKey; cast: number; big: number; heavy: boolean; /** one of a 圣骑士's small ones (BACKLOG 321) */ side?: true }
 let falls: Falling[] = [];
@@ -56,7 +56,7 @@ export const beatHeal = (B: NonNullable<SkillSpec['beat']>, stages = 0): number 
 export const heldTime = (s: Pick<SkillSpec, 'held'>, key: string): number => (s.held?.full ?? 0) / (1 + heroSpeeds(key).cspd);
 
 /** s from one stage of 祈祷 to the next, at his casting speed (the skill info). */
-export const stageEvery = (s: Pick<SkillSpec, 'pray'>, key: string | null): number => (s.pray?.every ?? 0) / (1 + (key ? heroSpeeds(key).cspd : 0));
+export const stageEvery = (s: Pick<SkillSpec, 'pray'>, key: string | null): number => (key ? prayGap(s.pray?.every ?? 0) : s.pray?.every ?? 0) / (1 + (key ? heroSpeeds(key).cspd : 0));
 
 /** A bot: the next is held for `s` s (at his casting speed). */
 export function aimHeld(s: number): void { wish = { s, at: game.atime }; }
@@ -65,9 +65,9 @@ export function dropHeld(): void { if (H.on) H.goal = 0; }
 
 /** Paid for (logic/hero.ts). */
 export function startHeld(h: Hero, k: SkillKey): void {
-  h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
+  spillNone(); h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
-  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); if (altarSpec()) { H.t = K.held!.full; H.goal = 0; } /* 行走圣坛: as large as it gets, at once (BACKLOG 335) */ } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
+  Object.assign(H, { beaten: 0, on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); if (altarSpec()) { H.t = K.held!.full; H.goal = 0; } /* 行走圣坛: as large as it gets, at once (BACKLOG 335) */ } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
 }
 /** 盾焰喷射 (BACKLOG 324) is on: what comes from in front is held off as 举盾 does, never 完美 (logic/guard.ts). */
 export const spouting = (h: Hero): boolean => H.on && h.state === 'charge' && !!skillSpec(H.k)?.spout;
@@ -87,12 +87,12 @@ export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } |
   const F = K.spout; h.vx = 0; h.vy = 0; if (inp.ax && (!F || inp.run)) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
   const go = F ? F.move : K.pray ? prayWalk(h) : K.beat ? altarSpec()?.walk ?? 0 /* 复苏 in 行走圣坛 (BACKLOG 335) */ : 0; if (go) { const Q = W.D.hero, k = go * (1 + heroSpeeds().ms); h.vx = inp.ax * Q.walk * k; h.vy = inp.ay * Q.depthWalk * k; walked(h, h.vx, h.vy); } // (he backs away behind it, as with 举盾; 祈祷 on the light of a 光之冲锋: BACKLOG 330)
   if (K.hammer) hang(h, K.hammer, 1 - Math.exp(-K.hammer.follow * dt));
-  if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || (!K.held.stays && H.t >= K.held.full - 1e-9)) { H.on = false; H.go = { t: H.t }; skillCast(H.k); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
+  if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || (!K.held.stays && H.t >= K.held.full - 1e-9)) { H.on = false; H.go = { t: H.t }; skillCast(H.k); if (K.beat) spillOut(h); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
   const was = H.t; H.t = Math.min(K.held.stays ? Infinity : K.held.full, H.t + dt * (1 + heroSpeeds(H.k).cspd));
   if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
   if (F) while (H.goal !== 0 && H.n < Math.round(K.held.full / F.every) && H.t >= (H.n + 1) * F.every - 1e-9) { H.n++; H.beatAt = game.atime; spoutHit(h, F, H.k); }
-  const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; healHero(h, h.maxHp * beatHeal(B, stagesFor(H.k)), false); sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); if (!altarOwe(1)) sanctumGlow(h); }
-  const P = K.pray; if (P) while (H.goal !== 0 && H.t >= P.wind + (H.n + 1) * P.every - 1e-9) { if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h); }
+  const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; const v = h.maxHp * beatHeal(B, stagesFor(H.k)), was = h.hp; healHero(h, v, false); spillMore(v - (h.hp - was)); /* 烛台 3 件 (BACKLOG 338) */ sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); if (!altarOwe(1)) sanctumGlow(h); }
+  const P = K.pray, gap = (): number => { const q = holyNow(); return q && q.n >= q.max ? P!.every /* nothing more to put on: 晨祷 3 件 is no quicker at that (BACKLOG 338) */ : prayGap(P!.every); }; if (P) for (let g = gap(); H.goal !== 0 && H.t >= P.wind + H.beaten + g - 1e-9; g = gap()) { H.beaten += g; if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h, true); }
   return null;
 }
 /** One breath of it on all before the shield. */
@@ -115,7 +115,7 @@ export function shieldWaits(): boolean {
 /** It is over without having been let go of. */
 export function breakHeld(h: Hero, struck: boolean): void {
   if (!H.on) return; H.on = false; const K = skillSpec(H.k); if (h.dead) return;
-  skillCast(H.k); if (K?.spout) recordUse(H.k); else if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck && !K?.pray /* what has gone out is heard there: logic/holy.ts */) { sfx('beatOff'); H.cutAt = game.atime; H.cutN = H.n; }
+  skillCast(H.k); if (K?.beat) { if (struck) spillNone(); else spillOut(h); } if (K?.spout) recordUse(H.k); else if (K?.hammer) { recordUse(H.k); h.cast++; send(K.hammer, H.k, H.t, h.cast, rangeK(H.k)); } else if (struck && !K?.pray /* what has gone out is heard there: logic/holy.ts */) { sfx('beatOff'); H.cutAt = game.atime; H.cutN = H.n; }
 }
 /** The hammer comes down where it hung. */
 function send(K: Hammer, k: SkillKey, t: number, cast: number, big: number): void {

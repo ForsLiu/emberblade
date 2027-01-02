@@ -61,6 +61,9 @@ export function setVars(id: string, c: number): Vars {
     case 'fiveFlavors.3': return { 秒: n(obj(b.relapse).gap) };
     case 'greyWoods.3': return { 平时: r1(W.D.branches.hunter.core!.hunt!.trap), 倍数: r1(n(b.prey)) };
     case 'bait.2': return { 平时: pct(W.D.branches.hunter.core!.hunt!.arrow), 百分比: pct(n(b.arrow)) };
+    case 'matins.3': return { 平时: W.D.skills.pray.pray!.every, 秒: n(b.prayEvery) };
+    case 'matins.5': return { 秒: n(obj(b.veil).every) };
+    case 'candlestick.2': return { 秒: n(b.stay) - W.D.branches.paladin.core!.holy!.time };
     case 'tuningFork.2': return { 百分比: pct(n(b.bond)) };
     default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
   }
@@ -73,6 +76,7 @@ export function epicVars(fx: string): Vars {
   const e = obj(W.D.epics[fx]);
   switch (fx) {
     case 'starChaser': case 'meteorRain': return { 个数: n(e.n) };
+    case 'daybreak': return { 个数: n(e.most) };
     case 'flaw': return { 百分比: pct(1 - n(e.atk)) };
     case 'scorpion': case 'bloodDrinker': return { 次数: n(e.every) };
     case 'hungryWolf': return { 个数: n(e.grab) };
@@ -126,7 +130,7 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
  * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
  * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
  */
-const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.bonus[String(c) as '2']?.marks ? 'imprint' : setSpec(id)!.bonus[String(c) as '2']?.small ? 'arrowRain' : setSpec(id)!.bonus[String(c) as '2']?.kick ? 'beartrap' : changes(id)); // 怀表 3 件 is 逆转's (BACKLOG 268), 断链 3 件 影印's (300), 灰林猎人 5 件 箭雨's, 诱饵 3 件 捕兽夹's (302)
+const hangsOn = (id: string, c: number): string => (setSpec(id)!.bonus[String(c) as '2']?.undo ? 'turnBack' : setSpec(id)!.bonus[String(c) as '2']?.marks ? 'imprint' : setSpec(id)!.bonus[String(c) as '2']?.small ? 'arrowRain' : setSpec(id)!.bonus[String(c) as '2']?.kick ? 'beartrap' : ['prayEvery', 'veil', 'stay'].some((q) => q in (setSpec(id)!.bonus[String(c) as '2'] ?? {})) ? 'pray' : changes(id)); // 晨祷 3, 5 件, 烛台 2 件 祈祷's (BACKLOG 338), 怀表 3 件 is 逆转's (BACKLOG 268), 断链 3 件 影印's (300), 灰林猎人 5 件 箭雨's, 诱饵 3 件 捕兽夹's (302)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {
