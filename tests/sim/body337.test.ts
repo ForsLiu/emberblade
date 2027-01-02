@@ -22,7 +22,7 @@ import { STORY } from '../../src/logic/story';
 import type { Mon } from '../../src/logic/types';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
-afterEach(() => { setBot(false); endDojo(); game.god = false; fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.mode = 'title'; });
+afterEach(() => { setBot(false); endDojo(); game.god = false; game.freeSkills = false; /* (else no cooldowns in what follows) */ fixSeed(null); Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.mode = 'title'; });
 const ARTS = ['shape', 'dragonBreath', 'dragonRush', 'dragonMight', 'oneBody'];
 
 describe('人龙一体 in the 修炼场', () => {
@@ -80,7 +80,7 @@ describe('占便宜的打法 in the state (SPEC M11; the whole of it again in 34
     run(seed); game.god = true; stand(who); const h = W.hero!, ring = ['drill', 'wing', 'mount'] as const; for (const m of W.ents) m.foe = undefined; setBot(how === 'bot', 'walk');
     for (let i = 0; i < 60 * 60; i++) {
       if (how !== 'bot') { const near = W.ents.filter((m) => !m.dead).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = Math.sign(near.x - h.x) || 1; inp.pad = { x: h.face !== d && ['idle', 'walk', 'guard'].includes(h.state) ? d : 0, y: 0, run: h.state === 'guard' }; if (!bodySpec()) { h.cds.oneBody = 0; h.mp = h.maxMp; if (i % 8 === 0) press('oneBody'); inp.held.guard = false; } else if (how === 'turtle') { if (!inp.held.guard) { inp.held.guard = true; press('guard'); } } else if ((h.cds.shape ?? 0) <= 0 && ['idle', 'walk'].includes(h.state)) { const to = ring[(ring.indexOf(heroShape() as 'drill') + 1) % 3]; inp.pad = { x: to === 'drill' ? 1 : 0, y: to === 'wing' ? -1 : to === 'mount' ? 1 : 0, run: false }; press('shape'); } }
-      tick(STEP); h.hp = h.maxHp; if (how === 'spin') h.mp = h.maxMp;
+      if (how === 'bot' && !bodySpec()) h.cds.oneBody = 0; /* (the state as often as theirs) */ tick(STEP); h.hp = h.maxHp; h.mp = h.maxMp;
     }
     const r = { dmg: runStats().dmgDealt, hurt: game.stats.dmgTaken / h.maxHp }; setBot(false); Object.assign(inp, { pad: null, held: {} }); return r;
   }

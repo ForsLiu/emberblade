@@ -41,7 +41,7 @@ import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
 import { colossusNow, punchMult } from './colossus';
 import { rainRounds } from './chamber';
-import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './twinShade'; import { lastMult } from './chase'; import { dawnMult } from './altar'; import { doomMult, restMult } from './sentence'; import { bodyArts, leaveMult, wallMult } from './oneBody';
+import { stormWaves } from './orbs'; import { burialWaves, twinSwap } from './twinShade'; import { lastMult } from './chase'; import { dawnMult } from './altar'; import { doomMult, restMult } from './sentence'; import { bodyArts, leaveMult, LEAVES, wallMult } from './oneBody';
 import { netNow } from './resonate'; import { corridorNow } from './corridor';
 import { leavesPast, pastSooner } from './past';
 import { machinesOut } from './machines';
@@ -90,8 +90,6 @@ export const pitTicks = (p: { time: number; every: number }): number => Math.cei
 /** The data of skill `k` (BACKLOG 83: by id, whatever the branch). */
 const specOf = (k: SkillKey): Spec | undefined => skillSpec(k) as unknown as Spec | undefined;
 
-/** 人龙一体's goings-off, by shape (BACKLOG 337). */
-const LEAVES = { free: 'leaveFree', ward: 'leaveWard', drill: 'leaveDrill', wing: 'leaveWing', mount: 'leaveMount' } as const;
 /** The damage parts of `s` as [text key, multiplier, hits], in the order the move deals them. */
 function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, number][] {
   const out: [keyof typeof TXT.tip.parts, number, number][] = [];

@@ -45,6 +45,8 @@ export const goingsNow = (): readonly Going[] => S.goings;
 export const dragonNow = (): Readonly<Dragon> | null => S.run;
 export const bodyTimes = (): { guard: number; swap: number; open: number } => ({ guard: game.atime - S.guardAt, swap: game.atime - S.swapAt, open: game.atime - S.openAt });
 
+/** 人龙一体's goings-off, by shape: the names of their parts in the skill info. */
+export const LEAVES = { free: 'leaveFree', ward: 'leaveWard', drill: 'leaveDrill', wing: 'leaveWing', mount: 'leaveMount' } as const;
 /** What `L` deals with `n` 龙技 behind it; what the wall deals after `n` 换形; × his attack. */
 export const leaveMult = (L: Leave, n: number, per = W.D.skills[KEY].awaken!.oneBody!.per): number => (L.hit.mult ?? 1) * (1 + per * n);
 export const wallMult = (R: Wall, n = bodySwaps()): number => (R.hit.mult ?? 1) + R.per * n;

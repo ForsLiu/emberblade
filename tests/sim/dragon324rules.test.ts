@@ -34,7 +34,7 @@ const steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); }, 
 const until = (f: () => boolean, s = 5): void => { let n = 0; while (!f()) { if (n++ > s / STEP) throw new Error('never came'); tick(STEP); } };
 const h = (): Hero => W.hero!, lost = (m: Mon): number => HP - m.hp, free = (): boolean => ['idle', 'walk', 'run'].includes(h().state), key = (k: string): void => press(k as never);
 function hall(branch: 'dragon' | 'judge' | null = 'dragon'): void {
-  endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); setClass('knight'); setHeroLv(20); setBranch(branch); setAttrs({ patk: 1000 }); setHeroSw({ learnAll: true }); save.bar = tidyLayout();
+  endDojo(); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); fixSave(); startDojo('title', true); setClass('knight'); setHeroLv(20); setBranch(branch); setAttrs({ patk: 1000 }); setHeroSw({ learnAll: true }); save.bar = tidyLayout().map((k) => (k === 'oneBody' /* BACKLOG 337: tests/sim/body337rules.test.ts */ ? null : k)) as typeof save.bar;
   for (const k of KEYS) if (!save.bar.includes(k)) save.bar[save.bar.findIndex((q) => ![...KEYS, 'guard'].includes(q as string))] = k;
   for (const e of posts()) e.remove = true; steps(1); Object.assign(h(), { x: 300, inv: 0, maxHp: 1e6, hp: 1e6, maxMp: 1e4, mp: 1e4 });
 }

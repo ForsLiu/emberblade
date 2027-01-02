@@ -62,8 +62,8 @@ export const faceBefore = (h: Hero): number => (game.atime - K.axAt < FRESH ? K.
 export function takeShape(h: Hero, id: ShapeId, f = h.face): void {
   const K = skillSpec('shape')!, was = S.now; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
   if (!trialFree('shape')) h.mp = Math.max(0, h.mp - mpCost('shape')); h.cds.shape = skillCd('shape', K.cd); recordUse('shape'); branchTally.swaps++; sfx('shape'); if (id === 'free') petBack(h);
-  startMove(h, K, 'shape', true); h.face = f; bodySwap(h, was); // 人龙一体 (BACKLOG 337)
-  firstTime(id);
+  startMove(h, K, 'shape', true); h.face = f;
+  bodySwap(h, was); firstTime(id); // (人龙一体, BACKLOG 337)
 }
 
 /** The first time she is what a star core has taught her (BACKLOG 332): slow, as any new skill's first. */
