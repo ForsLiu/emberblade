@@ -7,12 +7,15 @@ import { shapeAge } from '../logic/shapes';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { poly } from './bossFigure';
+import { dragonSeat } from './bigDragon';
 import { stepBack } from './clearView';
 import { bitmap, limb, type Ramp } from './figure';
 import { g, px, setTint, tinted } from './gfx';
 import { BEASTS, beatAt, between, HEAD_OPEN, HEAD_SHUT, lineAt, RIDE_BEATS, RISE_BEATS, SEAT_OFF, SEAT_UP, stride, type Beast, type P } from './mountKit';
 
 const A = '#e06a50', B = '#c8322a', C = '#7c1a24', RED: Ramp = [A, B, C], FAR: Ramp = [B, C, C], BELLY = '#d39a74', EMB = '#ff7a3a', GLOW = '#ffd36b', CLAW = '#f0c09a', CLAWD = '#b08d57', FIRE = '#ff8a2a';
+/** Her scales lit from within (人龙一体, BACKLOG 337). */
+export function warmMount(c: string): void { (RED as unknown as string[])[0] = c; COL.a = c; }
 const COL: Record<string, string> = { a: A, b: B, c: C, h: CLAW, i: CLAWD, w: '#fff6d8', k: '#10142a', e: EMB, E: GLOW, y: BELLY }, HOOK: P = [5, 12];
 /** She is there, under him (till then fire on her way). */
 export const rideOn = (h: Hero): boolean => h === W.hero && mounted() && shapeAge().t >= 0.13 && !h.dead;
@@ -39,8 +42,9 @@ export function beastNow(h: Hero): Now {
   const b = aim(h), t = game.atime, id = h.state === 'move' ? `${h.mkey} ${h.cast}` : h.z > 0 ? 'jump' : h.state; if (id !== last.id) { last.from = last.b && t - last.seen < 0.3 && t >= last.seen && h.state !== 'move' ? last.b : null; last.id = id; last.at = t; }
   const q = last.from ? clamp((t - last.at) / 0.1, 0, 1) : 1, n = q < 1 ? { ...b, ...between(last.from!, b, q) } : b; last.b = n; last.seen = t; return n;
 }
-/** How high he sits, px: in the saddle, on his way into it or off her. */
+/** How high he sits, px: in the saddle, on his way into it or off her; on the neck of the 真龙 (BACKLOG 337). */
 export function rideSeat(h: Hero): number {
+  const on = dragonSeat(h); if (on) return on;
   if (h !== W.hero || h.dead) return 0; const { t, from } = shapeAge();
   if (mounted()) return Math.round(t < 0.22 ? lineAt(SEAT_UP, t) : beastNow(h).seat); if (from !== 'mount' || t > 0.24 || ['hurt', 'air', 'down', 'getup'].includes(h.state)) return 0;
   return Math.round(h.mkey === 'back' ? lineAt(SEAT_OFF, t) : Math.max(0, 17 * (1 - t / 0.08)));

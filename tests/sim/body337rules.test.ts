@@ -22,6 +22,9 @@ import { giftNow, giftStore } from '../../src/logic/gift';
 import { pickWeapon, swapOpen } from '../../src/logic/swap';
 import { skillCd } from '../../src/logic/sets';
 import { statusOf } from '../../src/logic/status';
+import { statusInfo } from '../../src/logic/statusInfo';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { shapeBox } from '../../src/logic/shapeInfo';
 import { dojoStats } from '../../src/logic/dojoStats';
 import type { Hero, Mon } from '../../src/logic/types';
 
@@ -129,3 +132,25 @@ describe('真龙降临', () => {
   it('fifty in the picture: once each, in good time', () => { open(); const l = Array.from({ length: 50 }, (_, i) => foe(-150 + i * 7, 'golem', (i % 5) * 6 - 12)), t = performance.now(); begin('oneBody'); until(free, 4); expect(performance.now() - t).toBeLessThan(3000); expect(l.every((m) => lost(m) > 0)).toBe(true); expect(dojoStats().moves['oneBody.unleash'].hits).toBe(50); });
 });
 it('the reactions are counted', () => { open(); const m = foe(40); cast('bash'); cast('dragonBreath'); turn('drill'); rest(); expect(Object.keys(awakeStats().reacts)).toEqual(expect.arrayContaining(['bash', 'burns', 'dragonBreath', 'swap'])); expect(m.dead).toBeFalsy(); });
+
+describe('a mouthful of fire after 冲锋 and 坠盾', () => {
+  const F = A.flare, run = (): void => { h().x = 300; inp.pad = { x: 1, y: 0, run: true }; until(() => h().state === 'run', 1); steps(4); press('atk'); until(() => h().mkey === 'dash', 1); inp.pad = null; };
+  it.each(SHAPES)('as %s: along the floor before him once 冲锋 is over, struck anybody or not; not before the state', (id) => {
+    setShape(id); run(); until(free, 2); expect(goingsNow().length).toBe(0); open(); setShape(id); run(); until(() => goingsNow().length > 0, 1); expect(goingsNow()).toHaveLength(1); expect(goingsNow()[0]).toMatchObject({ flare: 'dash', id }); const x = h().x, d = dojoStats().moves.oneBody?.hits ?? 0, m = foe(0); m.x = goingsNow()[0].x + F.dash[id]! - 4; rest(); expect(x).toBeGreaterThan(300); expect(has(m, 'burn')).toBe(true); expect(dojoStats().moves.oneBody.hits).toBe(d + 1); until(free, 2); expect(goingsNow().length).toBe(0); expect([bodySwaps(), bodyArts()]).toEqual([0, 0]);
+  });
+  it.each(SHAPES.filter((q) => q !== 'wing'))('as %s: both ways as he lands', (id) => { open(); setShape(id); const a = foe(F.land[id]! - 2), b = foe(-F.land[id]! + 2); press('jump'); until(() => h().z > 20, 1); press('atk'); until(() => goingsNow().length > 0, 2); expect(goingsNow()[0].flare).toBe('land'); rest(); expect([has(a, 'burn'), has(b, 'burn')]).toEqual([true, true]); until(free, 2); expect(goingsNow().length).toBe(0); });
+  it('a cut in the air has none', () => { open(); setShape('wing'); press('jump'); until(() => h().z > 20, 1); press('atk'); until(() => h().mkey === 'air', 1); until(free, 3); expect(awakeStats().reacts.land).toBeUndefined(); });
+});
+
+describe('what is said', () => {
+  const lines = (id: ShapeId): string[] => shapeBox(id).lines.map((l) => l.text), dim = (id: ShapeId): boolean => shapeBox(id).lines.at(-1)!.col === 'dim';
+  it('its box: each going-off, the fire, the eleven lines, no number of them by hand', () => {
+    const t = skillInfo('oneBody')!.lines.map((l) => l.text); for (const l of ['解放收尾：220%', '盾形收尾：240%', '剑形收尾：280%', '翼形收尾：280%', '骑乘收尾：240%', '喷火：60%', '大龙：1600%', '在那个样子里每放一个龙技，收尾重 40%。', '换形冷却只剩 25%。', '完美举盾，换形当场转好，龙技少等 2 秒。', '真龙降临：每换一次样子，火多烧 5%。', '解放的霸体：整个动作']) expect(t.some((q) => q.startsWith(l)), l).toBe(true); expect(t.some((q) => q.startsWith('灼烧'))).toBe(true);
+    open(); setShape('drill'); cast('bash'); setShape('drill'); cast('dragonRush'); turn('ward'); setShape('wing'); cast('dragonRush'); until(free); const u = skillInfo('oneBody')!.lines.map((l) => l.text); expect(u.findIndex((q) => q.startsWith('翼形收尾：392%'))).toBeLessThan(u.findIndex((q) => q.startsWith('解放收尾'))); expect(u.some((q) => q.startsWith('大龙：1680%'))).toBe(true);
+  });
+  it('the five cells of 换形: what leaving each does, grey till the state is on; never more than twelve lines', () => {
+    for (const id of SHAPES) { expect(lines(id).at(-1)).toMatch(/^觉醒里换走，.+%（\d+）。$/); expect(dim(id)).toBe(true); expect(lines(id).length, id).toBeLessThanOrEqual(12); } open(); setShape('drill'); cast('dragonRush'); expect(dim('drill')).toBe(false); expect(lines('drill').at(-1)).toContain('392%'); expect(lines('ward').at(-1)).toContain('240%');
+    setHeroSw({ learnAll: false }); save.lv = 20; if (!lines('free').some((l) => l.startsWith('觉醒里'))) expect(lines('free').some((l) => l.includes('才喷'))).toBe(true);
+  });
+  it('the state\'s own icon: what has been used, how many 换形', () => { open(); setShape('drill'); const t = (): string[] => statusInfo({ id: 'awake' })!.lines.map((l) => l.text); expect(t()).toContain('这个样子还没放过龙技。'); cast('dragonRush'); expect(t()).toContain('这个样子放过 1 个龙技，收尾重 40%。'); turn('ward'); expect(t()).toContain('换过 1 次样子，火多烧 5%。'); until(free); begin('oneBody'); expect(t().some((l) => l.startsWith('换过'))).toBe(false); });
+});

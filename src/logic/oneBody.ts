@@ -15,7 +15,7 @@ import { burst, dbgPush, dust, shake } from './fx';
 import { plantSooner } from './might';
 import { rangeK } from './pace';
 import { skillCd } from './sets';
-import { dismount } from './mount';
+import { dismount } from './mount'; import { heroShape } from './shapes';
 import { statusOf } from './status';
 import { inEllipse } from './zones';
 import type { Box, MoveSpec, ShapeId, SkillKey, SkillSpec } from './data';
@@ -28,12 +28,12 @@ const KEY = 'oneBody';
 /** The 龙技: what one of them does to a shape, and what a 完美举盾 does to them. */
 export const ARTS: readonly SkillKey[] = ['dragonBreath', 'dragonRush', 'dragonMight'];
 /** What she was goes off: which, from where, `n` 龙技 behind it; whom it has struck. */
-export interface Going { id: ShapeId; K: Leave; x: number; y: number; z: number; face: number; at: number; n: number; cast: number; big: number; on: Set<Mon>; done: boolean }
+export interface Going { id: ShapeId; /** a mouthful of fire after a 冲锋, a 坠盾 */ flare?: 'dash' | 'land'; K: Leave; x: number; y: number; z: number; face: number; at: number; n: number; cast: number; big: number; on: Set<Mon>; done: boolean }
 /** 真龙降临 under way: `n` 换形 behind it; where the fire stands now (null: not yet, or gone by), who is before it still. */
 export interface Dragon { R: Wall; k: SkillKey; cast: number; n: number; at: number; face: number; x0: number; x: number | null; ahead: Map<Mon, boolean>; held: boolean; chose: boolean }
-const S = { /** 龙技 used in the shape she has now */ n: 0, goings: [] as Going[], run: null as Dragon | null, /** the last 完美举盾, 换形 (the drawing) */ guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity };
+const S = { /** 龙技 used in the shape she has now */ n: 0, /** the move that has had its mouthful of fire */ flared: -1, goings: [] as Going[], run: null as Dragon | null, /** the last 完美举盾, 换形 (the drawing) */ guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity };
 /** A new run, another room, another branch: nothing on its way. What has been used in a shape is kept from room to room (`all` false). */
-export function resetBody(all = true): void { S.goings = []; S.run = null; if (all) Object.assign(S, { n: 0, guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity }); }
+export function resetBody(all = true): void { S.goings = []; S.run = null; if (all) Object.assign(S, { n: 0, flared: -1, guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity }); }
 
 /** The state's data while it is on, else null. */
 export const bodySpec = (): BodySpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.oneBody ?? null : null; };
@@ -49,6 +49,8 @@ export const bodyTimes = (): { guard: number; swap: number; open: number } => ({
 export const leaveMult = (L: Leave, n: number, per = W.D.skills[KEY].awaken!.oneBody!.per): number => (L.hit.mult ?? 1) * (1 + per * n);
 export const wallMult = (R: Wall, n = bodySwaps()): number => (R.hit.mult ?? 1) + R.per * n;
 
+/** The tests, the debug interface. */
+export function setArts(n: number): void { S.n = n; }
 /** The hero used skill `k` (logic/hero.ts), paid for. */
 export function bodyReact(k: string): void { if (!bodySpec() || skillSpec(k)?.awaken) return; if ((ARTS as readonly string[]).includes(k)) S.n++; recordReact(k); }
 /** 换形 from `from`, paid for (logic/shapes.ts): she goes off as what she was. */
@@ -67,6 +69,12 @@ export function bodyGuard(h: Hero): void {
 /** A blow of his own by move `key` has landed on `m` and left its own on it (logic/combat.ts). */
 export function bodyBurns(m: Mon, key: string): void { const C = bodySpec(); if (C && C.burns.includes(key) && afflict(m, 'burn', KEY)) recordReact('burns'); }
 
+/** Each step of a move of his, `t` s in: 冲锋's last blow is out, a 坠盾 down, and a mouthful of fire goes along the floor, once a press. */
+export function bodyStep(h: Hero, d: MoveSpec, t: number): void {
+  const C = bodySpec(), id = heroShape(); if (!C || !id || (h.mkey !== 'dash' && h.mkey !== 'air') || S.flared === h.cast) return; const F = C.flare, kind = h.mkey === 'dash' ? 'dash' as const : 'land' as const, far = F[kind][id]; if (!far) return;
+  if (d.plunge ? !h.slammed : t < (d.hits?.at(-1)?.t ?? d.multi?.to ?? Infinity)) return; S.flared = h.cast;
+  S.goings.push({ id, flare: kind, K: { t: F.t, over: F.over, area: { box: [kind === 'dash' ? -8 : -far, far, F.deep, 0, F.top] }, hit: F.hit }, x: h.x, y: h.y, z: 0, face: h.face, at: game.atime, n: 0, cast: h.cast, big: rangeK(KEY), on: new Set(), done: false }); recordReact(kind);
+}
 /** s into move `d` of a 龙技 at which it is out, and can be left for another shape; null: no 龙技, or not before its time. */
 export function outAt(k: string | null, d: MoveSpec): number | null {
   if (!k || !(ARTS as readonly string[]).includes(k)) return null; const s = d as SkillSpec;
@@ -76,6 +84,9 @@ export function outAt(k: string | null, d: MoveSpec): number | null {
 export function bodyFree(h: Hero, d: MoveSpec, t: number): boolean {
   if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; const at = outAt(h.mkey, d); return at !== null && t >= at - 1e-9 && (!(d as SkillSpec).swoop || h.slammed);
 }
+
+/** He opens it, or is at the 解放: nothing of hers in his hands, she is elsewhere (the drawing). */
+export const bodyBusy = (h: Hero | null = W.hero): boolean => !!h && h.state === 'move' && h.mkey === KEY;
 
 /** The state has just been opened: she is in him. */
 export function bodyOpen(h: Hero): void { if (!bodySpec()) return; S.n = 0; S.openAt = game.atime; h.cds.shape = Math.min(h.cds.shape ?? 0, skillCd('shape', W.D.skills.shape.cd)); sfx('bodyIn'); }
@@ -94,7 +105,7 @@ function share(q: Going, o: Mon): number | null {
 /** Each step of one of them. */
 function goes(h: Hero, q: Going): void {
   const { K, big } = q, t = game.atime - q.at, u = K.over > 0 ? (t - K.t) / K.over : 1; if (t < K.t - 1e-9) return;
-  if (!q.done) { q.done = true; const A = K.area, far = ('r' in A ? A.r : A.box[1]) * big; dbgPush(q.x - far, q.x + far, q.y, ('r' in A ? A.r * A.yScale : A.box[2]) * big, 0, 60, 0, 0.25); sfx(NOTE[q.id]); shake(K.hit.heavy ? 5 : 3); if (q.id !== 'free') dust(q.x, q.y, 8); const own = { heavy: K.hit.heavy, cast: q.cast, key: KEY }; if (game.choice) strikeSpots((s) => Math.abs(s.x - q.x) - s.w / 2 <= far && Math.abs(s.y - q.y) < 40, own); }
+  if (!q.done) { q.done = true; const A = K.area, far = ('r' in A ? A.r : A.box[1]) * big; dbgPush(q.x - far, q.x + far, q.y, ('r' in A ? A.r * A.yScale : A.box[2]) * big, 0, 60, 0, 0.25); sfx(q.flare ? 'petFire' : NOTE[q.id]); if (!q.flare) shake(3); if (q.id !== 'free') dust(q.x, q.y, 8); const own = { heavy: K.hit.heavy, cast: q.cast, key: KEY }; if (game.choice) strikeSpots((s) => Math.abs(s.x - q.x) - s.w / 2 <= far && Math.abs(s.y - q.y) < 40, own); }
   for (const o of [...W.ents]) {
     if (!there(o) || q.on.has(o) || statusOf(o) === 'inv') continue; const v = share(q, o); if (v === null || v > u + 1e-9) continue; q.on.add(o);
     hitTarget(h, o, { ...K.hit, mult: leaveMult(K, q.n) }, K.back ? q.x + q.face * 400 : q.x, KEY, q.cast);

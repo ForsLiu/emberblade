@@ -9,7 +9,7 @@ import { g, px } from './gfx';
 import { HORN, RED_SCALE } from './pet';
 import { bitmap, INK_LINE } from './figure';
 import { giftNow } from '../logic/gift';
-import { heroShape, shapeAge } from '../logic/shapes';
+import { heroShape, shapeAge } from '../logic/shapes'; import { bodyBusy } from '../logic/oneBody';
 
 const CORE = '#fff6d8', LAMP = '#ffc266', FIRE = '#ff8a2a', SOIL = ['#8a6a4a', '#6b4a2f', '#3f2b20'] as const;
 /** From his hand to her point, px. */
@@ -18,7 +18,7 @@ const HEAD = ['..........hh', '........hhi.', '.aaa..hhhi..', 'aabbaaahi...', 'a
 /** Half her width at each px from 11 to 33 out of the hand. */
 const HALVES = [5, 5, 5, 5, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1], GLOW = '#ffd36b', HAND = 9;
 /** She is in his hand by now (till then fire on her way). */
-export const drillOn = (): boolean => heroShape() === 'drill' && shapeAge().t >= 0.13;
+export const drillOn = (): boolean => heroShape() === 'drill' && shapeAge().t >= 0.13 && !bodyBusy();
 const striking = (h: Hero | null): boolean => !!h && h.state === 'move' && (h.mkey === 'dragonRush' || h.mkey === 'dragonBreath' || !!h.mkey?.startsWith('atk'));
 /** `h`: in his hand now; null: put by, she hangs or stands still. */
 export function drillBlade(h: Hero | null = null): void {

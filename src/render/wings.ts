@@ -11,11 +11,12 @@ import { bitmap, INK_LINE, limb, type Ramp } from './figure';
 import { ell, g, px, setTint } from './gfx';
 import { drawHero } from './heroSprite';
 import { HORN, PET_COLS, RED_SCALE } from './pet';
+import { bodyBusy } from '../logic/oneBody';
 import { beatAt, between, roundOf, WING, WING_BALL, WING_BEATS, WING_HEAD, type Spread, type Wing } from './wingKit';
 
 const [A, B, C] = RED_SCALE, SKIN = ['#ffd36b', '#ff7a3a', C] as const, DARK = [C, C, C] as const, FAR: Ramp = [B, C, C], FIRE = '#ff8a2a', LAMP = '#ffc266', CORE = '#fff6d8', RED = '#c8322a';
 /** She is on his back by now (till then fire on her way). */
-export const wingOn = (): boolean => winged() && shapeAge().t >= 0.13;
+export const wingOn = (): boolean => winged() && shapeAge().t >= 0.13 && !bodyBusy();
 /** s of one round of slow beats; of those behind the shield; from so long before the end of a stop twice as fast. */
 const SLOW = 0.5, HELD = 0.4, LAST = 0.3, LAST_HELD = 0.2;
 /** How they are held now; `t`: another moment of the move he is at. */
