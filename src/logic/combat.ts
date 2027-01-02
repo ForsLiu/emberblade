@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay } from './holy'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
+import { holyHit, holyStruck, isRay } from './holy'; import { altarHit } from './altar'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -164,7 +164,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const due = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg, lost = !fromHero && t === hero ? wardOff(due) : dmg, warded = due - lost /* 圣光护盾 (BACKLOG 330) */, ray = fromHero && isRay(key); // (a ray of 圣能 is part of the blow before it, BACKLOG 321)
-  if (!fromHero && t === hero) holyStruck(h.fix === 0 ? 1 /* a blow all the same: 雷纳德's posts (BACKLOG 326) */ : lost);
+  if (!fromHero && t === hero) holyStruck(block ? 0 /* held off behind the shield (BACKLOG 335) */ : h.fix === 0 ? 1 /* a blow all the same: 雷纳德's posts (BACKLOG 326) */ : lost);
   const hp0 = t.hp; lastHit.dmg = lost;
   if (!endless && !book) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = hitFlash(h, t, fromHero, src ?? ''); if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
@@ -191,6 +191,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (a === hero && !extra && t.kind !== 'hero') crystalHit(hero, key, cast ?? hero.cast); // 水晶 (BACKLOG 247)
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailCounts(t as Mon, key, cast ?? hero.cast); // 蝎尾 (BACKLOG 301): the one that fells counts too
   if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero' && (post || endless || t.hp > 0)) holyHit(t as Mon, key, cast ?? hero.cast); // 圣能 (BACKLOG 321)
+  if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero') altarHit(key, cast ?? hero.cast); // 行走圣坛 (BACKLOG 335): the one that fells counts too
   if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins + (h.punish !== 'draws' && !sinOn(t as Mon, 'feeble') ? 1 : 0)); // 罪匣 (BACKLOG 322): the 虚弱 this blow itself brings is drawn with the rest (329)
   if (a === hero && !extra && key === 'atk3' && t.kind !== 'hero') petHit(t as Mon, key, cast ?? hero.cast); // 火花 (BACKLOG 324)
   if (post) { t.hp = t.maxHp; return true; }

@@ -10,7 +10,7 @@ import { BUF_T, inp } from './input';
 import { burst, dbgBox, dust, note, shake } from './fx';
 import { blast } from './blast';
 import { healHero, mpCost } from './blood';
-import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum';
+import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum'; import { altarOwe, altarSpec } from './altar';
 import { trialFree } from './train';
 import { TXT } from './text';
 import { faithPower } from './damage';
@@ -44,7 +44,7 @@ export const isHeld = (k: string): boolean => !!skillSpec(k)?.held;
 /** What is held now: for how long and what part of the most it can be, the beats, where the light hangs, whether it would be a 重击. Null: nothing. */
 export function heldNow(): { k: SkillKey; t: number; p: number; n: number; x: number; y: number; high: number; heavy: boolean; sinceBeat: number; /** 祈祷 on his feet (BACKLOG 330) */ walks: boolean } | null {
   const K = H.on ? skillSpec(H.k) : undefined; if (!K?.held) return null;
-  return { k: H.k, t: H.t, p: Math.min(1, H.t / K.held.full), n: H.n, x: H.x, y: H.y, high: H.high, heavy: !!K.hammer && H.t >= K.hammer.heavyAt - 1e-9, sinceBeat: game.atime - H.beatAt, walks: !!K.pray && !!W.hero && prayWalk(W.hero) > 0 };
+  return { k: H.k, t: H.t, p: Math.min(1, H.t / K.held.full), n: H.n, x: H.x, y: H.y, high: H.high, heavy: !!K.hammer && H.t >= K.hammer.heavyAt - 1e-9, sinceBeat: game.atime - H.beatAt, walks: (!!K.pray && !!W.hero && prayWalk(W.hero) > 0) || (!!K.beat && !!altarSpec()) };
 }
 export const beatsOut = (): { t: number; n: number } => ({ t: game.atime - H.cutAt, n: H.cutN });
 export const fallsNow = (): readonly Falling[] => falls;
@@ -67,7 +67,7 @@ export function dropHeld(): void { if (H.on) H.goal = 0; }
 export function startHeld(h: Hero, k: SkillKey): void {
   h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
-  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
+  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); if (altarSpec()) { H.t = K.held!.full; H.goal = 0; } /* 行走圣坛: as large as it gets, at once (BACKLOG 335) */ } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
 }
 /** 盾焰喷射 (BACKLOG 324) is on: what comes from in front is held off as 举盾 does, never 完美 (logic/guard.ts). */
 export const spouting = (h: Hero): boolean => H.on && h.state === 'charge' && !!skillSpec(H.k)?.spout;
@@ -85,13 +85,13 @@ function hang(h: Hero, K: Hammer, q: number): void {
 export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } | null {
   const K = skillSpec(H.k); if (!H.on || !K?.held) { H.on = false; h.state = 'idle'; return null; }
   const F = K.spout; h.vx = 0; h.vy = 0; if (inp.ax && (!F || inp.run)) h.face = inp.ax > 0 ? 1 : -1; h.cds[H.k] = H.cd;
-  const go = F ? F.move : K.pray ? prayWalk(h) : 0; if (go) { const Q = W.D.hero, k = go * (1 + heroSpeeds().ms); h.vx = inp.ax * Q.walk * k; h.vy = inp.ay * Q.depthWalk * k; walked(h, h.vx, h.vy); } // (he backs away behind it, as with 举盾; 祈祷 on the light of a 光之冲锋: BACKLOG 330)
+  const go = F ? F.move : K.pray ? prayWalk(h) : K.beat ? altarSpec()?.walk ?? 0 /* 复苏 in 行走圣坛 (BACKLOG 335) */ : 0; if (go) { const Q = W.D.hero, k = go * (1 + heroSpeeds().ms); h.vx = inp.ax * Q.walk * k; h.vy = inp.ay * Q.depthWalk * k; walked(h, h.vx, h.vy); } // (he backs away behind it, as with 举盾; 祈祷 on the light of a 光之冲锋: BACKLOG 330)
   if (K.hammer) hang(h, K.hammer, 1 - Math.exp(-K.hammer.follow * dt));
   if ((H.goal === null ? !inp.held[H.k] : H.t >= H.goal - 1e-9) || (!K.held.stays && H.t >= K.held.full - 1e-9)) { H.on = false; H.go = { t: H.t }; skillCast(H.k); return { move: { ...K, held: undefined } as MoveSpec, k: H.k }; }
   const was = H.t; H.t = Math.min(K.held.stays ? Infinity : K.held.full, H.t + dt * (1 + heroSpeeds(H.k).cspd));
   if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
   if (F) while (H.goal !== 0 && H.n < Math.round(K.held.full / F.every) && H.t >= (H.n + 1) * F.every - 1e-9) { H.n++; H.beatAt = game.atime; spoutHit(h, F, H.k); }
-  const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; healHero(h, h.maxHp * beatHeal(B, stagesFor(H.k)), false); sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); sanctumGlow(h); }
+  const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; healHero(h, h.maxHp * beatHeal(B, stagesFor(H.k)), false); sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); if (!altarOwe(1)) sanctumGlow(h); }
   const P = K.pray; if (P) while (H.goal !== 0 && H.t >= P.wind + (H.n + 1) * P.every - 1e-9) { if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h); }
   return null;
 }

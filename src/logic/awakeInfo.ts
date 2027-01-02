@@ -4,6 +4,7 @@ import { selfK } from './chronoGear';
 import { fill, TXT } from './text';
 import { crownFast } from './saintGear';
 import { pastSooner } from './past';
+import { dawnHeal } from './altar';
 import type { SkillSpec } from './data';
 
 /** Up to `d` decimals, no trailing zeros. */
@@ -30,6 +31,7 @@ export function awakenLines(data: SkillSpec, mine = true): string[] {
   const tw = data.awaken?.twin; if (tw) for (const l of [fill(T.twinAlso, { 百分比: num(tw.k * 100, 1) }), T.twinBack, T.twinSwap, fill(T.twinCd, { 百分比: [num((tw.cd.slipBehind ?? 1) * 100, 1), num((tw.cd.shadowKill ?? 1) * 100, 1)] }), T.twinKill, T.twinLink, fill(T.twinMore, { 百分比: num(tw.more * 100, 1) }), T.twinGuard, fill(T.twinBurial, { 次数: data.unleash?.burial?.per ?? 0 }), T.twinSoft]) push(l); // 影缚 (BACKLOG 297)
   const ne = data.awaken?.nest, ti = data.unleash?.tide; if (ne && ti) for (const l of [T.nestAdds, T.nestSpread, T.nestOnce, fill(T.nestSnap, { 百分比: num((ne.cd.detonate ?? 1) * 100, 1) }), fill(T.nestWide, { 百分比: num((Math.max(...Object.values(ne.wide)) - 1) * 100, 1) }), T.nestRend, T.nestFog, T.nestPuff, T.nestGuard, T.nestTide, fill(T.nestNext, { 倍数: num(ti.more) })]) push(l); // 毒巢 (BACKLOG 298)
   const hu = data.awaken?.hunt, la = data.unleash?.last; if (hu && la) for (const l of [T.huntSkill, fill(T.huntArrows, { 次数: hu.arrows }), T.huntFirst, fill(T.huntTwo, { 百分比: num((hu.cd.beartrap ?? 1) * 100, 1) }), T.huntRain, T.huntSwap, T.huntFire, T.huntDraw, T.huntRoll, T.huntGuard, fill(T.huntLast, { 百分比: num(la.per * 100, 1) }), T.huntPins]) push(l); // 围猎 (BACKLOG 299)
+  const al = data.awaken?.altar, dn = data.unleash?.dawn; if (al && dn) for (const l of [fill(T.altarBeat, { 次数: al.blows }), T.altarLit, T.altarStruck, T.altarPray, T.altarFree, fill(T.altarCd, { 百分比: num((al.cd.sanctum ?? 1) * 100, 1) }), T.altarGuard, fill(T.altarDawn, { 百分比: num(dn.per * 100, 1) }), fill(T.altarHeal, { 百分比: num(dawnHeal(dn) * 100, 1) })]) push(l); // 行走圣坛 (BACKLOG 335)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

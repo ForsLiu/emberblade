@@ -2,6 +2,7 @@
 // and takes less; with all of them every blow of his is followed a moment later by a ray of light on whoever it struck. HP lost to a blow while he prays, and they all go out at once;
 // what misses him, what he holds off behind his shield, what a ward takes and what eats at him by itself (poison, fire) leave them be. Numbers: `paladin.core.holy` in data/branches.json.
 import { game, sfx, W } from './state';
+import { altarSpec, resetAltar } from './altar';
 import { branchData, takesPassives } from './branch';
 import { heroStats } from './heroStats';
 import { faithTime } from './damage';
@@ -24,7 +25,7 @@ const S = { left: [] as number[], litAt: -Infinity, outAt: -Infinity, out: 0 };
 interface Ray { m: Mon; t: number; cast: number }
 let rays: Ray[] = [], seen: { x: number; y: number; h: number; at: number }[] = [];
 /** A new run, another branch, 一键复位: none. */
-export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0 }); rays = []; seen = []; resetWard(); resetSanctum(); }
+export function resetHoly(): void { Object.assign(S, { left: [], litAt: -Infinity, outAt: -Infinity, out: 0 }); rays = []; seen = []; resetWard(); resetSanctum(); resetAltar(); }
 
 /** How long a stage stays: 信仰 makes it longer. */
 export const stageTime = (C: Core): number => faithTime(C.time, heroStats().fai);
@@ -46,10 +47,13 @@ export function holyBeat(h: Hero): void {
   const C = holyCore(); if (!C) return; S.left = fresh(C, Math.min(C.n, S.left.length + 1)); S.litAt = game.atime; branchTally.beats++;
   sfx('beat', { step: S.left.length - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70 + 25 * S.left.length, life: 0.3, max: 0.3, col: DAWN }); sanctumGlow(h);
 }
+/** All of them at once (祈祷 in 行走圣坛, BACKLOG 335). */
+export function holyFull(): void { const C = holyCore(); if (!C) return; S.left = fresh(C, C.n); S.litAt = game.atime; }
 /** The stages as they would be after `n` beats (tests, scripts/balance). */
 export function setStages(n: number): void { const C = holyCore(); S.left = C ? fresh(C, Math.min(n, C.n)) : []; }
-/** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out. */
+/** A blow took `lost` HP (logic/combat.ts): in the middle of 祈祷 that puts them all out; in 行走圣坛, where he is always at it, one (BACKLOG 335). */
 export function holyStruck(lost: number): void {
+  if (altarSpec()) { if (lost > 0 && S.left.length) { S.left.shift(); S.out = 1; S.outAt = game.atime; sfx('beatOff'); } return; }
   if (lost <= 0 || heldNow()?.k !== 'pray' || W.hero?.state !== 'charge' /* (a second blow in the same step: he is out of it already) */) return; sfx('beatOff'); if (!S.left.length) return;
   branchTally.snuffed++; S.out = S.left.length; S.outAt = game.atime; S.left = [];
   const h = W.hero; if (h) for (const c of [DAWN, '#cfc8cc']) burst(h.x - h.face * 4, h.y, h.z + 44, 5 * S.out, c, 110, 0.5, 2);

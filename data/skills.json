@@ -312,6 +312,15 @@
     "trail": {"half": 13, "time": 4, "walk": 0.6},
     "bot": {"near": 30, "far": 190}
   },
+  "altar": {
+    "name": "行走圣坛", "desc": "脚下的光升起来，跟着你走。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "altar": {"blows": 3, "gap": 0.25, "walk": 0.6, "shard": {"r": 60, "time": 4}, "cd": {"sanctum": 0.3, "aegis": 0.5, "lightRush": 0.5, "pray": 4},
+      "foot": {"t": 0, "r": 90, "yScale": 0.35, "time": 25, "heal": 0.005, "hit": {"mult": 0.9, "stop": 0, "light": true}}}},
+    "unleash": {"name": "黎明降临", "abbr": "黎明", "dur": 2.2, "armor": [0, 2.2], "inv": [0, 0.2], "dawn": {
+      "t": 0.9, "per": 0.35, "stop": 0.12, "heal": 0.2, "hit": {"mult": 16, "knock": 60, "lift": 160, "stun": 0.6, "flash": 0.08}}},
+    "bot": {"near": 200, "crowd": 3, "beats": 36, "left": 4}
+  },
   "sunder": {
     "name": "破甲斩", "desc": "一剑劈开铠甲。", "school": "judge", "cls": "knight", "cat": "shield", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.56, "cancel": 0.4,
