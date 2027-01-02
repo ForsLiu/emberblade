@@ -429,7 +429,7 @@
   "oneBody": {
     "name": "人龙一体", "desc": "{龙名}钻进你胸口的印记。", "school": "dragon", "cls": "knight", "cat": "drake", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
-    "awaken": {"time": 25, "oneBody": {"cd": 0.25, "per": 0.4, "sooner": 2, "burns": ["atk3", "bash", "maul", "swath", "lightHammer", "sunder", "chains"], "leave": {
+    "awaken": {"time": 25, "oneBody": {"cd": 0.25, "per": 0.4, "sooner": 2, "drop": 420, "burns": ["atk3", "bash", "maul", "swath", "lightHammer", "sunder", "chains"], "leave": {
       "free": {"t": 0.02, "over": 0.14, "back": true, "area": {"box": [-16, 240, 20, 0, 70]}, "hit": {"mult": 2.2, "knock": 90, "stun": 0.4, "stop": 0.03, "status": "burn"}},
       "ward": {"t": 0.06, "over": 0.14, "area": {"r": 84, "yScale": 0.4, "top": 60}, "hit": {"mult": 2.4, "knock": 170, "stun": 0.45, "stop": 0.05, "status": "burn"}},
       "drill": {"t": 0.08, "over": 0, "area": {"box": [-10, 120, 26, 0, 80]}, "hit": {"mult": 2.8, "knock": 60, "lift": 240, "stun": 0.5, "stop": 0.06, "status": "burn"}},

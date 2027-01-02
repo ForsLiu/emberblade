@@ -30,7 +30,7 @@ export const ARTS: readonly SkillKey[] = ['dragonBreath', 'dragonRush', 'dragonM
 /** What she was goes off: which, from where, `n` 龙技 behind it; whom it has struck. */
 export interface Going { id: ShapeId; /** a mouthful of fire after a 冲锋, a 坠盾 */ flare?: 'dash' | 'land'; K: Leave; x: number; y: number; z: number; face: number; at: number; n: number; cast: number; big: number; on: Set<Mon>; done: boolean }
 /** 真龙降临 under way: `n` 换形 behind it; where the fire stands now (null: not yet, or gone by), who is before it still. */
-export interface Dragon { R: Wall; k: SkillKey; cast: number; n: number; at: number; face: number; x0: number; x: number | null; ahead: Map<Mon, boolean>; held: boolean; chose: boolean }
+export interface Dragon { R: Wall; /** the move it is: what he lets go meanwhile (盾形's fire after a 完美举盾) has numbers of its own */ move: MoveSpec | null; k: SkillKey; cast: number; n: number; at: number; face: number; x0: number; x: number | null; ahead: Map<Mon, boolean>; held: boolean; chose: boolean }
 const S = { /** 龙技 used in the shape she has now */ n: 0, /** the move that has had its mouthful of fire */ flared: -1, goings: [] as Going[], run: null as Dragon | null, /** the last 完美举盾, 换形 (the drawing) */ guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity };
 /** A new run, another room, another branch: nothing on its way. What has been used in a shape is kept from room to room (`all` false). */
 export function resetBody(all = true): void { S.goings = []; S.run = null; if (all) Object.assign(S, { n: 0, flared: -1, guardAt: -Infinity, swapAt: -Infinity, openAt: -Infinity }); }
@@ -58,10 +58,8 @@ export function bodyReact(k: string): void { if (!bodySpec() || skillSpec(k)?.aw
 /** 换形 from `from`, paid for (logic/shapes.ts): she goes off as what she was. */
 export function bodySwap(h: Hero, from: ShapeId): void {
   const C = bodySpec(), a = awakeNow(); if (!C || !a) return; const K = C.leave[from], n = S.n; S.n = 0; a.store++; S.swapAt = game.atime; recordReact('swap');
-  S.goings.push({ id: from, K, x: h.x, y: h.y, z: h.z, face: h.face, at: game.atime, n, cast: h.cast, big: rangeK(KEY), on: new Set(), done: false }); sfx('bodyOut', { step: Math.min(3, n) }); if (from === 'wing' && h.z > 0) h.vz = -DROP;
+  S.goings.push({ id: from, K, x: h.x, y: h.y, z: h.z, face: h.face, at: game.atime, n, cast: h.cast, big: rangeK(KEY), on: new Set(), done: false }); sfx('bodyOut', { step: Math.min(3, n) }); if (from === 'wing' && h.z > 0) Object.assign(h, { vx: 0, vy: 0, jvx: 0, jvy: 0, vz: -C.drop }); // (straight down, onto where it strikes)
 }
-/** px/s he comes down at, wings off in the air. */
-const DROP = 420;
 /** She has left him without a 换形 (logic/shapes.ts setFree): what was used in that shape is gone with it. */
 export function bodyDrops(): void { S.n = 0; }
 /** A 完美举盾 (logic/guard.ts). */
@@ -84,7 +82,7 @@ export function outAt(k: string | null, d: MoveSpec): number | null {
 }
 /** 换形 is the fresh press, and the 龙技 he is at is out: he can leave it now. */
 export function bodyFree(h: Hero, d: MoveSpec, t: number): boolean {
-  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; const at = outAt(h.mkey, d); return at !== null && t >= at - 1e-9 && (!(d as SkillSpec).swoop || h.slammed);
+  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; const at = outAt(h.mkey, d); return at !== null && t >= at /* (not a hair before: the blow goes out at `t >= at` too, and would be lost) */ && (!(d as SkillSpec).swoop || h.slammed);
 }
 
 /** He opens it, or is at the 解放: nothing of hers in his hands, she is elsewhere (the drawing). */
@@ -94,7 +92,7 @@ export const bodyBusy = (h: Hero | null = W.hero): boolean => !!h && h.state ===
 export function bodyOpen(h: Hero): void { if (!bodySpec()) return; S.n = 0; S.openAt = game.atime; h.cds.shape = Math.min(h.cds.shape ?? 0, skillCd('shape', W.D.skills.shape.cd)); sfx('bodyIn'); }
 /** The 解放 is pressed, its move has begun (logic/hero.ts): off her back, she is to be larger than that. */
 export function wallCall(h: Hero, k: SkillKey): void {
-  const R = skillSpec(k)?.unleash?.wall; if (!R) return; const n = bodySwaps(); dismount(h, true); S.run = { R, k, cast: h.cast, n, at: game.atime, face: h.face, x0: 0, x: null, ahead: new Map(), held: false, chose: false };
+  const R = skillSpec(k)?.unleash?.wall; if (!R) return; const n = bodySwaps(); dismount(h, true); S.run = { R, k, move: h.move, cast: h.cast, n, at: game.atime, face: h.face, x0: 0, x: null, ahead: new Map(), held: false, chose: false };
 }
 
 const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind);
@@ -130,5 +128,5 @@ function sweeps(h: Hero, q: Dragon): void {
 export function bodyTick(h: Hero): void {
   if (h.dead) { S.goings = []; S.run = null; return; }
   if (S.goings.length) { for (const q of S.goings) goes(h, q); S.goings = S.goings.filter((q) => game.atime - q.at < q.K.t + q.K.over + 0.02); }
-  const q = S.run; if (q) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else sweeps(h, q); }
+  const q = S.run; if (q) { if (h.move !== q.move || h.state !== 'move') S.run = null; else sweeps(h, q); }
 }
