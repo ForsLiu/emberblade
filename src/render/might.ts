@@ -16,7 +16,7 @@ function tongue(x: number, y: number, w: number, k: number, lean: number, a: num
   for (const [c, q, p] of [[RED, 1, 1], [FIRE, 0.7, 0.8], [LAMP, 0.42, 0.56], ...(core ? [[CORE, 0.18, 0.3] as const] : [])] as const) for (let v = 0; v < k * p; v += 3) { const u = v / (k * p), half = (w / 2) * q * (u < 0.2 ? 0.75 + 1.25 * u : 1 - (u - 0.2) / 0.8); if (half < 0.5) break; g.globalAlpha = a; px(Math.round(x + lean * (v / k) ** 1.6 - half), Math.round(y - v - 3), Math.max(1, Math.round(half * 2)), 3, c); }
 }
 /** Her own head leads it while she has nothing else to do; else one of fire. */
-const FLAMES = { ...PET_COLS, a: FIRE, b: RED, c: '#7c1a24', h: LAMP, i: FIRE, w: CORE, y: LAMP };
+const flames = (): Record<string, string> => ({ ...PET_COLS, a: FIRE, b: RED, c: '#7c1a24', h: LAMP, i: FIRE, w: CORE, y: LAMP }); // (asked for as it is drawn: render/pet.ts may come after this file, and the dev server stood still at it, BACKLOG 339b)
 /** 守护: the back half before he is drawn, the front half after. */
 export function drawOrbit(cam: number, front: boolean): void {
   const q = orbitNow(), h = W.hero; if (!q || !h) return; const a0 = g.globalAlpha * (h.mkey === 'dragonMight' && h.state === 'move' && heroShape() === 'drill' ? 0.4 : 1) /* (the strands of 螺旋绞杀 are the same fire: it gives way) */, a1 = g.globalAlpha, grow = clamp(q.t / 0.25, 0, 1), rx = q.r * (0.4 + 0.6 * grow), ry = rx * q.yScale, long = 4.9 * grow * clamp(q.left / 1, 0.1, 1), head = orbitAt(q.t), x = h.x - cam, y = h.y - h.z - (mounted() ? 22 : 12), n = 44, T = Math.floor(game.atime * 20);
@@ -24,7 +24,7 @@ export function drawOrbit(cam: number, front: boolean): void {
     const u = i / n, a = head - u * long, s = Math.sin(a); if ((s > 0) !== front) continue; const k = 1 - u, X = Math.round(x + Math.cos(a) * rx), Y = Math.round(y + s * ry), tall = Math.round((3 + 7 * k) * (0.7 + 0.15 * ((i * 5 + T) % 5))), wide = 4 + Math.round(3 * k);
     g.globalAlpha = a0 * (front ? 0.8 : 0.5) * (0.3 + 0.7 * k); px(X - (wide >> 1), Y - (tall >> 1), wide, tall, RED); px(X - (wide >> 1), Y - (tall >> 2), wide, tall >> 1, FIRE); if (k > 0.3) px(X - 1, Y - 1, 3, 2, LAMP); if (i % 4 === T % 4 && k > 0.3) { px(X, Y - (tall >> 1) - 4, 2, 4, FIRE); px(X - 1, Y - (tall >> 1) - 1, 4, 1, RED); }
   }
-  const s = Math.sin(head); if ((s > 0) === front) { const fx = Math.sin(head) <= 0 ? 1 : -1; g.globalAlpha = a0 * (front ? 1 : 0.8); g.save(); g.translate(Math.round(x + Math.cos(head) * rx), Math.round(y + s * ry)); g.scale(fx, 1); bitmap(-5, -6, OPEN, petRests() ? PET_COLS : FLAMES); g.restore(); }
+  const s = Math.sin(head); if ((s > 0) === front) { const fx = Math.sin(head) <= 0 ? 1 : -1; g.globalAlpha = a0 * (front ? 1 : 0.8); g.save(); g.translate(Math.round(x + Math.cos(head) * rx), Math.round(y + s * ry)); g.scale(fx, 1); bitmap(-5, -6, OPEN, petRests() ? PET_COLS : flames()); g.restore(); }
   g.globalAlpha = a1;
 }
 /** She is the ring: not at his shoulder. */
