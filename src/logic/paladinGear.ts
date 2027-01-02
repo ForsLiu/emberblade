@@ -43,11 +43,11 @@ export const spillsNow = (): readonly Burst[] => S.spills;
 /** s since 晨钟 last rang (its clapper, render/epicShields.ts). */
 export const bellAge = (): number => game.atime - (S.rings.at(-1)?.at ?? -Infinity);
 
-const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
-/** `hit`, under `name`, on all within the ellipse about (`x`, `y`); what it was, for the drawing. What comes of itself (`trails`: the column, the bell) is on a boss its number and no more: one who has stopped to speak has not been struck by him. */
-function strike(h: Hero, x: number, y: number, E: { r: number; yScale: number; top: number }, hit: HitSpec, name: string): Burst {
+export const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' && !inert(m.kind) && statusOf(m) !== 'inv';
+/** `hit`, under `name`, on all within the ellipse about (`x`, `y`); what it was, for the drawing. `on`: those it struck are put in. What comes of itself (`trails`: the column, the bell, 判词's ring) is on a boss its number and no more: one who has stopped to speak has not been struck by him. */
+export function strike(h: Hero, x: number, y: number, E: { r: number; yScale: number; top: number }, hit: HitSpec, name: string, on?: Mon[]): Burst {
   const big = extraBig(), r = E.r * big, ry = r * E.yScale, z = { x, y, rx: r, ry }; dbgPush(x - r, x + r, y, ry, 0, E.top * big, 0, 0.25);
-  let n = 0; for (const m of [...W.ents]) if (there(m) && m.z < E.top * big && inEllipse(z, clamp(x, m.x - m.w / 2, m.x + m.w / 2), m.y) && extraHit(m, m.kind === 'boss' && (hit as { trails?: true }).trails ? { ...hit, light: true } : hit, x, name, h.cast)) n++; if (!n) recordEpicFx(name); // (it went off all the same)
+  let n = 0; for (const m of [...W.ents]) if (there(m) && m.z < E.top * big && inEllipse(z, clamp(x, m.x - m.w / 2, m.x + m.w / 2), m.y) && extraHit(m, m.kind === 'boss' && (hit as { trails?: true }).trails ? { ...hit, light: true } : hit, x, name, h.cast)) { n++; on?.push(m); } if (!n) recordEpicFx(name); // (it went off all the same)
   return { at: game.atime, x, y, r, ry };
 }
 

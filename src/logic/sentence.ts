@@ -12,6 +12,7 @@ import { skillSpec, takesPassives } from './branch';
 import { hitTarget } from './combat';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
+import { boxLeast } from './judgeGear';
 import { bigOf, rangeK } from './pace';
 import { spawnWaveP } from './projectiles';
 import { countSins, feedNight, sinOn, SINS, type Sin } from './sins';
@@ -36,8 +37,8 @@ export function resetSentence(): void { Object.assign(S, { handed: [], due: new 
 export const sentenceSpec = (): SentenceSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.sentence ?? null : null; };
 /** Skill `k`'s cooldown is multiplied by this now (sets.ts skillCd). */
 export const sentenceCd = (k: string): number => sentenceSpec()?.cd[k] ?? 1;
-/** What must be in the box for 化身 (logic/night.ts); null: it must be full. */
-export const leastBox = (): number | null => sentenceSpec()?.least ?? null;
+/** What must be in the box for 化身 (logic/night.ts): 空匣子's (BACKLOG 339), or the state's if that is less; null: it must be full. */
+export const leastBox = (): number | null => { const a = sentenceSpec()?.least ?? null, b = boxLeast(); return a === null ? b : b === null ? a : Math.min(a, b); };
 export const handedNow = (): readonly Handed[] => S.handed;
 export const doomedNow = (): Doomed | null => S.doomed;
 

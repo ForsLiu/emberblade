@@ -2,7 +2,7 @@
 import { sentenceSpec } from './sentence';
 import { fill, TXT } from './text';
 import { giftUp } from './gift';
-import { lakeTaught } from './absorb';
+import { lakeTaught } from './absorb'; import { fellsShown } from './judgeGear';
 import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
@@ -31,7 +31,7 @@ export function judgeLines(s: SkillSpec): string[] {
 /** 焚罪, 威压, 处刑 (BACKLOG 331). `mine`: as the hero is now; 处刑 counts nothing in anybody else's hand. */
 export function sinArtLines(s: SkillSpec, mine: boolean): string[] {
   const S = TXT.tip.shield, F = W.D.status.fear, { sinFire: K, burst: B, fells } = s, b = s.hits?.[0]; if (B?.blast.status === 'fear') { const t = faithTime(F.time, heroStats().fai); return S.fear.map((l) => fill(l, { 秒: [num(t), num(t * F.elite)] })); }
-  return [...(K ? [...S.sinFire.slice(0, 1), mine && sentenceSpec() ? S.sinFireAll : S.sinFire[1]].map((l) => fill(l, { 百分比: num(K.more * 100) })) : []), ...(b?.sin && fells && !(mine && !sinCore()) ? [fill(S.verdict[0], { 百分比: num((b.sin / (b.mult ?? 1)) * 100, 0) }), fill(S.verdict[1], { 百分比: num((fells.box / W.D.branches.judge.core!.sins!.box.max) * 100) })] : [])];
+  return [...(K ? [...S.sinFire.slice(0, 1), mine && sentenceSpec() ? S.sinFireAll : S.sinFire[1]].map((l) => fill(l, { 百分比: num(K.more * 100) })) : []), ...(b?.sin && fells && !(mine && !sinCore()) ? [fill(S.verdict[0], { 百分比: num((b.sin / (b.mult ?? 1)) * 100, 0) }), fill(S.verdict[1], { 百分比: num(((mine ? fellsShown(fells.box) : fells.box) / W.D.branches.judge.core!.sins!.box.max) * 100) })] : [])];
 }
 /** What a 惩戒骑士's blow puts down against whom it strikes, and 惩戒 (BACKLOG 322). `hits`: the skill's blows. */
 export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean): string[] {

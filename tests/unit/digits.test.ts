@@ -49,7 +49,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 169: every real 史诗 +12 with every 防具 and 首饰 set (they count as Lv50 on a Lv50 hero), the Lv50 稀有 in the slots left
     const id = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), rare50 = real(50);
-    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono' && s.branch !== 'raven' && s.branch !== 'venom' && s.branch !== 'hunter' && s.branch !== 'paladin'); // (the others' own: below, BACKLOG 221–223, 266–268, 300–302, 338)
+    const his = Object.entries(D.sets).filter(([, s]) => s.branch !== 'cannon' && s.branch !== 'clock' && s.branch !== 'pistol' && s.branch !== 'element' && s.branch !== 'summon' && s.branch !== 'chrono' && s.branch !== 'raven' && s.branch !== 'venom' && s.branch !== 'hunter' && s.branch !== 'paladin' && s.branch !== 'judge'); // (the others' own: below, BACKLOG 221–223, 266–268, 300–302, 338, 339)
     const grown = Object.keys(D.epics).filter((fx) => D.equipment.some((e) => e.fx === fx && e.cls === 'swordsman')).flatMap((fx) => his.filter(([, s]) => s.kind === 'armor').flatMap(([a]) => his.filter(([, s]) => s.kind === 'acc').map(([c]) => SLOTS.map((slot, i) => {
       const own = slot === 'weapon' ? id((e) => e.fx === fx) : id((e) => e.slot === slot && (e.set === a || e.set === c)); return own >= 0 ? { id: own, lv: slot === 'weapon' ? ENH : 0 } : rare50[i]; }))));
     expect(grown).toHaveLength(10 * 7 * 3); expect(new Set(grown.flat().map((g) => D.equipment[g.id].set).filter(Boolean)).size).toBe(10);
@@ -187,6 +187,12 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       spill = Math.max(spill, hit(B.n * (B.heal + B.holy * H.n) * faithPower(s.fai) * 100 * D.sets.candlestick.bonus['3']!.spill!.per)); worst = Math.max(worst, hit(top)); back = Math.max(back, hit(top + gift)); dawn = Math.max(dawn, hit(dawnMult(R, Math.floor(faithTime(L.awaken!.time, s.fai) / L.awaken!.altar!.gap))));
     }
     expect(spill).toBeGreaterThan(1000); expect(spill).toBeLessThan(CAP); console.log(`biggest 烛台: ${spill}`);
+    let sealed = 0; // 惩戒骑士 in 铁律, 判词 and either 剑盾 (BACKLOG 339): all five against them, each worth more, as the 夜罚者; 处刑 by five of them, 末日审判 on fifty
+    for (const [arm] of D.equipment.flatMap((e, i) => (e.cls === 'knight' && e.branch === 'judge' ? [[i]] : []))) {
+      const g = SLOTS.map((slot) => ({ id: slot === 'weapon' ? arm : at((e) => (e.set === 'ironLaw' || e.set === 'waxSeal') && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 })); expect(g.every((x) => x.id >= 0)).toBe(true); const s = heroStats({ lv: LV, cls: 'knight', branch: 'judge', gear: g }), up = D.sets.ironLaw.bonus['3']!.sinUp! * 5 + C.night.up, V = D.skills.verdict.hits![0], hit = (mult: number, more = C.more * 5): number => directDmg({ mult, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: up + more, def: 0, lv: LV });
+      worst = Math.max(worst, hit(top), hit(V.mult! + V.sin! * 5)); back = Math.max(back, hit(top + gift)); sealed = Math.max(sealed, hit(doomMult(D.skills.sentence.unleash!.doom!, 250, 5), 0));
+    }
+    console.log(`biggest 末日审判 in his own: ${sealed}`); expect(sealed).toBeGreaterThan(doom); expect(sealed).toBeLessThan(CAP * 0.9);
     console.log(`biggest 骑士 hit: ${worst}, with 还礼: ${back}, with ten: ${ten}, 黎明降临: ${dawn}, 末日审判: ${doom}, 真龙降临: ${wall}`); expect(wall).toBeGreaterThan(5000); expect(wall).toBeLessThan(CAP); expect(doom).toBeGreaterThan(5000); expect(doom).toBeLessThan(CAP * 0.8); expect(dawn).toBeGreaterThan(5000); expect(dawn).toBeLessThan(CAP); expect(worst).toBeGreaterThan(5000); expect(back).toBeLessThan(CAP);
   });
 

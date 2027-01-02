@@ -8,7 +8,7 @@ import { hitTarget } from './combat';
 import { blast } from './blast';
 import { burst, dust, shake } from './fx';
 import { giftGone, gifted, resetGift } from './gift';
-import { boxNow, setBox, sinCore } from './sins'; import { leastBox } from './sentence';
+import { boxNow, setBox, sinCore } from './sins'; import { leastBox } from './sentence'; import { boxBursts, sealFalls } from './judgeGear';
 import { cdOf } from './pace'; import { dreadFx } from './sinArts';
 import { branchTally, fighting } from './stats';
 import type { HitSpec, MoveSpec, SkillKey } from './data';
@@ -39,7 +39,7 @@ function turnInto(h: Hero): void {
 function turnBack(h: Hero): void {
   const C = core(); Object.assign(N, { on: false, dry: -1, off: game.atime }); setBox(0); h.cds.guard = 0; if (h.dead) return; h.inv = Math.max(h.inv, C?.back ?? 0); sfx('nightGone');
   for (let i = 0; i < 18; i++) W.parts.push({ t: 'spark', x: h.x - h.face * (4 + (i % 6) * 5), y: h.y, z: h.z + 16 + (i % 9) * 5, vx: -h.face * (10 + (i % 5) * 16), vz: 30 + (i % 4) * 22, life: 0.6, max: 0.6, size: i % 3 ? 2 : 4, col: [NIGHT, IRON, INK, GOLD][i % 4], g: 420 });
-  dust(h.x, h.y, 6);
+  dust(h.x, h.y, 6); boxBursts(h); // 空匣子 (BACKLOG 339)
 }
 /** Nothing runs out while nobody can do anything: a star core flying in, a boss who has stopped to speak. */
 const waits = (): boolean => heroLocked() || W.ents.some((m) => m.kind === 'boss' && m.state === 'pause' && !m.dead);
@@ -70,7 +70,7 @@ export function burstStep(h: Hero, d: MoveSpec, t: number): void {
   if (K.blast.gift) { giftGone(h); resetGift(); } // (struck anybody or not, he has no shield to keep it on)
   if (key === 'dread') { dreadFx(h, K.blast.r * big); return; } // 威压 (BACKLOG 331)
   const r = K.blast.r * big; W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 8, vr: r / 0.2, life: 0.24, max: 0.24, col: NIGHT }, { t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: r / 0.24, life: 0.28, max: 0.28, col: K.night ? GOLD : IRON });
-  if (K.night) { turnInto(h); shake(6); burst(h.x, h.y, h.z + 26, 14, STAR, 150, 0.35, 2); dust(h.x, h.y, 10); return; }
+  if (K.night) { turnInto(h); sealFalls(h); /* 判词 3 件 (BACKLOG 339) */ shake(6); burst(h.x, h.y, h.z + 26, 14, STAR, 150, 0.35, 2); dust(h.x, h.y, 10); return; }
   N.openAt = game.atime; shake(4); dust(h.x, h.y, 8); // iron-grey smoke and bits of broken locks, all round
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; W.parts.push(i % 2 ? { t: 'smoke', x: h.x + Math.cos(a) * 14, y: h.y + Math.sin(a) * 5, z: h.z + 24, vx: Math.cos(a) * (r * 2.1), vz: 12 + (i % 5) * 10, life: 0.42, max: 0.42, size: 4 + (i % 3), col: '#5b6178' } : { t: 'spark', x: h.x, y: h.y, z: h.z + 28, vx: Math.cos(a) * (r * 2.6), vz: 40 + (i % 7) * 18, life: 0.4, max: 0.4, size: 3, col: i % 4 ? IRON : '#b8c6e6', g: 320 }); }
 }

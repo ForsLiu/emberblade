@@ -3,7 +3,7 @@
 // (render/gearIcons.ts), and what 星雹 and 回力盾 leave in the air (render/epicFx.ts).
 import { game, save, W } from '../logic/state';
 import { epicsNow } from '../logic/epics';
-import { bellAge } from '../logic/paladinGear';
+import { bellAge } from '../logic/paladinGear'; import { burstAge } from '../logic/judgeGear';
 import { holyNow } from '../logic/holy';
 import { epicHeld } from '../logic/sets';
 import { thunderFlawNow } from '../logic/thunderFlaw';
@@ -18,6 +18,10 @@ const STAR = '#fff6d8', GOLD = '#ffd36b', GOLD_DK = '#b08d57', SILVER = ['#e6ebf
 const INDIGO = ['#4a5a9a', '#33417a', '#232a4a'] as const, DULL = ['#3a4060', '#262c48', '#1a1f34'] as const, HILT = '#6e4a2c';
 // 圣骑士's own (BACKLOG 338)
 const IVORY = ['#fbf5e6', '#dcd2bc', '#a2967e'] as const, DAWN = '#f2b48a', BRONZE = ['#d8b878', '#a8844e', '#735832'] as const, PATINA = '#6f8f6a', GLASS = ['#5c4a3e', '#c07a44', '#f2b48a', '#fff6d8'] as const;
+// 惩戒骑士's own (BACKLOG 339)
+const IRONS = ['#6a7186', '#474d61', '#2c3040'] as const, CHAIN = '#7d92c4', CHAIN_LT = '#b8c6e6', WAX = '#8a2436', WAX_LT = '#b8405a';
+/** How long the window of 空匣子 blows after he has changed back (s). */
+const BLOW = 0.4;
 /** How long the clapper of 晨钟 swings (s). */
 const SWING = 0.5;
 /** How long 缺口's broken edge flares when an interrupt lands, how long the skin of 滚雷 shakes after a bolt (s). */
@@ -36,6 +40,8 @@ const SWORDS: Record<string, () => void> = {
   flaw: () => { const on = flares(); blade(on ? STAR : DULL[0], DULL[1], DULL[0], () => { px(27, -1, 2, 1, on ? STAR : DULL[0]); px(20, -1, 2, 1, INK_LINE); }); },
   daybreak: () => blade(IVORY[0], '#f4cf9c', GOLD_DK, () => { px(27, -1, 3, 1, STAR); px(27, 0, 2, 1, GOLD); px(8, -5, 3, 2, GOLD); px(8, 3, 3, 2, GOLD); px(9, -1, 1, 2, DAWN); }), // a guard like a ray up and a ray down
   matinBell: () => blade(BRONZE[0], BRONZE[1], BRONZE[2], () => { px(27, -1, 2, 1, BRONZE[0]); px(7, -4, 2, 8, BRONZE[0]); px(14, 0, 2, 1, PATINA); px(21, 0, 3, 1, PATINA); }),
+  condemn: () => { px(10, -3, 19, 6, INK_LINE); px(5, -1, 4, 2, HILT); px(8, -4, 3, 8, CHAIN); px(11, -2, 17, 2, IRONS[0]); px(11, 0, 17, 2, IRONS[1]); px(27, -2, 1, 4, CHAIN_LT); for (const [x, y, w] of [[13, -1, 3], [18, -1, 4], [24, -1, 2], [14, 1, 4], [20, 1, 3]] as const) px(x, y, w, 1, CHAIN_LT); px(12, 0, 15, 1, WAX); }, // broad, its end cut off flat; names in it, one line through them
+  emptyBox: () => { blade(SILVER[1], IRONS[0], CHAIN, () => { px(27, -1, 2, 1, SILVER[0]); }); px(0, -4, 6, 7, INK_LINE); px(1, -2, 4, 4, IRONS[0]); px(2, -1, 2, 2, '#0e0c14'); px(0, -5, 2, 3, CHAIN_LT); }, // the pommel a small iron box, its lid up
 };
 
 /** What a shield's face is made on: half its width in row `v` (from -1 at the top to 1). */
@@ -67,6 +73,16 @@ const FACES: Record<string, Face> = {
     const t = bellAge(), way = t < SWING ? Math.round(Math.sin(t * 34) * 2.4 * (1 - t / SWING)) : 0, top = up(-4), low = up(1);
     for (const [u, v, w, h] of [[-5, 3, 2, 1], [3, -3, 2, 1], [3, 1, 1, 2], [-4, -1, 1, 1], [-6, 5, 3, 1], [3, 5, 4, 1]] as const) px(at(u), up(v), w, h, PATINA); px(at(-6), up(5) + 1, at(6) - at(-6), 1, BRONZE[2]); px(at(-3), up(-5), at(3) - at(-3), 1, BRONZE[2]);
     px(at(-2), top, at(3) - at(-2), low - top, '#3a2a18'); for (let y = top; y < low - 2; y++) px(at(0) + Math.round((way * (y - top)) / Math.max(1, low - top)), y, 1, 1, BRONZE[0]); px(at(0) - 1 + way, low - 3, 3, 3, t < SWING ? STAR : BRONZE[0]); if (tall) px(at(-1), up(-7), at(1) - at(-1), 2, BRONZE[0]);
+  } },
+  // 判罪: a board of iron for notices, a nail in each corner, a sheet on it with its lines struck out, a seal of wax at its foot
+  condemn: { rim: CHAIN, col: IRONS, half: () => 7.6, on: (at, up) => {
+    for (const [u, v] of [[-6, -7], [5, -7], [-6, 6], [5, 6]] as const) px(at(u), up(v), 1, 1, '#ffffff'); px(at(-4), up(-5), at(4) - at(-4), up(4) - up(-5), HIDE[1]); px(at(-4), up(-5), at(4) - at(-4), 1, HIDE[0]);
+    for (const [v, w] of [[-4, 6], [-2, 5], [0, 6]] as const) { px(at(-3), up(v), Math.max(1, at(-3 + w) - at(-3)), 1, IRONS[2]); } px(at(-4), up(-2), at(4) - at(-4), 1, WAX); px(at(0), up(2), 3, 3, WAX); px(at(0), up(2), 2, 1, WAX_LT);
+  } },
+  // 空匣子: the front of a cell: a small window with bars, and nothing behind them; as he changes back it blows out of there
+  emptyBox: { rim: CHAIN, col: IRONS, half: (v) => (Math.abs(v) > 0.85 ? 6 : 7.6), on: (at, up) => {
+    const t = burstAge(), out = t < BLOW, l = at(-5), w = at(5) - l, top = up(-5), h = up(3) - top; px(l - 1, top - 1, w + 2, h + 2, CHAIN); px(l, top, w, h, out ? STAR : '#0e0c14'); if (!out) for (const u of [-3, 0, 3]) px(at(u), top, 1, h, CHAIN_LT); px(at(-5), up(5), at(5) - at(-5), 1, IRONS[2]); px(at(-1), up(4), 2, 2, CHAIN_LT);
+    if (out) { const k = 1 - t / BLOW; for (let i = 0; i < 6; i++) px(Math.round(at(4) + (4 + i * 4) * (1.2 - k * 0.6)), top + 1 + ((i * 5) % Math.max(1, h)), 3, i % 2 ? 1 : 2, i % 3 ? CHAIN_LT : STAR); }
   } },
 };
 /** His own little lantern, painted on by hand, as on every shield of his (docs/ART.md 还礼), low on the face. */
@@ -106,6 +122,8 @@ export const SHIELD_LOOK: Record<string, { rows: readonly string[]; col: Record<
   flaw: { rows: ['..........aa', '.........aab', '...aaa..aab.', '..abbbr..b..', '.abbbr......', '.abbbbr.r...', '.abbbbbrbr..', '.abbbbbbca..', '.abbbbbcca..', '..abbccca...', '.aaaaaaa....', 'WDa.........'], col: { a: DULL[0], b: DULL[1], c: DULL[2], r: IRON, W: WOOD[1], D: WOOD[2] } },
   daybreak: { rows: ['..RRRRRR..LL', '.RiiGiiiRLLs', '.RgiGigiRLs.', '.RigiigiRs..', '.RiiGGiiR...', '.RGGSSGGR...', '.RGGSSGGR...', '.RRRRRRRR...', '.RddddddR...', '.RiiiiiIR...', '.YRiiiIR....', 'WD.RRRR.....'], col: { L: '#ffffff', s: IVORY[2], R: GOLD_DK, i: IVORY[0], I: IVORY[1], g: '#d99a52', G: GOLD, S: STAR, d: DAWN, Y: GOLD_DK, W: WOOD[0], D: WOOD[1] } },
   matinBell: { rows: ['....RR....LL', '...RggR..LLs', '..RLggGR.Ls.', '..RLgggR.s..', '..RLgggR....', '.RLgkkgGR...', '.RLgkLkGR...', '.RvgkLkGR...', '.RvgkLkGR...', 'RLggkSkgGvR.', 'RRRRRSRRRRR.', 'WD..........'], col: { L: BRONZE[0], s: BRONZE[2], R: BRONZE[2], g: BRONZE[1], G: '#8a6b3e', k: '#3a2a18', S: STAR, v: PATINA, W: WOOD[0], D: WOOD[1] } },
+  condemn: { rows: ['CCCCCCCCC.SS', 'CnaaaaanCSsS', 'CaPPPPPaCsS.', 'CaPkkkPaCS..', 'CaRRRRRaC...', 'CaPkkPPaC...', 'CaPPPPPaC...', 'CaPkkrRaC...', 'CaPPPRRaC...', 'CnaaaaanC...', 'CCCCCCCCC...', 'WD..........'], col: { C: CHAIN, n: '#ffffff', a: IRONS[1], P: HIDE[1], k: IRONS[2], R: WAX, r: WAX_LT, S: IRONS[0], s: CHAIN_LT, W: WOOD[0], D: WOOD[1] } },
+  emptyBox: { rows: ['.CCCCCCC..LL', 'CaaaaaaaCLLs', 'CaCCCCCaCLs.', 'CaCbkbCaCs..', 'CaCbkbCaC...', 'CaCbkbCaC...', 'CaCbkbCaC...', 'CaCCCCCaC...', 'CaaaaaaaC...', 'CaaaLaaaC...', '.CCCCCCC....', 'BkB.........'], col: { C: CHAIN, a: IRONS[1], b: CHAIN_LT, k: '#0e0c14', L: '#ffffff', s: SILVER[2], B: IRONS[0] } },
 };
 
 /** How long a hailstone falls, and from how high; how long it bounces and lies broken (s). */

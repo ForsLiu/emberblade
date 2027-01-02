@@ -275,6 +275,7 @@
     "altar335.spec.ts",
     "sentence336.spec.ts",
     "body337.spec.ts",
-    "paladin338.spec.ts"
+    "paladin338.spec.ts",
+    "judge339.spec.ts"
   ]
 }

@@ -2,7 +2,7 @@
 // is; a thread of ink out of whoever 惩戒 has struck, thicker the more there was, into the box on his back; the small box on the HUD, its ink rising.
 import { flyLift } from '../logic/fx';
 import { boxNow, sinAge, SINS, WISP, wispsNow, type Sin } from '../logic/sins';
-import { doomedNow, leastBox } from '../logic/sentence'; import { nightNow } from '../logic/night';
+import { doomedNow, leastBox } from '../logic/sentence'; import { nightNow } from '../logic/night'; import { echoOn, ironClad } from '../logic/judgeGear';
 import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { countSins } from '../logic/sins';
@@ -14,15 +14,18 @@ import { cx, S } from './screen';
 const INK = '#14101c', NIGHT = '#0b0d18', NIGHT_LT = '#7f8cc0', CYAN = '#5fd0e0', IRON = '#7d92c4', OPEN = '#8189a6', INSIDE = '#171a2c', FULL_LT = '#c9d6f4';
 /** 禁锢 in the blue of his chains; 灼罪 in the lamps' orange; the rest as their icons. */
 export const SIN_COL: Record<Sin, string> = { feeble: AIL_COL.feeble, break: AIL_COL.break, bind: IRON, burn: AIL_COL.burn, fear: AIL_COL.fear };
+/** 判罪 (BACKLOG 339): s from one lock's jolt to the next. */
+const JOLT = 0.045;
 /** From one lock to the next, px; how wide all five are. */
 const STEP = 6; export const LOCKS = STEP * SINS.length - 1;
 const SHUT = ['.###.', '.#.#.', '#####', '##.##', '#####'], AJAR = ['###..', '#....', '.###.', '.#.#.', '.###.'];
 /** The five at (`x`, `y`), the left upper corner of the first; one just shut drops into place. */
 export function drawLocks5(e: Mon, x: number, y: number): void {
   const D = doomedNow(), jolt = D ? (game.atime - D.at) / 0.1 : 1, all = jolt >= 0 && jolt < 1; if (all) y -= Math.round(3 * (1 - jolt)); // 末日审判 (BACKLOG 336): every lock at once
+  const E = echoOn(e), iron = ironClad(); let nth = 0; // 判罪 (BACKLOG 339): one shut lock after another, a short stroke of light across each; 铁律 3 件: a rim of iron under each
   SINS.forEach((s, i) => {
-    const t = sinAge(e, s), on = t < Infinity, u = x + i * STEP, v = y - (on && t < 0.14 ? Math.round(3 * (1 - t / 0.14)) : 0);
-    if (on) { rect(INK, u - 1, v + 1, 7, 5); rect(INK, u, v - 1, 5, 2); } else rect(INK, u, v + 1, 5, 5); const c = on ? (all ? '#fff6d8' : t < 0.08 ? '#efe3c8' : SIN_COL[s]) : OPEN; (on ? SHUT : AJAR).forEach((row, r) => { for (let k = 0; k < 5; k++) if (row[k] === '#') rect(c, u + k, v + r, 1, 1); });
+    const t = sinAge(e, s), on = t < Infinity, hit = on && E ? game.atime - E.at - nth * JOLT : -1, u = x + i * STEP, v = y + (hit >= 0 && hit < JOLT ? 1 : 0) - (on && t < 0.14 ? Math.round(3 * (1 - t / 0.14)) : 0);
+    if (on) { rect(INK, u - 1, v + 1, 7, 5); rect(INK, u, v - 1, 5, 2); } else rect(INK, u, v + 1, 5, 5); const c = on ? (all ? '#fff6d8' : t < 0.08 ? '#efe3c8' : SIN_COL[s]) : OPEN; if (on && iron) { rect(INK, u - 1, v + 5, 7, 2); rect('#c3cde6', u, v + 5, 5, 1); rect('#c3cde6', u - 1, v + 2, 1, 3); rect('#c3cde6', u + 5, v + 2, 1, 3); } if (on && E) { const d = game.atime - E.at - nth++ * JOLT; if (d >= 0 && d < JOLT * 2) { rect('#fff6d8', u - 2, v + 2, 9, 1); rect(IRON, u - 3, v + 3, 11, 1); } } (on ? SHUT : AJAR).forEach((row, r) => { for (let k = 0; k < 5; k++) if (row[k] === '#') rect(c, u + k, v + r, 1, 1); });
   });
 }
 /** One small lock by itself, shut (one on its way, BACKLOG 336). */
