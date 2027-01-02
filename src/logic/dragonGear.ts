@@ -6,7 +6,7 @@
 // - 龙牙: each 换形 a burning tooth flies at whoever is nearest, through all in its way. - 火种: a 龙技 that strikes one on fire has the fire on it go off.
 // Only a 换形 paid for counts (logic/shapes.ts takeShape). 龙牙 and 火种 are 跟出来的伤害 (logic/extraHit.ts): no 龙技, so neither sets 火种 off. Numbers: data/sets.json, data/epics.json. The drawing: render/dragonGear.ts.
 import { game, sfx, W } from './state';
-import { ROOM, STEP } from './consts';
+import { ROOM } from './consts';
 import { afflict, has, tierOf } from './afflict';
 import { skillSpec } from './branch';
 import { burst, dust, shake } from './fx';
@@ -37,7 +37,7 @@ export const fallK = (): number => reins().fall ?? 1;
 /** A tooth on its way: where, which way (px/s), how far yet; whom it has gone through. */
 export interface Tooth { x: number; y: number; z: number; vx: number; vy: number; vz: number; left: number; at: number; cast: number; hit: Set<Mon> }
 const S = { /** the 完美举盾 that makes the next 龙突 go twice */ guardAt: -Infinity, /** the last 换形; whether its first 龙技 is still to come; the last that did not cool down */ swapAt: -Infinity, first: false, freeAt: -Infinity, rang: -Infinity, toothAt: -Infinity, teeth: [] as Tooth[], lit: new Map<Mon, number>(), due: [] as { m: Mon; at: number; cast: number }[], pops: [] as Burst[],
-  /** the last 龙突 that goes there and back (the drawing) */ tripAt: -Infinity, /** whom the blow of this cast struck (her jaws have them) */ had: { cast: -1, on: new Set<Mon>() }, x: 0 };
+  /** the last 龙突 that goes there and back (the drawing) */ tripAt: -Infinity, /** whom the blow of this cast struck (her jaws have them) */ had: { cast: -1, on: new Set<Mon>() }, x: 0, halt: false };
 /** How long a fire that has gone off is seen, s. */
 export const POP_SEEN = 0.4;
 /** Another room: what was on its way stays behind. */
@@ -60,7 +60,7 @@ export function scalesGuard(h: Hero): void { if (!scales().rushBack || !heroShap
 export function gearSwap(h: Hero): void {
   S.swapAt = game.atime; S.first = true; const E = tooth(); if (!E || game.atime - S.toothAt < E.every - 1e-9) return; S.toothAt = game.atime;
   const far = E.range * extraBig(), m = petFoe(h, { reach: far, deep: E.deep }), x = h.x + h.face * 10, z = h.z + E.high, dx = m ? m.x - x : h.face * far, dy = m ? m.y - h.y : 0, d = Math.max(1, Math.hypot(dx, dy)), t = d / E.speed;
-  const vx = Math.abs(dx) < 1 ? h.face * E.speed : (dx / d) * E.speed; S.teeth.push({ x, y: h.y, z, vx, vy: (dy / d) * E.speed, vz: m ? Math.max(-400, Math.min(200, (m.z + m.h * 0.5 - z) / Math.max(0.05, t))) : 0, left: far, at: game.atime, cast: h.cast, hit: new Set() }); sfx('petLeap');
+  const vx = Math.abs(dx) < 1 ? h.face * E.speed : (dx / d) * E.speed; S.teeth.push({ x, y: h.y, z, vx, vy: (dy / d) * E.speed, vz: m ? Math.max(E.steep[0], Math.min(E.steep[1], (m.z + m.h * 0.5 - z) / Math.max(0.05, t))) : 0, left: far, at: game.atime, cast: h.cast, hit: new Set() }); sfx('petLeap');
 }
 /** 龙技 `k` is being paid for: it does not cool down. Asked once a press. */
 export function reinsFree(k: string): boolean {
@@ -69,9 +69,9 @@ export function reinsFree(k: string): boolean {
 
 // ---- 红鳞 5 件
 /** A 龙突 that goes there and back. `turnAt`: s of the move at which it turns, having set out from `x0`; `home`: on the way back, where to and how he faced; `drag`: her jaws hold whom they have. */
-type Trip = MoveSpec & { turnAt?: number; x0?: number; plain?: MoveSpec; leapBack?: RushBack['leap']; home?: { face: number; at: number; done: boolean }; drag?: number };
-/** She is to come back yet. */
-export const turnsBack = (d: MoveSpec): boolean => (d as Trip).turnAt !== undefined;
+type Trip = MoveSpec & { turnAt?: number; x0?: number; plain?: MoveSpec; leapBack?: RushBack['leap']; home?: { face: number; at: number; done: boolean }; drag?: number; /** he has come to a stand there */ stood?: boolean };
+/** `t` s into `d` he is not back yet: on the way there, or turned away from them, or backing off with them. */
+export const turnsBack = (d: MoveSpec, t: number): boolean => { const T = d as Trip; return T.turnAt !== undefined || (!!T.home && !T.home.done) || (T.drag !== undefined && t < d.lunge![1]); };
 export const leapsBack = (d: MoveSpec): RushBack['leap'] | undefined => (d as Trip).leapBack;
 /** The fire goes with him on such a 龙突: +1 as he is carried the way he looks, -1 backwards (her jaws shut on them), 0 none; `her`: she has it, leaping (the drawing). */
 export function carries(h: Hero): { way: number; her: boolean } { const T = h.state === 'move' ? (h.move as Trip | null) : null; return { way: !T ? 0 : T.drag !== undefined ? -1 : T.turnAt !== undefined || T.home ? 1 : 0, her: game.atime - S.tripAt < 0.9 }; }
@@ -87,15 +87,20 @@ export function artMove(h: Hero, k: string, sk: SkillSpec): MoveSpec | null {
   const B = scales().rushBack; if (k !== 'dragonRush' || !B || rushReady() <= 0) return null; S.guardAt = -Infinity; S.tripAt = game.atime; recordSetFx('redScales', 5); const d = harder(sk, B.mult); if (id === 'free') return { ...d, leapBack: B.leap } as Trip;
   const turn = B.turn[id as Exclude<ShapeId, 'free'>]; return { ...d, ...(id === 'ward' ? { hits: d.hits!.map((b) => ({ ...b, knock: 0 })) } : {}) /* (they are to stay before her jaws) */, turnAt: turn, cancel: turn, dur: turn + 1, x0: h.x, plain: d } as Trip;
 }
+/** He slides no farther, in this very frame either (logic/hero.ts runMove keeps its own count of how fast he goes). */
+function halt(h: Hero): void { h.vx = 0; S.halt = true; }
+export function stopsDead(): boolean { const v = S.halt; S.halt = false; return v; }
 /** Each step of a move of his, `t` s in (logic/hero.ts), after its blows: there it turns; on the way back he brings along whom she holds, and stands at last as he stood. */
 export function backStep(h: Hero, d: MoveSpec, t: number): void {
   const T = d as Trip, B = scales().rushBack; if (T.turnAt !== undefined && t >= T.turnAt) {
-    const f = h.face, from = T.x0!, D = T.plain!, lu = D.lunge!; if (!B) { h.mt = Infinity; return; } const far = Math.abs(h.x - from), fast = (l: readonly number[]): number => Math.min(Math.abs(l[2]), far / (l[1] - l[0]));
-    if (D.ram) { const K = B.bite; startMove(h, { dur: K.dur, cancel: K.cancel, armor: K.armor, lunge: [K.lunge[0], K.lunge[1], -fast(K.lunge)], hits: [{ ...K.hit, mult: (K.hit.mult ?? 1) * B.mult }], drag: K.elite } as unknown as MoveSpec, 'dragonRush', true); sfx('maw'); }
-    else startMove(h, { ...D, lunge: [lu[0], lu[1], fast(lu)], home: { face: f, at: Math.max(D.cancel, lu[1] + 0.01) /* (not while he still goes) */, done: false } } as Trip, 'dragonRush', true);
-    h.face = D.ram ? f : -f; h.vx = 0; if (!D.ram) { dust(h.x, h.y, 6); burst(h.x, h.y, h.z + 20, 8, '#ff8a2a', 120, 0.3, 3); } S.x = h.x; return;
+    const f = h.face, from = T.x0!, D = T.plain!, lu = D.lunge!; if (!B) { h.mt = Infinity; return; } 
+    if (D.ram) { const K = B.bite; startMove(h, { dur: K.dur, cancel: K.cancel, armor: K.armor, x0: from, lunge: K.lunge, hits: [{ ...K.hit, mult: (K.hit.mult ?? 1) * B.mult }], drag: K.elite } as unknown as MoveSpec, 'dragonRush', true); sfx('maw'); }
+    else { const at = Math.max(D.cancel, lu[1] + 0.01); /* (not while he still goes; and nothing else before he faces them again) */ startMove(h, { ...D, cancel: at, x0: from, home: { face: f, at, done: false } } as Trip, 'dragonRush', true); }
+    h.face = D.ram ? f : -f; halt(h); if (!D.ram) { dust(h.x, h.y, 6); burst(h.x, h.y, h.z + 20, 8, '#ff8a2a', 120, 0.3, 3); } S.x = h.x; return;
   }
-  if (T.home && !T.home.done && t >= T.home.at) { T.home.done = true; h.face = inp.ax ? (inp.ax > 0 ? 1 : -1) : T.home.face; }
+  const back = T.turnAt === undefined && T.x0 !== undefined ? d.lunge! : null; if (back && t < back[0]) d.lunge = [back[0], back[1], Math.sign(back[2]) * Math.abs(h.x - T.x0!) / (back[1] - back[0])]; // (he may have slid on as he turned: as fast as it takes to be where he set out)
+  if (back && t >= back[1] && !T.stood) { T.stood = true; halt(h); }
+  if (T.home && !T.home.done && t >= T.home.at) { T.home.done = true; h.jvx = 0; h.face = inp.ax ? (inp.ax > 0 ? 1 : -1) : T.home.face; }
   if (T.drag === undefined) return; const go = h.x - S.x; S.x = h.x; if (!go || S.had.cast !== h.cast || t > d.lunge![1] + 0.06) return;
   for (const m of S.had.on) { if (m.dead || m.remove || m.km === 0 || tierOf(m) === 'boss' || m.z > 0 || has(m, 'bind') || m.state === 'air') continue; m.x = roomX(m.x + go * (tierOf(m) === 'elite' ? T.drag : 1)); m.vx = 0; }
 }
@@ -106,18 +111,18 @@ export function artStrikes(m: Mon, key: string, cast: number): void {
   const E = kindling(); if (!E || !has(m, 'burn') || game.atime - (S.lit.get(m) ?? -Infinity) < E.every - 1e-9) return; S.lit.set(m, game.atime); S.due.push({ m, at: game.atime + E.after, cast });
 }
 
-function toothFlies(q: Tooth, E: DragonTooth, name: string): void {
-  const big = extraBig(), x0 = q.x, go = Math.min(1, q.left / Math.max(1, Math.hypot(q.vx, q.vy) * STEP)); q.x += q.vx * STEP * go; q.y += q.vy * STEP * go; q.z = Math.max(8, q.z + q.vz * STEP * go); q.left -= Math.hypot(q.vx, q.vy) * STEP;
+function toothFlies(q: Tooth, E: DragonTooth, name: string, dt: number): void {
+  const big = extraBig(), x0 = q.x, go = Math.min(1, q.left / Math.max(1, Math.hypot(q.vx, q.vy) * dt)); q.x += q.vx * dt * go; q.y += q.vy * dt * go; q.z = Math.max(8, q.z + q.vz * dt * go); q.left -= Math.hypot(q.vx, q.vy) * dt;
   const a = Math.min(x0, q.x) - E.wide, b = Math.max(x0, q.x) + E.wide; if (q.x < 0 || q.x > ROOM.w) q.left = 0;
   for (const m of [...W.ents]) {
-    if (!there(m) || q.hit.has(m) || m.x + m.w / 2 < a || m.x - m.w / 2 > b || Math.abs(m.y - q.y) > E.row * big + (m.kind === 'boss' ? 8 : 0) || m.z > q.z + 20 || m.z + m.h < q.z - 20) continue;
+    if (!there(m) || q.hit.has(m) || m.x + m.w / 2 < a || m.x - m.w / 2 > b || Math.abs(m.y - q.y) > E.row * big + (m.kind === 'boss' ? 8 : 0) || m.z > q.z + E.tall || m.z + m.h < q.z - E.tall) continue;
     q.hit.add(m); if (extraHit(m, { ...E.hit, trails: true, ...(m.kind === 'boss' ? { light: true } : {}) } as HitSpec, q.x - q.vx, name, q.cast) && !m.dead) afflict(m, 'burn', name); burst(m.x, m.y, q.z, 6, '#ff8a2a', 110, 0.3, 3); sfx('petBite');
   }
 }
 /** Each step (game time), whatever he is at (logic/hero.ts). */
-export function dragonGearTick(h: Hero): void {
-  const now = game.atime; if (S.pops.length) S.pops = S.pops.filter((q) => now - q.at < POP_SEEN);
-  if (S.teeth.length) { const E = tooth(), name = epicName('dragonTooth'); if (!E || !name || h.dead) S.teeth = []; for (const q of S.teeth) toothFlies(q, E!, name!); S.teeth = S.teeth.filter((q) => q.left > 0); }
+export function dragonGearTick(h: Hero, dt: number): void {
+  S.halt = false; const now = game.atime; if (S.pops.length) S.pops = S.pops.filter((q) => now - q.at < POP_SEEN);
+  if (S.teeth.length) { const E = tooth(), name = epicName('dragonTooth'); if (!E || !name || h.dead) S.teeth = []; for (const q of S.teeth) toothFlies(q, E!, name!, dt); S.teeth = S.teeth.filter((q) => q.left > 0); }
   if (!S.due.length) return; const E = kindling(), name = epicName('kindling'); if (!E || !name || h.dead) { S.due = []; return; }
   const ripe = S.due.filter((q) => q.at <= now + 1e-9); if (!ripe.length) return; S.due = S.due.filter((q) => !ripe.includes(q)); for (const q of ripe) S.pops.push(strike(h, q.m.x, q.m.y, E, { ...E.hit, trails: true } as HitSpec, name)); sfx('pop'); shake(1); for (const m of S.lit.keys()) if (m.remove) S.lit.delete(m);
 }

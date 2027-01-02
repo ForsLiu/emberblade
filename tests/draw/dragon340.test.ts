@@ -17,7 +17,7 @@ function wield(...names: string[]): Hero {
 }
 const drawn = (f: () => void): typeof calls => { calls = []; f(); return calls; }, all = (): typeof calls => drawn(() => { M.R.drawDragonFloor(0); M.R.drawDragonGear(0); });
 /** Every frame for `s` s. */
-const play = (s: number, seen: (c: typeof calls) => void): void => { const h = M.st.W.hero!; for (let t = 0; t < s; t += 1 / 60) { M.st.game.atime += 1 / 60; M.L.dragonGearTick(h); seen(all()); } };
+const play = (s: number, seen: (c: typeof calls) => void): void => { const h = M.st.W.hero!; for (let t = 0; t < s; t += 1 / 60) { M.st.game.atime += 1 / 60; M.L.dragonGearTick(h, 1 / 60); seen(all()); } };
 const RED = ['红鳞的胸甲', '红鳞的护腿', '红鳞的角盔', '红鳞的爪靴', '红鳞的手甲'], REINS = ['缰绳的皮环', '缰绳的铃坠', '缰绳的扣戒'];
 beforeEach(() => { wield(); });
 

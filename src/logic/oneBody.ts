@@ -82,7 +82,7 @@ export function outAt(k: string | null, d: MoveSpec): number | null {
 }
 /** 换形 is the fresh press, and the 龙技 he is at is out: he can leave it now. */
 export function bodyFree(h: Hero, d: MoveSpec, t: number): boolean {
-  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; if (turnsBack(d)) { keepPress(); return false; } /* 红鳞 5 件 (BACKLOG 340): she is to come back yet */ const at = outAt(h.mkey, d); if (at !== null && t < at) { keepPress(); return false; } /* pressed early: it waits till the 龙技 is out */ return at !== null && t >= at /* (not a hair before: the blow goes out at `t >= at` too, and would be lost) */ && (!(d as SkillSpec).swoop || h.slammed);
+  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; if (turnsBack(d, t)) { keepPress(); return false; } /* 红鳞 5 件 (BACKLOG 340): she is to come back yet */ const at = outAt(h.mkey, d); if (at !== null && t < at) { keepPress(); return false; } /* pressed early: it waits till the 龙技 is out */ return at !== null && t >= at /* (not a hair before: the blow goes out at `t >= at` too, and would be lost) */ && (!(d as SkillSpec).swoop || h.slammed);
 }
 
 /** He opens it, or is at the 解放: nothing of hers in his hands, she is elsewhere (the drawing). */

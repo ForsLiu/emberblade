@@ -96,8 +96,6 @@ const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 /** The hero is at the distance the step wants: within `near` of the post, or inside the skill's own window (`gap`). */
 const fits = (r: Runner, h: Hero, p: Mon): boolean => { if (r.any) return true; const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
 
-/** s he walks to and fro for a skill's distance before he casts it from where he is. */
-const STUCK = 1.5;
 function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; r.any = false; }
 function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = newestCast(h); r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; aimed(a, hold); press(a); }
 /** 引星 for so long (巡夜者 5 件 on a 魔法师, BACKLOG 256); without the set it is a tap whatever is asked. */
@@ -139,7 +137,7 @@ export function runStep(dt: number): void {
       // a skill cast from a distance (its `bot.near`–`bot.reach`, 断头台's leap; BACKLOG 98) stands in the middle of that window
       const { depth } = B(), [lo, hi] = r.gap ?? [0, B().near], stand = r.gap ? (lo + hi) / 2 : B().stand, dx = p.x - dir * stand - h.x, dy = p.y - h.y;
       if (fits(r, h, p) && Math.abs(dy) <= depth) { r.phase = 'ready'; break; }
-      if (r.gap && (r.pt += dt) > STUCK) { r.any = true; r.phase = 'ready'; break; } // (among several posts, one or another is always too near: from here then, BACKLOG 340)
+      if (r.gap && (r.pt += dt) > B().stuck) { r.any = true; r.phase = 'ready'; break; } // (among several posts, one or another is always too near: from here then, BACKLOG 340)
       inp.ax = Math.abs(dx) > 2 ? sign(dx) : 0; inp.ay = Math.abs(dy) > depth / 2 ? sign(dy) : 0;
       return;
     }

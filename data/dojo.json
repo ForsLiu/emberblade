@@ -3,7 +3,7 @@
   "weak": [0, 42],
   "walk": 60, "hp": 1000,
   "foes": { "at": 160, "max": 6, "gap": 40, "margin": [60, 100] },
-  "bot": { "near": 30, "stand": 24, "depth": 3, "repress": 0.25, "kite": 150, "kiteOff": [12, 30] },
+  "bot": { "near": 30, "stand": 24, "depth": 3, "stuck": 1.5, "repress": 0.25, "kite": 150, "kiteOff": [12, 30] },
   "seq": {
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,guillotine,drain,rise,meteor,spin,arc",
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",

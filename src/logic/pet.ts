@@ -83,11 +83,14 @@ function fireStep(f: PetFire, dt: number): void {
 function leapStep(l: Leap, h: Hero, dt: number): void {
   const K = l.K; l.t += dt; if (l.m && !l.m.dead && !l.m.remove) { l.x = l.m.x; l.y = l.m.y; } const u = Math.min(1, l.t / (l.fly ?? K.fly)), to = l.m ? l.m.z + l.m.h * 0.7 : 16;
   P.face = l.x >= l.x0 ? 1 : -1; P.x = l.x0 + (l.x - l.x0) * u + (l.out ?? 0) * Math.sin(Math.PI * u); if (l.out && u > 0.5) P.face = -Math.sign(l.out); P.y = l.y0 + (l.y - l.y0) * u; P.z = l.z0 + (to - l.z0) * u + 26 * Math.sin(Math.PI * u); if (u < 1 || l.done) return;
-  l.done = true; const m = l.m; if (!m || m.dead || m.remove || statusOf(m) === 'inv') return;
+  l.done = true; const m = l.m; if (!m || m.dead || m.remove || statusOf(m) === 'inv') { leapsOn(l, h, null); return; }
   const got = hers(() => hitTarget(h, m, K.hit, h.x, 'dragonRush', l.cast)); landFx(m); sfx('petBite'); shake(2);
   if (got && !m.dead && afflict(m, 'bind', 'dragonRush', K.pin)) P.held = { m, left: m.fx?.bind?.time ?? K.pin };
-  if (!l.more) return; const again = got && !m.dead ? m : petFoe(h, K); if (!again) return; // through it, round, and at it again; it fell: at the next
-  P.held = null; P.leap = { K, t: 0, x0: P.x, y0: P.y, z0: P.z, x: again.x, y: again.y, m: again, cast: l.cast, big: l.big, done: false, out: Math.sign(l.x - l.x0 || h.face) * l.more.past, fly: l.more.fly }; sfx('petLeap');
+  leapsOn(l, h, got && !m.dead ? m : null);
+}
+/** 红鳞 5 件 (BACKLOG 340): through `m`, round, and at it again; it has fallen, before she came or by her: at the next. */
+function leapsOn(l: Leap, h: Hero, m: Mon | null): void {
+  const K = l.K, again = l.more && (m ?? petFoe(h, K)); if (!l.more || !again) return; P.held = null; P.leap = { K, t: 0, x0: P.x, y0: P.y, z0: P.z, x: again.x, y: again.y, m: again, cast: l.cast, big: l.big, done: false, out: Math.sign(l.x - l.x0 || h.face) * l.more.past, fly: l.more.fly }; sfx('petLeap');
 }
 
 /** Each step (logic/shapes.ts). */

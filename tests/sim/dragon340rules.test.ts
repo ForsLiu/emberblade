@@ -63,7 +63,7 @@ describe('红鳞', () => {
   };
   it.each([...SHAPES])('5 件 as %s: there and back, twice as hard each way, one use and one cooldown; he ends as he faced', (id) => {
     const a = rush(id, false), b = rush(id, true); expect(b.dmg / a.dmg, id).toBeGreaterThan(id === 'drill' ? 3.2 : 3.9); expect(b.dmg / a.dmg, id).toBeLessThan(id === 'drill' ? 5 : 4.1); expect([b.cd, b.uses, b.face]).toEqual([a.cd, 1, 1]); expect(went('红鳞（5 件）')).toBe(1); expect(rushReady()).toBe(0);
-    if (id === 'free') expect(b.x).toBe(a.x); else { expect(b.t).toBeGreaterThan(a.t + 0.2); expect(Math.abs(b.x - 400), id).toBeLessThan(35); if (id !== 'ward') expect(a.x).toBeGreaterThan(500); }
+    if (id === 'free') expect(b.x).toBe(a.x); else { expect(b.t).toBeGreaterThan(a.t + 0.2); expect(Math.abs(b.x - 400), id).toBeLessThan(25); if (id !== 'ward') expect(a.x).toBeGreaterThan(500); }
     cast('dragonRush'); expect(went('红鳞（5 件）')).toBe(1);
   });
   it.each([...SHAPES])('5 件 as %s: a boss gets both, each a 重击', (id) => { const a = rush(id, false, 'boss', 'hawk'), b = rush(id, true, 'boss', 'hawk'); expect(b.dmg / a.dmg).toBeGreaterThan(id === 'drill' ? 3 : 3.9); });
@@ -74,6 +74,11 @@ describe('红鳞', () => {
     hall(RED, 'ward'); perfect(); setShape('wing'); start('dragonRush'); until(() => dragonGearNow().back); h().state = 'hurt'; h().move = null; h().mkey = null; h().stun = 0.1; until(free); secs(0.5); expect(dragonGearNow().back).toBe(false); hall(RED, 'ward'); perfect(); game.dojo = null; game.dungeon = 0; enterRoom(0); expect(rushReady()).toBeGreaterThan(7);
   });
   it('5 件 in 人龙一体: 换形 pressed on the way there waits till she is back', () => { hall(RED, 'ward'); cast('oneBody'); perfect(); setShape('drill'); foe(100); start('dragonRush'); until(() => h().mt > 0.3); h().cds.shape = 0; inp.pad = { x: 0, y: -1, run: false }; steps(1); press('shape'); steps(1); inp.pad = null; let back = false; until(() => { back ||= dragonGearNow().back; return bodySwaps() === 1; }); expect(back).toBe(true); expect(heroShape()).toBe('wing'); });
+  it.each(['ward', 'drill', 'wing', 'mount'] as const)('5 件 in 人龙一体 as %s: 换形 pressed on the way there comes when he is back, facing them, and what she was goes off at them', (id) => {
+    hall(RED, 'ward'); cast('oneBody'); perfect(); secs(0.5); setShape(id); h().x = 400; start('dragonRush'); until(() => h().mt > 0.12); h().cds.shape = 0; inp.pad = id === 'drill' ? { x: -1, y: 0, run: false } : { x: 1, y: 0, run: false }; steps(1); press('shape'); steps(1); inp.pad = null; const m = foe(400 + 60 - h().x); until(() => bodySwaps() === 1); expect([h().face, Math.abs(h().x - 400) < 25], `${h().x}`).toEqual([1, true]); const was = lost(m); secs(0.5); expect(lost(m)).toBeGreaterThan(was);
+  });
+  it('5 件 as 翼形: 普攻, a jump or 龙息 pressed on the way back: he faces them again first', () => { for (const k of ['atk', 'jump', 'dragonBreath']) { hall(RED, 'ward'); perfect(); setShape('wing'); h().x = 400; foe(100); start('dragonRush'); until(() => dragonGearNow().back && h().mt > 0.12); h().cds.dragonBreath = 0; press(k as never); until(() => h().mkey !== 'dragonRush'); expect(h().face, k).toBe(1); expect(Math.abs(h().x - 400), k).toBeLessThan(25); } });
+  it('5 件 as 解放: it was gone before she came: she goes on to the next', () => { hall(RED, 'ward'); perfect(); setShape('free'); const a = foe(80), b = foe(140); start('dragonRush'); until(() => petNow()?.act === 'leap'); a.hp = 1; hitTarget(h(), a, { mult: 1 }, h().x, 'bash', 9000); secs(1.2); expect(lost(b)).toBeGreaterThan(0); });
 });
 
 describe('缰绳', () => {

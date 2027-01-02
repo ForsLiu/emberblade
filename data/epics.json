@@ -31,6 +31,6 @@
   "matinBell":    { "skills": ["guard"], "r": 100, "yScale": 0.5, "top": 90, "hit": { "mult": 1.4, "knock": 20, "stun": 0.3, "stop": 0, "flash": 0.05 } },
   "condemn":      { "per": 0.25, "after": 0.07, "flash": 0.04 },
   "emptyBox":     { "skills": ["avatar"], "least": 50, "leak": 1.6, "r": 110, "yScale": 0.35, "top": 90, "hit": { "mult": 3.6, "knock": 90, "stun": 0.4, "stop": 0.05, "flash": 0.05 } },
-  "dragonTooth":  { "skills": ["shape"], "every": 0.6, "speed": 520, "range": 260, "deep": 60, "wide": 16, "row": 14, "high": 24, "hit": { "mult": 1.8, "knock": 20, "stun": 0.25, "stop": 0, "flash": 0.05 } },
+  "dragonTooth":  { "skills": ["shape"], "every": 0.6, "speed": 520, "range": 260, "deep": 60, "wide": 16, "row": 14, "high": 24, "tall": 20, "steep": [-400, 200], "hit": { "mult": 1.8, "knock": 20, "stun": 0.25, "stop": 0, "flash": 0.05 } },
   "kindling":     { "skills": ["dragonBreath", "dragonRush", "dragonMight"], "every": 1, "after": 0.06, "r": 50, "yScale": 0.45, "top": 80, "hit": { "mult": 1.2, "knock": 16, "stun": 0.25, "stop": 0, "flash": 0.05 } }
 }

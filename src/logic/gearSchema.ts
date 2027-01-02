@@ -277,7 +277,7 @@ export const Condemn = EpicData.extend({ per: pos, after: num.min(0), flash: num
 /** 空匣子 (BACKLOG 339): 化身 needs no more than `least` in the box; as he changes back `hit` within `r` px. */
 export const EmptyBox = EpicData.extend({ least: pos, /** … the 夜罚者's box runs out so many times as fast */ leak: pos, r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
 /** 龙牙 (BACKLOG 340): each 换形, one in `every` s, sends a tooth out at whoever is nearest within `range` px and `deep` of his row: `speed`, through everybody within `wide` px of its point and `row` of its row, from `high` up; they burn. */
-export const DragonTooth = EpicData.extend({ skills: z.array(z.string()).min(1), every: pos, speed: pos, range: pos, deep: pos, wide: pos, row: pos, high: pos, hit: RingHit });
+export const DragonTooth = EpicData.extend({ skills: z.array(z.string()).min(1), every: pos, speed: pos, range: pos, deep: pos, wide: pos, row: pos, high: pos, /** … so far over and under it, px; it goes down and up no faster than so, px/s */ tall: pos, steep: z.tuple([num, num]), hit: RingHit });
 /** 火种 (BACKLOG 340): a 龙技 that strikes one on fire: `after` s later the fire on it goes off, `hit` within `r` px; each of them once in `every` s. */
 export const Kindling = EpicData.extend({ skills: z.array(z.string()).min(1), every: pos, after: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
 export type RushBack = z.infer<typeof RushBack>; export type DragonTooth = z.infer<typeof DragonTooth>; export type Kindling = z.infer<typeof Kindling>;
