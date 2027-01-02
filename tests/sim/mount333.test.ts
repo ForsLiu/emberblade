@@ -1,4 +1,5 @@
 // BACKLOG 333: both bots of a 龙骑士 who can ride, through 王道关 and 星塔; and what it is worth never to get off her (QUESTIONS Q234). The rules: tests/sim/mount333rules.test.ts.
+// (Run by itself: `npx vitest run tests/sim/mount333.test.ts --testTimeout=20000`, as check:sim does; the 审判庭地牢 pack plays five ways, some 10 s on a busy machine.)
 import { afterEach, expect, it } from 'vitest';
 import { inert, STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
