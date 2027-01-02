@@ -12,7 +12,7 @@ import { heroMoves } from './heroClass';
 import { bigBox } from './pace';
 import { roomX } from './physics';
 import { heroShape, shapeSpec, wayShape } from './shapes'; import { bodySpec } from './oneBody';
-import { skillSpec } from './branch';
+import { skillSpec } from './branch'; import { fallK } from './dragonGear';
 import { diveFx, flapFx, landRing, wakeFx } from './wingFx';
 import type { MoveSpec, ShapeCore } from './data';
 import type { Hero, Mon } from './types';
@@ -89,7 +89,7 @@ export function wingStep(h: Hero, d: MoveSpec, t: number): void {
   if (t < S.from) { if (A.z0 <= 0) { const q = t / S.from; h.z = Math.max(0.01, S.high * q * (2 - q)); } float(h, STEP); return; }
   if (!A.down) { A.down = true; A.z0 = h.z; const m = ahead(h, S.dist + S.blast.r, S.body.box[2] * big); A.dist = m ? Math.min(S.dist, Math.max(0, (m.x - h.x) * h.face - spec().short)) : S.dist; mark(h, 'dive', A.dist); sfx('swoop'); } const u = Math.min(1, (t - S.from) / (S.to - S.from)); h.x = roomX(h.x + h.face * A.dist * (u - A.u)); A.u = u; h.vx = 0; h.vy = 0; h.z = A.z0 * (1 - u); float(h, STEP); diveFx(h); going(h, 'dive');
   meleeHits(h, { ...S.body, box: bigBox(S.body.box, big) }, true, h.once); if (u < 1) return;
-  h.slammed = true; h.z = 0; h.vz = 0; boonLand(h); blast(h, S.blast, { big, src: h.mkey!, cast: h.cast }); landRing(h, S.blast.r * big); mark(h, 'land', S.blast.r * big); dust(h.x, h.y, 10); shake(4); sfx('petFire'); sfx('slam');
+  h.slammed = true; h.z = 0; h.vz = 0; boonLand(h); const far = big * fallK(); /* 缰绳 2 件 (BACKLOG 340) */ blast(h, S.blast, { big: far, src: h.mkey!, cast: h.cast }); landRing(h, S.blast.r * far); mark(h, 'land', S.blast.r * far); dust(h.x, h.y, 10); shake(4); sfx('petFire'); sfx('slam');
 }
 /** The wind of 空中冲刺 behind him, each time it strikes. */
 export const wingWake = (h: Hero): boolean => { if (!h.move?.glide) return false; wakeFx(h); return true; };

@@ -3,7 +3,7 @@
 // (render/gearIcons.ts), and what 星雹 and 回力盾 leave in the air (render/epicFx.ts).
 import { game, save, W } from '../logic/state';
 import { epicsNow } from '../logic/epics';
-import { bellAge } from '../logic/paladinGear'; import { burstAge } from '../logic/judgeGear';
+import { bellAge } from '../logic/paladinGear'; import { burstAge } from '../logic/judgeGear'; import { popsNow } from '../logic/dragonGear';
 import { holyNow } from '../logic/holy';
 import { epicHeld } from '../logic/sets';
 import { thunderFlawNow } from '../logic/thunderFlaw';
@@ -20,6 +20,10 @@ const INDIGO = ['#4a5a9a', '#33417a', '#232a4a'] as const, DULL = ['#3a4060', '#
 const IVORY = ['#fbf5e6', '#dcd2bc', '#a2967e'] as const, DAWN = '#f2b48a', BRONZE = ['#d8b878', '#a8844e', '#735832'] as const, PATINA = '#6f8f6a', GLASS = ['#5c4a3e', '#c07a44', '#f2b48a', '#fff6d8'] as const;
 // 惩戒骑士's own (BACKLOG 339)
 const IRONS = ['#6a7186', '#474d61', '#2c3040'] as const, CHAIN = '#7d92c4', CHAIN_LT = '#b8c6e6', WAX = '#8a2436', WAX_LT = '#b8405a';
+// 龙骑士's own (BACKLOG 340)
+const TOOTH = ['#fbf5e6', '#dcd2bc', '#a2967e'] as const, SHELL = ['#e06a50', '#c8322a', '#7c1a24'] as const, IRON_BLK = ['#474d61', '#2c3040', '#191c28'] as const, EMBER = '#ff8a2a', LAMP_LT = '#ffc266';
+/** How long the furnace of 火种 flares when a fire goes off (s). */
+const LEAPS = 0.3;
 /** How long the window of 空匣子 blows after he has changed back (s). */
 const BLOW = 0.4;
 /** How long the clapper of 晨钟 swings (s). */
@@ -42,6 +46,11 @@ const SWORDS: Record<string, () => void> = {
   matinBell: () => blade(BRONZE[0], BRONZE[1], BRONZE[2], () => { px(27, -1, 2, 1, BRONZE[0]); px(7, -4, 2, 8, BRONZE[0]); px(14, 0, 2, 1, PATINA); px(21, 0, 3, 1, PATINA); }),
   condemn: () => { px(10, -3, 19, 6, INK_LINE); px(5, -1, 4, 2, HILT); px(8, -4, 3, 8, CHAIN); px(11, -2, 17, 2, IRONS[0]); px(11, 0, 17, 2, IRONS[1]); px(27, -2, 1, 4, CHAIN_LT); for (const [x, y, w] of [[13, -1, 3], [18, -1, 4], [24, -1, 2], [14, 1, 4], [20, 1, 3]] as const) px(x, y, w, 1, CHAIN_LT); px(12, 0, 15, 1, WAX); }, // broad, its end cut off flat; names in it, one line through them
   emptyBox: () => { blade(SILVER[1], IRONS[0], CHAIN, () => { px(27, -1, 2, 1, SILVER[0]); }); px(-3, -4, 9, 8, INK_LINE); px(-2, -3, 7, 6, CHAIN); px(-1, -2, 5, 4, '#0e0c14'); px(-3, -7, 2, 5, INK_LINE); px(-2, -7, 2, 5, CHAIN_LT); }, // the pommel a small iron box, its lid up
+  dragonTooth: () => { // a tooth, broad and sawn at the root, bent a little to its point; the root still glows
+    px(5, -1, 4, 2, HILT); for (const [x, y, w, n] of [[8, -4, 6, 8], [14, -4, 6, 7], [20, -4, 5, 6], [25, -4, 4, 4], [29, -4, 2, 3]] as const) px(x, y, w, n, INK_LINE); for (const [x, y, w, n] of [[9, -3, 5, 6], [14, -3, 6, 5], [20, -3, 5, 4], [25, -3, 4, 2]] as const) { px(x, y, w, n, TOOTH[1]); px(x, y, w, 1, TOOTH[0]); px(x, y + n - 1, w, 1, TOOTH[2]); } px(29, -3, 1, 1, TOOTH[0]);
+    px(9, -3, 2, 6, EMBER); px(11, -2, 1, 4, LAMP_LT); for (const x of [13, 16, 19]) px(x, x < 15 ? 2 : 1, 1, 1, INK_LINE);
+  },
+  kindling: () => { px(10, -3, 19, 6, INK_LINE); px(5, -1, 4, 2, HILT); px(8, -4, 3, 8, IRON_BLK[0]); px(11, -2, 17, 4, IRON_BLK[1]); px(11, -2, 17, 1, IRON_BLK[0]); px(11, -1, 9, 2, SHELL[1]); px(11, -1, 6, 2, EMBER); px(11, -1, 3, 2, LAMP_LT); for (const x of [20, 22]) px(x, -1, 1, 2, SHELL[2]); px(28, -1, 2, 2, IRON_BLK[0]); }, // glowing from the root half the way up
 };
 
 /** What a shield's face is made on: half its width in row `v` (from -1 at the top to 1). */
@@ -84,6 +93,16 @@ const FACES: Record<string, Face> = {
     const t = burstAge(), out = t < BLOW, l = at(-5), w = at(5) - l, top = up(-5), h = up(3) - top; px(l - 1, top - 1, w + 2, h + 2, CHAIN); px(l, top, w, h, out ? STAR : '#0e0c14'); if (!out) for (const u of [-3, 0, 3]) px(at(u), top, 1, h, CHAIN_LT); px(at(-5), up(5), at(5) - at(-5), 1, IRONS[2]); px(at(-1), up(4), 2, 2, CHAIN_LT);
     if (out) { const k = 1 - t / BLOW; for (let i = 0; i < 6; i++) px(Math.round(at(4) + (4 + i * 4) * (1.2 - k * 0.6)), top + 1 + ((i * 5) % Math.max(1, h)), 3, i % 2 ? 1 : 2, i % 3 ? CHAIN_LT : STAR); }
   } },
+  // 龙牙: half an eggshell, red, its upper edge broken in teeth, dark inside
+  dragonTooth: { rim: SHELL[2], col: SHELL, half: (v) => 8 * Math.pow(Math.max(0, 1 - Math.abs(v < 0 ? v * 0.86 : v) ** 2.2), 0.5), on: (at, up) => {
+    px(at(-6), up(-8), at(6) - at(-6), up(-3) - up(-8), '#2a1018'); for (const [u, w, v] of [[-7, 2, -6], [-5, 2, -4], [-3, 2, -7], [-1, 2, -3], [1, 2, -6], [3, 2, -4], [5, 2, -7]] as const) { px(at(u), up(v), Math.max(1, at(u + w) - at(u)), up(-2) - up(v), SHELL[1]); px(at(u), up(v), Math.max(1, at(u + w) - at(u)), 1, TOOTH[0]); } // the broken edge, white where it broke
+    for (const [u, v, w, n] of [[-5, 0, 2, 2], [1, 1, 3, 2], [-2, 4, 2, 2], [4, -1, 2, 1]] as const) px(at(u), up(v), w, n, SHELL[0]); px(at(-4), up(5), at(2) - at(-4), 1, EMBER); // speckled; something in it is warm still
+  } },
+  // 火种: a small furnace behind bars in a disc of black iron; the fire in it never goes out, and leaps when one of them goes off
+  kindling: { rim: IRON_BLK[0], col: IRON_BLK, on: (at, up) => {
+    const hot = game.atime - (popsNow().at(-1)?.at ?? -Infinity) < LEAPS, f = Math.floor(game.atime * 8) % 2; px(at(-5), up(-5), at(5) - at(-5), up(5) - up(-5), '#120a10'); px(at(-4), up(hot ? -4 : -1 - f), at(4) - at(-4), up(4) - up(hot ? -4 : -1 - f), SHELL[1]); px(at(-3), up(hot ? -3 : f), at(3) - at(-3), up(4) - up(hot ? -3 : f), EMBER); px(at(-1), up(hot ? -2 : 1), at(2) - at(-1), up(4) - up(hot ? -2 : 1), hot ? STAR : LAMP_LT);
+    for (const u of [-5, -2, 1, 4]) px(at(u), up(-5), 1, up(5) - up(-5), IRON_BLK[0]); px(at(-5), up(-5), at(5) - at(-5), 1, '#7b8196'); px(at(-5), up(5) - 1, at(5) - at(-5), 1, IRON_BLK[0]); for (const [u, v] of [[-7, 0], [6, 0], [0, -7], [0, 6]] as const) px(at(u), up(v), 1, 1, '#9aa2b4'); // (four rivets)
+  } },
 };
 /** His own little lantern, painted on by hand, as on every shield of his (docs/ART.md 还礼), low on the face. */
 function lampOnIt(x: number, y: number, lamp: Lamp | null): void {
@@ -124,6 +143,8 @@ export const SHIELD_LOOK: Record<string, { rows: readonly string[]; col: Record<
   matinBell: { rows: ['....RR....LL', '...RggR..LLs', '..RLggGR.Ls.', '..RLgggR.s..', '..RLgggR....', '.RLgkkgGR...', '.RLgkLkGR...', '.RvgkLkGR...', '.RvgkLkGR...', 'RLggkSkgGvR.', 'RRRRRSRRRRR.', 'WD..........'], col: { L: BRONZE[0], s: BRONZE[2], R: BRONZE[2], g: BRONZE[1], G: '#8a6b3e', k: '#3a2a18', S: STAR, v: PATINA, W: WOOD[0], D: WOOD[1] } },
   condemn: { rows: ['CCCCCCCCC.SS', 'CnaaaaanCSsS', 'CaPPPPPaCsS.', 'CaPkkkPaCS..', 'CaRRRRRaC...', 'CaPkkPPaC...', 'CaPPPPPaC...', 'CaPkkrRaC...', 'CaPPPRRaC...', 'CnaaaaanC...', 'CCCCCCCCC...', 'WD..........'], col: { C: CHAIN, n: '#ffffff', a: IRONS[1], P: HIDE[1], k: IRONS[2], R: WAX, r: WAX_LT, S: IRONS[0], s: CHAIN_LT, W: WOOD[0], D: WOOD[1] } },
   emptyBox: { rows: ['.CCCCCCC..LL', 'CaaaaaaaCLLs', 'CaCCCCCaCLs.', 'CaCbkbCaCs..', 'CaCbkbCaC...', 'CaCbkbCaC...', 'CaCbkbCaC...', 'CaCCCCCaC...', 'CaaaaaaaC...', 'CaaaLaaaC...', '.CCCCCCC....', 'BkB.........'], col: { C: CHAIN, a: IRONS[1], b: CHAIN_LT, k: '#0e0c14', L: '#ffffff', s: SILVER[2], B: IRONS[0] } },
+  dragonTooth: { rows: ['..........TT', '.........TtT', '.T..T...Ttd.', 'RkTRkT.TTtd.', 'RRTRRTRTtd..', 'RrRRRRRttd..', 'RRRrrRRed...', 'RrRRRRRe....', 'RRRRrRd.....', '.RRRRRd.....', '..dedd......', 'WD..........'], col: { T: TOOTH[0], t: TOOTH[1], d: TOOTH[2], R: SHELL[1], r: SHELL[0], k: '#2a1018', e: EMBER, W: WOOD[0], D: WOOD[1] } },
+  kindling: { rows: ['..........II', '.........IiI', '..IIIII.IiI.', '.IiiiiiIri..', 'IiGGGGGiIr..', 'IiGkGkGiIo..', 'IiGrGrGiI...', 'IiGoGoGiI...', 'IiGLGLGiI...', '.IiGGGiI....', '..IIIII.....', 'WD..........'], col: { I: IRON_BLK[0], i: IRON_BLK[1], G: '#7b8196', k: '#120a10', r: SHELL[1], o: EMBER, L: LAMP_LT, W: WOOD[0], D: WOOD[1] } },
 };
 
 /** How long a hailstone falls, and from how high; how long it bounces and lies broken (s). */

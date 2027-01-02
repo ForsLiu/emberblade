@@ -11,7 +11,7 @@ import { biteFx, landFx, pillarFx } from './petFx';
 import { roomX } from './physics';
 import { strikable } from './props';
 import { heroShape, shapeCore } from './shapes';
-import { statusOf } from './status';
+import { statusOf } from './status'; import { leapsBack } from './dragonGear';
 import type { MoveSpec, PetSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -27,7 +27,7 @@ type Fire = Extract<PetSpec, { kind: 'fire' }>; type Pounce = Extract<PetSpec, {
 /** Fire called down: `t` s since he called, `i` times it has come; whom it goes after. */
 export interface PetFire { K: Fire; t: number; i: number; x: number; y: number; high: number; m: Mon | null; cast: number; big: number }
 /** A leap: from where, at whom. */
-interface Leap { K: Pounce; t: number; x0: number; y0: number; z0: number; x: number; y: number; m: Mon | null; cast: number; big: number; done: boolean }
+interface Leap { K: Pounce; t: number; x0: number; y0: number; z0: number; x: number; y: number; m: Mon | null; cast: number; big: number; done: boolean; /** 红鳞 5 件 (BACKLOG 340): she is to leap once more, so far out and in so long; `out`: px of the way out she is on now */ more?: { fly: number; past: number }; out?: number; fly?: number }
 interface Bite { m: Mon; t: number; cast: number; d: number; x0: number; y0: number; z0: number }
 const P = { x: 0, y: 0, z: 0, face: 1, /** he has stood so long, s (she comes down and sits) */ rest: 0, here: false, held: null as { m: Mon; left: number } | null, leap: null as Leap | null, bit: -Infinity, mine: false, biting: null as Bite | null, /** s she still takes her time (off the wall of the 训练场, BACKLOG 326) */ slow: 0 };
 let fires: PetFire[] = [], bites: Bite[] = [];
@@ -61,7 +61,7 @@ export function petStep(h: Hero, d: MoveSpec, t: number): void {
   const K = (d as { pet?: PetSpec }).pet; if (!K || h.waved || t < K.t) return; h.waved = true;
   const m = petFoe(h, K), x = m ? m.x : roomX(h.x + h.face * K.plain), y = m ? m.y : h.y, big = (d as { big?: number }).big ?? 1; P.rest = 0; if (!P.here) petBack(h);
   if (K.kind === 'fire') { fires.push({ K, t: 0, i: 0, x, y, high: m ? m.h : 44, m, cast: h.cast, big }); sfx('petIn'); }
-  else { P.held = null; P.biting = null; P.leap = { K, t: 0, x0: P.x, y0: P.y, z0: P.z, x, y, m, cast: h.cast, big, done: false }; sfx('petLeap'); }
+  else { P.held = null; P.biting = null; P.leap = { K, t: 0, x0: P.x, y0: P.y, z0: P.z, x, y, m, cast: h.cast, big, done: false, more: leapsBack(d) }; sfx('petLeap'); }
 }
 
 /** 盾砸 has landed on `m` (logic/combat.ts): what comes with it. */
@@ -81,11 +81,13 @@ function fireStep(f: PetFire, dt: number): void {
   while (f.i < K.n && f.t >= K.wait + f.i * K.every - 1e-9) { f.i++; hers(() => blast(f, K.blast, { big: f.big, src: 'dragonBreath', cast: f.cast })); pillarFx(f, K.blast.r * f.big); sfx('petFire'); }
 }
 function leapStep(l: Leap, h: Hero, dt: number): void {
-  const K = l.K; l.t += dt; if (l.m && !l.m.dead && !l.m.remove) { l.x = l.m.x; l.y = l.m.y; } const u = Math.min(1, l.t / K.fly), to = l.m ? l.m.z + l.m.h * 0.7 : 16;
-  P.face = l.x >= l.x0 ? 1 : -1; P.x = l.x0 + (l.x - l.x0) * u; P.y = l.y0 + (l.y - l.y0) * u; P.z = l.z0 + (to - l.z0) * u + 26 * Math.sin(Math.PI * u); if (u < 1 || l.done) return;
+  const K = l.K; l.t += dt; if (l.m && !l.m.dead && !l.m.remove) { l.x = l.m.x; l.y = l.m.y; } const u = Math.min(1, l.t / (l.fly ?? K.fly)), to = l.m ? l.m.z + l.m.h * 0.7 : 16;
+  P.face = l.x >= l.x0 ? 1 : -1; P.x = l.x0 + (l.x - l.x0) * u + (l.out ?? 0) * Math.sin(Math.PI * u); if (l.out && u > 0.5) P.face = -Math.sign(l.out); P.y = l.y0 + (l.y - l.y0) * u; P.z = l.z0 + (to - l.z0) * u + 26 * Math.sin(Math.PI * u); if (u < 1 || l.done) return;
   l.done = true; const m = l.m; if (!m || m.dead || m.remove || statusOf(m) === 'inv') return;
   const got = hers(() => hitTarget(h, m, K.hit, h.x, 'dragonRush', l.cast)); landFx(m); sfx('petBite'); shake(2);
   if (got && !m.dead && afflict(m, 'bind', 'dragonRush', K.pin)) P.held = { m, left: m.fx?.bind?.time ?? K.pin };
+  if (!l.more) return; const again = got && !m.dead ? m : petFoe(h, K); if (!again) return; // through it, round, and at it again; it fell: at the next
+  P.held = null; P.leap = { K, t: 0, x0: P.x, y0: P.y, z0: P.z, x: again.x, y: again.y, m: again, cast: l.cast, big: l.big, done: false, out: Math.sign(l.x - l.x0 || h.face) * l.more.past, fly: l.more.fly }; sfx('petLeap');
 }
 
 /** Each step (logic/shapes.ts). */

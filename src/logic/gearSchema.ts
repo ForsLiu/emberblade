@@ -1,6 +1,6 @@
 // Equipment data (SPEC M3.5 7., 9.): the nine slots, stat keys, one piece, and how monsters drop pieces.
 import { z } from 'zod';
-import { num, prob, BlastSpec, Box } from './schemaBase';
+import { num, prob, BlastSpec, Box, MeleeHit } from './schemaBase';
 import { BRANCH_IDS } from './branchSchema';
 import { CLASSES } from './classes';
 
@@ -181,7 +181,15 @@ export const Cleft = z.object({ from: num.min(0), len: pos, deep: pos, top: pos,
 const RingHit = z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict();
 export const SealStamp = z.object({ r: pos, yScale: pos.max(1), top: pos, marks: z.array(z.enum(['feeble', 'fear'])).min(1), hit: RingHit }).strict();
 const JudgeBonus = { sinUp: pos.optional(), fill: pos.optional(), cleft: Cleft.optional(), burnK: pos.optional(), stamp: SealStamp.optional() };
-const Bonus = z.looseObject({ ...ShieldBonus, ...PaladinBonus, ...JudgeBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 龙骑士's (BACKLOG 340, logic/dragonGear.ts): `fire` (红鳞 3 件: a tick of her fire × this), `rushBack` (5 件: a 完美举盾, and the next 龙突 `within` s goes there and back, each way × `mult`: it turns at `turn` s of the move; as his 伙伴 she leaps
+ * once more, `past` px out beyond and back in `fly` s; as his shield her head takes hold of them, `bite`, and he backs off with them, an elite `elite` of the way); `ride` (缰绳 2 件: with wings and on her back he goes × this), `fall` (俯冲's ring, 践踏 × this),
+ * `freeArt` (3 件: the first 龙技 `within` s of a 换形 does not cool down, one in `every` s).
+ */
+export const RushBack = z.object({ within: pos, mult: pos, turn: z.object({ ward: pos, drill: pos, wing: pos, mount: pos }).strict(), leap: z.object({ fly: pos, past: pos }).strict(),
+  bite: z.object({ dur: pos, cancel: pos, armor: z.tuple([num, num]), lunge: z.tuple([num, num, num]), elite: num.min(0).max(1), hit: MeleeHit }).strict() }).strict();
+const DragonBonus = { fire: pos.optional(), rushBack: RushBack.optional(), ride: pos.optional(), fall: pos.optional(), freeArt: z.object({ within: pos, every: pos }).strict().optional() };
+const Bonus = z.looseObject({ ...ShieldBonus, ...PaladinBonus, ...JudgeBonus, ...DragonBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -268,6 +276,11 @@ export const MatinBell = EpicData.extend({ r: pos, yScale: pos.max(1), top: pos,
 export const Condemn = EpicData.extend({ per: pos, after: num.min(0), flash: num.min(0) });
 /** 空匣子 (BACKLOG 339): 化身 needs no more than `least` in the box; as he changes back `hit` within `r` px. */
 export const EmptyBox = EpicData.extend({ least: pos, /** … the 夜罚者's box runs out so many times as fast */ leak: pos, r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
+/** 龙牙 (BACKLOG 340): each 换形, one in `every` s, sends a tooth out at whoever is nearest within `range` px and `deep` of his row: `speed`, through everybody within `wide` px of its point and `row` of its row, from `high` up; they burn. */
+export const DragonTooth = EpicData.extend({ skills: z.array(z.string()).min(1), every: pos, speed: pos, range: pos, deep: pos, wide: pos, row: pos, high: pos, hit: RingHit });
+/** 火种 (BACKLOG 340): a 龙技 that strikes one on fire: `after` s later the fire on it goes off, `hit` within `r` px; each of them once in `every` s. */
+export const Kindling = EpicData.extend({ skills: z.array(z.string()).min(1), every: pos, after: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
+export type RushBack = z.infer<typeof RushBack>; export type DragonTooth = z.infer<typeof DragonTooth>; export type Kindling = z.infer<typeof Kindling>;
 export type Cleft = z.infer<typeof Cleft>; export type SealStamp = z.infer<typeof SealStamp>; export type Condemn = z.infer<typeof Condemn>; export type EmptyBox = z.infer<typeof EmptyBox>;
 export type Spill = z.infer<typeof Spill>; export type Daybreak = z.infer<typeof Daybreak>; export type MatinBell = z.infer<typeof MatinBell>;
 export type SmallTrap = z.infer<typeof SmallTrap>; export type Kick = z.infer<typeof Kick>; export type StarChaser = z.infer<typeof StarChaser>; export type CastNet = z.infer<typeof CastNet>;

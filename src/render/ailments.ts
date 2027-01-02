@@ -1,5 +1,6 @@
 // Ailments on a monster (BACKLOG 45, docs/ART.md 异常状态): a row of 7×7 icons over the head, particles on the body, a
 // translucent ice block, chains from the ground. None of it is an outline (docs/PILLARS.md 状态提示): no white, armor red or yellow.
+import { fireK } from '../logic/dragonGear';
 import { petals } from '../logic/venomGear';
 import { leapDip } from '../logic/hudDodge';
 import { save, W, game } from '../logic/state';
@@ -125,9 +126,9 @@ function bristle(e: Mon, sx: number, sy: number, t: number): void {
 
 /** 灼烧 (BACKLOG 271: sparks of one pixel were lost on anybody orange or dark): little flames lick up the body, a light heart in each, deep night blue behind them. */
 function flames(e: Mon, sx: number, sy: number, t: number): void {
-  const n = Math.max(4, Math.min(14, Math.round(e.w * e.h / 260)));
+  const n = Math.max(4, Math.min(14, Math.round(e.w * e.h / 260))), tall = fireK(e.fx?.burn?.src ?? null) > 1 ? 4 : 0; // 红鳞 3 件 (BACKLOG 340): her fire stands higher
   const lick = (i: number, p: number): void => { // broad below, running out to a tip that bends to and fro, each its own height, the dark behind it of the same shape (BACKLOG 272: straight in a dark box they were candles)
-    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = p < 0.6 ? 6 + Math.floor(hash(i, 23) * 5) : 4, s = Math.floor(t * 9 + i * 1.7) % 2 ? 1 : -1;
+    const x = Math.round(sx + (hash(i, 11) - 0.5) * e.w * 0.9), y = Math.round(sy - e.h * (0.1 + 0.75 * hash(i, 5)) - p * 9), h = (p < 0.6 ? 6 + Math.floor(hash(i, 23) * 5) : 4) + tall, s = Math.floor(t * 9 + i * 1.7) % 2 ? 1 : -1;
     for (let v = 0; v < h; v++) { const u = v / (h - 1), w = u < 0.15 ? 3 : u < 0.5 ? 5 : u < 0.75 ? 3 : 1, X = x - (w >> 1) + (u > 0.8 ? 2 * s : u > 0.5 ? s : 0), Y = y - v; rect(ICON_EDGE, X - 1, Y, w + 2, 1); rect(AIL_COL.burn, X, Y, w, 1); if (w > 3) rect('#ffb884', x - 1, Y, w - 3, 1); }
     rect(ICON_EDGE, x - 1, y + 1, 3, 1);
   };
