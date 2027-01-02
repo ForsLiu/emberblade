@@ -20,7 +20,7 @@ import { knows, lakeTaught } from './absorb';
 import { inBar } from './skillbar';
 import { walked } from './eyed';
 import { heroSpeeds } from './pace';
-import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { planted, plantOver } from './might'; import { sanctumGlow } from './sanctum';
+import { resetGift } from './gift'; import { guardKey } from './forms'; import { shapePerfect } from './shapes'; import { winged } from './wings'; import { spouting } from './held'; import { planted, plantOver } from './might'; import { sanctumGlow } from './sanctum'; import { altarOwe } from './altar';
 import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -97,7 +97,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slowFrom && !lakeTaught() ? 0 : g.slow.time;
-  G.keep = h.face; if (!planted()) { rest(h); h.vx = 0; finish(h); } /* (in the floor it stands on, BACKLOG 334) */ boonPerfect(h); /* 回锋 (BACKLOG 153) */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
+  G.keep = h.face; if (!planted()) { rest(h); h.vx = 0; finish(h); } /* (in the floor it stands on, BACKLOG 334) */ boonPerfect(h); /* 回锋 (BACKLOG 153) */ if (!altarOwe(2, 'guard')) /* 行走圣坛 (BACKLOG 335): two beats, each lights it */ sanctumGlow(h); /* 圣域 (BACKLOG 330) */ shapePerfect(); // 龙骑士 (BACKLOG 324)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });
@@ -118,7 +118,7 @@ export const guardTake = (dmg: number): number => Math.round(dmg * (spec()?.take
 /** A blocked hit landed (`dir`: the way it pushes): guard stun, a short slide back (× `push`), sparks off the blade; no launch. */
 export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
   const g = spec(); if (!g) return;
-  recordGuard(false); G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
+  recordGuard(false); altarOwe(1, 'guard'); /* 行走圣坛 (BACKLOG 335) */ G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
   if (g.gift) sfx('shieldHold');
   h.vx = dir * (hit.knock || 40) * (h.km || 1) * (planted() ? 0 : g.push); h.vy = 0;
   burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 10, GOLD, 140, 0.3, 3); burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 4, STAR, 100, 0.25, 2);

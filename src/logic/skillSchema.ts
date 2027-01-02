@@ -171,6 +171,10 @@ const Ward = z.object({ t: num.min(0), time: num.positive(), hp: prob, holy: pro
 const Ground = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), time: num.positive(), heal: prob, hit: z.object(hitFields).strict() }).strict();
 /** 光之冲锋's light: `half` px either side of the row he came along, `time` s; on it 祈祷 walks at `walk` of his walk. */
 const Trail = z.object({ half: num.positive(), time: num.positive(), walk: prob }).strict();
+/** 行走圣坛 (BACKLOG 335, logic/altar.ts): `blows` that land are a beat of 祈祷, one in `gap` s; `foot`: the 圣域 that goes with him; `shard`: what a 圣光护盾 that bursts leaves of it; 复苏 at `walk` of his walk; `cd` by skill, × its cooldown. */
+const Altar = z.object({ blows: num.int().positive(), gap: num.positive(), foot: Ground, shard: z.object({ r: num.positive(), time: num.positive() }).strict(), walk: prob, cd: z.record(z.string(), num.positive()) }).strict();
+/** 黎明降临 (BACKLOG 335): at `t` s `hit` as a 重击 that holds the game `stop` s on everyone in the picture, `per` more of its multiplier for each beat of the state; he gets `heal` of his life back. */
+const Dawn = z.object({ t: num.positive(), per: num.positive(), stop: num.min(0), heal: prob, hit: z.object(hitFields).strict() }).strict();
 /** 焚罪 (BACKLOG 331, logic/sinArts.ts): at `t` s everybody within `r` px (`yScale` of it up and down the room) who has something against him takes `hit`, it and its burn × 1 + `more` for each 罪状 over the first. */
 const SinFire = z.object({ t: num.min(0), r: num.positive(), yScale: num.positive(), top: num.positive(), more: num.min(0), hit: z.object(hitFields).strict() }).strict();
 const Beat = z.object({ every: num.positive(), n: num.int().positive(), heal: prob, /** more for each stage of 圣能 (BACKLOG 321) */ holy: prob }).strict();
@@ -317,9 +321,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional(), nest: Nest.optional(), hunt: Chase.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional(), muster: Muster.optional(), chamber: Chamber.optional(), cycle: Cycle.optional(), resonate: Resonate.optional(), corridor: Corridor.optional(), twin: Twin.optional(), nest: Nest.optional(), hunt: Chase.optional(), altar: Altar.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), /** from when on another move may cut it short, s (none: its end; BACKLOG 305c) */ cancel: num.positive().optional(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional(), tide: Tide.optional(), last: LastHunt.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional(), colossus: Colossus.optional(), rain: Rain.optional(), storm: Storm.optional(), stag: Stag.optional(), still: Still.optional(), burial: Burial.optional(), tide: Tide.optional(), last: LastHunt.optional(), dawn: Dawn.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

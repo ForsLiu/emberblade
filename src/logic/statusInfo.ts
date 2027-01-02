@@ -9,7 +9,7 @@ import { awakeNow } from './awake';
 import { awakenLines } from './awakeInfo';
 import { burialWaves } from './twinShade';
 import { nextSnap } from './nest';
-import { lastTraps } from './chase';
+import { lastTraps } from './chase'; import { altarBeats } from './altar';
 import { rageSpd, rageTier, rageUp } from './blood';
 import { circles, runeUp } from './rune';
 import { chainStacks, heroWeapon, weaponSpec } from './saint';
@@ -141,7 +141,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   awake: () => {
     const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
-    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null]);
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null, s.unleash?.dawn && !a.released ? fill(T.dawn, { 个数: altarBeats(), 百分比: num(s.unleash.dawn.per * altarBeats() * 100, 0) }) : null]);
   },
   frenzy: () => {
     const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;

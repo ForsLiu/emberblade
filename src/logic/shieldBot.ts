@@ -7,7 +7,7 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
-import { giftNow } from './gift';
+import { giftNow } from './gift'; import { openPick } from './gunBot'; import { awakeNow } from './awake'; import { altarBeats, altarSpec } from './altar'; import { inBar } from './skillbar';
 import { skillCd } from './sets';
 import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { plantNow } from './might'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
@@ -54,9 +54,17 @@ function mightPick(h: Hero, s: ShapeId): SkillKey | null {
 }
 /** The shield in the floor (龙盾格挡): shoved once nobody stands in its fire; its time over, it goes by itself. True: it is there. */
 export function plantBot(h: Hero): boolean { const p = plantNow(h); if (!p) return false; if (!p.rising && !inFront(h, -10, p.far + 10, 22).length) press('dragonMight'); return true; }
+/** 黎明降临 (BACKLOG 335) once there have been so many beats or the state is nearly over, somebody near. */
+function dawnPick(h: Hero): SkillKey | null { const a = awakeNow(), B = (q: string): number => bot('altar', q) ?? 0; return altarSpec() && a && !a.released && inBar('altar') && (altarBeats() >= B('beats') || a.left < B('left')) && foes().some((e) => Math.abs(e.x - h.x) <= B('near')) ? 'altar' : null; }
+/** 行走圣坛; while it is on 审判之锤 needs no holding: a blow like any other. */
+function altarPick(h: Hero): SkillKey | null {
+  if (openPick(h, 'altar')) return 'altar'; if (!altarSpec()) return null;
+  const K = W.D.skills.lightHammer.hammer!, due = dawnPick(h); if (due) return due;
+  if (ready(h, 'pray')) return 'pray'; for (const k of ['aegis', 'sanctum'] as const) if (ready(h, k) && foes().some((e) => Math.abs(e.x - h.x) < (bot(k, 'reach') ?? 0) && Math.abs(e.y - h.y) < 30)) return k; return ready(h, 'lightHammer') && inFront(h, K.from, K.to, bot('lightHammer', 'deep') ?? 0).length ? 'lightHammer' : null;
+}
 /** 盾击 whenever somebody is before the shield; 破甲斩 on whoever's defenses are whole; 龙息 along the row; 重锤 on a few, or on one that is big; 横扫 on whoever is near. */
 export function shieldPick(h: Hero): SkillKey | null {
-  const due = sinPick(h) ?? shapePick(h) ?? dragonPick(h); if (due || mounted()) return due; // (any other skill would take him off her back, BACKLOG 333)
+  const due = altarPick(h) ?? sinPick(h) ?? shapePick(h) ?? dragonPick(h); if (due || mounted()) return due; // (any other skill would take him off her back, BACKLOG 333)
   if (ready(h, 'bash')) { const on = inFront(h, 0, bot('bash', 'reach') ?? 0, 16); if (on.length && !(sinCore() && on.every((e) => countSins(e) < (giftNow()?.v ? 1 : bot('bash', 'sins') ?? 0)) && (giftNow()?.left || Infinity) > 2)) return 'bash'; } // (a 惩戒骑士 first has something against them, BACKLOG 329)
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !has(e, 'break') || big(e))) return 'sunder';
   if (!heroShape() && ready(h, 'dragonBreath') && inFront(h, 12, bot('dragonBreath', 'reach') ?? 0, 18).length) return 'dragonBreath';
@@ -74,6 +82,7 @@ function hammerPick(h: Hero): SkillKey | null {
 /** On the way in: 审讯锁链 on a few of them, 龙突 at somebody along the row, 审判之锤. */
 export function farPick(h: Hero): SkillKey | null {
   if (!['idle', 'walk', 'run'].includes(h.state)) return null;
+  const woke = dawnPick(h); if (woke) return woke;
   if (ready(h, 'chains')) { const on = inFront(h, 0, bot('chains', 'reach') ?? 0, 38); if (on.length >= (bot('chains', 'crowd') ?? Infinity) && on.some((e) => Math.abs(e.x - h.x) > (bot('chains', 'near') ?? 0))) return 'chains'; }
   const own = dragonPick(h); if (own || mounted()) return own; if (ready(h, 'lightRush') && inFront(h, bot('lightRush', 'near') ?? 0, bot('lightRush', 'far') ?? 0, 16).length) return 'lightRush'; // (BACKLOG 330)
   if (!heroShape() && ready(h, 'dragonRush') && inFront(h, bot('dragonRush', 'near') ?? 0, bot('dragonRush', 'reach') ?? 0, 14).length) return 'dragonRush';
@@ -95,7 +104,7 @@ const open = (e: Mon): boolean => ['recover', 'interrupted', 'bent', 'down', 'hu
 const inComing = (h: Hero): boolean => W.projs.some((p) => !p.dead && (p.k === 'bomb' ? inEllipse(blastZone(p.tx, p.ty, p.A), h.x, h.y) : (p.k === 'orb' || p.k === 'shot') && Math.abs(p.y - h.y) < 20 && (h.x - p.x) * p.vx > 0));
 /** 圣骑士 (BACKLOG 321): 祈祷 when nobody near has his hands free, and a stage is lacking or the oldest nearly gone; till they are all on and fresh. */
 export function prayPick(h: Hero): SkillKey | null {
-  const q = holyNow(); if (!q || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'pray')) return null; const on = foes(), clear = bot('pray', 'clear') ?? 0;
+  const q = holyNow(); if (!q || altarSpec() /* (the next beat comes of itself: altarPick) */ || !['idle', 'walk', 'run'].includes(h.state) || !ready(h, 'pray')) return null; const on = foes(), clear = bot('pray', 'clear') ?? 0;
   if (!on.length) return null; const at = (k: SkillKey): boolean => on.some((e) => Math.abs(e.x - h.x) < (bot(k, 'reach') ?? 0) && Math.abs(e.y - h.y) < 30), safe = sheltered(), hand = on.some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act'));
   if (!safe && !hand && ready(h, 'aegis') && at('aegis')) return 'aegis'; // (BACKLOG 330) first the light about him, then the floor under him, then on his knees
   if ((safe || on.some((e) => e.kind === 'boss' && open(e))) && ready(h, 'sanctum') && at('sanctum')) return 'sanctum';

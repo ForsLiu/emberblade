@@ -5,11 +5,17 @@ import { wardGone, wardNow } from '../logic/aegis';
 import { groundsNow, haloNow, pathsNow } from '../logic/sanctum';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
+import { flush, rect } from './batch';
 import { ell, g, px } from './gfx';
 import { cx, S } from './screen';
 
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b', INK = '#14101c';
 const ring = (x: number, y: number, rx: number, ry: number, col: string, w: number): void => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.stroke(); };
+/** What a 圣光护盾 left in 行走圣坛 (BACKLOG 335): six of its plates lying flat in a ring, a candle drawn on each, `k` there, `lit` (`u` of it gone). */
+function shard(x: number, y: number, rx: number, ry: number, k: number, lit: number, u: number): void {
+  g.globalAlpha = k * (0.08 + 0.24 * lit); ell(x, y, rx, ry, DAWN); g.globalAlpha = k * (0.42 + 0.5 * lit); ring(x, y, rx, ry, DAWN, 1); if (lit) { const e = 1 - (1 - u) ** 2; g.globalAlpha = k * lit; ring(x, y, rx * e, ry * e, STAR, 2); }
+  for (let i = 0; i < 6; i++) { const w = ((i + 0.5) / 6) * Math.PI * 2, X = Math.round(x + Math.cos(w) * rx), Y = Math.round(y + Math.sin(w) * ry), c = lit ? STAR : DAWN; rect(c, X - 3, Y - 2, 6, 1); rect(c, X - 5, Y - 1, 1, 2); rect(c, X + 4, Y - 1, 1, 2); rect(c, X - 3, Y + 1, 6, 1); rect(DAWN, X - 1, Y - 5, 3, 5); rect(GOLD, X, Y - 7, 1, 2); } g.globalAlpha = k * (0.65 + 0.35 * lit); flush(g);
+}
 /** On the floor, under the warnings: the strips, then the rings. */
 export function drawHolyFloor(cam: number): void {
   const t = game.atime, a0 = g.globalAlpha;
@@ -21,6 +27,7 @@ export function drawHolyFloor(cam: number): void {
   }
   for (const c of groundsNow()) {
     const on = clamp(c.t / 0.25, 0, 1), k = on * clamp((c.K.time - c.t) / 0.8, 0, 1), x = Math.round(c.x - cam), y = Math.round(c.y), u = (t - c.litAt) / 0.42, lit = u < 1 ? 1 - u : 0, grow = 0.3 + 0.7 * on;
+    if (c.small) { shard(x, y, c.rx, c.ry, a0 * k, lit, u); continue; }
     g.globalAlpha = a0 * k * (0.08 + 0.24 * lit); ell(x, y, c.rx * grow, c.ry * grow, DAWN);
     g.globalAlpha = a0 * k * (0.42 + 0.5 * lit); ring(x, y, c.rx * grow, c.ry * grow, DAWN, 1); g.globalAlpha = a0 * k * (0.2 + 0.4 * lit); ring(x, y, c.rx * 0.72 * grow, c.ry * 0.72 * grow, DAWN, 1);
     if (lit) { const e = 1 - (1 - u) ** 2; g.globalAlpha = a0 * k * lit * 0.55; ring(x, y, c.rx * e, c.ry * e, DAWN, 6); g.globalAlpha = a0 * k * lit; ring(x, y, c.rx * e, c.ry * e, STAR, 2); }

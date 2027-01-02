@@ -76,7 +76,7 @@ import { turnAgain, turnMove, turnTick } from './turnBack';
 import { driftMove, driftOn, driftTick } from './drift';
 import { booked, callIn, calls, haltMove, ledgerTick } from './ledger';
 import { crystalSpend, mage, slipTick } from './crystal';
-import { snapStep, venomTick } from './venom'; import { nestLeft, nestOpen, nestReact, nestTick, tideCall } from './nest'; import { chaseOpen, chaseReact, chaseRoll, chaseTick, lastCall } from './chase';
+import { snapStep, venomTick } from './venom'; import { nestLeft, nestOpen, nestReact, nestTick, tideCall } from './nest'; import { chaseOpen, chaseReact, chaseRoll, chaseTick, lastCall } from './chase'; import { altarOpen, altarPray, altarReact, altarSpec, altarTick, dawnCall } from './altar';
 import { huntTick } from './hunt';
 import { chainStep, chainTick } from './chain'; import { decoyFollows, decoyStep, decoyTick, killStep } from './decoy';
 import { burialCall, twinBlow, twinReact, twinStep } from './twinShade';
@@ -145,7 +145,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
   const f = again(h, k); if (f) { offFor(h, k); if (!armFire(h, k, true)) { startMove(h, f, k, true); if (!f.shots && !f.turn && setFxOf(f)?.kind !== 'call') sfx('heavy'); } return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
-  const un = awakePress(k, (m) => { startMove(h, rainMove(k, m), k); stormCall(k, h.cast); burialCall(k, h.cast); tideCall(h, k); lastCall(h, k); sfx(skillSpec(k)?.unleash?.burial ? 'burial' /* the lamp blown out, then not a sound (BACKLOG 297) */ : skillSpec(k)?.unleash?.tide ? 'tide' /* 298 */ : skillSpec(k)?.unleash?.last ? 'lastDraw' /* 299 */ : 'skill'); }); if (un !== null) return un;
+  const un = awakePress(k, (m) => { startMove(h, rainMove(k, m), k); stormCall(k, h.cast); burialCall(k, h.cast); tideCall(h, k); lastCall(h, k); dawnCall(h, k); sfx(skillSpec(k)?.unleash?.burial ? 'burial' /* the lamp blown out, then not a sound (BACKLOG 297) */ : skillSpec(k)?.unleash?.tide ? 'tide' /* 298 */ : skillSpec(k)?.unleash?.last ? 'lastDraw' /* 299 */ : skillSpec(k)?.unleash?.dawn ? 'dawnUp' /* 335 */ : 'skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0 || armBusy(k)) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
@@ -162,9 +162,10 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); chamberReact(h, k); sfx('skill'); return true; }
   if (sk.plant) { if (h.state === 'move') endMove(h); startGuard(h, false, true); startPlant(h); epicCast(k, true); return true; } // 龙盾格挡 (BACKLOG 334): the shield in the floor
-  if (isHeld(k)) { startHeld(h, k); epicCast(k, true); return true; } // 审判之锤, 复苏 (BACKLOG 318)
-  startMove(h, imprintJump(h, sk) ?? fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); twinReact(k); nestReact(k); chaseReact(k); if (!sk.kill && !sk.fells /* 处刑: not a sound till it is down (BACKLOG 331) */) sfx(sk.burst?.night ? 'avatar' : 'skill'); /* 影杀: not a sound before it (docs/ART.md, BACKLOG 294) */
-  if (sk.awaken) { awakeOpen(k); starStore(paid); nestOpen(h); /* 298 */ chaseOpen(h); /* 299 */ h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
+  if (sk.pray && altarSpec()) { startMove(h, { ...sk, held: undefined } as MoveSpec, k); saintCast(h, k); skillCast(k); altarPray(); altarReact(k); return true; } // 祈祷 in 行走圣坛 (BACKLOG 335): pressed, and he has them all
+  if (isHeld(k)) { altarReact(k); startHeld(h, k); epicCast(k, true); return true; } // 审判之锤, 复苏 (BACKLOG 318)
+  startMove(h, imprintJump(h, sk) ?? fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); suitReact(h, k); musterReact(h, k); chamberReact(h, k); cycleReact(h, k); phaseCast(h, k); resonateReact(h, k); corridorReact(h, k); twinReact(k); nestReact(k); chaseReact(k); altarReact(k); if (!sk.kill && !sk.fells /* 处刑: not a sound till it is down (BACKLOG 331) */) sfx(sk.burst?.night ? 'avatar' : 'skill'); /* 影杀: not a sound before it (docs/ART.md, BACKLOG 294) */
+  if (sk.awaken) { awakeOpen(k); starStore(paid); nestOpen(h); /* 298 */ chaseOpen(h); /* 299 */ altarOpen(h); /* 335 */ h.mp = Math.min(h.maxMp, h.mp + back); /* 共鸣核心 (BACKLOG 263) */ } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
 /** With wings, off the floor (BACKLOG 332): a cut, one more jump, one of the two 龙技 or the shield; anything else waits. */
@@ -283,7 +284,7 @@ export function updateHero(h: Hero, dt: number): void {
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate() * (driftOn()?.cd ?? 1) * (stillNow()?.cd ?? 1); // 碎星 (BACKLOG 153), 时差 (BACKLOG 261), 终焉时刻 (BACKLOG 265): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   backStep(h); // 绕到背后 (BACKLOG 281b); again after the step (logic/flow.ts)
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); wardTick(h, dt); sanctumTick(dt); sinsTick(h, dt); shapesTick(h, dt); wingsTick(h, dt); mountTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); heldTick(h, dt); holyTick(h, dt); wardTick(h, dt); sanctumTick(dt); sinsTick(h, dt); shapesTick(h, dt); wingsTick(h, dt); mountTick(h, dt); haulTick(dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); spiritTick(h, dt); bondTick(h, dt); portalTick(h, dt); turnTick(h); driftTick(h, dt); pastTick(h); stillTick(h, dt); ledgerTick(h, dt); reactTick(h, dt); elementGearTick(dt); cycleTick(h, dt); cloudTick(h, dt); musterTick(h); colossusTick(h, dt); chamberTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); knifeTick(dt); venomTick(h, dt); acidTick(h, dt); nestTick(h, dt); venomGearTick(h, dt); /* 301 */ hunterGearTick(h, dt); /* 302 */ huntTick(h, dt); chaseTick(h, dt); /* 299 */ altarTick(h, dt); /* 335 */ fireTick(h, dt); shadeTick(h, dt); fangTick(h); /* 300 */ decoyTick(h, dt); chainTick(h, dt); twinStep(h, dt); smokeTick(h, dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(mpCap(h), h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

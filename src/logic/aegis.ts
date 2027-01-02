@@ -8,7 +8,7 @@ import { branchTally } from './stats';
 import { faithPower } from './damage';
 import { heroStats } from './heroStats';
 import { heldNow } from './held';
-import { stagesFor } from './holy';
+import { stagesFor } from './holy'; import { altarShard } from './altar';
 import { bigOf } from './pace';
 import type { SkillSpec } from './data';
 import type { Hero } from './types';
@@ -50,7 +50,7 @@ export const wardArmor = (h: { kind: string; state: string }): boolean => h === 
 export function wardTick(h: Hero, dt: number): void {
   const K = A.K; if (!K) return; if (h.dead) { resetWard(); return; }
   A.left -= dt; if (!A.broke && A.left > 1e-9) return;
-  const { n, big, cast } = A; A.K = null; A.v = 0; A.broke = false; A.overAt = game.atime; sfx('wardBreak'); shake(3);
+  const { n, big, cast } = A; A.K = null; A.v = 0; A.broke = false; A.overAt = game.atime; altarShard(h); /* 行走圣坛 (BACKLOG 335) */ sfx('wardBreak'); shake(3);
   blast(h, { ...K.blast, mult: wardBlow(K, n) }, { big, src: 'aegis', cast, own: false /* (it goes off by itself: it chooses nothing at the end of it all) */ });
   W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 14, vr: (K.blast.r * big) / 0.2, life: 0.26, max: 0.26, col: DAWN }); burst(h.x, h.y, h.z + 24, 16, STAR, 200, 0.4, 3); burst(h.x, h.y, h.z + 24, 10, DAWN, 150, 0.45, 3);
 }
