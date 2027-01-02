@@ -22,7 +22,7 @@ function begin(seed: number, lv = 30 /* (龙威 too, BACKLOG 334) */): void { W.
 afterEach(() => { setBot(false); setBranch(null); fixSeed(null); game.god = false; game.dungeon = 0; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 it.each([['walk', 5], ['fast', 6]] as const)('%s: dungeon %i to its end, some of it on her back', (style, d) => {
-  begin(333); resetRun(); game.dungeon = d; nextWave(); setBot(true, style); let up = 0; for (let i = 0; i < 60 * 1100 /* (only so that it ends: 805 s of fighting with 赛勒斯 no longer held where he is, 729 before BACKLOG 339b) */ && game.mode === 'play'; i++) { tick(STEP); if (mounted()) up++; }
+  begin(333); resetRun(); game.dungeon = d; nextWave(); setBot(true, style); let up = 0; for (let i = 0; i < 60 * 1100 /* (only so that it ends: this seed takes 979 s in all with 赛勒斯 no longer held where he is, 893 before BACKLOG 339b) */ && game.mode === 'play'; i++) { tick(STEP); if (mounted()) up++; }
   const r = runStats(), b = r.branch; expect(game.mode).toBe('result'); console.log(`[333] ${style}: mount ${(b.formT.mount / b.fightT).toFixed(2)} wings ${(b.formT.wing / b.fightT).toFixed(2)} drill ${(b.formT.drill / b.fightT).toFixed(2)} ward ${(b.formT.ward / b.fightT).toFixed(2)}, ${b.fightT.toFixed(0)} s`); expect(b.formT.mount / b.fightT).toBeGreaterThan(0.05); expect(up).toBeGreaterThan(60);
 });
 
