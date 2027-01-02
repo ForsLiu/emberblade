@@ -9,7 +9,7 @@ import { mpCost } from './blood';
 import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
-import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount'; import { mightTick, resetMight } from './might';
+import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount'; import { mightTick, resetMight } from './might'; import { bodyDrops, bodySwap, resetBody } from './oneBody';
 import { petName } from './story';
 import { shake } from './fx';
 import { skillCd } from './sets';
@@ -32,12 +32,12 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); resetMight(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); resetMight(); resetBody(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
 /** He is off her back (logic/mount.ts): free there and then, and it is no 换形. */
-export function setFree(h: Hero): void { Object.assign(S, { from: S.now, now: 'free', at: game.atime, spout: null }); petBack(h); }
+export function setFree(h: Hero): void { Object.assign(S, { from: S.now, now: 'free', at: game.atime, spout: null }); petBack(h); bodyDrops(); }
 
 /** He knows how to have her so. */
 export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('needs' in s) || knows(s.needs); }
@@ -60,9 +60,9 @@ export function wayShape(): ShapeId | null {
 export const faceBefore = (h: Hero): number => (game.atime - K.axAt < FRESH ? K.looks : h.face);
 /** She turns into `id`: paid for now, and only now; the way he looks stays his. */
 export function takeShape(h: Hero, id: ShapeId, f = h.face): void {
-  const K = skillSpec('shape')!; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
+  const K = skillSpec('shape')!, was = S.now; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
   if (!trialFree('shape')) h.mp = Math.max(0, h.mp - mpCost('shape')); h.cds.shape = skillCd('shape', K.cd); recordUse('shape'); branchTally.swaps++; sfx('shape'); if (id === 'free') petBack(h);
-  startMove(h, K, 'shape', true); h.face = f;
+  startMove(h, K, 'shape', true); h.face = f; bodySwap(h, was); // 人龙一体 (BACKLOG 337)
   firstTime(id);
 }
 

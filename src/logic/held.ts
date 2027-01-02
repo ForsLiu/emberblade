@@ -10,7 +10,7 @@ import { BUF_T, inp } from './input';
 import { burst, dbgBox, dust, note, shake } from './fx';
 import { blast } from './blast';
 import { healHero, mpCost } from './blood';
-import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum'; import { altarOwe, altarSpec } from './altar';
+import { holyBeat, holyNow, stagesFor } from './holy'; import { prayWalk, sanctumGlow } from './sanctum'; import { altarOwe, altarSpec } from './altar'; import { bodySpec } from './oneBody';
 import { trialFree } from './train';
 import { TXT } from './text';
 import { faithPower } from './damage';
@@ -105,6 +105,7 @@ function another(h: Hero, k: SkillKey): boolean { if (trialFree(k)) return true;
 /** 后跳, 前滚翻 or 举盾 pressed, and ready: he is out of it at once (a hammer comes down as it is, as when he is struck). */
 export function heldOut(h: Hero): boolean {
   const b = inp.buf; if (!H.on || !b || game.atime - inp.bufT >= BUF_T) return false;
+  if (b === 'shape') return !!bodySpec() && !!skillSpec(H.k)?.spout && (h.cds.shape ?? 0) <= 0; // 人龙一体 (BACKLOG 337)
   return b === 'back' || b === 'roll' ? h.backCd <= 0 : b === 'guard' && knows('guard') && inBar('guard') && (h.cds.guard ?? 0) <= 0;
 }
 /** 举盾 was pressed in the middle of it while it cooled, and is down still: it goes up as soon as it can (BACKLOG 321). A key down since before he began waits till his hands are free, as ever. */

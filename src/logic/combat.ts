@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay } from './holy'; import { altarHit } from './altar'; import { firstSin, passSins, sentenceGuard } from './sentence'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
+import { holyHit, holyStruck, isRay } from './holy'; import { altarHit } from './altar'; import { firstSin, passSins, sentenceGuard } from './sentence'; import { bodyBurns } from './oneBody'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -205,6 +205,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (!coated && fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key, h.secs); // 裂骨斩's bleed (BACKLOG 86)
   if (pun && h.punish !== 'draws') punishMarks(t as Mon, key); // 虚弱 (BACKLOG 322)
   if (a === hero && !extra && !ray && h.fix === undefined && t.kind !== 'hero') firstSin(t as Mon, key); // 宣判 (BACKLOG 336)
+  if (a === hero && !extra && h.fix === undefined && t.kind !== 'hero') bodyBurns(t as Mon, key); // 人龙一体 (BACKLOG 337)
   if (a === hero && !extra && t.kind !== 'hero') nestHit(t as Mon, key); // 毒巢 (BACKLOG 298): after its own
   if (a === hero && !extra && !h.trap && !h.still && t.kind !== 'hero') tailHangs(t as Mon, key); // 蝎尾 (BACKLOG 301): what is still lacking
   if (a === hero && !extra && h.arrow && !h.still && t.kind !== 'hero') chaseArrow(t as Mon); // 围猎 (BACKLOG 299)

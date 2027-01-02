@@ -34,7 +34,7 @@ const GALLOP = 84;
 /** He can do skill `k` up there; for any other he gets off. */
 const fromBack = (k: string): boolean => { const s = skillSpec(k); return !!W.D.skills[k]?.forms?.mount || !!s?.panel?.way; };
 /** Off her: she is free again. */
-export function dismount(h: Hero): void { if (!mounted()) return; setFree(h); sfx('shape'); dust(h.x, h.y, 4); }
+export function dismount(h: Hero, quiet = false): void { if (!mounted()) return; setFree(h); if (quiet) return; sfx('shape'); dust(h.x, h.y, 4); }
 /** Skill `k` is about to start (logic/hero.ts). */
 export function offFor(h: Hero, k: string): void { if (mounted() && !fromBack(k)) dismount(h); }
 
