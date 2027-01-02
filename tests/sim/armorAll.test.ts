@@ -44,7 +44,7 @@ beforeEach(() => overrideRandom(() => 0.5)); // no crit, no dodge
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || (s === 'dragon' && k !== 'shape' && k !== 'dragonMight' /* 守护: nobody else's (334) */) /* 龙息, 龙突 as anybody does them; as 火花 is: tests/sim/dragon324rules.test.ts (BACKLOG 324) */ ? null : s; };
+const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || (s === 'dragon' && k !== 'shape' && k !== 'dragonMight' /* 守护: nobody else's (334) */ && k !== 'oneBody' /* 337 */) /* 龙息, 龙突 as anybody does them; as 火花 is: tests/sim/dragon324rules.test.ts (BACKLOG 324) */ ? null : s; };
 function foe(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; W.ents.push(m); return m; }
 
 /** A skill's 霸体 and 无敌 windows in move time: 拔刀术's from its release, 夺血's invincibility from the press (it holds someone). */
@@ -112,7 +112,7 @@ describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['altar' /* BACKLOG 335 */, 'avatar' /* BACKLOG 323 */, 'bigShot', 'blink', 'bloodRush', 'bloodStar', 'burnSin' /* 331 */, 'chains', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'dragonRush', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'lightRush', 'linkChain', 'maul', 'meteor', 'muster', 'nest', 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'sanctum', 'sentence' /* 336 */, 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swath', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'verdict', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['altar' /* BACKLOG 335 */, 'avatar' /* BACKLOG 323 */, 'bigShot', 'blink', 'bloodRush', 'bloodStar', 'burnSin' /* 331 */, 'chains', 'chord', 'cleave', 'commander', 'corridor', 'cycle', 'deathKnight', 'dragonRush', 'drain', 'draw', 'exosuit', 'fanfire', 'fireRain', 'flamer', 'frenzy', 'gatling', 'guillotine', 'gunDance', 'hookChain', 'hover', 'hunt', 'ironGuard', 'jabs', 'knifeFan', 'lightRush', 'linkChain', 'maul', 'meteor', 'muster', 'nest', 'oneBody' /* 337 */, 'overload', 'ray', 'rend', 'requiem', 'resonate', 'rift', 'sanctum', 'sentence' /* 336 */, 'shadowKill', 'slipBehind', 'spin', 'starCannon', 'stoneGolem', 'swath', 'swordField', 'trade', 'turnBack', 'twinChamber', 'twinShade', 'vent', 'verdict', 'wheel']);
   });
 });
 
