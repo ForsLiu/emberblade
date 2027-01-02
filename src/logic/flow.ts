@@ -26,7 +26,7 @@ import { resetPortal } from './portal';
 import { resetTurn, turnLeaves } from './turnBack';
 import { resetDrift } from './drift';
 import { firesOut } from './mageSets';
-import { blinkLeaves } from './mage'; import { heldLeaves } from './held'; import { resetSanctum } from './sanctum'; import { resetAltar } from './altar'; import { paladinGearLeaves } from './paladinGear'; import { resetSentence } from './sentence'; import { resetBody } from './oneBody'; import { resetSinArts } from './sinArts'; import { resetHaul } from './haul'; import { petLeaves } from './pet'; import { burrowLeaves } from './burrow'; import { wingsLeave } from './wings'; import { mountLeaves } from './mount'; import { mightLeaves } from './might'; import { knivesLeave } from './knives'; import { trapTick } from './traps';
+import { blinkLeaves } from './mage'; import { heldLeaves } from './held'; import { resetSanctum } from './sanctum'; import { resetAltar } from './altar'; import { paladinGearLeaves } from './paladinGear'; import { resetJudgeGear } from './judgeGear'; import { resetSentence } from './sentence'; import { resetBody } from './oneBody'; import { resetSinArts } from './sinArts'; import { resetHaul } from './haul'; import { petLeaves } from './pet'; import { burrowLeaves } from './burrow'; import { wingsLeave } from './wings'; import { mountLeaves } from './mount'; import { mightLeaves } from './might'; import { knivesLeave } from './knives'; import { trapTick } from './traps';
 import { halted, resetLedger } from './ledger';
 import { resetStill } from './still';
 import { reactLeaves } from './reaction'; import { elementGearLeaves } from './elementGear'; import { summonGearLeaves } from './summonGear';
@@ -152,7 +152,7 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
-  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); elementGearLeaves(); summonGearLeaves(); orbsLeave(); resonateLeaves(); if (stagLeaves(h)) endMove(h); /* 星灵 (BACKLOG 264) */ spiritsFollow(h); resetPast(); resetPortal(); turnLeaves(h); resetDrift(); resetLedger(); resetStill(); firesOut(); blinkLeaves(); heldLeaves(h); resetSanctum(); resetAltar(); paladinGearLeaves(); resetSentence(); resetBody(false); resetSinArts(); petLeaves(h); burrowLeaves(h); wingsLeave(); mountLeaves(); mightLeaves(); resetHaul(); knivesLeave(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
+  game.roomStart = { hp: h.hp, mp: h.mp }; machinesFollow(h); reactLeaves(); elementGearLeaves(); summonGearLeaves(); orbsLeave(); resonateLeaves(); if (stagLeaves(h)) endMove(h); /* 星灵 (BACKLOG 264) */ spiritsFollow(h); resetPast(); resetPortal(); turnLeaves(h); resetDrift(); resetLedger(); resetStill(); firesOut(); blinkLeaves(); heldLeaves(h); resetSanctum(); resetAltar(); paladinGearLeaves(); resetJudgeGear(); resetSentence(); resetBody(false); resetSinArts(); petLeaves(h); burrowLeaves(h); wingsLeave(); mountLeaves(); mightLeaves(); resetHaul(); knivesLeave(); colossusFollow(h); // the 炮台 come along (BACKLOG 205)
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
   // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner (not even the last
   // room's 清场 one still up), sound or post (no hint of any kind)

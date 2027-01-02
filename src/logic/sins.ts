@@ -6,7 +6,7 @@ import { inert } from './consts';
 import { afflict, has } from './afflict';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
-import { resetSinArts } from './sinArts'; import { resetSentence } from './sentence'; import { nightOn, nightTick, resetNight } from './night';
+import { fellsFill, resetJudgeGear, sinWorth } from './judgeGear'; import { resetSinArts } from './sinArts'; import { resetSentence } from './sentence'; import { leaks, nightOn, nightTick, resetNight } from './night';
 import type { BranchData } from './data';
 import type { Hero, Mon } from './types';
 
@@ -24,7 +24,7 @@ export const sinsOn = (e: Mon): Sin[] => SINS.filter((s) => sinOn(e, s));
 export function countSins(e: Mon): number { let n = 0; if (e.fx || e.noted) for (const s of SINS) if (sinOn(e, s)) n++; return n; }
 
 /** What he deals `t` more for what is against it (a blow, and what goes on hurting as it is put on); none by another branch's skill (logic/damage.ts asks that). */
-export const sinsUp = (t: Mon | null): number => { const C = t && sinCore(); return C ? C.up * countSins(t) : 0; };
+export const sinsUp = (t: Mon | null): number => { const C = t && sinCore(); return C ? sinWorth(C.up) /* 铁律 3 件 (BACKLOG 339) */ * countSins(t) : 0; };
 /** … and a blow of 惩戒 by move `key` on top of it. */
 export const punishUp = (t: Mon, key: string): number => { const C = sinCore(); return C && takesPassives(key) ? C.more * countSins(t) : 0; };
 
@@ -37,7 +37,7 @@ export interface Wisp { x: number; y: number; n: number; at: number }
 const S = { v: 0, on: '', ns: [] as number[], drew: 0, gainAt: -Infinity, fullAt: -Infinity };
 let wisps: Wisp[] = [];
 /** A new run (陨落, back to 落星镇), another branch, 一键复位: an empty box. Another room leaves it be. */
-export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); resetSinArts(); resetSentence(); }
+export function resetSins(): void { Object.assign(S, { v: 0, on: '', ns: [], drew: 0, gainAt: -Infinity, fullAt: -Infinity }); wisps = []; resetNight(); resetSinArts(); resetSentence(); resetJudgeGear(); }
 /** What is in the box, of how much; s since something last went in, and since it was full. Null: no 惩戒骑士. */
 export function boxNow(): { v: number; max: number; full: boolean; sinceGain: number; sinceFull: number } | null {
   const C = sinCore(); return C && { v: S.v, max: C.box.max, full: S.v >= C.box.max - 1e-9, sinceGain: game.atime - S.gainAt, sinceFull: game.atime - S.fullAt };
@@ -59,9 +59,9 @@ function putIn(C: Core, v: number): void {
   if (S.v >= C.box.max && was < C.box.max) { S.fullAt = game.atime; if (!nightOn()) sfx('boxFull'); }
 }
 /** 宣判 (BACKLOG 336): so many s more of the 夜罚者. */
-export function feedNight(secs: number): void { const C = sinCore(); if (C && nightOn()) putIn(C, secs * C.night.leak); }
-/** Move `key` has felled somebody: 处刑 puts a mouthful more into it (BACKLOG 331). */
-export function sinFells(key: string): void { const C = sinCore(), f = isSkillKey(key) ? skillSpec(key)?.fells : undefined; if (C && f && takesPassives(key)) putIn(C, f.box); }
+export function feedNight(secs: number): void { const C = sinCore(); if (C && nightOn()) putIn(C, secs * leaks(C.night)); }
+/** Move `key`, number `cast`, has felled somebody: 处刑 puts a mouthful more into it (BACKLOG 331), with 铁律 half of it (BACKLOG 339). */
+export function sinFells(key: string, cast: number): void { const C = sinCore(), f = isSkillKey(key) ? skillSpec(key)?.fells : undefined; if (C && f && takesPassives(key)) putIn(C, fellsFill(f.box, cast)); }
 /** … and it is the worse for it: 虚弱. */
 export function punishMarks(m: Mon, key: string): void { if (sinCore() && takesPassives(key)) afflict(m, 'feeble', key); }
 

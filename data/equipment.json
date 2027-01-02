@@ -571,5 +571,15 @@
   {"name": "烛台的灯芯坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "candlestick", "branch": "paladin", "affix": {"fai": 10}, "desc": "点完一支，再点一支。"},
   {"name": "烛台的铜托戒", "slot": "ring", "lv": 40, "tier": 3, "set": "candlestick", "branch": "paladin", "ring": "cdr", "affix": {"fai": 10}, "desc": "点完一支，再点一支。"},
   {"name": "曙光", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "daybreak", "branch": "paladin", "affix": {"str": 16, "fai": 10}, "desc": "夜里举着它，鸡会叫。"},
-  {"name": "晨钟", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "matinBell", "branch": "paladin", "affix": {"str": 20}, "desc": "挡一下，响一声。镇上的人都醒了。"}
+  {"name": "晨钟", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "matinBell", "branch": "paladin", "affix": {"str": 20}, "desc": "挡一下，响一声。镇上的人都醒了。"},
+  {"name": "铁律的黑甲", "slot": "top", "lv": 40, "tier": 3, "set": "ironLaw", "branch": "judge", "affix": {"str": 14}, "desc": "一共三十二条。第三十二条是别问。"},
+  {"name": "铁律的锁链护腿", "slot": "bottom", "lv": 40, "tier": 3, "set": "ironLaw", "branch": "judge", "affix": {"str": 14}, "desc": "一共三十二条。第三十二条是别问。"},
+  {"name": "铁律的铁面盔", "slot": "head", "lv": 40, "tier": 3, "set": "ironLaw", "branch": "judge", "affix": {"str": 14}, "desc": "一共三十二条。第三十二条是别问。"},
+  {"name": "铁律的铁靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "ironLaw", "branch": "judge", "affix": {"str": 14}, "desc": "一共三十二条。第三十二条是别问。"},
+  {"name": "铁律的黑手甲", "slot": "gloves", "lv": 40, "tier": 3, "set": "ironLaw", "branch": "judge", "affix": {"str": 14}, "desc": "一共三十二条。第三十二条是别问。"},
+  {"name": "判词的封蜡镯", "slot": "bracelet", "lv": 40, "tier": 3, "set": "waxSeal", "branch": "judge", "affix": {"critDmg": 0.03}, "desc": "印盖下去，就改不了了。"},
+  {"name": "判词的墨块坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "waxSeal", "branch": "judge", "affix": {"critDmg": 0.03}, "desc": "印盖下去，就改不了了。"},
+  {"name": "判词的印章戒", "slot": "ring", "lv": 40, "tier": 3, "set": "waxSeal", "branch": "judge", "ring": "dotUp", "affix": {"critDmg": 0.03}, "desc": "印盖下去，就改不了了。"},
+  {"name": "判罪", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "condemn", "branch": "judge", "affix": {"str": 20}, "desc": "剑身上刻着名字。你的那一行，划掉了。"},
+  {"name": "空匣子", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "emptyBox", "branch": "judge", "affix": {"str": 16, "aspd": 0.03}, "desc": "剑柄里也有一只小匣子。摇一摇，没声音。"}
 ]

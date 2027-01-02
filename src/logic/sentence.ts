@@ -12,6 +12,7 @@ import { skillSpec, takesPassives } from './branch';
 import { hitTarget } from './combat';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
+import { boxLeast } from './judgeGear';
 import { bigOf, rangeK } from './pace';
 import { spawnWaveP } from './projectiles';
 import { countSins, feedNight, sinOn, SINS, type Sin } from './sins';
@@ -36,8 +37,8 @@ export function resetSentence(): void { Object.assign(S, { handed: [], due: new 
 export const sentenceSpec = (): SentenceSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.sentence ?? null : null; };
 /** Skill `k`'s cooldown is multiplied by this now (sets.ts skillCd). */
 export const sentenceCd = (k: string): number => sentenceSpec()?.cd[k] ?? 1;
-/** What must be in the box for 化身 (logic/night.ts); null: it must be full. */
-export const leastBox = (): number | null => sentenceSpec()?.least ?? null;
+/** What must be in the box for 化身 (logic/night.ts): 空匣子's (BACKLOG 339), or the state's if that is less; null: it must be full. */
+export const leastBox = (): number | null => { const a = sentenceSpec()?.least ?? null, b = boxLeast(); return a === null ? b : b === null ? a : Math.min(a, b); };
 export const handedNow = (): readonly Handed[] => S.handed;
 export const doomedNow = (): Doomed | null => S.doomed;
 
@@ -72,7 +73,7 @@ export function sentenceGuard(by: Attacker): void { const C = sentenceSpec(), m 
 
 /** 破甲斩's cut is made: a wave goes out of it, past those the sword had. 处刑's: in a moment whoever near has something against him and was not under it has a share of it. */
 export function sentenceBlow(h: Hero, struck: HitSpec): void {
-  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = S.had.cast === h.cast ? S.had.on : new Set<Mon>();
+  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = new Set<Mon>(S.had.cast === h.cast ? S.had.on : []); // (as it is now: whom 铁律's split strikes after is not added, BACKLOG 339)
   if (h.mkey === 'sunder') { spawnWaveP(h, C.wave, 'sinCut', 'sunder'); const p = W.projs.at(-1); if (p?.k === 'wave') for (const m of had) p.hit.add(m); return; }
   const big = bigOf(h); S.rests.push({ x: h.x + h.face * C.rest.at * big, y: h.y, r: C.rest.r * big, face: h.face, at: game.atime + C.rest.t, cast: h.cast, hit: struck, own: C.rest.hit, k: C.rest.k, yScale: C.yScale, had });
 }

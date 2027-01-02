@@ -173,7 +173,15 @@ const ShieldBonus = { crack: pos.optional(), push: pos.optional(), ramWall: pos.
 export const Spill = z.object({ r: pos, yScale: pos.max(1), top: pos, per: pos, hit: z.object({ knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
 const PaladinBonus = { prayEvery: pos.optional(), veil: z.object({ every: pos }).strict().optional(), stay: pos.optional(), spill: Spill.optional() };
 const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus, ...HunterBonus };
-const Bonus = z.looseObject({ ...ShieldBonus, ...PaladinBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 惩戒骑士's (BACKLOG 339, logic/judgeGear.ts): `sinUp` (铁律 3 件: each 罪状 is so much more dealt instead of the branch's own), `fill` (5 件: 处刑 that fells puts so much into the 罪匣 instead of its own, once), `cleft` (the floor
+ * splits `len` px on from `from` px before him, the split running at `speed`; whoever is on it, within `deep` px of its row, has `k` of the 处刑 with his own 罪状); `burnK` (判词 2 件: a tick of 灼罪 × this), `stamp` (3 件: 化身 brings a ring, `marks` written down on whom it strikes).
+ */
+export const Cleft = z.object({ from: num.min(0), len: pos, deep: pos, top: pos, speed: pos, k: pos, hit: z.object({ knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
+const RingHit = z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict();
+export const SealStamp = z.object({ r: pos, yScale: pos.max(1), top: pos, marks: z.array(z.enum(['feeble', 'fear'])).min(1), hit: RingHit }).strict();
+const JudgeBonus = { sinUp: pos.optional(), fill: pos.optional(), cleft: Cleft.optional(), burnK: pos.optional(), stamp: SealStamp.optional() };
+const Bonus = z.looseObject({ ...ShieldBonus, ...PaladinBonus, ...JudgeBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -256,6 +264,11 @@ export const CastNet = EpicData.extend({ skills: z.array(z.string()).min(1), r: 
 export const Daybreak = EpicData.extend({ /** so many at most till he lands a blow of his own */ most: z.number().int().min(1), near: pos, gap: pos, side: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
 /** 晨钟 (BACKLOG 338): a 完美举盾 is a stage of 圣能 more and a ring of its sound: `hit` within `r` px. */
 export const MatinBell = EpicData.extend({ r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+/** 判罪 (BACKLOG 339): each blow of the 普攻 is followed, `after` s later, by `per` for every 罪状 the one struck has against him. */
+export const Condemn = EpicData.extend({ per: pos, after: num.min(0), flash: num.min(0) });
+/** 空匣子 (BACKLOG 339): 化身 needs no more than `least` in the box; as he changes back `hit` within `r` px. */
+export const EmptyBox = EpicData.extend({ least: pos, /** … the 夜罚者's box runs out so many times as fast */ leak: pos, r: pos, yScale: pos.max(1), top: pos, hit: RingHit });
+export type Cleft = z.infer<typeof Cleft>; export type SealStamp = z.infer<typeof SealStamp>; export type Condemn = z.infer<typeof Condemn>; export type EmptyBox = z.infer<typeof EmptyBox>;
 export type Spill = z.infer<typeof Spill>; export type Daybreak = z.infer<typeof Daybreak>; export type MatinBell = z.infer<typeof MatinBell>;
 export type SmallTrap = z.infer<typeof SmallTrap>; export type Kick = z.infer<typeof Kick>; export type StarChaser = z.infer<typeof StarChaser>; export type CastNet = z.infer<typeof CastNet>;
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */

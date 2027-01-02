@@ -83,5 +83,9 @@
   "matins": { "name": "晨祷", "kind": "armor", "lv": 40, "branch": "paladin", "skill": "lightHammer", "mark": "#f2b48a",
     "bonus": { "2": { "cd": 0.75 }, "3": { "prayEvery": 0.38 }, "5": { "veil": { "every": 10 } } } },
   "candlestick": { "name": "烛台", "kind": "acc", "lv": 40, "branch": "paladin", "skill": "revive", "mark": "#f2b48a",
-    "bonus": { "2": { "stay": 14 }, "3": { "spill": { "r": 90, "yScale": 0.5, "top": 90, "per": 0.35, "hit": { "knock": 50, "stun": 0.4, "stop": 0.05 } } } } }
+    "bonus": { "2": { "stay": 14 }, "3": { "spill": { "r": 90, "yScale": 0.5, "top": 90, "per": 0.35, "hit": { "knock": 50, "stun": 0.4, "stop": 0.05 } } } } },
+  "ironLaw": { "name": "铁律", "kind": "armor", "lv": 40, "branch": "judge", "skill": "chains", "mark": "#7d92c4",
+    "bonus": { "2": { "cd": 0.75 }, "3": { "sinUp": 0.1 }, "5": { "fill": 50, "cleft": { "from": 18, "len": 260, "deep": 14, "top": 90, "speed": 1000, "k": 0.6, "hit": { "knock": 30, "stun": 0.4, "stop": 0 } } } } },
+  "waxSeal": { "name": "判词", "kind": "acc", "lv": 40, "branch": "judge", "skill": "burnSin", "mark": "#7d92c4",
+    "bonus": { "2": { "burnK": 1.4 }, "3": { "stamp": { "r": 130, "yScale": 0.35, "top": 90, "marks": ["feeble", "fear"], "hit": { "mult": 3, "knock": 60, "stun": 0.4, "stop": 0, "flash": 0.05 } } } } }
 }

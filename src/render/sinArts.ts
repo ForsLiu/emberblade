@@ -1,7 +1,7 @@
 // What 焚罪, 威压 and 处刑 look like (BACKLOG 331, docs/ART.md 骑士的技能特效（M11）): a seal stamped on the floor under each who has something against him and a pillar of fire out of it, higher the more there is;
 // a heavy dark wave along the floor from under his boot; notches lit one by one along the blade held over his head, then one straight white line down and a thin cleft in the floor. The rules: logic/sinArts.ts.
 import { cutNow, FLAME, flamesNow, notches, waveNow } from '../logic/sinArts';
-import { nightOn } from '../logic/night';
+import { nightOn } from '../logic/night'; import { emberK } from '../logic/judgeGear';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
@@ -33,9 +33,10 @@ export function drawSinFloor(cam: number): void {
 /** Over everybody: the pillars, the line of the blade. */
 export function drawSinLight(cam: number): void {
   const a0 = g.globalAlpha, t = game.atime;
+  const hotter = emberK() > 1; // 判词 2 件 (BACKLOG 339): one layer more at its heart
   for (const q of flamesNow()) {
     const s = t - q.at, u = s / FLAME; if (u >= 1 || s < 0.03) continue; const x = Math.round(q.x - cam), y = Math.round(q.y), tall = (24 + 15 * q.n) * clamp((s - 0.03) / 0.09, 0, 1) * (u > 0.6 ? 1 - (u - 0.6) * 1.2 : 1), wide = 7 + 1.2 * q.n, thin = u > 0.5 ? 1 - (u - 0.5) * 1.6 : 1;
-    for (const [c, k, h, o] of [[RED, 1, 1, 0.5], [FIRE, 0.72, 0.9, 0.75], [LAMP, 0.42, 0.72, 0.85], [CORE, 0.16, 0.46, 0.9]] as const) {
+    for (const [c, k, h, o] of [[RED, 1, 1, 0.5], [FIRE, 0.72, 0.9, 0.75], [LAMP, 0.42, 0.72, 0.85], [CORE, 0.16, 0.46, 0.9], ...(hotter ? [[GOLD, 0.3, 0.6, 0.9], ['#ffffff', 0.14, 0.52, 1]] as const : [])] as const) {
       g.globalAlpha = a0 * o * thin * (q.m.kind === 'boss' ? 0.65 : 1) /* (what a boss is about shows through) */; for (let j = 0; j < tall * h; j += 4) { const f = j / (tall * h), w = Math.max(1, wide * k * (1 - f * f) * (1 + 0.18 * Math.sin(j * 0.5 - t * 30 + q.x))), sway = Math.round(Math.sin(j * 0.16 - t * 16 + q.x) * 2.5 * f); px(Math.round(x - w) + sway, y - j - 4, Math.round(w * 2), 4, c); }
     }
     g.globalAlpha = a0 * thin; for (let i = 0; i < 2 + q.n; i++) { const p = (s * 2.2 + i * 0.31) % 1; px(x + Math.round(Math.sin(i * 2.7 + q.x) * wide), y - Math.round(tall * (0.4 + 0.8 * p)), 2, 2, i % 2 ? LAMP : FIRE); }

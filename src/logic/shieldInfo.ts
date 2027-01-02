@@ -2,13 +2,13 @@
 import { sentenceSpec } from './sentence';
 import { fill, TXT } from './text';
 import { giftUp } from './gift';
-import { lakeTaught } from './absorb';
+import { lakeTaught } from './absorb'; import { fellsShown } from './judgeGear';
 import { beatHeal, heldTime } from './held';
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { faithPower, faithTime, heroUp, plainDmg } from './damage';
 import { holyCore } from './holy'; import { glowHeal } from './sanctum'; import { sinCore, SINS } from './sins';
-import { takesPassives } from './branch'; import { nightNow } from './night';
+import { takesPassives } from './branch'; import { leaks, nightNow } from './night';
 import type { SkillInfo } from './skillInfo';
 import type { MeleeHit, MoveSpec, SkillSpec } from './data';
 
@@ -31,7 +31,7 @@ export function judgeLines(s: SkillSpec): string[] {
 /** 焚罪, 威压, 处刑 (BACKLOG 331). `mine`: as the hero is now; 处刑 counts nothing in anybody else's hand. */
 export function sinArtLines(s: SkillSpec, mine: boolean): string[] {
   const S = TXT.tip.shield, F = W.D.status.fear, { sinFire: K, burst: B, fells } = s, b = s.hits?.[0]; if (B?.blast.status === 'fear') { const t = faithTime(F.time, heroStats().fai); return S.fear.map((l) => fill(l, { 秒: [num(t), num(t * F.elite)] })); }
-  return [...(K ? [...S.sinFire.slice(0, 1), mine && sentenceSpec() ? S.sinFireAll : S.sinFire[1]].map((l) => fill(l, { 百分比: num(K.more * 100) })) : []), ...(b?.sin && fells && !(mine && !sinCore()) ? [fill(S.verdict[0], { 百分比: num((b.sin / (b.mult ?? 1)) * 100, 0) }), fill(S.verdict[1], { 百分比: num((fells.box / W.D.branches.judge.core!.sins!.box.max) * 100) })] : [])];
+  return [...(K ? [...S.sinFire.slice(0, 1), mine && sentenceSpec() ? S.sinFireAll : S.sinFire[1]].map((l) => fill(l, { 百分比: num(K.more * 100) })) : []), ...(b?.sin && fells && !(mine && !sinCore()) ? [fill(S.verdict[0], { 百分比: num((b.sin / (b.mult ?? 1)) * 100, 0) }), fill(S.verdict[1], { 百分比: num(((mine ? fellsShown(fells.box) : fells.box) / W.D.branches.judge.core!.sins!.box.max) * 100) })] : [])];
 }
 /** What a 惩戒骑士's blow puts down against whom it strikes, and 惩戒 (BACKLOG 322). `hits`: the skill's blows. */
 export function sinLines(hits: MeleeHit[] | undefined, k: string, mine: boolean): string[] {
@@ -53,7 +53,7 @@ function lightLines(s: SkillSpec): string[] {
 /** 化身 (BACKLOG 323): what it makes of him; 开匣 and any other burst that is a 重击. */
 export function nightLines(s: Pick<MoveSpec, 'burst'>): string[] {
   const C = sinCore()?.night ?? W.D.branches.judge.core!.sins!.night, T = TXT.tip.shield, K = s.burst; if (!K) return [];
-  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(C.leak) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
+  return [...(K.night ? T.night.map((l, i) => fill(l, { 百分比: num((i ? C.big - 1 : C.up) * 100), 个数: i === 3 ? num(leaks(C), 1) : W.D.moves.knight.nightOpen.cost })) : []), ...(K.blast.heavy ? [T.bursts] : [])];
 }
 /** 举盾's key while he is the 夜罚者: what 开匣 says of itself, in place of 举盾's words; null: he has his shield. */
 export function openInfo(): SkillInfo | null {
