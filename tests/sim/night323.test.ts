@@ -1,4 +1,4 @@
-// BACKLOG 323: both bots of a 惩戒骑士 through dungeons of the first chapter: the box full, 化身, the 夜罚者's blows, and himself again at the end of it. The rules: tests/unit/night323.test.ts. With NIGHT=1 more seeds, and what share of the fight it is.
+// BACKLOG 323: both bots of a 惩戒骑士 through dungeons of the first chapter: the box full, 化身, the 夜罚者's blows, and himself again at the end of it. The rules: tests/sim/night323rules.test.ts. With NIGHT=1 more seeds, and what share of the fight it is.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

@@ -1,4 +1,4 @@
-// BACKLOG 318: both bots use the 骑士's four new skills where `bot` in data/skills.json says so; 复苏 only with little life left and nobody near, and let go of when somebody comes. The rules: tests/unit/shield318.test.ts.
+// BACKLOG 318: both bots use the 骑士's four new skills where `bot` in data/skills.json says so; 复苏 only with little life left and nobody near, and let go of when somebody comes. The rules: tests/sim/shield318rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

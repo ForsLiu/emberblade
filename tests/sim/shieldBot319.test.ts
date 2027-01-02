@@ -1,4 +1,4 @@
-// BACKLOG 319: both bots use the 骑士's 破甲斩, 审讯锁链, 龙息 and 龙突 where `bot` in data/skills.json says so. The rules: tests/unit/knight319.test.ts.
+// BACKLOG 319: both bots use the 骑士's 破甲斩, 审讯锁链, 龙息 and 龙突 where `bot` in data/skills.json says so. The rules: tests/sim/knight319rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

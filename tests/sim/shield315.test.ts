@@ -1,4 +1,4 @@
-// BACKLOG 315: both bots get a 骑士 with no skill yet through a pack and a boss, every move of his in use, nothing thrown. The rules: tests/unit/shield315.test.ts.
+// BACKLOG 315: both bots get a 骑士 with no skill yet through a pack and a boss, every move of his in use, nothing thrown. The rules: tests/sim/shield315rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';

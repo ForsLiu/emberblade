@@ -1,4 +1,4 @@
-// BACKLOG 322: both bots of a 惩戒骑士 through two dungeons of the first chapter: what he can put against them he does, then the shield; the box fills. The rules: tests/unit/sins322.test.ts.
+// BACKLOG 322: both bots of a 惩戒骑士 through two dungeons of the first chapter: what he can put against them he does, then the shield; the box fills. The rules: tests/sim/sins322rules.test.ts.
 import { afterEach, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
