@@ -53,7 +53,7 @@ const FREE = ['idle', 'walk', 'run'];
 const B = () => W.D.dojo.bot;
 
 type Phase = 'feed' | 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; /** s until the next blow for the shield, and how many there have been */ feed: number; fed: number; done?: (s: DojoStats) => void }
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; any?: boolean; /** s until the next blow for the shield, and how many there have been */ feed: number; fed: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
 /** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`) or 加特林 (`gatling:2`, BACKLOG 214), or 换剑 to a weapon (`swap:tachi`), 换形 to a shape (`shape:ward`, BACKLOG 324). */
@@ -94,9 +94,9 @@ const ready = (h: Hero): boolean => {
 };
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 /** The hero is at the distance the step wants: within `near` of the post, or inside the skill's own window (`gap`). */
-const fits = (r: Runner, h: Hero, p: Mon): boolean => { const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
+const fits = (r: Runner, h: Hero, p: Mon): boolean => { if (r.any) return true; const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
 
-function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; }
+function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; r.any = false; }
 function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = newestCast(h); r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; aimed(a, hold); press(a); }
 /** 引星 for so long (巡夜者 5 件 on a 魔法师, BACKLOG 256); without the set it is a tap whatever is asked. */
 function aimed(a: Action, hold: number): void { const H = hold > 0 ? hoardOf(a) : null; if (H) aimHoard(Math.min(1, hold / H.full)); }
@@ -137,6 +137,7 @@ export function runStep(dt: number): void {
       // a skill cast from a distance (its `bot.near`–`bot.reach`, 断头台's leap; BACKLOG 98) stands in the middle of that window
       const { depth } = B(), [lo, hi] = r.gap ?? [0, B().near], stand = r.gap ? (lo + hi) / 2 : B().stand, dx = p.x - dir * stand - h.x, dy = p.y - h.y;
       if (fits(r, h, p) && Math.abs(dy) <= depth) { r.phase = 'ready'; break; }
+      if (r.gap && (r.pt += dt) > B().stuck) { r.any = true; r.phase = 'ready'; break; } // (among several posts, one or another is always too near: from here then, BACKLOG 340)
       inp.ax = Math.abs(dx) > 2 ? sign(dx) : 0; inp.ay = Math.abs(dy) > depth / 2 ? sign(dy) : 0;
       return;
     }
@@ -176,7 +177,7 @@ export function runStep(dt: number): void {
     if (!sk || !knows(k) || !inBar(k) || cool || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }
-  if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
+  if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) { r.phase = 'walk'; r.pt = 0; } return; }
   if (s === 'wind') { if (postBreakable(p)) next(r); return; } // close enough to make it swing: wait for the wind-up
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }

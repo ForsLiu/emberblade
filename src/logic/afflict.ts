@@ -2,7 +2,7 @@
 // They change how a monster's own clock runs and how much the hero's hits deal; they never touch statusOf (no outline).
 import { driftClock } from './drift';
 import { save, W } from './state';
-import { heroStats } from './heroStats'; import { emberK } from './judgeGear';
+import { heroStats } from './heroStats'; import { emberK } from './judgeGear'; import { fireK } from './dragonGear';
 import { isElite, statusOf } from './status';
 import { faithPower, faithTime, fixedDmg, heroDot } from './damage';
 import { fixedHit } from './ways';
@@ -160,7 +160,7 @@ export const isDot = (k: Ailment): k is DotKind => (DOTS as readonly string[]).i
  * One tick of `k` from hero move `src` on `e` (null: no target, the skill info), as the hero is now (the one damage
  * module, BACKLOG 68): poison already on `e` counts as "deal more" (damage over time ignores defense, so break does not count).
  */
-export const tickDmg = (e: Mon | null, k: DotKind, src: string | null): number => heroDot(e, W.D.status[k].mult * (k === 'burn' && !isExtra(src) ? emberK() : 1) /* 判词 2 件 (BACKLOG 339) */, src);
+export const tickDmg = (e: Mon | null, k: DotKind, src: string | null): number => heroDot(e, W.D.status[k].mult * (k === 'burn' && !isExtra(src) ? emberK() : 1) /* 判词 2 件 (BACKLOG 339) */ * (k === 'burn' ? fireK(src) : 1) /* 红鳞 3 件 (BACKLOG 340) */, src);
 /** How many ticks `k` gets on a plain monster with the hero as they are now (the skill info). */
 export const tickCount = (k: DotKind, secs?: number): number => { const c = W.D.status[k]; return Math.floor((faithTime(secs ?? c.time, heroStats().fai) + EPS) / c.tick); };
 

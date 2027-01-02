@@ -10,7 +10,7 @@ import { startMove } from './hero';
 import { petBack, petTick, resetPet } from './pet';
 import { breathFx } from './petFx';
 import { resetBurrow } from './burrow'; import { resetWings } from './wings'; import { resetMount } from './mount'; import { mightTick, resetMight } from './might'; import { bodyDrops, bodySwap, resetBody } from './oneBody';
-import { petName } from './story';
+import { petName } from './story'; import { gearSwap, resetDragonGear } from './dragonGear';
 import { shake } from './fx';
 import { skillCd } from './sets';
 import { branchTally, fighting, recordUse } from './stats';
@@ -32,7 +32,7 @@ export const shapeAge = (): { t: number; from: ShapeId } => ({ t: game.atime - S
 /** s since the fire after a 完美举盾 (the drawing). */
 export const sinceSpout = (): number => game.atime - S.spoutAt;
 /** A new run, another branch, 一键复位: as she begins. */
-export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); resetMight(); resetBody(); }
+export function resetShapes(): void { Object.assign(S, { now: W.D.branches.dragon.core?.shapes?.start ?? 'free', from: 'free', at: -Infinity, spout: null, spoutAt: -Infinity }); Object.assign(K, { bufT: -Infinity, way: null, ax: 0, axAt: -Infinity }); /* (the clock starts again) */ resetPet(); resetBurrow(); resetWings(); resetMount(); resetMight(); resetBody(); resetDragonGear(); }
 /** Sets it and nothing else (the tests, the debug interface). */
 export function setShape(id: ShapeId): void { S.now = id; S.at = -Infinity; }
 
@@ -65,7 +65,7 @@ export function takeShape(h: Hero, id: ShapeId, f = h.face): void {
   const K = skillSpec('shape')!, was = S.now; Object.assign(S, { from: S.now, now: id, at: game.atime, spout: null });
   if (!trialFree('shape')) h.mp = Math.max(0, h.mp - mpCost('shape')); h.cds.shape = skillCd('shape', K.cd); recordUse('shape'); branchTally.swaps++; sfx('shape'); if (id === 'free') petBack(h);
   startMove(h, K, 'shape', true); h.face = f;
-  bodySwap(h, was); firstTime(id); // (人龙一体, BACKLOG 337)
+  bodySwap(h, was); gearSwap(h); /* 340 */ firstTime(id); // (人龙一体, BACKLOG 337)
 }
 
 /** The first time she is what a star core has taught her (BACKLOG 332): slow, as any new skill's first. */

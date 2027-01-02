@@ -80,7 +80,7 @@ import { tailCounts, tailHangs } from './venomGear';
 import { roomX } from './physics';
 import { eyedHit, shakeOff } from './eyed';
 import { frontK } from './shieldman';
-import { holyHit, holyStruck, isRay } from './holy'; import { altarHit } from './altar'; import { handStrikes } from './paladinGear'; import { judgeStrikes } from './judgeGear'; import { firstSin, passSins, sentenceGuard } from './sentence'; import { bodyBurns } from './oneBody'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
+import { holyHit, holyStruck, isRay } from './holy'; import { altarHit } from './altar'; import { handStrikes } from './paladinGear'; import { judgeStrikes } from './judgeGear'; import { artStrikes } from './dragonGear'; import { firstSin, passSins, sentenceGuard } from './sentence'; import { bodyBurns } from './oneBody'; import { wardOff } from './aegis'; import { countSins, sinOn, punishLands, punishMarks, punishUp, sinFells, sinsFor } from './sins'; import { nightOn } from './night'; import { petHit, petStrikes } from './pet';
 import { giftLands, giftStore } from './gift';
 
 /** Where the hero stands at the start of every room. */
@@ -195,6 +195,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec &
   if (pun) punishLands(t as Mon, key, cast ?? hero.cast, sins + (h.punish !== 'draws' && !sinOn(t as Mon, 'feeble') ? 1 : 0)); // 罪匣 (BACKLOG 322): the 虚弱 this blow itself brings is drawn with the rest (329)
   if (pun && !post) passSins(t as Mon, key, h.punish !== 'draws'); // 宣判 (BACKLOG 336): the one that fells too
   if (a === hero && !extra && key === 'atk3' && t.kind !== 'hero') petHit(t as Mon, key, cast ?? hero.cast); // 火花 (BACKLOG 324)
+  if (a === hero && !extra && h.fix === undefined && t.kind !== 'hero') artStrikes(t as Mon, key, cast ?? hero.cast); // 火种 (BACKLOG 340): on fire before this blow; the one that fells too
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') { boonSpread(t as Mon); boonFell(t as Mon, key); /* 散箭 (BACKLOG 303) */ handOn(t as Mon); /* 毒巢 (BACKLOG 298) */ } /* 星火 (BACKLOG 269) */ if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); if (pun) sinFells(key, cast ?? hero!.cast); encore(t as Mon, key, cast); boonKill(t as Mon); lentHit(t as Mon, key, cast ?? hero?.cast ?? 0, true); markHit(t as Mon, key, cast ?? hero?.cast ?? 0, true, h.mark); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)

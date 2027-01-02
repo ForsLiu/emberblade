@@ -581,5 +581,15 @@
   {"name": "判词的墨块坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "waxSeal", "branch": "judge", "affix": {"critDmg": 0.03}, "desc": "印盖下去，就改不了了。"},
   {"name": "判词的印章戒", "slot": "ring", "lv": 40, "tier": 3, "set": "waxSeal", "branch": "judge", "ring": "dotUp", "affix": {"critDmg": 0.03}, "desc": "印盖下去，就改不了了。"},
   {"name": "判罪", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "condemn", "branch": "judge", "affix": {"str": 20}, "desc": "剑身上刻着名字。你的那一行，划掉了。"},
-  {"name": "空匣子", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "emptyBox", "branch": "judge", "affix": {"str": 16, "aspd": 0.03}, "desc": "剑柄里也有一只小匣子。摇一摇，没声音。"}
+  {"name": "空匣子", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "emptyBox", "branch": "judge", "affix": {"str": 16, "aspd": 0.03}, "desc": "剑柄里也有一只小匣子。摇一摇，没声音。"},
+  {"name": "红鳞的胸甲", "slot": "top", "lv": 40, "tier": 3, "set": "redScales", "branch": "dragon", "affix": {"str": 14}, "desc": "龙蜕下来的，不是剥下来的。它要闻一闻才放心。"},
+  {"name": "红鳞的护腿", "slot": "bottom", "lv": 40, "tier": 3, "set": "redScales", "branch": "dragon", "affix": {"str": 14}, "desc": "龙蜕下来的，不是剥下来的。它要闻一闻才放心。"},
+  {"name": "红鳞的角盔", "slot": "head", "lv": 40, "tier": 3, "set": "redScales", "branch": "dragon", "affix": {"str": 14}, "desc": "龙蜕下来的，不是剥下来的。它要闻一闻才放心。"},
+  {"name": "红鳞的爪靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "redScales", "branch": "dragon", "affix": {"str": 14}, "desc": "龙蜕下来的，不是剥下来的。它要闻一闻才放心。"},
+  {"name": "红鳞的手甲", "slot": "gloves", "lv": 40, "tier": 3, "set": "redScales", "branch": "dragon", "affix": {"str": 14}, "desc": "龙蜕下来的，不是剥下来的。它要闻一闻才放心。"},
+  {"name": "缰绳的皮环", "slot": "bracelet", "lv": 40, "tier": 3, "set": "reins", "branch": "dragon", "affix": {"ms": 0.01}, "desc": "龙不用缰绳。这是给骑的人抓的。"},
+  {"name": "缰绳的铃坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "reins", "branch": "dragon", "affix": {"ms": 0.01}, "desc": "龙不用缰绳。这是给骑的人抓的。"},
+  {"name": "缰绳的扣戒", "slot": "ring", "lv": 40, "tier": 3, "set": "reins", "branch": "dragon", "ring": "range", "affix": {"ms": 0.01}, "desc": "龙不用缰绳。这是给骑的人抓的。"},
+  {"name": "龙牙", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "dragonTooth", "branch": "dragon", "affix": {"str": 20, "crit": 0.04}, "desc": "换下来的乳牙。它自己不肯扔。"},
+  {"name": "火种", "slot": "weapon", "cls": "knight", "lv": 40, "tier": 4, "fx": "kindling", "branch": "dragon", "affix": {"str": 16, "fai": 10}, "desc": "盾心里有一点火，十二年没灭过。"}
 ]

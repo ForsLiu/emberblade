@@ -7,7 +7,7 @@ import { inp } from './input';
 import { skillSpec } from './branch';
 import { giftNow } from './gift';
 import { heroShape, setFree, shapeAge, shapeSpec } from './shapes';
-import { startMove } from './hero';
+import { startMove } from './hero'; import { reinK } from './dragonGear';
 import { dust, shake } from './fx';
 import { breathRoll, chargeWake, clawFx, stampRing } from './mountFx';
 import type { MeleeHit, ShapeCore } from './data';
@@ -16,7 +16,7 @@ import type { Hero } from './types';
 const spec = (): ShapeCore['mount'] => shapeSpec('mount') as ShapeCore['mount'];
 export const mounted = (): boolean => heroShape() === 'mount';
 /** How much faster he goes: walking, running, jumping. */
-export const rideK = (): number => (mounted() ? spec().speed : 1);
+export const rideK = (): number => (mounted() ? spec().speed * reinK() : heroShape() === 'wing' ? reinK() /* 缰绳 2 件 (BACKLOG 340) */ : 1);
 /** On her back nothing staggers him (logic/status.ts). */
 export const mountArmor = (h: { state: string }): boolean => mounted() && !!spec().armor && !STRUCK.includes(h.state);
 /** `ran`: px she has gone (her legs, the drawing). */
