@@ -9,7 +9,7 @@ import { awakeNow } from './awake';
 import { awakenLines } from './awakeInfo';
 import { burialWaves } from './twinShade';
 import { nextSnap } from './nest';
-import { lastTraps } from './chase'; import { altarBeats } from './altar';
+import { lastTraps } from './chase'; import { altarBeats } from './altar'; import { allSins, leastBox } from './sentence';
 import { rageSpd, rageTier, rageUp } from './blood';
 import { circles, runeUp } from './rune';
 import { chainStacks, heroWeapon, weaponSpec } from './saint';
@@ -141,7 +141,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   },
   awake: () => {
     const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
-    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null, s.unleash?.dawn && !a.released ? fill(T.dawn, { 个数: altarBeats(), 百分比: num(s.unleash.dawn.per * altarBeats() * 100, 0) }) : null]);
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), !s.unleash ? null : a.released ? T.done : fill(T.ready, { 解放名: s.unleash.name }), ...awakenLines(s), s.unleash?.burial && !a.released ? fill(T.burial, { 个数: burialWaves(s.unleash.burial) }) : null, nextSnap() && s.unleash?.tide ? fill(T.tide, { 倍数: num(nextSnap()!) }) : null, s.unleash?.last && !a.released ? (lastTraps() ? fill(T.last, { 个数: lastTraps() }) : T.lastNone) : null, s.unleash?.dawn && !a.released ? fill(T.dawn, { 个数: altarBeats(), 百分比: num(s.unleash.dawn.per * altarBeats() * 100, 0) }) : null, s.unleash?.doom && !a.released ? fill(T.doom, { 个数: allSins(), 百分比: num(s.unleash.doom.per * allSins() * 100, 0) }) : null]);
   },
   frenzy: () => {
     const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;
@@ -164,7 +164,7 @@ const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
   holy: () => { const q = holyNow(), T = TXT.status.holy; return q && said(T.name, q.n ? [fill(T.now, { 个数: q.n, 秒: left(q.left) }), fill(T.how, { 百分比: [pct(holyUp()), pct(holyTaken())] })] : [T.none]); }, // 圣能 (BACKLOG 321)
   ward: () => { const q = wardNow(); return q && said(skillSpec('aegis')!.name, [fill(TXT.status.ward.now, { 数字: Math.ceil(q.v), 秒: left(q.left) })]); }, // 圣光护盾 (BACKLOG 330)
   halo: () => { const q = haloNow(W.hero); return q && said(skillSpec(q.k)!.name, [fill(TXT.status.halo.now, { 秒: left(q.left) })]); }, // in a 圣域, on the light of a 光之冲锋
-  reliquary: () => { const q = boxNow(), T = TXT.status.reliquary, n = W.hero ? nearestSins(W.hero) : 0; const f = nightNow(); return q && said(T.name, [f?.on ? fill(T.form, { 秒: left(f.left) }) : q.full ? T.full : fill(T.now, { 个数: [Math.floor(q.v), q.max] }), n ? fill(T.foe, { 个数: n }) : null]); }, // 罪匣 (BACKLOG 322)
+  reliquary: () => { const q = boxNow(), T = TXT.status.reliquary, n = W.hero ? nearestSins(W.hero) : 0; const f = nightNow(); return q && said(T.name, [f?.on ? fill(T.form, { 秒: left(f.left) }) : q.full ? T.full : fill(T.now, { 个数: [Math.floor(q.v), q.max] }), !f?.on && !q.full && q.v >= (leastBox() ?? Infinity) ? T.early : null, n ? fill(T.foe, { 个数: n }) : null]); }, // 罪匣 (BACKLOG 322)
   pet: () => { const s = heroShape(), T = TXT.status.pet, cd = W.hero?.cds.shape ?? 0; return s && said(petName(), [fill(T.now, { 样子: shapeSpec(s).name }), cd > 0 ? fill(T.ready, { 秒: left(cd) }) : null, T.how]); }, // 龙骑士 (BACKLOG 324)
   boon: (who) => {
     const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;

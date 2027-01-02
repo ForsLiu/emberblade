@@ -362,11 +362,11 @@
   "sentence": {
     "name": "宣判", "desc": "铁链从地里升起来，织成一张网。", "school": "judge", "cls": "knight", "cat": "punish", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
-    "awaken": {"time": 25, "sentence": {"r": 130, "yScale": 0.35, "gap": 0.5, "least": 10, "secs": 0.25, "round": true, "guard": ["feeble", "break", "fear"], "cd": {"dread": 0.5, "verdict": 0.4},
+    "awaken": {"time": 25, "sentence": {"r": 130, "yScale": 0.35, "gap": 0.5, "fly": 0.2, "time": {"bind": 1.5, "burn": 5}, "least": 10, "secs": 0.25, "round": true, "guard": ["feeble", "break", "fear"], "cd": {"dread": 0.5, "verdict": 0.4},
       "wave": {"t": 0, "mult": 1.2, "speed": 480, "range": 240, "depth": 18, "top": 50, "knock": 40, "stun": 0.3, "stop": 0, "status": "break", "secs": 8},
-      "rest": {"at": 50, "r": 130, "k": 0.4}}},
+      "rest": {"t": 0.25, "at": 50, "r": 130, "k": 0.4}}},
     "unleash": {"name": "末日审判", "abbr": "末日", "dur": 2.4, "armor": [0, 2.4], "inv": [0, 0.2], "doom": {
-      "t": 1.3, "per": 0.7, "stop": 0.14, "hit": {"mult": 14, "knock": 60, "lift": 160, "stun": 0.6, "flash": 0.08, "status": "burn", "secs": 5}}},
+      "t": 1.3, "per": 0.06, "own": 1, "stop": 0.14, "hit": {"mult": 12, "knock": 60, "lift": 160, "stun": 0.6, "flash": 0.08, "status": "burn", "secs": 5}}},
     "bot": {"near": 200, "crowd": 3, "sins": 12, "left": 4}
   },
   "shape": {

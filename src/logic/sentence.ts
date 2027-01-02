@@ -22,15 +22,15 @@ import type { Attacker, Hero, Mon } from './types';
 
 export type SentenceSpec = NonNullable<NonNullable<SkillSpec['awaken']>['sentence']>;
 export type Doom = NonNullable<NonNullable<SkillSpec['unleash']>['doom']>;
-/** One 罪状 on its way from one to another, for the drawing: when, where from, to whom. */
-export interface Handed { x: number; y: number; m: Mon; s: Sin; at: number }
-/** 末日审判 come down: when (game time), where, of how many 罪状, who was under it. */
-export interface Doomed { at: number; x: number; y: number; n: number; on: readonly Mon[] }
-/** s one handed on is seen. */
-export const HANDING = 0.3;
-const S = { handed: [] as Handed[], /** when each last handed on */ last: new WeakMap<Mon, number>(), run: null as { R: Doom; k: SkillKey; cast: number } | null, doomed: null as Doomed | null };
+/** One 罪状 on its way from one to another: since when, where from, to whom; written down as it gets there, `secs` more of the 夜罚者 with it. `i`: the how-manieth from the same one to the same one. */
+export interface Handed { x: number; y: number; from: Mon; m: Mon; s: Sin; at: number; i: number; secs: number; fly: number }
+/** 末日审判 come down: when (game time), where, of how many 罪状, who was under it, whom it struck. */
+export interface Doomed { at: number; x: number; y: number; face: number; n: number; on: readonly Mon[] }
+/** What is left of a 处刑: from where, how far, when it reaches them, how hard, whom the sword itself had. */
+export interface Rest { x: number; y: number; r: number; face: number; at: number; cast: number; hit: HitSpec; k: number; yScale: number; had: ReadonlySet<Mon> }
+const S = { handed: [] as Handed[], /** which are on their way to whom, a bit each */ due: new WeakMap<Mon, number>(), /** when each last handed on */ last: new WeakMap<Mon, number>(), passAt: -Infinity, rests: [] as Rest[], /** the last that went off (the drawing) */ rested: null as { r: Rest; at: number; on: Mon[] } | null, guardAt: null as { m: Mon; at: number } | null, run: null as { R: Doom; k: SkillKey; cast: number } | null, doomed: null as Doomed | null };
 /** A new run, another room, another branch: nothing on its way. */
-export function resetSentence(): void { Object.assign(S, { handed: [], last: new WeakMap(), run: null, doomed: null }); }
+export function resetSentence(): void { Object.assign(S, { handed: [], due: new WeakMap(), last: new WeakMap(), passAt: -Infinity, rests: [], rested: null, guardAt: null, run: null, doomed: null }); }
 
 /** The state's data while it is on, else null. */
 export const sentenceSpec = (): SentenceSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.sentence ?? null : null; };
@@ -45,51 +45,73 @@ const there = (m: Mon): boolean => !m.dead && !m.remove && m.state !== 'spawn' &
 const near = (at: { x: number; y: number }, m: Mon, r: number, yScale: number): boolean => inEllipse({ x: at.x, y: at.y, rx: r, ry: r * yScale }, at.x + Math.sign(m.x - at.x) * Math.max(0, Math.abs(m.x - at.x) - m.w / 2), m.y);
 /** `s` is on `m` only as another handed it on. */
 const second = (m: Mon, s: Sin): boolean => !!(m.fx?.[s] ?? (s === 'bind' || s === 'fear' ? m.noted?.[s] : undefined))?.handed;
-/** `s` written down against `m` at second hand, for as long as if he had laid it there himself. */
-function write(m: Mon, s: Sin): void { afflict(m, s, KEY); const f = m.fx?.[s], q = s === 'bind' || s === 'fear' ? m.noted?.[s] : undefined; if (f) f.handed = true; if (q) q.handed = true; }
-const KEY = 'sentence';
+/** `s` written down against `m` at second hand, for as long as the skill that lays it would. No lock is heard for it. */
+function write(m: Mon, s: Sin, secs?: number): void { afflict(m, s, KEY, secs); const f = m.fx?.[s], q = s === 'bind' || s === 'fear' ? m.noted?.[s] : undefined; if (f) f.handed = true; if (q) q.handed = true; m.sinned = countSins(m); }
+const KEY = 'sentence', bit = (s: Sin): number => 1 << SINS.indexOf(s);
 
-/** A blow of 惩戒 by move `key` has landed on `m`, `brings`: 虚弱 with it (combat.hitTarget, felled by it or not): what is his own goes to all about him. */
+/** A blow of 惩戒 by move `key` has landed on `m`, `brings`: 虚弱 with it (combat.hitTarget, felled by it or not): what is his own sets out to all about him. */
 export function passSins(m: Mon, key: string, brings: boolean): void {
   const C = sentenceSpec(); if (!C || !takesPassives(key) || game.atime - (S.last.get(m) ?? -Infinity) < C.gap - 1e-9) return;
-  const own = SINS.filter((s) => (brings && s === 'feeble') || (sinOn(m, s) && !second(m, s))); if (!own.length) return; let n = 0; const r = C.r * rangeK(KEY);
-  for (const o of W.ents) if (o !== m && there(o) && statusOf(o) !== 'inv' && near(m, o, r, C.yScale)) for (const s of own) if (!sinOn(o, s)) { write(o, s); if (!sinOn(o, s)) continue; n++; S.handed.push({ x: m.x, y: m.y - m.z - m.h, m: o, s, at: game.atime }); }
-  if (!n) return; S.last.set(m, game.atime); feedNight(C.secs * n); recordReact(key); sfx('sinPass');
-}
-/** Any blow of his, move `key`, has landed on `m` and left its own on him: nothing against him still, and it is 虚弱. */
-export function firstSin(m: Mon, key: string): void { if (sentenceSpec() && !skillSpec(key)?.awaken && there(m) && !countSins(m) && afflict(m, 'feeble', KEY)) recordReact('first'); }
-/** A 完美举盾: whoever struck has three against him there and then. */
-export function sentenceGuard(by: Attacker): void { const C = sentenceSpec(), m = by as Mon; if (!C || !W.ents.includes(m) || !there(m)) return; for (const s of C.guard) afflict(m, s, KEY); sfx('sinPass'); recordReact('guard'); }
-
-/** 破甲斩's cut is made: a wave goes out of it. 处刑's: whoever near has something against him and was not under it has a share of it. */
-export function sentenceBlow(h: Hero, struck: HitSpec): void {
-  const C = sentenceSpec(); if (!C) return;
-  if (h.mkey === 'sunder') { spawnWaveP(h, C.wave, undefined, 'sunder'); return; }
-  if (h.mkey !== 'verdict') return; const big = bigOf(h), at = { x: h.x + h.face * C.rest.at * big, y: h.y }, r = C.rest.r * big; dbgPush(at.x - r, at.x + r, at.y, r * C.yScale, 0, 90, 0, 0.25);
-  for (const m of [...W.ents]) {
-    if (!there(m) || (heroFoe.cast === h.cast && heroFoe.all.has(m)) || statusOf(m) === 'inv' || !near(at, m, r, C.yScale)) continue; const n = countSins(m); if (!n) continue;
-    hitTarget(h, m, { mult: ((struck.mult ?? 1) + (struck.sin ?? 0) * n) * C.rest.k, knock: 20, stun: 0.3, stop: 0 }, at.x, 'verdict', h.cast);
+  const own = SINS.filter((s) => (brings && s === 'feeble') || (sinOn(m, s) && !second(m, s))); if (!own.length) return; let any = false; const r = C.r * rangeK(KEY);
+  for (const o of W.ents) {
+    if (o === m || !there(o) || statusOf(o) === 'inv' || !near(m, o, r, C.yScale)) continue; let due = S.due.get(o) ?? 0, i = 0;
+    for (const s of own) if (!sinOn(o, s) && !(due & bit(s))) { due |= bit(s); any = true; S.handed.push({ x: m.x, y: m.y - m.z - m.h, from: m, m: o, s, at: game.atime, i: i++, secs: C.secs, fly: C.fly }); } S.due.set(o, due);
   }
+  if (any) { S.last.set(m, game.atime); S.passAt = game.atime; recordReact(key); sfx('sinPass'); }
 }
+/** Those that are there: written down, if nothing of the kind has come before them. */
+function arrive(): void {
+  if (!S.handed.length) return; const C = skillSpec(KEY)?.awaken?.sentence;
+  S.handed = S.handed.filter((q) => { if (game.atime - q.at < q.fly - 1e-9) return true; S.due.set(q.m, (S.due.get(q.m) ?? 0) & ~bit(q.s)); if (there(q.m) && !sinOn(q.m, q.s)) { write(q.m, q.s, C?.time[q.s]); if (sinOn(q.m, q.s)) feedNight(q.secs); } return false; });
+}
+/** Any blow of his, move `key`, has landed on `m` and left its own on him: nothing against him still, and it is 虚弱. What a 完美举盾 sent back writes its three down. */
+export function firstSin(m: Mon, key: string): void { const C = sentenceSpec(); if (!C || skillSpec(key)?.awaken || !there(m)) return; if (key === 'guard') three(C, m); else if (!countSins(m) && afflict(m, 'feeble', KEY)) recordReact('first'); }
+function three(C: SentenceSpec, m: Mon): void { for (const s of C.guard) afflict(m, s, KEY); S.guardAt = { m, at: game.atime }; recordReact('guard'); }
+/** A 完美举盾: whoever struck the shield has three against him there and then. */
+export function sentenceGuard(by: Attacker): void { const C = sentenceSpec(), m = by as Mon; if (C && W.ents.includes(m) && there(m)) three(C, m); }
+
+/** 破甲斩's cut is made: a wave goes out of it, past those the sword had. 处刑's: in a moment whoever near has something against him and was not under it has a share of it. */
+export function sentenceBlow(h: Hero, struck: HitSpec): void {
+  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = new Set(heroFoe.cast === h.cast ? heroFoe.all : []);
+  if (h.mkey === 'sunder') { spawnWaveP(h, C.wave, 'sinCut', 'sunder'); const p = W.projs.at(-1); if (p?.k === 'wave') for (const m of had) p.hit.add(m); return; }
+  const big = bigOf(h); S.rests.push({ x: h.x + h.face * C.rest.at * big, y: h.y, r: C.rest.r * big, face: h.face, at: game.atime + C.rest.t, cast: h.cast, hit: struck, k: C.rest.k, yScale: C.yScale, had });
+}
+/** … that moment is come. No 惩戒, no 重击; whom it fells gives the box nothing. */
+function restHits(h: Hero, q: Rest): void {
+  dbgPush(q.x - q.r, q.x + q.r, q.y, q.r * q.yScale, 0, 90, 0, 0.25); const on: Mon[] = [];
+  for (const m of [...W.ents]) {
+    if (!there(m) || q.had.has(m) || statusOf(m) === 'inv' || !near(q, m, q.r, q.yScale)) continue; const n = countSins(m); if (!n) continue;
+    if (hitTarget(h, m, { mult: restMult(q.hit, q.k, n), knock: 20, stun: 0.3, stop: 0 }, q.x, 'verdict', q.cast)) on.push(m);
+  }
+  S.rested = { r: q, at: game.atime, on }; if (on.length) shake(2);
+}
+/** What is left of a 处刑 on somebody with `n` against him. */
+export const restMult = (b: HitSpec, k: number, n: number): number => ((b.mult ?? 1) + (b.sin ?? 0) * n) * k;
+/** For the drawing: when something was last handed on; the last of a 处刑; the last 完美举盾. */
+export const passedAt = (): number => S.passAt;
+export const restNow = (): typeof S.rested => S.rested;
+export const guardedNow = (): typeof S.guardAt => S.guardAt;
 /** The hero used skill `k` (logic/hero.ts): it takes part. */
 export function sentenceReact(k: string): void { if (sentenceSpec() && !skillSpec(k)?.awaken) recordReact(k); }
 /** The state has just been opened. */
 export function sentenceOpen(): void { if (sentenceSpec()) { S.last = new WeakMap(); sfx('sentence'); } }
 
-/** How many 罪状 there are in the room now; what 末日审判 deals on `n` of them, × his attack. */
-export const allSins = (): number => { let n = 0; for (const m of W.ents) if (there(m)) n += countSins(m); return n; };
-export const doomMult = (R: Doom, n = allSins()): number => (R.hit.mult ?? 1) + R.per * n;
+const seen = (m: Mon): boolean => there(m) && m.x >= game.camX && m.x <= game.camX + VW;
+/** How many 罪状 there are in the picture now; what 末日审判 deals of `n` of them to one with `own` of them, × his attack. */
+export const allSins = (): number => { let n = 0; for (const m of W.ents) if (seen(m)) n += countSins(m); return n; };
+export const doomMult = (R: Doom, n = allSins(), own = 0): number => (R.hit.mult ?? 1) + R.per * n + R.own * own;
 /** The 解放 is pressed, its move has begun (logic/hero.ts). */
 export function doomCall(h: Hero, k: SkillKey): void { const R = skillSpec(k)?.unleash?.doom; if (R) S.run = { R, k, cast: h.cast }; }
 /** The blade is down: what there is against all of them is counted first, then it strikes. */
 function comesDown(h: Hero, { R, k, cast }: NonNullable<typeof S.run>): void {
-  const n = allSins(), mult = doomMult(R, n), on = W.ents.filter((m) => there(m) && statusOf(m) !== 'inv' && m.x >= game.camX && m.x <= game.camX + VW); let held = false; S.doomed = { at: game.atime, x: h.x, y: h.y, n, on };
+  const n = allSins(), on = W.ents.filter(seen).map((m) => ({ m, own: countSins(m) })), had: Mon[] = []; let held = false;
   if (game.choice) strikeSpots((s) => Math.abs(s.x - h.x) - s.w / 2 <= ENDINGS.choice.near, { heavy: true, cast, key: k });
-  for (const m of on) if (hitTarget(h, m, { ...R.hit, mult, heavy: true, stop: held ? 0 : R.stop }, h.x, k, cast)) { held = true; burst(m.x, m.y, m.z + m.h * 0.6, 6, '#b8c6e6', 130, 0.35, 2); }
-  shake(9); sfx('doom');
+  for (const { m, own } of on) if (statusOf(m) !== 'inv' && hitTarget(h, m, { ...R.hit, mult: doomMult(R, n, own), heavy: true, stop: held ? 0 : R.stop }, h.x, k, cast)) { held = true; had.push(m); burst(m.x, m.y, m.z + m.h * 0.6, 6, '#b8c6e6', 130, 0.35, 2); }
+  S.doomed = { at: game.atime, x: h.x, y: h.y, face: h.face, n, on: had }; shake(9); sfx('doom');
 }
 /** Each step (game time), whatever he is at (logic/hero.ts). */
 export function sentenceTick(h: Hero): void {
-  if (S.handed.length) S.handed = S.handed.filter((q) => game.atime - q.at < HANDING); if (h.dead) { S.run = null; return; }
+  arrive(); if (h.dead) { S.run = null; S.rests = []; return; }
+  if (S.rests.length) { const l = S.rests.filter((q) => game.atime >= q.at - 1e-9); S.rests = S.rests.filter((q) => !l.includes(q)); for (const q of l) restHits(h, q); }
   const q = S.run; if (q) { if (h.cast !== q.cast || h.state !== 'move') S.run = null; else if (h.mt >= q.R.t) { S.run = null; comesDown(h, q); } }
 }

@@ -30,7 +30,7 @@ function leaf(n: number, wide: number, c: Ramp, gold: boolean): void {
 /** How the wings are held: 0 shut round him, 1 open; `sweep`: laid back (running, 掠过), `up`: over his head. */
 function spread(h: Hero): { open: number; sweep: number; up: number } {
   const since = nightNow()?.since ?? 9, open = since < 0.3 ? 0.15 + 0.85 * (since / 0.3) ** 0.6 : 1, t = h.mt, k = h.state === 'move' ? h.mkey : null, fast = h.state === 'run' || k === 'dash';
-  const beat = k === 'atk3' ? (t < 0.25 ? t / 0.25 : Math.max(-0.6, 1 - (t - 0.25) * 16)) : k === 'nightOpen' ? (t < 0.1 ? -0.8 : 0.8) : k === 'air' ? (h.slammed ? -0.5 : 1) : h.state === 'jump' || h.state === 'air' ? Math.max(-0.3, Math.min(1, h.vz / -160)) : 0.06 * Math.sin(game.atime * 2.2);
+  const beat = k === 'atk3' ? (t < 0.25 ? t / 0.25 : Math.max(-0.6, 1 - (t - 0.25) * 16)) : k === 'sentence' && t > 0.3 && h.move!.dur > 1 ? (t < 1.22 ? 0.9 : t < 1.5 ? -0.8 : 0) /* 末日审判 (BACKLOG 336) */ : k === 'nightOpen' ? (t < 0.1 ? -0.8 : 0.8) : k === 'air' ? (h.slammed ? -0.5 : 1) : h.state === 'jump' || h.state === 'air' ? Math.max(-0.3, Math.min(1, h.vz / -160)) : 0.06 * Math.sin(game.atime * 2.2);
   return { open, sweep: fast ? 0.55 : 0, up: beat };
 }
 /** Both wings, behind the body: [angle at rest, length, how wide, how far down the back it is hinged] of each leaf; the far wing stands nearly upright past his head, clear of whoever is before him (playtest 323: an enemy a little up the room was hidden, its wind-up with it). */

@@ -179,7 +179,7 @@ export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; /** 加特林's f
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 /** `ball` (BACKLOG 211): one of 散弹's three with 黄铜 5 件. */
 /** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's; `tracer` (BACKLOG 214): 加特林's; `snipe` (BACKLOG 216): 致命一枪's; `six`, `home` (BACKLOG 223): 六响's big one, 回头客's on its way back. */
-export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer' | 'snipe' | 'six' | 'home';
+export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer' | 'snipe' | 'six' | 'home' | /** 破甲斩's in 宣判 (BACKLOG 336) */ 'sinCut';
 /** What can be told of a thrown one as it goes back (`BackProj.bomb`, BACKLOG 316). */
 export type BombLook = Pick<BombProj, 'keg' | 'rock' | 'ball'>;
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */

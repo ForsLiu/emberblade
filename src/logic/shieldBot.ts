@@ -19,7 +19,7 @@ const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
 /** 宣判 (BACKLOG 336); 末日审判 once there is so much against all of them, or the state is nearly over, somebody near. */
 function doomPick(h: Hero): SkillKey | null {
   if (openPick(h, 'sentence')) return 'sentence'; const a = awakeNow(), B = (q: string): number => bot('sentence', q) ?? 0;
-  return sentenceSpec() && a && !a.released && inBar('sentence') && (allSins() >= B('sins') || a.left < B('left')) && foes().some((e) => Math.abs(e.x - h.x) <= B('near')) ? 'sentence' : null;
+  return sentenceSpec() && a && !a.released && inBar('sentence') && (allSins() >= B('sins') || foes().some((e) => big(e) && countSins(e) > 4) || a.left < B('left')) && foes().some((e) => Math.abs(e.x - h.x) <= B('near')) ? 'sentence' : null;
 }
 /** A 惩戒骑士 (BACKLOG 322): first what is not yet against those before him, then the blows that are the harder for it. */
 function sinPick(h: Hero): SkillKey | null {

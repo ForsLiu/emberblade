@@ -6,7 +6,7 @@ import { ROOM } from '../logic/consts';
 import { flyLift } from '../logic/fx';
 import { bigOf } from '../logic/pace';
 import { crackEnd } from '../logic/maul';
-import { clamp } from '../logic/util';
+import { clamp } from '../logic/util'; import { sentenceSpec } from '../logic/sentence';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 
@@ -31,13 +31,13 @@ const THROW = 0.07, GONE = 0.1;
 export function drawChains(cam: number): void {
   const h = mine('chains'), b = h?.move!.hits?.[0], K = h?.move!.haul; if (!h || !b || !K) return;
   const t = h.mt - b.t, end = K.time + GONE; if (t < -THROW || t > end) return;
-  const S = haulNow(), on = S.cast === h.cast ? S.on : [], pull = clamp((t - 0.04) / 0.12, 0, 1), x0 = h.x - cam + h.face * (18 - 15 * pull), hand = (lane: number): number => h.y - h.z - (lane < 1 ? 30 - 12 * pull : 17 - 3 * pull) /* one hand high, one low */, out = clamp((t + THROW) / THROW, 0, 1), far = crackEnd(h, b.box[1]), slack = clamp(t / K.time, 0, 1);
+  const S = haulNow(), on = S.cast === h.cast ? S.on : [], pull = clamp((t - 0.04) / 0.12, 0, 1), hand = (lane: number): number => h.y - h.z - (lane < 1 ? 30 - 12 * pull : 17 - 3 * pull) /* one hand high, one low */, out = clamp((t + THROW) / THROW, 0, 1), slack = clamp(t / K.time, 0, 1);
   // each of the three takes the one farthest off in its own third of the floor, so that all three are seen apart
   const taken = new Set<unknown>(); g.globalAlpha = t > K.time ? clamp((end - t) / GONE, 0, 1) : 1;
-  for (const lane of [-1, 1, 0]) {
-    const dy = lane * b.box[2] * 0.62, pick = on.filter((q) => !taken.has(q)).sort((p, q) => Math.abs(p.m.y - h.y - dy) - Math.abs(q.m.y - h.y - dy) || Math.abs(q.m.x - h.x) - Math.abs(p.m.x - h.x))[0];
+  for (const side of sentenceSpec()?.round ? [1, -1] : [1]) for (const lane of [-1, 1, 0]) { // (宣判, BACKLOG 336: three behind him as well)
+    const face = h.face * side, x0 = h.x - cam + face * (18 - 15 * pull), far = crackEnd({ ...h, face } as Hero, b.box[1]), dy = lane * b.box[2] * 0.62, pick = on.filter((q) => !taken.has(q) && (!sentenceSpec() || (q.x0 - h.x) * face >= 0)).sort((p, q) => Math.abs(p.m.y - h.y - dy) - Math.abs(q.m.y - h.y - dy) || Math.abs(q.m.x - h.x) - Math.abs(p.m.x - h.x))[0];
     if (pick && t >= 0) { taken.add(pick); const m = pick.m, x1 = m.x - cam, y1 = m.y - m.z - flyLift(m) - m.h * 0.5; links(x0, hand(lane), x1, y1, 0); continue; }
-    const d = far * out * (1 - 0.92 * slack), x1 = h.x - cam + h.face * d, y1 = h.y + dy * (d / b.box[2] > 1 ? 1 : d / b.box[2]) - 20 + 16 * slack; links(x0, hand(lane), x1, y1, -6 * (1 - out) + 7 * slack); lock(x1, y1);
+    const d = far * out * (1 - 0.92 * slack), x1 = h.x - cam + face * d, y1 = h.y + dy * (d / b.box[2] > 1 ? 1 : d / b.box[2]) - 20 + 16 * slack; links(x0, hand(lane), x1, y1, -6 * (1 - out) + 7 * slack); lock(x1, y1);
   }
   g.globalAlpha = 1;
 }
