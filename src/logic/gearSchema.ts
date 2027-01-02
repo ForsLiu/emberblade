@@ -166,8 +166,14 @@ const HunterBonus = { prey: pos.optional(), small: SmallTrap.optional(), arrow: 
  */
 export const Kegs = z.object({ n: z.number().int().min(2), time: pos, dist: pos, at: num.min(0), last: z.object({ knock: num.min(0), stun: pos }).strict(), blast: BlastSpec }).strict();
 const ShieldBonus = { crack: pos.optional(), push: pos.optional(), ramWall: pos.optional(), kegs: Kegs.optional() };
+/**
+ * 圣骑士's (BACKLOG 338, logic/paladinGear.ts): `prayEvery` (晨祷 3 件: s from one stage of 祈祷 to the next instead of the skill's own), `veil` (5 件: 祈祷 up to all the stages brings a 圣光护盾, one in `every` s);
+ * `stay` (烛台 2 件: s a stage of 圣能 stays instead of the branch's own), `spill` (3 件: what 复苏 gave over a full bar bursts as he lets go, × `per` for each 1 % of his life, within `r` px).
+ */
+export const Spill = z.object({ r: pos, yScale: pos.max(1), top: pos, per: pos, hit: z.object({ knock: num, stun: num.min(0), stop: num.min(0) }).strict() }).strict();
+const PaladinBonus = { prayEvery: pos.optional(), veil: z.object({ every: pos }).strict().optional(), stay: pos.optional(), spill: Spill.optional() };
 const KnifeBonus = { plant: Plant.optional(), round: Round.optional(), rolls: Rolls.optional(), ...RavenBonus, ...VenomBonus, ...HunterBonus };
-const Bonus = z.looseObject({ ...ShieldBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+const Bonus = z.looseObject({ ...ShieldBonus, ...PaladinBonus, ...KnifeBonus, ...MageBonus, ...ElementBonus, ...SummonBonus, ...ChronoBonus, ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -246,6 +252,11 @@ export const MedicineJar = EpicData.extend({ skills: z.array(z.string()).min(1),
 export const StarChaser = EpicData.extend({ skills: z.array(z.string()).min(1), n: z.number().int().min(2), mult: pos, speed: pos, range: pos, turn: pos, fan: num.min(0), plain: num.min(0), depth: pos, top: pos });
 /** 罗网 (BACKLOG 302): one of `skills` shut on somebody: `hit` on the small ones and the elites within `r` px (`yScale` of it up and down the room), held `hold` s (an elite less, data/status.json `bind`). */
 export const CastNet = EpicData.extend({ skills: z.array(z.string()).min(1), r: pos, yScale: pos.max(1), hold: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() });
+/** 曙光 (BACKLOG 338): each stage of 圣能 put on brings a column of light down on the nearest within `near` px (nobody: `side` px before him), several `gap` s apart: `hit` within `r` px (`yScale` of it up and down the room) under `top`. */
+export const Daybreak = EpicData.extend({ near: pos, gap: pos, side: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+/** 晨钟 (BACKLOG 338): a 完美举盾 is a stage of 圣能 more and a ring of its sound: `hit` within `r` px. */
+export const MatinBell = EpicData.extend({ r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+export type Spill = z.infer<typeof Spill>; export type Daybreak = z.infer<typeof Daybreak>; export type MatinBell = z.infer<typeof MatinBell>;
 export type SmallTrap = z.infer<typeof SmallTrap>; export type Kick = z.infer<typeof Kick>; export type StarChaser = z.infer<typeof StarChaser>; export type CastNet = z.infer<typeof CastNet>;
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
