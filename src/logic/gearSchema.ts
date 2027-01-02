@@ -253,7 +253,7 @@ export const StarChaser = EpicData.extend({ skills: z.array(z.string()).min(1), 
 /** 罗网 (BACKLOG 302): one of `skills` shut on somebody: `hit` on the small ones and the elites within `r` px (`yScale` of it up and down the room), held `hold` s (an elite less, data/status.json `bind`). */
 export const CastNet = EpicData.extend({ skills: z.array(z.string()).min(1), r: pos, yScale: pos.max(1), hold: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0) }).strict() });
 /** 曙光 (BACKLOG 338): each stage of 圣能 put on brings a column of light down on the nearest within `near` px (nobody: `side` px before him), several `gap` s apart: `hit` within `r` px (`yScale` of it up and down the room) under `top`. */
-export const Daybreak = EpicData.extend({ near: pos, gap: pos, side: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
+export const Daybreak = EpicData.extend({ /** so many at most till he lands a blow of his own */ most: z.number().int().min(1), near: pos, gap: pos, side: num.min(0), r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
 /** 晨钟 (BACKLOG 338): a 完美举盾 is a stage of 圣能 more and a ring of its sound: `hit` within `r` px. */
 export const MatinBell = EpicData.extend({ r: pos, yScale: pos.max(1), top: pos, hit: z.object({ mult: pos, knock: num, stun: num.min(0), stop: num.min(0), flash: num.min(0) }).strict() });
 export type Spill = z.infer<typeof Spill>; export type Daybreak = z.infer<typeof Daybreak>; export type MatinBell = z.infer<typeof MatinBell>;

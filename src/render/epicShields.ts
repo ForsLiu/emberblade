@@ -58,14 +58,14 @@ const FACES: Record<string, Face> = {
   flaw: { rim: DULL[0], col: DULL, bite: (v) => (v < -0.85 ? 5 : v < -0.55 ? 8 : v < -0.35 ? 9 : v < -0.15 ? 6 : v < 0 ? 3 : 0), on: (at, up) => { px(at(-4), up(-1), 1, 3, DULL[2]); px(at(-5), up(2), 2, 1, DULL[2]); px(at(1), up(4), 3, 1, DULL[2]); } },
   // 曙光: the sun half up over a line, seven straight rays out of it; in the middle the lamp, brighter with each stage of 圣能, as on his own
   daybreak: { rim: GOLD_DK, col: IVORY, on: (at, up, _w, tall) => {
-    const y = up(2), lit = holyNow()?.n ?? 0, k = tall ? 1.5 : 1; for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; for (let r = 5; r < 8; r += 0.5) { const u = Math.cos(a) * Math.min(r, 6.4), v = Math.sin(a) * r * k; if (Math.abs(u) < 6.5) px(at(u) - (u < -0.5 ? 1 : 0), Math.round(y - 1 - v), 1, 1, lit > 2 ? GOLD : '#d99a52'); } }
-    [4, 4, 4, 3, 2].forEach((w, i) => px(at(-w), y - 1 - i, Math.max(1, at(w) - at(-w)), 1, i < 2 ? GOLD : DAWN)); px(at(-6), y, at(6) - at(-6), 1, GOLD_DK); for (const [v, w] of [[2, 5], [4, 4]] as const) px(at(-w), y + Math.round(v * (k > 1 ? 1.3 : 1)), at(w) - at(-w), 1, DAWN);
-    px(at(-2), y - 5, 4, 6, GOLD_DK); px(at(-1), y - 4, 2, 4, GLASS[lit]); if (lit) px(at(-1), y - 3, 1, 2, STAR);
+    const y = up(1), lit = holyNow()?.n ?? 0, k = tall ? 1.5 : 1; for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; for (let r = 5; r < 8; r += 0.5) { const u = Math.cos(a) * Math.min(r, 6.4), v = Math.sin(a) * r * k; if (Math.abs(u) < 6.5) px(at(u) - (u < -0.5 ? 1 : 0), Math.round(y - 1 - v), 1, 1, lit > 2 ? '#e8963a' : '#c07a34'); } }
+    [5, 5, 4, 4, 2].forEach((w, i) => px(at(-w), y - 1 - i, Math.max(1, at(w) - at(-w)), 1, i < 2 ? '#e8a03a' : GOLD)); px(at(-6), y, at(6) - at(-6), 1, GOLD_DK); for (const [v, w] of [[2, 5], [4, 4]] as const) px(at(-w), y + Math.round(v * (k > 1 ? 1.3 : 1)), at(w) - at(-w), 1, DAWN);
+    px(at(-1), y - 3, 2, 3, GLASS[lit]); if (lit) px(at(-1), y - 3, 1, 1, STAR); // the lamp: a small pane in the sun, clear of his own lantern under the line
   } },
   // 晨钟: a bell beaten flat, narrow above, wide at its lip, green where the rain has been; the clapper hangs in a slot in the middle and swings when it has rung
-  matinBell: { rim: BRONZE[2], col: BRONZE, half: (v) => (v < -0.85 ? 2 : v < -0.6 ? 4 : v < -0.3 ? 5 : v < 0.35 ? 6 : v < 0.6 ? 7 : 8), on: (at, up, _w, tall) => {
+  matinBell: { rim: BRONZE[2], col: BRONZE, half: (v) => (v < -0.85 ? 2 : v < -0.6 ? 4 : v < -0.3 ? 5 : v < 0.3 ? 5 : v < 0.55 ? 6 : 8), on: (at, up, _w, tall) => {
     const t = bellAge(), way = t < SWING ? Math.round(Math.sin(t * 34) * 2.4 * (1 - t / SWING)) : 0, top = up(-4), low = up(1);
-    for (const [u, v, w, h] of [[-5, 3, 2, 1], [3, -3, 2, 1], [4, 1, 1, 2], [-4, -1, 1, 1], [-6, 5, 3, 1], [3, 5, 4, 1]] as const) px(at(u), up(v), w, h, PATINA); px(at(-6), up(5) + 1, at(6) - at(-6), 1, BRONZE[2]); px(at(-3), up(-5), at(3) - at(-3), 1, BRONZE[2]);
+    for (const [u, v, w, h] of [[-5, 3, 2, 1], [3, -3, 2, 1], [3, 1, 1, 2], [-4, -1, 1, 1], [-6, 5, 3, 1], [3, 5, 4, 1]] as const) px(at(u), up(v), w, h, PATINA); px(at(-6), up(5) + 1, at(6) - at(-6), 1, BRONZE[2]); px(at(-3), up(-5), at(3) - at(-3), 1, BRONZE[2]);
     px(at(-2), top, at(3) - at(-2), low - top, '#3a2a18'); for (let y = top; y < low - 2; y++) px(at(0) + Math.round((way * (y - top)) / Math.max(1, low - top)), y, 1, 1, BRONZE[0]); px(at(0) - 1 + way, low - 3, 3, 3, t < SWING ? STAR : BRONZE[0]); if (tall) px(at(-1), up(-7), at(1) - at(-1), 2, BRONZE[0]);
   } },
 };

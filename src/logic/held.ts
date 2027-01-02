@@ -29,7 +29,7 @@ import type { Hero, Mon } from './types';
 type Hammer = NonNullable<SkillSpec['hammer']>;
 const DAWN = '#f2b48a', STAR = '#fff6d8', GOLD = '#ffd36b';
 /** `t`: s held, at his casting speed; `n`: beats so far; `x`, `y`, `high`: where the light hangs, and how high the one under it stands; `go`: the last move let go of, its hammer still to be sent down. */
-const H = { on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, /** 举盾 pressed since he began, too early, and the key still down */ shield: false, go: null as { t: number } | null };
+const H = { /** of 祈祷's time, what has gone into beats */ beaten: 0, on: false, k: '' as SkillKey, t: 0, cd: 0, n: 0, goal: null as number | null, x: 0, y: 0, high: 0, beatAt: -Infinity, /** 复苏 broken off by a blow: when, after how many beats (the drawing) */ cutAt: -Infinity, cutN: 0, /** 举盾 pressed since he began, too early, and the key still down */ shield: false, go: null as { t: number } | null };
 /** One on its way down, `t` of `T` s. */
 export interface Falling { x: number; y: number; high: number; p: number; t: number; T: number; k: SkillKey; cast: number; big: number; heavy: boolean; /** one of a 圣骑士's small ones (BACKLOG 321) */ side?: true }
 let falls: Falling[] = [];
@@ -67,7 +67,7 @@ export function dropHeld(): void { if (H.on) H.goal = 0; }
 export function startHeld(h: Hero, k: SkillKey): void {
   spillNone(); h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const w = wish && game.atime - wish.at < 0.1 ? wish.s : null, K = skillSpec(k); wish = null;
-  Object.assign(H, { on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); if (altarSpec()) { H.t = K.held!.full; H.goal = 0; } /* 行走圣坛: as large as it gets, at once (BACKLOG 335) */ } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
+  Object.assign(H, { beaten: 0, on: true, shield: false, k, t: 0, n: 0, cd: h.cds[k] ?? 0, goal: w, go: null, beatAt: -Infinity }); if (K?.hammer) { hang(h, K.hammer, 1); sfx('hammerUp'); if (altarSpec()) { H.t = K.held!.full; H.goal = 0; } /* 行走圣坛: as large as it gets, at once (BACKLOG 335) */ } else if (K?.spout) { h.cast++; sfx('petIn'); } else sfx('kneel');
 }
 /** 盾焰喷射 (BACKLOG 324) is on: what comes from in front is held off as 举盾 does, never 完美 (logic/guard.ts). */
 export const spouting = (h: Hero): boolean => H.on && h.state === 'charge' && !!skillSpec(H.k)?.spout;
@@ -92,7 +92,7 @@ export function heldStep(h: Hero, dt: number): { move: MoveSpec; k: SkillKey } |
   if (K.hammer && was < K.hammer.heavyAt && H.t >= K.hammer.heavyAt) { sfx('ting'); burst(H.x, H.y, H.high + 36, 10, STAR, 90, 0.3, 2); } // from here on a 重击
   if (F) while (H.goal !== 0 && H.n < Math.round(K.held.full / F.every) && H.t >= (H.n + 1) * F.every - 1e-9) { H.n++; H.beatAt = game.atime; spoutHit(h, F, H.k); }
   const B = K.beat; if (B) while (H.n < B.n && H.t >= (H.n + 1) * B.every - 1e-9) { H.n++; H.beatAt = game.atime; const v = h.maxHp * beatHeal(B, stagesFor(H.k)), was = h.hp; healHero(h, v, false); spillMore(v - (h.hp - was)); /* 烛台 3 件 (BACKLOG 338) */ sfx('beat', { step: H.n - 1 }); W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 5, vr: 70, life: 0.3, max: 0.3, col: DAWN }); if (!altarOwe(1)) sanctumGlow(h); }
-  const P = K.pray, gap = P ? prayGap(P.every) : 0; if (P) while (H.goal !== 0 && H.t >= P.wind + (H.n + 1) * gap - 1e-9) { if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h, true); }
+  const P = K.pray, gap = (): number => { const q = holyNow(); return q && q.n >= q.max ? P!.every /* nothing more to put on: 晨祷 3 件 is no quicker at that (BACKLOG 338) */ : prayGap(P!.every); }; if (P) for (let g = gap(); H.goal !== 0 && H.t >= P.wind + H.beaten + g - 1e-9; g = gap()) { H.beaten += g; if (H.n && !another(h, H.k)) { H.goal = 0; note(TXT.noteNoMp); break; } H.n++; H.beatAt = game.atime; holyBeat(h, true); }
   return null;
 }
 /** One breath of it on all before the shield. */

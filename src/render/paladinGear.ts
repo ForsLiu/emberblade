@@ -18,7 +18,7 @@ export function drawPaladinFloor(cam: number): void {
     for (const [late, w, c] of [[0, 4, BRONZE], [0.14, 3, BRONZE_LT], [0.28, 2, BRONZE]] as const) { const u = clamp((t - late) / 0.62, 0, 1); if (u <= 0) continue; const e = 1 - (1 - u) ** 2; g.globalAlpha = a0 * (1 - t) * 0.5; ring(x, y + 1, q.r * e, q.ry * e, INK, w + 2); g.globalAlpha = a0 * Math.min(1, (1 - t) * 1.6); ring(x, y, q.r * e, q.ry * e, c, w); }
     const e = 1 - (1 - clamp(t / 0.62, 0, 1)) ** 2; g.globalAlpha = a0 * (1 - t); for (let i = 0; i < 16; i++) { const w = ((i + 0.5) / 16) * Math.PI * 2; rect(i % 4 ? BRONZE_LT : PATINA, Math.round(x + Math.cos(w) * q.r * e) - 1, Math.round(y + Math.sin(w) * q.ry * e) - 2 - Math.round(4 * Math.sin(Math.PI * e)), 3, 2); } flush(g);
   }
-  for (const q of spillsNow()) { const t = (now - q.at) / SPILL_SEEN, e = 1 - (1 - clamp(t / 0.5, 0, 1)) ** 2, x = Math.round(q.x - cam), y = Math.round(q.y); if (t >= 1) continue; g.globalAlpha = a0 * (1 - t) * 0.3; ell(x, y, q.r * e, q.ry * e, DAWN); g.globalAlpha = a0 * (1 - t); ring(x, y, q.r * e, q.ry * e, DAWN, 2); }
+  for (const q of spillsNow()) { const t = (now - q.at) / SPILL_SEEN, e = 1 - (1 - clamp(t / 0.5, 0, 1)) ** 2, x = Math.round(q.x - cam), y = Math.round(q.y); if (t >= 1) continue; g.globalAlpha = a0 * (1 - t); for (let i = 0; i < 36; i++) { const w = (i / 36) * Math.PI * 2; rect(i % 3 ? GOLD : WAX, Math.round(x + Math.cos(w) * q.r * e) - 2, Math.round(y + Math.sin(w) * q.ry * e), i % 3 ? 3 : 2, i % 3 ? 1 : 3); } flush(g); } // (a dripping broken line: no 圣域)
   g.globalAlpha = a0;
 }
 /** Over everybody: the columns, the drops of wax. */
