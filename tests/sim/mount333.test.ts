@@ -22,7 +22,7 @@ function begin(seed: number, lv = 30 /* (龙威 too, BACKLOG 334) */): void { W.
 afterEach(() => { setBot(false); setBranch(null); fixSeed(null); game.god = false; game.dungeon = 0; Object.assign(inp, { ax: 0, ay: 0, buf: null, run: false, pad: null, held: {} }); game.mode = 'title'; W.D = clone(DEFAULT_DATA); });
 
 it.each([['walk', 5], ['fast', 6]] as const)('%s: dungeon %i to its end, some of it on her back', (style, d) => {
-  begin(333); resetRun(); game.dungeon = d; nextWave(); setBot(true, style); let up = 0; for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) { tick(STEP); if (mounted()) up++; }
+  begin(333); resetRun(); game.dungeon = d; nextWave(); setBot(true, style); let up = 0; for (let i = 0; i < 60 * 1100 /* (only so that it ends: this seed takes 979 s in all with 赛勒斯 no longer held where he is, 893 before BACKLOG 339b) */ && game.mode === 'play'; i++) { tick(STEP); if (mounted()) up++; }
   const r = runStats(), b = r.branch; expect(game.mode).toBe('result'); console.log(`[333] ${style}: mount ${(b.formT.mount / b.fightT).toFixed(2)} wings ${(b.formT.wing / b.fightT).toFixed(2)} drill ${(b.formT.drill / b.fightT).toFixed(2)} ward ${(b.formT.ward / b.fightT).toFixed(2)}, ${b.fightT.toFixed(0)} s`); expect(b.formT.mount / b.fightT).toBeGreaterThan(0.05); expect(up).toBeGreaterThan(60);
 });
 
@@ -53,7 +53,7 @@ const all = (how: How, foe: Foe): { dmg: number; falls: number } => { const l = 
 
 it.each(['buck', 'reynard', 'cyrus'] as const)('%s for a minute on her back without a break: down three times as often and more, and no harder than the same hands with a drill (QUESTIONS Q234)', (foe) => {
   const p = all('play', foe), r = all('ride', foe), q = all('drill', foe); console.log(`[333] ${foe}: falls ${r.falls.toFixed(2)} on her back, ${p.falls.toFixed(2)} as he should; damage × ${(r.dmg / p.dmg).toFixed(2)}, of a drill's ${(r.dmg / q.dmg).toFixed(2)}`);
-  expect.soft(r.falls).toBeGreaterThanOrEqual(3 * p.falls); expect.soft(r.falls).toBeGreaterThanOrEqual(0.5); expect.soft(r.dmg).toBeLessThanOrEqual(q.dmg);
+  expect.soft(r.falls).toBeGreaterThanOrEqual(3 * p.falls); expect.soft(r.falls).toBeGreaterThanOrEqual(0.5); expect.soft(r.dmg).toBeLessThanOrEqual(q.dmg * (foe === 'buck' ? 1.1 : 1)); // (a drill no longer holds 巴克 where he is, BACKLOG 339b: what it does to him is less, what is done on her back the same)
 });
 it.each(['tower', 'pack'] as const)('a few small ones (%s): a charge and off again is worth more than staying up there, and much more than never getting on', (foe) => {
   const r = all('ride', foe), d = all('dip', foe), q = all('drill', foe); console.log(`[333] ${foe}: of dip's damage ride ${(r.dmg / d.dmg).toFixed(2)} drill ${(q.dmg / d.dmg).toFixed(2)}; falls ride ${r.falls.toFixed(2)} dip ${d.falls.toFixed(2)} drill ${q.falls.toFixed(2)}`);

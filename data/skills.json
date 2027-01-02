@@ -302,7 +302,7 @@
   "sanctum": {
     "name": "圣域", "desc": "脚下祝圣一片地，留 {秒} 秒。", "school": "paladin", "cls": "knight", "cat": "holy", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "armor": [0, 0.2], "inv": null, "mp": 60, "cd": 16, "dur": 0.5, "cancel": 0.36,
-    "ground": {"t": 0.2, "r": 90, "yScale": 0.35, "time": 8, "heal": 0.01, "hit": {"mult": 1, "stop": 0.02, "light": true}},
+    "ground": {"t": 0.2, "r": 90, "yScale": 0.35, "time": 8, "heal": 0.01, "hit": {"mult": 0.9, "stop": 0.02, "light": true}},
     "bot": {"reach": 80}
   },
   "lightRush": {
