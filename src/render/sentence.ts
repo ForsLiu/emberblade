@@ -15,13 +15,15 @@ import { cx } from './screen';
 import { lockAt, SIN_COL } from './sins';
 
 const INK = '#14101c', IRON = '#7d92c4', IRON_DK = '#4a587e', DULL = '#5b6178', STAR = '#fff6d8', GOLD = '#ffd36b', BLACK = '#2a2e3e', BLACK_LT = '#4a5068', NAME = '#454c64', STONE = '#4a3f4a', RED = '#c8322a', FIRE = '#ff8a2a', LAMP = '#ffb347', PALE = '#b8c6e6', BRASS = '#d8ab4a', DUST = '#6c7387';
-/** The net: how high; the foot of each chain and which way it leans; its knots, from the floor up. */
+/** The net: how high; the foot of each chain and which way it leans; its knots, the highest first: over his head and a boss's, where they are seen (playtest 336). */
 const TALL = 88, FEET: readonly (readonly [number, 1 | -1])[] = [[-56, 1], [56, -1], [-28, 1], [28, -1], [0, 1], [0, -1], [28, 1], [-28, -1]];
-export const KNOTS: readonly (readonly [number, number])[] = [[-14, 28], [14, 28], [-42, 28], [42, 28], [0, 56], [-28, 56], [28, 56], [-14, 84], [14, 84]];
+export const KNOTS: readonly (readonly [number, number])[] = [[-14, 84], [14, 84], [-28, 56], [28, 56], [0, 56], [-42, 28], [42, 28], [-14, 28], [14, 28]];
 /** s: the first chain up after the hand is down, one after another, each all the way; the last of the state, one chain's going. */
 const UP = 0.28, EACH = 0.03, RISE = 0.08, GO = 0.38;
 /** Seen of those on their way, and of the small fires: the nearest. */
 const MANY = 12;
+/** The blade, from its blunt end to the guard; from one line of names to the next. */
+const LONG = 180, LINE = 7;
 let net: { x: number; y: number; at: number; up: number } | null = null;
 let blade: { t: number; x: number; y: number; face: number; n: number; at: number } | null = null;
 
@@ -46,7 +48,7 @@ export function drawSinNet(cam: number): void {
     FEET.forEach(([f, lean], i) => { if (up[i]) { chain(X + f, Y, lean, up[i]); if (up[i] === 1) { const o = X + f + lean * TALL / 2; rect(IRON_DK, Math.round(o) - 2, Y - TALL - 2, 5, 1); rect(IRON_DK, Math.round(o) - 2, Y - TALL - 2, 1, 3); rect(IRON_DK, Math.round(o) + 2, Y - TALL - 2, 1, 3); } } else if (a.left < 3.2) { const s = (7 - i) * GO - a.left; if (s >= 0 && s < 0.3) for (let j = 0; j < 3; j++) rect(DULL, X + f - 3 + j * 3, Y - 2 - Math.round(s * 10) - (j % 2), 2, 1); } });
     g.globalAlpha = a0 * (flash ? 0.85 : 0.5); flush(g);
     if (age > UP && age < UP + 0.25) { const u = (age - UP) / 0.25; for (const s of [-1, 1]) rect(STONE, Math.round(h.x - cam + h.face * 21 + s * (4 + 12 * u)), Math.round(h.y - 16 * u * (1 - u) * 4), 3, 2); }
-    if (age > UP + 0.3) { const n = d !== null ? 0 : allSins(); KNOTS.forEach(([u, v], i) => { const lit = i < n, i0 = FEET.findIndex(([f, l]) => l > 0 && f + v / 2 === u), i1 = FEET.findIndex(([f, l]) => l < 0 && f - v / 2 === u); if (Math.min(up[i0] ?? 0, up[i1] ?? 0) * TALL < v) return; rect(INK, X + u - 2, Y - v - 2, 5, 5); rect(lit ? (flash ? STAR : GOLD) : DULL, X + u - 1, Y - v - 1, 3, 3); if (lit) rect(STAR, X + u, Y - v, 1, 1); }); }
+    if (age > UP + 0.3) { const n = d !== null ? 0 : allSins(); KNOTS.forEach(([u, v], i) => { const lit = i < n, i0 = FEET.findIndex(([f, l]) => l > 0 && f + v / 2 === u), i1 = FEET.findIndex(([f, l]) => l < 0 && f - v / 2 === u); if (Math.min(up[i0] ?? 0, up[i1] ?? 0) * TALL < v) return; const o = lit ? 1 : 0; rect(INK, X + u - 2 - o, Y - v - 2 - o, 5 + 2 * o, 5 + 2 * o); rect(lit ? (flash ? STAR : GOLD) : DULL, X + u - 1 - o, Y - v - 1 - o, 3 + 2 * o, 3 + 2 * o); if (lit) rect(STAR, X + u - 1, Y - v - 1, 2, 2); }); }
     g.globalAlpha = a0 * 0.9; flush(g);
   } else if (net) { const u = (t - net.at) / 0.2; if (h.dead && u >= 0 && u < 1) { const X = Math.round(net.x - cam), Y = Math.round(net.y) - 6; FEET.forEach(([f, lean]) => chain(X + f, Y, lean, 1 - u)); g.globalAlpha = a0 * 0.5; flush(g); } else net = null; }
   const l = nearest(handedNow(), (q) => q.m.x); if (l.length) { for (const q of l) if (!q.i) { const w = way(q); thread(q.x - cam, q.y - 6, w.x1 - cam, w.y1, IRON); } g.globalAlpha = a0 * 0.8; flush(g); }
@@ -71,18 +73,20 @@ export function drawDoom(cam: number): void {
   const q = blade; if (!q) return; const since = game.atime - q.at, fade = d !== null ? 1 : 1 - since / 0.2; if (fade <= 0 || since < 0) { blade = null; return; }
   const t = q.t, { n } = q, x = Math.round(q.x - cam), y = Math.round(q.y), w = bladeWide(n), l = x - w / 2, down = t - t0, lay = (k: number): void => { g.globalAlpha = a0 * fade * k; flush(g); };
   const dim = t < 0.15 ? t / 0.15 : t < 1.45 ? 1 : clamp((1.9 - t) / 0.45, 0, 1); if (dim) { rect('#0b0d18', 0, 0, VW, VH); lay(0.35 * dim); } if (t < 0.3) { g.globalAlpha = a0; return; }
-  if (down < 0) { // the chain in his fist, to the top of the picture
-    const X = Math.round(h.x - cam + h.face * 8) + (t > 1.12 ? 0 : Math.round(Math.sin(t * 50))), F = y - 54; if (t < 1.22) { if (t > 1.12) rect(STAR, X, 0, 2, F); else for (let v = F; v > 0; v -= 5) { rect(IRON, X, v - 3, 2, 3); rect(IRON_DK, X, v - 1, 2, 1); } } else for (let i = 0; i < 4; i++) rect(IRON, X + (i % 2 ? 3 : -3), Math.round(20 + i * 32 + (t - 1.22) * 300), 2, 9);
-  }
   const notch = 8 * Math.floor(12 * clamp((t - 0.3) / 0.8, 0, 1) + 1e-6), tip = down >= 0 ? y : t < 1.12 ? notch : t < 1.22 ? 96 - Math.round(6 * clamp((t - 1.12) / 0.04, 0, 1)) : Math.round(90 + (y - 90) * clamp((t - 1.22) / 0.08, 0, 1) ** 2), top = t < 1.9 ? 0 : Math.round(y * clamp((t - 1.9) / 0.45, 0, 1));
+  if (down < 0) { // the chain from his fist to the hilt of it, out of the picture
+    const X0 = h.x - cam + h.face * 8 + (t > 1.12 ? 0 : Math.sin(t * 50)), F = y - 54, T = tip - LONG, at = (v: number): number => Math.round(X0 + (x - X0) * (F - v) / (F - T)); if (t < 1.22) for (let v = F; v > 0; v -= t > 1.12 ? 2 : 5) { const X = at(v); if (t > 1.12) rect(STAR, X, v - 2, 2, 2); else { rect(IRON, X, v - 3, 2, 3); rect(IRON_DK, X, v - 1, 2, 1); } } else for (let i = 0; i < 4; i++) { const v = 20 + i * 32; rect(IRON, at(v) + (i % 2 ? 3 : -3), Math.round(v + (t - 1.22) * 300), 2, 9); }
+  }
   if (down >= 0) { // what it has done to the floor
     const k = clamp((2.3 - t) / 0.5, 0, 1), N = clefts(n), far = (60 + 4 * N) * clamp(down / 0.1, 0, 1); for (let i = 0; i < N; i++) { const s = i % 2 ? -1 : 1, v = (Math.floor(i / 2) - (N / 2 - 1) / 2) * 0.26; for (let p = w / 2; p < w / 2 + far; p += 2) { const X = Math.round(x + s * p), Y = Math.round(y + v * (p - w / 2) * 0.8); rect(INK, X - 1, Y - 1, 4, 3); if (p < w / 2 + far * 0.8) rect(t < 1.6 ? STAR : PALE, X, Y, 2, 1); } }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const X = x + s * (w / 2 + 4 + i * 8), H = 9 - 3 * i; rect(INK, X - 4, y - H, 8, H + 2); rect(STONE, X - 3, y - H + 1, 6, H - 1); rect(DUST, X - 3, y - H + 1, 6, 1); } lay(k);
   }
   if (tip > top) {
-    rect(INK, l - 2, top, w + 4, tip - top + (down >= 0 ? 0 : 1)); rect(IRON, l - 1, top, w + 2, tip - top); rect(BLACK, l, top, w, tip - top); rect(BLACK_LT, l + 2, top, 3, tip - top); if (down < 0) rect(IRON, l, tip - 1, w, 1);
+    // edges ground to a bevel, a deep groove down the middle with the names in it, the blunt end with its corners off; the guard and the hilt, once it is down
+    const G0 = tip - LONG, from = Math.max(top, G0), e = Math.round(w * 0.24), gw = w - 2 * e, H = tip - from; if (H > 0) { const cut = (o: number): number => Math.max(0, Math.min(5, tip - from) - o); for (const [c, o, W0] of [[INK, -2, w + 4], [IRON, -1, w + 2], [PALE, 0, w], [BLACK_LT, 2, w - 4]] as const) { rect(c, l + o, from, W0, Math.max(0, H - 5)); for (let q = 0; q < 5; q++) if (cut(q)) rect(c, l + o + q + 1, tip - 5 + q, W0 - 2 * (q + 1), 1); } rect(IRON_DK, l + e - 2, from, 2, Math.max(0, H - 8)); rect(INK, l + e, from, gw, Math.max(0, H - 8)); rect(BLACK, l + e + 2, from, gw - 3, Math.max(0, H - 9)); }
     const lit = namesLit(n), white = namesWhite(n), out = Math.floor(24 * clamp((t - 1.45) / 0.45, 0, 1)), flash = down >= 0 && down < 0.1;
-    for (let r = 0; r < 24; r++) { const Y = tip - 10 - r * 8; if (Y < top || Y < -5) break; const on = r < lit && r >= out, col = !on ? NAME : flash || r < white ? STAR : GOLD; for (let u = 8 + (r * 5) % 4, j = 0; u < w - 5; j++) { const len = Math.min(2 + (r * 7 + j * 5) % 4, w - 4 - u); rect(col, l + u, Y + ((r + j) % 3 ? 0 : 2), len, (r * 3 + j) % 4 ? 1 : 4); if ((r + j) % 2) rect(col, l + u, Y + 4, Math.max(1, len - 1), 1); if (on && j === r % 3) rect(STAR, l + u, Y, 1, 1); u += len + 2 + (j + r) % 2; } }
+    for (let r = 0; r < 24; r++) { const Y = tip - 15 - r * LINE; if (Y < from || Y < -5) break; const on = r < lit && r >= out, col = !on ? NAME : flash || r < white ? STAR : GOLD; for (let u = e + 3 + (r * 5) % 3, j = 0; u < e + gw - 3; j++) { const len = Math.min(1 + (r * 7 + j * 5) % 4, e + gw - 2 - u), tall = (r * 3 + j) % 3; rect(col, l + u, Y + (tall ? 0 : 2), len, 1); if (tall === 1) rect(col, l + u, Y, 1, 4); else if (tall === 2) rect(col, l + u + len - 1, Y + 1, 1, 3); if ((r + j) % 2) rect(col, l + u, Y + 4, Math.max(1, len - 1), 1); if (on && j === r % 2) rect(STAR, l + u, Y, 1, 1); u += len + 2; } }
+    if (G0 > top - 6) { const W1 = w + 26, g0 = x - W1 / 2; rect(INK, g0 - 1, G0 - 5, W1 + 2, 9); rect(BRASS, g0, G0 - 4, W1, 7); rect(GOLD, g0, G0 - 4, W1, 1); for (const s of [0, W1 - 5]) { rect(INK, g0 + s - 1, G0 - 7, 7, 13); rect(BRASS, g0 + s, G0 - 6, 5, 11); } if (G0 - 5 > top) { rect(INK, x - 6, top, 12, G0 - 5 - top); for (let v = G0 - 8; v > top; v -= 4) rect(IRON_DK, x - 4, v, 8, 2); } }
     if (t > 1.22 && down < 0.06) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) rect(PALE, x + s * (w / 2 + 6 + i * 6), Math.max(0, tip - 90 + i * 14), 1, 70); lay(1);
   }
   if (t > 1.9) { for (let i = 0; i < 26; i++) { const u = (i * 0.618) % 1, Y = top + ((t - 1.9) * 260 + i * 23) % Math.max(20, y - top + 20); if (Y < y) rect(i % 3 ? DUST : BLACK_LT, Math.round(l + u * w), Math.round(Y), i % 2 ? 2 : 1, 2); } lay(clamp((2.35 - t) / 0.2, 0, 1)); }
