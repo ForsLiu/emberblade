@@ -2,7 +2,7 @@
 // is; a thread of ink out of whoever 惩戒 has struck, thicker the more there was, into the box on his back; the small box on the HUD, its ink rising.
 import { flyLift } from '../logic/fx';
 import { boxNow, sinAge, SINS, WISP, wispsNow, type Sin } from '../logic/sins';
-import { nightNow } from '../logic/night';
+import { doomedNow, leastBox } from '../logic/sentence'; import { nightNow } from '../logic/night';
 import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { countSins } from '../logic/sins';
@@ -19,11 +19,14 @@ const STEP = 6; export const LOCKS = STEP * SINS.length - 1;
 const SHUT = ['.###.', '.#.#.', '#####', '##.##', '#####'], AJAR = ['###..', '#....', '.###.', '.#.#.', '.###.'];
 /** The five at (`x`, `y`), the left upper corner of the first; one just shut drops into place. */
 export function drawLocks5(e: Mon, x: number, y: number): void {
+  const D = doomedNow(), jolt = D ? (game.atime - D.at) / 0.1 : 1, all = jolt >= 0 && jolt < 1; if (all) y -= Math.round(3 * (1 - jolt)); // 末日审判 (BACKLOG 336): every lock at once
   SINS.forEach((s, i) => {
     const t = sinAge(e, s), on = t < Infinity, u = x + i * STEP, v = y - (on && t < 0.14 ? Math.round(3 * (1 - t / 0.14)) : 0);
-    if (on) { rect(INK, u - 1, v + 1, 7, 5); rect(INK, u, v - 1, 5, 2); } else rect(INK, u, v + 1, 5, 5); const c = on ? (t < 0.08 ? '#efe3c8' : SIN_COL[s]) : OPEN; (on ? SHUT : AJAR).forEach((row, r) => { for (let k = 0; k < 5; k++) if (row[k] === '#') rect(c, u + k, v + r, 1, 1); });
+    if (on) { rect(INK, u - 1, v + 1, 7, 5); rect(INK, u, v - 1, 5, 2); } else rect(INK, u, v + 1, 5, 5); const c = on ? (all ? '#fff6d8' : t < 0.08 ? '#efe3c8' : SIN_COL[s]) : OPEN; (on ? SHUT : AJAR).forEach((row, r) => { for (let k = 0; k < 5; k++) if (row[k] === '#') rect(c, u + k, v + r, 1, 1); });
   });
 }
+/** One small lock by itself, shut (one on its way, BACKLOG 336). */
+export function lockAt(x: number, y: number, col: string): void { rect(INK, x - 1, y + 1, 7, 5); rect(INK, x, y - 1, 5, 2); SHUT.forEach((row, r) => { for (let k = 0; k < 5; k++) if (row[k] === '#') rect(col, x + k, y + r, 1, 1); }); }
 /** One speck in their place, where too many have something against them. */
 export function drawSpeck(x: number, y: number): void { rect(INK, x - 2, y, 5, 5); rect(IRON, x - 1, y + 1, 3, 3); }
 /** The nearest `FULL` have all five drawn, and a boss always. */
@@ -48,7 +51,7 @@ export function drawWisps(cam: number): void {
 
 /** The small box on the HUD, its left upper corner at (`x`, `y`), 11 by 13 logical px; full, its lid hops and points of blue go round it; the 夜罚者's (BACKLOG 323) has its lid flung back and runs out at the foot, `left` s yet. Null: no 惩戒骑士. */
 export function drawBoxHud(x: number, y: number): { v: number; full: boolean; end: number; left: number | null } | null {
-  const q = boxNow(), f = nightNow(), out = !!f?.on; if (!q) return null; const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
+  const q0 = boxNow(), f = nightNow(), out = !!f?.on; if (!q0) return null; const q = { ...q0, full: q0.full || q0.v >= (leastBox() ?? Infinity) }; /* enough for 化身 (宣判, BACKLOG 336) */ const r = (u: number, v: number, w: number, h: number, c: string): void => { cx.fillStyle = c; cx.fillRect((x + u) * S, (y + v) * S, w * S, h * S); };
   const t = game.atime, hop = out ? 0 : q.full ? Math.max(0, Math.sin(t * 9)) * 1.3 : q.sinceGain < 0.12 ? 0.6 : 0, k = Math.min(1, q.v / q.max), deep = 8 * k;
   r(-0.6, 2.4, 12.2, 11.2, INK); r(0, 3, 11, 10, '#3a3f52'); r(1, 4, 9, 8, INSIDE); // the iron of it, and through its front what is inside
   if (k > 0) { r(1, 12 - deep, 9, deep, q.full ? '#93a8dc' : IRON); r(1, 12 - deep, 9, 0.8, FULL_LT); } for (const u of [1.6, 5, 8.4]) r(u, 3, 1, 10, '#565d74'); r(0, 7.4, 11, 0.8, '#565d74');

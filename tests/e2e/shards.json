@@ -272,6 +272,7 @@
     "wing332.spec.ts",
     "mount333.spec.ts",
     "might334.spec.ts",
-    "altar335.spec.ts"
+    "altar335.spec.ts",
+    "sentence336.spec.ts"
   ]
 }

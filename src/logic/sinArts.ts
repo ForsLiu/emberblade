@@ -8,7 +8,7 @@ import { boxHit, hitTarget } from './combat';
 import { dbgPush, dust, shake } from './fx';
 import { bigOf } from './pace';
 import { statusOf } from './status';
-import { countSins } from './sins';
+import { countSins } from './sins'; import { sentenceSpec } from './sentence';
 import { clamp, rnd } from './util';
 import { inEllipse } from './zones';
 import type { SkillSpec } from './data';
@@ -51,7 +51,7 @@ function burnSins(h: Hero, K: SinFire): void {
   const big = bigOf(h), rx = K.r * big, z = { x: h.x, y: h.y, rx, ry: rx * K.yScale }, key = h.mkey!; dbgPush(h.x - rx, h.x + rx, h.y, z.ry, 0, K.top * big, 0, 0.25); let any = false;
   for (const m of [...W.ents]) {
     if (m.dead || m.remove || inert(m.kind) || m.state === 'spawn' || statusOf(m) === 'inv' || m.z >= K.top * big || !inEllipse(z, clamp(h.x, m.x - m.w / 2, m.x + m.w / 2), m.y)) continue;
-    const n = countSins(m); if (!n) continue; const k = flameK(K, n); any = true; S.flames.push({ m, x: m.x, y: m.y, n, at: game.atime });
+    const n = countSins(m); if (!n && !sentenceSpec()) continue; /* 宣判 (BACKLOG 336): it takes everybody */ const k = flameK(K, n); any = true; S.flames.push({ m, x: m.x, y: m.y, n, at: game.atime });
     if (hitTarget(h, m, { ...K.hit, mult: (K.hit.mult ?? 1) * k }, h.x, key, h.cast) && !m.dead) stoke(m, k, key);
   }
   S.flames = S.flames.filter((q) => game.atime - q.at < FLAME); dust(h.x + h.face * 16, h.y, 5); shake(any ? 4 : 1); sfx(any ? 'sinFire' : 'maulDown');

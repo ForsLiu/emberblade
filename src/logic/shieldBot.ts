@@ -7,7 +7,7 @@ import { aimHeld, dropHeld, heldNow } from './held';
 import { shieldman } from './shieldman';
 import { isElite } from './status';
 import { has } from './afflict';
-import { giftNow } from './gift'; import { openPick } from './gunBot'; import { awakeNow } from './awake'; import { altarBeats, altarSpec } from './altar'; import { inBar } from './skillbar';
+import { giftNow } from './gift'; import { openPick } from './gunBot'; import { awakeNow } from './awake'; import { altarBeats, altarSpec } from './altar'; import { allSins, sentenceSpec } from './sentence'; import { inBar } from './skillbar';
 import { skillCd } from './sets';
 import { holyNow } from './holy'; import { wardNow } from './aegis'; import { groundsNow } from './sanctum'; import { boxNow, countSins, sinCore, sinOn } from './sins'; import { nightOn } from './night'; import { canShape, heroShape } from './shapes'; import { petFoe } from './pet'; import { plantNow } from './might'; import { mounted } from './mount'; import { aimSwap, sinceSwap } from './swap';
 import { blastZone, inEllipse } from './zones';
@@ -16,9 +16,14 @@ import type { Hero, Mon } from './types';
 
 const foes = (): Mon[] => W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
 const big = (e: Mon): boolean => e.kind === 'boss' || isElite(e);
+/** 宣判 (BACKLOG 336); 末日审判 once there is so much against all of them, or the state is nearly over, somebody near. */
+function doomPick(h: Hero): SkillKey | null {
+  if (openPick(h, 'sentence')) return 'sentence'; const a = awakeNow(), B = (q: string): number => bot('sentence', q) ?? 0;
+  return sentenceSpec() && a && !a.released && inBar('sentence') && (allSins() >= B('sins') || foes().some((e) => big(e) && countSins(e) > 4) || a.left < B('left')) && foes().some((e) => Math.abs(e.x - h.x) <= B('near')) ? 'sentence' : null;
+}
 /** A 惩戒骑士 (BACKLOG 322): first what is not yet against those before him, then the blows that are the harder for it. */
 function sinPick(h: Hero): SkillKey | null {
-  if (!sinCore()) return null; const near = foes().filter((e) => Math.abs(e.y - h.y) < 30);
+  if (!sinCore()) return null; const woke = doomPick(h); if (woke) return woke; const near = foes().filter((e) => Math.abs(e.y - h.y) < 30);
   if (ready(h, 'avatar') && near.some((e) => Math.abs(e.x - h.x) < (bot('avatar', 'reach') ?? 0)) && !foes().some((e) => e.kind === 'boss' && (e.state === 'wind' || e.state === 'act'))) return 'avatar'; // the box is full, and no boss about to strike (BACKLOG 323)
   if (nightOn() && (h.cds.guard ?? 0) <= 0 && (boxNow()?.v ?? 0) <= (bot('avatar', 'low') ?? 0) && near.some((e) => Math.abs(e.x - h.x) < (bot('avatar', 'open') ?? 0))) return 'guard'; // nearly empty: 开匣
   if (ready(h, 'sunder') && inFront(h, 0, bot('sunder', 'reach') ?? 0, 16).some((e) => !sinOn(e, 'break'))) return 'sunder';

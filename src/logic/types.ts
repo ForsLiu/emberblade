@@ -87,7 +87,7 @@ export interface Mon extends ActorBase {
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
   /** What could not hold it, written down for a while (s since, s in all): only 罪状 count it (BACKLOG 322); how many of those it had the step before. */
-  noted?: Partial<Record<'bind' | 'fear', { age: number; time: number }>>; sinned?: number;
+  noted?: Partial<Record<'bind' | 'fear', { age: number; time: number; /** at second hand (宣判, BACKLOG 336) */ handed?: boolean }>>; sinned?: number;
   /** 毒牙's layers on it; it has had all five 异常 since the step before (BACKLOG 288, logic/venom.ts). */
   coat?: Coat; five?: boolean; /** when 毒巢 last put one on it (BACKLOG 298) */ nested?: number; /** what 五毒 goes on reckoning after a 引爆 (BACKLOG 308) */ taint?: { n: number; left: number };
   /** Burn ticks counted toward the next break (BACKLOG 86). */
@@ -179,7 +179,7 @@ export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; /** 加特林's f
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 /** `ball` (BACKLOG 211): one of 散弹's three with 黄铜 5 件. */
 /** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's; `tracer` (BACKLOG 214): 加特林's; `snipe` (BACKLOG 216): 致命一枪's; `six`, `home` (BACKLOG 223): 六响's big one, 回头客's on its way back. */
-export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer' | 'snipe' | 'six' | 'home';
+export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell' | 'ball' | 'tracer' | 'snipe' | 'six' | 'home' | /** 破甲斩's in 宣判 (BACKLOG 336) */ 'sinCut';
 /** What can be told of a thrown one as it goes back (`BackProj.bomb`, BACKLOG 316). */
 export type BombLook = Pick<BombProj, 'keg' | 'rock' | 'ball'>;
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */

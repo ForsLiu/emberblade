@@ -8,7 +8,7 @@ import { hitTarget } from './combat';
 import { blast } from './blast';
 import { burst, dust, shake } from './fx';
 import { giftGone, gifted, resetGift } from './gift';
-import { boxNow, setBox, sinCore } from './sins';
+import { boxNow, setBox, sinCore } from './sins'; import { leastBox } from './sentence';
 import { cdOf } from './pace'; import { dreadFx } from './sinArts';
 import { branchTally, fighting } from './stats';
 import type { HitSpec, MoveSpec, SkillKey } from './data';
@@ -26,7 +26,7 @@ export const nightMoves = (): boolean => N.on && (boxNow()?.v ?? 0) > 0;
 /** s the box lasts yet if nothing goes into it; s since he changed, since he changed back, since the lid flew open. Null: himself (`sinceOff` is for the drawing). */
 export const nightNow = (): { on: boolean; left: number; since: number; sinceOff: number; sinceOpen: number } | null => { const C = core(); return C && { on: N.on, left: N.on ? (boxNow()?.v ?? 0) / C.leak : 0, since: game.atime - N.at, sinceOff: game.atime - N.off, sinceOpen: game.atime - N.openAt }; };
 /** 化身 can be pressed: the box is full, and he is himself. Any other skill: yes. */
-export const nightReady = (k: SkillKey): boolean => !skillSpec(k)?.burst?.night || (!N.on && !!boxNow()?.full);
+export const nightReady = (k: SkillKey): boolean => !skillSpec(k)?.burst?.night || (!N.on && ((q) => !!q && (q.full || q.v >= (leastBox() ?? Infinity)) /* 宣判 (BACKLOG 336) */)(boxNow()));
 /** What he deals more; how much wider move `key` is: a skill everybody's or his own. */
 export const nightUp = (): number => (N.on ? core()?.up ?? 0 : 0);
 export const nightWide = (key: string): number => (nightMoves() /* (the box run out, the next is his own again) */ && isSkillKey(key) && takesPassives(key) ? core()?.big ?? 1 : 1);

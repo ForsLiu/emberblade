@@ -1,6 +1,6 @@
 // 觉醒 on the HUD (BACKLOG 113, docs/ART.md 主角身上的增益, 技能栏): the leftmost icon of the hero's buff row, a size
 // bigger (9×9), with the whole seconds left after it — 血星 a small blood-red star, 统领降临 a ghost blue-white helmet with
-// a plume, 剑域 a ring of small white-gold swords, 天降重装 an iron frame with four arms, 总动员 a key in a cog, 双弹舱 two 弹巢, 元素轮转 a ring of three colours, 共鸣核心 three threads from a grain of light, 时空回廊 a gate within a gate, 影缚 two of him back to back, 毒巢 a vial broken open, 围猎 antlers out of a 捕兽夹, 行走圣坛 a blaze on an altar; while the 解放 is still to come, dots of the branch colour blink round
+// a plume, 剑域 a ring of small white-gold swords, 天降重装 an iron frame with four arms, 总动员 a key in a cog, 双弹舱 two 弹巢, 元素轮转 a ring of three colours, 共鸣核心 three threads from a grain of light, 时空回廊 a gate within a gate, 影缚 two of him back to back, 毒巢 a vial broken open, 围猎 antlers out of a 捕兽夹, 行走圣坛 a blaze on an altar, 宣判 a blunt sword before two chains; while the 解放 is still to come, dots of the branch colour blink round
 // it. The skill bar cell of the 觉醒技 takes the branch colour for its frame in the state and dims once released.
 import { game, W } from '../logic/state';
 import { awakeNow } from '../logic/awake';
@@ -13,7 +13,7 @@ import { corridorIcon } from './corridor';
 import { twinIcon } from './twinShade';
 import { nestIcon } from './nest';
 import { chaseIcon } from './chase';
-import { altarIcon } from './altar';
+import { altarIcon } from './altar'; import { sentenceIcon } from './sentence';
 import { MARK_COL } from './elementOutfit';
 import { MARKS } from '../logic/reaction';
 import { cx, S } from './screen';
@@ -58,6 +58,7 @@ export function drawAwakeHud(x0: number, y0: number): number | null {
   else if (school === 'venom') nestIcon(x, y, u); // (BACKLOG 298)
   else if (school === 'hunter') chaseIcon(x, y, u); // (BACKLOG 299)
   else if (school === 'paladin') altarIcon(x, y, u); // (BACKLOG 335)
+  else if (school === 'judge') sentenceIcon(x, y, u); // (BACKLOG 336)
   else {
     // eight small swords pointing out round a ring
     for (let i = 0; i < 8; i++) {
