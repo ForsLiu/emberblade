@@ -8,7 +8,7 @@ import { endDojo, posts, resetDojo, setAttrs, setClass, setHeroLv, setHeroSw } f
 import { enterRoom, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSave } from '../../src/logic/gear';
-import { inp, press } from '../../src/logic/input';
+import { inp, keys, press } from '../../src/logic/input';
 import { overrideRandom } from '../../src/logic/rng';
 import { has } from '../../src/logic/afflict';
 import { awakeNow, awakeStats } from '../../src/logic/awake';
@@ -109,6 +109,12 @@ describe('换形', () => {
   it('a 龙技 left the moment it is out has struck all the same, at any casting speed', () => {
     for (const cspd of [0, 0.25, 0.4, 0.7, 1, 1.6]) for (const id of SHAPES) for (const k of ARTS) { if (heldK(id, k) || (id === 'drill' && k === 'dragonMight') || (id === 'free' && k === 'dragonMight')) continue; hall(); setAttrs({ patk: 1000, cspd }); setShape(id); open(); setShape(id); foe(id === 'wing' ? 90 : 60); begin(k); inp.pad = { ...WAY[id === 'ward' ? 'drill' : 'ward']!, run: false }; for (let i = 0; i < 240 && h().mkey !== 'shape'; i++) { h().cds.shape = 0; press('shape'); tick(STEP); } inp.pad = null; expect(h().mkey, `${id} ${k} ${cspd}`).toBe('shape'); secs(1.6); expect(dojoStats().moves[k]?.hits ?? 0, `${id} ${k} ${cspd}`).toBeGreaterThan(0); }
   });
+  it('pressed as soon as the 龙技 has begun: kept, with its way, till it is out', () => {
+    for (const [id, k] of [['drill', 'dragonBreath'], ['drill', 'dragonRush'], ['mount', 'dragonRush'], ['mount', 'dragonMight'], ['wing', 'dragonMight']] as const) { hall(); setShape(id); open(); setShape(id); foe(60); begin(k); h().cds.shape = 0; inp.pad = { ...WAY.ward!, run: false }; press('shape'); steps(2); inp.pad = null; until(() => h().mkey !== k, 1.5); expect([heroShape(), h().mkey, swapOpen(), goingsNow()[0]?.n], `${id} ${k}`).toEqual(['ward', 'shape', false, 1]); expect(dojoStats().moves[k].hits, `${id} ${k}`).toBeGreaterThan(0); }
+  });
+  it('the way let go of again within a hit-stop still counts', () => {
+    setShape('drill'); open(); setShape('drill'); foe(60); begin('dragonRush'); until(() => game.freeze > 0 && h().mt > 0.44, 2); h().cds.shape = 0; keys.ArrowLeft = true; press('shape'); keys.ArrowLeft = false; until(() => heroShape() !== 'drill', 0.5); expect([heroShape(), swapOpen()]).toEqual(['ward', false]);
+  });
   it('no mana for it: 盾焰喷射 goes on', () => { setShape('ward'); open(); setShape('ward'); setHeroSw({ infMp: false }); inp.held.dragonBreath = true; press('dragonBreath'); until(() => !!heldNow(), 1); h().mp = 1; h().cds.shape = 0; inp.pad = { ...WAY.drill!, run: false }; press('shape'); steps(4); inp.pad = null; expect([!!heldNow(), heroShape(), bodySwaps()]).toEqual([true, 'ward', 0]); inp.held.dragonBreath = false; });
   it('with wings off the floor and no way held: nothing, he flies on', () => { open(); setShape('wing'); press('jump'); until(() => h().z > 20, 1); h().cds.shape = 0; press('shape'); steps(4); expect([swapOpen(), heroShape(), bodySwaps()]).toEqual([false, 'wing', 0]); until(free, 2); });
   it('under the floor not till he is out of it', () => { setShape('drill'); open(); setShape('drill'); foe(90); begin('dragonBreath'); inp.pad = { ...WAY.ward!, run: false }; until(() => { h().cds.shape = 0; press('shape'); if (heroShape() !== 'drill') throw new Error('too early'); return h().mt >= 0.4; }); until(() => heroShape() === 'ward', 1); inp.pad = null; });
@@ -155,7 +161,7 @@ describe('a mouthful of fire after 冲锋 and 坠盾', () => {
 describe('what is said', () => {
   const lines = (id: ShapeId): string[] => shapeBox(id).lines.map((l) => l.text), dim = (id: ShapeId): boolean => shapeBox(id).lines.at(-1)!.col === 'dim';
   it('its box: each going-off, the fire, the eleven lines, no number of them by hand', () => {
-    const t = skillInfo('oneBody')!.lines.map((l) => l.text); for (const l of ['解放收尾：220%', '盾形收尾：240%', '剑形收尾：280%', '翼形收尾：280%', '骑乘收尾：240%', '喷火：60%', '大龙：1600%', '在那个样子里每放一个龙技，收尾重 40%。', '换形冷却只剩 25%。', '完美举盾，换形当场转好，龙技少等 2 秒。', '真龙降临：每换一次样子，火多烧 5%。', '解放的霸体：整个动作']) expect(t.some((q) => q.startsWith(l)), l).toBe(true); expect(t.some((q) => q.startsWith('灼烧'))).toBe(true);
+    const t = skillInfo('oneBody')!.lines.map((l) => l.text); for (const l of ['解放收尾：220%', '盾形收尾：240%', '剑形收尾：280%', '翼形收尾：280%', '骑乘收尾：240%', '冲锋、坠盾的火：60%', '大龙：1600%', '在那个样子里每放一个龙技，收尾重 40%。', '换形冷却只剩 25%。', '完美举盾，换形当场转好，龙技少等 2 秒。', '真龙降临：每换一次样子，火多烧 5%。', '解放的霸体：整个动作']) expect(t.some((q) => q.startsWith(l)), l).toBe(true); expect(t.some((q) => q.startsWith('灼烧'))).toBe(true);
     open(); setShape('drill'); cast('bash'); setShape('drill'); cast('dragonRush'); turn('ward'); setShape('wing'); cast('dragonRush'); until(free); const u = skillInfo('oneBody')!.lines.map((l) => l.text); expect(u.findIndex((q) => q.startsWith('翼形收尾：392%'))).toBeLessThan(u.findIndex((q) => q.startsWith('解放收尾'))); expect(u.some((q) => q.startsWith('大龙：1680%'))).toBe(true);
   });
   it('the five cells of 换形: what leaving each does, grey till the state is on; never more than twelve lines', () => {

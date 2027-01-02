@@ -43,15 +43,17 @@ export function setFree(h: Hero): void { Object.assign(S, { from: S.now, now: 'f
 export function canShape(id: ShapeId): boolean { const s = shapeSpec(id); return !('needs' in s) || knows(s.needs); }
 export const shapesKnown = (): ShapeId[] => SHAPES.filter(canShape);
 type Way = 'left' | 'right' | 'up' | 'down';
-const held = (): Way | null => (inp.ax ? (inp.ax < 0 ? 'left' : 'right') : inp.ay ? (inp.ay < 0 ? 'up' : 'down') : null);
+const wayOf = (x: number, y: number): Way | null => (x ? (x < 0 ? 'left' : 'right') : y ? (y < 0 ? 'up' : 'down') : null), held = (): Way | null => wayOf(inp.ax, inp.ay);
 /** What his fingers did (BACKLOG 325): the way held as 换形 was pressed, kept as long as the press waits for him to be free; which way is held along the row, since when, and how he faced as it went down. */
 const K = { bufT: -Infinity, way: null as Way | null, ax: 0, axAt: -Infinity, looks: 1 as number };
 /** A way so fresh, s, was pressed for 换形: it has turned him for nothing. */
 const FRESH = 0.2;
 function fingers(h: Hero): void {
   const ax = Math.sign(inp.ax); if (ax !== K.ax) { K.ax = ax; if (ax) { K.axAt = game.atime; K.looks = h.face; } }
-  if (inp.buf === 'shape' && inp.bufT !== K.bufT) { K.bufT = inp.bufT; K.way = held(); }
+  if (inp.buf === 'shape' && inp.bufT !== K.bufT) { K.bufT = inp.bufT; K.way = (inp.way && wayOf(inp.way.x, inp.way.y)) ?? held(); }
 }
+/** 换形 pressed waits a while longer, and the way that went with it (人龙一体, BACKLOG 337). */
+export function keepPress(): void { if (inp.buf !== 'shape') return; inp.bufT = game.atime; K.bufT = inp.bufT; }
 /** The shape of the way held now, or as 换形 was pressed, if he can have her so and she is not that already; else null: the panel opens. */
 export function wayShape(): ShapeId | null {
   const d = held() ?? (inp.bufT === K.bufT ? K.way : null), id = d && SHAPES.find((q) => shapeSpec(q).dir === d); return id && id !== S.now && canShape(id) ? id : null;

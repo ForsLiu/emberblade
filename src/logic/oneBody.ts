@@ -15,7 +15,7 @@ import { burst, dbgPush, dust, shake } from './fx';
 import { plantSooner } from './might';
 import { rangeK } from './pace';
 import { skillCd } from './sets';
-import { dismount } from './mount'; import { heroShape } from './shapes';
+import { dismount } from './mount'; import { heroShape, keepPress } from './shapes';
 import { statusOf } from './status';
 import { inEllipse } from './zones';
 import type { Box, MoveSpec, ShapeId, SkillKey, SkillSpec } from './data';
@@ -82,7 +82,7 @@ export function outAt(k: string | null, d: MoveSpec): number | null {
 }
 /** 换形 is the fresh press, and the 龙技 he is at is out: he can leave it now. */
 export function bodyFree(h: Hero, d: MoveSpec, t: number): boolean {
-  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; const at = outAt(h.mkey, d); return at !== null && t >= at /* (not a hair before: the blow goes out at `t >= at` too, and would be lost) */ && (!(d as SkillSpec).swoop || h.slammed);
+  if (!bodySpec() || inp.buf !== 'shape' || game.atime - inp.bufT >= BUF_T || (h.cds.shape ?? 0) > 0) return false; const at = outAt(h.mkey, d); if (at !== null && t < at) { keepPress(); return false; } /* pressed early: it waits till the 龙技 is out */ return at !== null && t >= at /* (not a hair before: the blow goes out at `t >= at` too, and would be lost) */ && (!(d as SkillSpec).swoop || h.slammed);
 }
 
 /** He opens it, or is at the 解放: nothing of hers in his hands, she is elsewhere (the drawing). */

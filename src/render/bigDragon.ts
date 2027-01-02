@@ -72,7 +72,7 @@ function neck(hx: number, hy: number): void {
   for (const u of [0.1, 0.35, 0.6, 0.85]) { const [x, y] = q(u), w = wide(u) / 2; poly([[x - 4, y - w + 2], [x, y - w - 8], [x + 4, y - w + 2]], C); }
 }
 /** Her head `dx` px to the side of her: as it is painted, in steps of eight; where the fire leaves her mouth. */
-const STEP = 8, SIDE = 84, FACES = 18;
+const EDGE = 48, STEP = 8, SIDE = 84, FACES = 18;
 const headAt = (dx: number): { id: number; x: number; y: number; face: boolean } => { const face = Math.abs(dx) < FACES, id = face ? 0 : Math.sign(dx) * clamp(Math.round(Math.abs(dx) / STEP), 3, 10), x = face ? 0 : Math.sign(id) * Math.min(SIDE, Math.abs(id) * STEP + 4); return { id, x, y: face ? -62 /* (lower: he sits where it would be) */ : -84, face }; };
 function headPic(dx: number, hot: boolean): { pic: Pic; x: number; y: number } {
   const q = headAt(dx), pic = sheet(`head ${q.id} ${hot}`, () => { neck(q.x, q.y); if (q.face) front(q.x, q.y + 2, hot); else side(q.x, q.y, Math.sign(q.x), hot); }); return { pic, x: q.x + (q.face ? 0 : Math.sign(q.x) * 26), y: q.y + (q.face ? 14 : 16) };
@@ -112,7 +112,7 @@ export function drawBigDragon(cam: number): void {
   if (t < 0.24) { const u = clamp(t / 0.2, 0, 1); for (let i = 0; i < 7; i++) tongue(x - 18 + i * 6, y + 8 - (i % 2) * 3, 10 + 26 * u * (1 - Math.abs(i - 3) * 0.22), 12, 4, i); lay(0.9); }
   const lit = platesLit(q.n), burning = t >= from && t <= to, wx = q.wall === null ? null : q.wall - cam;
   if (t >= 0.2 && t < SMALL) {
-    const big = t < OUT ? GROWN.filter((p) => p[0] <= t).at(-1)![1] : SHRUNK.filter((p) => p[0] <= t).at(-1)![1], up = t > ROAR && t < from ? 8 * clamp((t - ROAR) / 0.15, 0, 1) : 0, aim = t < ROAR ? 0 : t < from ? -SIDE * clamp((t - ROAR) / 0.12, 0, 1) : clamp(((wx ?? VW) - x) * 0.5, -SIDE, SIDE), H = headPic(aim, burning || (t > FULL && t < from)), T = sheet('trunk', trunk), parts = [T, H.pic], tint = t < 0.44 || t >= OUT ? FIRE : t < 0.52 ? A : null;
+    const big = t < OUT ? GROWN.filter((p) => p[0] <= t).at(-1)![1] : SHRUNK.filter((p) => p[0] <= t).at(-1)![1], up = t > ROAR && t < from ? 8 * clamp((t - ROAR) / 0.15, 0, 1) : 0, aim = t < ROAR ? 0 : t < from ? -SIDE * clamp((t - ROAR) / 0.12, 0, 1) : clamp(((wx ?? VW) - x) * 0.5, -SIDE, SIDE), H = headPic(clamp(aim, EDGE - x, VW - EDGE - x) /* never out of the picture (playtest 337) */, burning || (t > FULL && t < from)), T = sheet('trunk', trunk), parts = [T, H.pic], tint = t < 0.44 || t >= OUT ? FIRE : t < 0.52 ? A : null;
     const at = (p: Pic, dx = 0, dy = 0): void => { g.drawImage(p, 0, 0, PW, PH, Math.round(x - OX * big) + dx, Math.round(y - OY * big) + dy, Math.round(PW * big), Math.round(PH * big)); };
     const col = t < OUT ? statusColor(statusOf(h)) : null; g.globalAlpha = a0 * k; if (col && t > 0.2 && now !== null) { const s = silhouette(parts, col); for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) at(s, u, v); }
     if (tint) at(silhouette(parts, tint)); else {
