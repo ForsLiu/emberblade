@@ -1,7 +1,7 @@
 // BACKLOG 336 (SPEC M11 三个觉醒, docs/CLASS.md 惩戒骑士的觉醒技): 宣判 by real presses, a line of its reaction table each: what is handed on, to whom and never twice, what it does for the 夜罚者; 末日审判: what it counts and when,
 // whom it strikes, 灼罪 on them; 霸体 and 无敌 as statusOf has them; the words.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STEP, type MonKind } from '../../src/logic/consts';
+import { DOOR_STOP, STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { endDojo, posts, resetDojo, setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -105,6 +105,8 @@ describe('the others', () => {
     open(); const a = foe(40), b = foe(-60); put(b, 'feeble'); b.hp = 1; setBox(0); begin('verdict'); until(() => lost(a) > 0); expect(b.dead).toBeFalsy(); const v = boxNow()!.v; until(() => !!b.dead, 1); expect(boxNow()!.v).toBeCloseTo(v);
   });
   it('破甲斩: whom the sword had the wave leaves be', () => { const one = (up: boolean): number => { hall(); if (up) open(); const a = foe(40); cast('sunder'); secs(0.6); return lost(a); }; expect(one(true)).toBe(one(false)); });
+  it('on the 训练场 too: whom the sword had, neither the wave nor what is left of a 处刑 strikes', () => { const one = (k: string, train: boolean): number => { hall(); open(); if (train) game.train = { near: null } as never; const a = foe(40); cast(k); secs(0.8); game.train = null; return lost(a); }; for (const k of ['sunder', 'verdict']) expect(one(k, true), k).toBe(one(k, false)); });
+  it('审讯锁链 with his face to the shut door: nobody is hauled past it', () => { open(); game.doorOpen = false; h().x = 980; const a = foe(-100, 'skeleton'); a.km = 1; begin('chains'); until(() => h().mt > 0.36); expect(sinOn(a, 'bind')).toBe(true); expect(a.x).toBeLessThanOrEqual(DOOR_STOP); });
   it('what a 完美举盾 sends back: three against whom it strikes', () => { open(); const a = foe(200); hitTarget(h(), a, { mult: 1 }, h().x, 'guard', h().cast); expect(sinsOn(a)).toEqual(['feeble', 'break', 'fear']); });
   it('a 完美举盾: three against whoever struck, there and then', () => {
     open(); const a = foe(40), b = foe(90); until(free); h().cds.guard = 0; inp.held.guard = true; press('guard'); until(() => h().state === 'guard'); hitTarget(a, h(), { mult: 1 }, a.x); inp.held.guard = false; expect(sinsOn(a)).toEqual(['feeble', 'break', 'fear']); expect(sinsOn(b)).toEqual([]); expect(awakeStats().reacts.guard).toBe(1);

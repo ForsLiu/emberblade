@@ -38,7 +38,7 @@ const nearest = <T>(l: readonly T[], x: (q: T) => number): readonly T[] => { con
 
 /** On the floor and the background: the net, the threads, the clefts. */
 export function drawSinNet(cam: number): void {
-  const h = W.hero, a = awakeNow(), t = game.atime, a0 = g.globalAlpha; if (!h) return; const on = !!a && !!sentenceSpec();
+  const h = W.hero, a = awakeNow(), t = game.atime, a0 = g.globalAlpha; if (!h) return; const on = !!a && !!sentenceSpec() && !h.dead;
   if (on) {
     const k = net && t >= net.at && t - net.at < 0.5 ? 1 - Math.exp(-(t - net.at) / 0.06) : 1, x = net ? net.x + (h.x - net.x) * k : h.x, y = net ? net.y + (h.y - net.y) * k : h.y; net = { x, y, at: t, up: 1 };
     const X = Math.round(x - cam), Y = Math.round(y) - 6, age = a.time - a.left, d = doomT(), flash = (age > 0.56 && age < 0.62) || (t - passedAt() >= 0 && t - passedAt() < 0.1);

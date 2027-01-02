@@ -29,6 +29,9 @@ describe('宣判, 末日审判 drawn', () => {
     for (let i = 0; i < 25 * 20 - 1; i++) { M.st.game.atime += 0.05; M.aw.awakeTick(0.05); if (i % 30 === 10) { for (const m of M.st.W.ents.slice(1)) (m as Mon).fx = {}; M.la.passSins(M.st.W.ents[0] as Mon, 'atk3', true); } M.la.sentenceTick(M.st.W.hero!); calls = []; M.R.drawSinNet(0); M.R.drawPassing(0); most = Math.max(most, calls.length); expect(calls.some(([k]) => ROUND.includes(k))).toBe(false); } expect(most).toBeGreaterThan(4); expect(most).toBeLessThanOrEqual(25);
     M.aw.resetAwake(); M.st.game.atime += 1; M.la.resetSentence(); calls = []; M.R.drawSinNet(0); M.R.drawSinNet(0); M.R.drawPassing(0); expect(calls).toHaveLength(0);
   });
+  it('he falls with the state on: the net goes down into the floor in a fifth of a second', () => {
+    hero(null); M.aw.awakeOpen('sentence'); M.aw.awakeNow()!.time = 25; M.aw.awakeNow()!.left = 20; M.R.drawSinNet(0); const h = M.st.W.hero!; h.dead = true; M.st.game.atime += 0.1; calls = []; M.R.drawSinNet(0); expect(calls.length).toBeGreaterThan(0); M.st.game.atime += 0.15; calls = []; M.R.drawSinNet(0); M.R.drawSinNet(0); expect(calls).toHaveLength(0);
+  });
   it('末日审判: at most 45 strokes at any moment, nothing round; broken off it fades, then nothing is left', () => {
     for (const n of [0, 40]) { for (let i = 0; i < n; i++) foe(60 + i * 8); M.aw.awakeOpen('sentence'); for (let t = 0; t < 2.4; t += 0.02) { M.st.game.atime += 0.02; hero(out(), t); calls = []; M.R.drawDoom(0); expect(calls.length, `${n} ${t}`).toBeLessThanOrEqual(45); expect(calls.some(([k]) => ROUND.includes(k)), `${n} ${t}`).toBe(false); if (t > 0.5 && t < 2.2) expect(calls.length).toBeGreaterThan(3); } hero(null); M.st.game.atime += 0.3; calls = []; M.R.drawDoom(0); expect(calls).toHaveLength(0); }
   });

@@ -9,7 +9,7 @@ import { burst, dbgPush, shake } from './fx';
 import { afflict } from './afflict';
 import { awakeNow, recordReact } from './awake';
 import { skillSpec, takesPassives } from './branch';
-import { heroFoe, hitTarget } from './combat';
+import { hitTarget } from './combat';
 import { strikeSpots } from './choice';
 import { ENDINGS } from './endings';
 import { bigOf, rangeK } from './pace';
@@ -27,10 +27,10 @@ export interface Handed { x: number; y: number; from: Mon; m: Mon; s: Sin; at: n
 /** 末日审判 come down: when (game time), where, of how many 罪状, who was under it, whom it struck. */
 export interface Doomed { at: number; x: number; y: number; face: number; n: number; on: readonly Mon[] }
 /** What is left of a 处刑: from where, how far, when it reaches them, how hard, whom the sword itself had. */
-export interface Rest { x: number; y: number; r: number; face: number; at: number; cast: number; hit: HitSpec; k: number; yScale: number; had: ReadonlySet<Mon> }
-const S = { handed: [] as Handed[], /** which are on their way to whom, a bit each */ due: new WeakMap<Mon, number>(), /** when each last handed on */ last: new WeakMap<Mon, number>(), passAt: -Infinity, rests: [] as Rest[], /** the last that went off (the drawing) */ rested: null as { r: Rest; at: number; on: Mon[] } | null, guardAt: null as { m: Mon; at: number } | null, run: null as { R: Doom; k: SkillKey; cast: number } | null, doomed: null as Doomed | null };
+export interface Rest { x: number; y: number; r: number; face: number; at: number; cast: number; hit: HitSpec; own: HitSpec; k: number; yScale: number; had: ReadonlySet<Mon> }
+const S = { handed: [] as Handed[], /** which are on their way to whom, a bit each */ due: new WeakMap<Mon, number>(), /** when each last handed on */ last: new WeakMap<Mon, number>(), passAt: -Infinity, rests: [] as Rest[], /** whom the move under way has struck */ had: { cast: -1, on: new Set<Mon>() }, /** the last that went off (the drawing) */ rested: null as { r: Rest; at: number; on: Mon[] } | null, guardAt: null as { m: Mon; at: number } | null, run: null as { R: Doom; k: SkillKey; cast: number } | null, doomed: null as Doomed | null };
 /** A new run, another room, another branch: nothing on its way. */
-export function resetSentence(): void { Object.assign(S, { handed: [], due: new WeakMap(), last: new WeakMap(), passAt: -Infinity, rests: [], rested: null, guardAt: null, run: null, doomed: null }); }
+export function resetSentence(): void { Object.assign(S, { handed: [], due: new WeakMap(), last: new WeakMap(), passAt: -Infinity, rests: [], had: { cast: -1, on: new Set() }, rested: null, guardAt: null, run: null, doomed: null }); }
 
 /** The state's data while it is on, else null. */
 export const sentenceSpec = (): SentenceSpec | null => { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.sentence ?? null : null; };
@@ -65,23 +65,23 @@ function arrive(): void {
   S.handed = S.handed.filter((q) => { if (game.atime - q.at < q.fly - 1e-9) return true; S.due.set(q.m, (S.due.get(q.m) ?? 0) & ~bit(q.s)); if (there(q.m) && !sinOn(q.m, q.s)) { write(q.m, q.s, C?.time[q.s]); if (sinOn(q.m, q.s)) feedNight(q.secs); } return false; });
 }
 /** Any blow of his, move `key`, has landed on `m` and left its own on him: nothing against him still, and it is 虚弱. What a 完美举盾 sent back writes its three down. */
-export function firstSin(m: Mon, key: string): void { const C = sentenceSpec(); if (!C || skillSpec(key)?.awaken || !there(m)) return; if (key === 'guard') three(C, m); else if (!countSins(m) && afflict(m, 'feeble', KEY)) recordReact('first'); }
+export function firstSin(m: Mon, key: string): void { const C = sentenceSpec(), h = W.hero; if (!C || skillSpec(key)?.awaken || !there(m)) return; if (h?.mkey === key) { if (S.had.cast !== h.cast) S.had = { cast: h.cast, on: new Set() }; S.had.on.add(m); } if (key === 'guard') three(C, m); else if (!countSins(m) && afflict(m, 'feeble', KEY)) recordReact('first'); }
 function three(C: SentenceSpec, m: Mon): void { for (const s of C.guard) afflict(m, s, KEY); S.guardAt = { m, at: game.atime }; recordReact('guard'); }
 /** A 完美举盾: whoever struck the shield has three against him there and then. */
 export function sentenceGuard(by: Attacker): void { const C = sentenceSpec(), m = by as Mon; if (C && W.ents.includes(m) && there(m)) three(C, m); }
 
 /** 破甲斩's cut is made: a wave goes out of it, past those the sword had. 处刑's: in a moment whoever near has something against him and was not under it has a share of it. */
 export function sentenceBlow(h: Hero, struck: HitSpec): void {
-  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = new Set(heroFoe.cast === h.cast ? heroFoe.all : []);
+  const C = sentenceSpec(); if (!C || (h.mkey !== 'sunder' && h.mkey !== 'verdict')) return; const had = S.had.cast === h.cast ? S.had.on : new Set<Mon>();
   if (h.mkey === 'sunder') { spawnWaveP(h, C.wave, 'sinCut', 'sunder'); const p = W.projs.at(-1); if (p?.k === 'wave') for (const m of had) p.hit.add(m); return; }
-  const big = bigOf(h); S.rests.push({ x: h.x + h.face * C.rest.at * big, y: h.y, r: C.rest.r * big, face: h.face, at: game.atime + C.rest.t, cast: h.cast, hit: struck, k: C.rest.k, yScale: C.yScale, had });
+  const big = bigOf(h); S.rests.push({ x: h.x + h.face * C.rest.at * big, y: h.y, r: C.rest.r * big, face: h.face, at: game.atime + C.rest.t, cast: h.cast, hit: struck, own: C.rest.hit, k: C.rest.k, yScale: C.yScale, had });
 }
 /** … that moment is come. No 惩戒, no 重击; whom it fells gives the box nothing. */
 function restHits(h: Hero, q: Rest): void {
   dbgPush(q.x - q.r, q.x + q.r, q.y, q.r * q.yScale, 0, 90, 0, 0.25); const on: Mon[] = [];
   for (const m of [...W.ents]) {
     if (!there(m) || q.had.has(m) || statusOf(m) === 'inv' || !near(q, m, q.r, q.yScale)) continue; const n = countSins(m); if (!n) continue;
-    if (hitTarget(h, m, { mult: restMult(q.hit, q.k, n), knock: 20, stun: 0.3, stop: 0 }, q.x, 'verdict', q.cast)) on.push(m);
+    if (hitTarget(h, m, { ...q.own, mult: restMult(q.hit, q.k, n) }, q.x, 'verdict', q.cast)) on.push(m);
   }
   S.rested = { r: q, at: game.atime, on }; if (on.length) shake(2);
 }

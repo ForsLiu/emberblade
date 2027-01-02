@@ -3,7 +3,7 @@
 // (logic/afflict.ts). 破甲斩, 龙息: only data, and their light and noise here. Numbers: data/skills.json `chains`, `dragonRush`. The drawing: render/drill.ts.
 import { rushFx } from './sanctum'; import { sentenceSpec } from './sentence'; import { wingWake } from './wings'; import { mountWake } from './mount';
 import { game, sfx, W } from './state';
-import { inert, ROOM } from './consts';
+import { DOOR_STOP, inert, ROOM } from './consts';
 import { burst, dust, shake } from './fx';
 import { roomX } from './physics';
 import { has, tierOf } from './afflict';
@@ -38,6 +38,8 @@ export function rushStep(h: Hero, d: MoveSpec): void { if (d.rush && R.cast !== 
 
 /** Off the floor: no chain holds or hauls it (as logic/afflict.ts has it with `bind`). */
 const flies = (m: Mon): boolean => m.z > 0 || m.state === 'air';
+/** No farther than the shut door, whoever is not past it already (宣判, BACKLOG 336). */
+const shut = (m: Mon, x: number): number => (game.doorOpen ? x : Math.min(x, Math.max(m.x, DOOR_STOP)));
 /** s the chains are still seen on them once they are in. */
 const STAYS = 0.15;
 /** 审讯锁链 has struck `all`: the near ones come first, each `gap` px behind the one before. */
@@ -48,7 +50,7 @@ export function haulOut(h: Hero, d: MoveSpec, all: Iterable<unknown>): void {
   if (round) mob.sort((a, b) => Math.abs(off(a)) - Math.abs(off(b))); for (const m of mob) { const want = K.to + K.gap * i, q = off(m); i++; to.set(m, round && q < 0 ? want : Math.min(q, want)); }
   for (const m of on) if (tierOf(m) === 'elite' && m.km !== 0 && statusOf(m) !== 'armor') { const q = off(m), near = K.to + m.w / 2; if (q > near || (round && q < 0)) to.set(m, q - (q - near) * K.elite); }
   const row = (m: Mon): number => { const dy = m.y - h.y, in_ = Math.max(-K.deep, Math.min(K.deep, dy)) - dy, t = tierOf(m); return m.km === 0 || t === 'boss' || (t === 'elite' && statusOf(m) === 'armor') ? 0 : t === 'elite' ? in_ * K.elite : in_; };
-  Object.assign(S, { cast: h.cast, at: game.atime, t: 0, time: K.time, on: on.map((m) => ({ m, x0: m.x, x1: to.has(m) ? roomX(h.x + h.face * to.get(m)!) : m.x, y0: m.y, y1: m.y + row(m) })) });
+  Object.assign(S, { cast: h.cast, at: game.atime, t: 0, time: K.time, on: on.map((m) => ({ m, x0: m.x, x1: to.has(m) ? shut(m, roomX(h.x + h.face * to.get(m)!)) : m.x, y0: m.y, y1: m.y + row(m) })) });
   if (!on.length) return; shake(3); sfx('lockOn'); for (const m of on) burst(m.x, m.y, m.z + m.h * 0.5, 4, IRON, 70, 0.25, 2);
 }
 /** Each step of the game: they come in, fast and then slower; whoever has been thrown up or fell is off it. */
